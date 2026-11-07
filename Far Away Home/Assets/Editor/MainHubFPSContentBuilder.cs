@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.AI;
 using FarAwayHome.Gameplay;
 
 namespace FarAwayHome.EditorTools
