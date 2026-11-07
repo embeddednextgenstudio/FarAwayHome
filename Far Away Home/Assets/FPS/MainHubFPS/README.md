@@ -6,8 +6,8 @@ This feature is scoped to `Assets/Main_Scene.unity` and the FPS framework. It do
 
 1. Open `Far Away Home/Assets/Main_Scene.unity` in Unity.
 2. Use **Tools → Far Away Home → Set Up Main Hub FPS Variety + New Weapons**.
-3. Review the generated prefabs under `Assets/FPS/Prefabs`, the two placed pickups, and the central cyan arena ring in the scene.
-4. Enter Play Mode and verify enemy behavior, weapon pickup, firing, projectile collision, bot defeat, fireworks particles, and horde wave progression.
+3. Review the generated prefabs under `Assets/FPS/Prefabs`, the two placed pickups, the central cyan arena ring, and the player shield HUD in the scene.
+4. Enter Play Mode and verify enemy behavior, weapon pickup, firing, projectile collision, bot defeat, fireworks particles, horde wave progression, and shield protection/recharge.
 5. Walk into the central arena ring to start the optional horde mode. Defeat each wave to begin the next one.
 
 The editor command creates weapon and pickup prefabs from the existing FPS launcher and blaster assets. It places the new pickups beside the existing launcher and shotgun pickups. It also assigns Scout, Heavy, and Veteran stat profiles to alternating HoverBots. The untouched HoverBots and existing Turrets remain as baseline enemy types. Finally, it creates an optional arena trigger at the central hub origin, with eight NavMesh-based spawn locations and a visible cyan boundary.
@@ -26,6 +26,13 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 - A six-second breather follows each cleared wave. A small HUD banner shows the current wave and remaining horde enemies.
 - Existing hub enemies remain independent of the wave count. The arena uses the existing FPS enemy managers and baked NavMesh.
 
+## Player shield
+
+- Press **P** to activate temporary protection from incoming damage.
+- The shield lasts **5 seconds**, then enters a **30-second recharge** period.
+- A HUD indicator shows whether the shield is ready, active (with remaining seconds), or recharging.
+- The shield protects the player through the FPS framework's Health invincibility flag while active; this blocks incoming damage, not just bullets.
+
 ## New weapons
 
 - **Overdrive Blaster:** rapid automatic fire, a 24-round reserve, light spread, and reduced recoil.
@@ -33,6 +40,6 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 
 ## Notes
 
-The setup command requires `Main_Scene` to be the active scene so that it cannot accidentally edit the FPS sample scene or an arcade scene. Run the command only once; it checks for existing pickups and the arena and avoids placing duplicates. The generated prefab assets can be inspected and adjusted before committing.
+The setup command adds the shield ability to the Main_Scene player and requires `Main_Scene` to be the active scene so that it cannot accidentally edit the FPS sample scene or an arcade scene. Run the command only once; it checks for existing pickups and the arena and avoids placing duplicates. The generated prefab assets can be inspected and adjusted before committing.
 
 Unity Editor / Play Mode testing is required. This repository-editing environment cannot run the Unity Editor or validate a player build.
