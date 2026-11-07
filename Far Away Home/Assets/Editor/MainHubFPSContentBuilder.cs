@@ -50,6 +50,7 @@ namespace FarAwayHome.EditorTools
                 PlacePickup(scene, overdrivePickup, "Pickup_Shotgun", "Pickup_OverdriveBlaster", new Vector3(2f, 0f, 0f));
                 ApplyEnemyVariants(scene);
                 CreateHordeArena(scene);
+                EnsurePlayerShield(scene);
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
@@ -57,7 +58,7 @@ namespace FarAwayHome.EditorTools
                 AssetDatabase.Refresh();
 
                 EditorUtility.DisplayDialog("Main Hub FPS Setup Complete",
-                    "Added Scout, Heavy, and Veteran HoverBot variants, Fireworks Rocket and Overdrive Blaster pickups, and an optional central horde arena. Enter the cyan arena ring in Play Mode to start waves. Review the scene and test in Play Mode.",
+                    "Added Scout, Heavy, and Veteran HoverBot variants, Fireworks Rocket and Overdrive Blaster pickups, and an optional central horde arena, and a timed player shield (P: 5 seconds active, then 30 seconds recharge). Enter the cyan arena ring in Play Mode to start waves. Review the scene and test in Play Mode.",
                     "OK");
             }
             catch (Exception exception)
@@ -224,6 +225,29 @@ namespace FarAwayHome.EditorTools
             PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
         }
 
+
+
+        static void EnsurePlayerShield(Scene scene)
+        {
+            PlayerInputHandler[] players = UnityEngine.Object.FindObjectsByType<PlayerInputHandler>(FindObjectsSortMode.None);
+            foreach (PlayerInputHandler input in players)
+            {
+                if (input.gameObject.scene != scene)
+                    continue;
+
+                MainHubPlayerShield shield = input.GetComponent<MainHubPlayerShield>();
+                if (shield == null)
+                    shield = Undo.AddComponent<MainHubPlayerShield>(input.gameObject);
+
+                shield.ShieldDuration = 5f;
+                shield.RechargeDuration = 30f;
+                EditorUtility.SetDirty(shield);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(shield);
+                return;
+            }
+
+            throw new InvalidOperationException("Could not find the Main_Scene player to add the shield ability.");
+        }
 
         static void CreateHordeArena(Scene scene)
         {
