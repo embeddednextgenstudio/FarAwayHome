@@ -249,21 +249,15 @@ namespace FarAwayHome.Gameplay
                 desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
             }
 
-            if (NavMesh.SamplePosition(desired, out NavMeshHit navHit, 5f, NavMesh.AllAreas))
+            bool hasNavMeshDestination = NavMesh.SamplePosition(desired, out NavMeshHit navHit, 5f, NavMesh.AllAreas);
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
             {
-                if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
-                {
-                    m_Agent.isStopped = false;
-                    m_Agent.SetDestination(navHit.position);
-                }
-                else
-                {
-                    MoveWithoutNavMesh(navHit.position);
-                }
+                m_Agent.isStopped = false;
+                m_Agent.SetDestination(hasNavMeshDestination ? navHit.position : desired);
             }
-            else if (m_Agent == null || !m_Agent.isOnNavMesh)
+            else
             {
-                MoveWithoutNavMesh(desired);
+                MoveWithoutNavMesh(hasNavMeshDestination ? navHit.position : desired);
             }
         }
 
