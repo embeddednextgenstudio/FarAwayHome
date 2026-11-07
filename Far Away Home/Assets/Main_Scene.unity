@@ -3120,7 +3120,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 2
+  Variant: 0
   HealthMultiplier: 1
 --- !u!1 &305594595
 GameObject:
@@ -10810,7 +10810,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 1
+  Variant: 0
   HealthMultiplier: 1
 --- !u!1 &1066989361
 GameObject:
@@ -20496,7 +20496,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 0
+  Variant: 2
   HealthMultiplier: 1
 --- !u!1 &2125963428
 GameObject:
@@ -23436,7 +23436,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 0
+  Variant: 1
   HealthMultiplier: 1
 --- !u!1 &2729281214372112986
 GameObject:
