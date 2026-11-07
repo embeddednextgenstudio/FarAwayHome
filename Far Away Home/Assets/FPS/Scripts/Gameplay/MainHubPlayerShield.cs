@@ -24,9 +24,6 @@ namespace FarAwayHome.Gameplay
         GameObject m_ShieldShell;
         Renderer m_ShieldRenderer;
         Material m_ShieldMaterial;
-        Color m_OriginalCameraBackground;
-        Camera m_PlayerCamera;
-        bool m_HasCameraBackground;
 
         public bool IsShieldActive => m_IsActive;
         public float RechargeRemaining => Mathf.Max(0f, m_ReadyAt - Time.time);
@@ -101,13 +98,6 @@ namespace FarAwayHome.Gameplay
             }
 
             m_ShieldShell.SetActive(false);
-
-            m_PlayerCamera = GetComponentInChildren<Camera>();
-            if (m_PlayerCamera != null)
-            {
-                m_OriginalCameraBackground = m_PlayerCamera.backgroundColor;
-                m_HasCameraBackground = true;
-            }
         }
 
         static void ConfigureTransparentMaterial(Material material)
