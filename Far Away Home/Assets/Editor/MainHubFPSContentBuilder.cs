@@ -214,9 +214,11 @@ namespace FarAwayHome.EditorTools
                     : Vector3.zero;
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(pickupPrefab.gameObject, scene);
+            Undo.RegisterCreatedObjectUndo(instance, "Place " + newPickupName);
             instance.name = newPickupName;
             instance.transform.position = position;
             instance.transform.rotation = Quaternion.identity;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
         }
 
         static void ApplyEnemyVariants(Scene scene)
@@ -237,6 +239,7 @@ namespace FarAwayHome.EditorTools
 
                     int archetype = (hoverBotIndex / 2) % 3;
                     variant.Variant = (MainHubEnemyVariant.VariantType)archetype;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(variant);
                     EditorUtility.SetDirty(candidate);
                 }
 
