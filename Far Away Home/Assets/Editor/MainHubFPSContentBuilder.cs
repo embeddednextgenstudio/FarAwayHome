@@ -370,13 +370,49 @@ namespace FarAwayHome.EditorTools
                 return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
             }
 
+            // Retarget the motion FBX to the exact humanoid Avatar used by civilian_girl.
+            const string characterModelPath = "Assets/civilian_girl/Models/civilian_girl.FBX";
+            Avatar companionAvatar = null;
+            foreach (UnityEngine.Object modelAsset in AssetDatabase.LoadAllAssetsAtPath(characterModelPath))
+            {
+                if (modelAsset is Avatar candidateAvatar)
+                {
+                    companionAvatar = candidateAvatar;
+                    break;
+                }
+            }
+
+            bool importerChanged = false;
+            if (companionAvatar != null &&
+                (importer.animationType != ModelImporterAnimationType.Human ||
+                 importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther ||
+                 importer.sourceAvatar != companionAvatar))
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                importer.sourceAvatar = companionAvatar;
+                importerChanged = true;
+            }
+
             ModelImporterClipAnimation[] importedClips = importer.defaultClipAnimations;
-            if (importedClips != null && importedClips.Length > 0 && !importedClips[0].loopTime)
+            if (importedClips != null && importedClips.Length > 0)
             {
                 foreach (ModelImporterClipAnimation importedClip in importedClips)
-                    importedClip.loopTime = true;
-                importer.clipAnimations = importedClips;
+                {
+                    if (!importedClip.loopTime)
+                    {
+                        importedClip.loopTime = true;
+                        importerChanged = true;
+                    }
+                }
+                if (importerChanged)
+                    importer.clipAnimations = importedClips;
+            }
+
+            if (importerChanged)
+            {
                 importer.SaveAndReimport();
+                importer = AssetImporter.GetAtPath(animationPath) as ModelImporter;
             }
 
             AnimationClip shootingClip = null;
