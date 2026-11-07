@@ -250,15 +250,35 @@ namespace FarAwayHome.Gameplay
             }
 
             bool hasNavMeshDestination = NavMesh.SamplePosition(desired, out NavMeshHit navHit, 5f, NavMesh.AllAreas);
-            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+            Vector3 destination = hasNavMeshDestination ? navHit.position : desired;
+
+            // Reattach the agent if the companion has been using fallback movement and has
+            // reached a nearby NavMesh surface.
+            if (m_Agent != null && m_Agent.enabled == false &&
+                NavMesh.SamplePosition(transform.position, out NavMeshHit currentHit, 1.5f, NavMesh.AllAreas))
+            {
+                m_Agent.enabled = true;
+                if (!m_Agent.Warp(currentHit.position))
+                    m_Agent.enabled = false;
+            }
+
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh && hasNavMeshDestination)
             {
                 m_Agent.isStopped = false;
-                m_Agent.SetDestination(hasNavMeshDestination ? navHit.position : desired);
+                bool accepted = m_Agent.SetDestination(destination);
+                // SetDestination can return true even when the resulting route is invalid.
+                // Check the calculated path on subsequent refreshes and fall back if needed.
+                if (accepted && (m_Agent.pathPending ||
+                    (m_Agent.hasPath && m_Agent.pathStatus != NavMeshPathStatus.PathInvalid)))
+                    return;
+
+                m_Agent.isStopped = true;
+                m_Agent.enabled = false;
             }
-            else
-            {
-                MoveWithoutNavMesh(hasNavMeshDestination ? navHit.position : desired);
-            }
+
+            // Do not leave the ally frozen when the NavMesh is missing, disconnected,
+            // or cannot route around nearby level geometry.
+            MoveWithoutNavMesh(destination);
         }
 
         void MoveWithoutNavMesh(Vector3 destination)
