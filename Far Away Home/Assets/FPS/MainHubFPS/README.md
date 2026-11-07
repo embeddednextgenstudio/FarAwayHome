@@ -6,16 +6,25 @@ This feature is scoped to `Assets/Main_Scene.unity` and the FPS framework. It do
 
 1. Open `Far Away Home/Assets/Main_Scene.unity` in Unity.
 2. Use **Tools → Far Away Home → Set Up Main Hub FPS Variety + New Weapons**.
-3. Review the generated prefabs under `Assets/FPS/Prefabs` and the two placed pickups in the scene.
-4. Enter Play Mode and verify enemy behavior, weapon pickup, firing, projectile collision, bot defeat, and fireworks particles.
+3. Review the generated prefabs under `Assets/FPS/Prefabs`, the two placed pickups, and the central cyan arena ring in the scene.
+4. Enter Play Mode and verify enemy behavior, weapon pickup, firing, projectile collision, bot defeat, fireworks particles, and horde wave progression.
+5. Walk into the central arena ring to start the optional horde mode. Defeat each wave to begin the next one.
 
-The editor command creates weapon and pickup prefabs from the existing FPS launcher and blaster assets. It places the new pickups beside the existing launcher and shotgun pickups. It also assigns Scout, Heavy, and Veteran stat profiles to alternating HoverBots. The untouched HoverBots and existing Turrets remain as baseline enemy types.
+The editor command creates weapon and pickup prefabs from the existing FPS launcher and blaster assets. It places the new pickups beside the existing launcher and shotgun pickups. It also assigns Scout, Heavy, and Veteran stat profiles to alternating HoverBots. The untouched HoverBots and existing Turrets remain as baseline enemy types. Finally, it creates an optional arena trigger at the central hub origin, with eight NavMesh-based spawn locations and a visible cyan boundary.
 
 ## Enemy archetypes
 
 - **Scout:** lower health, faster movement, quicker firing, and slightly wider detection.
 - **Heavy:** substantially higher health, slower movement, and slower firing.
 - **Veteran:** increased health, movement, detection, and faster firing.
+
+## Horde arena
+
+- Enter the central cyan ring in `Main_Scene` to start the first wave; the mode does not start automatically.
+- The first wave contains four HoverBots. Each cleared wave adds two more enemies, up to a cap of 18.
+- Spawned bots cycle through Scout, Heavy, and Veteran profiles. Their health increases by 12% per wave.
+- A six-second breather follows each cleared wave. A small HUD banner shows the current wave and remaining horde enemies.
+- Existing hub enemies remain independent of the wave count. The arena uses the existing FPS enemy managers and baked NavMesh.
 
 ## New weapons
 
@@ -24,6 +33,6 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 
 ## Notes
 
-The setup command requires `Main_Scene` to be the active scene so that it cannot accidentally edit the FPS sample scene or an arcade scene. Run the command only once; it checks for existing pickups and avoids placing duplicates. The generated prefab assets can be inspected and adjusted before committing.
+The setup command requires `Main_Scene` to be the active scene so that it cannot accidentally edit the FPS sample scene or an arcade scene. Run the command only once; it checks for existing pickups and the arena and avoids placing duplicates. The generated prefab assets can be inspected and adjusted before committing.
 
 Unity Editor / Play Mode testing is required. This repository-editing environment cannot run the Unity Editor or validate a player build.

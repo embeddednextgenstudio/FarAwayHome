@@ -19,6 +19,7 @@ namespace Unity.FPS.Gameplay
         }
 
         public VariantType Variant = VariantType.Scout;
+        [Min(0.1f)] public float HealthMultiplier = 1f;
         bool m_Applied;
 
         // Apply after the FPS framework's Start methods, which initialize health and
@@ -76,6 +77,12 @@ namespace Unity.FPS.Gameplay
                     }
                     if (weapon) weapon.DelayBetweenShots *= 0.7f;
                     break;
+            }
+
+            if (health && HealthMultiplier != 1f)
+            {
+                health.MaxHealth *= HealthMultiplier;
+                health.CurrentHealth = health.MaxHealth;
             }
         }
     }

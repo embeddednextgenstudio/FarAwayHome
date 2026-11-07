@@ -1,10 +1,12 @@
 using System;
+using Unity.FPS.AI;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using FarAwayHome.Gameplay;
 
 namespace FarAwayHome.EditorTools
 {
@@ -47,6 +49,7 @@ namespace FarAwayHome.EditorTools
                 PlacePickup(scene, rocketPickup, "Pickup_Launcher", "Pickup_FireworksRocket", new Vector3(2f, 0f, 0f));
                 PlacePickup(scene, overdrivePickup, "Pickup_Shotgun", "Pickup_OverdriveBlaster", new Vector3(2f, 0f, 0f));
                 ApplyEnemyVariants(scene);
+                CreateHordeArena(scene);
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
@@ -54,7 +57,7 @@ namespace FarAwayHome.EditorTools
                 AssetDatabase.Refresh();
 
                 EditorUtility.DisplayDialog("Main Hub FPS Setup Complete",
-                    "Added Scout, Heavy, and Veteran HoverBot variants, plus the Fireworks Rocket and Overdrive Blaster pickups. Review the scene and test in Play Mode.",
+                    "Added Scout, Heavy, and Veteran HoverBot variants, Fireworks Rocket and Overdrive Blaster pickups, and an optional central horde arena. Enter the cyan arena ring in Play Mode to start waves. Review the scene and test in Play Mode.",
                     "OK");
             }
             catch (Exception exception)
@@ -219,6 +222,76 @@ namespace FarAwayHome.EditorTools
             instance.transform.position = position;
             instance.transform.rotation = Quaternion.identity;
             PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+        }
+
+
+        static void CreateHordeArena(Scene scene)
+        {
+            const string arenaName = "MainHub_HordeArena";
+            const string enemyPrefabPath = "Assets/FPS/Prefabs/Enemies/Enemy_HoverBot.prefab";
+            GameObject existing = GameObject.Find(arenaName);
+            if (existing != null)
+                return;
+
+            GameObject enemyAsset = AssetDatabase.LoadAssetAtPath<GameObject>(enemyPrefabPath);
+            EnemyController enemyPrefab = enemyAsset != null ? enemyAsset.GetComponent<EnemyController>() : null;
+            if (enemyPrefab == null)
+                throw new InvalidOperationException("Could not load the HoverBot enemy prefab for horde mode.");
+
+            GameObject arena = new GameObject(arenaName);
+            Undo.RegisterCreatedObjectUndo(arena, "Create Main Hub Horde Arena");
+            SceneManager.MoveGameObjectToScene(arena, scene);
+            arena.transform.position = Vector3.zero;
+
+            BoxCollider trigger = arena.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = new Vector3(0f, 2.5f, 0f);
+            trigger.size = new Vector3(22f, 5f, 22f);
+
+            MainHubHordeArena horde = arena.AddComponent<MainHubHordeArena>();
+            horde.EnemyPrefab = enemyPrefab;
+            horde.FirstWaveEnemyCount = 4;
+            horde.AdditionalEnemiesPerWave = 2;
+            horde.MaximumEnemiesPerWave = 18;
+            horde.BreakBetweenWaves = 6f;
+            horde.SpawnRadius = 2f;
+            horde.NavMeshSampleRadius = 6f;
+
+            GameObject spawnRoot = new GameObject("HordeSpawnPoints");
+            spawnRoot.transform.SetParent(arena.transform, false);
+            horde.SpawnPointsRoot = spawnRoot.transform;
+            const int spawnCount = 8;
+            const float spawnRingRadius = 12f;
+            for (int i = 0; i < spawnCount; i++)
+            {
+                float angle = i * Mathf.PI * 2f / spawnCount;
+                GameObject point = new GameObject("SpawnPoint_" + (i + 1));
+                point.transform.SetParent(spawnRoot.transform, false);
+                point.transform.localPosition = new Vector3(Mathf.Cos(angle) * spawnRingRadius, 0f,
+                    Mathf.Sin(angle) * spawnRingRadius);
+                point.transform.rotation = Quaternion.LookRotation(-point.transform.localPosition);
+            }
+
+            // A lightweight visible boundary marks the optional arena in Play Mode.
+            GameObject boundary = new GameObject("ArenaBoundary");
+            boundary.transform.SetParent(arena.transform, false);
+            LineRenderer line = boundary.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.loop = true;
+            line.positionCount = 48;
+            line.widthMultiplier = 0.12f;
+            line.material = new Material(Shader.Find("Sprites/Default"));
+            line.startColor = new Color(0.1f, 0.85f, 1f, 0.9f);
+            line.endColor = line.startColor;
+            for (int i = 0; i < line.positionCount; i++)
+            {
+                float angle = i * Mathf.PI * 2f / line.positionCount;
+                line.SetPosition(i, new Vector3(Mathf.Cos(angle) * 11f, 0.08f,
+                    Mathf.Sin(angle) * 11f));
+            }
+
+            EditorUtility.SetDirty(horde);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(horde);
         }
 
         static void ApplyEnemyVariants(Scene scene)
