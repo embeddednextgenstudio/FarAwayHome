@@ -30,7 +30,7 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 
 - The shield activates automatically when the player takes damage and is ready.
 - It blocks follow-up damage for **5 seconds**, then enters a **30-second recharge** period. Recharge begins after the active period ends.
-- A HUD indicator shows whether the shield is ready, active (with remaining seconds), or recharging.
+- While active, a translucent cyan energy shell surrounds the player, with a pulsing cyan screen-edge shimmer and a brief activation flash visible from the first-person camera. A HUD indicator shows whether the shield is ready, active (with remaining seconds), or recharging.
 - The hit that triggers the shield is already applied; protection starts immediately afterward. The shield uses the FPS framework's Health invincibility flag, so it blocks all incoming damage, not just bullets.
 
 ## New weapons
