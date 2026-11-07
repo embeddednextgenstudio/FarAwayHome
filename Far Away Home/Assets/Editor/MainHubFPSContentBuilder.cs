@@ -16,6 +16,7 @@ namespace FarAwayHome.EditorTools
         const string MainScenePath = "Assets/Main_Scene.unity";
         const string ProjectileSourcePath = "Assets/FPS/Prefabs/Projectiles/Projectile_Disc.prefab";
         const string LauncherSourcePath = "Assets/FPS/Prefabs/Weapons/Weapon_Launcher.prefab";
+        const string BlasterSourcePath = "Assets/FPS/Prefabs/Weapons/Weapon_Blaster 1.prefab";
         const string LauncherPickupSourcePath = "Assets/FPS/Prefabs/Pickups/Pickup_Launcher.prefab";
         const string BlasterPickupSourcePath = "Assets/FPS/Prefabs/Pickups/Pickup_Blaster.prefab";
 
@@ -144,23 +145,14 @@ namespace FarAwayHome.EditorTools
 
         static WeaponController CreateOverdriveWeapon()
         {
-            // Resolve the weapon from the existing pickup. The project does not guarantee
-            // a standalone Weapon_Blaster.prefab at a fixed path; the pickup already holds
-            // the authoritative WeaponController prefab reference.
-            WeaponPickup sourcePickup = AssetDatabase.LoadAssetAtPath<WeaponPickup>(BlasterPickupSourcePath);
-            if (sourcePickup == null || sourcePickup.WeaponPrefab == null)
-                throw new InvalidOperationException("Could not find a weapon reference in " + BlasterPickupSourcePath + ".");
-
-            string sourcePath = AssetDatabase.GetAssetPath(sourcePickup.WeaponPrefab);
-            if (string.IsNullOrEmpty(sourcePath))
-                throw new InvalidOperationException("The blaster pickup's weapon reference is not a saved prefab asset.");
-
-            GameObject root = PrefabUtility.LoadPrefabContents(sourcePath);
+            // The source asset in this project is named "Weapon_Blaster 1.prefab".
+            // Keep this path aligned with the actual asset name in the FPS prefab folder.
+            GameObject root = PrefabUtility.LoadPrefabContents(BlasterSourcePath);
             try
             {
                 WeaponController weapon = root.GetComponent<WeaponController>();
                 if (weapon == null)
-                    throw new InvalidOperationException("The weapon referenced by the blaster pickup has no WeaponController.");
+                    throw new InvalidOperationException("The blaster prefab has no WeaponController.");
 
                 weapon.WeaponName = "Overdrive Blaster";
                 weapon.MaxAmmo = 24;
