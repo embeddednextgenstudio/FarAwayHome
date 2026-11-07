@@ -26,7 +26,14 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 - A six-second breather follows each cleared wave. A small HUD banner shows the current wave and remaining horde enemies.
 - Existing hub enemies remain independent of the wave count. The arena uses the existing FPS enemy managers and baked NavMesh.
 
-## Female soldier squad companion\n\n- A stylized sci-fi armored soldier spawns beside the player in Main_Scene only. She follows automatically, identifies hostile FPS actors, and fires supporting hitscan shots without requiring commands or extra buttons.\n- Her Actor affiliation is copied from the player so enemy AI treats her as a teammate rather than a hostile.\n- The companion has configurable voice clip arrays for soft hit reactions, combat callouts, and occasional idle conversation. The arrays are intentionally empty until suitable US-English voice recordings are assigned in the Inspector; no recorded voice assets are included in this change.\n- Tune follow spacing, detection/weapon range, fire rate, and damage on the companion component.\n\n## Player shield
+## Female soldier squad companion
+
+- A stylized sci-fi armored soldier spawns beside the player in Main_Scene only. She follows automatically, identifies hostile FPS actors, and fires supporting hitscan shots without requiring commands or extra buttons.
+- Her Actor affiliation is copied from the player so enemy AI treats her as a teammate rather than a hostile.
+- The companion has configurable voice clip arrays for soft hit reactions, combat callouts, and occasional idle conversation. The arrays are intentionally empty until suitable US-English voice recordings are assigned in the Inspector; no recorded voice assets are included in this change.
+- Tune follow spacing, detection/weapon range, fire rate, and damage on the companion component.
+
+## Player shield
 
 - The shield activates automatically when the player takes damage and is ready.
 - It blocks follow-up damage for **5 seconds**, then enters a **30-second recharge** period. Recharge begins after the active period ends.
