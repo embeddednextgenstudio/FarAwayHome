@@ -58,7 +58,7 @@ namespace FarAwayHome.EditorTools
                 AssetDatabase.Refresh();
 
                 EditorUtility.DisplayDialog("Main Hub FPS Setup Complete",
-                    "Added Scout, Heavy, and Veteran HoverBot variants, Fireworks Rocket and Overdrive Blaster pickups, and an optional central horde arena, and a timed player shield (P: 5 seconds active, then 30 seconds recharge). Enter the cyan arena ring in Play Mode to start waves. Review the scene and test in Play Mode.",
+                    "Added Scout, Heavy, and Veteran HoverBot variants, Fireworks Rocket and Overdrive Blaster pickups, and an optional central horde arena, and an automatic player shield (5 seconds active after a hit, then 30 seconds recharge). Enter the cyan arena ring in Play Mode to start waves. Review the scene and test in Play Mode.",
                     "OK");
             }
             catch (Exception exception)
