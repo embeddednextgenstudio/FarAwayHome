@@ -28,8 +28,8 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 
 ## Female soldier squad companion
 
-- A stylized sci-fi armored soldier spawns beside the player in Main_Scene only. She follows automatically, identifies hostile FPS actors, and fires supporting hitscan shots without requiring commands or extra buttons.
-- Her Actor affiliation is copied from the player so enemy AI treats her as a teammate rather than a hostile.
+- The companion uses the existing `Assets/civilian_girl/Prefabs/civilian_girl.prefab` character model already included in `Main_Scene`, preserving her original face, eyes, eyelashes, hair, skinned meshes, and assigned materials. The setup creates a separate companion instance beside the player; the manually placed `civilian_girl` reference in the scene is left untouched. She follows automatically, identifies hostile FPS actors, and fires supporting hitscan shots without requiring commands or extra buttons.
+- Her humanoid Avatar is taken from `Assets/civilian_girl/Models/civilian_girl.FBX` and is paired with the existing Starter Assets locomotion controller when available. Her Actor affiliation is copied from the player so enemy AI treats her as a teammate rather than a hostile.
 - The companion has configurable voice clip arrays for soft hit reactions, combat callouts, and occasional idle conversation. The arrays are intentionally empty until suitable US-English voice recordings are assigned in the Inspector; no recorded voice assets are included in this change.
 - Tune follow spacing, detection/weapon range, fire rate, and damage on the companion component.
 
