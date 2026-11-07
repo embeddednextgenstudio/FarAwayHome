@@ -28,10 +28,10 @@ The editor command creates weapon and pickup prefabs from the existing FPS launc
 
 ## Player shield
 
-- Press **P** to activate temporary protection from incoming damage.
-- The shield lasts **5 seconds**, then enters a **30-second recharge** period.
+- The shield activates automatically when the player takes damage and is ready.
+- It blocks follow-up damage for **5 seconds**, then enters a **30-second recharge** period. Recharge begins after the active period ends.
 - A HUD indicator shows whether the shield is ready, active (with remaining seconds), or recharging.
-- The shield protects the player through the FPS framework's Health invincibility flag while active; this blocks incoming damage, not just bullets.
+- The hit that triggers the shield is already applied; protection starts immediately afterward. The shield uses the FPS framework's Health invincibility flag, so it blocks all incoming damage, not just bullets.
 
 ## New weapons
 
