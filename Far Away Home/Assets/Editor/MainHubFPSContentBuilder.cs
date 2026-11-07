@@ -57,7 +57,7 @@ namespace FarAwayHome.EditorTools
                 AssetDatabase.Refresh();
 
                 EditorUtility.DisplayDialog("Main Hub FPS Setup Complete",
-                    "Added Scout, Heavy, and Veteran HoverBot variants, plus the Fireworks Rocket and Overdrive Blaster pickups. Review the scene and test in Play Mode.",
+                    "Added Scout, Heavy, and Veteran HoverBot variants, Fireworks Rocket and Overdrive Blaster pickups, and an optional central horde arena. Enter the cyan arena ring in Play Mode to start waves. Review the scene and test in Play Mode.",
                     "OK");
             }
             catch (Exception exception)
