@@ -248,7 +248,14 @@ namespace FarAwayHome.EditorTools
             {
                 GameObject existingSource = PrefabUtility.GetCorrespondingObjectFromSource(existingCompanion);
                 if (existingSource == characterPrefab)
+                {
+                    // Repair animation on an already-placed companion without replacing the
+                    // user's scene instance or disturbing its current gameplay components.
+                    EnsureCompanionAnimation(existingCompanion, characterModelPath, animatorControllerPath);
+                    EditorUtility.SetDirty(existingCompanion);
+                    EditorSceneManager.MarkSceneDirty(scene);
                     return;
+                }
 
                 // Replace the earlier placeholder / previous character while leaving the user's
                 // separate civilian_girl reference instance in Main_Scene untouched.
@@ -346,6 +353,46 @@ namespace FarAwayHome.EditorTools
             PrefabUtility.RecordPrefabInstancePropertyModifications(agent);
             PrefabUtility.RecordPrefabInstancePropertyModifications(health);
             PrefabUtility.RecordPrefabInstancePropertyModifications(actor);
+        }
+
+        static void EnsureCompanionAnimation(GameObject root, string characterModelPath,
+            string animatorControllerPath)
+        {
+            Avatar avatar = null;
+            UnityEngine.Object[] modelAssets = AssetDatabase.LoadAllAssetsAtPath(characterModelPath);
+            foreach (UnityEngine.Object modelAsset in modelAssets)
+            {
+                if (modelAsset is Avatar candidateAvatar)
+                {
+                    avatar = candidateAvatar;
+                    break;
+                }
+            }
+
+            RuntimeAnimatorController controller =
+                AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(animatorControllerPath);
+            if (avatar == null || controller == null)
+            {
+                Debug.LogWarning("Could not load the civilian_girl humanoid Avatar or Starter Assets animation controller. Check the model import rig and controller asset path.", root);
+                return;
+            }
+
+            Animator animator = root.GetComponent<Animator>();
+            if (animator == null)
+                animator = Undo.AddComponent<Animator>(root);
+
+            animator.avatar = avatar;
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            MainHubCompanionAnimatorDriver driver = root.GetComponent<MainHubCompanionAnimatorDriver>();
+            if (driver == null)
+                Undo.AddComponent<MainHubCompanionAnimatorDriver>(root);
+
+            EditorUtility.SetDirty(animator);
+            EditorUtility.SetDirty(root);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
         }
 
         static void EnsurePlayerShield(Scene scene)
