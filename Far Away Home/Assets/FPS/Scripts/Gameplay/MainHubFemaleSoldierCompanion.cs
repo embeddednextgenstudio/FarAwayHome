@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
         WeaponController m_CompanionWeapon;
         GameObject m_WeaponSource;
         AudioSource m_Voice;
+        MainHubCompanionAnimatorDriver m_AnimatorDriver;
         float m_NextPathTime;
         float m_NextWeaponSyncTime;
         float m_NextDialogueTime;
@@ -56,6 +57,7 @@ namespace FarAwayHome.Gameplay
             m_Actor = GetComponent<Actor>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_Health = GetComponent<Health>();
+            m_AnimatorDriver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Voice = GetComponent<AudioSource>();
             if (m_Voice == null) m_Voice = gameObject.AddComponent<AudioSource>();
             m_Voice.playOnAwake = false;
@@ -123,6 +125,10 @@ namespace FarAwayHome.Gameplay
                 SyncPlayerWeapon();
 
             m_CurrentTarget = FindBestTarget();
+            bool canShootTarget = m_CurrentTarget != null && m_CompanionWeapon != null &&
+                m_CompanionWeapon.WeaponMuzzle != null;
+            if (m_AnimatorDriver != null)
+                m_AnimatorDriver.SetShooting(canShootTarget);
 
             if (Time.time >= m_NextPathTime)
             {
