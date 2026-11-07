@@ -94,7 +94,8 @@ namespace FarAwayHome.EditorTools
             }
 
             AssetDatabase.ImportAsset(RocketProjectilePath);
-            ProjectileBase result = AssetDatabase.LoadAssetAtPath<ProjectileBase>(RocketProjectilePath);
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(RocketProjectilePath);
+            ProjectileBase result = prefabAsset != null ? prefabAsset.GetComponent<ProjectileBase>() : null;
             if (result == null)
                 throw new InvalidOperationException("Could not load the generated fireworks projectile prefab.");
             return result;
@@ -123,7 +124,8 @@ namespace FarAwayHome.EditorTools
             }
 
             AssetDatabase.ImportAsset(RocketWeaponPath);
-            WeaponController result = AssetDatabase.LoadAssetAtPath<WeaponController>(RocketWeaponPath);
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(RocketWeaponPath);
+            WeaponController result = prefabAsset != null ? prefabAsset.GetComponent<WeaponController>() : null;
             if (result == null)
                 throw new InvalidOperationException("Could not load the generated fireworks weapon prefab.");
             return result;
@@ -158,7 +160,8 @@ namespace FarAwayHome.EditorTools
             }
 
             AssetDatabase.ImportAsset(OverdriveWeaponPath);
-            WeaponController result = AssetDatabase.LoadAssetAtPath<WeaponController>(OverdriveWeaponPath);
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(OverdriveWeaponPath);
+            WeaponController result = prefabAsset != null ? prefabAsset.GetComponent<WeaponController>() : null;
             if (result == null)
                 throw new InvalidOperationException("Could not load the generated Overdrive Blaster prefab.");
             return result;
@@ -189,7 +192,8 @@ namespace FarAwayHome.EditorTools
             }
 
             AssetDatabase.ImportAsset(outputPath);
-            WeaponPickup result = AssetDatabase.LoadAssetAtPath<WeaponPickup>(outputPath);
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(outputPath);
+            WeaponPickup result = prefabAsset != null ? prefabAsset.GetComponent<WeaponPickup>() : null;
             if (result == null)
                 throw new InvalidOperationException("Could not load generated weapon pickup: " + outputPath);
             return result;
