@@ -6,19 +6,24 @@ using UnityEngine.AI;
 namespace FarAwayHome.Gameplay
 {
     /// <summary>
-    /// Controller-free Main Hub squad companion. Follows the player, selects hostile FPS actors,
-    /// and uses a short hitscan burst to support the player.
+    /// Controller-free Main Hub squad companion. Follows the player, mirrors their currently
+    /// selected weapon, and uses the FPS framework's real weapon/projectile system.
     /// </summary>
     [RequireComponent(typeof(Actor), typeof(NavMeshAgent), typeof(Health))]
     public class MainHubFemaleSoldierCompanion : MonoBehaviour
     {
         [Header("Squad behavior")]
-        [Min(2f)] public float FollowDistance = 4f;
+        [Min(2f)] public float FollowDistance = 3.5f;
         [Min(5f)] public float DetectionRange = 32f;
         [Min(5f)] public float WeaponRange = 26f;
-        [Min(0.1f)] public float FireInterval = 0.42f;
-        [Min(1f)] public float ShotDamage = 18f;
-        [Min(0.1f)] public float FollowRefreshInterval = 0.25f;
+        [Min(0.1f)] public float FollowRefreshInterval = 0.2f;
+        [Min(1f)] public float FallbackMoveSpeed = 3.8f;
+
+        [Header("Weapon grip")]
+        public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
+        public Vector3 RightHandWeaponRotation = Vector3.zero;
+        [Min(0.1f)] public float WeaponSyncInterval = 0.35f;
+
         [Header("Voice - US English clips can be assigned here")]
         public AudioClip[] HitVoiceClips;
         public AudioClip[] CombatCallouts;
@@ -31,14 +36,20 @@ namespace FarAwayHome.Gameplay
         NavMeshAgent m_Agent;
         Health m_Health;
         ActorsManager m_ActorsManager;
+        PlayerWeaponsManager m_PlayerWeapons;
         Transform m_Player;
+        Transform m_WeaponMount;
+        WeaponController m_CompanionWeapon;
+        GameObject m_WeaponSource;
         AudioSource m_Voice;
-        float m_NextShotTime;
         float m_NextPathTime;
+        float m_NextWeaponSyncTime;
         float m_NextDialogueTime;
         float m_NextCombatCalloutTime;
         float m_LastHealth;
+        float m_ChargeStartedAt;
         Actor m_CurrentTarget;
+        Vector3 m_LastPosition;
 
         void Awake()
         {
@@ -51,6 +62,7 @@ namespace FarAwayHome.Gameplay
             m_Voice.spatialBlend = 0f;
             m_Voice.volume = VoiceVolume;
             m_LastHealth = m_Health.CurrentHealth;
+            m_LastPosition = transform.position;
             m_NextDialogueTime = Time.time + Random.Range(MinimumDialogueInterval, MaximumDialogueInterval);
         }
 
@@ -61,24 +73,42 @@ namespace FarAwayHome.Gameplay
             foreach (PlayerInputHandler player in players)
             {
                 Actor playerActor = player.GetComponent<Actor>();
-                if (playerActor != null)
-                {
-                    m_Player = player.transform;
-                    // Match the player's team so enemy AI treats this soldier as a fellow hostile target.
-                    m_Actor.Affiliation = playerActor.Affiliation;
-                    break;
-                }
+                if (playerActor == null) continue;
+
+                m_Player = player.transform;
+                m_PlayerWeapons = player.GetComponent<PlayerWeaponsManager>();
+                m_Actor.Affiliation = playerActor.Affiliation;
+                break;
             }
 
             if (m_Player == null)
             {
-                Debug.LogWarning("Main Hub companion could not find the player Actor; it will remain idle.", this);
+                Debug.LogError("Main Hub companion could not find the player Actor; companion behavior is disabled.", this);
                 enabled = false;
                 return;
             }
 
             if (m_ActorsManager != null && !m_ActorsManager.Actors.Contains(m_Actor))
                 m_ActorsManager.Actors.Add(m_Actor);
+
+            Animator animator = GetComponent<Animator>();
+            Transform hand = animator != null && animator.isHuman
+                ? animator.GetBoneTransform(HumanBodyBones.RightHand)
+                : null;
+            if (hand == null) hand = transform;
+            GameObject mount = new GameObject("CompanionWeaponMount");
+            mount.transform.SetParent(hand, false);
+            mount.transform.localPosition = RightHandWeaponPosition;
+            mount.transform.localRotation = Quaternion.Euler(RightHandWeaponRotation);
+            m_WeaponMount = mount.transform;
+
+            if (m_Agent != null && !m_Agent.isOnNavMesh &&
+                NavMesh.SamplePosition(transform.position, out NavMeshHit startHit, 8f, NavMesh.AllAreas))
+            {
+                m_Agent.Warp(startHit.position);
+            }
+
+            SyncPlayerWeapon();
         }
 
         void Update()
@@ -89,16 +119,20 @@ namespace FarAwayHome.Gameplay
                 PlayRandom(HitVoiceClips);
             m_LastHealth = m_Health.CurrentHealth;
 
+            if (Time.time >= m_NextWeaponSyncTime)
+                SyncPlayerWeapon();
+
             m_CurrentTarget = FindBestTarget();
+
             if (Time.time >= m_NextPathTime)
             {
                 UpdateMovement();
                 m_NextPathTime = Time.time + FollowRefreshInterval;
             }
 
-            if (m_CurrentTarget != null)
+            if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
-                AttackTarget(m_CurrentTarget);
+                AimAndFire(m_CurrentTarget);
                 if (Time.time >= m_NextCombatCalloutTime)
                 {
                     PlayRandom(CombatCallouts);
@@ -110,6 +144,53 @@ namespace FarAwayHome.Gameplay
                 PlayRandom(IdleDialogue);
                 m_NextDialogueTime = Time.time + Random.Range(MinimumDialogueInterval, MaximumDialogueInterval);
             }
+
+            m_LastPosition = transform.position;
+        }
+
+        void SyncPlayerWeapon()
+        {
+            m_NextWeaponSyncTime = Time.time + WeaponSyncInterval;
+            if (m_PlayerWeapons == null) return;
+
+            WeaponController playerWeapon = m_PlayerWeapons.GetActiveWeapon();
+            if (playerWeapon == null) return;
+
+            GameObject source = playerWeapon.SourcePrefab != null
+                ? playerWeapon.SourcePrefab
+                : playerWeapon.gameObject;
+
+            if (m_CompanionWeapon != null && m_WeaponSource == source)
+                return;
+
+            if (m_CompanionWeapon != null)
+                Destroy(m_CompanionWeapon.gameObject);
+
+            WeaponController prefabWeapon = source.GetComponent<WeaponController>();
+            if (prefabWeapon == null)
+            {
+                Debug.LogWarning("The player's active weapon has no WeaponController prefab to share with the companion.", playerWeapon);
+                m_CompanionWeapon = null;
+                m_WeaponSource = null;
+                return;
+            }
+
+            m_CompanionWeapon = Instantiate(prefabWeapon, m_WeaponMount);
+            m_CompanionWeapon.transform.localPosition = Vector3.zero;
+            m_CompanionWeapon.transform.localRotation = Quaternion.identity;
+            m_CompanionWeapon.transform.localScale = Vector3.one;
+            m_CompanionWeapon.Owner = gameObject;
+            m_CompanionWeapon.SourcePrefab = source;
+            m_WeaponSource = source;
+
+            // Companion weapons are world-visible, unlike the player's first-person-only weapon layer.
+            foreach (Transform item in m_CompanionWeapon.GetComponentsInChildren<Transform>(true))
+                item.gameObject.layer = 0;
+
+            if (m_CompanionWeapon.WeaponRoot != null)
+                m_CompanionWeapon.ShowWeapon(true);
+            else
+                m_CompanionWeapon.gameObject.SetActive(true);
         }
 
         Actor FindBestTarget()
@@ -117,60 +198,127 @@ namespace FarAwayHome.Gameplay
             if (m_ActorsManager == null) return null;
             Actor best = null;
             float bestDistance = DetectionRange * DetectionRange;
+
             foreach (Actor candidate in m_ActorsManager.Actors)
             {
                 if (candidate == null || candidate == m_Actor || candidate.Affiliation == m_Actor.Affiliation)
                     continue;
+
                 Health health = candidate.GetComponent<Health>();
                 if (health == null || health.CurrentHealth <= 0f) continue;
-                Vector3 toTarget = candidate.transform.position - transform.position;
+
+                Vector3 aim = candidate.AimPoint != null
+                    ? candidate.AimPoint.position
+                    : candidate.transform.position + Vector3.up;
+                Vector3 origin = transform.position + Vector3.up * 1.35f;
+                Vector3 toTarget = aim - origin;
                 float distance = toTarget.sqrMagnitude;
                 if (distance >= bestDistance) continue;
-                Vector3 origin = transform.position + Vector3.up * 1.35f;
-                Vector3 aim = candidate.AimPoint != null ? candidate.AimPoint.position : candidate.transform.position + Vector3.up;
-                if (Physics.Linecast(origin, aim, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+
+                RaycastHit[] hits = Physics.RaycastAll(origin, toTarget.normalized,
+                    Mathf.Sqrt(distance), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+                bool visible = true;
+                foreach (RaycastHit hit in hits)
                 {
+                    if (hit.collider.transform.IsChildOf(transform)) continue;
                     Actor hitActor = hit.collider.GetComponentInParent<Actor>();
-                    if (hitActor != candidate) continue;
+                    visible = hitActor == candidate;
+                    break;
                 }
+
+                if (!visible) continue;
                 best = candidate;
                 bestDistance = distance;
             }
+
             return best;
         }
 
         void UpdateMovement()
         {
-            Vector3 desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.4f;
-            if (m_CurrentTarget != null && Vector3.Distance(transform.position, m_CurrentTarget.transform.position) < WeaponRange * 0.8f)
-                desired = transform.position;
-            if (NavMesh.SamplePosition(desired, out NavMeshHit hit, 4f, NavMesh.AllAreas))
-                m_Agent.SetDestination(hit.position);
-            m_Agent.isStopped = m_CurrentTarget != null &&
-                Vector3.Distance(transform.position, m_CurrentTarget.transform.position) < WeaponRange * 0.7f;
-        }
-
-        void AttackTarget(Actor target)
-        {
-            if (target == null || Time.time < m_NextShotTime) return;
-            Vector3 aim = target.AimPoint != null ? target.AimPoint.position : target.transform.position + Vector3.up;
-            Vector3 origin = transform.position + Vector3.up * 1.35f;
-            Vector3 direction = (aim - origin).normalized;
-            transform.rotation = Quaternion.Slerp(transform.rotation,
-                Quaternion.LookRotation(Vector3.ProjectOnPlane(direction, Vector3.up)), Time.deltaTime * 8f);
-            if (Physics.Raycast(origin, direction, out RaycastHit hit, WeaponRange,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            Vector3 desired;
+            if (m_CurrentTarget != null &&
+                Vector3.Distance(transform.position, m_CurrentTarget.transform.position) > WeaponRange * 0.8f)
             {
-                Actor hitActor = hit.collider.GetComponentInParent<Actor>();
-                if (hitActor == target)
+                desired = m_CurrentTarget.transform.position -
+                    (m_CurrentTarget.transform.position - transform.position).normalized * (WeaponRange * 0.65f);
+            }
+            else
+            {
+                desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
+            }
+
+            if (NavMesh.SamplePosition(desired, out NavMeshHit navHit, 5f, NavMesh.AllAreas))
+            {
+                if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                 {
-                    Damageable damageable = hit.collider.GetComponent<Damageable>();
-                    if (damageable == null) damageable = hit.collider.GetComponentInParent<Damageable>();
-                    if (damageable != null)
-                        damageable.InflictDamage(ShotDamage, false, gameObject);
+                    m_Agent.isStopped = false;
+                    m_Agent.SetDestination(navHit.position);
+                }
+                else
+                {
+                    MoveWithoutNavMesh(navHit.position);
                 }
             }
-            m_NextShotTime = Time.time + FireInterval;
+            else if (m_Agent == null || !m_Agent.isOnNavMesh)
+            {
+                MoveWithoutNavMesh(desired);
+            }
+        }
+
+        void MoveWithoutNavMesh(Vector3 destination)
+        {
+            Vector3 flatDestination = new Vector3(destination.x, transform.position.y, destination.z);
+            Vector3 delta = flatDestination - transform.position;
+            if (delta.sqrMagnitude > 0.04f)
+            {
+                transform.position = Vector3.MoveTowards(transform.position, flatDestination,
+                    FallbackMoveSpeed * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(transform.rotation,
+                    Quaternion.LookRotation(delta.normalized), Time.deltaTime * 7f);
+            }
+        }
+
+        void AimAndFire(Actor target)
+        {
+            if (target == null || m_CompanionWeapon == null || m_CompanionWeapon.WeaponMuzzle == null)
+                return;
+
+            Vector3 aim = target.AimPoint != null
+                ? target.AimPoint.position
+                : target.transform.position + Vector3.up;
+            Vector3 direction = aim - m_CompanionWeapon.WeaponMuzzle.position;
+            if (direction.sqrMagnitude < 0.001f) return;
+
+            Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
+            if (flatDirection.sqrMagnitude > 0.001f)
+                transform.rotation = Quaternion.Slerp(transform.rotation,
+                    Quaternion.LookRotation(flatDirection.normalized), Time.deltaTime * 8f);
+
+            m_WeaponMount.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+
+            switch (m_CompanionWeapon.ShootType)
+            {
+                case WeaponShootType.Manual:
+                    m_CompanionWeapon.HandleShootInputs(true, false, false);
+                    break;
+                case WeaponShootType.Automatic:
+                    m_CompanionWeapon.HandleShootInputs(false, true, false);
+                    break;
+                case WeaponShootType.Charge:
+                    if (m_CompanionWeapon.IsCharging)
+                    {
+                        if (Time.time - m_ChargeStartedAt >= m_CompanionWeapon.MaxChargeDuration)
+                            m_CompanionWeapon.HandleShootInputs(false, false, true);
+                    }
+                    else
+                    {
+                        m_ChargeStartedAt = Time.time;
+                        m_CompanionWeapon.HandleShootInputs(true, true, false);
+                    }
+                    break;
+            }
         }
 
         void PlayRandom(AudioClip[] clips)
