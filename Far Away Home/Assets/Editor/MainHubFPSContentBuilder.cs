@@ -233,26 +233,35 @@ namespace FarAwayHome.EditorTools
         static void EnsureFemaleSoldierCompanion(Scene scene)
         {
             const string companionName = "MainHub_FemaleSoldier_Companion";
-            const string characterPrefabPath = "Assets/AlexMakes3D/Characters/Futuristic girl/Prefabs/Futuristic_Girl Blue.prefab";
-            const string characterModelPath = "Assets/AlexMakes3D/Characters/Futuristic girl/Mesh/Futuristic_Girl.fbx";
+            const string characterPrefabPath = "Assets/civilian_girl/Prefabs/civilian_girl.prefab";
+            const string characterModelPath = "Assets/civilian_girl/Models/civilian_girl.FBX";
             const string animatorControllerPath = "Assets/Survo_Assets/Unity Companion License/StarterAssets/ThirdPersonController/Character/Animations/StarterAssetsThirdPerson.controller";
 
-            if (GameObject.Find(companionName) != null)
-                return;
+            GameObject characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(characterPrefabPath);
+            if (characterPrefab == null)
+                throw new InvalidOperationException("Could not load the existing civilian_girl prefab at " + characterPrefabPath);
+
+            GameObject existingCompanion = GameObject.Find(companionName);
+            if (existingCompanion != null)
+            {
+                GameObject existingSource = PrefabUtility.GetCorrespondingObjectFromSource(existingCompanion);
+                if (existingSource == characterPrefab)
+                    return;
+
+                // Replace the earlier placeholder / previous character while leaving the user's
+                // separate civilian_girl reference instance in Main_Scene untouched.
+                Undo.DestroyObjectImmediate(existingCompanion);
+            }
 
             PlayerInputHandler playerInput = UnityEngine.Object.FindAnyObjectByType<PlayerInputHandler>();
             if (playerInput == null || playerInput.gameObject.scene != scene)
                 throw new InvalidOperationException("Could not find the Main_Scene player for the squad companion.");
 
-            GameObject characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(characterPrefabPath);
-            if (characterPrefab == null)
-                throw new InvalidOperationException("Could not load the existing Futuristic Girl blue character prefab at " + characterPrefabPath);
-
             GameObject root = (GameObject)PrefabUtility.InstantiatePrefab(characterPrefab, scene);
             if (root == null)
                 throw new InvalidOperationException("Unity could not instantiate the Futuristic Girl character prefab.");
 
-            Undo.RegisterCreatedObjectUndo(root, "Create Futuristic Girl Squad Companion");
+            Undo.RegisterCreatedObjectUndo(root, "Create Civilian Girl Squad Companion");
             root.name = companionName;
 
             Vector3 desiredStart = playerInput.transform.position
@@ -270,8 +279,14 @@ namespace FarAwayHome.EditorTools
             capsule.height = 1.8f;
             capsule.radius = 0.30f;
 
-            Health health = root.AddComponent<Health>();
+            Health health = root.GetComponent<Health>();
+            if (health == null)
+                health = root.AddComponent<Health>();
             health.MaxHealth = 150f;
+
+            Damageable damageable = root.GetComponent<Damageable>();
+            if (damageable == null)
+                damageable = root.AddComponent<Damageable>();
 
             Actor actor = root.AddComponent<Actor>();
             Actor playerActor = playerInput.GetComponent<Actor>();
@@ -315,7 +330,7 @@ namespace FarAwayHome.EditorTools
             }
             else
             {
-                Debug.LogWarning("The Futuristic Girl humanoid Avatar or Starter Assets animation controller could not be loaded. The ally will still follow and fight, but will not play locomotion animations.", root);
+                Debug.LogWarning("The civilian_girl humanoid Avatar or Starter Assets animation controller could not be loaded. The ally will still follow and fight, but will not play locomotion animations.", root);
             }
 
             MainHubFemaleSoldierCompanion companion = root.AddComponent<MainHubFemaleSoldierCompanion>();
