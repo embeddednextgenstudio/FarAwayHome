@@ -51,6 +51,7 @@ namespace FarAwayHome.EditorTools
                 ApplyEnemyVariants(scene);
                 CreateHordeArena(scene);
                 EnsurePlayerShield(scene);
+                EnsureFemaleSoldierCompanion(scene);
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
@@ -226,6 +227,98 @@ namespace FarAwayHome.EditorTools
         }
 
 
+
+
+        static void EnsureFemaleSoldierCompanion(Scene scene)
+        {
+            const string companionName = "MainHub_FemaleSoldier_Companion";
+            if (GameObject.Find(companionName) != null)
+                return;
+
+            PlayerInputHandler playerInput = UnityEngine.Object.FindAnyObjectByType<PlayerInputHandler>();
+            if (playerInput == null || playerInput.gameObject.scene != scene)
+                throw new InvalidOperationException("Could not find the Main_Scene player for the squad companion.");
+
+            GameObject root = new GameObject(companionName);
+            Undo.RegisterCreatedObjectUndo(root, "Create Female Soldier Companion");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            Vector3 start = playerInput.transform.position + playerInput.transform.right * 2.2f + playerInput.transform.forward * 1.5f;
+            if (NavMesh.SamplePosition(start, out NavMeshHit navHit, 5f, NavMesh.AllAreas))
+                start = navHit.position;
+            root.transform.position = start;
+
+            CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 0.9f, 0f);
+            capsule.height = 1.8f;
+            capsule.radius = 0.32f;
+            root.AddComponent<Health>();
+            Actor actor = root.AddComponent<Actor>();
+            actor.Affiliation = playerInput.GetComponent<Actor>() != null
+                ? playerInput.GetComponent<Actor>().Affiliation : 1;
+
+            NavMeshAgent agent = root.AddComponent<NavMeshAgent>();
+            agent.speed = 4.2f;
+            agent.angularSpeed = 540f;
+            agent.acceleration = 12f;
+            agent.radius = 0.32f;
+            agent.height = 1.8f;
+            agent.stoppingDistance = 2.5f;
+
+            Transform aimPoint = new GameObject("AimPoint").transform;
+            aimPoint.SetParent(root.transform, false);
+            aimPoint.localPosition = new Vector3(0f, 1.55f, 0f);
+            actor.AimPoint = aimPoint;
+
+            Material armor = CreateCompanionMaterial("FAH Companion Armor", new Color(0.12f, 0.22f, 0.34f));
+            Material accent = CreateCompanionMaterial("FAH Companion Accent", new Color(0.05f, 0.8f, 0.95f));
+            Material skin = CreateCompanionMaterial("FAH Companion Skin", new Color(0.72f, 0.48f, 0.36f));
+            Material dark = CreateCompanionMaterial("FAH Companion Gear", new Color(0.035f, 0.05f, 0.075f));
+            Material hair = CreateCompanionMaterial("FAH Companion Hair", new Color(0.12f, 0.065f, 0.035f));
+
+            CreateCompanionPart(root.transform, PrimitiveType.Capsule, "Armored torso", new Vector3(0f, 1.02f, 0f), new Vector3(0.58f, 0.72f, 0.34f), armor);
+            CreateCompanionPart(root.transform, PrimitiveType.Sphere, "Head", new Vector3(0f, 1.67f, 0.02f), new Vector3(0.34f, 0.39f, 0.32f), skin);
+            CreateCompanionPart(root.transform, PrimitiveType.Sphere, "Hair", new Vector3(0f, 1.82f, -0.045f), new Vector3(0.36f, 0.25f, 0.34f), hair);
+            CreateCompanionPart(root.transform, PrimitiveType.Cube, "Cyan visor", new Vector3(0f, 1.69f, 0.17f), new Vector3(0.28f, 0.075f, 0.035f), accent);
+            CreateCompanionPart(root.transform, PrimitiveType.Capsule, "Left leg", new Vector3(-0.17f, 0.42f, 0f), new Vector3(0.19f, 0.62f, 0.2f), dark);
+            CreateCompanionPart(root.transform, PrimitiveType.Capsule, "Right leg", new Vector3(0.17f, 0.42f, 0f), new Vector3(0.19f, 0.62f, 0.2f), dark);
+            CreateCompanionPart(root.transform, PrimitiveType.Cube, "Left shoulder", new Vector3(-0.37f, 1.27f, 0f), new Vector3(0.24f, 0.24f, 0.3f), accent);
+            CreateCompanionPart(root.transform, PrimitiveType.Cube, "Right shoulder", new Vector3(0.37f, 1.27f, 0f), new Vector3(0.24f, 0.24f, 0.3f), accent);
+            CreateCompanionPart(root.transform, PrimitiveType.Capsule, "Left arm", new Vector3(-0.4f, 0.98f, 0.08f), new Vector3(0.16f, 0.5f, 0.16f), armor);
+            CreateCompanionPart(root.transform, PrimitiveType.Capsule, "Right arm", new Vector3(0.4f, 0.98f, 0.16f), new Vector3(0.16f, 0.5f, 0.16f), armor);
+            CreateCompanionPart(root.transform, PrimitiveType.Cube, "Rifle receiver", new Vector3(0.18f, 1.05f, 0.42f), new Vector3(0.13f, 0.13f, 0.65f), dark);
+            CreateCompanionPart(root.transform, PrimitiveType.Cube, "Rifle barrel", new Vector3(0.18f, 1.05f, 0.78f), new Vector3(0.055f, 0.055f, 0.35f), accent);
+
+            MainHubFemaleSoldierCompanion companion = root.AddComponent<MainHubFemaleSoldierCompanion>();
+            companion.DetectionRange = 32f;
+            companion.WeaponRange = 26f;
+            companion.ShotDamage = 18f;
+            companion.FireInterval = 0.42f;
+            EditorUtility.SetDirty(root);
+        }
+
+        static Material CreateCompanionMaterial(string name, Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            Material material = new Material(shader) { name = name, color = color };
+            return material;
+        }
+
+        static GameObject CreateCompanionPart(Transform parent, PrimitiveType type, string partName,
+            Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.name = partName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) UnityEngine.Object.DestroyImmediate(collider);
+            Renderer renderer = part.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            return part;
+        }
 
         static void EnsurePlayerShield(Scene scene)
         {
