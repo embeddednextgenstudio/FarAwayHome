@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
@@ -40,7 +39,6 @@ namespace FarAwayHome.Gameplay
         float m_NextCombatCalloutTime;
         float m_LastHealth;
         Actor m_CurrentTarget;
-        readonly List<Actor> m_Targets = new List<Actor>();
 
         void Awake()
         {
