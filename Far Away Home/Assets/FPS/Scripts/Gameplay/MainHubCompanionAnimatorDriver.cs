@@ -4,9 +4,10 @@ using UnityEngine.AI;
 namespace FarAwayHome.Gameplay
 {
     /// <summary>
-    /// Drives the humanoid Starter Assets locomotion controller from a companion NavMeshAgent.
+    /// Drives the humanoid locomotion controller from either NavMeshAgent movement or
+    /// the companion's safe fallback movement when no baked NavMesh is available nearby.
     /// </summary>
-    [RequireComponent(typeof(Animator), typeof(NavMeshAgent))]
+    [RequireComponent(typeof(Animator))]
     public sealed class MainHubCompanionAnimatorDriver : MonoBehaviour
     {
         static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -16,19 +17,30 @@ namespace FarAwayHome.Gameplay
 
         Animator m_Animator;
         NavMeshAgent m_Agent;
+        Vector3 m_LastPosition;
 
         void Awake()
         {
             m_Animator = GetComponent<Animator>();
             m_Agent = GetComponent<NavMeshAgent>();
+            m_LastPosition = transform.position;
         }
 
         void Update()
         {
-            if (m_Animator == null || m_Animator.runtimeAnimatorController == null || m_Agent == null)
+            if (m_Animator == null || m_Animator.runtimeAnimatorController == null)
                 return;
 
-            float speed = m_Agent.velocity.magnitude;
+            float speed = 0f;
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+                speed = m_Agent.velocity.magnitude;
+
+            float measuredSpeed = Time.deltaTime > 0f
+                ? Vector3.Distance(transform.position, m_LastPosition) / Time.deltaTime
+                : 0f;
+            speed = Mathf.Max(speed, measuredSpeed);
+            m_LastPosition = transform.position;
+
             m_Animator.SetFloat(SpeedHash, speed, 0.12f, Time.deltaTime);
             m_Animator.SetFloat(MotionSpeedHash, speed > 0.1f ? 1f : 0f);
             m_Animator.SetBool(GroundedHash, true);
