@@ -3575,7 +3575,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 1
+  Variant: 2
   HealthMultiplier: 1
 --- !u!1 &372877039
 GameObject:
@@ -11417,7 +11417,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 2
+  Variant: 1
   HealthMultiplier: 1
 --- !u!1 &1245259240
 GameObject:
@@ -15458,6 +15458,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 40db3173a05ae3242b1c182a09b0a183, type: 2}
+    - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -15480,6 +15492,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3708358624802371871, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1701654034}
+    - targetCorrespondingSourceObject: {fileID: 3708358624802371871, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1701654043}
   m_SourcePrefab: {fileID: 100100000, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
 --- !u!1 &1701654032 stripped
 GameObject:
@@ -15578,6 +15593,18 @@ CapsuleCollider:
   m_Height: 1.8
   m_Direction: 1
   m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &1701654043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1701654032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b4a5b8b7bda4a5b9c8d6e7f8a9b0c1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.MainHubCompanionAnimatorDriver
 --- !u!1001 &1712366950
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -18854,7 +18881,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 1
+  Variant: 0
   HealthMultiplier: 1
 --- !u!1 &2125963428
 GameObject:
