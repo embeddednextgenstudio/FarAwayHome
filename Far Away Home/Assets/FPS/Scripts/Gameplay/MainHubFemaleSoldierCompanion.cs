@@ -51,6 +51,7 @@ namespace FarAwayHome.Gameplay
         float m_LastHealth;
         float m_ChargeStartedAt;
         float m_LastSuccessfulShotTime = float.NegativeInfinity;
+        float m_LastMovementUpdateTime;
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
 
@@ -263,6 +264,14 @@ namespace FarAwayHome.Gameplay
 
         void UpdateMovement()
         {
+            // UpdateMovement is throttled by FollowRefreshInterval for NavMesh path
+            // recalculation, so fallback movement must use the elapsed interval rather
+            // than the current frame's deltaTime.
+            float movementDeltaTime = m_LastMovementUpdateTime > 0f
+                ? Mathf.Max(0f, Time.time - m_LastMovementUpdateTime)
+                : FollowRefreshInterval;
+            m_LastMovementUpdateTime = Time.time;
+
             Vector3 desired;
             if (m_CurrentTarget != null)
             {
@@ -296,7 +305,7 @@ namespace FarAwayHome.Gameplay
 
             if (m_Agent == null)
             {
-                MoveWithoutNavMesh(destination);
+                MoveWithoutNavMesh(destination, movementDeltaTime);
                 return;
             }
 
@@ -348,19 +357,19 @@ namespace FarAwayHome.Gameplay
                 m_Agent.enabled = false;
             }
 
-            MoveWithoutNavMesh(destination);
+            MoveWithoutNavMesh(destination, movementDeltaTime);
         }
 
-        void MoveWithoutNavMesh(Vector3 destination)
+        void MoveWithoutNavMesh(Vector3 destination, float movementDeltaTime)
         {
             Vector3 flatDestination = new Vector3(destination.x, transform.position.y, destination.z);
             Vector3 delta = flatDestination - transform.position;
             if (delta.sqrMagnitude > 0.04f)
             {
                 transform.position = Vector3.MoveTowards(transform.position, flatDestination,
-                    FallbackMoveSpeed * Time.deltaTime);
+                    FallbackMoveSpeed * movementDeltaTime);
                 transform.rotation = Quaternion.Slerp(transform.rotation,
-                    Quaternion.LookRotation(delta.normalized), Time.deltaTime * 7f);
+                    Quaternion.LookRotation(delta.normalized), movementDeltaTime * 7f);
             }
         }
 
