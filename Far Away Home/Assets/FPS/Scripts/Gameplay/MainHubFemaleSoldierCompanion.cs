@@ -19,6 +19,10 @@ namespace FarAwayHome.Gameplay
         [Min(2f)] public float PreferredEngagementDistance = 8f;
         [Min(0.1f)] public float FollowRefreshInterval = 0.2f;
         [Min(1f)] public float FallbackMoveSpeed = 3.8f;
+        [Tooltip("How close an enemy can get before the companion retreats.")]
+        [Min(1f)] public float RetreatDistance = 5f;
+        [Tooltip("Distance tolerance around preferred engagement range to prevent constant repositioning.")]
+        [Range(0.1f, 3f)] public float EngagementDistanceTolerance = 1f;
 
         [Header("Independent companion weapon")]
         [Tooltip("Weapon prefab used only by this companion. Assign a prefab with a configured WeaponController.")]
@@ -284,11 +288,22 @@ namespace FarAwayHome.Gameplay
             Vector3 desired;
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
-                Vector3 toTarget = m_CurrentTarget.transform.position - transform.position;
-                float targetDistance = toTarget.magnitude;
-                if (targetDistance <= PreferredEngagementDistance)
+                Vector3 awayFromTarget = transform.position - m_CurrentTarget.transform.position;
+                awayFromTarget.y = 0f;
+                float targetDistance = awayFromTarget.magnitude;
+                Vector3 retreatDirection = targetDistance > 0.01f
+                    ? awayFromTarget / targetDistance
+                    : -transform.forward;
+
+                float preferredDistance = Mathf.Max(PreferredEngagementDistance, RetreatDistance + 0.5f);
+                float lowerHoldDistance = preferredDistance - EngagementDistanceTolerance;
+                float upperHoldDistance = preferredDistance + EngagementDistanceTolerance;
+
+                // Retreat when crowded, close in if too far away, and hold position
+                // only inside the engagement band. This prevents enemies from walking
+                // right up to the companion while she remains stopped.
+                if (targetDistance >= lowerHoldDistance && targetDistance <= upperHoldDistance)
                 {
-                    // Hold a firing position while the target is in effective range.
                     if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                     {
                         m_Agent.isStopped = true;
@@ -297,14 +312,10 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
 
-                Vector3 direction = toTarget.sqrMagnitude > 0.001f
-                    ? toTarget.normalized
-                    : transform.forward;
-                desired = m_CurrentTarget.transform.position - direction * PreferredEngagementDistance;
+                desired = m_CurrentTarget.transform.position + retreatDirection * preferredDistance;
             }
             else
             {
-                // Follow the player when combat ends or if no weapon is assigned.
                 desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
             }
 
