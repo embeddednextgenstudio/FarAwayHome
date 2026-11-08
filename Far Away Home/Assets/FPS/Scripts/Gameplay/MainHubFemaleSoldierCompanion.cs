@@ -129,6 +129,28 @@ namespace FarAwayHome.Gameplay
             m_LastHealth = m_Health.CurrentHealth;
 
             m_CurrentTarget = FindBestTarget();
+            if (DebugCompanionShots && Time.time >= m_NextShotDebugTime && m_CurrentTarget == null)
+            {
+                int enemyCount = 0;
+                int liveEnemyCount = 0;
+                if (m_ActorsManager != null)
+                {
+                    foreach (Actor candidate in m_ActorsManager.Actors)
+                    {
+                        if (candidate == null || candidate == m_Actor ||
+                            candidate.Affiliation == m_Actor.Affiliation) continue;
+                        enemyCount++;
+                        Health enemyHealth = candidate.GetComponent<Health>();
+                        if (enemyHealth != null && enemyHealth.CurrentHealth > 0f)
+                            liveEnemyCount++;
+                    }
+                }
+                Debug.Log($"Companion has no visible target: actorsManager={(m_ActorsManager != null)}, " +
+                    $"hostileActors={enemyCount}, livingHostiles={liveEnemyCount}, " +
+                    $"weaponEquipped={(m_CompanionWeapon != null)}, " +
+                    $"companionHealth={m_Health.CurrentHealth:F1}", this);
+                m_NextShotDebugTime = Time.time + 1f;
+            }
 
             if (Time.time >= m_NextPathTime)
             {
