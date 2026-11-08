@@ -355,6 +355,25 @@ namespace FarAwayHome.EditorTools
             PrefabUtility.RecordPrefabInstancePropertyModifications(actor);
         }
 
+        static RuntimeAnimatorController EnsureShootingParameter(RuntimeAnimatorController runtimeController)
+        {
+            AnimatorController controller = runtimeController as AnimatorController;
+            if (controller == null)
+                return runtimeController;
+
+            foreach (AnimatorControllerParameter parameter in controller.parameters)
+            {
+                if (parameter.name == "CompanionShooting" &&
+                    parameter.type == AnimatorControllerParameterType.Bool)
+                    return controller;
+            }
+
+            controller.AddParameter("CompanionShooting", AnimatorControllerParameterType.Bool);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            return controller;
+        }
+
         static RuntimeAnimatorController EnsureGunplayAnimatorController(string baseControllerPath)
         {
             const string animationPath = "Assets/civilian_girl/Animations/Gunplay_Standing_Holding_Gun_Shooting.fbx";
@@ -368,7 +387,7 @@ namespace FarAwayHome.EditorTools
             if (importer == null)
             {
                 Debug.LogWarning("Could not find the companion Mixamo gunplay FBX at " + animationPath);
-                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+                return EnsureShootingParameter(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath));
             }
 
             Avatar companionAvatar = null;
@@ -384,7 +403,7 @@ namespace FarAwayHome.EditorTools
             if (companionAvatar == null)
             {
                 Debug.LogWarning("The civilian_girl model has no valid Humanoid Avatar. The Mixamo gunplay clip cannot be safely retargeted.", importer);
-                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+                return EnsureShootingParameter(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath));
             }
 
             bool importerChanged = false;
@@ -422,7 +441,7 @@ namespace FarAwayHome.EditorTools
             if (importer == null || importer.animationType != ModelImporterAnimationType.Human)
             {
                 Debug.LogWarning("Unity could not import the companion gunplay FBX as a Humanoid animation. Check the FBX Rig tab and Avatar mapping.", importer);
-                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+                return EnsureShootingParameter(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath));
             }
 
             AnimationClip shootingClip = null;
@@ -440,7 +459,7 @@ namespace FarAwayHome.EditorTools
             if (shootingClip == null)
             {
                 Debug.LogWarning("Unity imported the Mixamo FBX but did not expose the expected Gunplay_Standing_Holding_Gun_Shooting AnimationClip.", importer);
-                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+                return EnsureShootingParameter(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath));
             }
 
             AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(generatedControllerPath);
@@ -450,7 +469,7 @@ namespace FarAwayHome.EditorTools
                 if (source == null)
                 {
                     Debug.LogWarning("Could not load the companion's base Starter Assets Animator Controller.", importer);
-                    return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+                    return EnsureShootingParameter(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath));
                 }
 
                 System.IO.Directory.CreateDirectory(generatedFolder);
