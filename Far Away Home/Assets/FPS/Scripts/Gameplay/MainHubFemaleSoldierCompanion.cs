@@ -457,7 +457,19 @@ namespace FarAwayHome.Gameplay
                 foreach (RaycastHit hit in shotHits)
                 {
                     if (hit.collider.transform.IsChildOf(transform)) continue;
-                    firstHit = hit.collider.name + " (" + hit.distance.ToString("F1") + "m)";
+                    Transform hitTransform = hit.collider.transform;
+                    string hierarchyPath = hitTransform.name;
+                    for (Transform parent = hitTransform.parent; parent != null; parent = parent.parent)
+                        hierarchyPath = parent.name + "/" + hierarchyPath;
+
+                    Actor hitActor = hit.collider.GetComponentInParent<Actor>();
+                    Damageable directDamageable = hit.collider.GetComponent<Damageable>();
+                    Damageable parentDamageable = hit.collider.GetComponentInParent<Damageable>();
+                    firstHit = hierarchyPath + " (" + hit.distance.ToString("F1") + "m)" +
+                        ", actor=" + (hitActor != null ? hitActor.name : "none") +
+                        ", directDamageable=" + (directDamageable != null) +
+                        ", parentDamageable=" + (parentDamageable != null) +
+                        ", trigger=" + hit.collider.isTrigger;
                     break;
                 }
 
