@@ -22,8 +22,7 @@ namespace FarAwayHome.Gameplay
 
         [Header("Weapon grip")]
         public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
-        public Vector3 RightHandWeaponRotation = new Vector3(0f, 90f, 0f);
-        [Range(0.2f, 1f)] public float CompanionWeaponScale = 0.45f;
+        public Vector3 RightHandWeaponRotation = Vector3.zero;
         [Min(0.1f)] public float WeaponSyncInterval = 0.35f;
 
         [Header("Voice - US English clips can be assigned here")]
@@ -191,8 +190,7 @@ namespace FarAwayHome.Gameplay
             m_CompanionWeapon = Instantiate(prefabWeapon, m_WeaponMount);
             m_CompanionWeapon.transform.localPosition = Vector3.zero;
             m_CompanionWeapon.transform.localRotation = Quaternion.identity;
-            // First-person weapon prefabs are authored at camera scale; reduce them for a humanoid hand.
-            m_CompanionWeapon.transform.localScale = Vector3.one * CompanionWeaponScale;
+            m_CompanionWeapon.transform.localScale = Vector3.one;
             m_CompanionWeapon.Owner = gameObject;
             m_CompanionWeapon.SourcePrefab = source;
             m_WeaponSource = source;
@@ -247,7 +245,7 @@ namespace FarAwayHome.Gameplay
                 RaycastHit[] hits = Physics.RaycastAll(origin, toTarget.normalized,
                     Mathf.Sqrt(distance), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-                bool visible = false;
+                bool visible = true;
                 foreach (RaycastHit hit in hits)
                 {
                     if (hit.collider.transform.IsChildOf(transform)) continue;

@@ -32,20 +32,6 @@ namespace Unity.FPS.Gameplay
             m_Applied = true;
             Health health = GetComponent<Health>();
             NavMeshAgent agent = GetComponent<NavMeshAgent>();
-            // Scene-placed and dynamically spawned bots can start a fraction off the baked
-            // NavMesh. Reattach once the framework has initialized the agent settings.
-            if (agent != null)
-            {
-                agent.updatePosition = true;
-                agent.updateRotation = true;
-                if (!agent.enabled)
-                    agent.enabled = true;
-                if (!agent.isOnNavMesh &&
-                    NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 4f, NavMesh.AllAreas))
-                    agent.Warp(navHit.position);
-                if (agent.enabled && agent.isOnNavMesh)
-                    agent.isStopped = false;
-            }
             DetectionModule detection = GetComponentInChildren<DetectionModule>(true);
             WeaponController weapon = GetComponentInChildren<WeaponController>(true);
 

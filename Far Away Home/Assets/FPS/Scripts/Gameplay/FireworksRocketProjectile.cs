@@ -1,10 +1,11 @@
+using Unity.FPS.AI;
 using Unity.FPS.Game;
 using UnityEngine;
 
 namespace Unity.FPS.Gameplay
 {
     /// <summary>
-    /// A slow, readable rocket with a localized, non-lethal-to-everything-at-once blast.
+    /// A slow, readable rocket that detonates on contact and defeats every active FPS bot.
     /// This is intentionally scoped to the FPS framework; it does not affect the arcade shooter.
     /// </summary>
     public class FireworksRocketProjectile : ProjectileBase
@@ -14,10 +15,6 @@ namespace Unity.FPS.Gameplay
         [Min(0.1f)] public float Radius = 0.12f;
         [Min(1f)] public float MaxLifetime = 8f;
         public LayerMask HittableLayers = -1;
-
-        [Header("Blast Damage")]
-        [Min(0.1f)] public float BlastRadius = 5f;
-        [Min(1f)] public float BlastDamage = 65f;
 
         [Header("Fireworks")]
         [Min(0.1f)] public float FireworksLifetime = 2f;
@@ -97,26 +94,16 @@ namespace Unity.FPS.Gameplay
             m_Detonated = true;
             CreateFireworks(position);
 
-            // Damage only nearby FPS enemies. The previous implementation killed every
-            // active EnemyController in the scene, which completed the objective in one shot.
-            Collider[] nearby = Physics.OverlapSphere(position, BlastRadius, HittableLayers,
-                QueryTriggerInteraction.Ignore);
-            System.Collections.Generic.HashSet<EnemyController> affected =
-                new System.Collections.Generic.HashSet<EnemyController>();
-            foreach (Collider hit in nearby)
+            // Only FPS enemies are targeted. The player and other Health components are untouched.
+            EnemyController[] enemies = FindObjectsByType<EnemyController>(FindObjectsSortMode.None);
+            foreach (EnemyController enemy in enemies)
             {
-                EnemyController enemy = hit.GetComponentInParent<EnemyController>();
-                if (enemy == null || !enemy.gameObject.activeInHierarchy || !affected.Add(enemy))
+                if (enemy == null || !enemy.gameObject.activeInHierarchy)
                     continue;
 
                 Health health = enemy.GetComponent<Health>();
-                if (health == null || health.CurrentHealth <= 0f)
-                    continue;
-
-                if (health.CurrentHealth <= BlastDamage)
+                if (health != null)
                     health.Kill();
-                else
-                    health.CurrentHealth -= BlastDamage;
             }
 
             if (ExplosionSfx != null)
