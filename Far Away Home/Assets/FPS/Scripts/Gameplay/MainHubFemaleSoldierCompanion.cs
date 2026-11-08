@@ -30,6 +30,10 @@ namespace FarAwayHome.Gameplay
         public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
         public Vector3 RightHandWeaponRotation = Vector3.zero;
         [Min(1f)] public float WeaponAimSmoothing = 18f;
+        [Header("Companion gunshot audio")]
+        [Range(0f, 1f)] public float CompanionGunshotVolume = 0.85f;
+        [Range(0f, 1f)] public float CompanionGunshotSpatialBlend = 0.1f;
+
         [Header("Combat diagnostics")]
         [Tooltip("Logs successful shots, muzzle alignment, ammunition and the first object along the projectile path.")]
         public bool DebugCompanionShots = false;
@@ -52,6 +56,7 @@ namespace FarAwayHome.Gameplay
         WeaponController m_CompanionWeapon;
         GameObject m_WeaponSource;
         AudioSource m_Voice;
+        AudioSource m_GunshotAudio;
         MainHubCompanionAnimatorDriver m_AnimatorDriver;
         float m_NextPathTime;
         float m_NextDialogueTime;
@@ -217,20 +222,44 @@ namespace FarAwayHome.Gameplay
             else
                 m_CompanionWeapon.gameObject.SetActive(true);
 
-            // Make the companion's weapon audio audible across the hub.
-            AudioSource weaponAudio = m_CompanionWeapon.GetComponent<AudioSource>();
-            if (weaponAudio != null)
+            // Play companion gunshots through an independent source, avoiding
+            // player weapon mixer routing and aggressive 3D attenuation.
+            // Keep the weapon's original source for other weapon functionality.
+            if (m_CompanionWeapon.ShootSfx != null)
             {
-                weaponAudio.enabled = true;
-                weaponAudio.mute = false;
-                weaponAudio.spatialBlend = 0.2f;
-                weaponAudio.volume = Mathf.Max(weaponAudio.volume, 0.8f);
-                weaponAudio.minDistance = 3f;
-                weaponAudio.maxDistance = 55f;
-                weaponAudio.rolloffMode = AudioRolloffMode.Linear;
-                // Keep the companion's gun audible even if the player-only mixer group is muted.
-                weaponAudio.outputAudioMixerGroup = null;
+                GameObject audioObject = new GameObject("CompanionGunshotAudio");
+                audioObject.transform.SetParent(m_WeaponMount, false);
+                m_GunshotAudio = audioObject.AddComponent<AudioSource>();
+                m_GunshotAudio.playOnAwake = false;
+                m_GunshotAudio.loop = false;
+                m_GunshotAudio.spatialBlend = CompanionGunshotSpatialBlend;
+                m_GunshotAudio.volume = CompanionGunshotVolume;
+                m_GunshotAudio.outputAudioMixerGroup = null;
+                m_GunshotAudio.minDistance = 3f;
+                m_GunshotAudio.maxDistance = 55f;
+                m_GunshotAudio.rolloffMode = AudioRolloffMode.Linear;
+
+                // Avoid doubling the same shot clip: WeaponController will still
+                // execute PlayOneShot on its own source, which is muted here.
+                AudioSource originalSource = m_CompanionWeapon.GetComponent<AudioSource>();
+                if (originalSource != null)
+                    originalSource.mute = true;
+                m_CompanionWeapon.OnShootProcessed += PlayCompanionGunshot;
             }
+            else
+            {
+                Debug.LogWarning("Companion weapon has no ShootSfx clip assigned.", this);
+            }
+        }
+
+        void PlayCompanionGunshot()
+        {
+            if (m_GunshotAudio == null || m_CompanionWeapon == null ||
+                m_CompanionWeapon.ShootSfx == null) return;
+
+            m_GunshotAudio.volume = CompanionGunshotVolume;
+            m_GunshotAudio.spatialBlend = CompanionGunshotSpatialBlend;
+            m_GunshotAudio.PlayOneShot(m_CompanionWeapon.ShootSfx);
         }
 
         Actor FindBestTarget()
@@ -513,6 +542,8 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (m_CompanionWeapon != null)
+                m_CompanionWeapon.OnShootProcessed -= PlayCompanionGunshot;
             if (m_ActorsManager != null && m_ActorsManager.Actors.Contains(m_Actor))
                 m_ActorsManager.Actors.Remove(m_Actor);
         }
