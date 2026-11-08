@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Unity.FPS.Game;
+using FarAwayHome.Gameplay;
 using UnityEngine;
 
 namespace Unity.FPS.Gameplay
@@ -63,6 +64,8 @@ namespace Unity.FPS.Gameplay
         Vector3 m_TrajectoryCorrectionVector;
         Vector3 m_ConsumedTrajectoryCorrectionVector;
         List<Collider> m_IgnoredColliders;
+        bool m_DidHit;
+        bool m_DebugCompanionProjectile;
 
         const QueryTriggerInteraction k_TriggerInteraction = QueryTriggerInteraction.Collide;
 
@@ -80,6 +83,11 @@ namespace Unity.FPS.Gameplay
         new void OnShoot()
         {
             m_ShootTime = Time.time;
+            m_DidHit = false;
+            MainHubFemaleSoldierCompanion companion = m_ProjectileBase.Owner != null
+                ? m_ProjectileBase.Owner.GetComponent<MainHubFemaleSoldierCompanion>()
+                : null;
+            m_DebugCompanionProjectile = companion != null && companion.DebugCompanionShots;
             m_LastRootPosition = Root.position;
             m_Velocity = transform.forward * Speed;
             m_IgnoredColliders = new List<Collider>();
@@ -222,6 +230,11 @@ namespace Unity.FPS.Gameplay
 
         void OnHit(Vector3 point, Vector3 normal, Collider collider)
         {
+            m_DidHit = true;
+            Damageable hitDamageable = collider.GetComponent<Damageable>();
+            Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
+            float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
+
             // damage
             if (AreaOfDamage)
             {
@@ -237,6 +250,18 @@ namespace Unity.FPS.Gameplay
                 {
                     damageable.InflictDamage(Damage, false, m_ProjectileBase.Owner);
                 }
+            }
+
+            if (m_DebugCompanionProjectile)
+            {
+                Actor hitActor = collider.GetComponentInParent<Actor>();
+                string actorName = hitActor != null ? hitActor.name : "none";
+                string healthResult = hitHealth != null
+                    ? healthBefore.ToString("F1") + " -> " + hitHealth.CurrentHealth.ToString("F1")
+                    : "no Health on directly hit Damageable";
+                Debug.Log($"Companion projectile HIT: collider={collider.name}, actor={actorName}, " +
+                    $"damageable={(hitDamageable != null)}, health={healthResult}, " +
+                    $"point={point}, flightTime={Time.time - m_ShootTime:F3}s", this);
             }
 
             // impact vfx
@@ -258,6 +283,15 @@ namespace Unity.FPS.Gameplay
 
             // Self Destruct
             Destroy(this.gameObject);
+        }
+
+        void OnDestroy()
+        {
+            if (m_DebugCompanionProjectile && !m_DidHit)
+            {
+                Debug.Log($"Companion projectile EXPIRED without hit: position={transform.position}, " +
+                    $"flightTime={Time.time - m_ShootTime:F2}s, forward={transform.forward}", this);
+            }
         }
 
         void OnDrawGizmosSelected()
