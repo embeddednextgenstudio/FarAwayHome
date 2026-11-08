@@ -398,15 +398,15 @@ namespace FarAwayHome.Gameplay
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(flatDirection.normalized), Time.deltaTime * 8f);
 
-            // Correct the weapon root using its actual muzzle axis. Weapon prefabs do not
-            // all share the same grip/pivot orientation, so facing the character alone can
-            // leave the muzzle pointing sideways or behind the target.
+            // The humanoid Animator can turn the hand after the last frame's aim
+            // adjustment. Align the actual muzzle axis in world space on every
+            // frame before testing the firing angle, without gradual smoothing.
+            // This also handles weapon prefabs whose local forward axis differs
+            // from the companion's hand orientation.
             Quaternion muzzleCorrection = Quaternion.FromToRotation(
                 m_CompanionWeapon.WeaponMuzzle.forward, direction.normalized);
-            Quaternion desiredWeaponRotation = muzzleCorrection * m_CompanionWeapon.transform.rotation;
-            m_CompanionWeapon.transform.rotation = Quaternion.Slerp(
-                m_CompanionWeapon.transform.rotation, desiredWeaponRotation,
-                1f - Mathf.Exp(-WeaponAimSmoothing * Time.deltaTime));
+            m_CompanionWeapon.transform.rotation =
+                muzzleCorrection * m_CompanionWeapon.transform.rotation;
 
             // Animation updates the hand every frame; only shoot once the actual
             // projectile spawn axis is aligned, not merely the character's facing.
