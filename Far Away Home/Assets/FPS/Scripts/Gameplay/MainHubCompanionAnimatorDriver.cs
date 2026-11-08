@@ -22,12 +22,28 @@ namespace FarAwayHome.Gameplay
         NavMeshAgent m_Agent;
         Vector3 m_LastPosition;
         bool m_WantsToShoot;
+        bool m_HasShootingParameter;
 
         void Awake()
         {
             m_Animator = GetComponent<Animator>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_LastPosition = transform.position;
+            if (m_Animator != null && m_Animator.runtimeAnimatorController != null)
+            {
+                foreach (AnimatorControllerParameter parameter in m_Animator.parameters)
+                {
+                    if (parameter.name == "CompanionShooting" &&
+                        parameter.type == AnimatorControllerParameterType.Bool)
+                    {
+                        m_HasShootingParameter = true;
+                        break;
+                    }
+                }
+
+                if (!m_HasShootingParameter)
+                    Debug.LogWarning("The companion Animator Controller is missing the CompanionShooting bool parameter. Re-run the Main Hub FPS setup command.", this);
+            }
         }
 
         public void SetShooting(bool shooting)
@@ -51,7 +67,8 @@ namespace FarAwayHome.Gameplay
             m_LastPosition = transform.position;
 
             bool standingAndFiring = m_WantsToShoot && speed <= StandingSpeedThreshold;
-            m_Animator.SetBool(ShootingHash, standingAndFiring);
+            if (m_HasShootingParameter)
+                m_Animator.SetBool(ShootingHash, standingAndFiring);
             m_Animator.SetFloat(SpeedHash, speed, 0.12f, Time.deltaTime);
             m_Animator.SetFloat(MotionSpeedHash, speed > 0.1f ? 1f : 0f);
             m_Animator.SetBool(GroundedHash, true);

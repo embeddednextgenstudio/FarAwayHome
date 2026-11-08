@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         [Min(2f)] public float FollowDistance = 3.5f;
         [Min(5f)] public float DetectionRange = 32f;
         [Min(5f)] public float WeaponRange = 26f;
+        [Min(2f)] public float PreferredEngagementDistance = 8f;
         [Min(0.1f)] public float FollowRefreshInterval = 0.2f;
         [Min(1f)] public float FallbackMoveSpeed = 3.8f;
 
@@ -49,6 +50,8 @@ namespace FarAwayHome.Gameplay
         float m_NextCombatCalloutTime;
         float m_LastHealth;
         float m_ChargeStartedAt;
+        float m_LastSuccessfulShotTime = float.NegativeInfinity;
+        float m_LastMovementUpdateTime;
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
 
@@ -125,10 +128,6 @@ namespace FarAwayHome.Gameplay
                 SyncPlayerWeapon();
 
             m_CurrentTarget = FindBestTarget();
-            bool canShootTarget = m_CurrentTarget != null && m_CompanionWeapon != null &&
-                m_CompanionWeapon.WeaponMuzzle != null;
-            if (m_AnimatorDriver != null)
-                m_AnimatorDriver.SetShooting(canShootTarget);
 
             if (Time.time >= m_NextPathTime)
             {
@@ -138,7 +137,9 @@ namespace FarAwayHome.Gameplay
 
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
-                AimAndFire(m_CurrentTarget);
+                if (AimAndFire(m_CurrentTarget))
+                    m_LastSuccessfulShotTime = Time.time;
+
                 if (Time.time >= m_NextCombatCalloutTime)
                 {
                     PlayRandom(CombatCallouts);
@@ -150,6 +151,11 @@ namespace FarAwayHome.Gameplay
                 PlayRandom(IdleDialogue);
                 m_NextDialogueTime = Time.time + Random.Range(MinimumDialogueInterval, MaximumDialogueInterval);
             }
+
+            bool recentlyFired = m_CompanionWeapon != null &&
+                Time.time - m_LastSuccessfulShotTime <= Mathf.Max(0.35f, m_CompanionWeapon.DelayBetweenShots * 2.5f);
+            if (m_AnimatorDriver != null)
+                m_AnimatorDriver.SetShooting(recentlyFired);
 
             m_LastPosition = transform.position;
         }
@@ -197,6 +203,21 @@ namespace FarAwayHome.Gameplay
                 m_CompanionWeapon.ShowWeapon(true);
             else
                 m_CompanionWeapon.gameObject.SetActive(true);
+
+            // The stock FPS weapon audio is tuned for the player's first-person weapon
+            // (1.5m max distance). The companion is several metres away, so make her
+            // weapon report clearly across the hub while retaining the WeaponShoot mixer.
+            AudioSource weaponAudio = m_CompanionWeapon.GetComponent<AudioSource>();
+            if (weaponAudio != null)
+            {
+                weaponAudio.enabled = true;
+                weaponAudio.mute = false;
+                weaponAudio.spatialBlend = 0.2f;
+                weaponAudio.volume = Mathf.Max(weaponAudio.volume, 0.8f);
+                weaponAudio.minDistance = 3f;
+                weaponAudio.maxDistance = 55f;
+                weaponAudio.rolloffMode = AudioRolloffMode.Linear;
+            }
         }
 
         Actor FindBestTarget()
@@ -243,94 +264,148 @@ namespace FarAwayHome.Gameplay
 
         void UpdateMovement()
         {
+            // UpdateMovement is throttled by FollowRefreshInterval for NavMesh path
+            // recalculation, so fallback movement must use the elapsed interval rather
+            // than the current frame's deltaTime.
+            float movementDeltaTime = m_LastMovementUpdateTime > 0f
+                ? Mathf.Max(0f, Time.time - m_LastMovementUpdateTime)
+                : FollowRefreshInterval;
+            m_LastMovementUpdateTime = Time.time;
+
             Vector3 desired;
-            if (m_CurrentTarget != null &&
-                Vector3.Distance(transform.position, m_CurrentTarget.transform.position) > WeaponRange * 0.8f)
+            if (m_CurrentTarget != null)
             {
-                desired = m_CurrentTarget.transform.position -
-                    (m_CurrentTarget.transform.position - transform.position).normalized * (WeaponRange * 0.65f);
+                Vector3 toTarget = m_CurrentTarget.transform.position - transform.position;
+                float targetDistance = toTarget.magnitude;
+                if (targetDistance <= PreferredEngagementDistance)
+                {
+                    // Hold a firing position while the target is in effective range.
+                    if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+                    {
+                        m_Agent.isStopped = true;
+                        m_Agent.ResetPath();
+                    }
+                    return;
+                }
+
+                Vector3 direction = toTarget.sqrMagnitude > 0.001f
+                    ? toTarget.normalized
+                    : transform.forward;
+                desired = m_CurrentTarget.transform.position - direction * PreferredEngagementDistance;
             }
             else
             {
+                // As soon as combat ends, resume the normal player-follow behavior.
                 desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
             }
 
-            bool hasNavMeshDestination = NavMesh.SamplePosition(desired, out NavMeshHit navHit, 5f, NavMesh.AllAreas);
-            Vector3 destination = hasNavMeshDestination ? navHit.position : desired;
+            bool hasNavMeshDestination = NavMesh.SamplePosition(
+                desired, out NavMeshHit destinationHit, 4f, NavMesh.AllAreas);
+            Vector3 destination = hasNavMeshDestination ? destinationHit.position : desired;
 
-            // Reattach the agent if the companion has been using fallback movement and has
-            // reached a nearby NavMesh surface.
-            if (m_Agent != null && m_Agent.enabled == false &&
-                NavMesh.SamplePosition(transform.position, out NavMeshHit currentHit, 1.5f, NavMesh.AllAreas))
+            if (m_Agent == null)
             {
-                m_Agent.enabled = true;
-                if (!m_Agent.Warp(currentHit.position))
-                    m_Agent.enabled = false;
+                MoveWithoutNavMesh(destination, movementDeltaTime);
+                return;
             }
 
-            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh && hasNavMeshDestination)
+            // Reattach after fallback movement whenever we reach a nearby baked NavMesh.
+            if (!m_Agent.enabled)
             {
-                m_Agent.isStopped = false;
-                bool accepted = m_Agent.SetDestination(destination);
-                // SetDestination can return true even when the resulting route is invalid.
-                // Check the calculated path on subsequent refreshes and fall back if needed.
-                if (accepted && (m_Agent.pathPending ||
-                    (m_Agent.hasPath && m_Agent.pathStatus != NavMeshPathStatus.PathInvalid)))
-                    return;
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit currentHit, 2f, NavMesh.AllAreas))
+                {
+                    m_Agent.enabled = true;
+                    if (!m_Agent.Warp(currentHit.position))
+                        m_Agent.enabled = false;
+                }
+            }
 
-                m_Agent.isStopped = true;
+            if (m_Agent.enabled && !m_Agent.isOnNavMesh)
+            {
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit currentHit, 3f, NavMesh.AllAreas))
+                {
+                    if (!m_Agent.Warp(currentHit.position))
+                        m_Agent.enabled = false;
+                }
+                else
+                {
+                    m_Agent.enabled = false;
+                }
+            }
+
+            if (m_Agent.enabled && m_Agent.isOnNavMesh && hasNavMeshDestination)
+            {
+                NavMeshPath path = new NavMeshPath();
+                bool calculated = m_Agent.CalculatePath(destination, path);
+                if (calculated && path.status == NavMeshPathStatus.PathComplete)
+                {
+                    m_Agent.isStopped = false;
+                    if (m_Agent.SetPath(path))
+                        return;
+                }
+            }
+
+            // Invalid/partial paths used to leave the ally stopped indefinitely.
+            // Fall back to direct movement, then automatically rejoin the NavMesh later.
+            if (m_Agent.enabled)
+            {
+                if (m_Agent.isOnNavMesh)
+                {
+                    m_Agent.isStopped = true;
+                    m_Agent.ResetPath();
+                }
                 m_Agent.enabled = false;
             }
 
-            // Do not leave the ally frozen when the NavMesh is missing, disconnected,
-            // or cannot route around nearby level geometry.
-            MoveWithoutNavMesh(destination);
+            MoveWithoutNavMesh(destination, movementDeltaTime);
         }
 
-        void MoveWithoutNavMesh(Vector3 destination)
+        void MoveWithoutNavMesh(Vector3 destination, float movementDeltaTime)
         {
             Vector3 flatDestination = new Vector3(destination.x, transform.position.y, destination.z);
             Vector3 delta = flatDestination - transform.position;
             if (delta.sqrMagnitude > 0.04f)
             {
                 transform.position = Vector3.MoveTowards(transform.position, flatDestination,
-                    FallbackMoveSpeed * Time.deltaTime);
+                    FallbackMoveSpeed * movementDeltaTime);
                 transform.rotation = Quaternion.Slerp(transform.rotation,
-                    Quaternion.LookRotation(delta.normalized), Time.deltaTime * 7f);
+                    Quaternion.LookRotation(delta.normalized), movementDeltaTime * 7f);
             }
         }
 
-        void AimAndFire(Actor target)
+        bool AimAndFire(Actor target)
         {
             if (target == null || m_CompanionWeapon == null || m_CompanionWeapon.WeaponMuzzle == null)
-                return;
+                return false;
 
             Vector3 aim = target.AimPoint != null
                 ? target.AimPoint.position
                 : target.transform.position + Vector3.up;
             Vector3 direction = aim - m_CompanionWeapon.WeaponMuzzle.position;
-            if (direction.sqrMagnitude < 0.001f) return;
+            if (direction.sqrMagnitude < 0.001f) return false;
 
             Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
             if (flatDirection.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(flatDirection.normalized), Time.deltaTime * 8f);
 
-            m_WeaponMount.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-
+            // Keep the weapon aligned to the animated right-hand grip. Rotating the mount
+            // independently of the hand made the gun twist out of the palm; turn the body
+            // toward the target instead and let the hand animation carry the weapon.
+            bool fired = false;
             switch (m_CompanionWeapon.ShootType)
             {
                 case WeaponShootType.Manual:
-                    m_CompanionWeapon.HandleShootInputs(true, false, false);
+                    fired = m_CompanionWeapon.HandleShootInputs(true, false, false);
                     break;
                 case WeaponShootType.Automatic:
-                    m_CompanionWeapon.HandleShootInputs(false, true, false);
+                    fired = m_CompanionWeapon.HandleShootInputs(false, true, false);
                     break;
                 case WeaponShootType.Charge:
                     if (m_CompanionWeapon.IsCharging)
                     {
                         if (Time.time - m_ChargeStartedAt >= m_CompanionWeapon.MaxChargeDuration)
-                            m_CompanionWeapon.HandleShootInputs(false, false, true);
+                            fired = m_CompanionWeapon.HandleShootInputs(false, false, true);
                     }
                     else
                     {
@@ -339,6 +414,8 @@ namespace FarAwayHome.Gameplay
                     }
                     break;
             }
+
+            return fired;
         }
 
         void PlayRandom(AudioClip[] clips)
