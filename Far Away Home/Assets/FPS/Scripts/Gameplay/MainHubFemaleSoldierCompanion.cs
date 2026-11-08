@@ -24,6 +24,7 @@ namespace FarAwayHome.Gameplay
         public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
         public Vector3 RightHandWeaponRotation = Vector3.zero;
         [Min(0.1f)] public float WeaponSyncInterval = 0.35f;
+        [Min(1f)] public float WeaponAimSmoothing = 18f;
 
         [Header("Voice - US English clips can be assigned here")]
         public AudioClip[] HitVoiceClips;
@@ -389,9 +390,16 @@ namespace FarAwayHome.Gameplay
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(flatDirection.normalized), Time.deltaTime * 8f);
 
-            // Keep the weapon aligned to the animated right-hand grip. Rotating the mount
-            // independently of the hand made the gun twist out of the palm; turn the body
-            // toward the target instead and let the hand animation carry the weapon.
+            // Correct the weapon root using its actual muzzle axis. Weapon prefabs do not
+            // all share the same grip/pivot orientation, so facing the character alone can
+            // leave the muzzle pointing sideways or behind the target.
+            Quaternion muzzleCorrection = Quaternion.FromToRotation(
+                m_CompanionWeapon.WeaponMuzzle.forward, direction.normalized);
+            Quaternion desiredWeaponRotation = muzzleCorrection * m_CompanionWeapon.transform.rotation;
+            m_CompanionWeapon.transform.rotation = Quaternion.Slerp(
+                m_CompanionWeapon.transform.rotation, desiredWeaponRotation,
+                1f - Mathf.Exp(-WeaponAimSmoothing * Time.deltaTime));
+
             bool fired = false;
             switch (m_CompanionWeapon.ShootType)
             {
@@ -416,6 +424,12 @@ namespace FarAwayHome.Gameplay
             }
 
             return fired;
+        }
+
+        // Animation Events in Walk_N and Run_N are sent to the Animator's GameObject.
+        public void OnFootstep()
+        {
+            // Intentionally empty until companion footstep audio is assigned.
         }
 
         void PlayRandom(AudioClip[] clips)
