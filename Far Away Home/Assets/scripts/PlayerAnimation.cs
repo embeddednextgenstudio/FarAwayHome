@@ -13,4 +13,11 @@ public class PlayerAnimation : MonoBehaviour
 
         animator.SetBool("isWalking", isWalking);
     }
+
+    // Animation clips can call this method through an Animation Event.
+    // Keep it public and parameterless to match the OnFootstep event.
+    public void OnFootstep()
+    {
+        // Intentionally empty until footstep audio or effects are configured.
+    }
 }
