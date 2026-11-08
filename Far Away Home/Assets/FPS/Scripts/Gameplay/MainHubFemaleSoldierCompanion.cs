@@ -26,6 +26,10 @@ namespace FarAwayHome.Gameplay
         public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
         public Vector3 RightHandWeaponRotation = Vector3.zero;
         [Min(1f)] public float WeaponAimSmoothing = 18f;
+        [Header("Combat diagnostics")]
+        [Tooltip("Logs successful shots, muzzle alignment, ammunition and the first object along the projectile path.")]
+        public bool DebugCompanionShots = false;
+        [Range(0.1f, 10f)] public float MaximumFireAngle = 2f;
 
         [Header("Voice - US English clips can be assigned here")]
         public AudioClip[] HitVoiceClips;
@@ -52,6 +56,7 @@ namespace FarAwayHome.Gameplay
         float m_ChargeStartedAt;
         float m_LastSuccessfulShotTime = float.NegativeInfinity;
         float m_LastMovementUpdateTime;
+        float m_NextShotDebugTime;
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
 
@@ -197,6 +202,8 @@ namespace FarAwayHome.Gameplay
                 weaponAudio.minDistance = 3f;
                 weaponAudio.maxDistance = 55f;
                 weaponAudio.rolloffMode = AudioRolloffMode.Linear;
+                // Keep the companion's gun audible even if the player-only mixer group is muted.
+                weaponAudio.outputAudioMixerGroup = null;
             }
         }
 
@@ -379,6 +386,21 @@ namespace FarAwayHome.Gameplay
                 m_CompanionWeapon.transform.rotation, desiredWeaponRotation,
                 1f - Mathf.Exp(-WeaponAimSmoothing * Time.deltaTime));
 
+            // Animation updates the hand every frame; only shoot once the actual
+            // projectile spawn axis is aligned, not merely the character's facing.
+            Vector3 muzzleToTarget = aim - m_CompanionWeapon.WeaponMuzzle.position;
+            if (muzzleToTarget.sqrMagnitude < 0.001f) return false;
+            float muzzleAngle = Vector3.Angle(m_CompanionWeapon.WeaponMuzzle.forward, muzzleToTarget);
+            if (muzzleAngle > MaximumFireAngle)
+            {
+                if (DebugCompanionShots && Time.time >= m_NextShotDebugTime)
+                {
+                    Debug.Log($"Companion aligning muzzle: error={muzzleAngle:F1} degrees, ammo={m_CompanionWeapon.GetCurrentAmmo()}", this);
+                    m_NextShotDebugTime = Time.time + 1f;
+                }
+                return false;
+            }
+
             bool fired = false;
             switch (m_CompanionWeapon.ShootType)
             {
@@ -400,6 +422,28 @@ namespace FarAwayHome.Gameplay
                         m_CompanionWeapon.HandleShootInputs(true, true, false);
                     }
                     break;
+            }
+
+            if (DebugCompanionShots && fired && Time.time >= m_NextShotDebugTime)
+            {
+                Vector3 origin = m_CompanionWeapon.WeaponMuzzle.position;
+                Vector3 shotDirection = m_CompanionWeapon.WeaponMuzzle.forward;
+                RaycastHit[] shotHits = Physics.RaycastAll(origin, shotDirection, WeaponRange,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+                System.Array.Sort(shotHits, (a, b) => a.distance.CompareTo(b.distance));
+                string firstHit = "none";
+                foreach (RaycastHit hit in shotHits)
+                {
+                    if (hit.collider.transform.IsChildOf(transform)) continue;
+                    firstHit = hit.collider.name + " (" + hit.distance.ToString("F1") + "m)";
+                    break;
+                }
+
+                Debug.Log($"Companion fired: ammo={m_CompanionWeapon.GetCurrentAmmo()}, " +
+                    $"muzzleAngle={muzzleAngle:F1} degrees, target={target.name}, " +
+                    $"firstRayHit={firstHit}, muzzle={origin}, direction={shotDirection}", this);
+                Debug.DrawRay(origin, shotDirection * WeaponRange, Color.green, 1f);
+                m_NextShotDebugTime = Time.time + 1f;
             }
 
             return fired;
