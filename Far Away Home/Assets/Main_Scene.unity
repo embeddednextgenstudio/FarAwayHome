@@ -3575,7 +3575,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 2
+  Variant: 0
   HealthMultiplier: 1
 --- !u!1 &372877039
 GameObject:
@@ -8916,7 +8916,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 1
+  Variant: 0
   HealthMultiplier: 1
 --- !u!1 &957684936 stripped
 GameObject:
@@ -15461,7 +15461,7 @@ PrefabInstance:
     - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: c6bcb932e3418a7458c2fb6a3c1124ed, type: 2}
+      objectReference: {fileID: 9100000, guid: 40db3173a05ae3242b1c182a09b0a183, type: 2}
     - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       propertyPath: m_CullingMode
       value: 0
@@ -21834,7 +21834,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a41d0d66c2a4c0d9c4d1b5b8e8a3102, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
-  Variant: 0
+  Variant: 2
   HealthMultiplier: 1
 --- !u!1 &2729281214372112986
 GameObject:
