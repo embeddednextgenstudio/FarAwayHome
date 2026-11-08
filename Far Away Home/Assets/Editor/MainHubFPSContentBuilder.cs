@@ -358,6 +358,7 @@ namespace FarAwayHome.EditorTools
         static RuntimeAnimatorController EnsureGunplayAnimatorController(string baseControllerPath)
         {
             const string animationPath = "Assets/civilian_girl/Animations/Gunplay_Standing_Holding_Gun_Shooting.fbx";
+            const string characterModelPath = "Assets/civilian_girl/Models/civilian_girl.FBX";
             const string generatedFolder = "Assets/FPS/MainHubFPS/Animations";
             const string generatedControllerPath = generatedFolder + "/MainHubFemaleSoldier.controller";
             const string shootingStateName = "Gunplay Standing Shoot";
@@ -366,27 +367,30 @@ namespace FarAwayHome.EditorTools
             ModelImporter importer = AssetImporter.GetAtPath(animationPath) as ModelImporter;
             if (importer == null)
             {
-                Debug.LogWarning("Could not find the companion gunplay FBX importer at " + animationPath);
+                Debug.LogWarning("Could not find the companion Mixamo gunplay FBX at " + animationPath);
                 return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
             }
 
-            // Retarget the motion FBX to the exact humanoid Avatar used by civilian_girl.
-            const string characterModelPath = "Assets/civilian_girl/Models/civilian_girl.FBX";
             Avatar companionAvatar = null;
             foreach (UnityEngine.Object modelAsset in AssetDatabase.LoadAllAssetsAtPath(characterModelPath))
             {
-                if (modelAsset is Avatar candidateAvatar)
+                if (modelAsset is Avatar candidateAvatar && candidateAvatar.isValid && candidateAvatar.isHuman)
                 {
                     companionAvatar = candidateAvatar;
                     break;
                 }
             }
 
+            if (companionAvatar == null)
+            {
+                Debug.LogWarning("The civilian_girl model has no valid Humanoid Avatar. The Mixamo gunplay clip cannot be safely retargeted.", importer);
+                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+            }
+
             bool importerChanged = false;
-            if (companionAvatar != null &&
-                (importer.animationType != ModelImporterAnimationType.Human ||
-                 importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther ||
-                 importer.sourceAvatar != companionAvatar))
+            if (importer.animationType != ModelImporterAnimationType.Human ||
+                importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther ||
+                importer.sourceAvatar != companionAvatar)
             {
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
@@ -415,6 +419,12 @@ namespace FarAwayHome.EditorTools
                 importer = AssetImporter.GetAtPath(animationPath) as ModelImporter;
             }
 
+            if (importer == null || importer.animationType != ModelImporterAnimationType.Human)
+            {
+                Debug.LogWarning("Unity could not import the companion gunplay FBX as a Humanoid animation. Check the FBX Rig tab and Avatar mapping.", importer);
+                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+            }
+
             AnimationClip shootingClip = null;
             UnityEngine.Object[] animationAssets = AssetDatabase.LoadAllAssetsAtPath(animationPath);
             foreach (UnityEngine.Object animationAsset in animationAssets)
@@ -426,50 +436,35 @@ namespace FarAwayHome.EditorTools
                     break;
                 }
             }
+
             if (shootingClip == null)
             {
-                foreach (UnityEngine.Object animationAsset in animationAssets)
+                Debug.LogWarning("Unity imported the Mixamo FBX but did not expose the expected Gunplay_Standing_Holding_Gun_Shooting AnimationClip.", importer);
+                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+            }
+
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(generatedControllerPath);
+            if (controller == null)
+            {
+                AnimatorController source = AssetDatabase.LoadAssetAtPath<AnimatorController>(baseControllerPath);
+                if (source == null)
                 {
-                    if (animationAsset is AnimationClip candidate && !candidate.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
-                    {
-                        shootingClip = candidate;
-                        break;
-                    }
+                    Debug.LogWarning("Could not load the companion's base Starter Assets Animator Controller.", importer);
+                    return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
                 }
+
+                System.IO.Directory.CreateDirectory(generatedFolder);
+                AssetDatabase.Refresh();
+                controller = UnityEngine.Object.Instantiate(source);
+                controller.name = "MainHubFemaleSoldier";
+                AssetDatabase.CreateAsset(controller, generatedControllerPath);
             }
 
-            if (shootingClip == null)
+            if (controller.layers == null || controller.layers.Length == 0)
             {
-                Debug.LogWarning("The gunplay FBX imported, but Unity did not expose an AnimationClip. Check its Animation import settings.", importer);
-                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
+                Debug.LogWarning("The companion Animator Controller has no layers.", controller);
+                return controller;
             }
-
-            AnimatorController generated = AssetDatabase.LoadAssetAtPath<AnimatorController>(generatedControllerPath);
-            if (generated != null)
-            {
-                bool hasState = false;
-                foreach (ChildAnimatorState child in generated.layers[0].stateMachine.states)
-                    if (child.state != null && child.state.name == shootingStateName)
-                        hasState = true;
-                if (hasState)
-                    return generated;
-            }
-
-            AnimatorController source = AssetDatabase.LoadAssetAtPath<AnimatorController>(baseControllerPath);
-            if (source == null)
-            {
-                Debug.LogWarning("Could not load the companion's base Starter Assets Animator Controller.", importer);
-                return AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(baseControllerPath);
-            }
-
-            System.IO.Directory.CreateDirectory(generatedFolder);
-            AssetDatabase.Refresh();
-
-            AnimatorController controller = UnityEngine.Object.Instantiate(source);
-            controller.name = "MainHubFemaleSoldier";
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(generatedControllerPath) != null)
-                AssetDatabase.DeleteAsset(generatedControllerPath);
-            AssetDatabase.CreateAsset(controller, generatedControllerPath);
 
             AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
             AnimatorState locomotionState = stateMachine.defaultState;
@@ -479,26 +474,84 @@ namespace FarAwayHome.EditorTools
                 return controller;
             }
 
-            AnimatorState shootingState = stateMachine.AddState(shootingStateName);
+            AnimatorState shootingState = null;
+            foreach (ChildAnimatorState child in stateMachine.states)
+            {
+                if (child.state != null && child.state.name == shootingStateName)
+                {
+                    shootingState = child.state;
+                    break;
+                }
+            }
+
+            if (shootingState == null)
+                shootingState = stateMachine.AddState(shootingStateName);
+
+            // Always refresh the motion reference. This also repairs controllers generated
+            // by an earlier setup pass if their state exists but has no valid clip.
             shootingState.motion = shootingClip;
             shootingState.speed = 1f;
 
             bool hasParameter = false;
             foreach (AnimatorControllerParameter parameter in controller.parameters)
+            {
                 if (parameter.name == shootingParameter)
+                {
                     hasParameter = true;
+                    break;
+                }
+            }
             if (!hasParameter)
                 controller.AddParameter(shootingParameter, AnimatorControllerParameterType.Bool);
 
-            AnimatorStateTransition enterShooting = stateMachine.AddAnyStateTransition(shootingState);
+            AnimatorStateTransition enterShooting = null;
+            foreach (AnimatorStateTransition transition in stateMachine.anyStateTransitions)
+            {
+                if (transition != null && transition.destinationState == shootingState)
+                {
+                    enterShooting = transition;
+                    break;
+                }
+            }
+
+            if (enterShooting == null)
+                enterShooting = stateMachine.AddAnyStateTransition(shootingState);
+
             enterShooting.hasExitTime = false;
             enterShooting.duration = 0.12f;
-            enterShooting.AddCondition(AnimatorConditionMode.If, 0f, shootingParameter);
+            enterShooting.canTransitionToSelf = false;
+            bool hasEnterCondition = false;
+            foreach (AnimatorCondition condition in enterShooting.conditions)
+            {
+                if (condition.parameter == shootingParameter && condition.mode == AnimatorConditionMode.If)
+                    hasEnterCondition = true;
+            }
+            if (!hasEnterCondition)
+                enterShooting.AddCondition(AnimatorConditionMode.If, 0f, shootingParameter);
 
-            AnimatorStateTransition returnToLocomotion = shootingState.AddTransition(locomotionState);
+            AnimatorStateTransition returnToLocomotion = null;
+            foreach (AnimatorStateTransition transition in shootingState.transitions)
+            {
+                if (transition != null && transition.destinationState == locomotionState)
+                {
+                    returnToLocomotion = transition;
+                    break;
+                }
+            }
+
+            if (returnToLocomotion == null)
+                returnToLocomotion = shootingState.AddTransition(locomotionState);
+
             returnToLocomotion.hasExitTime = false;
             returnToLocomotion.duration = 0.16f;
-            returnToLocomotion.AddCondition(AnimatorConditionMode.IfNot, 0f, shootingParameter);
+            bool hasExitCondition = false;
+            foreach (AnimatorCondition condition in returnToLocomotion.conditions)
+            {
+                if (condition.parameter == shootingParameter && condition.mode == AnimatorConditionMode.IfNot)
+                    hasExitCondition = true;
+            }
+            if (!hasExitCondition)
+                returnToLocomotion.AddCondition(AnimatorConditionMode.IfNot, 0f, shootingParameter);
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
