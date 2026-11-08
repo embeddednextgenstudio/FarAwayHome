@@ -253,6 +253,16 @@ namespace FarAwayHome.EditorTools
                     // Repair animation on an already-placed companion without replacing the
                     // user's scene instance or disturbing its current gameplay components.
                     EnsureCompanionAnimation(existingCompanion, characterModelPath, animatorControllerPath);
+                    MainHubFemaleSoldierCompanion existingCompanionController =
+                        existingCompanion.GetComponent<MainHubFemaleSoldierCompanion>();
+                    WeaponController companionWeapon =
+                        AssetDatabase.LoadAssetAtPath<WeaponController>(BlasterSourcePath);
+                    if (existingCompanionController != null)
+                    {
+                        existingCompanionController.CompanionWeaponPrefab = companionWeapon;
+                        EditorUtility.SetDirty(existingCompanionController);
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(existingCompanionController);
+                    }
                     EditorUtility.SetDirty(existingCompanion);
                     EditorSceneManager.MarkSceneDirty(scene);
                     return;
@@ -347,6 +357,10 @@ namespace FarAwayHome.EditorTools
             companion.DetectionRange = 32f;
             companion.WeaponRange = 26f;
             companion.FollowRefreshInterval = 0.2f;
+            companion.CompanionWeaponPrefab =
+                AssetDatabase.LoadAssetAtPath<WeaponController>(BlasterSourcePath);
+            if (companion.CompanionWeaponPrefab == null)
+                throw new InvalidOperationException("Could not load the companion's independent weapon prefab at " + BlasterSourcePath);
 
             EditorUtility.SetDirty(root);
             PrefabUtility.RecordPrefabInstancePropertyModifications(root.transform);
