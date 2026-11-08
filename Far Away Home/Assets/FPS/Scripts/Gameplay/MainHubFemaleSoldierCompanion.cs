@@ -6,8 +6,8 @@ using UnityEngine.AI;
 namespace FarAwayHome.Gameplay
 {
     /// <summary>
-    /// Controller-free Main Hub squad companion. Follows the player, mirrors their currently
-    /// selected weapon, and uses the FPS framework's real weapon/projectile system.
+    /// Controller-free Main Hub squad companion. Follows the player and uses her own
+    /// independently assigned FPS weapon/projectile system.
     /// </summary>
     [RequireComponent(typeof(Actor), typeof(NavMeshAgent), typeof(Health))]
     public class MainHubFemaleSoldierCompanion : MonoBehaviour
@@ -20,10 +20,11 @@ namespace FarAwayHome.Gameplay
         [Min(0.1f)] public float FollowRefreshInterval = 0.2f;
         [Min(1f)] public float FallbackMoveSpeed = 3.8f;
 
-        [Header("Weapon grip")]
+        [Header("Independent companion weapon")]
+        [Tooltip("Weapon prefab used only by this companion. Assign a prefab with a configured WeaponController.")]
+        public WeaponController CompanionWeaponPrefab;
         public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
         public Vector3 RightHandWeaponRotation = Vector3.zero;
-        [Min(0.1f)] public float WeaponSyncInterval = 0.35f;
         [Min(1f)] public float WeaponAimSmoothing = 18f;
 
         [Header("Voice - US English clips can be assigned here")]
@@ -38,7 +39,6 @@ namespace FarAwayHome.Gameplay
         NavMeshAgent m_Agent;
         Health m_Health;
         ActorsManager m_ActorsManager;
-        PlayerWeaponsManager m_PlayerWeapons;
         Transform m_Player;
         Transform m_WeaponMount;
         WeaponController m_CompanionWeapon;
@@ -46,7 +46,6 @@ namespace FarAwayHome.Gameplay
         AudioSource m_Voice;
         MainHubCompanionAnimatorDriver m_AnimatorDriver;
         float m_NextPathTime;
-        float m_NextWeaponSyncTime;
         float m_NextDialogueTime;
         float m_NextCombatCalloutTime;
         float m_LastHealth;
@@ -82,7 +81,6 @@ namespace FarAwayHome.Gameplay
                 if (playerActor == null) continue;
 
                 m_Player = player.transform;
-                m_PlayerWeapons = player.GetComponent<PlayerWeaponsManager>();
                 m_Actor.Affiliation = playerActor.Affiliation;
                 break;
             }
@@ -114,7 +112,7 @@ namespace FarAwayHome.Gameplay
                 m_Agent.Warp(startHit.position);
             }
 
-            SyncPlayerWeapon();
+            EquipCompanionWeapon();
         }
 
         void Update()
@@ -124,9 +122,6 @@ namespace FarAwayHome.Gameplay
             if (m_Health.CurrentHealth < m_LastHealth)
                 PlayRandom(HitVoiceClips);
             m_LastHealth = m_Health.CurrentHealth;
-
-            if (Time.time >= m_NextWeaponSyncTime)
-                SyncPlayerWeapon();
 
             m_CurrentTarget = FindBestTarget();
 
@@ -161,42 +156,28 @@ namespace FarAwayHome.Gameplay
             m_LastPosition = transform.position;
         }
 
-        void SyncPlayerWeapon()
+        void EquipCompanionWeapon()
         {
-            m_NextWeaponSyncTime = Time.time + WeaponSyncInterval;
-            if (m_PlayerWeapons == null) return;
-
-            WeaponController playerWeapon = m_PlayerWeapons.GetActiveWeapon();
-            if (playerWeapon == null) return;
-
-            GameObject source = playerWeapon.SourcePrefab != null
-                ? playerWeapon.SourcePrefab
-                : playerWeapon.gameObject;
-
-            if (m_CompanionWeapon != null && m_WeaponSource == source)
-                return;
-
-            if (m_CompanionWeapon != null)
-                Destroy(m_CompanionWeapon.gameObject);
-
-            WeaponController prefabWeapon = source.GetComponent<WeaponController>();
-            if (prefabWeapon == null)
+            if (CompanionWeaponPrefab == null)
             {
-                Debug.LogWarning("The player's active weapon has no WeaponController prefab to share with the companion.", playerWeapon);
-                m_CompanionWeapon = null;
-                m_WeaponSource = null;
+                Debug.LogError("Main Hub companion has no CompanionWeaponPrefab assigned. Assign a weapon prefab on the companion component.", this);
                 return;
             }
 
-            m_CompanionWeapon = Instantiate(prefabWeapon, m_WeaponMount);
+            if (CompanionWeaponPrefab.WeaponMuzzle == null)
+            {
+                Debug.LogError("The companion weapon prefab has no WeaponMuzzle assigned.", CompanionWeaponPrefab);
+                return;
+            }
+
+            m_CompanionWeapon = Instantiate(CompanionWeaponPrefab, m_WeaponMount);
             m_CompanionWeapon.transform.localPosition = Vector3.zero;
             m_CompanionWeapon.transform.localRotation = Quaternion.identity;
             m_CompanionWeapon.transform.localScale = Vector3.one;
             m_CompanionWeapon.Owner = gameObject;
-            m_CompanionWeapon.SourcePrefab = source;
-            m_WeaponSource = source;
+            m_CompanionWeapon.SourcePrefab = CompanionWeaponPrefab.gameObject;
 
-            // Companion weapons are world-visible, unlike the player's first-person-only weapon layer.
+            // Companion weapons are world-visible, unlike first-person-only player weapon layers.
             foreach (Transform item in m_CompanionWeapon.GetComponentsInChildren<Transform>(true))
                 item.gameObject.layer = 0;
 
@@ -205,9 +186,7 @@ namespace FarAwayHome.Gameplay
             else
                 m_CompanionWeapon.gameObject.SetActive(true);
 
-            // The stock FPS weapon audio is tuned for the player's first-person weapon
-            // (1.5m max distance). The companion is several metres away, so make her
-            // weapon report clearly across the hub while retaining the WeaponShoot mixer.
+            // Make the companion's weapon audio audible across the hub.
             AudioSource weaponAudio = m_CompanionWeapon.GetComponent<AudioSource>();
             if (weaponAudio != null)
             {
@@ -274,7 +253,7 @@ namespace FarAwayHome.Gameplay
             m_LastMovementUpdateTime = Time.time;
 
             Vector3 desired;
-            if (m_CurrentTarget != null)
+            if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
                 Vector3 toTarget = m_CurrentTarget.transform.position - transform.position;
                 float targetDistance = toTarget.magnitude;
@@ -296,7 +275,7 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
-                // As soon as combat ends, resume the normal player-follow behavior.
+                // Follow the player when combat ends or if no weapon is assigned.
                 desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
             }
 
