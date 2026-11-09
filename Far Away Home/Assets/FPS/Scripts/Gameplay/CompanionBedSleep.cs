@@ -180,12 +180,25 @@ namespace FarAwayHome.Gameplay
         void UpdateCommandMenu()
         {
             if (!m_PlayerInput.CanProcessInput()) { m_MenuOpen = false; return; }
-            if (m_OpenMenu.WasPressedThisFrame())
+            // D-pad Up opens the menu only when closed. Once open, it navigates.
+            // Q can still toggle the menu from the keyboard.
+            bool keyboardToggle = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
+            if (keyboardToggle)
             {
                 m_MenuOpen = !m_MenuOpen;
-                m_MenuSelection = 0;
+                if (m_MenuOpen) m_MenuSelection = 0;
+                return;
             }
-            if (!m_MenuOpen) return;
+            if (!m_MenuOpen)
+            {
+                if (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame)
+                {
+                    m_MenuOpen = true;
+                    m_MenuSelection = 0;
+                    m_NextMenuMove = Time.unscaledTime + 0.2f;
+                }
+                return;
+            }
             if (m_CancelMenu.WasPressedThisFrame()) { m_MenuOpen = false; return; }
             if (Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame)
                 m_MenuSelection = (m_MenuSelection + 3) % 4;
@@ -195,9 +208,9 @@ namespace FarAwayHome.Gameplay
             {
                 float y = Gamepad.current.leftStick.ReadValue().y;
                 if (Gamepad.current.dpad.up.wasPressedThisFrame || y > 0.6f)
-                { m_MenuSelection = (m_MenuSelection + 2) % 3; m_NextMenuMove = Time.unscaledTime + 0.25f; }
+                { m_MenuSelection = (m_MenuSelection + 3) % 4; m_NextMenuMove = Time.unscaledTime + 0.25f; }
                 if (Gamepad.current.dpad.down.wasPressedThisFrame || y < -0.6f)
-                { m_MenuSelection = (m_MenuSelection + 1) % 3; m_NextMenuMove = Time.unscaledTime + 0.25f; }
+                { m_MenuSelection = (m_MenuSelection + 1) % 4; m_NextMenuMove = Time.unscaledTime + 0.25f; }
             }
             if (m_ConfirmMenu.WasPressedThisFrame())
             {
