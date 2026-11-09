@@ -42,6 +42,13 @@ namespace FarAwayHome.Gameplay
         bool m_Approaching;
         bool m_Sleeping;
         bool m_WaitForExit;
+        bool m_MenuOpen;
+        int m_MenuSelection;
+        InputAction m_OpenMenu;
+        InputAction m_NavigateMenu;
+        InputAction m_ConfirmMenu;
+        InputAction m_CancelMenu;
+        float m_NextMenuMove;
         bool m_CompanionWasEnabled;
         bool m_DriverWasEnabled;
         bool m_AgentWasEnabled;
@@ -59,22 +66,36 @@ namespace FarAwayHome.Gameplay
             m_Interact = new InputAction("CompanionInteract", InputActionType.Button);
             m_Interact.AddBinding("<Keyboard>/e");
             m_Interact.AddBinding("<Gamepad>/buttonWest"); // Xbox X
+            m_OpenMenu = new InputAction("CompanionCommands", InputActionType.Button);
+            m_OpenMenu.AddBinding("<Keyboard>/q");
+            m_OpenMenu.AddBinding("<Gamepad>/dpad/up");
+            m_NavigateMenu = new InputAction("CompanionCommandNavigate", InputActionType.Value);
+            m_NavigateMenu.AddBinding("<Gamepad>/leftStick/y");
+            m_NavigateMenu.AddBinding("<Gamepad>/dpad/down");
+            m_NavigateMenu.AddBinding("<Keyboard>/downArrow");
+            m_ConfirmMenu = new InputAction("CompanionCommandConfirm", InputActionType.Button);
+            m_ConfirmMenu.AddBinding("<Keyboard>/enter");
+            m_ConfirmMenu.AddBinding("<Gamepad>/buttonSouth");
+            m_CancelMenu = new InputAction("CompanionCommandCancel", InputActionType.Button);
+            m_CancelMenu.AddBinding("<Keyboard>/escape");
+            m_CancelMenu.AddBinding("<Gamepad>/buttonEast");
         }
 
-        void OnEnable() { m_Interact?.Enable(); }
+        void OnEnable() { m_Interact?.Enable(); m_OpenMenu?.Enable(); m_NavigateMenu?.Enable(); m_ConfirmMenu?.Enable(); m_CancelMenu?.Enable(); }
         void OnDisable()
         {
-            m_Interact?.Disable();
+            m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();
             if (m_Sleeping) WakeUp();
         }
-        void OnDestroy() { m_Interact?.Dispose(); }
+        void OnDestroy() { m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
 
         void Update()
         {
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
+            UpdateCommandMenu();
 
             if (m_Sleeping)
             {
@@ -97,9 +118,7 @@ namespace FarAwayHome.Gameplay
 
                     if (m_Approaching && (EnemiesNearby() || !m_PlayerInput.CanProcessInput()))
                         CancelApproach();
-                    else if (!m_Approaching && !m_WaitForExit && distance <= SleepDetectionRadius &&
-                             !EnemiesNearby() && m_PlayerInput.CanProcessInput())
-                        StartApproach();
+                    // Sleeping is command-driven; proximity alone never starts it.
                 }
             }
 
@@ -116,6 +135,78 @@ namespace FarAwayHome.Gameplay
                     Vector3.Distance(transform.position, destination) <= ArrivalDistance)
                     BeginSleep(m_Bed);
             }
+        }
+
+        void UpdateCommandMenu()
+        {
+            if (!m_PlayerInput.CanProcessInput()) { m_MenuOpen = false; return; }
+            if (m_OpenMenu.WasPressedThisFrame())
+            {
+                m_MenuOpen = !m_MenuOpen;
+                m_MenuSelection = 0;
+            }
+            if (!m_MenuOpen) return;
+            if (m_CancelMenu.WasPressedThisFrame()) { m_MenuOpen = false; return; }
+            if (Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame)
+                m_MenuSelection = (m_MenuSelection + 2) % 3;
+            if (Keyboard.current != null && Keyboard.current.downArrowKey.wasPressedThisFrame)
+                m_MenuSelection = (m_MenuSelection + 1) % 3;
+            if (Gamepad.current != null && Time.unscaledTime >= m_NextMenuMove)
+            {
+                float y = Gamepad.current.leftStick.ReadValue().y;
+                if (Gamepad.current.dpad.up.wasPressedThisFrame || y > 0.6f)
+                { m_MenuSelection = (m_MenuSelection + 2) % 3; m_NextMenuMove = Time.unscaledTime + 0.25f; }
+                if (Gamepad.current.dpad.down.wasPressedThisFrame || y < -0.6f)
+                { m_MenuSelection = (m_MenuSelection + 1) % 3; m_NextMenuMove = Time.unscaledTime + 0.25f; }
+            }
+            if (m_ConfirmMenu.WasPressedThisFrame())
+            {
+                switch (m_MenuSelection)
+                {
+                    case 0: CommandFollow(); break;
+                    case 1: CommandRest(); break;
+                    case 2: WakeUp(); break;
+                }
+                m_MenuOpen = false;
+            }
+        }
+
+        void OnGUI()
+        {
+            if (!m_MenuOpen) return;
+            string[] labels = { "Follow Me", "Take Some Rest", "Wake Up" };
+            Rect panel = new Rect(Screen.width * 0.5f - 160f, Screen.height * 0.5f - 100f, 320f, 200f);
+            GUI.Box(panel, "Companion Commands  (Q / D-pad Up)");
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (GUI.Button(new Rect(panel.x + 15f, panel.y + 40f + i * 45f, 290f, 38f),
+                    (i == m_MenuSelection ? "> " : "  ") + labels[i]))
+                {
+                    m_MenuSelection = i;
+                    if (i == 0) CommandFollow();
+                    else if (i == 1) CommandRest();
+                    else WakeUp();
+                    m_MenuOpen = false;
+                }
+            }
+        }
+
+        public void CommandFollow()
+        {
+            if (m_Sleeping) WakeUp();
+            if (m_Approaching) CancelApproach();
+            m_WaitForExit = true;
+        }
+
+        public void CommandRest()
+        {
+            if (m_Sleeping || m_Approaching) return;
+            m_Bed = null;
+            FindNearestBed();
+            if (m_Bed == null) { Debug.LogWarning("No bed tagged 'bed' found.", this); return; }
+            if (EnemiesNearby()) { Debug.Log("Companion cannot rest while enemies are nearby.", this); return; }
+            m_WaitForExit = false;
+            StartApproach();
         }
 
         void FindNearestBed()
