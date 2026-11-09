@@ -68,10 +68,7 @@ public static class GiantSpaceshipInteriorUpgrade
         for (int i = -1; i <= 1; i++)
         {
             float p = i * 7.5f;
-            Cube("North Bulkhead Panel", parent, new Vector3(p, 3.5f, 11.6f), new Vector3(5.5f, 5.5f, 0.16f), dark, false);
-            Cube("South Bulkhead Panel", parent, new Vector3(p, 3.5f, -11.6f), new Vector3(5.5f, 5.5f, 0.16f), dark, false);
-            Cube("East Bulkhead Panel", parent, new Vector3(11.6f, 3.5f, p), new Vector3(0.16f, 5.5f, 5.5f), dark, false);
-            Cube("West Bulkhead Panel", parent, new Vector3(-11.6f, 3.5f, p), new Vector3(0.16f, 5.5f, 5.5f), dark, false);
+            if (i != 0)\n            {\n                Cube("North Bulkhead Panel", parent, new Vector3(p, 3.5f, 11.6f), new Vector3(5.5f, 5.5f, 0.16f), dark, false);\n                Cube("South Bulkhead Panel", parent, new Vector3(p, 3.5f, -11.6f), new Vector3(5.5f, 5.5f, 0.16f), dark, false);\n                Cube("East Bulkhead Panel", parent, new Vector3(11.6f, 3.5f, p), new Vector3(0.16f, 5.5f, 5.5f), dark, false);\n                Cube("West Bulkhead Panel", parent, new Vector3(-11.6f, 3.5f, p), new Vector3(0.16f, 5.5f, 5.5f), dark, false);\n            }
         }
         for (int i = -1; i <= 1; i++)
         {
