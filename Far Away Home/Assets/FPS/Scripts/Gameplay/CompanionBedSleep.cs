@@ -1,40 +1,52 @@
+using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
     /// <summary>
-    /// Puts the Main Hub companion to sleep when her collider enters a trigger tagged "bed".
-    /// Assign the Sleeping Idle clip and optionally a SleepPoint on the mattress in the Inspector.
+    /// Companion approaches a nearby bed, sleeps, and can be woken with E / Xbox X.
+    /// Requires the companion's Sleeping Idle state (Tools > Far Away Home > Configure Companion Bed Sleep).
     /// </summary>
     [RequireComponent(typeof(MainHubFemaleSoldierCompanion))]
     public sealed class CompanionBedSleep : MonoBehaviour
     {
         [Header("Bed")]
-        [Tooltip("Optional: child transform on the bed defining the companion's sleeping root position and rotation.")]
+        [Tooltip("Optional mattress marker; if unset, uses the nearest bed's SleepPoint child.")]
         public Transform SleepPoint;
+        [Tooltip("Optional floor marker beside the bed; if unset, uses a nearby NavMesh point.")]
+        public Transform ApproachPoint;
         public Vector3 LocalSleepOffset = Vector3.zero;
         public Vector3 LocalSleepEulerAngles = Vector3.zero;
+        [Min(0.5f)] public float SleepDetectionRadius = 2.5f;
+        [Min(0.2f)] public float ArrivalDistance = 0.9f;
+        [Min(0.5f)] public float WakeInteractionRadius = 3f;
+        [Min(0.5f)] public float EnemySafetyRadius = 15f;
 
         [Header("Animation")]
-        [Tooltip("Assign Assets/civilian_girl/Sleeping Idle animation clip.")]
         public AnimationClip SleepingIdleClip;
-        [Tooltip("Animator state name containing SleepingIdleClip in the companion's controller.")]
         public string SleepingStateName = "Sleeping Idle";
         [Min(0f)] public float CrossFadeSeconds = 0.15f;
-
-        [Header("Wake")]
-        public KeyCode WakeKey = KeyCode.None;
 
         Animator m_Animator;
         NavMeshAgent m_Agent;
         MainHubFemaleSoldierCompanion m_Companion;
         MainHubCompanionAnimatorDriver m_Driver;
+        PlayerInputHandler m_PlayerInput;
+        Actor m_Actor;
+        InputAction m_Interact;
+        Transform m_Bed;
+        Transform m_Approach;
+        bool m_Approaching;
         bool m_Sleeping;
+        bool m_WaitForExit;
         bool m_CompanionWasEnabled;
         bool m_DriverWasEnabled;
         bool m_AgentWasEnabled;
-        bool m_ApplyRootMotionWasEnabled;
+        bool m_RootMotionWasEnabled;
+        float m_NextScan;
 
         void Awake()
         {
@@ -42,68 +54,166 @@ namespace FarAwayHome.Gameplay
             m_Agent = GetComponent<NavMeshAgent>();
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
             m_Driver = GetComponent<MainHubCompanionAnimatorDriver>();
+            m_Actor = GetComponent<Actor>();
+
+            m_Interact = new InputAction("CompanionInteract", InputActionType.Button);
+            m_Interact.AddBinding("<Keyboard>/e");
+            m_Interact.AddBinding("<Gamepad>/buttonWest"); // Xbox X
         }
 
-        void OnTriggerEnter(Collider other)
+        void OnEnable() { m_Interact?.Enable(); }
+        void OnDisable()
         {
-            if (!m_Sleeping && other.isTrigger && other.CompareTag("bed"))
-                BeginSleep(other.transform);
+            m_Interact?.Disable();
+            if (m_Approaching) CancelApproach();
+            if (m_Sleeping) WakeUp();
         }
-
-        void OnTriggerStay(Collider other)
-        {
-            if (!m_Sleeping && other.isTrigger && other.CompareTag("bed"))
-                BeginSleep(other.transform);
-        }
+        void OnDestroy() { m_Interact?.Dispose(); }
 
         void Update()
         {
-            if (m_Sleeping && WakeKey != KeyCode.None && Input.GetKeyDown(WakeKey))
-                WakeUp();
+            if (m_PlayerInput == null)
+                m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
+            if (m_PlayerInput == null) return;
+
+            if (m_Sleeping)
+            {
+                if (m_PlayerInput.CanProcessInput() &&
+                    Vector3.Distance(m_PlayerInput.transform.position, transform.position) <= WakeInteractionRadius &&
+                    m_Interact.WasPressedThisFrame())
+                    WakeUp();
+                return;
+            }
+
+            if (Time.time >= m_NextScan)
+            {
+                m_NextScan = Time.time + 0.3f;
+                if (m_Bed == null) FindNearestBed();
+                if (m_Bed != null)
+                {
+                    float distance = Vector3.Distance(transform.position, m_Bed.position);
+                    if (m_WaitForExit && distance > SleepDetectionRadius + 1.5f)
+                        m_WaitForExit = false;
+
+                    if (m_Approaching && (EnemiesNearby() || !m_PlayerInput.CanProcessInput()))
+                        CancelApproach();
+                    else if (!m_Approaching && !m_WaitForExit && distance <= SleepDetectionRadius &&
+                             !EnemiesNearby() && m_PlayerInput.CanProcessInput())
+                        StartApproach();
+                }
+            }
+
+            if (m_Approaching)
+            {
+                if (m_Agent == null || !m_Agent.enabled || !m_Agent.isOnNavMesh)
+                {
+                    CancelApproach();
+                    return;
+                }
+
+                Vector3 destination = m_Approach != null ? m_Approach.position : m_Bed.position;
+                if (!m_Agent.pathPending &&
+                    Vector3.Distance(transform.position, destination) <= ArrivalDistance)
+                    BeginSleep(m_Bed);
+            }
+        }
+
+        void FindNearestBed()
+        {
+            GameObject[] beds;
+            try { beds = GameObject.FindGameObjectsWithTag("bed"); }
+            catch (UnityException) { return; }
+
+            float best = float.PositiveInfinity;
+            foreach (GameObject bed in beds)
+            {
+                float d = (bed.transform.position - transform.position).sqrMagnitude;
+                if (d >= best) continue;
+                best = d;
+                m_Bed = bed.transform;
+            }
+        }
+
+        bool EnemiesNearby()
+        {
+            if (m_Actor == null) return false;
+            Actor[] actors = FindObjectsByType<Actor>(FindObjectsSortMode.None);
+            foreach (Actor actor in actors)
+            {
+                if (actor == null || actor == m_Actor || actor.Affiliation == m_Actor.Affiliation)
+                    continue;
+                Health health = actor.GetComponent<Health>();
+                if (health != null && health.CurrentHealth > 0f &&
+                    Vector3.Distance(actor.transform.position, transform.position) <= EnemySafetyRadius)
+                    return true;
+            }
+            return false;
+        }
+
+        void StartApproach()
+        {
+            if (m_Agent == null || !m_Agent.enabled || !m_Agent.isOnNavMesh || m_Bed == null)
+                return;
+            m_Approach = ApproachPoint != null ? ApproachPoint : m_Bed.Find("ApproachPoint");
+            Vector3 target = m_Approach != null ? m_Approach.position : m_Bed.position;
+            if (!NavMesh.SamplePosition(target, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+                return;
+            NavMeshPath path = new NavMeshPath();
+            if (!m_Agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                return;
+
+            m_CompanionWasEnabled = m_Companion != null && m_Companion.enabled;
+            if (m_Companion != null) m_Companion.enabled = false;
+            m_Agent.isStopped = false;
+            if (!m_Agent.SetPath(path))
+            {
+                if (m_Companion != null) m_Companion.enabled = m_CompanionWasEnabled;
+                return;
+            }
+            m_Approaching = true;
+        }
+
+        void CancelApproach()
+        {
+            m_Approaching = false;
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+                m_Agent.ResetPath();
+            if (m_Companion != null) m_Companion.enabled = m_CompanionWasEnabled;
         }
 
         public void BeginSleep(Transform bed)
         {
             if (m_Sleeping || bed == null) return;
-            if (m_Animator == null || m_Animator.runtimeAnimatorController == null)
-            {
-                Debug.LogWarning("Companion sleeping requires an Animator Controller.", this);
-                return;
-            }
-            if (SleepingIdleClip == null)
-            {
-                Debug.LogWarning("Assign the Sleeping Idle animation clip on CompanionBedSleep.", this);
-                return;
-            }
-            if (string.IsNullOrEmpty(SleepingStateName) ||
+            if (m_Animator == null || m_Animator.runtimeAnimatorController == null ||
+                SleepingIdleClip == null || string.IsNullOrEmpty(SleepingStateName) ||
                 !m_Animator.HasState(0, Animator.StringToHash(SleepingStateName)))
             {
-                Debug.LogWarning("Add an Animator state named '" + SleepingStateName +
-                    "' containing the Sleeping Idle clip on layer 0.", this);
+                Debug.LogWarning("Companion sleeping needs a Sleeping Idle clip and matching Animator state. Run Tools > Far Away Home > Configure Companion Bed Sleep.", this);
+                if (m_Approaching) CancelApproach();
+                m_WaitForExit = true;
                 return;
             }
 
+            if (!m_Approaching)
+            {
+                m_CompanionWasEnabled = m_Companion != null && m_Companion.enabled;
+                if (m_Companion != null) m_Companion.enabled = false;
+            }
+            m_Approaching = false;
             m_Sleeping = true;
-            m_CompanionWasEnabled = m_Companion != null && m_Companion.enabled;
             m_DriverWasEnabled = m_Driver != null && m_Driver.enabled;
             m_AgentWasEnabled = m_Agent != null && m_Agent.enabled;
-            m_ApplyRootMotionWasEnabled = m_Animator.applyRootMotion;
-
-            if (m_Companion != null) m_Companion.enabled = false;
+            m_RootMotionWasEnabled = m_Animator.applyRootMotion;
             if (m_Driver != null) m_Driver.enabled = false;
             if (m_Agent != null && m_Agent.enabled)
             {
-                if (m_Agent.isOnNavMesh)
-                {
-                    m_Agent.isStopped = true;
-                    m_Agent.ResetPath();
-                }
+                if (m_Agent.isOnNavMesh) m_Agent.ResetPath();
                 m_Agent.enabled = false;
             }
 
-            Transform point = SleepPoint != null ? SleepPoint : bed;
-            transform.SetPositionAndRotation(
-                point.TransformPoint(LocalSleepOffset),
+            Transform point = SleepPoint != null ? SleepPoint : bed.Find("SleepPoint");
+            if (point == null) point = bed;
+            transform.SetPositionAndRotation(point.TransformPoint(LocalSleepOffset),
                 point.rotation * Quaternion.Euler(LocalSleepEulerAngles));
             m_Animator.applyRootMotion = false;
             m_Animator.CrossFadeInFixedTime(SleepingStateName, CrossFadeSeconds, 0);
@@ -113,10 +223,10 @@ namespace FarAwayHome.Gameplay
         {
             if (!m_Sleeping) return;
             m_Sleeping = false;
-            m_Animator.applyRootMotion = m_ApplyRootMotionWasEnabled;
-            // Restore navigation only at a valid nearby NavMesh location.
+            m_WaitForExit = true;
+            m_Animator.applyRootMotion = m_RootMotionWasEnabled;
             if (m_Agent != null && m_AgentWasEnabled &&
-                NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+                NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
             {
                 m_Agent.enabled = true;
                 m_Agent.Warp(hit.position);
@@ -124,13 +234,7 @@ namespace FarAwayHome.Gameplay
             }
             if (m_Driver != null) m_Driver.enabled = m_DriverWasEnabled;
             if (m_Companion != null) m_Companion.enabled = m_CompanionWasEnabled;
-            // Return to the controller default state; not every controller has an "Idle" state.
             m_Animator.Play(0, 0, 0f);
-        }
-
-        void OnDisable()
-        {
-            if (m_Sleeping) WakeUp();
         }
     }
 }
