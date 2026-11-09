@@ -84,6 +84,9 @@ namespace FarAwayHome.Gameplay
             m_Animator = GetComponent<Animator>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
+            // Install the always-visible ally camera without modifying the existing scene prefab.
+            if (GetComponent<CompanionCameraOverlay>() == null)
+                gameObject.AddComponent<CompanionCameraOverlay>();
             m_Driver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Actor = GetComponent<Actor>();
             m_Dialogue = GetComponent<CompanionDialogue>();
