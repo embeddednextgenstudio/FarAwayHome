@@ -50,6 +50,12 @@ namespace FarAwayHome.Gameplay
                 BeginSleep(other.transform);
         }
 
+        void OnTriggerStay(Collider other)
+        {
+            if (!m_Sleeping && other.isTrigger && other.CompareTag("bed"))
+                BeginSleep(other.transform);
+        }
+
         void Update()
         {
             if (m_Sleeping && WakeKey != KeyCode.None && Input.GetKeyDown(WakeKey))
@@ -118,7 +124,8 @@ namespace FarAwayHome.Gameplay
             }
             if (m_Driver != null) m_Driver.enabled = m_DriverWasEnabled;
             if (m_Companion != null) m_Companion.enabled = m_CompanionWasEnabled;
-            m_Animator.CrossFadeInFixedTime("Idle", CrossFadeSeconds, 0);
+            // Return to the controller default state; not every controller has an "Idle" state.
+            m_Animator.Play(0, 0, 0f);
         }
 
         void OnDisable()
