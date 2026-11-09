@@ -4048,8 +4048,8 @@ Transform:
   m_GameObject: {fileID: 394448170}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.101, y: 0.09, z: 2.077}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.067, y: 0.12, z: 1.408}
+  m_LocalScale: {x: 2.25, y: 2.93, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1142290311}
@@ -11616,7 +11616,7 @@ Transform:
   m_GameObject: {fileID: 1229201204}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.537, z: 0}
+  m_LocalPosition: {x: 0, y: 0.632, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15693,7 +15693,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       propertyPath: m_WarningMessage
-      value: "\nBinding warning: Some generic clip(s) animate transforms that are already bound by a Humanoid avatar. These transforms can only be changed by Humanoid clips.\n\tTransform 'root'\n\tTransform 'lowerarm_l'\n\tTransform 'root'\n\tTransform 'neck_01'\n\tTransform 'clavicle_l'\n\tTransform 'ring_02_l'\n\tTransform 'hand_l'\n\tTransform 'middle_01_l'\n\tTransform 'ring_01_r'\n\tTransform 'spine_02'\n\tand more ...\n\tFrom animation clip 'Sleeping Idle'"
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       propertyPath: m_ApplyRootMotion
@@ -15855,20 +15855,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionBedSleep
   SleepPoint: {fileID: 1229201205}
-  ApproachPoint: {fileID: 0}
+  ApproachPoint: {fileID: 394448171}
   LocalSleepOffset: {x: 0, y: 0, z: 0}
   LocalSleepEulerAngles: {x: 0, y: 0, z: 0}
   SleepDetectionRadius: 2.5
   ArrivalDistance: 0.9
   WakeInteractionRadius: 3
   EnemySafetyRadius: 15
-  FollowCommandSound: {fileID: 0}
-  RestCommandSound: {fileID: 0}
-  WakeCommandSound: {fileID: 0}
+  FollowCommandSound: {fileID: 8300000, guid: dd891752aa65ed54f94747989e06402f, type: 3}
+  RestCommandSound: {fileID: 8300000, guid: 511e82bca94245e489e9081fa306d3f2, type: 3}
+  WakeCommandSound: {fileID: 8300000, guid: 96442805bceedea499eaff99795ca5b6, type: 3}
   CommandVolume: 0.85
   CommandAudioSource: {fileID: 0}
   SleepingIdleClip: {fileID: -203655887218126122, guid: f4c4a8d80aa10a248b60b1202ed9b1b6, type: 3}
   SleepingStateName: Sleeping Idle
+  MuteOtherAnimatorLayersWhileSleeping: 1
   WakeLocomotionStateName: Idle Walk Run Blend
   CrossFadeSeconds: 0.15
 --- !u!54 &1701654048
