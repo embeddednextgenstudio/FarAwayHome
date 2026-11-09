@@ -18,12 +18,21 @@ namespace FarAwayHome.Gameplay
         public Transform SleepPoint;
         [Tooltip("Optional floor marker beside the bed; if unset, uses a nearby NavMesh point.")]
         public Transform ApproachPoint;
-        public Vector3 LocalSleepOffset = Vector3.zero;
+        [Tooltip("Raise the character root above the SleepPoint to keep the animation out of the mattress. Tune in Play Mode.")]
+        public Vector3 LocalSleepOffset = new Vector3(0f, 0.65f, 0f);
         public Vector3 LocalSleepEulerAngles = Vector3.zero;
         [Min(0.5f)] public float SleepDetectionRadius = 2.5f;
         [Min(0.2f)] public float ArrivalDistance = 0.9f;
         [Min(0.5f)] public float WakeInteractionRadius = 3f;
         [Min(0.5f)] public float EnemySafetyRadius = 15f;
+
+        [Header("Command Audio (optional MP3 / AudioClip)")]
+        public AudioClip FollowCommandSound;
+        public AudioClip RestCommandSound;
+        public AudioClip WakeCommandSound;
+        [Range(0f, 1f)] public float CommandVolume = 0.85f;
+        [Tooltip("Optional AudioSource; if empty, one is created on the companion.")]
+        public AudioSource CommandAudioSource;
 
         [Header("Animation")]
         public AnimationClip SleepingIdleClip;
@@ -55,6 +64,9 @@ namespace FarAwayHome.Gameplay
         bool m_RootMotionWasEnabled;
         float m_OriginalStoppingDistance;
         float m_NextScan;
+        Vector3 m_WakePosition;
+        Quaternion m_WakeRotation;
+        bool m_HasWakePosition;
         Vector3 m_ApproachDestination;
         float m_ApproachStartedAt;
         GUIStyle m_TitleStyle;
@@ -68,6 +80,11 @@ namespace FarAwayHome.Gameplay
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
             m_Driver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Actor = GetComponent<Actor>();
+            if (CommandAudioSource == null)
+            {
+                CommandAudioSource = GetComponent<AudioSource>();
+                if (CommandAudioSource == null) CommandAudioSource = gameObject.AddComponent<AudioSource>();
+            }
 
             m_Interact = new InputAction("CompanionInteract", InputActionType.Button);
             m_Interact.AddBinding("<Keyboard>/e");
@@ -225,9 +242,16 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void PlayCommandSound(AudioClip clip)
+        {
+            if (clip != null && CommandAudioSource != null)
+                CommandAudioSource.PlayOneShot(clip, CommandVolume);
+        }
+
         public void CommandFollow()
         {
-            if (m_Sleeping) WakeUp();
+            PlayCommandSound(FollowCommandSound);
+            if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
             m_WaitForExit = true;
         }
@@ -235,6 +259,7 @@ namespace FarAwayHome.Gameplay
         public void CommandRest()
         {
             if (m_Sleeping || m_Approaching) return;
+            PlayCommandSound(RestCommandSound);
             m_Bed = null;
             FindNearestBed();
             if (m_Bed == null) { Debug.LogWarning("No bed tagged 'bed' found.", this); return; }
@@ -330,6 +355,11 @@ namespace FarAwayHome.Gameplay
                 if (m_Companion != null) m_Companion.enabled = false;
             }
             m_Approaching = false;
+            // Save the last walkable position BEFORE moving the character onto the mattress.
+            m_WakePosition = m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh
+                ? m_Agent.nextPosition : transform.position;
+            m_WakeRotation = transform.rotation;
+            m_HasWakePosition = true;
             m_Sleeping = true;
             m_DriverWasEnabled = m_Driver != null && m_Driver.enabled;
             m_AgentWasEnabled = m_Agent != null && m_Agent.enabled;
@@ -350,23 +380,40 @@ namespace FarAwayHome.Gameplay
             m_Animator.CrossFadeInFixedTime(SleepingStateName, CrossFadeSeconds, 0);
         }
 
-        public void WakeUp()
+        public void WakeUp() { WakeUp(true); }
+
+        void WakeUp(bool playSound)
         {
             if (!m_Sleeping) return;
+            if (playSound) PlayCommandSound(WakeCommandSound);
             m_Sleeping = false;
             m_WaitForExit = true;
+
+            // The sleep pose may put the root inside the mattress. Never sample the
+            // NavMesh from that pose; return to the last valid floor position instead.
+            Vector3 floorPosition = m_HasWakePosition ? m_WakePosition : transform.position;
+            if (NavMesh.SamplePosition(floorPosition, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                floorPosition = hit.position;
+            transform.SetPositionAndRotation(floorPosition, m_WakeRotation);
+
+            // Switch animation before re-enabling the follow driver/agent.
             m_Animator.applyRootMotion = m_RootMotionWasEnabled;
-            if (m_Agent != null && m_AgentWasEnabled &&
-                NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+            m_Animator.Play(0, 0, 0f);
+            m_Animator.Update(0f);
+
+            if (m_Agent != null && m_AgentWasEnabled)
             {
                 m_Agent.enabled = true;
                 m_Agent.stoppingDistance = m_OriginalStoppingDistance;
-                m_Agent.Warp(hit.position);
-                m_Agent.isStopped = false;
+                if (m_Agent.isOnNavMesh)
+                {
+                    m_Agent.Warp(floorPosition);
+                    m_Agent.ResetPath();
+                    m_Agent.isStopped = false;
+                }
             }
             if (m_Driver != null) m_Driver.enabled = m_DriverWasEnabled;
             if (m_Companion != null) m_Companion.enabled = m_CompanionWasEnabled;
-            m_Animator.Play(0, 0, 0f);
         }
     }
 }
