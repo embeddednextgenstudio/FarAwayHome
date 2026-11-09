@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,6 +12,7 @@ namespace FarAwayHome.Gameplay
         public class DialogueChoice
         {
             public string PlayerLine = "How are you feeling?";
+            public AudioClip PlayerVoice;
             [TextArea(2, 4)] public string CompanionReply = "I'm doing alright. Thanks for asking.";
             public AudioClip CompanionVoice;
         }
@@ -71,10 +73,14 @@ namespace FarAwayHome.Gameplay
 
         [Header("Audio")]
         public AudioSource VoiceSource;
+        [Tooltip("Optional separate source for the male player voice. If empty, one is created automatically.")]
+        public AudioSource PlayerVoiceSource;
+        [Min(0f)] public float ReplyDelaySeconds = 0.2f;
         [Range(0f, 1f)] public float VoiceVolume = 0.9f;
         [Min(1f)] public float SubtitleSeconds = 5f;
 
         public bool IsOpen { get; private set; }
+        Coroutine m_ReplyRoutine;
         int m_Topic = -1;
         int m_Selection;
         string m_Subtitle;
@@ -89,6 +95,12 @@ namespace FarAwayHome.Gameplay
             {
                 VoiceSource = GetComponent<AudioSource>();
                 if (VoiceSource == null) VoiceSource = gameObject.AddComponent<AudioSource>();
+            }
+            if (PlayerVoiceSource == null)
+            {
+                PlayerVoiceSource = gameObject.AddComponent<AudioSource>();
+                PlayerVoiceSource.playOnAwake = false;
+                PlayerVoiceSource.spatialBlend = 0f; // Player speech is heard directly.
             }
             m_Up = new InputAction("DialogueUp", InputActionType.Button, "<Keyboard>/upArrow");
             m_Up.AddBinding("<Gamepad>/dpad/up");
@@ -119,7 +131,9 @@ namespace FarAwayHome.Gameplay
             IsOpen = false;
             m_Topic = -1;
             m_Subtitle = null;
+            if (m_ReplyRoutine != null) { StopCoroutine(m_ReplyRoutine); m_ReplyRoutine = null; }
             if (VoiceSource != null && VoiceSource.isPlaying) VoiceSource.Stop();
+            if (PlayerVoiceSource != null && PlayerVoiceSource.isPlaying) PlayerVoiceSource.Stop();
         }
 
         void Update()
@@ -127,7 +141,7 @@ namespace FarAwayHome.Gameplay
             if (!IsOpen) return;
             if (m_Back.WasPressedThisFrame())
             {
-                if (m_Topic >= 0) { m_Topic = -1; m_Selection = 0; ShowLine("What else would you like to ask?", null); }
+                if (m_Topic >= 0) { if (m_ReplyRoutine != null) { StopCoroutine(m_ReplyRoutine); m_ReplyRoutine = null; } if (PlayerVoiceSource != null) PlayerVoiceSource.Stop(); m_Topic = -1; m_Selection = 0; ShowLine("What else would you like to ask?", null); }
                 else Close();
                 return;
             }
@@ -148,6 +162,8 @@ namespace FarAwayHome.Gameplay
         {
             if (m_Topic < 0)
             {
+                if (m_ReplyRoutine != null) { StopCoroutine(m_ReplyRoutine); m_ReplyRoutine = null; }
+                if (PlayerVoiceSource != null) PlayerVoiceSource.Stop();
                 if (index < 0 || index >= Topics.Length || Topics[index] == null) return;
                 m_Topic = index;
                 m_Selection = 0;
@@ -157,8 +173,29 @@ namespace FarAwayHome.Gameplay
             {
                 DialogueChoice[] choices = Topics[m_Topic].Choices;
                 if (choices == null || index < 0 || index >= choices.Length || choices[index] == null) return;
-                ShowLine(choices[index].CompanionReply, choices[index].CompanionVoice);
+                if (m_ReplyRoutine != null) StopCoroutine(m_ReplyRoutine);
+                m_ReplyRoutine = StartCoroutine(PlayExchange(choices[index]));
             }
+        }
+
+        IEnumerator PlayExchange(DialogueChoice choice)
+        {
+            if (VoiceSource != null) VoiceSource.Stop();
+            if (PlayerVoiceSource != null) PlayerVoiceSource.Stop();
+            m_Subtitle = "YOU: " + choice.PlayerLine;
+            m_SubtitleUntil = float.PositiveInfinity;
+            if (choice.PlayerVoice != null && PlayerVoiceSource != null)
+            {
+                PlayerVoiceSource.PlayOneShot(choice.PlayerVoice, VoiceVolume);
+                yield return new WaitForSecondsRealtime(choice.PlayerVoice.length + ReplyDelaySeconds);
+            }
+            else
+            {
+                // Give unvoiced player lines a brief moment on screen before the reply.
+                yield return new WaitForSecondsRealtime(1.5f);
+            }
+            ShowLine("COMPANION: " + choice.CompanionReply, choice.CompanionVoice);
+            m_ReplyRoutine = null;
         }
 
         void ShowLine(string line, AudioClip clip)
