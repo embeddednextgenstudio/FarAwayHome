@@ -37,6 +37,8 @@ namespace FarAwayHome.Gameplay
         [Header("Animation")]
         public AnimationClip SleepingIdleClip;
         public string SleepingStateName = "Sleeping Idle";
+        [Tooltip("Mute upper-body/weapon Animator layers while sleeping; restore on wake.")]
+        public bool MuteOtherAnimatorLayersWhileSleeping = true;
         [Tooltip("Exact Base Layer state to play after waking. Matches the Main Hub companion controller.")]
         public string WakeLocomotionStateName = "Idle Walk Run Blend";
         [Min(0f)] public float CrossFadeSeconds = 0.15f;
@@ -64,6 +66,7 @@ namespace FarAwayHome.Gameplay
         bool m_DriverWasEnabled;
         bool m_AgentWasEnabled;
         bool m_RootMotionWasEnabled;
+        float[] m_AnimatorLayerWeights;
         float m_OriginalStoppingDistance;
         float m_NextScan;
         Vector3 m_WakePosition;
@@ -366,6 +369,13 @@ namespace FarAwayHome.Gameplay
             m_DriverWasEnabled = m_Driver != null && m_Driver.enabled;
             m_AgentWasEnabled = m_Agent != null && m_Agent.enabled;
             m_RootMotionWasEnabled = m_Animator.applyRootMotion;
+            m_AnimatorLayerWeights = new float[m_Animator.layerCount];
+            for (int layer = 1; layer < m_Animator.layerCount; layer++)
+            {
+                m_AnimatorLayerWeights[layer] = m_Animator.GetLayerWeight(layer);
+                if (MuteOtherAnimatorLayersWhileSleeping)
+                    m_Animator.SetLayerWeight(layer, 0f);
+            }
             if (m_Driver != null) m_Driver.enabled = false;
             if (m_Agent != null && m_Agent.enabled)
             {
@@ -379,7 +389,10 @@ namespace FarAwayHome.Gameplay
             transform.SetPositionAndRotation(point.TransformPoint(LocalSleepOffset),
                 point.rotation * Quaternion.Euler(LocalSleepEulerAngles));
             m_Animator.applyRootMotion = false;
-            m_Animator.CrossFadeInFixedTime(SleepingStateName, CrossFadeSeconds, 0);
+            // Enter the sleep state directly, avoiding a locomotion transition that
+            // can leave an upright pose blended into the sleeping clip.
+            m_Animator.Play(Animator.StringToHash(SleepingStateName), 0, 0f);
+            m_Animator.Update(0f);
         }
 
         public void WakeUp() { WakeUp(true); }
@@ -400,6 +413,9 @@ namespace FarAwayHome.Gameplay
 
             // Switch animation before re-enabling the follow driver/agent.
             m_Animator.applyRootMotion = m_RootMotionWasEnabled;
+            if (m_AnimatorLayerWeights != null)
+                for (int layer = 1; layer < m_Animator.layerCount && layer < m_AnimatorLayerWeights.Length; layer++)
+                    m_Animator.SetLayerWeight(layer, m_AnimatorLayerWeights[layer]);
             int locomotionHash = Animator.StringToHash(WakeLocomotionStateName);
             if (!string.IsNullOrEmpty(WakeLocomotionStateName) && m_Animator.HasState(0, locomotionHash))
             {
