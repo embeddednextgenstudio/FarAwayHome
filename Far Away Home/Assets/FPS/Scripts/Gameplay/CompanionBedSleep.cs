@@ -37,6 +37,8 @@ namespace FarAwayHome.Gameplay
         [Header("Animation")]
         public AnimationClip SleepingIdleClip;
         public string SleepingStateName = "Sleeping Idle";
+        [Tooltip("Exact Base Layer state to play after waking. Matches the Main Hub companion controller.")]
+        public string WakeLocomotionStateName = "Idle Walk Run Blend";
         [Min(0f)] public float CrossFadeSeconds = 0.15f;
 
         Animator m_Animator;
@@ -398,8 +400,17 @@ namespace FarAwayHome.Gameplay
 
             // Switch animation before re-enabling the follow driver/agent.
             m_Animator.applyRootMotion = m_RootMotionWasEnabled;
-            m_Animator.Play(0, 0, 0f);
-            m_Animator.Update(0f);
+            int locomotionHash = Animator.StringToHash(WakeLocomotionStateName);
+            if (!string.IsNullOrEmpty(WakeLocomotionStateName) && m_Animator.HasState(0, locomotionHash))
+            {
+                m_Animator.Play(locomotionHash, 0, 0f);
+                m_Animator.Update(0f);
+            }
+            else
+            {
+                Debug.LogWarning("Wake locomotion state '" + WakeLocomotionStateName +
+                    "' was not found in Animator layer 0. Set Wake Locomotion State Name to the exact state name.", this);
+            }
 
             if (m_Agent != null && m_AgentWasEnabled)
             {
