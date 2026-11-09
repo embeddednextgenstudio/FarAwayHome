@@ -901,6 +901,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &28182894
 GameObject:
   m_ObjectHideFlags: 0
@@ -4901,6 +4904,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &144723955
 GameObject:
   m_ObjectHideFlags: 0
@@ -8329,6 +8335,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &228108901
 GameObject:
   m_ObjectHideFlags: 0
@@ -9637,6 +9646,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &270967602
 GameObject:
   m_ObjectHideFlags: 0
@@ -9893,6 +9905,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1001 &278064526
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12059,6 +12074,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &336865483
 GameObject:
   m_ObjectHideFlags: 0
@@ -12112,6 +12130,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &336910899
 GameObject:
   m_ObjectHideFlags: 0
@@ -13726,6 +13747,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &373402700
 GameObject:
   m_ObjectHideFlags: 0
@@ -16002,6 +16026,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &439507879
 GameObject:
   m_ObjectHideFlags: 0
@@ -16216,6 +16243,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &447934567
 GameObject:
   m_ObjectHideFlags: 0
@@ -18976,6 +19006,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &528401770
 GameObject:
   m_ObjectHideFlags: 0
@@ -28412,6 +28445,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &782355126
 GameObject:
   m_ObjectHideFlags: 0
@@ -28465,6 +28501,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &786621840
 GameObject:
   m_ObjectHideFlags: 0
@@ -41116,6 +41155,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1078409388
 GameObject:
   m_ObjectHideFlags: 0
@@ -41797,6 +41839,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1094962665
 GameObject:
   m_ObjectHideFlags: 0
@@ -42392,6 +42437,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1110660563
 GameObject:
   m_ObjectHideFlags: 0
@@ -46126,6 +46174,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1225275136
 GameObject:
   m_ObjectHideFlags: 0
@@ -46704,6 +46755,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1243339705
 GameObject:
   m_ObjectHideFlags: 0
@@ -49075,6 +49129,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1330176101
 GameObject:
   m_ObjectHideFlags: 0
@@ -59959,6 +60016,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 0}
+  CloseSound: {fileID: 0}
+  SoundVolume: 0.65
 --- !u!1 &1649443537
 GameObject:
   m_ObjectHideFlags: 0
@@ -60786,6 +60846,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1680934497
 GameObject:
   m_ObjectHideFlags: 0
@@ -61715,6 +61778,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1701579543
 GameObject:
   m_ObjectHideFlags: 0
@@ -68460,6 +68526,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1906748819
 GameObject:
   m_ObjectHideFlags: 0
@@ -70904,6 +70973,9 @@ MonoBehaviour:
   OpenDistance: 2.8
   SlideSpeed: 5
   HoldOpenSeconds: 1.5
+  OpenSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  CloseSound: {fileID: 8300000, guid: bfd46da6d3a8f3f4d8277e418c7bf29c, type: 3}
+  SoundVolume: 0.65
 --- !u!1 &1968896599
 GameObject:
   m_ObjectHideFlags: 0
