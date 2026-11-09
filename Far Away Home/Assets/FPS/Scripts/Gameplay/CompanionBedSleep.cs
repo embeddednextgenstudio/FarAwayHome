@@ -48,6 +48,7 @@ namespace FarAwayHome.Gameplay
         MainHubFemaleSoldierCompanion m_Companion;
         MainHubCompanionAnimatorDriver m_Driver;
         PlayerInputHandler m_PlayerInput;
+        CompanionDialogue m_Dialogue;
         Actor m_Actor;
         InputAction m_Interact;
         Transform m_Bed;
@@ -85,6 +86,8 @@ namespace FarAwayHome.Gameplay
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
             m_Driver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Actor = GetComponent<Actor>();
+            m_Dialogue = GetComponent<CompanionDialogue>();
+            if (m_Dialogue == null) m_Dialogue = gameObject.AddComponent<CompanionDialogue>();
             if (CommandAudioSource == null)
             {
                 CommandAudioSource = GetComponent<AudioSource>();
@@ -123,7 +126,7 @@ namespace FarAwayHome.Gameplay
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
-            UpdateCommandMenu();
+            if (m_Dialogue == null || !m_Dialogue.IsOpen) UpdateCommandMenu();
 
             if (m_Sleeping)
             {
@@ -185,9 +188,9 @@ namespace FarAwayHome.Gameplay
             if (!m_MenuOpen) return;
             if (m_CancelMenu.WasPressedThisFrame()) { m_MenuOpen = false; return; }
             if (Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame)
-                m_MenuSelection = (m_MenuSelection + 2) % 3;
+                m_MenuSelection = (m_MenuSelection + 3) % 4;
             if (Keyboard.current != null && Keyboard.current.downArrowKey.wasPressedThisFrame)
-                m_MenuSelection = (m_MenuSelection + 1) % 3;
+                m_MenuSelection = (m_MenuSelection + 1) % 4;
             if (Gamepad.current != null && Time.unscaledTime >= m_NextMenuMove)
             {
                 float y = Gamepad.current.leftStick.ReadValue().y;
@@ -203,6 +206,7 @@ namespace FarAwayHome.Gameplay
                     case 0: CommandFollow(); break;
                     case 1: CommandRest(); break;
                     case 2: WakeUp(); break;
+                    case 3: m_Dialogue?.Open(); break;
                 }
                 m_MenuOpen = false;
             }
@@ -213,7 +217,7 @@ namespace FarAwayHome.Gameplay
             if (!m_MenuOpen) return;
             float scale = Mathf.Clamp(Screen.height / 720f, 1f, 2f);
             float width = Mathf.Min(Screen.width - 24f, 580f * scale);
-            float height = 390f * scale;
+            float height = 480f * scale;
             Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
             if (m_PanelStyle == null)
             {
@@ -227,7 +231,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, "COMPANION COMMANDS", m_PanelStyle);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale),
                 "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
-            string[] labels = { "FOLLOW ME", "TAKE SOME REST", "WAKE UP" };
+            string[] labels = { "FOLLOW ME", "TAKE SOME REST", "WAKE UP", "TALK" };
             for (int i = 0; i < labels.Length; i++)
             {
                 Rect button = new Rect(panel.x + 24f * scale, panel.y + (95f + i * 88f) * scale,
@@ -241,7 +245,8 @@ namespace FarAwayHome.Gameplay
                     m_MenuSelection = i;
                     if (i == 0) CommandFollow();
                     else if (i == 1) CommandRest();
-                    else WakeUp();
+                    else if (i == 2) WakeUp();
+                    else m_Dialogue?.Open();
                     m_MenuOpen = false;
                 }
             }
