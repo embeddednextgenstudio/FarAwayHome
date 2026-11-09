@@ -53,7 +53,13 @@ namespace FarAwayHome.Gameplay
         bool m_DriverWasEnabled;
         bool m_AgentWasEnabled;
         bool m_RootMotionWasEnabled;
+        float m_OriginalStoppingDistance;
         float m_NextScan;
+        Vector3 m_ApproachDestination;
+        float m_ApproachStartedAt;
+        GUIStyle m_TitleStyle;
+        GUIStyle m_ButtonStyle;
+        GUIStyle m_PanelStyle;
 
         void Awake()
         {
@@ -130,10 +136,19 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
 
-                Vector3 destination = m_Approach != null ? m_Approach.position : m_Bed.position;
+                // The sampled NavMesh point is the actual destination, not the bed pivot.
+                float distance = Vector3.Distance(transform.position, m_ApproachDestination);
+                float remaining = m_Agent.remainingDistance;
+                float threshold = Mathf.Max(ArrivalDistance, m_Agent.stoppingDistance + 0.15f);
                 if (!m_Agent.pathPending &&
-                    Vector3.Distance(transform.position, destination) <= ArrivalDistance)
+                    (distance <= threshold || (m_Agent.hasPath && remaining <= threshold) ||
+                     (!m_Agent.hasPath && Time.time - m_ApproachStartedAt > 0.6f && distance <= threshold + 0.35f)))
                     BeginSleep(m_Bed);
+                else if (Time.time - m_ApproachStartedAt > 20f)
+                {
+                    Debug.LogWarning("Companion could not reach the bed approach point. Place an ApproachPoint on the walkable floor beside the bed.", this);
+                    CancelApproach();
+                }
             }
         }
 
@@ -174,13 +189,32 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!m_MenuOpen) return;
-            string[] labels = { "Follow Me", "Take Some Rest", "Wake Up" };
-            Rect panel = new Rect(Screen.width * 0.5f - 160f, Screen.height * 0.5f - 100f, 320f, 200f);
-            GUI.Box(panel, "Companion Commands  (Q / D-pad Up)");
+            float scale = Mathf.Clamp(Screen.height / 720f, 1f, 2f);
+            float width = Mathf.Min(Screen.width - 24f, 580f * scale);
+            float height = 390f * scale;
+            Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            if (m_PanelStyle == null)
+            {
+                m_PanelStyle = new GUIStyle(GUI.skin.box) { fontSize = 26, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold };
+                m_TitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
+                m_ButtonStyle = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            }
+            m_PanelStyle.fontSize = Mathf.RoundToInt(28f * scale);
+            m_TitleStyle.fontSize = Mathf.RoundToInt(19f * scale);
+            m_ButtonStyle.fontSize = Mathf.RoundToInt(26f * scale);
+            GUI.Box(panel, "COMPANION COMMANDS", m_PanelStyle);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale),
+                "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
+            string[] labels = { "FOLLOW ME", "TAKE SOME REST", "WAKE UP" };
             for (int i = 0; i < labels.Length; i++)
             {
-                if (GUI.Button(new Rect(panel.x + 15f, panel.y + 40f + i * 45f, 290f, 38f),
-                    (i == m_MenuSelection ? "> " : "  ") + labels[i]))
+                Rect button = new Rect(panel.x + 24f * scale, panel.y + (95f + i * 88f) * scale,
+                    width - 48f * scale, 74f * scale);
+                Color previous = GUI.backgroundColor;
+                if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
+                bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + labels[i], m_ButtonStyle);
+                GUI.backgroundColor = previous;
+                if (clicked)
                 {
                     m_MenuSelection = i;
                     if (i == 0) CommandFollow();
@@ -255,6 +289,10 @@ namespace FarAwayHome.Gameplay
 
             m_CompanionWasEnabled = m_Companion != null && m_Companion.enabled;
             if (m_Companion != null) m_Companion.enabled = false;
+            m_ApproachDestination = hit.position;
+            m_ApproachStartedAt = Time.time;
+            m_OriginalStoppingDistance = m_Agent.stoppingDistance;
+            m_Agent.stoppingDistance = Mathf.Min(m_Agent.stoppingDistance, 0.45f);
             m_Agent.isStopped = false;
             if (!m_Agent.SetPath(path))
             {
@@ -269,6 +307,7 @@ namespace FarAwayHome.Gameplay
             m_Approaching = false;
             if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                 m_Agent.ResetPath();
+            if (m_Agent != null && m_Agent.enabled) m_Agent.stoppingDistance = m_OriginalStoppingDistance;
             if (m_Companion != null) m_Companion.enabled = m_CompanionWasEnabled;
         }
 
@@ -300,6 +339,7 @@ namespace FarAwayHome.Gameplay
             {
                 if (m_Agent.isOnNavMesh) m_Agent.ResetPath();
                 m_Agent.enabled = false;
+                m_Agent.stoppingDistance = m_OriginalStoppingDistance;
             }
 
             Transform point = SleepPoint != null ? SleepPoint : bed.Find("SleepPoint");
@@ -320,6 +360,7 @@ namespace FarAwayHome.Gameplay
                 NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
             {
                 m_Agent.enabled = true;
+                m_Agent.stoppingDistance = m_OriginalStoppingDistance;
                 m_Agent.Warp(hit.position);
                 m_Agent.isStopped = false;
             }
