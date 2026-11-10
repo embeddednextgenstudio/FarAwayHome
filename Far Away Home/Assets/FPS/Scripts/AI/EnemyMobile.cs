@@ -64,14 +64,17 @@ namespace Unity.FPS.AI
             UpdateAiStateTransitions();
             UpdateCurrentAiState();
 
-            float moveSpeed = m_EnemyController.NavMeshAgent.velocity.magnitude;
+            float moveSpeed = m_EnemyController.NavMeshAgent != null &&
+                              m_EnemyController.NavMeshAgent.isActiveAndEnabled &&
+                              m_EnemyController.NavMeshAgent.isOnNavMesh
+                ? m_EnemyController.NavMeshAgent.velocity.magnitude : 0f;
 
             // Update animator speed parameter
             Animator.SetFloat(k_AnimMoveSpeedParameter, moveSpeed);
 
             // changing the pitch of the movement sound depending on the movement speed
             m_AudioSource.pitch = Mathf.Lerp(PitchDistortionMovementSpeed.Min, PitchDistortionMovementSpeed.Max,
-                moveSpeed / m_EnemyController.NavMeshAgent.speed);
+                moveSpeed / Mathf.Max(0.01f, m_EnemyController.NavMeshAgent.speed));
         }
 
         void UpdateAiStateTransitions()
