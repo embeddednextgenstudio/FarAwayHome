@@ -27,7 +27,14 @@ public static class FarAwayHomeMarsRenewablesInstaller
             EditorUtility.DisplayDialog("Mars renewables","Build the Mars planetary surroundings first.","OK");
             return;
         }
-        MeshCollider ground = terrain.GetComponentInChildren<MeshCollider>();
+        MeshCollider ground = null;
+        float largestArea = 0f;
+        foreach (MeshCollider candidate in terrain.GetComponentsInChildren<MeshCollider>(true))
+        {
+            if (candidate.sharedMesh == null) continue;
+            float area = candidate.bounds.size.x * candidate.bounds.size.z;
+            if (area > largestArea) { largestArea = area; ground = candidate; }
+        }
         if (ground == null || ground.sharedMesh == null)
         {
             EditorUtility.DisplayDialog("Mars renewables",
