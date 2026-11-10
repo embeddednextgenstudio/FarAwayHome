@@ -59,7 +59,7 @@ public static class HomecomingResearchStationBuilder
             // Front and rear walls with 5m wide central openings, except final rear wall.
             for (int side = -1; side <= 1; side += 2)
             {
-                bool sealedEnd = (i == 0 && side < 0) || (i == 2 && side > 0);
+                bool sealedEnd = i == 2 && side > 0;
                 if (sealedEnd)
                     Box(room, "Sealed Bulkhead", new Vector3(0f, 3f, side * 10f),
                         new Vector3(18f, 6f, .6f), hull);
