@@ -17,15 +17,15 @@ public static class FarAwayHomeArchitecturalPass
     {
         GameObject marsRoot = GameObject.Find(TerrainRoot);
         MeshCollider terrain = marsRoot != null ? marsRoot.GetComponentInChildren<MeshCollider>() : null;
-        if (terrain == null)
+        if (terrain == null || terrain.sharedMesh == null)
         {
-            EditorUtility.DisplayDialog("Platform pillars", "Generate the Mars terrain first so columns can meet the ground.", "OK");
+            EditorUtility.DisplayDialog("Platform pillars", "Generate the Mars terrain first and ensure its MeshCollider is enabled.", "OK");
             return;
         }
         Transform[] selected = Selection.transforms;
         if (selected.Length == 0)
         {
-            EditorUtility.DisplayDialog("Platform pillars", "Select one or more actual platform floor meshes in the Hierarchy.", "OK");
+            EditorUtility.DisplayDialog("Platform pillars", "Select platform floor meshes or building parents in the Hierarchy.", "OK");
             return;
         }
         GameObject root = GameObject.Find(SupportsRoot);
@@ -36,18 +36,32 @@ public static class FarAwayHomeArchitecturalPass
         }
         Material structural = Material("FAH Support Alloy", new Color(.25f,.31f,.38f), null);
         Material accent = Material("FAH Support Accent", new Color(.03f,.69f,.85f), null);
-        int made = 0;
+        int made = 0, skipped = 0;
+        List<string> diagnostics = new List<string>();
         HashSet<Transform> seen = new HashSet<Transform>();
-        foreach (Transform floor in selected)
+        foreach (Transform selectedObject in selected)
         {
-            if (floor == null || !seen.Add(floor) || floor.IsChildOf(root.transform) || floor.IsChildOf(marsRoot.transform)) continue;
-            Renderer source = floor.GetComponent<Renderer>();
-            if (source == null) continue;
+            if (selectedObject == null || selectedObject == root.transform ||
+                selectedObject == marsRoot.transform || selectedObject.IsChildOf(root.transform) ||
+                selectedObject.IsChildOf(marsRoot.transform)) continue;
+            // A selected building parent can contain many walls; prefer its widest thin floor.
+            Renderer source = FindFloorRenderer(selectedObject);
+            if (source == null)
+            {
+                skipped++;
+                diagnostics.Add(selectedObject.name + ": no suitable horizontal floor renderer");
+                continue;
+            }
+            Transform floor = source.transform;
+            if (!seen.Add(floor)) continue;
             Bounds b = source.bounds;
-            if (b.size.x < 4f || b.size.z < 4f || b.size.y > 3f) continue;
-            // Stable, name-based generated group; existing groups are never overwritten.
-            string name = "Supports for " + floor.name;
-            if (root.transform.Find(name) != null) continue;
+            string name = "Supports for " + floor.name + " [" + floor.GetEntityId() + "]";
+            if (root.transform.Find(name) != null || root.transform.Find("Supports for " + floor.name) != null)
+            {
+                skipped++;
+                diagnostics.Add(floor.name + ": supports already exist");
+                continue;
+            }
             GameObject group = new GameObject(name);
             Undo.RegisterCreatedObjectUndo(group, "Create support group");
             group.transform.SetParent(root.transform, true);
@@ -57,13 +71,17 @@ public static class FarAwayHomeArchitecturalPass
                 new Vector3(-insetX,0,-insetZ), new Vector3(insetX,0,-insetZ),
                 new Vector3(-insetX,0,insetZ), new Vector3(insetX,0,insetZ)
             };
+            int groupCount = 0;
             foreach (Vector3 offset in offsets)
             {
                 Vector3 top = new Vector3(b.center.x + offset.x, b.min.y + .2f, b.center.z + offset.z);
                 RaycastHit hit;
-                if (!terrain.Raycast(new Ray(top + Vector3.up * 500f, Vector3.down), out hit, 1100f)) continue;
+                // Ray from above the terrain collider, not from an arbitrary fixed height.
+                float rayStart = Mathf.Max(top.y, terrain.bounds.max.y) + 10f;
+                if (!terrain.Raycast(new Ray(new Vector3(top.x, rayStart, top.z), Vector3.down),
+                    out hit, rayStart - terrain.bounds.min.y + 20f)) continue;
                 float height = top.y - hit.point.y;
-                if (height < 1f || height > 300f) continue;
+                if (height < .5f || height > 600f) continue;
                 Vector3 center = new Vector3(top.x, hit.point.y + height * .5f, top.z);
                 MakeBox(group.transform, "Load-bearing column", center, new Vector3(2.6f,height,2.6f), structural);
                 MakeBox(group.transform, "Column foundation", new Vector3(top.x,hit.point.y + .4f,top.z),new Vector3(4f,.8f,4f),structural);
@@ -71,11 +89,41 @@ public static class FarAwayHomeArchitecturalPass
                 MakeBox(group.transform, "Illuminated vertical strip", center + new Vector3(0,0,1.34f),
                     new Vector3(.22f,Mathf.Max(.2f,height - 1f),.07f),accent);
                 made++;
+                groupCount++;
+            }
+            if (groupCount == 0)
+            {
+                Undo.DestroyObjectImmediate(group);
+                skipped++;
+                diagnostics.Add(floor.name + ": no terrain beneath floor, or floor is at/below terrain");
             }
         }
-        EditorSceneManager.MarkSceneDirty(root.scene);
+        if (made > 0) EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject = root;
-        EditorUtility.DisplayDialog("Platform supports", "Created " + made + " support columns. Inspect their alignment with the Mars terrain and platform undersides; save the scene.", "OK");
+        string details = diagnostics.Count == 0 ? "" : "\\n\\nSkipped:\\n" + string.Join("\\n", diagnostics.ToArray());
+        string message = "Created " + made + " columns; skipped " + skipped +
+            " platforms. Inspect the generated columns in Scene view and save." + details;
+        Debug.Log("[FAH Platform Supports] " + message.Replace("\\n", "\n"));
+        EditorUtility.DisplayDialog("Platform supports", message.Replace("\\n", "\n"), "OK");
+    }
+
+    static Renderer FindFloorRenderer(Transform selected)
+    {
+        Renderer best = null;
+        float bestArea = 0f;
+        foreach (Renderer renderer in selected.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds b = renderer.bounds;
+            if (b.size.x < 4f || b.size.z < 4f || b.size.y > 4f) continue;
+            string name = renderer.gameObject.name.ToLowerInvariant();
+            float score = b.size.x * b.size.z;
+            if (name.Contains("floor") || name.Contains("platform") || name.Contains("deck") ||
+                name.Contains("plane") || name.Contains("foundation")) score *= 4f;
+            if (score <= bestArea) continue;
+            best = renderer;
+            bestArea = score;
+        }
+        return best;
     }
 
     [MenuItem("Tools/Far Away Home/World/Apply Sci-Fi Panels To Generated Walls")]
