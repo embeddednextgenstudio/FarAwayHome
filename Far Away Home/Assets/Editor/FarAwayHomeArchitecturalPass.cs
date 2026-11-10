@@ -45,16 +45,15 @@ public static class FarAwayHomeArchitecturalPass
                 selectedObject == marsRoot.transform || selectedObject.IsChildOf(root.transform) ||
                 selectedObject.IsChildOf(marsRoot.transform)) continue;
             // A selected building parent can contain many walls; prefer its widest thin floor.
-            Renderer source = FindFloorRenderer(selectedObject);
-            if (source == null)
+            Transform floor;
+            Bounds b;
+            if (!TryFindFloorBounds(selectedObject, out floor, out b))
             {
                 skipped++;
-                diagnostics.Add(selectedObject.name + ": no suitable horizontal floor renderer");
+                diagnostics.Add(selectedObject.name + ": no floor-sized Renderer, Collider or MeshFilter found");
                 continue;
             }
-            Transform floor = source.transform;
             if (!seen.Add(floor)) continue;
-            Bounds b = source.bounds;
             string name = "Supports for " + floor.name + " [" + floor.GetEntityId() + "]";
             if (root.transform.Find(name) != null || root.transform.Find("Supports for " + floor.name) != null)
             {
@@ -107,23 +106,63 @@ public static class FarAwayHomeArchitecturalPass
         EditorUtility.DisplayDialog("Platform supports", message.Replace("\\n", "\n"), "OK");
     }
 
-    static Renderer FindFloorRenderer(Transform selected)
+    static bool TryFindFloorBounds(Transform selected, out Transform floor, out Bounds bounds)
     {
-        Renderer best = null;
-        float bestArea = 0f;
-        foreach (Renderer renderer in selected.GetComponentsInChildren<Renderer>(true))
+        floor = null;
+        bounds = default(Bounds);
+        float best = -1f;
+        // Support imported Mesh objects, disabled renderers, collider-only floors, and nested floors.
+        foreach (Transform t in selected.GetComponentsInChildren<Transform>(true))
         {
-            Bounds b = renderer.bounds;
-            if (b.size.x < 4f || b.size.z < 4f || b.size.y > 4f) continue;
-            string name = renderer.gameObject.name.ToLowerInvariant();
-            float score = b.size.x * b.size.z;
-            if (name.Contains("floor") || name.Contains("platform") || name.Contains("deck") ||
-                name.Contains("plane") || name.Contains("foundation")) score *= 4f;
-            if (score <= bestArea) continue;
-            best = renderer;
-            bestArea = score;
+            Bounds candidate;
+            bool valid = false;
+            Renderer renderer = t.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                candidate = renderer.bounds;
+                valid = candidate.size.sqrMagnitude > .001f;
+            }
+            else
+            {
+                Collider collider = t.GetComponent<Collider>();
+                if (collider != null)
+                {
+                    candidate = collider.bounds;
+                    valid = candidate.size.sqrMagnitude > .001f;
+                }
+                else
+                {
+                    MeshFilter filter = t.GetComponent<MeshFilter>();
+                    if (filter == null || filter.sharedMesh == null) continue;
+                    Bounds local = filter.sharedMesh.bounds;
+                    Vector3 center = t.TransformPoint(local.center);
+                    Vector3 e = local.extents;
+                    Vector3 x = t.TransformVector(new Vector3(e.x,0f,0f));
+                    Vector3 y = t.TransformVector(new Vector3(0f,e.y,0f));
+                    Vector3 z = t.TransformVector(new Vector3(0f,0f,e.z));
+                    Vector3 extent = new Vector3(Mathf.Abs(x.x)+Mathf.Abs(y.x)+Mathf.Abs(z.x),
+                        Mathf.Abs(x.y)+Mathf.Abs(y.y)+Mathf.Abs(z.y),
+                        Mathf.Abs(x.z)+Mathf.Abs(y.z)+Mathf.Abs(z.z));
+                    candidate = new Bounds(center, extent * 2f);
+                    valid = true;
+                }
+            }
+            if (!valid || candidate.size.x < 3f || candidate.size.z < 3f) continue;
+            string n = t.name.ToLowerInvariant();
+            bool floorNamed = n.Contains("floor") || n.Contains("platform") ||
+                              n.Contains("deck") || n.Contains("plane") || n.Contains("foundation");
+            // Prefer floor-like names, but accept imported objects called simply "Mesh".
+            // Reject obvious walls/roofs when choosing from a building parent.
+            bool vertical = candidate.size.y > Mathf.Max(5f, Mathf.Min(candidate.size.x, candidate.size.z) * .75f);
+            if (vertical && !floorNamed) continue;
+            if (n.Contains("wall") || n.Contains("roof") || n.Contains("ceiling")) continue;
+            float score = candidate.size.x * candidate.size.z * (floorNamed ? 8f : 1f);
+            if (score <= best) continue;
+            best = score;
+            floor = t;
+            bounds = candidate;
         }
-        return best;
+        return floor != null;
     }
 
     [MenuItem("Tools/Far Away Home/World/Apply Sci-Fi Panels To Generated Walls")]
