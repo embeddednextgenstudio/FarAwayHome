@@ -49,10 +49,11 @@ public static class FarAwayHomeMarsLakeV4
         float waterY = center.y;
         float bedY = waterY - 1.9f;
         float outerRadius = 23f;
-        Mesh sculpted = Object.Instantiate(terrain.sharedMesh);
+        Mesh sculpted = RefineGrid(terrain.sharedMesh);
         sculpted.name = "Mars Terrain - Lake V4 Basin";
         Vector3[] verts = sculpted.vertices;
         int affected = 0;
+        int nearby = 0;
         for (int i=0;i<verts.Length;i++)
         {
             Vector3 world = terrain.transform.TransformPoint(verts[i]);
@@ -61,6 +62,7 @@ public static class FarAwayHomeMarsLakeV4
             float distance=Mathf.Sqrt(dx*dx+dz*dz);
             float lakeRadius=Radius(angle);
             if (distance >= outerRadius) continue;
+            nearby++;
             float blend = 1f - Mathf.SmoothStep(lakeRadius*.76f,outerRadius,distance);
             float desired = Mathf.Min(world.y,bedY);
             float y = Mathf.Lerp(world.y,desired,blend);
@@ -69,11 +71,11 @@ public static class FarAwayHomeMarsLakeV4
             verts[i]=terrain.transform.InverseTransformPoint(world);
             affected++;
         }
-        if (affected < 8)
+        if (nearby < 8)
         {
             Object.DestroyImmediate(sculpted);
             EditorUtility.DisplayDialog("Mars Lake V4",
-                "The terrain is too coarse or not aligned with the lake to sculpt safely. No changes made.", "OK");
+                "The lake center is outside the Mars terrain mesh or its footprint is too small. Check terrain and lake alignment. No changes made.", "OK");
             return;
         }
         sculpted.vertices=verts;
@@ -119,9 +121,58 @@ public static class FarAwayHomeMarsLakeV4
         EditorSceneManager.MarkSceneDirty(oasis.scene);
         Selection.activeGameObject=root;
         EditorUtility.DisplayDialog("Mars Lake V4",
-            "Updated "+affected+" terrain vertices, terrain collider, water color and ground-fitted shoreline. " +
+            "Refined the Mars terrain grid and lowered "+affected+" vertices near the lake ("+nearby+" sampled). " +
+            "Updated collider, water color and ground-fitted shoreline. " +
             "V3 is hidden, not deleted. Check the lake from ground level and save the scene. " +
             "Terrain resolution is still limited; this is not a full water simulation.", "OK");
+    }
+
+    // The Mars terrain is a regular (193 x 193) grid. Refine to 385 x 385
+    // with bilinear interpolation so small features have enough vertices.
+    // Do not change arbitrary meshes: keep a safe fallback copy.
+    static Mesh RefineGrid(Mesh source)
+    {
+        Vector3[] input = source.vertices;
+        int side = Mathf.RoundToInt(Mathf.Sqrt(input.Length));
+        if (side * side != input.Length || side < 3 || side > 513)
+            return Object.Instantiate(source);
+        int refinedSide = (side - 1) * 2 + 1;
+        Vector3[] vertices = new Vector3[refinedSide * refinedSide];
+        Vector2[] uv = new Vector2[vertices.Length];
+        Vector2[] originalUV = source.uv;
+        for (int z = 0; z < refinedSide; z++)
+            for (int x = 0; x < refinedSide; x++)
+            {
+                float gx = x * .5f, gz = z * .5f;
+                int x0 = Mathf.Min(Mathf.FloorToInt(gx), side - 2);
+                int z0 = Mathf.Min(Mathf.FloorToInt(gz), side - 2);
+                float fx = gx - x0, fz = gz - z0;
+                int a = z0 * side + x0, b = a + 1, c = a + side, d = c + 1;
+                vertices[z * refinedSide + x] = Vector3.Lerp(
+                    Vector3.Lerp(input[a], input[b], fx),
+                    Vector3.Lerp(input[c], input[d], fx), fz);
+                if (originalUV.Length == input.Length)
+                    uv[z * refinedSide + x] = Vector2.Lerp(
+                        Vector2.Lerp(originalUV[a], originalUV[b], fx),
+                        Vector2.Lerp(originalUV[c], originalUV[d], fx), fz);
+            }
+        int[] tris = new int[(refinedSide - 1) * (refinedSide - 1) * 6];
+        int k = 0;
+        for (int z = 0; z < refinedSide - 1; z++)
+            for (int x = 0; x < refinedSide - 1; x++)
+            {
+                int a = z * refinedSide + x, b = a + 1, c = a + refinedSide, d = c + 1;
+                tris[k++] = a; tris[k++] = c; tris[k++] = b;
+                tris[k++] = b; tris[k++] = c; tris[k++] = d;
+            }
+        Mesh mesh = new Mesh { name = "Mars V4 Refined Terrain",
+            indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.vertices = vertices;
+        mesh.uv = uv;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     static float Radius(float a)
