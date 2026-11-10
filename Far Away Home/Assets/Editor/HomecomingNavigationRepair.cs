@@ -69,7 +69,12 @@ public static class HomecomingNavigationRepair
                 continue;
             }
             NavMeshHit hit;
-            if (NavMesh.SamplePosition(agent.transform.position, out hit, 5f, NavMesh.AllAreas))
+            NavMeshQueryFilter filter = new NavMeshQueryFilter
+            {
+                agentTypeID = agent.agentTypeID,
+                areaMask = NavMesh.AllAreas
+            };
+            if (NavMesh.SamplePosition(agent.transform.position, out hit, 5f, filter))
             {
                 Undo.RecordObject(agent.transform, "Snap Homecoming bot to NavMesh");
                 agent.transform.position = hit.position;
