@@ -23,9 +23,9 @@ public static class SpaceshipExteriorAirlocks
         int made = 0;
         // Each entry is a perimeter room. Local wall positions are relative to that room.
         made += Entrance(ship.transform.Find("Engineering"), "West", new Vector3(-12,0,0), 90) ? 1 : 0;
-        made += Entrance(ship.transform.Find("Cargo Bay"), "East", new Vector3(12,0,0), 90) ? 1 : 0;
+        made += Entrance(ship.transform.Find("Cargo Bay"), "East", new Vector3(12,0,0), 270) ? 1 : 0;
         made += Entrance(ship.transform.Find("Armory"), "South", new Vector3(0,0,-12), 0) ? 1 : 0;
-        made += Entrance(ship.transform.Find("Hangar"), "North", new Vector3(0,0,12), 0) ? 1 : 0;
+        made += Entrance(ship.transform.Find("Hangar"), "North", new Vector3(0,0,12), 180) ? 1 : 0;
         EditorSceneManager.MarkSceneDirty(ship.scene);
         Debug.Log("Added " + made + " exterior entrances (4 total intended). Existing entrances are skipped. Save the scene and rebuild NavMesh.",ship);
     }
