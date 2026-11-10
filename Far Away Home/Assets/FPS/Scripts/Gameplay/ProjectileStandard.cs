@@ -214,7 +214,7 @@ namespace Unity.FPS.Gameplay
             }
 
             // ignore hits with triggers that don't have a Damageable component
-            if (hit.collider.isTrigger && hit.collider.GetComponent<Damageable>() == null)
+            if (hit.collider.isTrigger && hit.collider.GetComponentInParent<Damageable>() == null)
             {
                 return false;
             }
@@ -231,7 +231,7 @@ namespace Unity.FPS.Gameplay
         void OnHit(Vector3 point, Vector3 normal, Collider collider)
         {
             m_DidHit = true;
-            Damageable hitDamageable = collider.GetComponent<Damageable>();
+            Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
             float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
 
@@ -245,7 +245,7 @@ namespace Unity.FPS.Gameplay
             else
             {
                 // point damage
-                Damageable damageable = collider.GetComponent<Damageable>();
+                Damageable damageable = hitDamageable;
                 if (damageable)
                 {
                     damageable.InflictDamage(Damage, false, m_ProjectileBase.Owner);
