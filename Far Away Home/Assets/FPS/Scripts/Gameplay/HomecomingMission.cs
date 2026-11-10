@@ -34,6 +34,7 @@ namespace FarAwayHome.Gameplay
         public int HostilesDefeated { get; private set; }
         public bool HasDataCore { get; private set; }
         public bool Finished => CurrentStage == Stage.Complete;
+        public bool IsDeployed => deployed;
 
         InputAction interact;
         GUIStyle hudStyle;
@@ -53,9 +54,10 @@ namespace FarAwayHome.Gameplay
 
         public void ReportHostileDefeated()
         {
-            if (CurrentStage != Stage.ClearStation) return;
+            if (CurrentStage == Stage.Complete) return;
             HostilesDefeated++;
-            if (HostilesDefeated >= HostilesRequired) Advance(Stage.RetrieveCore);
+            if (CurrentStage == Stage.ClearStation && HostilesDefeated >= HostilesRequired)
+                Advance(Stage.RetrieveCore);
         }
 
         public void ReportCompanionBriefed()
@@ -82,7 +84,7 @@ namespace FarAwayHome.Gameplay
                 if (playerInput != null) Player = playerInput.transform;
             }
             if (Player == null) return;
-            if (CurrentStage == Stage.ClearStation && HostilesRequired == 0)
+            if (CurrentStage == Stage.ClearStation && HostilesDefeated >= HostilesRequired)
                 Advance(Stage.RetrieveCore);
             if (CurrentStage == Stage.Deploy && deployed && StationPoint != null &&
                 Vector3.Distance(Player.position, StationPoint.position) <= StationRadius)
@@ -177,8 +179,9 @@ namespace FarAwayHome.Gameplay
                 hudStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, fontSize = 18, fontStyle = FontStyle.Bold };
                 promptStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, fontStyle = FontStyle.Bold };
             }
-            float width = Mathf.Min(520f, Screen.width - 24f);
-            GUI.Box(new Rect(12f, 12f, width, 54f), "MISSION 01: HOMECOMING  |  " + Objective(), hudStyle);
+            float width = Mathf.Min(480f, Screen.width - 24f);
+            float x = Mathf.Max(12f, Screen.width - width - 12f);
+            GUI.Box(new Rect(x, 75f, width, 54f), "HOMECOMING  |  " + Objective(), hudStyle);
             if (CurrentStage != Stage.Complete && Near(Target()))
                 GUI.Label(new Rect((Screen.width - 380f) * .5f, Screen.height - 110f, 380f, 40f), "E / Xbox X - Interact", promptStyle);
         }
