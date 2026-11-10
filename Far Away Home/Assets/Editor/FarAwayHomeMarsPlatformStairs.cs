@@ -46,10 +46,10 @@ public static class FarAwayHomeMarsPlatformStairs
         }
         Material metal = GetMaterial();
         int created = 0, skipped = 0;
-        HashSet<int> used = new HashSet<int>();
+        HashSet<Transform> used = new HashSet<Transform>();
         foreach (Transform platform in selected)
         {
-            if (platform == null || !used.Add(platform.GetInstanceID()) ||
+            if (platform == null || !used.Add(platform) ||
                 platform.IsChildOf(root.transform) || platform.IsChildOf(terrain.transform) ||
                 platform == root.transform || platform == terrain.transform)
             {
@@ -67,7 +67,7 @@ public static class FarAwayHomeMarsPlatformStairs
                 continue;
             }
 
-            string key = "Stairs - " + platform.GetInstanceID() + " - " + platform.name;
+            string key = "Stairs - " + platform.GetEntityId() + " - " + platform.name;
             // Don't duplicate stairs for the same selected scene object during this session.
             if (root.transform.Find(key) != null) { skipped++; continue; }
 
