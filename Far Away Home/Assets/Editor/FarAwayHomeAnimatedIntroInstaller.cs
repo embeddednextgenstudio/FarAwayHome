@@ -129,6 +129,9 @@ public static class FarAwayHomeAnimatedIntroInstaller
         animator.applyRootMotion = false;
         animator.updateMode = AnimatorUpdateMode.UnscaledTime;
 
+        GameObject previousFlythrough = GameObject.Find("FAH Cinematic Flythrough");
+        if (previousFlythrough != null) previousFlythrough.SetActive(false);
+
         // Explicit opt-in: normal gameplay never starts with an unexpected camera.
         host.SetActive(false);
         EditorUtility.SetDirty(host);
