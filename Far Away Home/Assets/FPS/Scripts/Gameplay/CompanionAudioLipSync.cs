@@ -31,6 +31,9 @@ namespace FarAwayHome.Gameplay
         readonly float[] m_Samples = new float[256];
         int m_ShapeIndex = -1;
         float m_Amount;
+        [Header("Debug (Play Mode)")]
+        [SerializeField] float m_LiveAudioLevel;
+        [SerializeField] float m_LiveMouthAmount;
         float m_VoiceUntil;
         float m_VoiceStarted;
         AudioClip m_CurrentClip;
@@ -123,6 +126,7 @@ namespace FarAwayHome.Gameplay
                 float sum = 0f;
                 for (int i = 0; i < m_Samples.Length; i++) sum += m_Samples[i] * m_Samples[i];
                 float rms = Mathf.Sqrt(sum / m_Samples.Length);
+                m_LiveAudioLevel = rms;
                 target = rms <= MinimumAudibleLevel ? 0f :
                     Mathf.Clamp01((rms - MinimumAudibleLevel) * AudioSensitivity);
                 // Some Unity versions do not expose PlayOneShot samples via GetOutputData.
@@ -134,7 +138,10 @@ namespace FarAwayHome.Gameplay
                     target = Mathf.Max(0f, envelope) * (0.25f + 0.35f * Mathf.Abs(Mathf.Sin(elapsed * 17f)));
                 }
             }
+            if (VoiceSource == null || !VoiceSource.enabled || !VoiceSource.gameObject.activeInHierarchy)
+                m_LiveAudioLevel = 0f;
             m_Amount = Mathf.MoveTowards(m_Amount, target, SmoothingSpeed * Time.unscaledDeltaTime);
+            m_LiveMouthAmount = m_Amount;
 
             if (MouthRenderer != null && m_ShapeIndex >= 0)
             {
