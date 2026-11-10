@@ -70,6 +70,7 @@ public static class FarAwayHomeMarsLakeBasinFix
         // Water is just below the lowest original shoreline height.
         float waterY=minHeight-.25f;
         float bedY=waterY-Depth;
+        string originalMeshPath=AssetDatabase.GetAssetPath(filter.sharedMesh);
         Mesh copy=Object.Instantiate(filter.sharedMesh);
         copy.name="Mars Terrain with Oasis Basin";
         Vector3[] v=copy.vertices;
@@ -127,7 +128,7 @@ public static class FarAwayHomeMarsLakeBasinFix
             oldBank.gameObject.SetActive(false);
         }
         var marker=Undo.AddComponent<FarAwayHomeMarsLakeBasinMarker>(oasis);
-        marker.OriginalTerrainMeshPath=AssetDatabase.GetAssetPath(filter.sharedMesh);
+        marker.OriginalTerrainMeshPath=originalMeshPath;
         marker.BasinMeshPath=path;
         marker.WaterHeight=waterY;
         EditorUtility.SetDirty(marker);
