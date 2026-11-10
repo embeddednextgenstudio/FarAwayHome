@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         InputAction interact;
         GUIStyle hudStyle;
         GUIStyle promptStyle;
-        bool wasInStation;
+        bool deployed;
         bool companionBriefed;
 
         void Awake()
@@ -64,7 +64,7 @@ namespace FarAwayHome.Gameplay
             HostilesDefeated = 0;
             HasDataCore = false;
             companionBriefed = false;
-            wasInStation = false;
+            deployed = false;
             Advance(Stage.Briefing);
         }
 
@@ -73,10 +73,10 @@ namespace FarAwayHome.Gameplay
             if (Player == null) return;
             if (CurrentStage == Stage.ClearStation && HostilesRequired == 0)
                 Advance(Stage.RetrieveCore);
-            if (CurrentStage == Stage.Deploy && StationPoint != null &&
+            if (CurrentStage == Stage.Deploy && deployed && StationPoint != null &&
                 Vector3.Distance(Player.position, StationPoint.position) <= StationRadius)
             {
-                wasInStation = true;
+
                 Advance(Stage.ClearStation);
             }
 
@@ -90,7 +90,7 @@ namespace FarAwayHome.Gameplay
                     if (Near(PreparationPoint)) Advance(Stage.Deploy);
                     break;
                 case Stage.Deploy:
-                    if (Near(AirlockPoint)) Advance(Stage.ClearStation);
+                    if (Near(AirlockPoint)) deployed = true;
                     break;
                 case Stage.ClearStation:
                     if (HostilesDefeated >= HostilesRequired) Advance(Stage.RetrieveCore);
@@ -129,12 +129,12 @@ namespace FarAwayHome.Gameplay
             {
                 case Stage.Briefing: return "Talk to your companion";
                 case Stage.Prepare: return "Prepare at the equipment station";
-                case Stage.Deploy: return "Reach the research station / airlock";
+                case Stage.Deploy: return deployed ? "Travel to the research station" : "Use the airlock to deploy";
                 case Stage.ClearStation: return "Defeat hostile robots (" + HostilesDefeated + "/" + HostilesRequired + ")";
                 case Stage.RetrieveCore: return "Retrieve the research data core";
                 case Stage.ReturnHome: return "Return to the spaceship";
                 case Stage.Debrief: return "Talk to your companion to finish";
-                default: return "MISSION COMPLETE - HOMEcoming";
+                default: return "MISSION COMPLETE - HOMECOMING";
             }
         }
 
@@ -145,7 +145,7 @@ namespace FarAwayHome.Gameplay
                 case Stage.Briefing:
                 case Stage.Debrief: return Companion;
                 case Stage.Prepare: return PreparationPoint;
-                case Stage.Deploy: return AirlockPoint;
+                case Stage.Deploy: return deployed ? StationPoint : AirlockPoint;
                 case Stage.RetrieveCore: return DataCorePoint;
                 case Stage.ReturnHome: return ReturnPoint;
                 default: return null;
