@@ -663,6 +663,7 @@ MonoBehaviour:
   SecondLogoSeconds: 3
   TitleRevealSeconds: 2
   AllowSkip: 1
+  FlythroughVideo: {fileID: 0}
 --- !u!4 &735390023
 Transform:
   m_ObjectHideFlags: 0
