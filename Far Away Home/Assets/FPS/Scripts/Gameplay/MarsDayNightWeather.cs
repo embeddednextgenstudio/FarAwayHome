@@ -11,6 +11,9 @@ namespace FarAwayHome.Gameplay
     {
         [Header("Day / night")]
         public Light Sun;
+        public Light LegacySun;
+        public Transform PlayerCamera;
+        [Min(5f)] public float DustFollowHeight = 5f;
         public bool AdvanceTime = true;
         [Range(0f,24f)] public float TimeOfDay = 10f;
         [Min(60f)] public float FullDaySeconds = 1200f;
@@ -47,6 +50,11 @@ namespace FarAwayHome.Gameplay
         Quaternion previousSunRotation;
         float previousSunIntensity;
         Color previousSunColor;
+        bool previousLegacyEnabled;
+        Material previousSkybox;
+        Material skyboxInstance;
+        float originalSkyExposure;
+        bool hasSkyExposure;
         float timer;
         float clearInterval;
         bool stormActive;
@@ -77,6 +85,20 @@ namespace FarAwayHome.Gameplay
             previousAmbientMode = (AmbientModeBackup)(int)RenderSettings.ambientMode;
             previousAmbient = RenderSettings.ambientLight;
             previousSun = RenderSettings.sun;
+            if (LegacySun != null && LegacySun != Sun)
+            {
+                previousLegacyEnabled = LegacySun.enabled;
+                LegacySun.enabled = false;
+            }
+            previousSkybox = RenderSettings.skybox;
+            if (previousSkybox != null && previousSkybox.HasProperty("_Exposure"))
+            {
+                skyboxInstance = new Material(previousSkybox);
+                skyboxInstance.name = "Mars weather skybox runtime copy";
+                originalSkyExposure = previousSkybox.GetFloat("_Exposure");
+                hasSkyExposure = true;
+                RenderSettings.skybox = skyboxInstance;
+            }
             if (Sun != null)
             {
                 previousSunRotation = Sun.transform.rotation;
@@ -95,6 +117,14 @@ namespace FarAwayHome.Gameplay
             RenderSettings.ambientMode = (UnityEngine.Rendering.AmbientMode)(int)previousAmbientMode;
             RenderSettings.ambientLight = previousAmbient;
             RenderSettings.sun = previousSun;
+            if (LegacySun != null && LegacySun != Sun) LegacySun.enabled = previousLegacyEnabled;
+            if (hasSkyExposure)
+            {
+                RenderSettings.skybox = previousSkybox;
+                if (skyboxInstance != null) Destroy(skyboxInstance);
+                skyboxInstance = null;
+                hasSkyExposure = false;
+            }
             if (Sun != null)
             {
                 Sun.transform.rotation = previousSunRotation;
@@ -148,6 +178,8 @@ namespace FarAwayHome.Gameplay
             }
             if (DustParticles != null)
             {
+                if (PlayerCamera == null && Camera.main != null) PlayerCamera = Camera.main.transform;
+                if (PlayerCamera != null) DustParticles.transform.position = PlayerCamera.position + Vector3.up * DustFollowHeight;
                 emission = DustParticles.emission;
                 emission.enabled = CurrentStormStrength > .02f;
                 emission.rateOverTime = CurrentStormStrength * 85f;
@@ -160,6 +192,9 @@ namespace FarAwayHome.Gameplay
             float daylight = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.10f,.23f,sunHeight));
             float twilight = 1f - Mathf.Clamp01(Mathf.Abs(sunHeight) * 3.5f);
             float storm = CurrentStormStrength;
+            // Fade starfield exposure during daylight if the assigned skybox supports _Exposure.
+            if (hasSkyExposure && skyboxInstance != null)
+                skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure,originalSkyExposure*.08f,daylight));
             if (Sun != null)
             {
                 Sun.transform.rotation = Quaternion.Euler(angle,SunAzimuth,0f);
