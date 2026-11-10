@@ -1,0 +1,9 @@
+# Mars Oasis: lake, fish and vegetation
+
+**Install:** Merge this PR and pull. Open Main_Scene with the Mars terrain from PR #64 already generated. Wait for Unity compilation, then choose **Tools > Far Away Home > World > Add Mars Lake Fish Trees and Rocks**. Inspect the new `FAH Mars Oasis and Vegetation` root in Scene view and save the scene.
+
+The tool samples the existing Mars MeshCollider and picks a relatively flat site roughly 255–340 metres from the terrain centre, away from the main gameplay platform. It generates a 26-metre-wide **decorative surface-water disk**, rocky bank, nine orbiting decorative fish, and about 145 sparse trees/shrubs/boulders scattered nearby. Fish move at runtime with `MarsOasisFish`. Materials are saved under `Assets/FarAwayHomeGenerated`. Re-running does not duplicate the oasis.
+
+**Important limitations:** This is a prototype environment dressing pass, not a realistic terrain-water simulation. The lake does **not** carve a basin into the existing Mars mesh; on uneven ground, terrain can intersect or hide parts of the water. The fish are simple geometric shapes and do not have AI, fishing or inventory rewards. Trees are stylized primitive geometry, not realistic botanical models. The tool doesn't change Mars gravity, atmosphere, oxygen, terrain navigation or existing mission systems. The generated rocks have colliders; if NPCs traverse the area, rebake the NavMesh. You can move the entire root, but because its objects were positioned relative to the sampled terrain, large moves may make plants float or sink; regenerate for a different placement.
+
+For the story, an artificial terraforming oasis or sealed habitat could explain water and living fish on a Mars-like world. Unity compilation and visual verification have not been performed remotely.
