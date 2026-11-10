@@ -101,7 +101,7 @@ public static class FarAwayHomeMarsOasisBuilder
             vertices[i+1] = new Vector3(Mathf.Cos(a) * LakeRadius,0f,Mathf.Sin(a) * LakeRadius);
             uv[i+1] = new Vector2(.5f + Mathf.Cos(a)*.5f,.5f + Mathf.Sin(a)*.5f);
             int j = i*3;
-            tris[j] = 0; tris[j+1] = i+1; tris[j+2] = (i+1)%sides+1;
+            tris[j] = 0; tris[j+1] = (i+1)%sides+1; tris[j+2] = i+1;
         }
         disk.vertices = vertices; disk.uv = uv; disk.triangles = tris; disk.RecalculateNormals();
         GameObject surface = new GameObject("Shallow water surface (decorative)");
