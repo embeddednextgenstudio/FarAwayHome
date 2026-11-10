@@ -76,10 +76,10 @@ public static class FarAwayHomeFlythroughInstaller
         }
         fly.Waypoints = waypoints;
         host.transform.SetPositionAndRotation(waypoints[0].position, waypoints[0].rotation);
-        EditorUtility.SetDirty(fly);
+        host.SetActive(false); // opt-in preview: never hijack the normal game on Play.\n        EditorUtility.SetDirty(fly);
         EditorSceneManager.MarkSceneDirty(host.scene);
         Selection.activeGameObject = host;
         EditorUtility.DisplayDialog("Flythrough ready",
-            "Created a 22-second camera path through the real spaceship. The camera is DISABLED by default to protect gameplay. To preview, enable its Camera component in Play Mode, then enable the Flythrough component (or toggle it off/on). For an intro VIDEO, record this camera with Unity Recorder and import the resulting video into the intro scene.", "OK");
+            "Created a 22-second camera path through the real spaceship. The entire flythrough GameObject is INACTIVE by default to protect gameplay. To preview, enter Play Mode, enable its Camera component, then activate the FAH Cinematic Flythrough GameObject in the Hierarchy. For an intro VIDEO, record this camera with Unity Recorder and import the resulting video into the intro scene.", "OK");
     }
 }
