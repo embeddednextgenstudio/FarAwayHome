@@ -102,6 +102,10 @@ namespace FarAwayHome.Gameplay
                 PlayerVoiceSource.playOnAwake = false;
                 PlayerVoiceSource.spatialBlend = 0f; // Player speech is heard directly.
             }
+            // Lip sync follows the existing female voice MP3 source automatically.
+            CompanionAudioLipSync lipSync = GetComponent<CompanionAudioLipSync>();
+            if (lipSync == null) lipSync = gameObject.AddComponent<CompanionAudioLipSync>();
+            lipSync.VoiceSource = VoiceSource;
             m_Up = new InputAction("DialogueUp", InputActionType.Button, "<Keyboard>/upArrow");
             m_Up.AddBinding("<Gamepad>/dpad/up");
             m_Down = new InputAction("DialogueDown", InputActionType.Button, "<Keyboard>/downArrow");
