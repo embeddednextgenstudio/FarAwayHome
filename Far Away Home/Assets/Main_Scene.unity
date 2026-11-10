@@ -206704,15 +206704,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionAudioLipSync
   VoiceSource: {fileID: 1701654057}
-  AudioSensitivity: 6
-  MinimumAudibleLevel: 0.015
+  AudioSensitivity: 20
+  MinimumAudibleLevel: 0.001
   SmoothingSpeed: 16
   Jaw: {fileID: 1267623278}
   JawLocalAxis: {x: 1, y: 0, z: 0}
-  MaxJawDegrees: 12
+  MaxJawDegrees: 20
   MouthRenderer: {fileID: 0}
   MouthBlendShapeName: 
   MaxBlendShapeWeight: 75
+  m_LiveAudioLevel: 0
+  m_LiveMouthAmount: 0
 --- !u!82 &1701654057
 AudioSource:
   m_ObjectHideFlags: 0
