@@ -24,6 +24,11 @@ namespace FarAwayHome.Gameplay
         [Header("Debug")]
         public bool ShowObjectiveHUD = true;
         public bool AllowResetWithInspector = true;
+        [Header("Mission Reward")]
+        [Tooltip("Award the Hydroponic Seed Vault and Earth-return research blueprint once after debrief.")]
+        public bool GrantRewardsOnCompletion = true;
+        const string RewardKey = "FAH_Homecoming_Rewards_v1";
+        public static bool RewardsUnlocked => PlayerPrefs.GetInt(RewardKey, 0) == 1;
 
         public event Action<Stage> StageChanged;
         public int HostilesDefeated { get; private set; }
@@ -125,6 +130,12 @@ namespace FarAwayHome.Gameplay
         {
             if (stage == CurrentStage) return;
             CurrentStage = stage;
+            if (stage == Stage.Complete && GrantRewardsOnCompletion && !RewardsUnlocked)
+            {
+                PlayerPrefs.SetInt(RewardKey, 1);
+                PlayerPrefs.Save();
+                Debug.Log("[Homecoming] Rewards unlocked: Hydroponic Seed Vault and Earth-return propulsion research blueprint.", this);
+            }
             StageChanged?.Invoke(stage);
             Debug.Log("[Homecoming] " + stage, this);
         }
@@ -140,7 +151,7 @@ namespace FarAwayHome.Gameplay
                 case Stage.RetrieveCore: return "Retrieve the research data core";
                 case Stage.ReturnHome: return "Return to the spaceship";
                 case Stage.Debrief: return "Talk to your companion to finish";
-                default: return "MISSION COMPLETE - HOMECOMING";
+                default: return RewardsUnlocked ? "COMPLETE - Seed Vault + Earth-return Blueprint Unlocked" : "MISSION COMPLETE - HOMECOMING";
             }
         }
 
@@ -166,8 +177,10 @@ namespace FarAwayHome.Gameplay
                 hudStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, fontSize = 18, fontStyle = FontStyle.Bold };
                 promptStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, fontStyle = FontStyle.Bold };
             }
-            float width = Mathf.Min(520f, Screen.width - 24f);
-            GUI.Box(new Rect(12f, 12f, width, 54f), "MISSION 01: HOMECOMING  |  " + Objective(), hudStyle);
+            // Existing FPS objectives occupy the top-left; place this mission panel top-right.
+            float width = Mathf.Min(480f, Screen.width - 24f);
+            float x = Mathf.Max(12f, Screen.width - width - 12f);
+            GUI.Box(new Rect(x, 12f, width, 54f), "HOMECOMING  |  " + Objective(), hudStyle);
             if (CurrentStage != Stage.Complete && Near(Target()))
                 GUI.Label(new Rect((Screen.width - 380f) * .5f, Screen.height - 110f, 380f, 40f), "E / Xbox X - Interact", promptStyle);
         }
