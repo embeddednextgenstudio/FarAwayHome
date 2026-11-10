@@ -31,6 +31,24 @@ namespace FarAwayHome.Gameplay
         readonly float[] m_Samples = new float[256];
         int m_ShapeIndex = -1;
         float m_Amount;
+        float m_VoiceUntil;
+        float m_VoiceStarted;
+        AudioClip m_CurrentClip;
+
+        /// <summary>Called when female dialogue starts via PlayOneShot; isPlaying is not reliable for one-shots.</summary>
+        public void NotifyVoiceStarted(AudioClip clip)
+        {
+            if (clip == null) return;
+            m_CurrentClip = clip;
+            m_VoiceStarted = Time.unscaledTime;
+            m_VoiceUntil = m_VoiceStarted + clip.length;
+        }
+
+        public void StopVoice()
+        {
+            m_VoiceUntil = 0f;
+            m_CurrentClip = null;
+        }
         float m_OriginalShapeWeight;
         Quaternion m_LastAppliedJawOffset = Quaternion.identity;
         Quaternion m_LastJawResult;
@@ -98,7 +116,8 @@ namespace FarAwayHome.Gameplay
         {
             // PlayOneShot dialogue clips also contribute to AudioSource.GetOutputData.
             float target = 0f;
-            if (VoiceSource != null && VoiceSource.isPlaying)
+            bool voiceActive = m_CurrentClip != null && Time.unscaledTime < m_VoiceUntil;
+            if (VoiceSource != null && (voiceActive || VoiceSource.isPlaying))
             {
                 VoiceSource.GetOutputData(m_Samples, 0);
                 float sum = 0f;
@@ -106,6 +125,14 @@ namespace FarAwayHome.Gameplay
                 float rms = Mathf.Sqrt(sum / m_Samples.Length);
                 target = rms <= MinimumAudibleLevel ? 0f :
                     Mathf.Clamp01((rms - MinimumAudibleLevel) * AudioSensitivity);
+                // Some Unity versions do not expose PlayOneShot samples via GetOutputData.
+                // Fall back to a modest syllable-like jaw movement while the notified clip plays.
+                if (voiceActive && target < 0.025f)
+                {
+                    float elapsed = Time.unscaledTime - m_VoiceStarted;
+                    float envelope = Mathf.Min(1f, elapsed * 12f, (m_VoiceUntil - Time.unscaledTime) * 12f);
+                    target = Mathf.Max(0f, envelope) * (0.25f + 0.35f * Mathf.Abs(Mathf.Sin(elapsed * 17f)));
+                }
             }
             m_Amount = Mathf.MoveTowards(m_Amount, target, SmoothingSpeed * Time.unscaledDeltaTime);
 
@@ -137,6 +164,7 @@ namespace FarAwayHome.Gameplay
                 Jaw.localRotation = Jaw.localRotation * Quaternion.Inverse(m_LastAppliedJawOffset);
             m_HasAppliedJaw = false;
             m_Amount = 0f;
+            StopVoice();
         }
     }
 }
