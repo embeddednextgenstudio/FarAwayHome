@@ -93437,185 +93437,6 @@ Transform:
   - {fileID: 2119937086}
   m_Father: {fileID: 513260957}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!43 &501271184
-Mesh:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Oasis water disk
-  serializedVersion: 12
-  m_SubMeshes:
-  - serializedVersion: 2
-    firstByte: 0
-    indexCount: 192
-    topology: 0
-    baseVertex: 0
-    firstVertex: 0
-    vertexCount: 65
-    localAABB:
-      m_Center: {x: 0, y: 0, z: 0}
-      m_Extent: {x: 13, y: 0, z: 13}
-  m_Shapes:
-    vertices: []
-    shapes: []
-    channels: []
-    fullWeights: []
-  m_BindPose: []
-  m_BoneNameHashes: 
-  m_RootBoneNameHash: 0
-  m_BonesAABB: []
-  m_VariableBoneCountWeights:
-    m_Data: 
-  m_MeshCompression: 0
-  m_IsReadable: 1
-  m_KeepVertices: 0
-  m_KeepIndices: 0
-  m_IndexFormat: 0
-  m_IndexBuffer: 00000200010000000300020000000400030000000500040000000600050000000700060000000800070000000900080000000a00090000000b000a0000000c000b0000000d000c0000000e000d0000000f000e00000010000f0000001100100000001200110000001300120000001400130000001500140000001600150000001700160000001800170000001900180000001a00190000001b001a0000001c001b0000001d001c0000001e001d0000001f001e00000020001f0000002100200000002200210000002300220000002400230000002500240000002600250000002700260000002800270000002900280000002a00290000002b002a0000002c002b0000002d002c0000002e002d0000002f002e00000030002f0000003100300000003200310000003300320000003400330000003500340000003600350000003700360000003800370000003900380000003a00390000003b003a0000003c003b0000003d003c0000003e003d0000003f003e00000040003f00000001004000y
-  m_VertexData:
-    serializedVersion: 3
-    m_VertexCount: 65
-    m_Channels:
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 3
-    - stream: 0
-      offset: 12
-      format: 0
-      dimension: 3
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 24
-      format: 0
-      dimension: 2
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
-    m_DataSize: 2080
-    _typelessdata: 000000000000000000000000000000000000803f000000000000003f0000003f000050410000000000000000000000000000803f000000000000803f0000003f99ff4e4100000000bc19a33f000000000000803f0000000036627f3fd38b0c3fda004c4100000000ae502240000000000000803f000000005f8a7d3fb8f8183f290b47410000000050847140000000000000803f00000000067d7a3f0c28253fbc2a40410000000042329f40000000000000803f00000000af41763fc6fb303f8b70374100000000de19c440000000000000803f00000000cce2703fba563c3f18f22c4100000000021ee740000000000000803f00000000986d6a3fed1c473f42c92041000000002df40341000000000000803f0000000002f2623fcd33513f051413410000000005141341000000000000803f000000007a825a3f7a825a3f2cf403410000000042c92041000000000000803f00000000cc33513f02f2623f011ee7400000000019f22c41000000000000803f00000000ec1c473f996d6a3fdc19c440000000008c703741000000000000803f00000000ba563c3fcce2703f41329f4000000000bc2a4041000000000000803f00000000c5fb303faf41763f4e84714000000000290b4741000000000000803f000000000c28253f067d7a3fa950224000000000db004c41000000000000803f00000000b8f8183f608a7d3fbb19a33f0000000099ff4e41000000000000803f00000000d38b0c3f36627f3fb58918b50000000000005041000000000000803f00000000ffffff3e0000803fc519a3bf0000000099ff4e41000000000000803f0000000058e8e63e36627f3fae5022c000000000da004c41000000000000803f00000000900ece3e5f8a7d3f538471c000000000280b474100000000ffff7f3f00000000e6afb53e057d7a3f44329fc000000000bc2a4041000000000000803f0000000074089e3eaf41763fe119c4c0000000008b703741000000000000803f000000008a52873ecce2703f061ee7c00000000017f22c41000000000000803f00000000488c633e986d6a3f2cf403c10000000043c92041000000000000803f00000000ce303b3e02f2623f051413c10000000005141341000000000000803f000000001af6153e7a825a3f43c920c1000000002cf40341000000000000803f00000000f06fe83dcc33513f19f22cc100000000011ee740000000000000803f000000003893ac3dec1c473f8c7037c100000000db19c44000000000ffff7f3f0000000038d3713dba563c3fbe2a40c1000000003d329f40000000000000803f0000000000e51b3dc4fb303f290b47c10000000053847140000000000000803f00000000505fb03c0d28253fdb004cc100000000ad502240000000000000803f0000000020681d3cb8f8183f99ff4ec100000000b719a33f00000000ffff7f3f0000000080c91d3bd38b0c3f000050c100000000b58998b5000000000000803f0000000000000000ffffff3e99ff4ec100000000ca19a3bf00000000ffff7f3f0000000080c91d3b57e8e63eda004cc100000000b75022c0000000000000803f0000000040681d3c8d0ece3e280b47c1000000005b8471c0000000000000803f00000000605fb03ce4afb53ebc2a40c10000000041329fc0000000000000803f0000000010e51b3d76089e3e8b7037c100000000df19c4c0000000000000803f0000000048d3713d8a52873e17f22cc100000000041ee7c0000000000000803f000000004093ac3d4a8c633e42c920c1000000002ef403c1000000000000803f00000000f86fe83dca303b3e041413c100000000071413c1000000000000803f000000001ef6153e16f6153e2df403c10000000042c920c1000000000000803f00000000cc303b3ef46fe83dfc1de7c0000000001af22cc1000000000000803f00000000548c633e3093ac3ddc19c4c0000000008c7037c1000000000000803f000000008c52873e40d3713d39329fc000000000bf2a40c1000000000000803f000000007a089e3ef8e41b3d498471c000000000290b47c1000000000000803f00000000eaafb53e505fb03cb15022c000000000da004cc1000000000000803f000000008e0ece3e40681d3ca519a3bf0000000099ff4ec1000000000000803f000000005de8e63e80c91d3b8574263400000000000050c1000000000000803f000000000000003f00000000dc19a33f0000000099ff4ec100000000ffff7f3f00000000d68b0c3f80c91d3bb250224000000000da004cc1000000000000803f00000000b9f8183f40681d3c6384714000000000270b47c1000000000000803f000000000f28253f705fb03c46329f4000000000bc2a40c1000000000000803f00000000c7fb303f18e51b3ddd19c440000000008c7037c1000000000000803f00000000ba563c3f40d3713d071ee7400000000016f22cc1000000000000803f00000000ee1c473f4493ac3d2df403410000000042c920c1000000000000803f00000000cd33513ff46fe83d0914134100000000021413c1000000000000803f000000007c825a3f22f6153e44c92041000000002bf403c1000000000000803f0000000002f2623fd2303b3e18f22c4100000000041ee7c0000000000000803f00000000986d6a3f4a8c633e8c70374100000000d819c4c0000000000000803f00000000cce2703f8e52873ebd2a40410000000041329fc0000000000000803f00000000b041763f76089e3e2a0b474100000000418471c0000000000000803f00000000067d7a3fecafb53edb004c4100000000a95022c0000000000000803f00000000608a7d3f910ece3e99ff4e41000000009319a3bf000000000000803f0000000037627f3f60e8e63e
-  m_CompressedMesh:
-    m_Vertices:
-      m_NumItems: 0
-      m_Range: 0
-      m_Start: 0
-      m_Data: 
-      m_BitSize: 0
-    m_UV:
-      m_NumItems: 0
-      m_Range: 0
-      m_Start: 0
-      m_Data: 
-      m_BitSize: 0
-    m_Normals:
-      m_NumItems: 0
-      m_Range: 0
-      m_Start: 0
-      m_Data: 
-      m_BitSize: 0
-    m_Tangents:
-      m_NumItems: 0
-      m_Range: 0
-      m_Start: 0
-      m_Data: 
-      m_BitSize: 0
-    m_Weights:
-      m_NumItems: 0
-      m_Data: 
-      m_BitSize: 0
-    m_NormalSigns:
-      m_NumItems: 0
-      m_Data: 
-      m_BitSize: 0
-    m_TangentSigns:
-      m_NumItems: 0
-      m_Data: 
-      m_BitSize: 0
-    m_FloatColors:
-      m_NumItems: 0
-      m_Range: 0
-      m_Start: 0
-      m_Data: 
-      m_BitSize: 0
-    m_BoneIndices:
-      m_NumItems: 0
-      m_Data: 
-      m_BitSize: 0
-    m_Triangles:
-      m_NumItems: 0
-      m_Data: 
-      m_BitSize: 0
-    m_UVInfo: 0
-  m_LocalAABB:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 13, y: 0, z: 13}
-  m_CookingOptions: 30
-  m_PreBakeConvexCollisionMesh: 0
-  m_PreBakeTriangleCollisionMesh: 0
-  m_BakedConvexCollisionMesh: 
-  m_BakedTriangleCollisionMesh: 
-  'm_MeshMetrics[0]': 1
-  'm_MeshMetrics[1]': 1
-  m_MeshOptimizationFlags: 1
-  m_StreamData:
-    serializedVersion: 2
-    offset: 0
-    size: 0
-    path: 
-  m_MeshLodInfo:
-    serializedVersion: 2
-    m_LodSelectionCurve:
-      serializedVersion: 1
-      m_LodSlope: 0
-      m_LodBias: 0
-    m_NumLevels: 1
-    m_SubMeshes:
-    - serializedVersion: 2
-      m_Levels:
-      - serializedVersion: 1
-        m_IndexStart: 0
-        m_IndexCount: 0
 --- !u!1 &501886512
 GameObject:
   m_ObjectHideFlags: 0
@@ -97699,6 +97520,10 @@ MonoBehaviour:
   Speed: 0.4886262
   Phase: 1.8799974
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &527252459
 GameObject:
   m_ObjectHideFlags: 0
@@ -108430,96 +108255,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 582349630}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &582698707
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 582698708}
-  - component: {fileID: 582698710}
-  - component: {fileID: 582698709}
-  m_Layer: 0
-  m_Name: Shallow water surface (decorative)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &582698708
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 582698707}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1900468639}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &582698709
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 582698707}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 688324ea3d2ebdf45a26fb996666f9b6, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &582698710
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 582698707}
-  m_Mesh: {fileID: 501271184}
 --- !u!1 &582951415
 GameObject:
   m_ObjectHideFlags: 0
@@ -157853,6 +157588,10 @@ MonoBehaviour:
   Speed: 0.3525694
   Phase: 5.3471947
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &872470195
 GameObject:
   m_ObjectHideFlags: 0
@@ -220076,6 +219815,10 @@ MonoBehaviour:
   Speed: 0.46665213
   Phase: 3.7009792
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1214283210
 GameObject:
   m_ObjectHideFlags: 0
@@ -220217,6 +219960,10 @@ MonoBehaviour:
   Speed: 0.55975044
   Phase: 0.11535468
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1215107712
 GameObject:
   m_ObjectHideFlags: 0
@@ -224467,6 +224214,10 @@ MonoBehaviour:
   Speed: -0.45215967
   Phase: 3.5911593
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1237333017
 GameObject:
   m_ObjectHideFlags: 0
@@ -298140,6 +297891,10 @@ MonoBehaviour:
   Speed: 0.5846418
   Phase: 4.1082044
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1657516367
 GameObject:
   m_ObjectHideFlags: 0
@@ -337941,6 +337696,10 @@ MonoBehaviour:
   Speed: -0.28692922
   Phase: 4.063845
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1888118690
 GameObject:
   m_ObjectHideFlags: 0
@@ -340492,7 +340251,7 @@ Transform:
   m_GameObject: {fileID: 1899807747}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -3.0199995, z: 0}
+  m_LocalPosition: {x: 0, y: -2.933, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -340517,6 +340276,10 @@ MonoBehaviour:
   Speed: -0.24047555
   Phase: 4.1846795
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1900468638
 GameObject:
   m_ObjectHideFlags: 0
@@ -340546,7 +340309,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 582698708}
   - {fileID: 871821486}
   - {fileID: 1236999421}
   - {fileID: 1656824394}
@@ -349937,6 +349699,10 @@ MonoBehaviour:
   Speed: -0.23790504
   Phase: 2.810553
   WaterHeight: -0.25
+  WaterSurface: {fileID: 0}
+  DepthBelowSurface: 0.65
+  EnableVerticalSwimming: 0
+  VerticalSwimAmplitude: 0.04
 --- !u!1 &1950715371
 GameObject:
   m_ObjectHideFlags: 0
