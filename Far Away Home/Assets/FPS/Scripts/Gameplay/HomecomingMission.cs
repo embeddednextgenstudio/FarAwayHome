@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.FPS.Gameplay;
 
 namespace FarAwayHome.Gameplay
 {
@@ -70,6 +71,11 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (Player == null)
+            {
+                PlayerInputHandler playerInput = FindAnyObjectByType<PlayerInputHandler>();
+                if (playerInput != null) Player = playerInput.transform;
+            }
             if (Player == null) return;
             if (CurrentStage == Stage.ClearStation && HostilesRequired == 0)
                 Advance(Stage.RetrieveCore);
