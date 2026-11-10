@@ -1,3 +1,4 @@
+using UnityEngine.Video;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -15,6 +16,9 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     public float TitleRevealSeconds = 2f;
     public bool AllowSkip = true;
 
+    [Header("Optional recorded flythrough behind title and Press Start")]
+    public VideoClip FlythroughVideo;
+    VideoPlayer m_Video;
     Texture2D m_White;
     GUIStyle m_Title, m_Subtitle, m_Prompt, m_Small;
     float m_Elapsed;
@@ -28,6 +32,16 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_White.Apply();
         m_White.hideFlags = HideFlags.DontSave;
         m_Elapsed = 0f;
+        if (FlythroughVideo != null)
+        {
+            m_Video = gameObject.AddComponent<VideoPlayer>();
+            m_Video.playOnAwake = false;
+            m_Video.isLooping = true;
+            m_Video.renderMode = VideoRenderMode.APIOnly;
+            m_Video.audioOutputMode = VideoAudioOutputMode.None;
+            m_Video.clip = FlythroughVideo;
+            m_Video.Play();
+        }
     }
 
     void OnDestroy()
@@ -121,6 +135,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         EnsureStyles();
         float w = Screen.width, h = Screen.height;
         Fill(new Rect(0, 0, w, h), new Color(.006f, .018f, .044f));
+        if (m_Video != null && m_Video.texture != null)
+        {
+            GUI.DrawTexture(new Rect(0, 0, w, h), m_Video.texture, ScaleMode.ScaleAndCrop);
+            Fill(new Rect(0, 0, w, h), new Color(0f, .015f, .04f, .44f));
+        }
         // Subtle deterministic star field and cyan horizon; no shaders, assets or particles required.
         for (int i = 0; i < 85; i++)
         {
