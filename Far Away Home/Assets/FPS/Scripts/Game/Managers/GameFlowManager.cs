@@ -26,6 +26,10 @@ namespace Unity.FPS.Game
         [Tooltip("Scene loaded when winning or losing")]
         public string MainSceneName = "Main_Scene";
 
+        [Header("Continuous Adventure")]
+        [Tooltip("Keep playing after FPS objectives are completed; Homecoming and future missions control progression.")]
+        public bool ContinueAfterVictory = true;
+
         public bool GameIsEnding { get; private set; }
 
         float m_TimeLoadEndGameScene;
@@ -61,6 +65,11 @@ namespace Unity.FPS.Game
 
         void OnAllObjectivesCompleted(AllObjectivesCompletedEvent evt)
         {
+            if (ContinueAfterVictory)
+            {
+                Debug.Log("[Far Away Home] FPS encounter completed. Continuing adventure without reloading the scene.", this);
+                return;
+            }
             EndGame(true);
         }
 
