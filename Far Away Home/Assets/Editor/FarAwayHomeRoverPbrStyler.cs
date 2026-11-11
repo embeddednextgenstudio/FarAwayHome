@@ -25,7 +25,7 @@ public static class FarAwayHomeRoverPbrStyler
         EnsureFolder("Assets/FarAwayHomeGenerated");
         EnsureFolder(Output);
         Material armor = Build("FAH Rover - Armor",new Color(.83f,.86f,.83f),.64f,.52f,
-            "white space ship wall","metal armor plates","white spaceship wall");
+            "modern-blocky","white space ship wall","metal armor plates","white spaceship wall");
         Material mechanical = Build("FAH Rover - Mechanics",new Color(.19f,.23f,.25f),.73f,.44f,
             "scratched metal","stained patterned metal");
         Material rubber = Build("FAH Rover - Tires",new Color(.105f,.11f,.12f),0f,.88f,
@@ -34,6 +34,7 @@ public static class FarAwayHomeRoverPbrStyler
             "quilted black fabric","space station foil");
         Material foil = Build("FAH Rover - Solar Foil",new Color(.16f,.24f,.32f),.35f,.3f,
             "space station foil","white space ship wall");
+        Texture2D armorTexture=FindMap(new[]{"modern-blocky"},"albedo","color");
         int changed = 0;
         foreach (MeshRenderer renderer in rover.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -52,13 +53,21 @@ public static class FarAwayHomeRoverPbrStyler
             else target=armor;
             Undo.RecordObject(renderer,"Style Mars Rover");
             renderer.sharedMaterial=target;
+            if (target == armor && armorTexture != null)
+            {
+                float repeat=Mathf.Clamp(Mathf.Max(renderer.bounds.size.x,renderer.bounds.size.z)/1.1f,1f,6f);
+                MaterialPropertyBlock block=new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(block);
+                block.SetVector("_BaseMap_ST",new Vector4(repeat,repeat,0f,0f));
+                renderer.SetPropertyBlock(block);
+            }
             EditorUtility.SetDirty(renderer);
             changed++;
         }
         EditorSceneManager.MarkSceneDirty(rover.scene);
         AssetDatabase.SaveAssets();
         EditorUtility.DisplayDialog("Rover PBR",
-            "Styled "+changed+" rover parts. CGAxis maps found in "+Source+
+            "Styled "+changed+" rover parts. Modern-blocky albedo: "+(armorTexture!=null?"FOUND":"NOT FOUND")+". CGAxis maps searched in "+Source+
             " were used when available; missing maps use URP Lit color/roughness fallbacks. "+
             "Windows and emissive displays were preserved. Save your scene.","OK");
     }
@@ -87,7 +96,7 @@ public static class FarAwayHomeRoverPbrStyler
         if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness",1f-roughness);
         Texture2D albedo=FindMap(keywords,"color","albedo","diffuse","basecolor");
         Texture2D normal=FindMap(keywords,"normal","nrm");
-        Texture2D ao=FindMap(keywords,"ambientocclusion","occlusion","_ao");
+        Texture2D ao=FindMap(keywords,"ambientocclusion","occlusion","_ao","-ao");
         Texture2D metallicMap=FindMap(keywords,"metalness","metallic");
         if (albedo!=null)
         {
