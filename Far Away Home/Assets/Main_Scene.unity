@@ -326666,7 +326666,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7988612772027202015, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       propertyPath: m_ApplyRootMotion
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 4811842530379485193, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
