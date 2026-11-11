@@ -227,19 +227,46 @@ namespace FarAwayHome.Gameplay
                     for (int i=0;i<playerListeners.Length;i++)
                         if (playerListeners[i] != null) playerListeners[i].enabled = listenerEnabled[i];
             }
-            if (Companion != null && PassengerSeat != null)
+            if (companionBoarded && Companion != null)
             {
-                Companion.transform.SetParent(companionOriginalParent,true);
-                Vector3 exit = ExitPoint != null ? ExitPoint.position + transform.forward * 2f : transform.position + transform.right * 3f;
-                NavMeshHit hit;
-                if (NavMesh.SamplePosition(exit,out hit,8f,NavMesh.AllAreas)) exit = hit.position;
-                Companion.transform.position = exit;
-                if (companionAgent != null)
+                Vector3 desired = ExitPoint != null ? ExitPoint.position + transform.forward * 2f : transform.position + transform.right * 3f;
+                Vector3 grounded = desired;
+                NavMeshHit navHit;
+                bool onNavMesh = NavMesh.SamplePosition(desired,out navHit,CompanionExitSearchRadius,NavMesh.AllAreas);
+                bool foundGround = onNavMesh;
+                if (onNavMesh) grounded = navHit.position;
+                else if (TerrainCollider != null)
                 {
-                    companionAgent.enabled = companionAgentEnabled;
-                    if (companionAgent.enabled && companionAgent.isOnNavMesh) companionAgent.Warp(exit);
+                    RaycastHit terrainHit;
+                    Vector3 rayOrigin = new Vector3(desired.x,TerrainCollider.bounds.max.y+100f,desired.z);
+                    if (TerrainCollider.Raycast(new Ray(rayOrigin,Vector3.down),out terrainHit,TerrainCollider.bounds.size.y+500f))
+                    {
+                        grounded = terrainHit.point;
+                        foundGround = true;
+                    }
                 }
-                Companion.enabled = companionControllerEnabled;
+                if (foundGround)
+                {
+                    Companion.transform.SetParent(companionOriginalParent,true);
+                    Companion.transform.position = grounded;
+                    if (companionAnimator != null && originalController != null)
+                    {
+                        companionAnimator.runtimeAnimatorController = originalController;
+                        companionAnimator.Rebind();
+                    }
+                    if (companionCharacter != null) companionCharacter.enabled = companionCharacterWasEnabled;
+                    if (companionAgent != null)
+                    {
+                        companionAgent.enabled = companionAgentEnabled && onNavMesh;
+                        if (companionAgent.enabled) companionAgent.Warp(grounded);
+                    }
+                    Companion.enabled = companionControllerEnabled && onNavMesh;
+                    companionBoarded = false;
+                    if (!onNavMesh)
+                        Debug.LogWarning("Rover companion exit found terrain but not NavMesh. Companion follow paused until placed on baked NavMesh.",this);
+                }
+                else
+                    Debug.LogWarning("Rover companion exit aborted: no terrain or NavMesh below exit. Companion remains in rover.",this);
             }
         }
         void OnDisable() { if (driving) Exit(); }
