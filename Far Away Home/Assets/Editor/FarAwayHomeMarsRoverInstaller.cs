@@ -107,7 +107,7 @@ public static class FarAwayHomeMarsRoverInstaller
         body.interpolation=RigidbodyInterpolation.Interpolate;
         body.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
         BoxCollider collider=root.AddComponent<BoxCollider>();
-        collider.center=new Vector3(0f,.4f,0f);
+        collider.center=new Vector3(0f,-.25f,0f);
         collider.size=new Vector3(3.2f,1.8f,5.2f);
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject=root;
@@ -131,8 +131,7 @@ public static class FarAwayHomeMarsRoverInstaller
         go.transform.localPosition=local;
         go.transform.localScale=scale;
         go.GetComponent<Renderer>().sharedMaterial=material;
-        if (!collision) Object.DestroyImmediate(go.GetComponent<Collider>());
-        else Object.DestroyImmediate(go.GetComponent<Collider>()); // Rover uses one root collider; avoid self-collisions.
+        Object.DestroyImmediate(go.GetComponent<Collider>()); // Rover uses one root collider; avoid self-collisions.
         return go;
     }
     static Material Material(string name,Color color)
