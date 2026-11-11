@@ -11350,6 +11350,69 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 57706635}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &57751300
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 57751302}
+  - component: {fileID: 57751301}
+  m_Layer: 0
+  m_Name: FAH Mars UMA Civilian Population
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &57751301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57751300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b2ba1df24b5d524ea876367713ba5ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.MarsUmaPopulation
+  CharacterPrefabs:
+  - {fileID: 153068, guid: 5c80fc4442f8349969abea6c1a0f1faa, type: 3}
+  PopulationCount: 12
+  ColonyRadius: 160
+  MinimumSeparation: 6
+  SpawnPerFrame: 2
+  RandomSeed: 4382
+  PopulationCenter: {fileID: 0}
+  RequireNavMesh: 1
+  EnableWandering: 1
+  PlayerExclusionRadius: 18
+  SpawnHeightOffset: 0.04
+  GroundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  ObstacleLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  AdditionalExclusionCenters: []
+--- !u!4 &57751302
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57751300}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 103.8134, z: -2.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &58120045
 GameObject:
   m_ObjectHideFlags: 0
@@ -438150,3 +438213,4 @@ SceneRoots:
   - {fileID: 177651688}
   - {fileID: 358207327}
   - {fileID: 1813458628}
+  - {fileID: 57751302}
