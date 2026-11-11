@@ -30,6 +30,7 @@ namespace FarAwayHome.Gameplay
 
         readonly List<Vector3> accepted = new List<Vector3>();
         readonly List<GameObject> spawned = new List<GameObject>();
+        int noGround, offNavMesh, blocked, tooNearPlayer, tooNearOther;
 
         System.Collections.IEnumerator Start()
         {
@@ -61,7 +62,7 @@ namespace FarAwayHome.Gameplay
                 foreach (Vector3 other in accepted)
                     if ((other - point).sqrMagnitude < MinimumSeparation * MinimumSeparation)
                     { tooClose = true; break; }
-                if (tooClose) continue;
+                if (tooClose) { tooNearOther++; continue; }
                 accepted.Add(point);
                 GameObject npc = Instantiate(available[random.Next(available.Count)],
                     point, Quaternion.Euler(0f, random.Next(0, 360), 0f), transform);
@@ -81,7 +82,7 @@ namespace FarAwayHome.Gameplay
                     yield return null;
             }
             Debug.Log("Mars UMA Population: spawned " + created + " / " +
-                PopulationCount + " civilians. Remaining positions may be blocked or off NavMesh.", this);
+                PopulationCount + " civilians. Rejections: ground=" + noGround + ", NavMesh=" + offNavMesh + ", obstacles=" + blocked + ", exclusion=" + tooNearPlayer + ", spacing=" + tooNearOther + ". Center=" + center, this);
         }
 
         bool TryPlace(Vector3 candidate, Transform player, out Vector3 position)
@@ -89,11 +90,11 @@ namespace FarAwayHome.Gameplay
             position = candidate;
             if (player != null &&
                 (new Vector2(player.position.x - candidate.x, player.position.z - candidate.z)).sqrMagnitude
-                < PlayerExclusionRadius * PlayerExclusionRadius) return false;
+                < PlayerExclusionRadius * PlayerExclusionRadius) { tooNearPlayer++; return false; }
             if (AdditionalExclusionCenters != null)
                 foreach (Transform exclusion in AdditionalExclusionCenters)
                     if (exclusion != null && Vector3.Distance(exclusion.position, candidate) < 12f)
-                        return false;
+                        { tooNearPlayer++; return false; }
             RaycastHit[] hits = Physics.RaycastAll(candidate + Vector3.up * 400f,
                 Vector3.down, 900f, GroundLayers, QueryTriggerInteraction.Ignore);
             float bestY = float.NegativeInfinity;
@@ -105,18 +106,17 @@ namespace FarAwayHome.Gameplay
                 bool terrain = hit.collider is TerrainCollider ||
                     hit.collider.name.ToLowerInvariant().Contains("mars") ||
                     hit.collider.transform.root.name.Contains("FAH Mars Planetary");
-                if (!terrain) continue;
+                if (!terrain && !(hit.collider is MeshCollider)) continue;
                 if (hit.point.y > bestY)
                 { bestY = hit.point.y; found = true; }
             }
-            if (!found) return false;
+            if (!found) { noGround++; return false; }
             position.y = bestY + SpawnHeightOffset;
             if (RequireNavMesh)
             {
                 NavMeshHit navHit;
-                if (!NavMesh.SamplePosition(position, out navHit, 2f, NavMesh.AllAreas))
-                    return false;
-                if (Mathf.Abs(navHit.position.y - position.y) > 1.5f) return false;
+                if (!NavMesh.SamplePosition(position, out navHit, 2f, NavMesh.AllAreas)) { offNavMesh++; return false; }
+                if (Mathf.Abs(navHit.position.y - position.y) > 1.5f) { offNavMesh++; return false; }
                 position = navHit.position + Vector3.up * SpawnHeightOffset;
             }
             // Avoid placing a character through buildings, props or other actors.
@@ -129,6 +129,7 @@ namespace FarAwayHome.Gameplay
                 if (overlap is TerrainCollider ||
                     overlap.transform.root.name.Contains("FAH Mars Planetary"))
                     continue;
+                blocked++;
                 return false;
             }
             return true;
