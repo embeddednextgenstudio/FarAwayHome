@@ -453,21 +453,28 @@ namespace FarAwayHome.Gameplay
             }
 
             Vector3 next = transform.position + movementDirection * distance;
-            RaycastHit ground;
             Vector3 probe = next + Vector3.up * FallbackGroundProbeHeight;
-            if (Physics.Raycast(probe,Vector3.down,out ground,
+            RaycastHit[] groundHits = Physics.RaycastAll(probe,Vector3.down,
                 FallbackGroundProbeHeight+5f,Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore)
-                && ground.collider != null
-                && !ground.collider.transform.IsChildOf(transform)
-                && ground.collider.GetComponentInParent<MarsTwoSeatRover>() == null)
+                QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            bool foundGround = false;
+            float groundY = next.y;
+            foreach (RaycastHit hit in groundHits)
             {
-                float heightDifference=ground.point.y-transform.position.y;
-                if (Mathf.Abs(heightDifference)>FallbackMaxGroundStep)
-                    return; // Avoid walking up walls, over cliffs or through floors.
-                next.y=ground.point.y;
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform)
+                    || hit.collider.GetComponentInParent<MarsTwoSeatRover>() != null)
+                    continue;
+                if (hit.distance < nearest)
+                {
+                    nearest = hit.distance;
+                    groundY = hit.point.y;
+                    foundGround = true;
+                }
             }
-            else return; // Never move through the air without a ground surface.
+            if (!foundGround || Mathf.Abs(groundY-transform.position.y)>FallbackMaxGroundStep)
+                return;
+            next.y=groundY;
 
             transform.position=next;
             transform.rotation=Quaternion.Slerp(transform.rotation,
