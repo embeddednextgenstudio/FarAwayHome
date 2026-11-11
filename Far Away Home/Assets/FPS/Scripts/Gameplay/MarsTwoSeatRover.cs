@@ -133,7 +133,7 @@ namespace FarAwayHome.Gameplay
             body.MovePosition(position);
             if (Wheels != null)
                 foreach (Transform wheel in Wheels)
-                    if (wheel != null) wheel.Rotate(Vector3.right,forwardSpeed * Time.fixedDeltaTime * 90f,Space.Self);
+                    if (wheel != null) wheel.Rotate(Vector3.up,forwardSpeed * Time.fixedDeltaTime * 90f,Space.Self);
         }
         void Enter()
         {
