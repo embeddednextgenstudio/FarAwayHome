@@ -424,7 +424,9 @@ namespace FarAwayHome.Gameplay
                 if (Physics.Raycast(rayStart,Vector3.down,out ground,24f,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 {
-                    if (ground.collider != null && !ground.collider.transform.IsChildOf(transform))
+                    // Ignore rover roofs and other props as possible walking surfaces.
+                    if (ground.collider != null && !ground.collider.transform.IsChildOf(transform)
+                        && ground.collider.GetComponentInParent<MarsTwoSeatRover>() == null)
                         next.y = ground.point.y;
                 }
                 transform.position = next;
