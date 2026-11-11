@@ -47,6 +47,7 @@ namespace FarAwayHome.Gameplay
         {
             body = GetComponent<Rigidbody>();
             body.mass = 1500f;
+            body.linearDamping = 1.1f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
@@ -89,10 +90,10 @@ namespace FarAwayHome.Gameplay
             if (!driving) return;
             float speed = Vector3.Dot(body.linearVelocity,transform.forward);
             float accel = throttle >= 0f ? Acceleration : ReverseAcceleration;
-            if (Mathf.Abs(speed) < MaxSpeed || Mathf.Sign(throttle) != Mathf.Sign(speed))
-                body.AddForce(transform.forward * (throttle * accel),ForceMode.Acceleration);
-            else if (Mathf.Abs(throttle) < .01f)
+            if (Mathf.Abs(throttle) < .01f)
                 body.AddForce(-body.linearVelocity * BrakingStrength,ForceMode.Acceleration);
+            else if (Mathf.Abs(speed) < MaxSpeed || Mathf.Sign(throttle) != Mathf.Sign(speed))
+                body.AddForce(transform.forward * (throttle * accel),ForceMode.Acceleration);
             float speedFactor = Mathf.Clamp01(body.linearVelocity.magnitude / 3f);
             Quaternion delta = Quaternion.Euler(0f,steer * SteeringDegreesPerSecond * speedFactor * Time.fixedDeltaTime,0f);
             body.MoveRotation(body.rotation * delta);
