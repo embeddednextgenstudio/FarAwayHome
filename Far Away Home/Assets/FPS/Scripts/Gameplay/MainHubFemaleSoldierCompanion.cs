@@ -409,30 +409,90 @@ namespace FarAwayHome.Gameplay
             MoveWithoutNavMesh(destination, movementDeltaTime);
         }
 
+        // Simple obstacle avoidance for terrain areas without a baked NavMesh.
+        // Do not move straight through buildings or rover bodies when pathfinding fails.
+        [Header("Fallback navigation")]
+        [Min(0.15f)] public float FallbackBodyRadius = 0.4f;
+        [Min(0.5f)] public float FallbackBodyHeight = 1.65f;
+        [Min(0.1f)] public float FallbackObstacleLookahead = 1.25f;
+        [Min(0.1f)] public float FallbackGroundProbeHeight = 3f;
+        [Min(0.1f)] public float FallbackMaxGroundStep = 0.75f;
+        int m_AvoidSide = 1;
+        float m_NextAvoidSwitch;
+
         void MoveWithoutNavMesh(Vector3 destination, float movementDeltaTime)
         {
-            Vector3 flatDestination = new Vector3(destination.x, transform.position.y, destination.z);
-            Vector3 delta = flatDestination - transform.position;
-            if (delta.sqrMagnitude > 0.04f)
+            if (movementDeltaTime <= 0f) return;
+            Vector3 toTarget = destination - transform.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude <= 0.04f) return;
+
+            Vector3 desiredDirection = toTarget.normalized;
+            float distance = Mathf.Min(toTarget.magnitude,FallbackMoveSpeed * movementDeltaTime);
+            Vector3 movementDirection = desiredDirection;
+            if (FallbackBlocked(desiredDirection,Mathf.Max(distance+.15f,FallbackObstacleLookahead)))
             {
-                Vector3 next = Vector3.MoveTowards(transform.position, flatDestination,
-                    FallbackMoveSpeed * movementDeltaTime);
-                // The Mars terrain is uneven: project fallback walking onto the
-                // real ground rather than preserving the old exit height forever.
-                RaycastHit ground;
-                Vector3 rayStart = next + Vector3.up * 8f;
-                if (Physics.Raycast(rayStart,Vector3.down,out ground,24f,
-                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                // Pick a free sideways detour instead of forcing the capsule
+                // through an obstacle. Reevaluate periodically to avoid oscillation.
+                Vector3 right = Vector3.Cross(Vector3.up,desiredDirection);
+                Vector3 first = (desiredDirection*.35f+right*m_AvoidSide).normalized;
+                Vector3 second = (desiredDirection*.35f-right*m_AvoidSide).normalized;
+                bool firstOpen = !FallbackBlocked(first,Mathf.Max(distance+.15f,FallbackObstacleLookahead));
+                bool secondOpen = !FallbackBlocked(second,Mathf.Max(distance+.15f,FallbackObstacleLookahead));
+                if (firstOpen) movementDirection=first;
+                else if (secondOpen) { movementDirection=second; m_AvoidSide=-m_AvoidSide; }
+                else
                 {
-                    // Ignore rover roofs and other props as possible walking surfaces.
-                    if (ground.collider != null && !ground.collider.transform.IsChildOf(transform)
-                        && ground.collider.GetComponentInParent<MarsTwoSeatRover>() == null)
-                        next.y = ground.point.y;
+                    if (Time.time>=m_NextAvoidSwitch)
+                    {
+                        m_AvoidSide=-m_AvoidSide;
+                        m_NextAvoidSwitch=Time.time+1f;
+                    }
+                    return; // Blocked on all sides; never clip through solid geometry.
                 }
-                transform.position = next;
-                transform.rotation = Quaternion.Slerp(transform.rotation,
-                    Quaternion.LookRotation(delta.normalized), movementDeltaTime * 7f);
             }
+
+            Vector3 next = transform.position + movementDirection * distance;
+            RaycastHit ground;
+            Vector3 probe = next + Vector3.up * FallbackGroundProbeHeight;
+            if (Physics.Raycast(probe,Vector3.down,out ground,
+                FallbackGroundProbeHeight+5f,Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore)
+                && ground.collider != null
+                && !ground.collider.transform.IsChildOf(transform)
+                && ground.collider.GetComponentInParent<MarsTwoSeatRover>() == null)
+            {
+                float heightDifference=ground.point.y-transform.position.y;
+                if (Mathf.Abs(heightDifference)>FallbackMaxGroundStep)
+                    return; // Avoid walking up walls, over cliffs or through floors.
+                next.y=ground.point.y;
+            }
+            else return; // Never move through the air without a ground surface.
+
+            transform.position=next;
+            transform.rotation=Quaternion.Slerp(transform.rotation,
+                Quaternion.LookRotation(movementDirection),movementDeltaTime*7f);
+        }
+
+        bool FallbackBlocked(Vector3 direction,float distance)
+        {
+            float radius=Mathf.Max(.15f,FallbackBodyRadius);
+            float height=Mathf.Max(radius*2f+.1f,FallbackBodyHeight);
+            Vector3 feet=transform.position+Vector3.up*(radius+.12f);
+            Vector3 head=transform.position+Vector3.up*(height-radius);
+            RaycastHit[] hits=Physics.CapsuleCastAll(feet,head,radius,direction,distance,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform))
+                    continue;
+                // Terrain is handled separately by the ground-height probe.
+                if (hit.collider is TerrainCollider) continue;
+                if (hit.collider is MeshCollider && hit.collider.gameObject.name.Contains("Mars"))
+                    continue;
+                return true;
+            }
+            return false;
         }
 
         bool AimAndFire(Actor target)
