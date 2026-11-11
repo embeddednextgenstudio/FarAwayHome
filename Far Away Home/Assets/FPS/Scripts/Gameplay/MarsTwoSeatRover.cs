@@ -71,6 +71,12 @@ namespace FarAwayHome.Gameplay
         float forwardSpeed;
         float effectiveGroundClearance;
 
+        // Read-only telemetry for visual effects and sound; no physics changes.
+        public bool IsDriving => driving;
+        public float CurrentForwardSpeed => forwardSpeed;
+        public float CurrentThrottle => throttle;
+        public float CurrentSteer => steer;
+
         void Awake()
         {
             body = GetComponent<Rigidbody>();
