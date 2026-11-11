@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FarAwayHome.Gameplay
+{
+    /// <summary>
+    /// Optional civilian population for the Mars colony.
+    /// Assign one or more configured UMA DynamicCharacterAvatar prefabs as templates.
+    /// No compile-time UMA dependency: UMA itself builds the characters.
+    /// </summary>
+    public sealed class MarsUmaPopulation : MonoBehaviour
+    {
+        [Header("UMA avatar prefabs (configured race and wardrobe required)")]
+        public GameObject[] CharacterPrefabs;
+        [Range(1, 40)] public int PopulationCount = 12;
+        [Range(20f, 500f)] public float ColonyRadius = 160f;
+        [Min(2f)] public float MinimumSeparation = 6f;
+        [Range(1, 10)] public int SpawnPerFrame = 2;
+        public int RandomSeed = 4382;
+        public Transform PopulationCenter;
+        public bool RequireNavMesh = true;
+        public bool EnableWandering = true;
+        [Min(0f)] public float PlayerExclusionRadius = 18f;
+        [Min(0f)] public float SpawnHeightOffset = .04f;
+        [Header("Ground and collision")]
+        public LayerMask GroundLayers = ~0;
+        public LayerMask ObstacleLayers = ~0;
+        public Transform[] AdditionalExclusionCenters;
+
+        readonly List<Vector3> accepted = new List<Vector3>();
+        readonly List<GameObject> spawned = new List<GameObject>();
+
+        System.Collections.IEnumerator Start()
+        {
+            if (CharacterPrefabs == null || CharacterPrefabs.Length == 0)
+            {
+                Debug.LogWarning("Mars UMA Population: assign a configured UMA character prefab first.", this);
+                yield break;
+            }
+            var available = new List<GameObject>();
+            foreach (GameObject prefab in CharacterPrefabs)
+                if (prefab != null) available.Add(prefab);
+            if (available.Count == 0) yield break;
+
+            var random = new System.Random(RandomSeed);
+            Vector3 center = PopulationCenter != null ? PopulationCenter.position : transform.position;
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            int created = 0;
+            int attempts = 0;
+            while (created < PopulationCount && attempts < PopulationCount * 60)
+            {
+                attempts++;
+                float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+                float radius = Mathf.Sqrt((float)random.NextDouble()) * ColonyRadius;
+                Vector3 target = center + new Vector3(Mathf.Cos(angle) * radius, 0f,
+                    Mathf.Sin(angle) * radius);
+                if (!TryPlace(target, player != null ? player.transform : null, out Vector3 point))
+                    continue;
+                bool tooClose = false;
+                foreach (Vector3 other in accepted)
+                    if ((other - point).sqrMagnitude < MinimumSeparation * MinimumSeparation)
+                    { tooClose = true; break; }
+                if (tooClose) continue;
+                accepted.Add(point);
+                GameObject npc = Instantiate(available[random.Next(available.Count)],
+                    point, Quaternion.Euler(0f, random.Next(0, 360), 0f), transform);
+                npc.name = "UMA Colony Civilian " + (created + 1).ToString("00");
+                MarsUmaCivilian civilian = npc.GetComponent<MarsUmaCivilian>();
+                if (civilian == null) civilian = npc.AddComponent<MarsUmaCivilian>();
+                civilian.Home = point;
+                civilian.WanderRadius = Mathf.Min(22f, ColonyRadius * .18f);
+                civilian.EnableWandering = EnableWandering;
+                civilian.RandomOffset = random.Next(1, 100000);
+                // A generated UMA prefab should already contain its configured
+                // DynamicCharacterAvatar; this component never overrides recipes.
+                spawned.Add(npc);
+                created++;
+                if (created % Mathf.Max(1, SpawnPerFrame) == 0)
+                    yield return null;
+            }
+            Debug.Log("Mars UMA Population: spawned " + created + " / " +
+                PopulationCount + " civilians. Remaining positions may be blocked or off NavMesh.", this);
+        }
+
+        bool TryPlace(Vector3 candidate, Transform player, out Vector3 position)
+        {
+            position = candidate;
+            if (player != null &&
+                (new Vector2(player.position.x - candidate.x, player.position.z - candidate.z)).sqrMagnitude
+                < PlayerExclusionRadius * PlayerExclusionRadius) return false;
+            if (AdditionalExclusionCenters != null)
+                foreach (Transform exclusion in AdditionalExclusionCenters)
+                    if (exclusion != null && Vector3.Distance(exclusion.position, candidate) < 12f)
+                        return false;
+            RaycastHit[] hits = Physics.RaycastAll(candidate + Vector3.up * 400f,
+                Vector3.down, 900f, GroundLayers, QueryTriggerInteraction.Ignore);
+            float bestY = float.NegativeInfinity;
+            bool found = false;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null) continue;
+                // Prefer planetary terrain, not a platform roof or rover.
+                bool terrain = hit.collider is TerrainCollider ||
+                    hit.collider.name.ToLowerInvariant().Contains("mars") ||
+                    hit.collider.transform.root.name.Contains("FAH Mars Planetary");
+                if (!terrain) continue;
+                if (hit.point.y > bestY)
+                { bestY = hit.point.y; found = true; }
+            }
+            if (!found) return false;
+            position.y = bestY + SpawnHeightOffset;
+            if (RequireNavMesh)
+            {
+                NavMeshHit navHit;
+                if (!NavMesh.SamplePosition(position, out navHit, 2f, NavMesh.AllAreas))
+                    return false;
+                if (Mathf.Abs(navHit.position.y - position.y) > 1.5f) return false;
+                position = navHit.position + Vector3.up * SpawnHeightOffset;
+            }
+            // Avoid placing a character through buildings, props or other actors.
+            Collider[] overlaps = Physics.OverlapCapsule(
+                position + Vector3.up * .4f, position + Vector3.up * 1.65f,
+                .42f, ObstacleLayers, QueryTriggerInteraction.Ignore);
+            foreach (Collider overlap in overlaps)
+            {
+                if (overlap == null) continue;
+                if (overlap is TerrainCollider ||
+                    overlap.transform.root.name.Contains("FAH Mars Planetary"))
+                    continue;
+                return false;
+            }
+            return true;
+        }
+    }
+}
