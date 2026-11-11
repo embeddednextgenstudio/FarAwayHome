@@ -120,7 +120,7 @@ namespace FarAwayHome.Gameplay
             if (measuredSpeed == 0f && m_SmoothedSpeed < IdleMovementThreshold)
                 m_SmoothedSpeed = 0f;
 
-            if (FaceTravelDirection && !m_WantsToShoot &&
+            if (FaceTravelDirection && (m_Agent == null || !m_Agent.enabled || !m_Agent.updateRotation) && !m_WantsToShoot &&
                 measuredSpeed > IdleMovementThreshold && distance > .0001f)
             {
                 Quaternion facing = Quaternion.LookRotation(displacement.normalized,Vector3.up);
