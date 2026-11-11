@@ -53,10 +53,10 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
             main.duration = 2f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1.5f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(.25f, .95f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.18f, .55f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.38f, .88f);
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(.75f, .34f, .24f, .28f),
-                new Color(.58f, .26f, .19f, .42f));
+                new Color(.89f, .59f, .43f, .85f),
+                new Color(.74f, .43f, .31f, .95f));
             main.maxParticles = 140;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.gravityModifier = -.03f;
@@ -81,14 +81,15 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
                     new GradientColorKey(new Color(.57f,.32f,.25f),1f)
                 },
                 new[] {
-                    new GradientAlphaKey(0f,0f),
-                    new GradientAlphaKey(.35f,.16f),
+                    new GradientAlphaKey(.12f,0f),
+                    new GradientAlphaKey(.3f,.75f),
                     new GradientAlphaKey(0f,1f)
                 });
             color.color = new ParticleSystem.MinMaxGradient(fade);
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.sharedMaterial = DustMaterial();
+            renderer.sortingOrder = 5;
             systems[i] = ps;
         }
         Undo.RecordObject(effects, "Configure rover effects");
@@ -109,26 +110,63 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
         const string path = folder + "/Rover Mars Dust.mat";
         if (!AssetDatabase.IsValidFolder(folder))
             AssetDatabase.CreateFolder("Assets", "FarAwayHomeGenerated");
+
+        // Soft radial alpha prevents opaque square particles.
+        const string texturePath = folder + "/Rover Mars Dust Soft Circle.asset";
+        Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+        if (texture == null)
+        {
+            const int width = 64;
+            texture = new Texture2D(width, width, TextureFormat.RGBA32, false);
+            texture.name = "Rover Mars Dust Soft Circle";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            Color[] pixels = new Color[width * width];
+            for (int y = 0; y < width; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float dx = (x + .5f - width * .5f) / (width * .5f);
+                float dy = (y + .5f - width * .5f) / (width * .5f);
+                float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                float alpha = Mathf.Pow(Mathf.Clamp01(1f - distance), 1.2f);
+                pixels[y * width + x] = new Color(1f, 1f, 1f, alpha);
+            }
+            texture.SetPixels(pixels);
+            texture.Apply();
+            AssetDatabase.CreateAsset(texture, texturePath);
+        }
+
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material != null) return material;
-        Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-        if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
-        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-        material = new Material(shader);
-        material.name = "Rover Mars Dust";
-        if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", new Color(.78f,.43f,.33f,.27f));
-        if (material.HasProperty("_Color"))
-            material.SetColor("_Color", new Color(.78f,.43f,.33f,.27f));
-        if (material.HasProperty("_Surface"))
-            material.SetFloat("_Surface", 1f);
-        if (material.HasProperty("_Blend"))
-            material.SetFloat("_Blend", 0f);
+        if (material == null)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+            material = new Material(shader);
+            material.name = "Rover Mars Dust";
+            AssetDatabase.CreateAsset(material, path);
+        }
+        // URP Particles/Unlit uses SurfaceType = 1 for transparent and
+        // BlendingMode = 0 for alpha. Force both on existing materials too.
+        if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
+        if (material.HasProperty("_SurfaceType")) material.SetFloat("_SurfaceType", 1f);
+        if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
+        if (material.HasProperty("_BlendMode")) material.SetFloat("_BlendMode", 0f);
+        if (material.HasProperty("_SrcBlend"))
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (material.HasProperty("_DstBlend"))
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+        if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+        if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
         material.SetOverrideTag("RenderType", "Transparent");
         material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        AssetDatabase.CreateAsset(material, path);
+        EditorUtility.SetDirty(material);
         return material;
     }
+
 }
 #endif
