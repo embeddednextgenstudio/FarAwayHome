@@ -183,8 +183,86 @@ public static class FarAwayHomeMarsRoverInstaller
             rover.CockpitCamera=cam;
         }
         else rover.CockpitCamera=cameraMarker.GetComponent<Camera>();
+        // The original solid cabin hid the passenger. Keep the structural
+        // roof and pillars, but replace the opaque cabin box with visible openings.
+        Transform oldCabin=root.transform.Find("Cabin");
+        if (oldCabin!=null) oldCabin.gameObject.SetActive(false);
+        Transform oldWindshield=root.transform.Find("Panoramic windshield");
+        if (oldWindshield!=null) oldWindshield.gameObject.SetActive(false);
+        Transform windows=root.transform.Find("Transparent Rover Windows");
+        if (windows==null)
+        {
+            GameObject windowRoot=new GameObject("Transparent Rover Windows");
+            windowRoot.transform.SetParent(root.transform,false);
+            windows=windowRoot.transform;
+            Material frame=Material("Rover Ceramic White",new Color(.64f,.72f,.73f));
+            Material glass=TransparentGlass();
+            // Four posts, slim roof rails and large clear side panes.
+            for (int side=-1;side<=1;side+=2)
+            {
+                float x=side*1.52f;
+                Part(windows,"Side lower door",PrimitiveType.Cube,new Vector3(x,.8f,.2f),
+                    new Vector3(.13f,.62f,3.15f),frame,false);
+                Part(windows,"Side roof rail",PrimitiveType.Cube,new Vector3(x,1.99f,.2f),
+                    new Vector3(.16f,.14f,3.25f),frame,false);
+                foreach (float z in new float[]{-1.4f,1.75f})
+                    Part(windows,"Cabin upright",PrimitiveType.Cube,new Vector3(x,1.42f,z),
+                        new Vector3(.15f,1.12f,.15f),frame,false);
+                Part(windows,"Clear side window",PrimitiveType.Cube,new Vector3(x,1.52f,.15f),
+                    new Vector3(.045f,.87f,2.92f),glass,false);
+            }
+            Part(windows,"Front lower fascia",PrimitiveType.Cube,new Vector3(0f,.75f,1.82f),
+                new Vector3(3.1f,.58f,.13f),frame,false);
+            Part(windows,"Front clear windshield",PrimitiveType.Cube,new Vector3(0f,1.5f,1.82f),
+                new Vector3(2.92f,.94f,.045f),glass,false);
+            Part(windows,"Rear clear window",PrimitiveType.Cube,new Vector3(0f,1.52f,-1.47f),
+                new Vector3(2.9f,.85f,.045f),glass,false);
+            Part(windows,"Roof shell",PrimitiveType.Cube,new Vector3(0f,2.06f,.2f),
+                new Vector3(3.12f,.16f,3.35f),frame,false);
+        }
+        Transform cameraRoot=root.transform.Find("Rover Third Person Camera");
+        if (cameraRoot==null)
+        {
+            GameObject chase=new GameObject("Rover Third Person Camera");
+            chase.transform.SetParent(root.transform,false);
+            Camera cam=chase.AddComponent<Camera>();
+            cam.enabled=false;
+            cam.fieldOfView=70f;
+            cam.nearClipPlane=.15f;
+            chase.AddComponent<AudioListener>().enabled=false;
+            MarsRoverOrbitCamera orbit=chase.AddComponent<MarsRoverOrbitCamera>();
+            orbit.Target=root.transform;
+            cameraRoot=chase.transform;
+        }
+        rover.CockpitCamera=cameraRoot.GetComponent<Camera>();
+        rover.CompanionSeatOffset=new Vector3(0f,-1.05f,0f);
         EditorUtility.SetDirty(rover);
         EditorSceneManager.MarkSceneDirty(root.scene);
+    }
+    static Material TransparentGlass()
+    {
+        string folder="Assets/FarAwayHomeGenerated";
+        if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets","FarAwayHomeGenerated");
+        string path=folder+"/Rover Transparent Window Glass.mat";
+        Material existing=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing!=null) return existing;
+        Shader shader=Shader.Find("Universal Render Pipeline/Lit");
+        if (shader==null) shader=Shader.Find("Standard");
+        Material mat=new Material(shader);
+        mat.name="Rover Transparent Window Glass";
+        Color tint=new Color(.26f,.65f,.79f,.22f);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor",tint);
+        else mat.color=tint;
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface",1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend",0f);
+        if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite",0f);
+        mat.SetOverrideTag("RenderType","Transparent");
+        mat.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        AssetDatabase.CreateAsset(mat,path);
+        return mat;
     }
     static Transform Marker(Transform parent,string name,Vector3 local)
     {

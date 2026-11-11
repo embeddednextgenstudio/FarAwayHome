@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Playables;
+using UnityEngine.Animations;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -24,7 +26,7 @@ namespace FarAwayHome.Gameplay
         public Transform Player;
         public MainHubFemaleSoldierCompanion Companion;
         public AnimationClip CompanionSittingClip;
-        public Vector3 CompanionSeatOffset = new Vector3(0f,-0.6f,0f);
+        public Vector3 CompanionSeatOffset = new Vector3(0f,-0.85f,0f);
         public Vector3 CompanionSeatEuler = Vector3.zero;
         public float CompanionExitSearchRadius = 10f;
         [Min(1f)] public float EnterDistance = 4f;
@@ -48,6 +50,9 @@ namespace FarAwayHome.Gameplay
         Animator companionAnimator;
         RuntimeAnimatorController originalController;
         AnimatorOverrideController seatController;
+        PlayableGraph sittingGraph;
+        bool sittingGraphActive;
+        bool previousApplyRootMotion;
         CharacterController companionCharacter;
         bool companionCharacterWasEnabled;
         bool companionBoarded;
@@ -182,17 +187,20 @@ namespace FarAwayHome.Gameplay
                 if (companionAnimator != null)
                 {
                     originalController = companionAnimator.runtimeAnimatorController;
-                    if (CompanionSittingClip != null && originalController != null)
+                    previousApplyRootMotion = companionAnimator.applyRootMotion;
+                    companionAnimator.applyRootMotion = false;
+                    if (CompanionSittingClip != null)
                     {
-                        seatController = new AnimatorOverrideController(originalController);
-                        var clips = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip,AnimationClip>>();
-                        seatController.GetOverrides(clips);
-                        for (int i=0;i<clips.Count;i++)
-                            if (clips[i].Key != null && clips[i].Key.name.ToLowerInvariant().Contains("idle"))
-                                clips[i] = new System.Collections.Generic.KeyValuePair<AnimationClip,AnimationClip>(clips[i].Key,CompanionSittingClip);
-                        seatController.ApplyOverrides(clips);
-                        companionAnimator.runtimeAnimatorController = seatController;
-                        companionAnimator.Rebind();
+                        // Drive the seat pose directly. An idle override alone leaves the
+                        // companion's locomotion state machine free to keep walking.
+                        sittingGraph = PlayableGraph.Create("Mars Rover Companion Seated Pose");
+                        sittingGraph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+                        AnimationClipPlayable sitting = AnimationClipPlayable.Create(sittingGraph,CompanionSittingClip);
+                        sitting.SetApplyFootIK(false);
+                        AnimationPlayableOutput output = AnimationPlayableOutput.Create(sittingGraph,"Seated Animation",companionAnimator);
+                        output.SetSourcePlayable(sitting);
+                        sittingGraph.Play();
+                        sittingGraphActive = true;
                     }
                 }
                 companionOriginalParent = Companion.transform.parent;
@@ -250,9 +258,16 @@ namespace FarAwayHome.Gameplay
                 {
                     Companion.transform.SetParent(companionOriginalParent,true);
                     Companion.transform.position = grounded;
-                    if (companionAnimator != null && originalController != null)
+                    if (sittingGraphActive)
                     {
-                        companionAnimator.runtimeAnimatorController = originalController;
+                        sittingGraph.Destroy();
+                        sittingGraphActive = false;
+                    }
+                    if (companionAnimator != null)
+                    {
+                        companionAnimator.applyRootMotion = previousApplyRootMotion;
+                        if (originalController != null)
+                            companionAnimator.runtimeAnimatorController = originalController;
                         companionAnimator.Rebind();
                     }
                     if (companionCharacter != null) companionCharacter.enabled = companionCharacterWasEnabled;
@@ -270,7 +285,7 @@ namespace FarAwayHome.Gameplay
                     Debug.LogWarning("Rover companion exit aborted: no terrain or NavMesh below exit. Companion remains in rover.",this);
             }
         }
-        void OnDisable() { if (driving) Exit(); }
+        void OnDisable() { if (driving) Exit(); if (sittingGraphActive) { sittingGraph.Destroy(); sittingGraphActive=false; } }
         static bool PressedInteract()
         {
 #if ENABLE_INPUT_SYSTEM
