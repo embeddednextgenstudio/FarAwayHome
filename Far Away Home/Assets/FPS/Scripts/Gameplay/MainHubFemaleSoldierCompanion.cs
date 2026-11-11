@@ -415,8 +415,21 @@ namespace FarAwayHome.Gameplay
             Vector3 delta = flatDestination - transform.position;
             if (delta.sqrMagnitude > 0.04f)
             {
-                transform.position = Vector3.MoveTowards(transform.position, flatDestination,
+                Vector3 next = Vector3.MoveTowards(transform.position, flatDestination,
                     FallbackMoveSpeed * movementDeltaTime);
+                // The Mars terrain is uneven: project fallback walking onto the
+                // real ground rather than preserving the old exit height forever.
+                RaycastHit ground;
+                Vector3 rayStart = next + Vector3.up * 8f;
+                if (Physics.Raycast(rayStart,Vector3.down,out ground,24f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                {
+                    // Ignore rover roofs and other props as possible walking surfaces.
+                    if (ground.collider != null && !ground.collider.transform.IsChildOf(transform)
+                        && ground.collider.GetComponentInParent<MarsTwoSeatRover>() == null)
+                        next.y = ground.point.y;
+                }
+                transform.position = next;
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(delta.normalized), movementDeltaTime * 7f);
             }
