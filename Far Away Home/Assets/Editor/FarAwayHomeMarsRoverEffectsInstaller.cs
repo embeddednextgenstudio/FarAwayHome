@@ -115,10 +115,11 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
         // Soft radial alpha prevents opaque square particles.
         const string texturePath = folder + "/Rover Mars Dust Soft Circle.asset";
         Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-        if (texture == null)
+        bool newTexture = texture == null;
+        if (newTexture)
+            texture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
         {
-            const int width = 64;
-            texture = new Texture2D(width, width, TextureFormat.RGBA32, false);
+            int width = texture.width;
             texture.name = "Rover Mars Dust Soft Circle";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
@@ -134,7 +135,8 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            AssetDatabase.CreateAsset(texture, texturePath);
+            if (newTexture) AssetDatabase.CreateAsset(texture, texturePath);
+            else EditorUtility.SetDirty(texture);
         }
 
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
