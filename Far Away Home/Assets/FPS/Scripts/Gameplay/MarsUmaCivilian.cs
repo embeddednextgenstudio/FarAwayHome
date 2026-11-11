@@ -72,6 +72,13 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        float NextIdle()
+        {
+            float min = Mathf.Max(0f, MinIdleSeconds);
+            float max = Mathf.Max(min, MaxIdleSeconds);
+            return min + (float)random.NextDouble() * (max - min);
+        }
+
         void LateUpdate()
         {
             if (animator == null || animator.runtimeAnimatorController == null)
