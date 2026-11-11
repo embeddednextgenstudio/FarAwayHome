@@ -65,6 +65,10 @@ namespace FarAwayHome.Gameplay
         float m_ChargeStartedAt;
         float m_LastSuccessfulShotTime = float.NegativeInfinity;
         float m_LastMovementUpdateTime;
+        bool m_UsingFallbackMovement;
+        Vector3 m_FallbackDestination;
+        [Header("Follow movement smoothing")]
+        [Min(0.1f)] public float FollowStopBuffer = 0.85f;
         float m_NextShotDebugTime;
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
@@ -166,6 +170,8 @@ namespace FarAwayHome.Gameplay
                 UpdateMovement();
                 m_NextPathTime = Time.time + FollowRefreshInterval;
             }
+            if (m_UsingFallbackMovement)
+                MoveWithoutNavMesh(m_FallbackDestination,Time.deltaTime);
 
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
@@ -313,6 +319,7 @@ namespace FarAwayHome.Gameplay
                 ? Mathf.Max(0f, Time.time - m_LastMovementUpdateTime)
                 : FollowRefreshInterval;
             m_LastMovementUpdateTime = Time.time;
+            m_UsingFallbackMovement = false;
 
             Vector3 desired;
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
@@ -346,6 +353,17 @@ namespace FarAwayHome.Gameplay
             else
             {
                 desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
+                Vector3 flatToPlayer = m_Player.position - transform.position;
+                flatToPlayer.y = 0f;
+                if (flatToPlayer.magnitude <= FollowDistance + FollowStopBuffer)
+                {
+                    if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+                    {
+                        m_Agent.isStopped = true;
+                        m_Agent.ResetPath();
+                    }
+                    return;
+                }
             }
 
             bool hasNavMeshDestination = NavMesh.SamplePosition(
@@ -354,7 +372,8 @@ namespace FarAwayHome.Gameplay
 
             if (m_Agent == null)
             {
-                MoveWithoutNavMesh(destination, movementDeltaTime);
+                m_FallbackDestination = destination;
+                m_UsingFallbackMovement = true;
                 return;
             }
 
@@ -406,7 +425,8 @@ namespace FarAwayHome.Gameplay
                 m_Agent.enabled = false;
             }
 
-            MoveWithoutNavMesh(destination, movementDeltaTime);
+            m_FallbackDestination = destination;
+            m_UsingFallbackMovement = true;
         }
 
         // Simple obstacle avoidance for terrain areas without a baked NavMesh.
