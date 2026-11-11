@@ -18,6 +18,9 @@ namespace FarAwayHome.Gameplay
         public Transform DriverSeat;
         public Transform PassengerSeat;
         public Transform ExitPoint;
+        public Camera CockpitCamera;
+        public MeshCollider TerrainCollider;
+        public float GroundClearance = 1.45f;
         public Transform Player;
         public MainHubFemaleSoldierCompanion Companion;
         [Min(1f)] public float EnterDistance = 4f;
@@ -42,11 +45,18 @@ namespace FarAwayHome.Gameplay
         float steer;
         float throttle;
         bool headlightsOn = true;
+        Camera[] playerCameras;
+        bool[] cameraEnabled;
+        AudioListener[] playerListeners;
+        bool[] listenerEnabled;
+        float forwardSpeed;
 
         void Awake()
         {
             body = GetComponent<Rigidbody>();
             body.mass = 1500f;
+            body.useGravity = false;
+            body.isKinematic = true;
             body.linearDamping = 1.1f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -88,18 +98,25 @@ namespace FarAwayHome.Gameplay
         void FixedUpdate()
         {
             if (!driving) return;
-            float speed = Vector3.Dot(body.linearVelocity,transform.forward);
-            float accel = throttle >= 0f ? Acceleration : ReverseAcceleration;
-            if (Mathf.Abs(throttle) < .01f)
-                body.AddForce(-body.linearVelocity * BrakingStrength,ForceMode.Acceleration);
-            else if (Mathf.Abs(speed) < MaxSpeed || Mathf.Sign(throttle) != Mathf.Sign(speed))
-                body.AddForce(transform.forward * (throttle * accel),ForceMode.Acceleration);
-            float speedFactor = Mathf.Clamp01(body.linearVelocity.magnitude / 3f);
-            Quaternion delta = Quaternion.Euler(0f,steer * SteeringDegreesPerSecond * speedFactor * Time.fixedDeltaTime,0f);
-            body.MoveRotation(body.rotation * delta);
+            float target = throttle >= 0f ? throttle * MaxSpeed : throttle * MaxSpeed * .45f;
+            float rate = Mathf.Abs(throttle) < .01f ? BrakingStrength * 5f : (throttle >= 0f ? Acceleration : ReverseAcceleration);
+            forwardSpeed = Mathf.MoveTowards(forwardSpeed,target,rate*Time.fixedDeltaTime);
+            float factor = Mathf.Clamp01(Mathf.Abs(forwardSpeed)/3f);
+            Quaternion rotation = body.rotation * Quaternion.Euler(0f,steer * Mathf.Sign(forwardSpeed) * SteeringDegreesPerSecond * factor * Time.fixedDeltaTime,0f);
+            Vector3 position = body.position + rotation * Vector3.forward * (forwardSpeed * Time.fixedDeltaTime);
+            if (TerrainCollider != null)
+            {
+                RaycastHit hit;
+                Vector3 origin = new Vector3(position.x,TerrainCollider.bounds.max.y+100f,position.z);
+                if (!TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
+                { forwardSpeed = 0f; return; }
+                position.y = hit.point.y + GroundClearance;
+            }
+            body.MoveRotation(rotation);
+            body.MovePosition(position);
             if (Wheels != null)
                 foreach (Transform wheel in Wheels)
-                    if (wheel != null) wheel.Rotate(Vector3.right,speed * Time.fixedDeltaTime * 90f,Space.Self);
+                    if (wheel != null) wheel.Rotate(Vector3.right,forwardSpeed * Time.fixedDeltaTime * 90f,Space.Self);
         }
         void Enter()
         {
@@ -120,6 +137,22 @@ namespace FarAwayHome.Gameplay
                 playerMovement[i].enabled = false;
             }
             Player.SetPositionAndRotation(DriverSeat.position,DriverSeat.rotation);
+            playerCameras = Player.GetComponentsInChildren<Camera>(true);
+            cameraEnabled = new bool[playerCameras.Length];
+            for (int i=0;i<playerCameras.Length;i++)
+            {
+                cameraEnabled[i] = playerCameras[i].enabled;
+                playerCameras[i].enabled = false;
+            }
+            playerListeners = Player.GetComponentsInChildren<AudioListener>(true);
+            listenerEnabled = new bool[playerListeners.Length];
+            for (int i=0;i<playerListeners.Length;i++)
+            {
+                listenerEnabled[i] = playerListeners[i].enabled;
+                playerListeners[i].enabled = false;
+            }
+            if (CockpitCamera != null) CockpitCamera.enabled = true;
+            forwardSpeed = 0f;
             if (Companion != null && PassengerSeat != null)
             {
                 companionAgent = Companion.GetComponent<NavMeshAgent>();
@@ -136,7 +169,8 @@ namespace FarAwayHome.Gameplay
         void Exit()
         {
             driving = false;
-            throttle = steer = 0f;
+            throttle = steer = forwardSpeed = 0f;
+            if (CockpitCamera != null) CockpitCamera.enabled = false;
             if (Player != null)
             {
                 Vector3 exit = ExitPoint != null ? ExitPoint.position : transform.position - transform.right * 3f;
@@ -145,6 +179,12 @@ namespace FarAwayHome.Gameplay
                     for (int i=0;i<playerMovement.Length;i++)
                         if (playerMovement[i] != null) playerMovement[i].enabled = playerMovementEnabled[i];
                 if (playerCharacter != null) playerCharacter.enabled = true;
+                if (playerCameras != null)
+                    for (int i=0;i<playerCameras.Length;i++)
+                        if (playerCameras[i] != null) playerCameras[i].enabled = cameraEnabled[i];
+                if (playerListeners != null)
+                    for (int i=0;i<playerListeners.Length;i++)
+                        if (playerListeners[i] != null) playerListeners[i].enabled = listenerEnabled[i];
             }
             if (Companion != null && PassengerSeat != null)
             {
@@ -165,11 +205,11 @@ namespace FarAwayHome.Gameplay
         static bool PressedInteract()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
-            if (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame) return true;
+            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) return true;
+            if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton2);
+            return Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton0);
 #else
             return false;
 #endif
