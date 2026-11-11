@@ -69,6 +69,7 @@ namespace FarAwayHome.Gameplay
                 MarsUmaCivilian civilian = npc.GetComponent<MarsUmaCivilian>();
                 if (civilian == null) civilian = npc.AddComponent<MarsUmaCivilian>();
                 civilian.Home = point;
+                civilian.Role = (MarsUmaCivilian.CivilianRole)(created % 5);
                 civilian.WanderRadius = Mathf.Min(22f, ColonyRadius * .18f);
                 civilian.EnableWandering = EnableWandering;
                 civilian.RandomOffset = random.Next(1, 100000);
