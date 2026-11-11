@@ -22,6 +22,8 @@ namespace FarAwayHome.Gameplay
         public Transform ExitPoint;
         public Camera CockpitCamera;
         public MeshCollider TerrainCollider;
+        public bool AutoWheelGroundClearance = true;
+        [Min(0f)] public float TireGroundGap = 0.03f;
         public float GroundClearance = 1.45f;
         public Transform Player;
         public MainHubFemaleSoldierCompanion Companion;
@@ -67,6 +69,7 @@ namespace FarAwayHome.Gameplay
         AudioListener[] playerListeners;
         bool[] listenerEnabled;
         float forwardSpeed;
+        float effectiveGroundClearance;
 
         void Awake()
         {
@@ -78,6 +81,7 @@ namespace FarAwayHome.Gameplay
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            RefreshGroundClearance();
         }
         void Update()
         {
@@ -127,7 +131,7 @@ namespace FarAwayHome.Gameplay
                 Vector3 origin = new Vector3(position.x,TerrainCollider.bounds.max.y+100f,position.z);
                 if (!TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
                 { forwardSpeed = 0f; return; }
-                position.y = hit.point.y + GroundClearance;
+                position.y = hit.point.y + effectiveGroundClearance;
             }
             body.MoveRotation(rotation);
             body.MovePosition(position);
@@ -135,9 +139,39 @@ namespace FarAwayHome.Gameplay
                 foreach (Transform wheel in Wheels)
                     if (wheel != null) wheel.Rotate(Vector3.up,forwardSpeed * Time.fixedDeltaTime * 90f,Space.Self);
         }
+        void RefreshGroundClearance()
+        {
+            effectiveGroundClearance = GroundClearance;
+            if (!AutoWheelGroundClearance || Wheels == null) return;
+            float lowest = float.PositiveInfinity;
+            foreach (Transform wheel in Wheels)
+            {
+                if (wheel == null) continue;
+                Renderer renderer = wheel.GetComponent<Renderer>();
+                if (renderer == null) continue;
+                lowest = Mathf.Min(lowest, renderer.bounds.min.y - transform.position.y);
+            }
+            if (!float.IsInfinity(lowest))
+                effectiveGroundClearance = Mathf.Max(.05f, -lowest + TireGroundGap);
+        }
+
+        void SnapToTerrain()
+        {
+            if (TerrainCollider == null) return;
+            RaycastHit hit;
+            Vector3 origin = new Vector3(transform.position.x,TerrainCollider.bounds.max.y+100f,transform.position.z);
+            if (TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
+            {
+                Vector3 corrected = transform.position;
+                corrected.y = hit.point.y + effectiveGroundClearance;
+                body.position = corrected;
+            }
+        }
         void Enter()
         {
             if (Player == null || DriverSeat == null) return;
+            RefreshGroundClearance();
+            SnapToTerrain();
             playerCharacter = Player.GetComponent<CharacterController>();
             if (playerCharacter != null) playerCharacter.enabled = false;
             // Disable only movement input components; keep camera and gameplay active.
