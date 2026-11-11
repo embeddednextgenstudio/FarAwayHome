@@ -175,9 +175,30 @@ namespace FarAwayHome.Gameplay
                 if (companionAgent != null) companionAgent.enabled = false;
                 companionControllerEnabled = Companion.enabled;
                 Companion.enabled = false;
+                companionCharacter = Companion.GetComponent<CharacterController>();
+                companionCharacterWasEnabled = companionCharacter != null && companionCharacter.enabled;
+                if (companionCharacter != null) companionCharacter.enabled = false;
+                companionAnimator = Companion.GetComponentInChildren<Animator>();
+                if (companionAnimator != null)
+                {
+                    originalController = companionAnimator.runtimeAnimatorController;
+                    if (CompanionSittingClip != null && originalController != null)
+                    {
+                        seatController = new AnimatorOverrideController(originalController);
+                        var clips = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip,AnimationClip>>();
+                        seatController.GetOverrides(clips);
+                        for (int i=0;i<clips.Count;i++)
+                            if (clips[i].Key != null && clips[i].Key.name.ToLowerInvariant().Contains("idle"))
+                                clips[i] = new System.Collections.Generic.KeyValuePair<AnimationClip,AnimationClip>(clips[i].Key,CompanionSittingClip);
+                        seatController.ApplyOverrides(clips);
+                        companionAnimator.runtimeAnimatorController = seatController;
+                        companionAnimator.Rebind();
+                    }
+                }
                 companionOriginalParent = Companion.transform.parent;
                 Companion.transform.SetParent(PassengerSeat,true);
-                Companion.transform.SetPositionAndRotation(PassengerSeat.position,PassengerSeat.rotation);
+                Companion.transform.SetPositionAndRotation(PassengerSeat.TransformPoint(CompanionSeatOffset),PassengerSeat.rotation * Quaternion.Euler(CompanionSeatEuler));
+                companionBoarded = true;
             }
             driving = true;
         }
