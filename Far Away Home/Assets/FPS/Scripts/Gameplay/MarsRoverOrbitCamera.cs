@@ -1,0 +1,78 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace FarAwayHome.Gameplay
+{
+    /// <summary>Third-person rover chase camera: right-stick orbit or right-mouse drag.</summary>
+    [RequireComponent(typeof(Camera))]
+    public sealed class MarsRoverOrbitCamera : MonoBehaviour
+    {
+        public Transform Target;
+        [Min(2f)] public float Distance = 9f;
+        [Min(1f)] public float Height = 2.6f;
+        [Min(10f)] public float MouseSensitivity = 110f;
+        [Min(10f)] public float StickSensitivity = 125f;
+        [Range(-10f,35f)] public float Pitch = 13f;
+        public float MinPitch = -5f;
+        public float MaxPitch = 65f;
+        [Min(1f)] public float FollowSpeed = 12f;
+        public LayerMask ObstacleLayers = ~0;
+        float yaw;
+        bool initialized;
+
+        void OnEnable()
+        {
+            initialized = false;
+        }
+        void LateUpdate()
+        {
+            if (Target == null) return;
+            if (!initialized)
+            {
+                yaw = Target.eulerAngles.y;
+                initialized = true;
+                transform.position = Target.position + Vector3.up * Height - Target.forward * Distance;
+            }
+            float horizontal = 0f;
+            float vertical = 0f;
+#if ENABLE_INPUT_SYSTEM
+            if (Gamepad.current != null)
+            {
+                Vector2 stick = Gamepad.current.rightStick.ReadValue();
+                horizontal += stick.x * StickSensitivity * Time.unscaledDeltaTime;
+                vertical += stick.y * StickSensitivity * Time.unscaledDeltaTime;
+            }
+            if (Mouse.current != null && Mouse.current.rightButton.isPressed)
+            {
+                Vector2 delta = Mouse.current.delta.ReadValue();
+                horizontal += delta.x * MouseSensitivity * .012f;
+                vertical += delta.y * MouseSensitivity * .012f;
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetMouseButton(1))
+            {
+                horizontal += Input.GetAxis("Mouse X") * MouseSensitivity * Time.unscaledDeltaTime;
+                vertical += Input.GetAxis("Mouse Y") * MouseSensitivity * Time.unscaledDeltaTime;
+            }
+#endif
+            yaw += horizontal;
+            Pitch = Mathf.Clamp(Pitch-vertical,MinPitch,MaxPitch);
+            Quaternion orbit = Quaternion.Euler(Pitch,yaw,0f);
+            Vector3 focus = Target.position + Vector3.up * Height;
+            Vector3 desired = focus - orbit * Vector3.forward * Distance;
+            RaycastHit hit;
+            Vector3 ray = desired-focus;
+            // Ignore trigger colliders and prevent the camera clipping into the world.
+            if (Physics.SphereCast(focus,.25f,ray.normalized,out hit,ray.magnitude,ObstacleLayers,QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.collider.transform.IsChildOf(Target))
+                    desired = focus + ray.normalized * Mathf.Max(.6f,hit.distance-.3f);
+            }
+            transform.position = Vector3.Lerp(transform.position,desired,1f-Mathf.Exp(-FollowSpeed*Time.unscaledDeltaTime));
+            transform.rotation = Quaternion.LookRotation(focus-transform.position,Vector3.up);
+        }
+    }
+}
