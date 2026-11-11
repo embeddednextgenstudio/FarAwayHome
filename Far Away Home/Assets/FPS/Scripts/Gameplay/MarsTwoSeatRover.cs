@@ -23,6 +23,10 @@ namespace FarAwayHome.Gameplay
         public float GroundClearance = 1.45f;
         public Transform Player;
         public MainHubFemaleSoldierCompanion Companion;
+        public AnimationClip CompanionSittingClip;
+        public Vector3 CompanionSeatOffset = new Vector3(0f,-0.6f,0f);
+        public Vector3 CompanionSeatEuler = Vector3.zero;
+        public float CompanionExitSearchRadius = 10f;
         [Min(1f)] public float EnterDistance = 4f;
         [Header("Driving")]
         [Min(1f)] public float Acceleration = 13f;
@@ -41,6 +45,12 @@ namespace FarAwayHome.Gameplay
         bool companionAgentEnabled;
         bool companionControllerEnabled;
         Transform companionOriginalParent;
+        Animator companionAnimator;
+        RuntimeAnimatorController originalController;
+        AnimatorOverrideController seatController;
+        CharacterController companionCharacter;
+        bool companionCharacterWasEnabled;
+        bool companionBoarded;
         bool driving;
         float steer;
         float throttle;
@@ -84,8 +94,8 @@ namespace FarAwayHome.Gameplay
                 steer = (HeldRight() ? 1f : 0f) - (HeldLeft() ? 1f : 0f);
                 if (DriverSeat != null && Player != null)
                     Player.SetPositionAndRotation(DriverSeat.position,DriverSeat.rotation);
-                if (Companion != null && PassengerSeat != null)
-                    Companion.transform.SetPositionAndRotation(PassengerSeat.position,PassengerSeat.rotation);
+                if (companionBoarded && Companion != null && PassengerSeat != null)
+                    Companion.transform.SetPositionAndRotation(PassengerSeat.TransformPoint(CompanionSeatOffset),PassengerSeat.rotation * Quaternion.Euler(CompanionSeatEuler));
             }
             else { throttle = 0f; steer = 0f; }
             if (PressedLights())
