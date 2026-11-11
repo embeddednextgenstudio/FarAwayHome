@@ -44,20 +44,20 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
             // upright and behind the tire rather than spinning around its axle.
             go.transform.SetParent(root.transform, false);
             Vector3 local = roverObject.transform.InverseTransformPoint(wheel.position);
-            go.transform.localPosition = local + new Vector3(0f, -.33f, -.23f);
-            go.transform.localRotation = Quaternion.Euler(-65f, 0f, 0f);
+            go.transform.localPosition = local + new Vector3(0f, -.40f, -.40f);
+            go.transform.localRotation = Quaternion.Euler(-30f, 180f, 0f);
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
             var main = ps.main;
             main.playOnAwake = true;
             main.loop = true;
             main.duration = 2f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1.5f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(.25f, .95f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.38f, .88f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(.55f, 1.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.65f, 1.35f);
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(.89f, .59f, .43f, .85f),
-                new Color(.74f, .43f, .31f, .95f));
-            main.maxParticles = 140;
+                new Color(.98f, .76f, .56f, 1f),
+                new Color(.91f, .62f, .43f, 1f));
+            main.maxParticles = 260;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.gravityModifier = -.03f;
             var emission = ps.emission;
@@ -65,24 +65,25 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
             var shape = ps.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 25f;
+            shape.angle = 32f;
             shape.radius = .17f;
             var size = ps.sizeOverLifetime;
             size.enabled = true;
             AnimationCurve grow = new AnimationCurve(
-                new Keyframe(0f, .5f), new Keyframe(.5f, 1f), new Keyframe(1f, 1.7f));
+                new Keyframe(0f, .55f), new Keyframe(.5f, 1.2f), new Keyframe(1f, 2.1f));
             size.size = new ParticleSystem.MinMaxCurve(1f, grow);
             var color = ps.colorOverLifetime;
             color.enabled = true;
             Gradient fade = new Gradient();
             fade.SetKeys(
                 new[] {
-                    new GradientColorKey(new Color(.85f,.49f,.36f),0f),
-                    new GradientColorKey(new Color(.57f,.32f,.25f),1f)
+                    new GradientColorKey(new Color(1f,.83f,.66f),0f),
+                    new GradientColorKey(new Color(.84f,.55f,.39f),1f)
                 },
                 new[] {
-                    new GradientAlphaKey(.12f,0f),
-                    new GradientAlphaKey(.3f,.75f),
+                    new GradientAlphaKey(0f,0f),
+                    new GradientAlphaKey(.16f,.95f),
+                    new GradientAlphaKey(.65f,.7f),
                     new GradientAlphaKey(0f,1f)
                 });
             color.color = new ParticleSystem.MinMaxGradient(fade);
@@ -114,10 +115,11 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
         // Soft radial alpha prevents opaque square particles.
         const string texturePath = folder + "/Rover Mars Dust Soft Circle.asset";
         Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-        if (texture == null)
+        bool newTexture = texture == null;
+        if (newTexture)
+            texture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
         {
-            const int width = 64;
-            texture = new Texture2D(width, width, TextureFormat.RGBA32, false);
+            int width = texture.width;
             texture.name = "Rover Mars Dust Soft Circle";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
@@ -128,12 +130,13 @@ public static class FarAwayHomeMarsRoverEffectsInstaller
                 float dx = (x + .5f - width * .5f) / (width * .5f);
                 float dy = (y + .5f - width * .5f) / (width * .5f);
                 float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                float alpha = Mathf.Pow(Mathf.Clamp01(1f - distance), 1.2f);
+                float alpha = Mathf.Pow(Mathf.Clamp01(1f - distance * distance), .8f);
                 pixels[y * width + x] = new Color(1f, 1f, 1f, alpha);
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            AssetDatabase.CreateAsset(texture, texturePath);
+            if (newTexture) AssetDatabase.CreateAsset(texture, texturePath);
+            else EditorUtility.SetDirty(texture);
         }
 
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
