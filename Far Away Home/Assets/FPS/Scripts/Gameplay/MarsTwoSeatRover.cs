@@ -291,10 +291,11 @@ namespace FarAwayHome.Gameplay
                         companionAgent.enabled = companionAgentEnabled && onNavMesh;
                         if (companionAgent.enabled) companionAgent.Warp(grounded);
                     }
-                    Companion.enabled = companionControllerEnabled && onNavMesh;
+                    // Restore companion AI even without NavMesh: it supports fallback walking.
+                    Companion.enabled = companionControllerEnabled;
                     companionBoarded = false;
                     if (!onNavMesh)
-                        Debug.LogWarning("Rover companion exit found terrain but not NavMesh. Companion follow paused until placed on baked NavMesh.",this);
+                        Debug.LogWarning("Rover companion exit found terrain but not NavMesh. Companion will use fallback walking until reaching baked NavMesh.",this);
                 }
                 else
                     Debug.LogWarning("Rover companion exit aborted: no terrain or NavMesh below exit. Companion remains in rover.",this);
