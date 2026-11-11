@@ -151,7 +151,12 @@ namespace FarAwayHome.Gameplay
                 listenerEnabled[i] = playerListeners[i].enabled;
                 playerListeners[i].enabled = false;
             }
-            if (CockpitCamera != null) CockpitCamera.enabled = true;
+            if (CockpitCamera != null)
+            {
+                CockpitCamera.enabled = true;
+                AudioListener listener = CockpitCamera.GetComponent<AudioListener>();
+                if (listener != null) listener.enabled = true;
+            }
             forwardSpeed = 0f;
             if (Companion != null && PassengerSeat != null)
             {
@@ -170,7 +175,12 @@ namespace FarAwayHome.Gameplay
         {
             driving = false;
             throttle = steer = forwardSpeed = 0f;
-            if (CockpitCamera != null) CockpitCamera.enabled = false;
+            if (CockpitCamera != null)
+            {
+                CockpitCamera.enabled = false;
+                AudioListener listener = CockpitCamera.GetComponent<AudioListener>();
+                if (listener != null) listener.enabled = false;
+            }
             if (Player != null)
             {
                 Vector3 exit = ExitPoint != null ? ExitPoint.position : transform.position - transform.right * 3f;
