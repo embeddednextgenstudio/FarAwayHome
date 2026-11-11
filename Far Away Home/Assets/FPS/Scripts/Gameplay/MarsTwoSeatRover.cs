@@ -233,6 +233,7 @@ namespace FarAwayHome.Gameplay
                 Vector3 grounded = desired;
                 NavMeshHit navHit;
                 bool onNavMesh = NavMesh.SamplePosition(desired,out navHit,CompanionExitSearchRadius,NavMesh.AllAreas);
+                if (onNavMesh && Mathf.Abs(navHit.position.y-desired.y)>3f) onNavMesh=false;
                 bool foundGround = onNavMesh;
                 if (onNavMesh) grounded = navHit.position;
                 else if (TerrainCollider != null)
