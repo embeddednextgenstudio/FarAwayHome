@@ -51,6 +51,24 @@ namespace FarAwayHome.Gameplay
             m_WantsToShoot = shooting;
         }
 
+        public void ResetAfterVehicleExit()
+        {
+            m_WantsToShoot = false;
+            m_LastPosition = transform.position;
+            if (m_Animator == null) return;
+            if (m_HasShootingParameter) m_Animator.SetBool(ShootingHash, false);
+            m_Animator.SetFloat(SpeedHash, 0f);
+            m_Animator.SetFloat(MotionSpeedHash, 0f);
+            m_Animator.SetBool(GroundedHash, true);
+            m_Animator.SetBool(FreeFallHash, false);
+        }
+
+        void OnEnable()
+        {
+            m_LastPosition = transform.position;
+            m_WantsToShoot = false;
+        }
+
         void Update()
         {
             if (m_Animator == null || m_Animator.runtimeAnimatorController == null)

@@ -56,6 +56,8 @@ namespace FarAwayHome.Gameplay
         CharacterController companionCharacter;
         bool companionCharacterWasEnabled;
         bool companionBoarded;
+        MainHubCompanionAnimatorDriver companionAnimationDriver;
+        bool companionAnimationDriverEnabled;
         bool driving;
         float steer;
         float throttle;
@@ -180,6 +182,13 @@ namespace FarAwayHome.Gameplay
                 if (companionAgent != null) companionAgent.enabled = false;
                 companionControllerEnabled = Companion.enabled;
                 Companion.enabled = false;
+                companionAnimationDriver = Companion.GetComponent<MainHubCompanionAnimatorDriver>();
+                companionAnimationDriverEnabled = companionAnimationDriver != null && companionAnimationDriver.enabled;
+                if (companionAnimationDriver != null)
+                {
+                    companionAnimationDriver.ResetAfterVehicleExit();
+                    companionAnimationDriver.enabled = false;
+                }
                 companionCharacter = Companion.GetComponent<CharacterController>();
                 companionCharacterWasEnabled = companionCharacter != null && companionCharacter.enabled;
                 if (companionCharacter != null) companionCharacter.enabled = false;
@@ -269,6 +278,12 @@ namespace FarAwayHome.Gameplay
                         if (originalController != null)
                             companionAnimator.runtimeAnimatorController = originalController;
                         companionAnimator.Rebind();
+                        companionAnimator.Update(0f);
+                    }
+                    if (companionAnimationDriver != null)
+                    {
+                        companionAnimationDriver.ResetAfterVehicleExit();
+                        companionAnimationDriver.enabled = companionAnimationDriverEnabled;
                     }
                     if (companionCharacter != null) companionCharacter.enabled = companionCharacterWasEnabled;
                     if (companionAgent != null)
