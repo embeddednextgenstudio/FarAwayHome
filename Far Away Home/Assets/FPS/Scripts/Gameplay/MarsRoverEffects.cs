@@ -18,7 +18,11 @@ namespace FarAwayHome.Gameplay
         [Header("Dust")]
         public bool EnableDust = true;
         [Range(0f, 35f)] public float DustMaxEmission = 15f;
-        [Range(0f, 10f)] public float DustStartSpeed = 1.5f;
+        [Tooltip("Minimum rover speed in metres per second before dust starts.")]
+        [Range(0f, 10f)] public float DustStartSpeed = .5f;
+        [Tooltip("In Play Mode, show dust at all six wheels even while parked.")]
+        public bool TestDustInPlayMode = false;
+        [Range(0f, 1f)] public float TestDustIntensity = .85f;
         public ParticleSystem[] WheelDust;
 
         [Header("Audio (optional imported clips override synthesized sounds)")]
@@ -90,7 +94,8 @@ namespace FarAwayHome.Gameplay
             float dt = Time.deltaTime;
             smoothedSpeed = Mathf.MoveTowards(smoothedSpeed, speed, dt * 9f);
             distanceTraveled += speed * dt;
-            float intensity = Mathf.Clamp01((smoothedSpeed - DustStartSpeed) / 9f);
+            float intensity = Mathf.Clamp01((smoothedSpeed - DustStartSpeed) / 3.5f);
+            if (TestDustInPlayMode) intensity = Mathf.Max(intensity, TestDustIntensity);
 
             if (wheels != null && restPositions != null)
             {
@@ -117,8 +122,10 @@ namespace FarAwayHome.Gameplay
                 {
                     if (dust == null) continue;
                     var emission = dust.emission;
-                    emission.rateOverTime = EnableDust && rover.IsDriving ?
+                    emission.rateOverTime = EnableDust && (rover.IsDriving || TestDustInPlayMode) ?
                         DustMaxEmission * intensity : 0f;
+                    if (EnableDust && (rover.IsDriving || TestDustInPlayMode) && !dust.isPlaying)
+                        dust.Play();
                 }
             }
 
