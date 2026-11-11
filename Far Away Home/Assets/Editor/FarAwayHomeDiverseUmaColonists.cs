@@ -8,6 +8,7 @@ public static class FarAwayHomeDiverseUmaColonists
 {
     const string Base = "Assets/FarAwayHomeGenerated/MarsUMAColonist.prefab";
     const string Wardrobe = "Assets/UMA/UMA3/Wearables/Wardrobe/";
+    const string Hair = "Assets/UMA/UMA3/Wearables/HairAndBeards/";
 
     [MenuItem("Tools/Far Away Home/World/Generate Diverse UMA Colony")]
     static void Generate()
@@ -19,10 +20,10 @@ public static class FarAwayHomeDiverseUmaColonists
             return;
         }
         string[][] sets = {
-            new[] {"colors_top_Recipe","colors_top_bottom_Recipe","shoe_low_white_Recipe"},
-            new[] {"tshirt_turquoise_Recipe","tights_gray_Recipe","shoe_low_white_Recipe"},
-            new[] {"male_tshirt_white_Recipe","male_sweatpants_black_Recipe","male_shoes_tall_Recipe"},
-            new[] {"male_hoodie_blue_Recipe","male_sportpants_grey_Recipe","male_shoes_tall_Recipe"}
+            new[] {"colors_top_Recipe","colors_top_bottom_Recipe","shoe_low_white_Recipe","Hair_CurveUnder_Recipe"},
+            new[] {"tshirt_turquoise_Recipe","tights_gray_Recipe","shoe_low_white_Recipe","Hair_CurveUnder_Recipe"},
+            new[] {"male_tshirt_white_Recipe","male_sweatpants_black_Recipe","male_shoes_tall_Recipe","Hair_CurveUnder_Recipe"},
+            new[] {"male_hoodie_blue_Recipe","male_sportpants_grey_Recipe","male_shoes_tall_Recipe","Hair_CurveUnder_Recipe"}
         };
         string[] races = {"Human Female 3.0","Human Female 3.0","Human Male 3.0","Human Male 3.0"};
         Color[] hair = {new Color(.9f,.72f,.28f),new Color(.07f,.055f,.045f),
@@ -33,7 +34,7 @@ public static class FarAwayHomeDiverseUmaColonists
         {
             bool valid = true;
             foreach (string recipe in sets[i])
-                if (AssetDatabase.LoadAssetAtPath<Object>(Wardrobe + recipe + ".asset") == null)
+                if (AssetDatabase.LoadAssetAtPath<Object>((recipe.StartsWith("Hair_") ? Hair : Wardrobe) + recipe + ".asset") == null)
                 { Debug.LogWarning("Missing UMA recipe: " + recipe); valid = false; }
             if (!valid) continue;
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(source);
@@ -80,6 +81,10 @@ public static class FarAwayHomeDiverseUmaColonists
                         if (baseColor != null) baseColor.colorValue = hair[i];
                     }
                 so.ApplyModifiedPropertiesWithoutUndo();
+                var appearance = instance.GetComponent<FarAwayHome.Gameplay.MarsUmaAppearance>();
+                if (appearance == null) appearance = instance.AddComponent<FarAwayHome.Gameplay.MarsUmaAppearance>();
+                appearance.Seed = 701 + i * 271;
+                appearance.HairColor = hair[i];
                 string path = "Assets/FarAwayHomeGenerated/" + instance.name + ".prefab";
                 PrefabUtility.SaveAsPrefabAsset(instance, path);
                 GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
