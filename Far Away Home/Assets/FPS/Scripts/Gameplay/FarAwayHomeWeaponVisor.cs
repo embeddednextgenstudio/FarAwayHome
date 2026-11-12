@@ -6,11 +6,15 @@ namespace FarAwayHome.Gameplay
     public sealed class FarAwayHomeWeaponVisor : MonoBehaviour
     {
         public Transform WeaponVisual;
-        public Vector3 RightGrip = new Vector3(.13f, -.18f, -.06f);
-        public Vector3 LeftGrip = new Vector3(-.22f, -.12f, .35f);
-        public Vector3 ScreenPosition = new Vector3(0f, .19f, .18f);
-        public Vector3 ScreenRotation = new Vector3(38f, 0f, 0f);
+        public Vector3 RightGrip = new Vector3(.12f, -.08f, -.06f);
+        public Vector3 LeftGrip = new Vector3(-.17f, -.04f, .27f);
+        public Vector3 ScreenPosition = new Vector3(-.18f, .25f, .12f);
+        public Vector3 ScreenRotation = new Vector3(12f, 0f, 0f);
         public float GripScale = 1f;
+        [Range(.2f, 1.5f)] public float ForearmLength = .55f;
+        public Vector3 RightHandRotation = new Vector3(0f, 0f, -12f);
+        public Vector3 LeftHandRotation = new Vector3(0f, 0f, 12f);
+        public bool ShowGripGizmos = true;
         public bool EnableWeaponScreen = true;
         public bool EnableNeon = true;
         public Color NeonColor = new Color(.12f, .95f, 1f);
@@ -103,8 +107,8 @@ namespace FarAwayHome.Gameplay
             Transform pivot = new GameObject(name).transform;
             pivot.SetParent(parent, false);
             float sign = right ? 1f : -1f;
-            Shape(pivot, "Forearm Armor", PrimitiveType.Capsule, new Vector3(sign * .025f, -.22f, -.12f),
-                new Vector3(65f, 0f, sign * 9f), new Vector3(.11f, .20f, .12f), armor);
+            Shape(pivot, "Forearm Armor", PrimitiveType.Capsule, new Vector3(sign * .025f, -.10f * ForearmLength, -.09f * ForearmLength),
+                new Vector3(65f, 0f, sign * 9f), new Vector3(.10f, .16f * ForearmLength, .10f), armor);
             Shape(pivot, "Glove Palm", PrimitiveType.Cube, Vector3.zero,
                 new Vector3(0f, sign * 10f, 0f), new Vector3(.13f, .09f, .15f), rubber);
             Shape(pivot, "Knuckle Guard", PrimitiveType.Cube, new Vector3(0f, .045f, .045f),
@@ -142,8 +146,21 @@ namespace FarAwayHome.Gameplay
             if (rightHand == null || leftHand == null) return;
             float bob = Mathf.Sin(Time.time * 8f) * .003f;
             rightHand.localPosition = RightGrip * GripScale + new Vector3(0f, bob, 0f);
+            rightHand.localRotation = Quaternion.Euler(RightHandRotation);
             leftHand.localPosition = LeftGrip * GripScale + new Vector3(-.04f * reach, .12f * reach - bob, .13f * reach);
-            leftHand.localRotation = Quaternion.Euler(-30f * reach, 0f, -15f * reach);
+            leftHand.localRotation = Quaternion.Euler(LeftHandRotation + new Vector3(-30f * reach, 0f, -15f * reach));
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            if (!ShowGripGizmos) return;
+            Transform root = WeaponVisual != null ? WeaponVisual : transform;
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(root.TransformPoint(RightGrip * GripScale), .055f);
+            Gizmos.color = Color.magenta;
+            Gizmos.DrawWireSphere(root.TransformPoint(LeftGrip * GripScale), .055f);
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireCube(root.TransformPoint(ScreenPosition), new Vector3(.24f, .145f, .035f));
         }
 
         void OnDestroy()
