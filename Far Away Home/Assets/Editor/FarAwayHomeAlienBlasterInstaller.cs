@@ -41,6 +41,61 @@ public sealed class FarAwayHomeAlienBlasterInstaller : EditorWindow
             if (GUILayout.Button("Create Weapon + Place Pickup", GUILayout.Height(32))) Install();
     }
 
+    void ConfigurePickupVisual(GameObject pickupRoot)
+    {
+        // Hide only the old pickup mesh. Leave its rotating scripts, collider and effects intact.
+        foreach (Renderer renderer in pickupRoot.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
+                renderer.enabled = false;
+        }
+
+        Transform previous = pickupRoot.transform.Find("Alien Blaster - Pickup Visual");
+        if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+
+        GameObject pivot = new GameObject("Alien Blaster - Pickup Visual");
+        pivot.transform.SetParent(pickupRoot.transform, false);
+        GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(model);
+        if (visual == null) throw new InvalidOperationException("Unable to instantiate pickup model.");
+        visual.transform.SetParent(pivot.transform, false);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.Euler(modelRotation);
+        visual.transform.localScale = Vector3.one * modelScale;
+        foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true))
+            collider.enabled = false;
+        foreach (Rigidbody rigidbody in visual.GetComponentsInChildren<Rigidbody>(true))
+            UnityEngine.Object.DestroyImmediate(rigidbody, true);
+
+        // Imported high-poly models can have enormous or tiny units and offset pivots.
+        // Normalize the visible mesh to a 0.8-metre pickup without changing the source asset.
+        Bounds bounds = new Bounds();
+        bool found = false;
+        foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!renderer.enabled) continue;
+            if (!found) { bounds = renderer.bounds; found = true; }
+            else bounds.Encapsulate(renderer.bounds);
+        }
+        if (!found || bounds.size.magnitude < 0.0001f)
+            throw new InvalidOperationException("The selected Alien Blaster model has no enabled renderers.");
+        Vector3 center = bounds.center;
+        float maxDimension = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+        float factor = 0.8f / maxDimension;
+        visual.transform.localScale *= factor;
+        // Recalculate bounds after scaling, then center model around the rotating pickup pivot.
+        Bounds scaled = new Bounds();
+        bool hasScaled = false;
+        foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!renderer.enabled) continue;
+            if (!hasScaled) { scaled = renderer.bounds; hasScaled = true; }
+            else scaled.Encapsulate(renderer.bounds);
+        }
+        visual.transform.position += pivot.transform.position - scaled.center;
+        // Put the visual slightly above the pivot for an easy-to-see floating pickup.
+        pivot.transform.localPosition = Vector3.up * 0.3f;
+    }
+
     void Install()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
@@ -120,6 +175,7 @@ public sealed class FarAwayHomeAlienBlasterInstaller : EditorWindow
                 WeaponPickup pickup = pickupRoot.GetComponent<WeaponPickup>();
                 if (pickup == null) throw new InvalidOperationException("Base pickup missing WeaponPickup.");
                 pickup.WeaponPrefab = newWeapon;
+                ConfigurePickupVisual(pickupRoot);
                 PrefabUtility.SaveAsPrefabAsset(pickupRoot, PickupPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(pickupRoot); }
@@ -146,13 +202,17 @@ public sealed class FarAwayHomeAlienBlasterInstaller : EditorWindow
             }
             else
             {
-                WeaponPickup pickup = existing.GetComponent<WeaponPickup>();
-                if (pickup != null)
-                {
-                    Undo.RecordObject(pickup, "Update Alien Blaster pickup");
-                    pickup.WeaponPrefab = newWeapon;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(pickup);
-                }
+                // Rebuild only the generated pickup so the newly configured prefab visuals appear.
+                Vector3 position = existing.transform.position;
+                Quaternion rotation = existing.transform.rotation;
+                Transform parent = existing.transform.parent;
+                Undo.DestroyObjectImmediate(existing);
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(pickupAsset, SceneManager.GetActiveScene());
+                Undo.RegisterCreatedObjectUndo(instance, "Refresh Alien Blaster pickup");
+                instance.name = "Pickup_AlienBlaster";
+                if (parent != null) Undo.SetTransformParent(instance.transform, parent, "Restore Alien Blaster pickup parent");
+                instance.transform.SetPositionAndRotation(position, rotation);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
             }
 
             AssetDatabase.SaveAssets();
