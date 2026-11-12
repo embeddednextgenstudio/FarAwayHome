@@ -74,6 +74,16 @@ namespace FarAwayHome.Gameplay
                 civilian.WanderRadius = Mathf.Min(22f, ColonyRadius * .18f);
                 civilian.EnableWandering = EnableWandering;
                 civilian.RandomOffset = random.Next(1, 100000);
+                MarsUmaAppearance appearance = npc.GetComponent<MarsUmaAppearance>();
+                if (appearance == null) appearance = npc.AddComponent<MarsUmaAppearance>();
+                appearance.Seed = random.Next(1, int.MaxValue);
+                appearance.Variation = .95f;
+                Color[] hairPalette = {
+                    new Color(.045f, .035f, .03f), new Color(.16f, .09f, .055f),
+                    new Color(.34f, .18f, .085f), new Color(.73f, .54f, .24f),
+                    new Color(.47f, .17f, .075f)
+                };
+                appearance.HairColor = hairPalette[random.Next(hairPalette.Length)];
                 // A generated UMA prefab should already contain its configured
                 // DynamicCharacterAvatar; this component never overrides recipes.
                 spawned.Add(npc);
