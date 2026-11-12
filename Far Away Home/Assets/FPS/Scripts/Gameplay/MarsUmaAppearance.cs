@@ -55,40 +55,59 @@ namespace FarAwayHome.Gameplay
             var dna = result as System.Collections.IDictionary;
             if (dna == null) return;
             var random = new System.Random(Seed + transform.GetSiblingIndex() * 7919);
+            // A coherent body archetype drives related anatomy together.
+            // DNA values are normalized: 0.5 is the neutral race shape.
+            // Use smaller offsets than the old independent +/- .46 variation.
+            bool male = false;
+            var raceField = type.GetField("activeRace", BindingFlags.Public | BindingFlags.Instance);
+            object raceValue = raceField != null ? raceField.GetValue(avatar) : null;
+            if (raceValue != null)
+            {
+                var nameField = raceValue.GetType().GetField("name");
+                string raceName = nameField != null ? nameField.GetValue(raceValue) as string : "";
+                male = !string.IsNullOrEmpty(raceName) && raceName.IndexOf("Male", StringComparison.OrdinalIgnoreCase) >= 0
+                    && raceName.IndexOf("Female", StringComparison.OrdinalIgnoreCase) < 0;
+            }
+            int archetype = (Seed & int.MaxValue) % 6;
+            float build = 0f, muscle = 0f, shoulder = 0f, hip = 0f, waist = 0f, height = 0f;
+            switch (archetype)
+            {
+                case 0: build = -.65f; muscle = -.35f; shoulder = -.35f; hip = -.2f; waist = -.55f; height = -.45f; break; // petite/slim
+                case 1: build = -.35f; muscle = .15f; shoulder = .05f; hip = -.25f; waist = -.35f; height = .4f; break; // slender/lean
+                case 2: build = .05f; muscle = .7f; shoulder = .55f; hip = -.05f; waist = -.25f; height = .25f; break; // athletic
+                case 3: build = .2f; muscle = .05f; shoulder = -.15f; hip = .65f; waist = -.3f; height = -.1f; break; // pear/hourglass
+                case 4: build = .65f; muscle = -.15f; shoulder = .35f; hip = .55f; waist = .6f; height = -.2f; break; // fuller/stocky
+                default: build = .4f; muscle = .55f; shoulder = .7f; hip = .15f; waist = .25f; height = .55f; break; // broad/muscular
+            }
+            // Individuality within the archetype; don't distort limbs independently.
+            float jitter = Mathf.Lerp(.025f, .07f, Variation);
             int changed = 0;
             foreach (System.Collections.DictionaryEntry entry in dna)
             {
                 string key = entry.Key as string;
                 if (string.IsNullOrEmpty(key) || entry.Value == null) continue;
-                string lower = key.ToLowerInvariant();
-                // Facial features, height, build and proportions, avoiding extreme skeleton distortion.
-                bool shape = lower.Contains("height") || lower.Contains("weight") ||
-                    lower.Contains("muscle") || lower.Contains("belly") ||
-                    lower.Contains("waist") || lower.Contains("hip") ||
-                    lower.Contains("breast") || lower.Contains("chest") ||
-                    lower.Contains("shoulder") || lower.Contains("nose") ||
-                    lower.Contains("jaw") || lower.Contains("chin") ||
-                    lower.Contains("cheek") || lower.Contains("eye") ||
-                    lower.Contains("mouth") || lower.Contains("lip") ||
-                    lower.Contains("ear") || lower.Contains("head") ||
-                    lower.Contains("neck") || lower.Contains("leg") ||
-                    lower.Contains("arm");
-                if (!shape) continue;
-                // Deterministic asymmetry and occasional more pronounced features.
-                float spread = (float)(random.NextDouble() * 2 - 1);
-                float strength = lower.Contains("height") ? .27f : .46f;
-                int archetype = Mathf.Abs(Seed % 6);
-                if (archetype == 0 && (lower.Contains("weight") || lower.Contains("belly") || lower.Contains("waist") || lower.Contains("hip")))
-                    spread = Mathf.Abs(spread) * .6f + .4f;
-                if (archetype == 1 && (lower.Contains("muscle") || lower.Contains("shoulder") || lower.Contains("chest")))
-                    spread = Mathf.Abs(spread) * .6f + .4f;
-                if (archetype == 2 && (lower.Contains("weight") || lower.Contains("waist") || lower.Contains("belly")))
-                    spread = -Mathf.Abs(spread) * .6f - .4f;
-                if (archetype == 3 && lower.Contains("height"))
-                    spread = -Mathf.Abs(spread) * .6f - .4f;
-                if (archetype == 4 && lower.Contains("height"))
-                    spread = Mathf.Abs(spread) * .6f + .4f;
-                float value = Mathf.Clamp01(.5f + spread * strength * Variation);
+                string k = key.ToLowerInvariant();
+                float target;
+                float amplitude;
+                if (k.Contains("height")) { target = height; amplitude = .14f; }
+                else if (k.Contains("muscle")) { target = muscle; amplitude = .19f; }
+                else if (k.Contains("weight") || k.Contains("fat") || k.Contains("belly")) { target = build; amplitude = .18f; }
+                else if (k.Contains("shoulder")) { target = shoulder; amplitude = .15f; }
+                else if (k.Contains("waist")) { target = waist; amplitude = .15f; }
+                else if (k.Contains("hip") || k.Contains("butt")) { target = hip; amplitude = .15f; }
+                else if (k.Contains("chest") || k.Contains("breast") || k.Contains("pectoral"))
+                { target = .55f * build + .45f * (male ? muscle : hip); amplitude = .14f; }
+                else if (k.Contains("upperarm") || k.Contains("lowerarm") || k.Contains("armwidth") || k.Contains("armgirth"))
+                { target = .65f * build + .35f * muscle; amplitude = .12f; }
+                else if (k.Contains("thigh") || k.Contains("calf") || k.Contains("legwidth") || k.Contains("leggirth"))
+                { target = .65f * build + .35f * hip; amplitude = .12f; }
+                else if (k.Contains("nose") || k.Contains("jaw") || k.Contains("chin") ||
+                         k.Contains("cheek") || k.Contains("eye") || k.Contains("mouth") ||
+                         k.Contains("lip") || k.Contains("ear"))
+                { target = (float)(random.NextDouble() * 2 - 1); amplitude = .13f; }
+                else continue;
+                float noise = ((float)random.NextDouble() * 2f - 1f) * jitter;
+                float value = Mathf.Clamp(.5f + target * amplitude + noise, .28f, .72f);
                 MethodInfo setter = entry.Value.GetType().GetMethod("Set", new[] { typeof(float) });
                 if (setter == null) continue;
                 try { setter.Invoke(entry.Value, new object[] { value }); changed++; }
