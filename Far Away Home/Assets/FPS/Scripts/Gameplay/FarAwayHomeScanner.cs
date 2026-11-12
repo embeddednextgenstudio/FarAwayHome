@@ -23,6 +23,9 @@ namespace FarAwayHome.Gameplay
         public KeyCode ControllerScanKey = KeyCode.JoystickButton2;
         public LayerMask ScanLayers = ~0;
 
+        public float ScanProgress => Mathf.Clamp01(progress);
+        public int ScanCount => catalogued.Count;
+
         readonly HashSet<UnityEngine.Object> catalogued = new HashSet<UnityEngine.Object>();
         FarAwayHomeScanTarget target;
         UnityEngine.Object currentIdentity;
