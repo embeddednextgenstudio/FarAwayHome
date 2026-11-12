@@ -17,13 +17,64 @@ public sealed class FarAwayHomeAlienBlasterInstaller : EditorWindow
     const string WeaponPath = OutputFolder + "/Weapon_AlienBlaster.prefab";
     const string PickupPath = "Assets/FPS/Prefabs/Pickups/Pickup_AlienBlaster.prefab";
     GameObject model;
-    Vector3 modelPosition = Vector3.zero;
-    Vector3 modelRotation = Vector3.zero;
+    // Confirmed by manual in-game tuning; applies to held weapon visual only.
+    Vector3 modelPosition = new Vector3(0f, 0.04f, -0.42f);
+    Vector3 modelRotation = new Vector3(0f, 262.4f, 0f);
     float modelScale = 1f;
     bool hideBaseVisuals = true;
 
     [MenuItem("Tools/Far Away Home/Weapons/Install High-Detail Alien Blaster")]
     static void Open() { GetWindow<FarAwayHomeAlienBlasterInstaller>("Alien Blaster"); }
+
+
+    [MenuItem("Tools/Far Away Home/Weapons/Apply Correct Alien Blaster View Transform")]
+    static void ApplyCorrectViewTransform()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("Alien Blaster", "Exit Play Mode before editing the weapon prefab.", "OK");
+            return;
+        }
+
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(WeaponPath) == null)
+        {
+            EditorUtility.DisplayDialog("Alien Blaster", "Generated weapon prefab not found. Install the Alien Blaster first.", "OK");
+            return;
+        }
+
+        GameObject root = PrefabUtility.LoadPrefabContents(WeaponPath);
+        try
+        {
+            Transform visual = FindVisual(root.transform);
+            if (visual == null)
+            {
+                EditorUtility.DisplayDialog("Alien Blaster",
+                    "Cannot find 'Alien Blaster - High Detail Model' inside the generated weapon prefab.", "OK");
+                return;
+            }
+
+            // Absolute values: safe to apply repeatedly, unlike cumulative offsets.
+            visual.localPosition = new Vector3(0f, 0.04f, -0.42f);
+            visual.localRotation = Quaternion.Euler(0f, 262.4f, 0f);
+            visual.localScale = Vector3.one;
+            PrefabUtility.SaveAsPrefabAsset(root, WeaponPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Alien Blaster held model corrected: Position (0, 0.04, -0.42), Rotation (0, 262.4, 0), Scale (1, 1, 1).");
+            EditorUtility.DisplayDialog("Alien Blaster", "Correct view transform saved to Weapon_AlienBlaster.prefab. Test in Play Mode.", "OK");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    static Transform FindVisual(Transform root)
+    {
+        if (root.name == "Alien Blaster - High Detail Model") return root;
+        foreach (Transform child in root)
+        {
+            Transform found = FindVisual(child);
+            if (found != null) return found;
+        }
+        return null;
+    }
 
     void OnGUI()
     {
