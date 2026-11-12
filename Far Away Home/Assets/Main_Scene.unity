@@ -7924,13 +7924,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 27868320}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &27868324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7943,10 +7939,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &27915063
 GameObject:
   m_ObjectHideFlags: 0
@@ -11478,13 +11470,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 41490137}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &41490141
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11497,10 +11485,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &42083906
 GameObject:
   m_ObjectHideFlags: 0
@@ -16437,13 +16421,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 58874628}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &58874632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16456,10 +16436,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &59461114
 GameObject:
   m_ObjectHideFlags: 0
@@ -17503,13 +17479,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 62223229}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &62223233
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17522,10 +17494,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &62891927
 GameObject:
   m_ObjectHideFlags: 0
@@ -21536,13 +21504,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 78888216}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &78888220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21555,10 +21519,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &79559652
 GameObject:
   m_ObjectHideFlags: 0
@@ -23258,13 +23218,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 83698784}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &83698789
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23277,10 +23233,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &83793718
 GameObject:
   m_ObjectHideFlags: 0
@@ -26755,13 +26707,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 93193544}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &93193548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26774,10 +26722,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &93333654
 GameObject:
   m_ObjectHideFlags: 0
@@ -27215,13 +27159,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 94855799}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &94855803
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27234,10 +27174,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &94957540
 GameObject:
   m_ObjectHideFlags: 0
@@ -28991,13 +28927,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 99743791}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &99743795
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29010,10 +28942,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &99863833
 GameObject:
   m_ObjectHideFlags: 0
@@ -43558,13 +43486,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 147396995}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &147396999
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43577,10 +43501,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &147953467
 GameObject:
   m_ObjectHideFlags: 0
@@ -44656,13 +44576,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 152319581}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &152319585
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44675,10 +44591,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &152982410
 GameObject:
   m_ObjectHideFlags: 0
@@ -44754,13 +44666,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 152982410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &152982414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44773,10 +44681,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &153066882
 GameObject:
   m_ObjectHideFlags: 0
@@ -48860,13 +48764,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 169213993}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &169213997
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -48879,10 +48779,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &169389065
 GameObject:
   m_ObjectHideFlags: 0
@@ -52855,13 +52751,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 183135642}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &183135647
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52874,10 +52766,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &183564368
 GameObject:
   m_ObjectHideFlags: 0
@@ -55638,13 +55526,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 192651118}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &192651122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55657,10 +55541,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &192697104
 GameObject:
   m_ObjectHideFlags: 0
@@ -72151,13 +72031,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 245829198}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &245829202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -72170,10 +72046,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &245971756
 GameObject:
   m_ObjectHideFlags: 0
@@ -73283,13 +73155,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 248604813}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &248604817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -73302,10 +73170,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &248805559
 GameObject:
   m_ObjectHideFlags: 0
@@ -77636,13 +77500,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 261599063}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &261599067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -77655,10 +77515,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &262824450
 GameObject:
   m_ObjectHideFlags: 0
@@ -79253,13 +79109,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 268292406}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &268292410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79272,10 +79124,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &268310299
 GameObject:
   m_ObjectHideFlags: 0
@@ -82069,13 +81917,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 278443114}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &278443118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82088,10 +81932,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &278624038
 GameObject:
   m_ObjectHideFlags: 0
@@ -83914,13 +83754,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 283077820}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &283077824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83933,10 +83769,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &283105408
 GameObject:
   m_ObjectHideFlags: 0
@@ -86063,13 +85895,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 287866106}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &287866111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86082,10 +85910,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &288138028
 GameObject:
   m_ObjectHideFlags: 0
@@ -86857,13 +86681,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 290066062}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &290066066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86876,10 +86696,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &290604912
 GameObject:
   m_ObjectHideFlags: 0
@@ -90640,13 +90456,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 303860631}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &303860635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -90659,10 +90471,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &303909125
 GameObject:
   m_ObjectHideFlags: 0
@@ -92699,13 +92507,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 312982376}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &312982380
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -92718,10 +92522,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &313408036
 GameObject:
   m_ObjectHideFlags: 0
@@ -114037,13 +113837,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 382583183}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &382583187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -114056,10 +113852,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &382655160
 GameObject:
   m_ObjectHideFlags: 0
@@ -118542,13 +118334,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 393470895}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &393470899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -118561,10 +118349,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &393537091
 GameObject:
   m_ObjectHideFlags: 0
@@ -120461,13 +120245,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 398368570}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &398368574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120480,10 +120260,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &398811079
 GameObject:
   m_ObjectHideFlags: 0
@@ -120706,13 +120482,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 399793571}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &399793575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120725,10 +120497,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &399981426
 GameObject:
   m_ObjectHideFlags: 0
@@ -124960,13 +124728,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 414371688}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &414371692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124979,10 +124743,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &415089745
 GameObject:
   m_ObjectHideFlags: 0
@@ -127218,13 +126978,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 420794606}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &420794610
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -127237,10 +126993,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &421260881
 GameObject:
   m_ObjectHideFlags: 0
@@ -128916,13 +128668,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 425165990}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &425165994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128935,10 +128683,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &425935770
 GameObject:
   m_ObjectHideFlags: 0
@@ -134221,13 +133965,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 444781591}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &444781595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134240,10 +133980,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &444897000
 GameObject:
   m_ObjectHideFlags: 0
@@ -134332,13 +134068,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 444897000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &444897005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134351,10 +134083,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &445887046
 GameObject:
   m_ObjectHideFlags: 0
@@ -134880,13 +134608,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 446898669}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &446898673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134899,10 +134623,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &446913989
 GameObject:
   m_ObjectHideFlags: 0
@@ -144151,13 +143871,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 467446530}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &467446534
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144170,10 +143886,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &468576124
 GameObject:
   m_ObjectHideFlags: 0
@@ -150758,13 +150470,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 488918839}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &488918843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -150777,10 +150485,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &489795025
 GameObject:
   m_ObjectHideFlags: 0
@@ -151058,13 +150762,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 490309829}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &490309833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151077,10 +150777,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &490412580
 GameObject:
   m_ObjectHideFlags: 0
@@ -152636,13 +152332,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 494477300}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &494477304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -152655,10 +152347,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &494493547
 GameObject:
   m_ObjectHideFlags: 0
@@ -154378,13 +154066,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 499774665}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &499774669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -154397,10 +154081,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &499789764
 GameObject:
   m_ObjectHideFlags: 0
@@ -155170,13 +154850,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 501289165}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &501289169
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155189,10 +154865,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &501644205
 GameObject:
   m_ObjectHideFlags: 0
@@ -156168,13 +155840,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 503656470}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &503656474
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -156187,10 +155855,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &503962351
 GameObject:
   m_ObjectHideFlags: 0
@@ -157680,13 +157344,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 509402012}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &509402016
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -157699,10 +157359,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &510081581
 GameObject:
   m_ObjectHideFlags: 0
@@ -159744,13 +159400,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 515445802}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &515445806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159763,10 +159415,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &517307767
 GameObject:
   m_ObjectHideFlags: 0
@@ -163026,13 +162674,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 527094155}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &527094159
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -163045,10 +162689,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &527252459
 GameObject:
   m_ObjectHideFlags: 0
@@ -169439,13 +169079,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 546428099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &546428103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169458,10 +169094,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &546515174
 GameObject:
   m_ObjectHideFlags: 0
@@ -169627,13 +169259,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 546776992}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &546776996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169646,10 +169274,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &546913376
 GameObject:
   m_ObjectHideFlags: 0
@@ -170844,13 +170468,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 549277301}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &549277305
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170863,10 +170483,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &550235855
 GameObject:
   m_ObjectHideFlags: 0
@@ -171594,13 +171210,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 550983932}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &550983936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -171613,10 +171225,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &551478258
 GameObject:
   m_ObjectHideFlags: 0
@@ -171872,13 +171480,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 552299225}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &552299229
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -171891,10 +171495,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &552555571
 GameObject:
   m_ObjectHideFlags: 0
@@ -173467,13 +173067,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 556546200}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &556546204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -173486,10 +173082,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &557029129
 GameObject:
   m_ObjectHideFlags: 0
@@ -174570,13 +174162,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 561364637}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &561364642
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -174589,10 +174177,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &561743050
 GameObject:
   m_ObjectHideFlags: 0
@@ -175342,13 +174926,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 566340666}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &566340670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -175361,10 +174941,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &566638810
 GameObject:
   m_ObjectHideFlags: 0
@@ -177318,13 +176894,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 572233117}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &572233121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -177337,10 +176909,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &572605097
 GameObject:
   m_ObjectHideFlags: 0
@@ -178378,13 +177946,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 576433323}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &576433327
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178397,10 +177961,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &576711627
 GameObject:
   m_ObjectHideFlags: 0
@@ -181113,13 +180673,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 585901411}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &585901415
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181132,10 +180688,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &585987872
 GameObject:
   m_ObjectHideFlags: 0
@@ -184731,13 +184283,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 599818280}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &599818284
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184750,10 +184298,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &600440400
 GameObject:
   m_ObjectHideFlags: 0
@@ -184919,13 +184463,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 600982559}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &600982563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184938,10 +184478,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &600995230
 GameObject:
   m_ObjectHideFlags: 0
@@ -186811,13 +186347,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 604741391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &604741396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186830,10 +186362,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &604749929
 GameObject:
   m_ObjectHideFlags: 0
@@ -192246,13 +191774,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 614981420}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &614981424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -192265,10 +191789,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &615375466
 GameObject:
   m_ObjectHideFlags: 0
@@ -193481,13 +193001,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 618494567}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &618494571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -193500,10 +193016,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &618790256
 GameObject:
   m_ObjectHideFlags: 0
@@ -196346,13 +195858,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 625866359}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &625866363
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -196365,10 +195873,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &625956499
 GameObject:
   m_ObjectHideFlags: 0
@@ -196894,13 +196398,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 627443099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &627443103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -196913,10 +196413,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &627711813
 GameObject:
   m_ObjectHideFlags: 0
@@ -198038,13 +197534,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 631118115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &631118119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -198057,10 +197549,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &631290246
 GameObject:
   m_ObjectHideFlags: 0
@@ -203305,13 +202793,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 651511990}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &651511994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203324,10 +202808,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &651741353
 GameObject:
   m_ObjectHideFlags: 0
@@ -203965,13 +203445,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 653164628}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &653164632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203984,10 +203460,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &653473306
 GameObject:
   m_ObjectHideFlags: 0
@@ -206803,13 +206275,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 663002618}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &663002622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -206822,10 +206290,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &663124184
 GameObject:
   m_ObjectHideFlags: 0
@@ -207171,13 +206635,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 663479154}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &663479158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -207190,10 +206650,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &663741634
 GameObject:
   m_ObjectHideFlags: 0
@@ -210861,13 +210317,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 676096329}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &676096333
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -210880,10 +210332,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &676186260
 GameObject:
   m_ObjectHideFlags: 0
@@ -213538,13 +212986,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 683619109}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &683619114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213557,10 +213001,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &683721649
 GameObject:
   m_ObjectHideFlags: 0
@@ -215139,13 +214579,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 688321199}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &688321203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -215158,10 +214594,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &688546458
 GameObject:
   m_ObjectHideFlags: 0
@@ -217441,13 +216873,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 697005410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &697005414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217460,10 +216888,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &697130051
 GameObject:
   m_ObjectHideFlags: 0
@@ -225754,13 +225178,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 720948533}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &720948537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -225773,10 +225193,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &721725679
 GameObject:
   m_ObjectHideFlags: 0
@@ -226173,13 +225589,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 722348410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &722348414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226192,10 +225604,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &722662000
 GameObject:
   m_ObjectHideFlags: 0
@@ -226392,13 +225800,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 723184665}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &723184669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226411,10 +225815,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &723394111
 GameObject:
   m_ObjectHideFlags: 0
@@ -226671,13 +226071,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 723963140}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &723963144
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226690,10 +226086,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &723973040
 GameObject:
   m_ObjectHideFlags: 0
@@ -231884,13 +231276,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 742070391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &742070395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -231903,10 +231291,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &742260169
 GameObject:
   m_ObjectHideFlags: 0
@@ -239076,13 +238460,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 771597451}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &771597455
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239095,10 +238475,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &772826026
 GameObject:
   m_ObjectHideFlags: 0
@@ -239466,13 +238842,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 773562617}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &773562621
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239485,10 +238857,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &773671923
 GameObject:
   m_ObjectHideFlags: 0
@@ -243214,13 +242582,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 786790175}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &786790180
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -243233,10 +242597,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &786923535
 GameObject:
   m_ObjectHideFlags: 0
@@ -250442,13 +249802,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 807833843}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &807833847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -250461,10 +249817,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &808086421
 GameObject:
   m_ObjectHideFlags: 0
@@ -250935,13 +250287,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 809314218}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &809314223
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -250954,10 +250302,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &809570089
 GameObject:
   m_ObjectHideFlags: 0
@@ -258214,13 +257558,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 835957753}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &835957757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258233,10 +257573,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &836348447
 GameObject:
   m_ObjectHideFlags: 0
@@ -258312,13 +257648,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 836348447}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &836348451
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258331,10 +257663,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &836686415
 GameObject:
   m_ObjectHideFlags: 0
@@ -262766,13 +262094,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 849553640}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &849553644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -262785,10 +262109,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &849569184
 GameObject:
   m_ObjectHideFlags: 0
@@ -264143,13 +263463,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 853989016}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &853989020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -264162,10 +263478,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &854267646
 GameObject:
   m_ObjectHideFlags: 0
@@ -268516,13 +267828,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 867920929}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &867920933
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -268535,10 +267843,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &868107679
 GameObject:
   m_ObjectHideFlags: 0
@@ -269348,13 +268652,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 870107671}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &870107675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -269367,10 +268667,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &870424645
 GameObject:
   m_ObjectHideFlags: 0
@@ -270815,13 +270111,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 875912296}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &875912300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270834,10 +270126,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &876004680
 GameObject:
   m_ObjectHideFlags: 0
@@ -278630,6 +277918,12 @@ MonoBehaviour:
   CannonDamage: 55
   SecondsBetweenShots: 0.75
   Armor: 500
+  ChaseOffset: {x: 0, y: 5.5, z: -10}
+  CameraFollowSharpness: 7
+  MechAnimator: {fileID: 1651570742}
+  MovingParameter: Moving
+  SpeedParameter: Speed
+  ShootingTrigger: Shoot
 --- !u!4 &900152118
 Transform:
   m_ObjectHideFlags: 0
@@ -278639,7 +277933,7 @@ Transform:
   m_GameObject: {fileID: 900152116}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.6158121, z: 0, w: 0.787893}
-  m_LocalPosition: {x: 109.57466, y: 1.47, z: 56.21861}
+  m_LocalPosition: {x: 109.57466, y: 0.36, z: 56.21861}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -278924,13 +278218,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 900549267}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &900549271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -278943,10 +278233,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &900562086
 GameObject:
   m_ObjectHideFlags: 0
@@ -287328,13 +286614,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 930660002}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &930660006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -287347,10 +286629,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &931046922
 GameObject:
   m_ObjectHideFlags: 0
@@ -292702,13 +291980,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 946880569}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &946880573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -292721,10 +291995,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &947260911
 GameObject:
   m_ObjectHideFlags: 0
@@ -294398,13 +293668,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 953062417}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &953062421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294417,10 +293683,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &953193774
 GameObject:
   m_ObjectHideFlags: 0
@@ -295169,13 +294431,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 954764656}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &954764660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -295188,10 +294446,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &954865266
 GameObject:
   m_ObjectHideFlags: 0
@@ -298047,13 +297301,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 963242910}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &963242914
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -298066,10 +297316,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &963357897
 GameObject:
   m_ObjectHideFlags: 0
@@ -298325,13 +297571,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 963706501}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &963706505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -298344,10 +297586,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &963897643
 GameObject:
   m_ObjectHideFlags: 0
@@ -300231,13 +299469,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 970019939}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &970019943
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -300250,10 +299484,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &970485715
 GameObject:
   m_ObjectHideFlags: 0
@@ -300419,13 +299649,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 970527223}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &970527227
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -300438,10 +299664,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &970622277
 GameObject:
   m_ObjectHideFlags: 0
@@ -304922,13 +304144,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 987619115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &987619119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -304941,10 +304159,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &987885230
 GameObject:
   m_ObjectHideFlags: 0
@@ -305558,13 +304772,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 988786139}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &988786143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -305577,10 +304787,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &989504009
 GameObject:
   m_ObjectHideFlags: 0
@@ -315410,13 +314616,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1022456937}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1022456941
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -315429,10 +314631,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1023236629
 GameObject:
   m_ObjectHideFlags: 0
@@ -315980,13 +315178,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1025728649}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1025728653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -315999,10 +315193,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1025761970
 GameObject:
   m_ObjectHideFlags: 0
@@ -317941,13 +317131,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1031976815}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1031976819
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -317960,10 +317146,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1032562065
 GameObject:
   m_ObjectHideFlags: 0
@@ -323309,13 +322491,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1052226406}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1052226410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -323328,10 +322506,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1052459682
 GameObject:
   m_ObjectHideFlags: 0
@@ -324399,13 +323573,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1057283388}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1057283392
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324418,10 +323588,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1057405744
 GameObject:
   m_ObjectHideFlags: 0
@@ -327292,13 +326458,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1066474187}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1066474191
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -327311,10 +326473,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1066522910
 GameObject:
   m_ObjectHideFlags: 0
@@ -329122,13 +328280,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1070705666}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1070705670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329141,10 +328295,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1070820323
 GameObject:
   m_ObjectHideFlags: 0
@@ -330400,13 +329550,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1074727285}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1074727289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -330419,10 +329565,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1074904799
 GameObject:
   m_ObjectHideFlags: 0
@@ -333049,13 +332191,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1083707751}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1083707755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -333068,10 +332206,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1084173849
 GameObject:
   m_ObjectHideFlags: 0
@@ -335625,13 +334759,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1092116655}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &1092116660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -335644,10 +334774,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &1092135368
 GameObject:
   m_ObjectHideFlags: 0
@@ -346468,13 +345594,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1128818558}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1128818562
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -346487,10 +345609,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1129567597
 GameObject:
   m_ObjectHideFlags: 0
@@ -347332,13 +346450,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1133470107}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1133470111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -347351,10 +346465,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1133482315 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -1018664272722485354, guid: 39b9132aeab6a3f48b6e2879d476db38, type: 3}
@@ -349052,13 +348162,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1139038607}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1139038611
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -349071,10 +348177,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1139098486
 GameObject:
   m_ObjectHideFlags: 0
@@ -349309,13 +348411,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1139482212}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1139482216
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -349328,10 +348426,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1139552612
 GameObject:
   m_ObjectHideFlags: 0
@@ -350599,13 +349693,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1142072062}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1142072066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350618,10 +349708,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1142290310 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 721045016804959642, guid: e44e3122cb7192042b96792e967c285b, type: 3}
@@ -350755,13 +349841,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1143090374}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1143090378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350774,10 +349856,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1144182127
 GameObject:
   m_ObjectHideFlags: 0
@@ -350853,13 +349931,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1144182127}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1144182131
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350872,10 +349946,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1144246060
 GameObject:
   m_ObjectHideFlags: 0
@@ -352352,13 +351422,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1148307602}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1148307606
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -352371,10 +351437,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1148460555
 GameObject:
   m_ObjectHideFlags: 0
@@ -352630,13 +351692,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1148769864}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1148769868
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -352649,10 +351707,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1148806180
 GameObject:
   m_ObjectHideFlags: 0
@@ -359925,13 +358979,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1171414619}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1171414623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -359944,10 +358994,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1171938789
 GameObject:
   m_ObjectHideFlags: 0
@@ -364037,13 +363083,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1186929401}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &1186929406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -364056,10 +363098,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &1187022620
 GameObject:
   m_ObjectHideFlags: 0
@@ -367504,13 +366542,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1200688338}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1200688342
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -367523,10 +366557,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1200834424
 GameObject:
   m_ObjectHideFlags: 0
@@ -372383,13 +371413,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1215118014}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &1215118019
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -372402,10 +371428,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &1215523312
 GameObject:
   m_ObjectHideFlags: 0
@@ -374886,13 +373908,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1222131742}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1222131746
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -374905,10 +373923,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1222904776
 GameObject:
   m_ObjectHideFlags: 0
@@ -378839,13 +377853,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1237362779}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1237362783
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -378858,10 +377868,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1237478844
 GameObject:
   m_ObjectHideFlags: 0
@@ -382708,13 +381714,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1248449391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1248449395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -382727,10 +381729,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1248488493
 GameObject:
   m_ObjectHideFlags: 0
@@ -388153,13 +387151,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1269044362}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1269044366
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -388172,10 +387166,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1269522713
 GameObject:
   m_ObjectHideFlags: 0
@@ -401599,13 +400589,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1313449281}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1313449285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -401618,10 +400604,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1313484636
 GameObject:
   m_ObjectHideFlags: 0
@@ -411239,13 +410221,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1341986661}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1341986665
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -411258,10 +410236,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1342078511
 GameObject:
   m_ObjectHideFlags: 0
@@ -412512,13 +411486,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1346168306}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1346168310
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -412531,10 +411501,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1346174009
 GameObject:
   m_ObjectHideFlags: 0
@@ -413646,13 +412612,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1349438572}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1349438576
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -413665,10 +412627,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1349686456
 GameObject:
   m_ObjectHideFlags: 0
@@ -414654,13 +413612,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1351327571}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1351327575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -414673,10 +413627,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1351398887
 GameObject:
   m_ObjectHideFlags: 0
@@ -415780,13 +414730,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1356633840}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &1356633845
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -415799,10 +414745,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &1356688356
 GameObject:
   m_ObjectHideFlags: 0
@@ -415878,13 +414820,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1356688356}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1356688360
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -415897,10 +414835,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1357158837
 GameObject:
   m_ObjectHideFlags: 0
@@ -428532,6 +427466,11 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1388138304}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1388220921 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 100046, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
+  m_PrefabInstance: {fileID: 1651570740}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1388791558
 GameObject:
   m_ObjectHideFlags: 0
@@ -430750,13 +429689,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1394778482}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!114 &1394778487
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -430769,10 +429704,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
-  ScanSeconds: 1.6
 --- !u!1 &1395301493
 GameObject:
   m_ObjectHideFlags: 0
@@ -431410,13 +430341,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1397781827}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1397781831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -431429,10 +430356,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1397872714
 GameObject:
   m_ObjectHideFlags: 0
@@ -431902,13 +430825,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1398895020}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1398895024
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -431921,10 +430840,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1399243344
 GameObject:
   m_ObjectHideFlags: 0
@@ -433553,13 +432468,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1405677488}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1405677492
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -433572,10 +432483,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1405801785
 GameObject:
   m_ObjectHideFlags: 0
@@ -433888,13 +432795,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1407812412}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1407812416
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -433907,10 +432810,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1408039076
 GameObject:
   m_ObjectHideFlags: 0
@@ -435320,13 +434219,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1414362485}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1414362489
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -435339,10 +434234,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1414849873
 GameObject:
   m_ObjectHideFlags: 0
@@ -435600,13 +434491,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1415396119}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1415396123
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -435619,10 +434506,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1416261489
 GameObject:
   m_ObjectHideFlags: 0
@@ -437682,13 +436565,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1424688722}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!114 &1424688726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -437701,10 +436580,6 @@ MonoBehaviour:
   m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
-  ScanSeconds: 1.6
 --- !u!1 &1424762440
 GameObject:
   m_ObjectHideFlags: 0
@@ -453899,12 +452774,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1479242539}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1479242543
 MonoBehaviour:
@@ -460112,12 +458987,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1500955484}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1500955489
 MonoBehaviour:
@@ -461222,12 +460097,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1504784219}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1504784223
 MonoBehaviour:
@@ -462629,12 +461504,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1511002506}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1511002510
 MonoBehaviour:
@@ -465055,12 +463930,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1518277875}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1518277879
 MonoBehaviour:
@@ -466135,12 +465010,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1521178262}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1521178266
 MonoBehaviour:
@@ -466323,12 +465198,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1521993749}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1521993753
 MonoBehaviour:
@@ -471659,12 +470534,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1540577908}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1540577912
 MonoBehaviour:
@@ -472319,12 +471194,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1542861515}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1542861519
 MonoBehaviour:
@@ -476924,12 +475799,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1553492629}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1553492633
 MonoBehaviour:
@@ -479175,12 +478050,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1562107122}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1562107127
 MonoBehaviour:
@@ -481319,12 +480194,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1568124247}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1568124252
 MonoBehaviour:
@@ -486958,12 +485833,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1583180636}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1583180640
 MonoBehaviour:
@@ -492421,12 +491296,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1599468639}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1599468643
 MonoBehaviour:
@@ -492811,12 +491686,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1600561084}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1600561088
 MonoBehaviour:
@@ -494910,12 +493785,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1605917857}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1605917861
 MonoBehaviour:
@@ -505582,12 +504457,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1646471724}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1646471729
 MonoBehaviour:
@@ -507154,12 +506029,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1649854786}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1649854790
 MonoBehaviour:
@@ -507736,16 +506611,55 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 9500000, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: b813911f061f16c45b36c6c1462a4db7, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 100046, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1651570743}
   m_SourcePrefab: {fileID: 100100000, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
 --- !u!4 &1651570741 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 400044, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
   m_PrefabInstance: {fileID: 1651570740}
   m_PrefabAsset: {fileID: 0}
+--- !u!95 &1651570742 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 9500000, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
+  m_PrefabInstance: {fileID: 1651570740}
+  m_PrefabAsset: {fileID: 0}
+--- !u!54 &1651570743
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1388220921}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &1651671551
 GameObject:
   m_ObjectHideFlags: 0
@@ -511190,12 +510104,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1662283168}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1662283172
 MonoBehaviour:
@@ -511288,12 +510202,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1662764812}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1662764816
 MonoBehaviour:
@@ -512225,12 +511139,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1665597104}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1665597108
 MonoBehaviour:
@@ -514714,12 +513628,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1673101998}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1673102002
 MonoBehaviour:
@@ -524515,12 +523429,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1704147166}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1704147170
 MonoBehaviour:
@@ -526405,12 +525319,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1710525647}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1710525651
 MonoBehaviour:
@@ -527210,12 +526124,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1712930853}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1712930857
 MonoBehaviour:
@@ -527690,12 +526604,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1713559622}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1713559626
 MonoBehaviour:
@@ -530363,12 +529277,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1726046044}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1726046048
 MonoBehaviour:
@@ -530474,12 +529388,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1726290961}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1726290966
 MonoBehaviour:
@@ -533226,12 +532140,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1734106855}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1734106859
 MonoBehaviour:
@@ -533684,12 +532598,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1734797510}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1734797514
 MonoBehaviour:
@@ -534289,12 +533203,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1737399067}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Gliding Dino Bird
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1737399072
 MonoBehaviour:
@@ -534400,12 +533314,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1737517022}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1737517027
 MonoBehaviour:
@@ -548975,12 +547889,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1788524684}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1788524688
 MonoBehaviour:
@@ -549401,12 +548315,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1791194704}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1791194708
 MonoBehaviour:
@@ -549679,12 +548593,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1792367714}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1792367718
 MonoBehaviour:
@@ -550069,12 +548983,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1793454370}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1793454374
 MonoBehaviour:
@@ -551318,12 +550232,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1798327449}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1798327453
 MonoBehaviour:
@@ -552427,12 +551341,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1802197339}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1802197343
 MonoBehaviour:
@@ -554299,12 +553213,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1809181682}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1809181686
 MonoBehaviour:
@@ -555273,12 +554187,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1812450326}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1812450330
 MonoBehaviour:
@@ -556989,12 +555903,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1814841307}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1814841311
 MonoBehaviour:
@@ -566462,12 +565376,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1847001736}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1847001740
 MonoBehaviour:
@@ -567280,12 +566194,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1849201947}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1849201951
 MonoBehaviour:
@@ -571522,12 +570436,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1865255347}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1865255351
 MonoBehaviour:
@@ -576855,12 +575769,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1881826615}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1881826619
 MonoBehaviour:
@@ -579350,12 +578264,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1882189400}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1882189404
 MonoBehaviour:
@@ -579628,12 +578542,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1883383408}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1883383412
 MonoBehaviour:
@@ -580914,12 +579828,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1885696266}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1885696270
 MonoBehaviour:
@@ -581877,12 +580791,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1888364058}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1888364062
 MonoBehaviour:
@@ -586174,12 +585088,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1903701828}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1903701832
 MonoBehaviour:
@@ -599232,12 +598146,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1945153252}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &1945153256
 MonoBehaviour:
@@ -615760,12 +614674,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2000835903}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2000835907
 MonoBehaviour:
@@ -616938,12 +615852,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2008119223}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2008119227
 MonoBehaviour:
@@ -617229,12 +616143,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2010175231}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Hovering Alien Pollinator
-  Description: A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat.
-  Classification: Xenofauna
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2010175236
 MonoBehaviour:
@@ -619048,12 +617962,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2014992625}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2014992629
 MonoBehaviour:
@@ -623367,12 +622281,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2030764349}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2030764353
 MonoBehaviour:
@@ -624185,12 +623099,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2033214168}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2033214172
 MonoBehaviour:
@@ -628258,12 +627172,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2045519718}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2045519722
 MonoBehaviour:
@@ -633022,12 +631936,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2060231916}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Luminous Flower
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2060231920
 MonoBehaviour:
@@ -634176,12 +633090,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2063474089}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 2070156243}
+  m_Script: {fileID: 1445023422}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Crystal Frond
-  Description: A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.
-  Classification: Xenobotany
+  Subject: Unknown Anomaly
+  Description: No research data available.
+  Classification: Unclassified
   ScanSeconds: 1.6
 --- !u!114 &2063474093
 MonoBehaviour:
