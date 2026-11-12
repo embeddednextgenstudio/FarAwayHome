@@ -11384,14 +11384,14 @@ MonoBehaviour:
   - {fileID: 4872482763184840350, guid: 8ce55b1d82cd0bf4785bbcdbe69c62c5, type: 3}
   - {fileID: 742617851112691011, guid: c567dd77ba29d224ca42a58c60c6eb0f, type: 3}
   - {fileID: 2926492743617598655, guid: 3afd2dfefe0e2474da322d1352bcd48b, type: 3}
-  PopulationCount: 35
+  PopulationCount: 100
   EnableStreaming: 1
   StreamInDistance: 120
   StreamOutDistance: 155
   StreamingUpdateSeconds: 1
-  MaxActiveCharacters: 100
+  MaxActiveCharacters: 10
   LimitActiveCharacters: 1
-  ColonyRadius: 350
+  ColonyRadius: 650
   MinimumSeparation: 6
   SpawnPerFrame: 2
   RandomSeed: 4382
@@ -301967,7 +301967,7 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1479359101}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
@@ -438012,6 +438012,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3235725120536374800, guid: c996b53e9f849234393d1e90f68d1679, type: 3}
       propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4160549848294572208, guid: c996b53e9f849234393d1e90f68d1679, type: 3}
+      propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6277484531393056600, guid: c996b53e9f849234393d1e90f68d1679, type: 3}
