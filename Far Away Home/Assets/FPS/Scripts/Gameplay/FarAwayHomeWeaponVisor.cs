@@ -20,7 +20,7 @@ namespace FarAwayHome.Gameplay
         public bool EnableNeon = true;
         public Color NeonColor = new Color(.12f, .95f, 1f);
         public Color SecondaryNeon = new Color(1f, .13f, .72f);
-        public float NeonIntensity = 2.5f;
+        public float NeonIntensity = .65f;
         public FarAwayHomeScanner Scanner;
 
         Transform rightHand, leftHand, screenRoot;
@@ -66,7 +66,7 @@ namespace FarAwayHome.Gameplay
             if (WeaponVisual == null) WeaponVisual = transform;
             armor = Make(new Color(.52f, .58f, .65f), false);
             rubber = Make(new Color(.055f, .075f, .11f), false);
-            glow = Make(NeonColor * Mathf.Max(.3f, NeonIntensity / 2.5f), true);
+            glow = Make(NeonColor * Mathf.Clamp(NeonIntensity, .05f, 1f), false);
             Build();
         }
 
@@ -88,8 +88,8 @@ namespace FarAwayHome.Gameplay
             screenRoot.localEulerAngles = ScreenRotation;
             Shape(screenRoot, "Armored Display Housing", PrimitiveType.Cube, Vector3.zero,
                 Vector3.zero, new Vector3(.24f, .145f, .035f), rubber);
-            Shape(screenRoot, "Cyan Glass", PrimitiveType.Cube, new Vector3(0f, 0f, -.020f),
-                Vector3.zero, new Vector3(.215f, .117f, .004f), glow);
+            Shape(screenRoot, "Dark Display Glass", PrimitiveType.Cube, new Vector3(0f, 0f, -.020f),
+                Vector3.zero, new Vector3(.215f, .117f, .004f), rubber);
             Shape(screenRoot, "Top Neon Strip", PrimitiveType.Cube, new Vector3(0f, .065f, -.025f),
                 Vector3.zero, new Vector3(.22f, .009f, .009f), glow);
             GameObject textObject = new GameObject("Scanner Readout");
@@ -101,7 +101,7 @@ namespace FarAwayHome.Gameplay
             screenText.fontSize = 24;
             screenText.characterSize = .24f;
             screenText.anchor = TextAnchor.UpperLeft;
-            screenText.color = Color.black;
+            screenText.color = new Color(.4f, 1f, .95f);
             screenText.text = "FAH SCAN\nSTANDBY";
             screenRoot.gameObject.SetActive(EnableWeaponScreen);
         }
