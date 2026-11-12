@@ -14,6 +14,11 @@ namespace FarAwayHome.Gameplay
         [Header("UMA avatar prefabs (configured race and wardrobe required)")]
         public GameObject[] CharacterPrefabs;
         [Range(1, 1000)] public int PopulationCount = 12;
+        [Header("Streaming")]
+        public bool EnableStreaming = true;
+        [Range(20f, 350f)] public float StreamInDistance = 120f;
+        [Range(30f, 450f)] public float StreamOutDistance = 155f;
+        [Range(.2f, 5f)] public float StreamingUpdateSeconds = 1f;
         [Header("Performance: active UMA characters")]
         [Range(1, 100)] public int MaxActiveCharacters = 50;
         [Tooltip("Limits simultaneous full-detail UMA instances. Streaming is not yet implemented.")]
@@ -48,6 +53,13 @@ namespace FarAwayHome.Gameplay
                 if (prefab != null) available.Add(prefab);
             if (available.Count == 0) yield break;
 
+            if (EnableStreaming)
+            {
+                MarsUmaStreaming streaming = GetComponent<MarsUmaStreaming>();
+                if (streaming == null) streaming = gameObject.AddComponent<MarsUmaStreaming>();
+                yield return StartCoroutine(streaming.Run(this, available));
+                yield break;
+            }
             var random = new System.Random(RandomSeed);
             Vector3 center = PopulationCenter != null ? PopulationCenter.position : transform.position;
             GameObject player = GameObject.FindGameObjectWithTag("Player");
