@@ -1,10 +1,5 @@
 fileFormatVersion: 2
 guid: cecd30822cb14f2584316bcb7eebcf5a
-PrefabImporter:
-  externalObjects: {}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
 AssetOrigin:
   serializedVersion: 1
   productId: 35611
@@ -12,3 +7,8 @@ AssetOrigin:
   packageVersion: 3.0.5
   assetPath: Assets/UMA/UMA3/Getting Started/UMADynamicCharacterAvatar Variant.prefab
   uploadId: 985770
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
