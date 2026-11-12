@@ -52,10 +52,14 @@ public static class FarAwayHomeDefaultScene
     static void CheckStartupScene()
     {
         if (SessionState.GetBool(SessionKey, false)) return;
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+        {
+            EditorApplication.delayCall += CheckStartupScene;
+            return;
+        }
         SessionState.SetBool(SessionKey, true);
         if (!EditorPrefs.GetBool(Preference, true)) return;
-        if (EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScene) == null) return;
 
         // Never override another user's active work or a deliberate different scene.
