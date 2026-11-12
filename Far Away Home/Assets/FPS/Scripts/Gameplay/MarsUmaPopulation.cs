@@ -13,8 +13,12 @@ namespace FarAwayHome.Gameplay
     {
         [Header("UMA avatar prefabs (configured race and wardrobe required)")]
         public GameObject[] CharacterPrefabs;
-        [Range(1, 40)] public int PopulationCount = 12;
-        [Range(20f, 500f)] public float ColonyRadius = 160f;
+        [Range(1, 1000)] public int PopulationCount = 12;
+        [Header("Performance: active UMA characters")]
+        [Range(1, 100)] public int MaxActiveCharacters = 50;
+        [Tooltip("Limits simultaneous full-detail UMA instances. Streaming is not yet implemented.")]
+        public bool LimitActiveCharacters = true;
+        [Range(20f, 650f)] public float ColonyRadius = 160f;
         [Min(2f)] public float MinimumSeparation = 6f;
         [Range(1, 10)] public int SpawnPerFrame = 2;
         public int RandomSeed = 4382;
@@ -47,9 +51,15 @@ namespace FarAwayHome.Gameplay
             var random = new System.Random(RandomSeed);
             Vector3 center = PopulationCenter != null ? PopulationCenter.position : transform.position;
             GameObject player = GameObject.FindGameObjectWithTag("Player");
+            int requested = PopulationCount;
+            int spawnTarget = LimitActiveCharacters ? Mathf.Min(requested, MaxActiveCharacters) : requested;
+            if (requested > spawnTarget)
+                Debug.LogWarning("Mars UMA Population: target " + requested +
+                    " NPCs, spawning only " + spawnTarget +
+                    " full-detail UMA characters. Distant streaming is not implemented.", this);
             int created = 0;
             int attempts = 0;
-            while (created < PopulationCount && attempts < PopulationCount * 60)
+            while (created < spawnTarget && attempts < spawnTarget * 60)
             {
                 attempts++;
                 float angle = (float)random.NextDouble() * Mathf.PI * 2f;
@@ -92,7 +102,7 @@ namespace FarAwayHome.Gameplay
                     yield return null;
             }
             Debug.Log("Mars UMA Population: spawned " + created + " / " +
-                PopulationCount + " civilians. Rejections: ground=" + noGround + ", NavMesh=" + offNavMesh + ", obstacles=" + blocked + ", exclusion=" + tooNearPlayer + ", spacing=" + tooNearOther + ". Center=" + center, this);
+                spawnTarget + " active civilians (target " + requested + "). Rejections: ground=" + noGround + ", NavMesh=" + offNavMesh + ", obstacles=" + blocked + ", exclusion=" + tooNearPlayer + ", spacing=" + tooNearOther + ". Center=" + center, this);
         }
 
         bool TryPlace(Vector3 candidate, Transform player, out Vector3 position)
