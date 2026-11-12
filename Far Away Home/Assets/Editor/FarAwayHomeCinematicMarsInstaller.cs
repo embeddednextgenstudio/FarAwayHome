@@ -49,6 +49,7 @@ public static class FarAwayHomeCinematicMarsInstaller
             backup.WeatherJson = EditorJsonUtility.ToJson(weather);
             backup.AtmosphereJson = atmosphere != null ? EditorJsonUtility.ToJson(atmosphere) : "";
             backup.Sun = weather.Sun;
+            backup.SunShadowMode = weather.Sun != null ? weather.Sun.shadows : LightShadows.None;
             backup.SunShadowStrength = weather.Sun != null ? weather.Sun.shadowStrength : 1f;
             backup.SunShadowBias = weather.Sun != null ? weather.Sun.shadowBias : .05f;
             AssetDatabase.CreateAsset(backup, BackupPath);
@@ -157,6 +158,7 @@ public static class FarAwayHomeCinematicMarsInstaller
         if (backup.Sun != null)
         {
             Undo.RecordObject(backup.Sun, "Restore Mars sunlight");
+            backup.Sun.shadows = backup.SunShadowMode;
             backup.Sun.shadowStrength = backup.SunShadowStrength;
             backup.Sun.shadowBias = backup.SunShadowBias;
             EditorUtility.SetDirty(backup.Sun);
@@ -190,6 +192,7 @@ public sealed class CinematicMarsBackup : ScriptableObject
     [TextArea(3, 20)] public string WeatherJson;
     [TextArea(3, 20)] public string AtmosphereJson;
     public Light Sun;
+    public LightShadows SunShadowMode;
     public float SunShadowStrength;
     public float SunShadowBias;
 }
