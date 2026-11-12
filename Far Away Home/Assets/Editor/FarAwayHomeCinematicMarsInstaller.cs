@@ -104,9 +104,29 @@ public static class FarAwayHomeCinematicMarsInstaller
         Vignette vignette = GetOrAdd<Vignette>(profile);
         vignette.intensity.Override(.14f);
         vignette.smoothness.Override(.38f);
+        // Persist every override as a subasset, not just an in-memory object.
         foreach (VolumeComponent component in profile.components)
+        {
+            if (component == null) continue;
+            if (!AssetDatabase.Contains(component))
+                AssetDatabase.AddObjectToAsset(component, profile);
             EditorUtility.SetDirty(component);
+        }
         EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset(ProfilePath, ImportAssetOptions.ForceUpdate);
+        profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
+        if (profile == null || !profile.TryGet<Tonemapping>(out _) ||
+            !profile.TryGet<ColorAdjustments>(out _) ||
+            !profile.TryGet<WhiteBalance>(out _) ||
+            !profile.TryGet<Bloom>(out _) ||
+            !profile.TryGet<Vignette>(out _))
+        {
+            Debug.LogError("Cinematic Mars: volume overrides did not persist in " + ProfilePath);
+            EditorUtility.DisplayDialog("Cinematic Mars",
+                "Volume overrides failed to save. Check Console and asset permissions.", "OK");
+            return;
+        }
 
         GameObject root = GameObject.Find(RootName);
         if (root == null)
@@ -176,6 +196,8 @@ public static class FarAwayHomeCinematicMarsInstaller
         T component;
         if (!profile.TryGet(out component)) component = profile.Add<T>(true);
         component.active = true;
+        if (!AssetDatabase.Contains(component))
+            AssetDatabase.AddObjectToAsset(component, profile);
         return component;
     }
     static void EnsureFolder()
