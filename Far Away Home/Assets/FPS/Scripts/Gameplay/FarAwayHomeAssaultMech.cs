@@ -15,6 +15,14 @@ namespace FarAwayHome.Gameplay
         public float CannonDamage = 55f;
         public float SecondsBetweenShots = .75f;
         public float Armor = 500f;
+        [Header("Third Person Camera")]
+        public Vector3 ChaseOffset = new Vector3(0f, 5.5f, -10f);
+        public float CameraFollowSharpness = 7f;
+        [Header("Imported Mech Animation")]
+        public Animator MechAnimator;
+        public string MovingParameter = "Moving";
+        public string SpeedParameter = "Speed";
+        public string ShootingTrigger = "Shoot";
 
         Transform pilot;
         Transform previousParent;
@@ -24,9 +32,15 @@ namespace FarAwayHome.Gameplay
         CharacterController capsule;
         float nextShot;
         float nextToggle;
+        Camera chaseCamera;
+        Camera playerCamera;
+        AudioListener playerAudio;
+        bool originalCameraEnabled;
+        bool originalAudioEnabled;
 
         void Update()
         {
+            if (MechAnimator == null) MechAnimator = GetComponentInChildren<Animator>(true);
             if (pilot == null)
             {
                 if (Input.GetKeyDown(KeyCode.E) && Time.time > nextToggle)
@@ -44,10 +58,13 @@ namespace FarAwayHome.Gameplay
             float steer = Input.GetAxisRaw("Horizontal");
             transform.Rotate(Vector3.up, steer * TurnSpeed * Time.deltaTime, Space.World);
             transform.position += transform.forward * (throttle * MoveSpeed * Time.deltaTime);
+            UpdateMechAnimation(Mathf.Abs(throttle) + Mathf.Abs(steer) * .35f);
 
             if (Input.GetMouseButton(0) && Time.time >= nextShot)
             {
                 nextShot = Time.time + SecondsBetweenShots;
+                if (HasParameter(ShootingTrigger, AnimatorControllerParameterType.Trigger))
+                    MechAnimator.SetTrigger(ShootingTrigger);
                 Camera camera = Camera.main;
                 if (camera == null) return;
                 Ray ray = new Ray(camera.transform.position, camera.transform.forward);
@@ -74,6 +91,27 @@ namespace FarAwayHome.Gameplay
             pilot.SetParent(Cockpit, false);
             pilot.localPosition = Vector3.zero;
             pilot.localRotation = Quaternion.identity;
+            playerCamera = pilot.GetComponentInChildren<Camera>(true);
+            if (playerCamera != null)
+            {
+                originalCameraEnabled = playerCamera.enabled;
+                playerAudio = playerCamera.GetComponent<AudioListener>();
+                originalAudioEnabled = playerAudio != null && playerAudio.enabled;
+                playerCamera.enabled = false;
+                if (playerAudio != null) playerAudio.enabled = false;
+            }
+            GameObject cameraObject = new GameObject("Assault Mech - Third Person Camera");
+            chaseCamera = cameraObject.AddComponent<Camera>();
+            chaseCamera.tag = "MainCamera";
+            if (playerCamera != null)
+            {
+                chaseCamera.fieldOfView = playerCamera.fieldOfView;
+                chaseCamera.cullingMask = playerCamera.cullingMask;
+                chaseCamera.clearFlags = playerCamera.clearFlags;
+            }
+            cameraObject.AddComponent<AudioListener>();
+            UpdateChaseCamera(true);
+            UpdateMechAnimation(0f);
             nextToggle = Time.time + .6f;
         }
 
@@ -82,10 +120,55 @@ namespace FarAwayHome.Gameplay
             pilot.SetParent(previousParent, true);
             pilot.position = transform.position + transform.right * 3.2f + Vector3.up * 1f;
             pilot.rotation = transform.rotation;
+            if (chaseCamera != null)
+            {
+                Destroy(chaseCamera.gameObject);
+                chaseCamera = null;
+            }
+            if (playerCamera != null) playerCamera.enabled = originalCameraEnabled;
+            if (playerAudio != null) playerAudio.enabled = originalAudioEnabled;
             if (capsule != null) capsule.enabled = true;
             if (movement != null) movement.enabled = true;
             pilot = null;
+            UpdateMechAnimation(0f);
             nextToggle = Time.time + .6f;
+        }
+
+        void LateUpdate()
+        {
+            if (pilot != null) UpdateChaseCamera(false);
+        }
+
+        void UpdateChaseCamera(bool immediate)
+        {
+            if (chaseCamera == null) return;
+            Vector3 desired = transform.TransformPoint(ChaseOffset);
+            Vector3 focus = transform.TransformPoint(new Vector3(0f, 2.5f, 0f));
+            Vector3 direction = desired - focus;
+            if (Physics.SphereCast(focus, .25f, direction.normalized, out RaycastHit hit,
+                    direction.magnitude, ~0, QueryTriggerInteraction.Ignore)
+                && !hit.transform.IsChildOf(transform) && (pilot == null || !hit.transform.IsChildOf(pilot)))
+                desired = hit.point - direction.normalized * .35f;
+            chaseCamera.transform.position = immediate ? desired :
+                Vector3.Lerp(chaseCamera.transform.position, desired, 1f - Mathf.Exp(-CameraFollowSharpness * Time.deltaTime));
+            chaseCamera.transform.rotation = Quaternion.LookRotation(focus - chaseCamera.transform.position, Vector3.up);
+        }
+
+        bool HasParameter(string name, AnimatorControllerParameterType type)
+        {
+            if (MechAnimator == null || MechAnimator.runtimeAnimatorController == null) return false;
+            foreach (AnimatorControllerParameter p in MechAnimator.parameters)
+                if (p.name == name && p.type == type) return true;
+            return false;
+        }
+
+        void UpdateMechAnimation(float speed)
+        {
+            if (MechAnimator == null || MechAnimator.runtimeAnimatorController == null) return;
+            if (HasParameter(MovingParameter, AnimatorControllerParameterType.Bool))
+                MechAnimator.SetBool(MovingParameter, speed > .05f);
+            if (HasParameter(SpeedParameter, AnimatorControllerParameterType.Float))
+                MechAnimator.SetFloat(SpeedParameter, Mathf.Clamp01(speed));
         }
 
         void OnDisable()
