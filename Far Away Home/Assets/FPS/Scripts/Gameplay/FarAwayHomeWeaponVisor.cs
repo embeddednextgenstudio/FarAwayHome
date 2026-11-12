@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
         public Vector3 RightHandRotation = new Vector3(0f, 0f, -12f);
         public Vector3 LeftHandRotation = new Vector3(0f, 0f, 12f);
         public bool ShowGripGizmos = true;
+        public bool UseProceduralHands = true;
         public bool EnableWeaponScreen = true;
         public bool EnableNeon = true;
         public Color NeonColor = new Color(.12f, .95f, 1f);
@@ -75,8 +76,11 @@ namespace FarAwayHome.Gameplay
             if (old != null) Destroy(old.gameObject);
             Transform root = new GameObject("FAH Weapon Grip and Scanner").transform;
             root.SetParent(WeaponVisual, false);
-            rightHand = Hand(root, "Right Hand - Trigger Grip", true);
-            leftHand = Hand(root, "Left Hand - Support Grip", false);
+            if (UseProceduralHands)
+            {
+                rightHand = Hand(root, "Right Hand - Trigger Grip", true);
+                leftHand = Hand(root, "Left Hand - Support Grip", false);
+            }
 
             screenRoot = new GameObject("FAH Weapon Scanner Screen").transform;
             screenRoot.SetParent(root, false);
@@ -143,6 +147,12 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            if (!UseProceduralHands)
+            {
+                if (rightHand != null) rightHand.gameObject.SetActive(false);
+                if (leftHand != null) leftHand.gameObject.SetActive(false);
+                return;
+            }
             if (rightHand == null || leftHand == null) return;
             float bob = Mathf.Sin(Time.time * 8f) * .003f;
             rightHand.localPosition = RightGrip * GripScale + new Vector3(0f, bob, 0f);
