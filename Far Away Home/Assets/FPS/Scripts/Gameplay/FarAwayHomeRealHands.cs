@@ -30,6 +30,7 @@ namespace FarAwayHome.Gameplay
         Transform rigRoot, leftUpper, rightUpper, leftForearm, rightForearm;
         Quaternion leftUpperRest, rightUpperRest, leftForearmRest, rightForearmRest;
         readonly List<Mesh> generatedMeshes = new List<Mesh>();
+        readonly List<Material> generatedMaterials = new List<Material>();
         float scanBlend;
         bool ready;
 
@@ -71,6 +72,7 @@ namespace FarAwayHome.Gameplay
                 }
                 generatedMeshes.Add(arms);
                 skin.sharedMesh = arms;
+                RepairUnsupportedMaterials(skin);
                 skin.updateWhenOffscreen = true;
                 skin.enabled = true;
                 visible++;
@@ -94,6 +96,40 @@ namespace FarAwayHome.Gameplay
             if (rightForearm != null) rightForearmRest = rightForearm.localRotation;
             FarAwayHomeWeaponVisor visor = GetComponent<FarAwayHomeWeaponVisor>();
             if (visor != null) visor.UseProceduralHands = false;
+        }
+
+        void RepairUnsupportedMaterials(SkinnedMeshRenderer skin)
+        {
+            // Magenta in URP generally indicates a missing/incompatible shader.
+            // Only replace materials whose shader is actually unsupported.
+            Material[] materials = skin.sharedMaterials;
+            bool changed = false;
+            Shader urp = Shader.Find("Universal Render Pipeline/Lit");
+            if (urp == null) return;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material original = materials[i];
+                if (original == null || original.shader == null || !original.shader.isSupported)
+                {
+                    Material repaired = new Material(urp);
+                    repaired.name = (original != null ? original.name : "Suit") + " (URP Runtime)";
+                    Color color = new Color(.18f, .23f, .3f);
+                    Texture texture = null;
+                    if (original != null)
+                    {
+                        if (original.HasProperty("_BaseColor")) color = original.GetColor("_BaseColor");
+                        else if (original.HasProperty("_Color")) color = original.GetColor("_Color");
+                        if (original.HasProperty("_BaseMap")) texture = original.GetTexture("_BaseMap");
+                        else if (original.HasProperty("_MainTex")) texture = original.GetTexture("_MainTex");
+                    }
+                    repaired.SetColor("_BaseColor", color);
+                    if (texture != null) repaired.SetTexture("_BaseMap", texture);
+                    materials[i] = repaired;
+                    generatedMaterials.Add(repaired);
+                    changed = true;
+                }
+            }
+            if (changed) skin.sharedMaterials = materials;
         }
 
         static Transform FindBone(Transform root, string name)
@@ -183,6 +219,8 @@ namespace FarAwayHome.Gameplay
         {
             foreach (Mesh mesh in generatedMeshes)
                 if (mesh != null) Destroy(mesh);
+            foreach (Material material in generatedMaterials)
+                if (material != null) Destroy(material);
         }
     }
 }
