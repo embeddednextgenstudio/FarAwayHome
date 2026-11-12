@@ -84,6 +84,8 @@ namespace FarAwayHome.Gameplay
             {
                 Debug.LogWarning("FAH Real Hands: character rig/arm geometry not compatible. Keeping procedural fallback.");
                 clone.SetActive(false);
+                FarAwayHomeWeaponVisor fallback = GetComponent<FarAwayHomeWeaponVisor>();
+                if (fallback != null) fallback.UseProceduralHands = true;
                 return;
             }
             leftUpperRest = leftUpper.localRotation;
