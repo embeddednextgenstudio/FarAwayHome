@@ -24,6 +24,19 @@ namespace FarAwayHome.Gameplay
         public string SpeedParameter = "Speed";
         public string ShootingTrigger = "Shoot";
 
+        [Header("Ground Following")]
+        public LayerMask GroundLayers = ~0;
+        [Min(.1f)] public float GroundProbeHeight = 5f;
+        [Min(1f)] public float GroundProbeDistance = 18f;
+        [Min(0f)] public float GroundClearance = .08f;
+        [Min(0f)] public float MaxStepUp = 1.5f;
+        [Range(0f, 70f)] public float MaxSlopeDegrees = 42f;
+        [Min(.1f)] public float GroundSnapSpeed = 16f;
+        [Min(0f)] public float Gravity = 20f;
+        float groundOffset;
+        float verticalSpeed;
+        bool groundOffsetInitialized;
+
         [Header("Mech Footsteps")]
         public AudioClip FootstepClip;
         [Range(0f, 1f)] public float FootstepVolume = .7f;
@@ -127,7 +140,8 @@ namespace FarAwayHome.Gameplay
             float throttle = Input.GetAxisRaw("Vertical");
             float steer = Input.GetAxisRaw("Horizontal");
             transform.Rotate(Vector3.up, steer * TurnSpeed * Time.deltaTime, Space.World);
-            transform.position += transform.forward * (throttle * MoveSpeed * Time.deltaTime);
+            Vector3 delta = transform.forward * (throttle * MoveSpeed * Time.deltaTime);
+            MoveWithGround(delta);
             UpdateMechAnimation(Mathf.Abs(throttle) + Mathf.Abs(steer) * .35f);
             PlayWalkingFootsteps(throttle, steer);
 
@@ -146,6 +160,64 @@ namespace FarAwayHome.Gameplay
                         damageable.InflictDamage(CannonDamage, false, gameObject);
                 }
             }
+        }
+
+        bool ProbeGround(Vector3 position, out RaycastHit nearest)
+        {
+            Vector3 start = position + Vector3.up * GroundProbeHeight;
+            RaycastHit[] hits = Physics.RaycastAll(start, Vector3.down,
+                GroundProbeHeight + GroundProbeDistance, GroundLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            nearest = default(RaycastHit);
+            bool found = false;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform) ||
+                    (pilot != null && hit.collider.transform.IsChildOf(pilot)) ||
+                    hit.normal.y < Mathf.Cos(MaxSlopeDegrees * Mathf.Deg2Rad))
+                    continue;
+                if (hit.distance < best)
+                {
+                    best = hit.distance;
+                    nearest = hit;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        void MoveWithGround(Vector3 horizontalDelta)
+        {
+            Vector3 start = transform.position;
+            if (!groundOffsetInitialized && ProbeGround(start, out RaycastHit initialGround))
+            {
+                // Keep the mech model's current feet-to-root offset, but do not preserve
+                // an accidental large floating gap from initial scene placement.
+                groundOffset = Mathf.Clamp(start.y - initialGround.point.y, GroundClearance, 2f);
+                groundOffsetInitialized = true;
+            }
+
+            Vector3 candidate = start + horizontalDelta;
+            if (ProbeGround(candidate, out RaycastHit ground))
+            {
+                float desiredY = ground.point.y + (groundOffsetInitialized ? groundOffset : GroundClearance);
+                if (desiredY - start.y > MaxStepUp && horizontalDelta.sqrMagnitude > .00001f)
+                {
+                    candidate.x = start.x;
+                    candidate.z = start.z;
+                    if (ProbeGround(candidate, out RaycastHit currentGround))
+                        desiredY = currentGround.point.y + (groundOffsetInitialized ? groundOffset : GroundClearance);
+                }
+                float smooth = 1f - Mathf.Exp(-GroundSnapSpeed * Time.deltaTime);
+                candidate.y = Mathf.Lerp(start.y, desiredY, smooth);
+                verticalSpeed = 0f;
+            }
+            else
+            {
+                verticalSpeed -= Gravity * Time.deltaTime;
+                candidate.y += verticalSpeed * Time.deltaTime;
+            }
+            transform.position = candidate;
         }
 
         void Enter(Transform player)
@@ -184,6 +256,8 @@ namespace FarAwayHome.Gameplay
             UpdateChaseCamera(true);
             UpdateMechAnimation(0f);
             nextToggle = Time.time + .6f;
+            groundOffsetInitialized = false;
+            verticalSpeed = 0f;
         }
 
         void Exit()

@@ -28,6 +28,75 @@ public sealed class FarAwayHomeScannerMechInstaller : EditorWindow
         EditorSceneManager.MarkSceneDirty(mech.scene);
     }
 
+    [MenuItem("Tools/Far Away Home/Gameplay/Enable Exploration Scanner")]
+    static void EnableScanner()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("Scanner", "Exit Play Mode before configuring.", "OK");
+            return;
+        }
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null)
+        {
+            EditorUtility.DisplayDialog("Scanner", "Player-tagged GameObject not found in the open scene.", "OK");
+            return;
+        }
+        FarAwayHomeScanner scanner = player.GetComponent<FarAwayHomeScanner>();
+        if (scanner == null) scanner = Undo.AddComponent<FarAwayHomeScanner>(player);
+        scanner.ViewCamera = player.GetComponentInChildren<Camera>(true);
+        EditorUtility.SetDirty(scanner);
+        int registered = RegisterScanSubjects(player);
+        EditorSceneManager.MarkSceneDirty(player.scene);
+        Selection.activeGameObject = player;
+        EditorUtility.DisplayDialog("Exploration Scanner",
+            "Scanner enabled. Registered " + registered +
+            " authored flora/fauna/personnel scan targets. Other collider objects can be scanned automatically." +
+            "\n\nV / Xbox Y: visor   |   Hold Q / Xbox X: scan\nSave Main_Scene.", "OK");
+    }
+
+    static int RegisterScanSubjects(GameObject player)
+    {
+        int registered = 0;
+        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (!t.gameObject.scene.IsValid() || t.IsChildOf(player.transform)) continue;
+            bool flower = t.name == "Luminous Flower" || t.name == "Crystal Frond";
+            bool wildlife = t.name == "Hovering Alien Pollinator" || t.name == "Gliding Dino Bird";
+            string lower = t.name.ToLowerInvariant();
+            bool person = !flower && !wildlife && (lower.Contains("asuna") ||
+                lower.Contains("companion") || lower.Contains("soldier") ||
+                lower.Contains("colonist") || lower.Contains("civilian"));
+            // Register a single top-level character, not every nested body part.
+            if (person && t.parent != null &&
+                (t.parent.name.ToLowerInvariant().Contains("companion") ||
+                 t.parent.name.ToLowerInvariant().Contains("soldier") ||
+                 t.parent.name.ToLowerInvariant().Contains("asuna")))
+                person = false;
+            if (!flower && !wildlife && !person) continue;
+            FarAwayHomeScanTarget target = t.GetComponent<FarAwayHomeScanTarget>();
+            if (target == null) target = Undo.AddComponent<FarAwayHomeScanTarget>(t.gameObject);
+            target.Subject = t.name;
+            target.Classification = person ? "PERSONNEL / HUMANOID" :
+                (wildlife ? "XENOFAUNA" : "XENOBOTANY");
+            target.Description = person
+                ? "Humanoid individual detected. Identity, role and health records require authorized access."
+                : wildlife
+                    ? "A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat."
+                    : "A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.";
+            if (t.GetComponent<Collider>() == null)
+            {
+                SphereCollider collider = Undo.AddComponent<SphereCollider>(t.gameObject);
+                collider.isTrigger = true;
+                collider.radius = person ? .75f : (wildlife ? 1.1f : 1.6f);
+                collider.center = person ? Vector3.up : (wildlife ? Vector3.zero : Vector3.up);
+            }
+            EditorUtility.SetDirty(target);
+            registered++;
+        }
+        return registered;
+    }
+
     void OnGUI()
     {
         EditorGUILayout.LabelField("Planetary Scanner + Assault Mech", EditorStyles.boldLabel);
@@ -57,28 +126,7 @@ public sealed class FarAwayHomeScannerMechInstaller : EditorWindow
         scanner.ViewCamera = player.GetComponentInChildren<Camera>(true);
         EditorUtility.SetDirty(scanner);
 
-        // Scan targets on existing alien vegetation and wildlife, without colliders blocking movement.
-        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            if (!t.gameObject.scene.IsValid()) continue;
-            bool flower = t.name == "Luminous Flower" || t.name == "Crystal Frond";
-            bool wildlife = t.name == "Hovering Alien Pollinator" || t.name == "Gliding Dino Bird";
-            if (!flower && !wildlife) continue;
-            FarAwayHomeScanTarget target = t.GetComponent<FarAwayHomeScanTarget>();
-            if (target == null) target = Undo.AddComponent<FarAwayHomeScanTarget>(t.gameObject);
-            target.Subject = t.name;
-            target.Classification = wildlife ? "Xenofauna" : "Xenobotany";
-            target.Description = wildlife
-                ? "A mobile alien organism adapted to this planet's exposed terrain. Observe its movement and habitat."
-                : "A resilient extraterrestrial plant. Its luminous structures may aid pollination or communication.";
-            if (t.GetComponent<Collider>() == null)
-            {
-                SphereCollider collider = Undo.AddComponent<SphereCollider>(t.gameObject);
-                collider.isTrigger = true;
-                collider.radius = wildlife ? 1.1f : 1.6f;
-                collider.center = wildlife ? Vector3.zero : Vector3.up * 1f;
-            }
-        }
+        RegisterScanSubjects(player);
 
         GameObject existing = GameObject.Find(MechName);
         if (existing == null)
@@ -120,7 +168,7 @@ public sealed class FarAwayHomeScannerMechInstaller : EditorWindow
         EditorSceneManager.MarkSceneDirty(player.scene);
         Selection.activeGameObject = player;
         EditorUtility.DisplayDialog("Scanner and mech installed",
-            "Scanner: hold Q while aiming at alien flora/fauna. Mech: approach and press E, WASD to move, left-click to fire, E to exit. Save Main_Scene. These are first-pass prototypes; test before relying on them for combat.", "OK");
+            "Scanner: V toggles visor; hold Q to scan flora, fauna, humans and other objects. Mech: approach and press E, WASD to move, left-click to fire, E to exit. Save Main_Scene. These are first-pass prototypes; test before relying on them for combat.", "OK");
     }
 
     static void ConfigureAnimation(GameObject mech)
