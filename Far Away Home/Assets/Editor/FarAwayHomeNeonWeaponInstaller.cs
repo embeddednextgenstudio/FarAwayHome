@@ -29,6 +29,14 @@ public static class FarAwayHomeNeonWeaponInstaller
             Unity.FPS.Game.WeaponController weapon = root.GetComponent<Unity.FPS.Game.WeaponController>();
             visor.WeaponVisual = weapon != null && weapon.WeaponRoot != null
                 ? weapon.WeaponRoot.transform : root.transform;
+            // Existing prefabs retain old serialized defaults unless explicitly updated.
+            visor.RightGrip = new Vector3(.12f, -.08f, -.06f);
+            visor.LeftGrip = new Vector3(-.17f, -.04f, .27f);
+            visor.ScreenPosition = new Vector3(-.18f, .25f, .12f);
+            visor.ScreenRotation = new Vector3(12f, 0f, 0f);
+            visor.ForearmLength = .55f;
+            visor.RightHandRotation = new Vector3(0f, 0f, -12f);
+            visor.LeftHandRotation = new Vector3(0f, 0f, 12f);
             EditorUtility.SetDirty(visor);
             PrefabUtility.SaveAsPrefabAsset(root, WeaponPath);
         }
