@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Scene Lighting Backup
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::CinematicMarsBackup
+  WeatherJson: '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"fps.Gameplay::FarAwayHome.Gameplay.MarsDayNightWeather","Sun":{"instanceID":0},"LegacySun":{"instanceID":0},"PlayerCamera":{"instanceID":0},"DustFollowHeight":5.0,"AdvanceTime":true,"TimeOfDay":10.0,"FullDaySeconds":1200.0,"SunAzimuth":25.0,"MaxSunIntensity":1.149999976158142,"NoonSunColor":{"r":1.0,"g":0.8899999856948853,"b":0.7900000214576721,"a":1.0},"SunsetSunColor":{"r":1.0,"g":0.550000011920929,"b":0.3400000035762787,"a":1.0},"NightAmbient":{"r":0.017999999225139618,"g":0.02500000037252903,"b":0.04500000178813934,"a":1.0},"DayAmbient":{"r":0.23999999463558197,"g":0.24500000476837158,"b":0.25999999046325684,"a":1.0},"NightFog":{"r":0.054999999701976776,"g":0.07000000029802322,"b":0.10499999672174454,"a":1.0},"DayFog":{"r":0.5,"g":0.36000001430511475,"b":0.30000001192092896,"a":1.0},"ClearFogDensity":0.0008500000112690032,"EnableSandstorms":true,"AverageClearSeconds":240.0,"StormDurationSeconds":65.0,"TransitionSeconds":12.0,"MaxStormStrength":0.8999999761581421,"StormFog":{"r":0.44999998807907104,"g":0.30000001192092896,"b":0.23000000417232513,"a":1.0},"StormFogDensity":0.0010000000474974513,"DustParticles":{"instanceID":0},"ForceStormForTesting":false,"CurrentStormStrength":0.0820000022649765}}'
+  AtmosphereJson: '{"MonoBehaviour":{"m_Enabled":true,"m_EditorHideFlags":0,"m_Name":"","m_EditorClassIdentifier":"fps.Gameplay::FarAwayHome.Gameplay.MarsAtmosphereController","EnableDistanceHaze":false,"FogColor":{"r":0.44999998807907104,"g":0.23999999463558197,"b":0.20000000298023224,"a":1.0},"FogDensity":0.00139999995008111,"WindSpeed":0.18000000715255737,"WindDirection":{"x":1.0,"y":0.0,"z":0.25},"CloudsRoot":{"instanceID":0},"AnimateInEditMode":false}}'
+  Sun: {fileID: 0}
+  SunShadowMode: 2
+  SunShadowStrength: 0.78
+  SunShadowBias: 0.045
