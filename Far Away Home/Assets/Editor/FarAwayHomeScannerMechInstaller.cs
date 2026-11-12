@@ -171,7 +171,8 @@ public sealed class FarAwayHomeScannerMechInstaller : EditorWindow
         AnimatorController animatorController = AssetDatabase.LoadAssetAtPath<AnimatorController>(pathController);
         if (animatorController == null)
             animatorController = AnimatorController.CreateAnimatorControllerAtPath(pathController);
-        animatorController.layers[0].stateMachine.Clear();
+        foreach (ChildAnimatorState child in animatorController.layers[0].stateMachine.states)
+            animatorController.layers[0].stateMachine.RemoveState(child.state);
         foreach (AnimatorControllerParameter parameter in animatorController.parameters)
             animatorController.RemoveParameter(parameter);
         animatorController.AddParameter("Moving", AnimatorControllerParameterType.Bool);
