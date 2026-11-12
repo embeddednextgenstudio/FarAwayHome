@@ -44,6 +44,7 @@ public static class FarAwayHomeMarsDetailInstaller
             return;
         }
         EnsureFolder();
+        InstallSurfaceNormals();
         Material[] materials = {
             Material("Mars Detail - Dark Basalt", new Color(.21f,.16f,.14f)),
             Material("Mars Detail - Rust Stone", new Color(.40f,.25f,.19f)),
@@ -130,6 +131,54 @@ public static class FarAwayHomeMarsDetailInstaller
         EditorSceneManager.MarkSceneDirty(terrain.scene);
         EditorUtility.DisplayDialog("Mars details",
             "Generated detail objects removed. Existing terrain and other scenery are unchanged. Save the scene.", "OK");
+    }
+
+    static void InstallSurfaceNormals()
+    {
+        const string normalPath = Folder + "/MarsGroundMicroNormal.png";
+        const int size = 256;
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath) == null)
+        {
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            for (int y=0; y<size; y++)
+            for (int x=0; x<size; x++)
+            {
+                float u=x*.095f, v=y*.095f;
+                float hL=Mathf.PerlinNoise(u-.095f,v);
+                float hR=Mathf.PerlinNoise(u+.095f,v);
+                float hD=Mathf.PerlinNoise(u,v-.095f);
+                float hU=Mathf.PerlinNoise(u,v+.095f);
+                Vector3 n=new Vector3((hL-hR)*2.5f,(hD-hU)*2.5f,1f).normalized;
+                texture.SetPixel(x,y,new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f));
+            }
+            texture.Apply(true);
+            File.WriteAllBytes(normalPath, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(normalPath, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(normalPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.SaveAndReimport();
+            }
+        }
+        Texture2D normal = AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
+        foreach (string path in new[] {
+            "Assets/FarAwayHomeGenerated/MarsRealism/MarsNaturalTerrain.mat",
+            "Assets/FarAwayHomeGenerated/MarsRealism/MarsNaturalFloor.mat"
+        })
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null || !material.HasProperty("_BumpMap")) continue;
+            // Only touch the materials created by the optional Mars realism pass.
+            material.SetTexture("_BumpMap", normal);
+            if (material.HasProperty("_BumpScale")) material.SetFloat("_BumpScale", .42f);
+            material.EnableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(material);
+        }
     }
 
     static void AppendStone(List<Vector3> verts, List<int> triangles,
