@@ -26,7 +26,7 @@ public static class FarAwayHomeNeonWeaponInstaller
             FarAwayHomeWeaponVisor visor = root.GetComponent<FarAwayHomeWeaponVisor>();
             if (visor == null) visor = root.AddComponent<FarAwayHomeWeaponVisor>();
             // WeaponRoot is already aligned with the held weapon's recoil motion.
-            Unity.FPS.Gameplay.WeaponController weapon = root.GetComponent<Unity.FPS.Gameplay.WeaponController>();
+            Unity.FPS.Game.WeaponController weapon = root.GetComponent<Unity.FPS.Game.WeaponController>();
             visor.WeaponVisual = weapon != null && weapon.WeaponRoot != null
                 ? weapon.WeaponRoot.transform : root.transform;
             EditorUtility.SetDirty(visor);
