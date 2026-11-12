@@ -192,14 +192,4 @@ public static class FarAwayHomeMarsTerrainRealism
     }
 }
 
-/// <summary>Serialized scene backup, retained when the editor menu is run again.</summary>
-public sealed class MarsRealismRestore : MonoBehaviour
-{
-    public bool Captured;
-    public MeshRenderer TerrainRenderer;
-    public Material PreviousTerrain;
-    public MeshRenderer FloorRenderer;
-    public Material PreviousFloor;
-    public Material PreviousSky;
-}
 #endif
