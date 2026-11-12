@@ -82,7 +82,7 @@ public sealed class FarAwayHomeAsunaInstaller : EditorWindow
         }
         else
         {
-            npc = (GameObject)PrefabUtility.InstantiatePrefab(asunaPrefab, room.scene);
+            npc = (GameObject)PrefabUtility.InstantiatePrefab(asunaPrefab, room.gameObject.scene);
             if (npc == null)
             {
                 EditorUtility.DisplayDialog("Asuna", "Unable to instantiate the selected prefab.", "OK");
