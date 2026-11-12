@@ -10,9 +10,9 @@ namespace FarAwayHome.Gameplay
     [RequireComponent(typeof(MainHubFemaleSoldierCompanion))]
     public sealed class CompanionCameraOverlay : MonoBehaviour
     {
-        [Header("ALLY CAM — Bottom Right")]
+        [Header("ALLY CAM — Compact Top Right")]
         public bool ShowCamera = true;
-        [Range(0.15f, 0.45f)] public float ScreenWidthFraction = 0.28f;
+        [Range(0.15f, 0.45f)] public float ScreenWidthFraction = 0.18f;
         [Min(8f)] public float ScreenMargin = 20f;
         [Range(0.5f, 5f)] public float CameraDistance = 2.7f;
         [Range(0f, 3f)] public float CameraHeight = 1.45f;
@@ -89,11 +89,13 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!ShowCamera || m_Texture == null) return;
-            float width = Mathf.Min(Screen.width * ScreenWidthFraction, Screen.width - 2f * ScreenMargin);
+            // Cap existing serialized instances too: old scenes may still contain 0.28.
+            float width = Mathf.Min(Screen.width * Mathf.Min(ScreenWidthFraction, 0.18f), Screen.width - 2f * ScreenMargin);
             float height = width * (float)TextureHeight / TextureWidth;
             float labelHeight = Mathf.Max(24f, Screen.height * 0.034f);
             float x = Screen.width - width - ScreenMargin;
-            float y = Screen.height - height - labelHeight - ScreenMargin;
+            // Reserve space for the mission/status HUD at the very top of the screen.
+            float y = ScreenMargin + Mathf.Max(45f, Screen.height * 0.09f);
             if (y < 0f) return;
 
             Color previous = GUI.color;
