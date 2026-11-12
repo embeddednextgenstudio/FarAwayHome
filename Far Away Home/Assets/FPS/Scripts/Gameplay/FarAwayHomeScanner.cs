@@ -32,8 +32,19 @@ namespace FarAwayHome.Gameplay
 
             Ray ray = new Ray(ViewCamera.transform.position, ViewCamera.transform.forward);
             FarAwayHomeScanTarget found = null;
-            if (Physics.Raycast(ray, out RaycastHit hit, ScanDistance, ScanLayers, QueryTriggerInteraction.Ignore))
-                found = hit.collider.GetComponentInParent<FarAwayHomeScanTarget>();
+            // Trigger volumes on flowers and wildlife are intentional scanner targets.
+            // Sort by proximity so nearby vegetation is not hidden by distant terrain.
+            RaycastHit[] hits = Physics.SphereCastAll(ray, .65f, ScanDistance, ScanLayers, QueryTriggerInteraction.Collide);
+            float closest = float.MaxValue;
+            foreach (RaycastHit hit in hits)
+            {
+                FarAwayHomeScanTarget candidate = hit.collider.GetComponentInParent<FarAwayHomeScanTarget>();
+                if (candidate != null && hit.distance < closest)
+                {
+                    closest = hit.distance;
+                    found = candidate;
+                }
+            }
 
             if (found != target) { target = found; progress = 0f; }
             if (target == null) { lastResult = "No scannable subject in sight."; messageUntil = Time.time + .3f; return; }
