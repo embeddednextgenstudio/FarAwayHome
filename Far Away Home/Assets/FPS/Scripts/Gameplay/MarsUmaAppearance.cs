@@ -54,7 +54,7 @@ namespace FarAwayHome.Gameplay
             catch (Exception ex) { Debug.LogWarning("UMA appearance: DNA unavailable: " + ex.Message, this); return; }
             var dna = result as System.Collections.IDictionary;
             if (dna == null) return;
-            var random = new System.Random(Seed + transform.GetSiblingIndex() * 7919);
+            var random = new System.Random(Seed);
             // A coherent body archetype drives related anatomy together.
             // DNA values are normalized: 0.5 is the neutral race shape.
             // Use smaller offsets than the old independent +/- .46 variation.
