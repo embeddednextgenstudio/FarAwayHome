@@ -7924,7 +7924,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 27868320}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -7940,7 +7940,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 27868320}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -11478,7 +11478,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 41490137}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -11494,7 +11494,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 41490137}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -16515,7 +16515,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 58874628}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -16531,7 +16531,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 58874628}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -17581,7 +17581,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 62223229}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -17597,7 +17597,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 62223229}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -21614,7 +21614,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 78888216}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -21630,7 +21630,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 78888216}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -23336,7 +23336,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 83698784}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Gliding Dino Bird
@@ -23352,7 +23352,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 83698784}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -26833,7 +26833,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 93193544}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -26849,7 +26849,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 93193544}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -27293,7 +27293,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 94855799}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -27309,7 +27309,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 94855799}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -29069,7 +29069,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 99743791}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -29085,7 +29085,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 99743791}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -43636,7 +43636,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 147396995}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -43652,7 +43652,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 147396995}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -44734,7 +44734,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 152319581}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -44750,7 +44750,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 152319581}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -44832,7 +44832,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 152982410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -44848,7 +44848,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 152982410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -45731,6 +45731,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 156761692}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &157086604
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.08, b: 0.65, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 2.5, g: 0.19999999, b: 1.625, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &157108741
 GameObject:
   m_ObjectHideFlags: 0
@@ -48938,7 +49061,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 169213993}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -48954,7 +49077,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 169213993}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -51163,6 +51286,129 @@ Transform:
   - {fileID: 2013190649}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!21 &177775181
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.08, b: 0.65, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 2.5, g: 0.19999999, b: 1.625, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &178344299
 GameObject:
   m_ObjectHideFlags: 0
@@ -52933,7 +53179,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 183135642}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -52949,7 +53195,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 183135642}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -55716,7 +55962,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 192651118}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -55732,7 +55978,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 192651118}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -66610,6 +66856,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 224754074}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &224825343
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &224947132
 GameObject:
   m_ObjectHideFlags: 0
@@ -72229,7 +72598,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 245829198}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -72245,7 +72614,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 245829198}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -73361,7 +73730,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 248604813}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -73377,7 +73746,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 248604813}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -77714,7 +78083,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 261599063}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -77730,7 +78099,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 261599063}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -79331,7 +79700,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 268292406}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -79347,7 +79716,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 268292406}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -82147,7 +82516,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 278443114}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -82163,7 +82532,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 278443114}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -83992,7 +84361,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 283077820}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -84008,7 +84377,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 283077820}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -86141,7 +86510,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 287866106}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -86157,7 +86526,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 287866106}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -86935,7 +87304,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 290066062}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -86951,7 +87320,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 290066062}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -90643,6 +91012,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 302999138}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &303513554
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 303513555}
+  - component: {fileID: 303513557}
+  - component: {fileID: 303513556}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &303513555
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 303513554}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 123.899994, y: 1.6509999, z: 95}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &303513556
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 303513554}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2036155406}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &303513557
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 303513554}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &303860631
 GameObject:
   m_ObjectHideFlags: 0
@@ -90718,7 +91177,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 303860631}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -90734,7 +91193,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 303860631}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -91322,6 +91781,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 306178413}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &307317912
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 307317913}
+  - component: {fileID: 307317915}
+  - component: {fileID: 307317914}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &307317913
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 307317912}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 159.9, y: 1.6509999, z: 59}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &307317914
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 307317912}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1741582934}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &307317915
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 307317912}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &307645927
 GameObject:
   m_ObjectHideFlags: 0
@@ -92777,7 +93326,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 312982376}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -92793,7 +93342,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 312982376}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -96417,6 +96966,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 324149717}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &324847314
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &324952209
 GameObject:
   m_ObjectHideFlags: 0
@@ -114115,7 +114787,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 382583183}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -114131,7 +114803,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 382583183}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -118620,7 +119292,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 393470895}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -118636,7 +119308,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 393470895}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -120369,6 +121041,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 397832627}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &397852372
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 397852373}
+  - component: {fileID: 397852375}
+  - component: {fileID: 397852374}
+  m_Layer: 0
+  m_Name: Neon Strip - Equipment Station 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &397852373
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 397852372}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 138.9, y: 3.0149999, z: 37.5}
+  m_LocalScale: {x: 1.9499999, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &397852374
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 397852372}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1961093190}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &397852375
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 397852372}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!4 &398217299 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2141676431450117668, guid: cd17687759887a0438ee021e51abc9d9, type: 3}
@@ -120539,7 +121301,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 398368570}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -120555,7 +121317,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 398368570}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -120784,7 +121546,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 399793571}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -120800,7 +121562,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 399793571}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -125038,7 +125800,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 414371688}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -125054,7 +125816,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 414371688}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -127296,7 +128058,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 420794606}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -127312,7 +128074,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 420794606}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -128994,7 +129756,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 425165990}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -129010,7 +129772,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 425165990}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -134299,7 +135061,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 444781591}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -134315,7 +135077,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 444781591}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -134410,7 +135172,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 444897000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -134426,7 +135188,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 444897000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -134958,7 +135720,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 446898669}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -134974,7 +135736,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 446898669}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -144229,7 +144991,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 467446530}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -144245,7 +145007,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 467446530}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -150836,7 +151598,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 488918839}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -150852,7 +151614,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 488918839}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -151136,7 +151898,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 490309829}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -151152,7 +151914,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 490309829}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -151339,6 +152101,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 490499372}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &490548029
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 490548030}
+  - component: {fileID: 490548032}
+  - component: {fileID: 490548031}
+  m_Layer: 0
+  m_Name: Neon Strip - Equipment Station 2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &490548030
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 490548029}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 131.9, y: 3.0149999, z: 109.5}
+  m_LocalScale: {x: 1.9499999, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &490548031
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 490548029}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1564713788}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &490548032
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 490548029}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &490823030
 GameObject:
   m_ObjectHideFlags: 0
@@ -152714,7 +153566,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 494477300}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -152730,7 +153582,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 494477300}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -154456,7 +155308,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 499774665}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -154472,7 +155324,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 499774665}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -155248,7 +156100,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 501289165}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -155264,7 +156116,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 501289165}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -156246,7 +157098,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 503656470}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -156262,7 +157114,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 503656470}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -157758,7 +158610,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 509402012}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -157774,7 +158626,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 509402012}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -159822,7 +160674,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 515445802}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -159838,7 +160690,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 515445802}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -162644,6 +163496,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 525041503}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &525355486
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &525915281
 GameObject:
   m_ObjectHideFlags: 0
@@ -163104,7 +164079,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 527094155}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -163120,7 +164095,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 527094155}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -169517,7 +170492,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 546428099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -169533,7 +170508,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 546428099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -169705,7 +170680,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 546776992}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -169721,7 +170696,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 546776992}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -170922,7 +171897,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 549277301}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -170938,7 +171913,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 549277301}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -171672,7 +172647,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 550983932}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -171688,7 +172663,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 550983932}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -171950,7 +172925,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 552299225}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -171966,7 +172941,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 552299225}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -173545,7 +174520,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 556546200}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -173561,7 +174536,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 556546200}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -174648,7 +175623,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 561364637}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -174664,7 +175639,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 561364637}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -175420,7 +176395,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 566340666}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -175436,7 +176411,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 566340666}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -177396,7 +178371,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 572233117}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -177412,7 +178387,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 572233117}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -178456,7 +179431,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 576433323}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -178472,7 +179447,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 576433323}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -181191,7 +182166,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 585901411}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -181207,7 +182182,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 585901411}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -184809,7 +185784,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 599818280}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -184825,7 +185800,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 599818280}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -184997,7 +185972,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 600982559}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -185013,7 +185988,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 600982559}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -186889,7 +187864,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 604741391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Gliding Dino Bird
@@ -186905,7 +187880,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 604741391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -192324,7 +193299,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 614981420}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -192340,7 +193315,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 614981420}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -193559,7 +194534,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 618494567}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -193575,7 +194550,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 618494567}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -196424,7 +197399,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 625866359}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -196440,7 +197415,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 625866359}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -196972,7 +197947,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 627443099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -196988,7 +197963,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 627443099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -198116,7 +199091,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 631118115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -198132,7 +199107,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 631118115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -203383,7 +204358,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 651511990}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -203399,7 +204374,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 651511990}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -204043,7 +205018,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 653164628}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -204059,7 +205034,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 653164628}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -206881,7 +207856,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 663002618}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -206897,7 +207872,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 663002618}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -207249,7 +208224,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 663479154}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -207265,7 +208240,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 663479154}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -210939,7 +211914,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 676096329}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -210955,7 +211930,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 676096329}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -213616,7 +214591,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 683619109}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -213632,7 +214607,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 683619109}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -215217,7 +216192,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 688321199}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -215233,7 +216208,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 688321199}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -217519,7 +218494,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 697005410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -217535,7 +218510,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 697005410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -225832,7 +226807,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 720948533}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -225848,7 +226823,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 720948533}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -226251,7 +227226,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 722348410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -226267,7 +227242,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 722348410}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -226470,7 +227445,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 723184665}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -226486,7 +227461,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 723184665}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -226749,7 +227724,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 723963140}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -226765,7 +227740,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 723963140}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -231962,7 +232937,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 742070391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -231978,7 +232953,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 742070391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -239154,7 +240129,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 771597451}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -239170,7 +240145,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 771597451}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -239544,7 +240519,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 773562617}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -239560,7 +240535,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 773562617}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -243292,7 +244267,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 786790175}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -243308,7 +244283,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 786790175}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -250520,7 +251495,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 807833843}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -250536,7 +251511,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 807833843}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -251013,7 +251988,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 809314218}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -251029,7 +252004,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 809314218}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -251876,6 +252851,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 812930058}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &813000470
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &813033942
 GameObject:
   m_ObjectHideFlags: 0
@@ -258292,7 +259390,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 835957753}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -258308,7 +259406,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 835957753}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -258390,7 +259488,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 836348447}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -258406,7 +259504,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 836348447}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -262844,7 +263942,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 849553640}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -262860,7 +263958,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 849553640}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -264221,7 +265319,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 853989016}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -264237,7 +265335,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 853989016}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -265818,6 +266916,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 858770163}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &859359906
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 859359907}
+  - component: {fileID: 859359909}
+  - component: {fileID: 859359908}
+  m_Layer: 0
+  m_Name: Neon Strip - Equipment Station 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &859359907
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 859359906}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 138.9, y: 3.0149999, z: 109.5}
+  m_LocalScale: {x: 1.9499999, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &859359908
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 859359906}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 177775181}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &859359909
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 859359906}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &859625739
 GameObject:
   m_ObjectHideFlags: 0
@@ -268594,7 +269782,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 867920929}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -268610,7 +269798,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 867920929}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -269426,7 +270614,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 870107671}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -269442,7 +270630,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 870107671}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -270893,7 +272081,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 875912296}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -270909,7 +272097,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 875912296}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -279025,7 +280213,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 900549267}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -279041,7 +280229,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 900549267}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -287429,7 +288617,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 930660002}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -287445,7 +288633,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 930660002}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -292803,7 +293991,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 946880569}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -292819,7 +294007,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 946880569}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -294499,7 +295687,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 953062417}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -294515,7 +295703,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 953062417}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -295270,7 +296458,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 954764656}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -295286,7 +296474,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 954764656}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -298148,7 +299336,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 963242910}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -298164,7 +299352,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 963242910}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -298261,6 +299449,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 963357897}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &963395580
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &963517013
 GameObject:
   m_ObjectHideFlags: 0
@@ -298426,7 +299737,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 963706501}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -298442,7 +299753,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 963706501}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -300332,7 +301643,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 970019939}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -300348,7 +301659,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 970019939}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -300520,7 +301831,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 970527223}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -300536,7 +301847,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 970527223}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -305023,7 +306334,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 987619115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -305039,7 +306350,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 987619115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -305659,7 +306970,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 988786139}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -305675,7 +306986,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 988786139}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -315511,7 +316822,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1022456937}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -315527,7 +316838,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1022456937}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -316081,7 +317392,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1025728649}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -316097,7 +317408,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1025728649}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -318042,7 +319353,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1031976815}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -318058,7 +319369,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1031976815}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -323410,7 +324721,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1052226406}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -323426,7 +324737,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1052226406}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -324500,7 +325811,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1057283388}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -324516,7 +325827,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1057283388}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -327393,7 +328704,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1066474187}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -327409,7 +328720,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1066474187}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -329238,7 +330549,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1070705666}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -329254,7 +330565,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1070705666}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -330516,7 +331827,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1074727285}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -330532,7 +331843,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1074727285}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -333165,7 +334476,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1083707751}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -333181,7 +334492,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1083707751}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -335741,7 +337052,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1092116655}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -335757,7 +337068,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1092116655}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -346584,7 +347895,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1128818558}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -346600,7 +347911,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1128818558}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -347448,7 +348759,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1133470107}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -347464,7 +348775,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1133470107}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -349168,7 +350479,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1139038607}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -349184,7 +350495,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1139038607}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -349425,7 +350736,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1139482212}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -349441,7 +350752,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1139482212}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -350715,7 +352026,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1142072062}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -350731,7 +352042,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1142072062}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -350871,7 +352182,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1143090374}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -350887,7 +352198,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1143090374}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -350969,7 +352280,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1144182127}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -350985,7 +352296,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1144182127}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -352468,7 +353779,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1148307602}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -352484,7 +353795,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1148307602}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -352746,7 +354057,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1148769864}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -352762,7 +354073,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1148769864}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -360041,7 +361352,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1171414619}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -360057,7 +361368,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1171414619}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -364153,7 +365464,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1186929401}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -364169,7 +365480,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1186929401}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -367620,7 +368931,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1200688338}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -367636,7 +368947,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1200688338}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -372499,7 +373810,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1215118014}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -372515,7 +373826,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1215118014}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -375002,7 +376313,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1222131742}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -375018,7 +376329,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1222131742}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -378998,7 +380309,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1237362779}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -379014,7 +380325,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1237362779}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -380325,6 +381636,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1241145918}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1241484989
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1241484990}
+  - component: {fileID: 1241484992}
+  - component: {fileID: 1241484991}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1241484990
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1241484989}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 195.9, y: 1.6509999, z: 95}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1241484991
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1241484989}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1563887894}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1241484992
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1241484989}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1241515069
 GameObject:
   m_ObjectHideFlags: 0
@@ -382867,7 +384268,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1248449391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -382883,7 +384284,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1248449391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -388312,7 +389713,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1269044362}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -388328,7 +389729,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1269044362}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -393601,6 +395002,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1280299818}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1280414574
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1280414575}
+  - component: {fileID: 1280414577}
+  - component: {fileID: 1280414576}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1280414575
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1280414574}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 175.9, y: 1.6509999, z: 73}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1280414576
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1280414574}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1364344195}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1280414577
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1280414574}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1280806939
 GameObject:
@@ -401758,7 +403249,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1313449281}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -401774,7 +403265,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1313449281}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -403017,6 +404508,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1315627331}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1315643038
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1315643039}
+  - component: {fileID: 1315643041}
+  - component: {fileID: 1315643040}
+  m_Layer: 0
+  m_Name: Neon Strip - Equipment Station 1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1315643039
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315643038}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 124.899994, y: 3.0149999, z: 37.5}
+  m_LocalScale: {x: 1.9499999, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1315643040
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315643038}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1560632937}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1315643041
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315643038}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1316387467
 GameObject:
   m_ObjectHideFlags: 0
@@ -408133,6 +409714,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1332530534}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1333561608
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1333561609}
+  - component: {fileID: 1333561611}
+  - component: {fileID: 1333561610}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1333561609
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1333561608}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 195.9, y: 1.6509999, z: 23}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1333561610
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1333561608}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 525355486}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1333561611
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1333561608}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1333708679
 GameObject:
   m_ObjectHideFlags: 0
@@ -411398,7 +413069,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1341986661}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -411414,7 +413085,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1341986661}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -412671,7 +414342,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1346168306}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -412687,7 +414358,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1346168306}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -413805,7 +415476,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1349438572}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -413821,7 +415492,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1349438572}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -414813,7 +416484,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1351327571}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -414829,7 +416500,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1351327571}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -415939,7 +417610,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1356633840}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Gliding Dino Bird
@@ -415955,7 +417626,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1356633840}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -416037,7 +417708,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1356688356}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -416053,7 +417724,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1356688356}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -417980,6 +419651,129 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 2122405393}
   m_SourcePrefab: {fileID: 100100000, guid: 25a1b0efadb966e44889fce712c8ff8d, type: 3}
+--- !u!21 &1364344195
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1364815502
 GameObject:
   m_ObjectHideFlags: 0
@@ -430914,7 +432708,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1394778482}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Hovering Alien Pollinator
@@ -430930,7 +432724,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1394778482}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -431574,7 +433368,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1397781827}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -431590,7 +433384,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1397781827}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -432066,7 +433860,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1398895020}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -432082,7 +433876,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1398895020}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -433717,7 +435511,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1405677488}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -433733,7 +435527,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1405677488}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -434052,7 +435846,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1407812412}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -434068,7 +435862,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1407812412}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -435484,7 +437278,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1414362485}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -435500,7 +437294,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1414362485}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -435764,7 +437558,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1415396119}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Luminous Flower
@@ -435780,7 +437574,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1415396119}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -437846,7 +439640,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1424688722}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Crystal Frond
@@ -437862,7 +439656,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1424688722}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1445023422}
+  m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
   Subject: Unknown Anomaly
@@ -439218,6 +441012,53 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1428526397}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1428603414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1428603415}
+  m_Layer: 0
+  m_Name: FAH Colony Neon - Optional
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1428603415
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1428603414}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 859359907}
+  - {fileID: 2037791150}
+  - {fileID: 1761363024}
+  - {fileID: 490548030}
+  - {fileID: 1241484990}
+  - {fileID: 1280414575}
+  - {fileID: 307317913}
+  - {fileID: 1333561609}
+  - {fileID: 1692215863}
+  - {fileID: 1576022401}
+  - {fileID: 1315643039}
+  - {fileID: 2130694489}
+  - {fileID: 303513555}
+  - {fileID: 1591427027}
+  - {fileID: 397852373}
+  - {fileID: 1820902228}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1428944611
 GameObject:
   m_ObjectHideFlags: 0
@@ -479071,6 +480912,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1560168638}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1560632937
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1561104551
 GameObject:
   m_ObjectHideFlags: 0
@@ -480537,6 +482501,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1563695245}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1563887894
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1564650072
 GameObject:
   m_ObjectHideFlags: 0
@@ -480627,6 +482714,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1564650072}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1564713788
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.08, b: 0.65, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 2.5, g: 0.19999999, b: 1.625, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1565147999
 GameObject:
   m_ObjectHideFlags: 0
@@ -484257,6 +486467,96 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2141676431450117668, guid: cd17687759887a0438ee021e51abc9d9, type: 3}
   m_PrefabInstance: {fileID: 2729281214124946789}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1576022400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1576022401}
+  - component: {fileID: 1576022403}
+  - component: {fileID: 1576022402}
+  m_Layer: 0
+  m_Name: Neon Strip - Captain Chair Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1576022401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1576022400}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 167.9, y: 1.8525, z: 102}
+  m_LocalScale: {x: 1.3649999, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1576022402
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1576022400}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1918129420}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1576022403
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1576022400}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1576089595
 GameObject:
   m_ObjectHideFlags: 0
@@ -490122,6 +492422,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1591259730}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1591427026
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1591427027}
+  - component: {fileID: 1591427029}
+  - component: {fileID: 1591427028}
+  m_Layer: 0
+  m_Name: Neon Strip - Equipment Station 2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1591427027
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1591427026}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 131.9, y: 3.0149999, z: 37.5}
+  m_LocalScale: {x: 1.9499999, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1591427028
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1591427026}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 813000470}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1591427029
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1591427026}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1591635676
 GameObject:
   m_ObjectHideFlags: 0
@@ -520015,6 +522405,96 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1410, y: 584.60657, z: 8}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1692215862
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1692215863}
+  - component: {fileID: 1692215865}
+  - component: {fileID: 1692215864}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1692215863
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1692215862}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 123.899994, y: 1.6509999, z: 23}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1692215864
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1692215862}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 324847314}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1692215865
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1692215862}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1692481907
 GameObject:
   m_ObjectHideFlags: 0
@@ -521214,6 +523694,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1697084801}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1697203270
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1697294437
 GameObject:
   m_ObjectHideFlags: 0
@@ -536033,6 +538636,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1741463665}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1741582934
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.08, b: 0.65, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 2.5, g: 0.19999999, b: 1.625, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1741589124
 GameObject:
   m_ObjectHideFlags: 0
@@ -542061,6 +544787,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1761317472}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1761363023
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1761363024}
+  - component: {fileID: 1761363026}
+  - component: {fileID: 1761363025}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1761363024
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1761363023}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 159.9, y: 1.6509999, z: 106}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1761363025
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1761363023}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 224825343}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1761363026
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1761363023}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1762312066
 GameObject:
   m_ObjectHideFlags: 0
@@ -558501,6 +561317,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1819757792}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1820902227
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1820902228}
+  - component: {fileID: 1820902230}
+  - component: {fileID: 1820902229}
+  m_Layer: 0
+  m_Name: Neon Strip - Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1820902228
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1820902227}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 167.9, y: 1.6975, z: 66}
+  m_LocalScale: {x: 2.9899998, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1820902229
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1820902227}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 157086604}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1820902230
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1820902227}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1821005083
 GameObject:
@@ -591000,6 +593906,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1917995729}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1918129420
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.08, b: 0.65, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 2.5, g: 0.19999999, b: 1.625, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1918143976
 GameObject:
   m_ObjectHideFlags: 0
@@ -604501,6 +607530,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1960796618}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &1961093190
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.08, g: 0.8, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0.19999999, g: 2, b: 2.5, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &1961405147
 GameObject:
   m_ObjectHideFlags: 0
@@ -625448,6 +628600,129 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2035956093}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!21 &2036155406
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Universal Render Pipeline/Lit
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.08, b: 0.65, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 2.5, g: 0.19999999, b: 1.625, a: 2.5}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!1 &2036499776
 GameObject:
   m_ObjectHideFlags: 0
@@ -625782,6 +629057,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2037736332}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &2037791149
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2037791150}
+  - component: {fileID: 2037791152}
+  - component: {fileID: 2037791151}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2037791150
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037791149}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 160.9, y: 1.6509999, z: 23}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &2037791151
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037791149}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 963395580}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &2037791152
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037791149}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &2038071170
 GameObject:
@@ -654134,6 +657499,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2130434667}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &2130694488
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2130694489}
+  - component: {fileID: 2130694491}
+  - component: {fileID: 2130694490}
+  m_Layer: 0
+  m_Name: Neon Strip - Projection Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2130694489
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130694488}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 123.899994, y: 1.6509999, z: 59}
+  m_LocalScale: {x: 1.5600001, y: 0.065, z: 0.09}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1428603415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &2130694490
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130694488}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1697203270}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &2130694491
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130694488}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &2130868091
 GameObject:
   m_ObjectHideFlags: 0
@@ -660948,6 +664403,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7253983127304857660, guid: 761cdc9e4e883334cbdcea062d0befa7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2729281214152228946}
+    - targetCorrespondingSourceObject: {fileID: 7253983127304857660, guid: 761cdc9e4e883334cbdcea062d0befa7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2729281214152228957}
     - targetCorrespondingSourceObject: {fileID: 7442781921941657531, guid: 761cdc9e4e883334cbdcea062d0befa7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1479359107}
@@ -661017,6 +664475,26 @@ MonoBehaviour:
   ScanLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &2729281214152228957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2729281214152228921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac17a61c7e319e544b528af16793112d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeFirstPersonSuit
+  ViewCamera: {fileID: 2729281214152228923}
+  ShowArms: 0
+  ShowVisor: 1
+  ArmScale: 1
+  VisorOpacity: 0.35
+  ShotPulse: 0.25
+  DamagePulse: 0.9
+  ControllerFire: 335
 --- !u!1001 &2729281214182533258
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -663064,3 +666542,4 @@ SceneRoots:
   - {fileID: 1491048740}
   - {fileID: 1035556111}
   - {fileID: 900152118}
+  - {fileID: 1428603415}
