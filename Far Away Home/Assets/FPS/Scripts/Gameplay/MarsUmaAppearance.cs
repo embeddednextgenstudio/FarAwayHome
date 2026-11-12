@@ -76,7 +76,18 @@ namespace FarAwayHome.Gameplay
                 if (!shape) continue;
                 // Deterministic asymmetry and occasional more pronounced features.
                 float spread = (float)(random.NextDouble() * 2 - 1);
-                float strength = lower.Contains("height") ? .22f : .36f;
+                float strength = lower.Contains("height") ? .27f : .46f;
+                int archetype = Mathf.Abs(Seed % 6);
+                if (archetype == 0 && (lower.Contains("weight") || lower.Contains("belly") || lower.Contains("waist") || lower.Contains("hip")))
+                    spread = Mathf.Abs(spread) * .6f + .4f;
+                if (archetype == 1 && (lower.Contains("muscle") || lower.Contains("shoulder") || lower.Contains("chest")))
+                    spread = Mathf.Abs(spread) * .6f + .4f;
+                if (archetype == 2 && (lower.Contains("weight") || lower.Contains("waist") || lower.Contains("belly")))
+                    spread = -Mathf.Abs(spread) * .6f - .4f;
+                if (archetype == 3 && lower.Contains("height"))
+                    spread = -Mathf.Abs(spread) * .6f - .4f;
+                if (archetype == 4 && lower.Contains("height"))
+                    spread = Mathf.Abs(spread) * .6f + .4f;
                 float value = Mathf.Clamp01(.5f + spread * strength * Variation);
                 MethodInfo setter = entry.Value.GetType().GetMethod("Set", new[] { typeof(float) });
                 if (setter == null) continue;
