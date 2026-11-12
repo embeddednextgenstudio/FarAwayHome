@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
         public float ScanDistance = 75f;
         public KeyCode ScanKey = KeyCode.Q;
         public LayerMask ScanLayers = ~0;
-        readonly HashSet<int> catalogued = new HashSet<int>();
+        readonly HashSet<FarAwayHomeScanTarget> catalogued = new HashSet<FarAwayHomeScanTarget>();
         FarAwayHomeScanTarget target;
         float progress;
         string lastResult = "Aim at alien wildlife, plants or technology. Hold Q to scan.";
@@ -48,7 +48,7 @@ namespace FarAwayHome.Gameplay
 
             if (found != target) { target = found; progress = 0f; }
             if (target == null) { lastResult = "No scannable subject in sight."; messageUntil = Time.time + .3f; return; }
-            if (catalogued.Contains(target.GetInstanceID()))
+            if (catalogued.Contains(target))
             {
                 lastResult = target.Subject + " — already catalogued. " + target.Description;
                 messageUntil = Time.time + 1f;
@@ -56,7 +56,7 @@ namespace FarAwayHome.Gameplay
             }
             progress += Time.deltaTime / Mathf.Max(.2f, target.ScanSeconds);
             if (progress < 1f) return;
-            catalogued.Add(target.GetInstanceID());
+            catalogued.Add(target);
             lastResult = target.Subject + " [" + target.Classification + "] — " + target.Description;
             messageUntil = Time.time + 9f;
             progress = 0f;
