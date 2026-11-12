@@ -11384,8 +11384,14 @@ MonoBehaviour:
   - {fileID: 4872482763184840350, guid: 8ce55b1d82cd0bf4785bbcdbe69c62c5, type: 3}
   - {fileID: 742617851112691011, guid: c567dd77ba29d224ca42a58c60c6eb0f, type: 3}
   - {fileID: 2926492743617598655, guid: 3afd2dfefe0e2474da322d1352bcd48b, type: 3}
-  PopulationCount: 12
-  ColonyRadius: 160
+  PopulationCount: 35
+  EnableStreaming: 1
+  StreamInDistance: 120
+  StreamOutDistance: 155
+  StreamingUpdateSeconds: 1
+  MaxActiveCharacters: 100
+  LimitActiveCharacters: 1
+  ColonyRadius: 350
   MinimumSeparation: 6
   SpawnPerFrame: 2
   RandomSeed: 4382
@@ -436070,6 +436076,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7253983127304857660, guid: 761cdc9e4e883334cbdcea062d0befa7, type: 3}
       propertyPath: m_Name
+      value: Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 7253983127304857660, guid: 761cdc9e4e883334cbdcea062d0befa7, type: 3}
+      propertyPath: m_TagString
       value: Player
       objectReference: {fileID: 0}
     - target: {fileID: 7267769575523271762, guid: 761cdc9e4e883334cbdcea062d0befa7, type: 3}
