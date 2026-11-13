@@ -43,9 +43,16 @@ public static class FarAwayHomeRealHandsInstaller
             hands.WeaponVisual = controller != null && controller.WeaponRoot != null
                 ? controller.WeaponRoot.transform : root.transform;
             hands.EnableRealHands = true;
+            hands.UseGripTargets = true;
+            hands.RightHandGrip = new Vector3(.12f, -.08f, -.06f);
+            hands.LeftHandGrip = new Vector3(-.17f, -.04f, .27f);
 
             FarAwayHomeWeaponVisor visor = root.GetComponent<FarAwayHomeWeaponVisor>();
-            if (visor != null) visor.UseProceduralHands = false;
+            if (visor != null)
+            {
+                visor.UseProceduralHands = false;
+                visor.ScreenTextRotation = Vector3.zero;
+            }
 
             EditorUtility.SetDirty(hands);
             if (visor != null) EditorUtility.SetDirty(visor);
