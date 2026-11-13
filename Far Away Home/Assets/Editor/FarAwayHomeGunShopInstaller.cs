@@ -14,8 +14,13 @@ namespace FarAwayHome.EditorTools
         const string ScenePath = "Assets/Main_Scene.unity";
         const string CharacterPath = "Assets/AlexMakes3D/Characters/Futuristic girl/Prefabs/Futuristic_Girl Green.prefab";
 
+        [MenuItem("Tools/Far Away Home/Rebuild Physical Armory (Force)")]
+        public static void ForceRebuild() { InstallInternal(true); }
+
         [MenuItem("Tools/Far Away Home/Install NPC Gun Shop + Credits")]
-        public static void Install()
+        public static void Install() { InstallInternal(false); }
+
+        static void InstallInternal(bool force)
         {
             Scene scene = SceneManager.GetActiveScene();
             if (scene.path != ScenePath)
@@ -39,6 +44,11 @@ namespace FarAwayHome.EditorTools
             }
 
             GameObject building = GameObject.Find("MainHub_Nova_Armory");
+            if (building && force)
+            {
+                Undo.DestroyObjectImmediate(building);
+                building = null;
+            }
             if (!building)
             {
                 building = new GameObject("MainHub_Nova_Armory");
@@ -92,6 +102,9 @@ namespace FarAwayHome.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            Selection.activeGameObject = building;
+            EditorGUIUtility.PingObject(building);
+            Debug.Log("[Gun Shop] Physical armory installed: " + building.name + " with " + building.transform.childCount + " children.", building);
             AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog("Gun Shop Installed",
                 "Built Nova\u0027s physical armory with a different futuristic character, counter, weapon displays, walls, roof and doorway. Walk into the shop and press E near Nova. You can move MainHub_Nova_Armory as a single object.", "OK");
