@@ -38,6 +38,18 @@ namespace FarAwayHome.Gameplay
         [Range(1, 16)] public int GripIterations = 8;
         [Range(0f, 1f)] public float GripStrength = 1f;
         public bool ShowGripTargets = true;
+        [Header("Elbow and wrist")]
+        public Vector3 RightElbowHint = new Vector3(.48f, -.48f, -.20f);
+        public Vector3 LeftElbowHint = new Vector3(-.48f, -.48f, -.20f);
+        [Range(0f, 1f)] public float ElbowHintStrength = .7f;
+        public bool OrientWrists = true;
+        public Vector3 RightWristEuler;
+        public Vector3 LeftWristEuler;
+        [Range(0f, 1f)] public float WristOrientationStrength = .65f;
+        [Header("Finger curl")]
+        public bool CurlFingers = true;
+        [Range(0f, 90f)] public float FingerCurlDegrees = 42f;
+        public Vector3 FingerCurlAxis = Vector3.right;
 
         Transform rigRoot, leftUpper, rightUpper, leftForearm, rightForearm, leftWrist, rightWrist;
         Quaternion leftUpperRest, rightUpperRest, leftForearmRest, rightForearmRest;
@@ -45,6 +57,10 @@ namespace FarAwayHome.Gameplay
         readonly List<Material> generatedMaterials = new List<Material>();
         float scanBlend;
         bool ready;
+        readonly List<Transform> leftFingers = new List<Transform>();
+        readonly List<Transform> rightFingers = new List<Transform>();
+        readonly List<Quaternion> leftFingerRest = new List<Quaternion>();
+        readonly List<Quaternion> rightFingerRest = new List<Quaternion>();
 
         void Start()
         {
@@ -108,6 +124,7 @@ namespace FarAwayHome.Gameplay
             rightUpperRest = rightUpper.localRotation;
             if (leftForearm != null) leftForearmRest = leftForearm.localRotation;
             if (rightForearm != null) rightForearmRest = rightForearm.localRotation;
+            CacheFingers(clone.transform);
             FarAwayHomeWeaponVisor visor = GetComponent<FarAwayHomeWeaponVisor>();
             if (visor != null) visor.UseProceduralHands = false;
         }
@@ -239,7 +256,65 @@ namespace FarAwayHome.Gameplay
                 Transform weapon = WeaponVisual != null ? WeaponVisual : transform;
                 SolveGrip(rightUpper, rightForearm, rightWrist, weapon.TransformPoint(RightHandGrip), GripStrength);
                 SolveGrip(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftHandGrip), GripStrength * (1f - scanBlend));
+                ApplyElbowPole(rightUpper, rightForearm, rightWrist, weapon.TransformPoint(RightElbowHint));
+                ApplyElbowPole(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftElbowHint));
+                if (OrientWrists)
+                {
+                    if (rightWrist != null)
+                        rightWrist.rotation = Quaternion.Slerp(rightWrist.rotation,
+                            weapon.rotation * Quaternion.Euler(RightWristEuler), WristOrientationStrength);
+                    if (leftWrist != null)
+                        leftWrist.rotation = Quaternion.Slerp(leftWrist.rotation,
+                            weapon.rotation * Quaternion.Euler(LeftWristEuler),
+                            WristOrientationStrength * (1f - scanBlend));
+                }
             }
+            PoseFingers(rightFingers, rightFingerRest, 1f);
+            PoseFingers(leftFingers, leftFingerRest, 1f - scanBlend);
+        }
+
+        void ApplyElbowPole(Transform shoulder, Transform elbow, Transform wrist, Vector3 pole)
+        {
+            if (shoulder == null || elbow == null || wrist == null || ElbowHintStrength <= 0f) return;
+            Vector3 axis = wrist.position - shoulder.position;
+            if (axis.sqrMagnitude < .000001f) return;
+            axis.Normalize();
+            Vector3 current = Vector3.ProjectOnPlane(elbow.position - shoulder.position, axis);
+            Vector3 desired = Vector3.ProjectOnPlane(pole - shoulder.position, axis);
+            if (current.sqrMagnitude < .000001f || desired.sqrMagnitude < .000001f) return;
+            float angle = Vector3.SignedAngle(current, desired, axis) * ElbowHintStrength;
+            shoulder.rotation = Quaternion.AngleAxis(angle, axis) * shoulder.rotation;
+        }
+
+        void CacheFingers(Transform character)
+        {
+            foreach (Transform bone in character.GetComponentsInChildren<Transform>(true))
+            {
+                string name = bone.name.ToLowerInvariant();
+                bool finger = name.Contains("thumb") || name.Contains("index") ||
+                              name.Contains("middle") || name.Contains("ring") ||
+                              name.Contains("pinky") || name.Contains("little");
+                if (!finger) continue;
+                if (name.EndsWith(".l"))
+                {
+                    leftFingers.Add(bone);
+                    leftFingerRest.Add(bone.localRotation);
+                }
+                else if (name.EndsWith(".r"))
+                {
+                    rightFingers.Add(bone);
+                    rightFingerRest.Add(bone.localRotation);
+                }
+            }
+        }
+
+        void PoseFingers(List<Transform> bones, List<Quaternion> rest, float amount)
+        {
+            if (!CurlFingers) amount = 0f;
+            Vector3 axis = FingerCurlAxis.sqrMagnitude > .0001f ? FingerCurlAxis.normalized : Vector3.right;
+            Quaternion bend = Quaternion.AngleAxis(FingerCurlDegrees * Mathf.Clamp01(amount), axis);
+            for (int i = 0; i < bones.Count; i++)
+                if (bones[i] != null) bones[i].localRotation = rest[i] * bend;
         }
 
         void SolveGrip(Transform shoulder, Transform elbow, Transform wrist, Vector3 target, float weight)
@@ -270,6 +345,9 @@ namespace FarAwayHome.Gameplay
             Gizmos.DrawWireSphere(weapon.TransformPoint(RightHandGrip), .045f);
             Gizmos.color = Color.magenta;
             Gizmos.DrawWireSphere(weapon.TransformPoint(LeftHandGrip), .045f);
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(weapon.TransformPoint(RightElbowHint), .055f);
+            Gizmos.DrawWireSphere(weapon.TransformPoint(LeftElbowHint), .055f);
         }
 
         void OnDestroy()
