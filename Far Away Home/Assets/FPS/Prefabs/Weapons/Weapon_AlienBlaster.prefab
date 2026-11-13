@@ -1043,6 +1043,23 @@ MonoBehaviour:
   GripIterations: 8
   GripStrength: 1
   ShowGripTargets: 1
+  RightElbowHint: {x: 0.48, y: -0.48, z: -0.2}
+  LeftElbowHint: {x: -0.48, y: -0.48, z: -0.2}
+  ElbowHintStrength: 0.7
+  OrientWrists: 1
+  RightWristEuler: {x: 0, y: 0, z: 0}
+  LeftWristEuler: {x: 0, y: 0, z: 0}
+  WristOrientationStrength: 0.65
+  CurlFingers: 1
+  FingerCurlDegrees: 58
+  FingerCurlAxis: {x: 1, y: 0, z: 0}
+  IndexFingerCurl: 0.8
+  MiddleFingerCurl: 1.1
+  RingFingerCurl: 1.2
+  LittleFingerCurl: 1.25
+  ThumbCurlDegrees: 26
+  ThumbCurlAxis: {x: 0, y: 0, z: 1}
+  GripBlendSpeed: 0.2
 --- !u!1 &8621277765507957929
 GameObject:
   m_ObjectHideFlags: 0
