@@ -30,9 +30,6 @@ namespace Unity.FPS.Gameplay
                 return;
 
             m_Applied = true;
-            // Runtime-spawned horde bots need the same credit reward as scene bots.
-            if (!GetComponent<FarAwayHome.Gameplay.GunShopEnemyReward>())
-                gameObject.AddComponent<FarAwayHome.Gameplay.GunShopEnemyReward>();
             Health health = GetComponent<Health>();
             NavMeshAgent agent = GetComponent<NavMeshAgent>();
             DetectionModule detection = GetComponentInChildren<DetectionModule>(true);
