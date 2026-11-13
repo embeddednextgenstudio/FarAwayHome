@@ -64,7 +64,7 @@ namespace FarAwayHome.EditorTools
             // Nova stands behind the service counter, inside the actual shop.
             npc.transform.SetParent(building.transform, false);
             npc.transform.localPosition = new Vector3(0f, 0.15f, 1.4f);
-            npc.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            npc.transform.localRotation = Quaternion.identity;
             PrefabUtility.RecordPrefabInstancePropertyModifications(npc.transform);
 
             GunShopNpc shop = npc.GetComponent<GunShopNpc>();
