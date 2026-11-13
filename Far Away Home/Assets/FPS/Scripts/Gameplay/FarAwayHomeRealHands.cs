@@ -31,8 +31,15 @@ namespace FarAwayHome.Gameplay
         [Range(.1f, .95f)] public float MinimumArmWeight = .45f;
         [Header("Scan gesture")]
         public float LeftScanRaise = 34f;
+        [Header("Weapon grip targets")]
+        public bool UseGripTargets = true;
+        public Vector3 RightHandGrip = new Vector3(.12f, -.08f, -.06f);
+        public Vector3 LeftHandGrip = new Vector3(-.17f, -.04f, .27f);
+        [Range(1, 16)] public int GripIterations = 8;
+        [Range(0f, 1f)] public float GripStrength = 1f;
+        public bool ShowGripTargets = true;
 
-        Transform rigRoot, leftUpper, rightUpper, leftForearm, rightForearm;
+        Transform rigRoot, leftUpper, rightUpper, leftForearm, rightForearm, leftWrist, rightWrist;
         Quaternion leftUpperRest, rightUpperRest, leftForearmRest, rightForearmRest;
         readonly List<Mesh> generatedMeshes = new List<Mesh>();
         readonly List<Material> generatedMaterials = new List<Material>();
@@ -84,6 +91,8 @@ namespace FarAwayHome.Gameplay
             }
             leftUpper = FindBone(clone.transform, "arm_stretch.l");
             rightUpper = FindBone(clone.transform, "arm_stretch.r");
+            leftWrist = FindBone(clone.transform, "hand.l");
+            rightWrist = FindBone(clone.transform, "hand.r");
             leftForearm = FindBone(clone.transform, "forearm_stretch.l");
             rightForearm = FindBone(clone.transform, "forearm_stretch.r");
             ready = visible > 0 && leftUpper != null && rightUpper != null;
@@ -225,6 +234,42 @@ namespace FarAwayHome.Gameplay
                 leftForearm.localRotation = leftForearmRest * Quaternion.Euler(LeftForearmEuler);
             if (rightForearm != null)
                 rightForearm.localRotation = rightForearmRest * Quaternion.Euler(RightForearmEuler);
+            if (UseGripTargets)
+            {
+                Transform weapon = WeaponVisual != null ? WeaponVisual : transform;
+                SolveGrip(rightUpper, rightForearm, rightWrist, weapon.TransformPoint(RightHandGrip), GripStrength);
+                SolveGrip(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftHandGrip), GripStrength * (1f - scanBlend));
+            }
+        }
+
+        void SolveGrip(Transform shoulder, Transform elbow, Transform wrist, Vector3 target, float weight)
+        {
+            if (shoulder == null || elbow == null || wrist == null || weight <= .001f) return;
+            for (int iteration = 0; iteration < GripIterations; iteration++)
+            {
+                RotateJointToward(elbow, wrist, target, weight);
+                RotateJointToward(shoulder, wrist, target, weight);
+                if ((wrist.position - target).sqrMagnitude < .0001f) break;
+            }
+        }
+
+        static void RotateJointToward(Transform joint, Transform wrist, Vector3 target, float weight)
+        {
+            Vector3 current = wrist.position - joint.position;
+            Vector3 desired = target - joint.position;
+            if (current.sqrMagnitude < .000001f || desired.sqrMagnitude < .000001f) return;
+            Quaternion rotation = Quaternion.FromToRotation(current, desired);
+            joint.rotation = Quaternion.Slerp(Quaternion.identity, rotation, Mathf.Clamp01(weight)) * joint.rotation;
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            if (!ShowGripTargets) return;
+            Transform weapon = WeaponVisual != null ? WeaponVisual : transform;
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(weapon.TransformPoint(RightHandGrip), .045f);
+            Gizmos.color = Color.magenta;
+            Gizmos.DrawWireSphere(weapon.TransformPoint(LeftHandGrip), .045f);
         }
 
         void OnDestroy()
