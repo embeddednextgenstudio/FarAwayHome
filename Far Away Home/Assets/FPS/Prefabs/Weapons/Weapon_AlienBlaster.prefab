@@ -701,6 +701,7 @@ GameObject:
   - component: {fileID: 895726560551550847}
   - component: {fileID: 7467741990302323532}
   - component: {fileID: 9082128815877102913}
+  - component: {fileID: 6166154697781285959}
   m_Layer: 0
   m_Name: Weapon_AlienBlaster
   m_TagString: Untagged
@@ -990,17 +991,46 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeWeaponVisor
   WeaponVisual: {fileID: 7401296393581061938}
-  RightGrip: {x: 0.13, y: -0.18, z: -0.06}
-  LeftGrip: {x: -0.22, y: -0.12, z: 0.35}
-  ScreenPosition: {x: 0, y: 0.19, z: 0.18}
-  ScreenRotation: {x: 38, y: 0, z: 0}
+  RightGrip: {x: 0.12, y: -0.08, z: -0.06}
+  LeftGrip: {x: -0.17, y: -0.04, z: 0.27}
+  ScreenPosition: {x: -0.18, y: 0.25, z: 0.12}
+  ScreenRotation: {x: 12, y: 0, z: 0}
   GripScale: 1
+  ForearmLength: 0.55
+  RightHandRotation: {x: 0, y: 0, z: -12}
+  LeftHandRotation: {x: 0, y: 0, z: 12}
+  ShowGripGizmos: 1
+  UseProceduralHands: 0
   EnableWeaponScreen: 1
   EnableNeon: 1
   NeonColor: {r: 0.12, g: 0.95, b: 1, a: 1}
   SecondaryNeon: {r: 1, g: 0.13, b: 0.72, a: 1}
   NeonIntensity: 2.5
   Scanner: {fileID: 0}
+--- !u!114 &6166154697781285959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8579793454061902544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5e4e5b863ec0b249bcbae2021e47a8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeRealHands
+  CharacterPrefab: {fileID: 6542752722435576618, guid: b3e4b7ddffd500f40b065aebcfe9c9a5, type: 3}
+  WeaponVisual: {fileID: 7401296393581061938}
+  EnableRealHands: 1
+  RigPosition: {x: 0, y: -1.12, z: 0.22}
+  RigRotation: {x: 0, y: 180, z: 0}
+  RigScale: 0.85
+  LeftUpperArmEuler: {x: -48, y: -12, z: -45}
+  RightUpperArmEuler: {x: -48, y: 12, z: 45}
+  LeftForearmEuler: {x: -38, y: 0, z: -12}
+  RightForearmEuler: {x: -38, y: 0, z: 12}
+  MinimumArmWeight: 0.45
+  LeftScanRaise: 34
 --- !u!1 &8621277765507957929
 GameObject:
   m_ObjectHideFlags: 0
