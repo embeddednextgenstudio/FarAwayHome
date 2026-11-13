@@ -14,6 +14,11 @@ namespace FarAwayHome.Gameplay
         public GameObject CharacterPrefab;
         public Transform WeaponVisual;
         public bool EnableRealHands = true;
+        [Header("Suit Materials")]
+        public bool OverrideSuitMaterials = true;
+        public Material SuitMaterialOverride;
+        public Color SuitColor = new Color(.19f, .26f, .33f, 1f);
+        public bool PreserveOriginalTextures = true;
         [Header("First-person rig placement")]
         public Vector3 RigPosition = new Vector3(0f, -1.12f, .22f);
         public Vector3 RigRotation = new Vector3(0f, 180f, 0f);
@@ -100,36 +105,43 @@ namespace FarAwayHome.Gameplay
 
         void RepairUnsupportedMaterials(SkinnedMeshRenderer skin)
         {
-            // Magenta in URP generally indicates a missing/incompatible shader.
-            // Only replace materials whose shader is actually unsupported.
-            Material[] materials = skin.sharedMaterials;
-            bool changed = false;
-            Shader urp = Shader.Find("Universal Render Pipeline/Lit");
-            if (urp == null) return;
-            for (int i = 0; i < materials.Length; i++)
+            // Force a pipeline-compatible shader even if a legacy shader reports supported.
+            Material[] originals = skin.sharedMaterials;
+            Material[] replacements = new Material[originals.Length];
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("HDRP/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null && SuitMaterialOverride == null)
             {
-                Material original = materials[i];
-                if (original == null || original.shader == null || !original.shader.isSupported)
-                {
-                    Material repaired = new Material(urp);
-                    repaired.name = (original != null ? original.name : "Suit") + " (URP Runtime)";
-                    Color color = new Color(.18f, .23f, .3f);
-                    Texture texture = null;
-                    if (original != null)
-                    {
-                        if (original.HasProperty("_BaseColor")) color = original.GetColor("_BaseColor");
-                        else if (original.HasProperty("_Color")) color = original.GetColor("_Color");
-                        if (original.HasProperty("_BaseMap")) texture = original.GetTexture("_BaseMap");
-                        else if (original.HasProperty("_MainTex")) texture = original.GetTexture("_MainTex");
-                    }
-                    repaired.SetColor("_BaseColor", color);
-                    if (texture != null) repaired.SetTexture("_BaseMap", texture);
-                    materials[i] = repaired;
-                    generatedMaterials.Add(repaired);
-                    changed = true;
-                }
+                Debug.LogWarning("FAH Real Hands: no suit shader available; assign Suit Material Override.");
+                return;
             }
-            if (changed) skin.sharedMaterials = materials;
+            for (int i = 0; i < originals.Length; i++)
+            {
+                Material original = originals[i];
+                if (!OverrideSuitMaterials && original != null && original.shader != null && original.shader.isSupported)
+                {
+                    replacements[i] = original;
+                    continue;
+                }
+                Material material = SuitMaterialOverride != null ? new Material(SuitMaterialOverride) : new Material(shader);
+                material.name = "FAH FPS Suit - Runtime " + i;
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", SuitColor);
+                if (material.HasProperty("_Color")) material.SetColor("_Color", SuitColor);
+                if (PreserveOriginalTextures && original != null)
+                {
+                    Texture texture = original.HasProperty("_BaseMap") ? original.GetTexture("_BaseMap") : null;
+                    if (texture == null && original.HasProperty("_MainTex")) texture = original.GetTexture("_MainTex");
+                    if (texture != null)
+                    {
+                        if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+                        if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+                    }
+                }
+                replacements[i] = material;
+                generatedMaterials.Add(material);
+            }
+            skin.sharedMaterials = replacements;
         }
 
         static Transform FindBone(Transform root, string name)
