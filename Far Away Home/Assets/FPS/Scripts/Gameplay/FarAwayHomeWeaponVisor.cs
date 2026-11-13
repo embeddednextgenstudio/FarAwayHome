@@ -10,6 +10,8 @@ namespace FarAwayHome.Gameplay
         public Vector3 LeftGrip = new Vector3(-.17f, -.04f, .27f);
         public Vector3 ScreenPosition = new Vector3(-.18f, .25f, .12f);
         public Vector3 ScreenRotation = new Vector3(12f, 0f, 0f);
+        public Vector3 ScreenTextRotation = Vector3.zero;
+        public bool ShowScannerReadout = true;
         public float GripScale = 1f;
         [Range(.2f, 1.5f)] public float ForearmLength = .55f;
         public Vector3 RightHandRotation = new Vector3(0f, 0f, -12f);
@@ -95,7 +97,7 @@ namespace FarAwayHome.Gameplay
             GameObject textObject = new GameObject("Scanner Readout");
             textObject.transform.SetParent(screenRoot, false);
             textObject.transform.localPosition = new Vector3(-.093f, .045f, -.028f);
-            textObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            textObject.transform.localRotation = Quaternion.Euler(ScreenTextRotation);
             textObject.transform.localScale = Vector3.one * .012f;
             screenText = textObject.AddComponent<TextMesh>();
             screenText.fontSize = 24;
@@ -139,10 +141,13 @@ namespace FarAwayHome.Gameplay
             reach = Mathf.MoveTowards(reach, scanning ? 1f : 0f, Time.deltaTime * 3f);
             if (screenRoot != null) screenRoot.gameObject.SetActive(EnableWeaponScreen);
             if (screenText != null)
+            {
+                screenText.gameObject.SetActive(ShowScannerReadout);
                 screenText.text = Scanner != null
                     ? (scanning ? "SCANNING\n" + Mathf.RoundToInt(Scanner.ScanProgress * 100f) + "%" :
                        "FAH SCAN\n" + Scanner.ScanCount + " LOGS")
                     : "FAH SCAN\nSTANDBY";
+            }
         }
 
         void LateUpdate()
