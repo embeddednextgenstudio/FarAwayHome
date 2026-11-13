@@ -10033,6 +10033,102 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 34280153}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &35617380
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 3538012207331461612, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Stegasaurus_Purple 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 76.21615
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.545243
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -64.263664
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.50312096
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.86421597
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3538012207331461612, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 35617383}
+  m_SourcePrefab: {fileID: 100100000, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+--- !u!4 &35617381 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+  m_PrefabInstance: {fileID: 35617380}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &35617382 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3538012207331461612, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+  m_PrefabInstance: {fileID: 35617380}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &35617383
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 35617382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 76.21615, y: -12.545243, z: -64.263664}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 82e1adaaddec22243ac8c155fc1a1763, type: 3}
+  - {fileID: 8300000, guid: a2811bc30d716d645a85ba5faef7efc0, type: 3}
+  - {fileID: 8300000, guid: d84268b4b4a946a4098e11d9d4e7c49a, type: 3}
+  CallVolume: 0.35
 --- !u!1 &35853058
 GameObject:
   m_ObjectHideFlags: 0
@@ -27676,6 +27772,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 95878619}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &96577162
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 12.627899
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.553106
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -101.86016
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.14484116
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9894549
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Blue 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 7535266319895260784, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 7535266319895260784, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 96577165}
+  m_SourcePrefab: {fileID: 100100000, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+--- !u!4 &96577163 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+  m_PrefabInstance: {fileID: 96577162}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &96577164 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+  m_PrefabInstance: {fileID: 96577162}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &96577165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 96577164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 12.627899, y: -12.553106, z: -101.86016}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1001 &97336549
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34196,6 +34396,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 117994960}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &118081169
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 95.95168
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -11.789756
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -132.14523
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.44646466
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.89480126
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Blue 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7535266319895260784, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 7535266319895260784, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 118081172}
+  m_SourcePrefab: {fileID: 100100000, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+--- !u!4 &118081170 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+  m_PrefabInstance: {fileID: 118081169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &118081171 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+  m_PrefabInstance: {fileID: 118081169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &118081172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 118081171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 95.95168, y: -11.789756, z: -132.14523}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1 &118082895
 GameObject:
   m_ObjectHideFlags: 0
@@ -47607,6 +47911,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 166118299}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &166318991
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 4302905282055901155, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 4302905282055901155, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 263.09192
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -4.049429
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 126.732056
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8742814
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.48541942
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7162877999985610890, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Orange 10
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7162877999985610890, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 166318994}
+  m_SourcePrefab: {fileID: 100100000, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+--- !u!4 &166318992 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+  m_PrefabInstance: {fileID: 166318991}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &166318993 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7162877999985610890, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+  m_PrefabInstance: {fileID: 166318991}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &166318994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 166318993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 263.09192, y: -4.049429, z: 126.732056}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1 &166739563
 GameObject:
   m_ObjectHideFlags: 0
@@ -50231,6 +50639,102 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 173833191}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &174225755
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 3945911203937595780, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Stegasaurus_Green 11
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 248.27365
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -3.6688967
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -73.792786
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.13067265
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9914256
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3945911203937595780, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 174225758}
+  m_SourcePrefab: {fileID: 100100000, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+--- !u!4 &174225756 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+  m_PrefabInstance: {fileID: 174225755}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &174225757 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3945911203937595780, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+  m_PrefabInstance: {fileID: 174225755}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &174225758
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 174225757}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 248.27365, y: -3.6688967, z: -73.792786}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 82e1adaaddec22243ac8c155fc1a1763, type: 3}
+  - {fileID: 8300000, guid: a2811bc30d716d645a85ba5faef7efc0, type: 3}
+  - {fileID: 8300000, guid: d84268b4b4a946a4098e11d9d4e7c49a, type: 3}
+  CallVolume: 0.35
 --- !u!1 &174279516
 GameObject:
   m_ObjectHideFlags: 0
@@ -61034,6 +61538,106 @@ Transform:
   - {fileID: 376719982}
   m_Father: {fileID: 513260957}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &206695211
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -114.17318
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.328985
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 96.67525
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.7391351
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.6735572
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1466418447808750038, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1772353503318334649, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Pachycephalasaurus_Blue 14
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1772353503318334649, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 206695214}
+  m_SourcePrefab: {fileID: 100100000, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+--- !u!4 &206695212 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+  m_PrefabInstance: {fileID: 206695211}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &206695213 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1772353503318334649, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+  m_PrefabInstance: {fileID: 206695211}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &206695214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 206695213}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: -114.17318, y: -12.328985, z: 96.67525}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 49d942e704816f34a891a4409866ddc5, type: 3}
+  - {fileID: 8300000, guid: c068c9a50adb19f4290a8715ebc00eb5, type: 3}
+  - {fileID: 8300000, guid: f97c37a10f60cd243b9ff41990a66eba, type: 3}
+  CallVolume: 0.35
 --- !u!1 &207528713
 GameObject:
   m_ObjectHideFlags: 0
@@ -205676,6 +206280,102 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 654873878}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &655012146
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 3945911203937595780, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Stegasaurus_Green 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 128.91196
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -11.939377
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -125.548805
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.9133131
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.40725815
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3945911203937595780, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 655012149}
+  m_SourcePrefab: {fileID: 100100000, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+--- !u!4 &655012147 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4434183034280831806, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+  m_PrefabInstance: {fileID: 655012146}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &655012148 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3945911203937595780, guid: 329c55f4b62b42746b94760afab107bc, type: 3}
+  m_PrefabInstance: {fileID: 655012146}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &655012149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 655012148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 128.91196, y: -11.939377, z: -125.548805}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 82e1adaaddec22243ac8c155fc1a1763, type: 3}
+  - {fileID: 8300000, guid: a2811bc30d716d645a85ba5faef7efc0, type: 3}
+  - {fileID: 8300000, guid: d84268b4b4a946a4098e11d9d4e7c49a, type: 3}
+  CallVolume: 0.35
 --- !u!1 &655017489
 GameObject:
   m_ObjectHideFlags: 0
@@ -232237,6 +232937,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 738900491}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &739074652
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 182.89604
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -13.009009
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 37.355072
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.9733762
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.22921342
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Blue 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7535266319895260784, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 7535266319895260784, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 739074655}
+  m_SourcePrefab: {fileID: 100100000, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+--- !u!4 &739074653 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 439284629141635850, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+  m_PrefabInstance: {fileID: 739074652}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &739074654 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3477903515640148249, guid: 4a77ad79e8a41e04180000ab3335a9da, type: 3}
+  m_PrefabInstance: {fileID: 739074652}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &739074655
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 739074654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 182.89604, y: -13.009009, z: 37.355072}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1 &739797865
 GameObject:
   m_ObjectHideFlags: 0
@@ -277175,6 +277979,106 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 893133476}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &893152807
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -113.55031
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -11.900284
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -9.198376
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.80210173
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5971874
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1466418447808750038, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1772353503318334649, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Pachycephalasaurus_Blue 7
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1772353503318334649, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 893152810}
+  m_SourcePrefab: {fileID: 100100000, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+--- !u!4 &893152808 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1428620413591946755, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+  m_PrefabInstance: {fileID: 893152807}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &893152809 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1772353503318334649, guid: 6761509ab734f0b46838eba6ca08c9cf, type: 3}
+  m_PrefabInstance: {fileID: 893152807}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &893152810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 893152809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: -113.55031, y: -11.900284, z: -9.198376}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 49d942e704816f34a891a4409866ddc5, type: 3}
+  - {fileID: 8300000, guid: c068c9a50adb19f4290a8715ebc00eb5, type: 3}
+  - {fileID: 8300000, guid: f97c37a10f60cd243b9ff41990a66eba, type: 3}
+  CallVolume: 0.35
 --- !u!1 &893409527
 GameObject:
   m_ObjectHideFlags: 0
@@ -441375,6 +442279,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1429582939}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1429794501
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 940698425507477201, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Green 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 182.67386
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.516508
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 62.34953
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5882908
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.8086494
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6187754721775069624, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 6187754721775069624, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 940698425507477201, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1429794504}
+  m_SourcePrefab: {fileID: 100100000, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+--- !u!4 &1429794502 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+  m_PrefabInstance: {fileID: 1429794501}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1429794503 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 940698425507477201, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+  m_PrefabInstance: {fileID: 1429794501}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1429794504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1429794503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 182.67386, y: -12.516508, z: 62.34953}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1 &1430043905
 GameObject:
   m_ObjectHideFlags: 0
@@ -499954,6 +500962,102 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1614951450}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1615999206
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 3538012207331461612, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Stegasaurus_Purple 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 178.5201
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.015569
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 96.70881
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.8128997
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5824037
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3538012207331461612, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1615999209}
+  m_SourcePrefab: {fileID: 100100000, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+--- !u!4 &1615999207 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4202522522568921942, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+  m_PrefabInstance: {fileID: 1615999206}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1615999208 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3538012207331461612, guid: 12a2e8299180b0047809185df8adbf50, type: 3}
+  m_PrefabInstance: {fileID: 1615999206}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1615999209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1615999208}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 178.5201, y: -12.015569, z: 96.70881}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 82e1adaaddec22243ac8c155fc1a1763, type: 3}
+  - {fileID: 8300000, guid: a2811bc30d716d645a85ba5faef7efc0, type: 3}
+  - {fileID: 8300000, guid: d84268b4b4a946a4098e11d9d4e7c49a, type: 3}
+  CallVolume: 0.35
 --- !u!1 &1616326729
 GameObject:
   m_ObjectHideFlags: 0
@@ -518276,6 +519380,106 @@ MonoBehaviour:
   OpenSound: {fileID: 8300000, guid: 3a42e73d1c9156d4b8d15350a0515668, type: 3}
   CloseSound: {fileID: 8300000, guid: db4d5784bc908e341a98e263b858438a, type: 3}
   SoundVolume: 0.65
+--- !u!1001 &1678180678
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 6300610643294207175, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Pachycephalasaurus_SandFemale 13
+      objectReference: {fileID: 0}
+    - target: {fileID: 6607108507962802600, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 213.94371
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -11.2388315
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -40.40181
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.40058434
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9162599
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6300610643294207175, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1678180681}
+  m_SourcePrefab: {fileID: 100100000, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+--- !u!4 &1678180679 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+  m_PrefabInstance: {fileID: 1678180678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1678180680 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6300610643294207175, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+  m_PrefabInstance: {fileID: 1678180678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1678180681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678180680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 213.94371, y: -11.2388315, z: -40.40181}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 49d942e704816f34a891a4409866ddc5, type: 3}
+  - {fileID: 8300000, guid: c068c9a50adb19f4290a8715ebc00eb5, type: 3}
+  - {fileID: 8300000, guid: f97c37a10f60cd243b9ff41990a66eba, type: 3}
+  CallVolume: 0.35
 --- !u!1 &1678483001
 GameObject:
   m_ObjectHideFlags: 0
@@ -587179,6 +588383,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1896440357}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1896988322
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 4302905282055901155, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 4302905282055901155, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -74.93255
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -13.022533
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 24.67036
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.84895706
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.52846193
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7162877999985610890, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Orange 3
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7162877999985610890, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1896988325}
+  m_SourcePrefab: {fileID: 100100000, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+--- !u!4 &1896988323 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6142063610455433881, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+  m_PrefabInstance: {fileID: 1896988322}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1896988324 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7162877999985610890, guid: d617ba1fd30aa664b9e8b69ee2ef7a7c, type: 3}
+  m_PrefabInstance: {fileID: 1896988322}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1896988325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1896988324}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: -74.93255, y: -13.022533, z: 24.67036}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1 &1897230629
 GameObject:
   m_ObjectHideFlags: 0
@@ -592311,6 +593619,106 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1913177484}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1913562788
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 6300610643294207175, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Pachycephalasaurus_SandFemale 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6607108507962802600, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 70.412735
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -5.4404173
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 256.51016
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.79212445
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.6103596
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6300610643294207175, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1913562791}
+  m_SourcePrefab: {fileID: 100100000, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+--- !u!4 &1913562789 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6646067663685084797, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+  m_PrefabInstance: {fileID: 1913562788}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1913562790 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6300610643294207175, guid: ddf65a445cb940a40a98c8bac0e8cb8c, type: 3}
+  m_PrefabInstance: {fileID: 1913562788}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1913562791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1913562790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 70.412735, y: -5.4404173, z: 256.51016}
+  WanderRadius: 13
+  MoveSpeed: 0.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 49d942e704816f34a891a4409866ddc5, type: 3}
+  - {fileID: 8300000, guid: c068c9a50adb19f4290a8715ebc00eb5, type: 3}
+  - {fileID: 8300000, guid: f97c37a10f60cd243b9ff41990a66eba, type: 3}
+  CallVolume: 0.35
 --- !u!1 &1913821505
 GameObject:
   m_ObjectHideFlags: 0
@@ -610135,6 +611543,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1970644010}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1970824291
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1970824292}
+  m_Layer: 0
+  m_Name: FAH Mars Dinosaur Wildlife
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1970824292
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1970824291}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 118081170}
+  - {fileID: 1991056803}
+  - {fileID: 1896988323}
+  - {fileID: 655012147}
+  - {fileID: 1615999207}
+  - {fileID: 1913562789}
+  - {fileID: 893152808}
+  - {fileID: 739074653}
+  - {fileID: 1429794502}
+  - {fileID: 166318992}
+  - {fileID: 174225756}
+  - {fileID: 35617381}
+  - {fileID: 1678180679}
+  - {fileID: 206695212}
+  - {fileID: 96577163}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1971206869
 GameObject:
   m_ObjectHideFlags: 0
@@ -616039,6 +617493,110 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1990658946}
   m_Mesh: {fileID: 6593217175389860584, guid: 30d3bda1f46cfee47afd4750afabb49b, type: 3}
+--- !u!1001 &1991056802
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1970824292}
+    m_Modifications:
+    - target: {fileID: 940698425507477201, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_Name
+      value: Mars Dinosaur - Raptor_Animated_LODG_Green 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 311.2579
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 14.119993
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 88.73999
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.6747078
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.738085
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6187754721775069624, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: cbb93de8376372a4d9b86c5df56d4814, type: 2}
+    - target: {fileID: 6187754721775069624, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 940698425507477201, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1991056805}
+  m_SourcePrefab: {fileID: 100100000, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+--- !u!4 &1991056803 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4275413456837051586, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+  m_PrefabInstance: {fileID: 1991056802}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1991056804 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 940698425507477201, guid: fe8d9b24b3abc814d9b58bdc94a847cf, type: 3}
+  m_PrefabInstance: {fileID: 1991056802}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1991056805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1991056804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da297310c5dba9848a97dd552df05810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeDinosaurRoamer
+  Home: {x: 311.2579, y: 14.119993, z: 88.73999}
+  WanderRadius: 24
+  MoveSpeed: 1.8
+  TurnSpeed: 85
+  GroundOffset: 0
+  MaxGroundSlope: 38
+  ActivationDistance: 125
+  MinimumIdleSeconds: 2
+  MaximumIdleSeconds: 7
+  Calls:
+  - {fileID: 8300000, guid: 7fca970127c77274aa160d3f84ca67da, type: 3}
+  - {fileID: 8300000, guid: e03663686b3e5c143810c11b3cf11d8d, type: 3}
+  - {fileID: 8300000, guid: aec8cee1920f8864b97b641df045a030, type: 3}
+  CallVolume: 0.35
 --- !u!1 &1991224380
 GameObject:
   m_ObjectHideFlags: 0
@@ -666559,3 +668117,4 @@ SceneRoots:
   - {fileID: 1035556111}
   - {fileID: 900152118}
   - {fileID: 1428603415}
+  - {fileID: 1970824292}
