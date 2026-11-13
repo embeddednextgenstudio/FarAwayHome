@@ -43,6 +43,13 @@ public static class FarAwayHomeRealHandsInstaller
             hands.WeaponVisual = controller != null && controller.WeaponRoot != null
                 ? controller.WeaponRoot.transform : root.transform;
             hands.EnableRealHands = true;
+            hands.CurlFingers = true;
+            hands.FingerCurlDegrees = 58f;
+            hands.ThumbCurlDegrees = 26f;
+            hands.IndexFingerCurl = .80f;
+            hands.MiddleFingerCurl = 1.1f;
+            hands.RingFingerCurl = 1.2f;
+            hands.LittleFingerCurl = 1.25f;
             hands.UseGripTargets = true;
             hands.RightHandGrip = new Vector3(.12f, -.08f, -.06f);
             hands.LeftHandGrip = new Vector3(-.17f, -.04f, .27f);

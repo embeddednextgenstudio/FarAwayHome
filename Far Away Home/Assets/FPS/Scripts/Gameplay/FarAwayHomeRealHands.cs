@@ -48,8 +48,16 @@ namespace FarAwayHome.Gameplay
         [Range(0f, 1f)] public float WristOrientationStrength = .65f;
         [Header("Finger curl")]
         public bool CurlFingers = true;
-        [Range(0f, 90f)] public float FingerCurlDegrees = 42f;
+        [Range(0f, 90f)] public float FingerCurlDegrees = 58f;
         public Vector3 FingerCurlAxis = Vector3.right;
+        [Header("Natural grip shaping")]
+        [Range(0f, 1.5f)] public float IndexFingerCurl = .80f;
+        [Range(0f, 1.5f)] public float MiddleFingerCurl = 1.1f;
+        [Range(0f, 1.5f)] public float RingFingerCurl = 1.2f;
+        [Range(0f, 1.5f)] public float LittleFingerCurl = 1.25f;
+        [Range(0f, 90f)] public float ThumbCurlDegrees = 26f;
+        public Vector3 ThumbCurlAxis = Vector3.forward;
+        [Range(0f, 1f)] public float GripBlendSpeed = .2f;
 
         Transform rigRoot, leftUpper, rightUpper, leftForearm, rightForearm, leftWrist, rightWrist;
         Quaternion leftUpperRest, rightUpperRest, leftForearmRest, rightForearmRest;
@@ -61,6 +69,11 @@ namespace FarAwayHome.Gameplay
         readonly List<Transform> rightFingers = new List<Transform>();
         readonly List<Quaternion> leftFingerRest = new List<Quaternion>();
         readonly List<Quaternion> rightFingerRest = new List<Quaternion>();
+        readonly List<float> leftFingerMultiplier = new List<float>();
+        readonly List<float> rightFingerMultiplier = new List<float>();
+        readonly List<bool> leftFingerIsThumb = new List<bool>();
+        readonly List<bool> rightFingerIsThumb = new List<bool>();
+        float rightCurlBlend, leftCurlBlend;
 
         void Start()
         {
@@ -269,8 +282,13 @@ namespace FarAwayHome.Gameplay
                             WristOrientationStrength * (1f - scanBlend));
                 }
             }
-            PoseFingers(rightFingers, rightFingerRest, 1f);
-            PoseFingers(leftFingers, leftFingerRest, 1f - scanBlend);
+            float smoothing = Mathf.Clamp01(Time.deltaTime / Mathf.Max(.02f, GripBlendSpeed));
+            rightCurlBlend = Mathf.Lerp(rightCurlBlend, 1f, smoothing);
+            leftCurlBlend = Mathf.Lerp(leftCurlBlend, 1f - scanBlend, smoothing);
+            PoseFingers(rightFingers, rightFingerRest,
+                rightFingerMultiplier, rightFingerIsThumb, rightCurlBlend);
+            PoseFingers(leftFingers, leftFingerRest,
+                leftFingerMultiplier, leftFingerIsThumb, leftCurlBlend);
         }
 
         void ApplyElbowPole(Transform shoulder, Transform elbow, Transform wrist, Vector3 pole)
@@ -291,30 +309,51 @@ namespace FarAwayHome.Gameplay
             foreach (Transform bone in character.GetComponentsInChildren<Transform>(true))
             {
                 string name = bone.name.ToLowerInvariant();
-                bool finger = name.Contains("thumb") || name.Contains("index") ||
-                              name.Contains("middle") || name.Contains("ring") ||
-                              name.Contains("pinky") || name.Contains("little");
+                bool thumb = name.Contains("thumb");
+                bool finger = thumb || name.Contains("index") || name.Contains("middle") ||
+                              name.Contains("ring") || name.Contains("pinky") || name.Contains("little");
                 if (!finger) continue;
+                float multiplier = name.Contains("index") ? IndexFingerCurl :
+                                   name.Contains("middle") ? MiddleFingerCurl :
+                                   name.Contains("ring") ? RingFingerCurl : LittleFingerCurl;
+                // Finger bones are generally named with a .l / .r suffix on this rig.
+                // Don't rotate the hand bone itself; only actual finger joints.
                 if (name.EndsWith(".l"))
                 {
                     leftFingers.Add(bone);
                     leftFingerRest.Add(bone.localRotation);
+                    leftFingerMultiplier.Add(multiplier);
+                    leftFingerIsThumb.Add(thumb);
                 }
                 else if (name.EndsWith(".r"))
                 {
                     rightFingers.Add(bone);
                     rightFingerRest.Add(bone.localRotation);
+                    rightFingerMultiplier.Add(multiplier);
+                    rightFingerIsThumb.Add(thumb);
                 }
             }
+            if (leftFingers.Count == 0 || rightFingers.Count == 0)
+                Debug.LogWarning("FAH Real Hands: no named finger joints found on one or both hands; check character bone naming.");
         }
 
-        void PoseFingers(List<Transform> bones, List<Quaternion> rest, float amount)
+        void PoseFingers(List<Transform> bones, List<Quaternion> rest,
+            List<float> multipliers, List<bool> thumbs, float amount)
         {
             if (!CurlFingers) amount = 0f;
-            Vector3 axis = FingerCurlAxis.sqrMagnitude > .0001f ? FingerCurlAxis.normalized : Vector3.right;
-            Quaternion bend = Quaternion.AngleAxis(FingerCurlDegrees * Mathf.Clamp01(amount), axis);
+            Vector3 fingerAxis = FingerCurlAxis.sqrMagnitude > .0001f
+                ? FingerCurlAxis.normalized : Vector3.right;
+            Vector3 thumbAxis = ThumbCurlAxis.sqrMagnitude > .0001f
+                ? ThumbCurlAxis.normalized : Vector3.forward;
             for (int i = 0; i < bones.Count; i++)
-                if (bones[i] != null) bones[i].localRotation = rest[i] * bend;
+            {
+                if (bones[i] == null) continue;
+                bool thumb = thumbs[i];
+                float angle = thumb ? ThumbCurlDegrees : FingerCurlDegrees * multipliers[i];
+                Quaternion bend = Quaternion.AngleAxis(angle * Mathf.Clamp01(amount),
+                    thumb ? thumbAxis : fingerAxis);
+                bones[i].localRotation = rest[i] * bend;
+            }
         }
 
         void SolveGrip(Transform shoulder, Transform elbow, Transform wrist, Vector3 target, float weight)
