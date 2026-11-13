@@ -19,6 +19,7 @@ public sealed class FAHDiscoBuildingWindow : EditorWindow
         width = EditorGUILayout.Slider("Width", width, 16f, 32f);
         depth = EditorGUILayout.Slider("Depth", depth, 16f, 32f);
         if (GUILayout.Button("Build Nightclub")) Build();
+        if (GUILayout.Button("Repair Existing Nightclub Materials")) RepairMaterials();
         if (GUILayout.Button("Remove Nightclub")) Remove();
     }
 
@@ -36,20 +37,60 @@ public sealed class FAHDiscoBuildingWindow : EditorWindow
         if (root) Undo.DestroyObjectImmediate(root);
     }
 
+    const string MaterialFolder = "Assets/FAHDiscoMaterials";
+
     static Material MakeMat(Color color, bool glow = false)
     {
+        if (!AssetDatabase.IsValidFolder(MaterialFolder))
+            AssetDatabase.CreateFolder("Assets", "FAHDiscoMaterials");
+        string name = glow ? (color.b > color.r ? "NeonCyan" : "NeonPink")
+                           : (color.r < .07f ? "DarkFloor" : "DarkWall");
+        string path = MaterialFolder + "/" + name + ".mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing) return existing;
         var shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (!shader) shader = Shader.Find("Standard");
-        if (!shader) return null;
+        if (!shader || !shader.isSupported)
+        {
+            EditorUtility.DisplayDialog("URP shader unavailable", "The Universal Render Pipeline/Lit shader is unavailable. Check your project's active render pipeline before generating materials.", "OK");
+            return null;
+        }
         var mat = new Material(shader);
-        mat.color = color;
-        mat.hideFlags = HideFlags.DontSaveInEditor;
+        mat.SetColor("_BaseColor", color);
         if (glow)
         {
             mat.EnableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", color * 2f);
+            mat.SetColor("_EmissionColor", color * 1.5f);
         }
+        AssetDatabase.CreateAsset(mat, path);
         return mat;
+    }
+
+    void RepairMaterials()
+    {
+        var root = FindRoot();
+        if (!root)
+        {
+            EditorUtility.DisplayDialog("Nightclub not found", "Assign Disco_Location from the same scene first.", "OK");
+            return;
+        }
+        var dark = MakeMat(new Color(.045f, .055f, .10f));
+        var wall = MakeMat(new Color(.11f, .09f, .19f));
+        var cyan = MakeMat(new Color(.02f, .7f, 1f), true);
+        var pink = MakeMat(new Color(1f, .08f, .55f), true);
+        if (!dark || !wall || !cyan || !pink) return;
+        foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string n = renderer.gameObject.name;
+            Material mat = n == "Dance Tile" ? (((Mathf.RoundToInt(renderer.transform.localPosition.x / 1.65f) +
+                Mathf.RoundToInt(renderer.transform.localPosition.z / 1.65f)) & 1) == 0 ? cyan : pink)
+                : n.Contains("Neon") || n.Contains("Strip") || n.Contains("Header") ?
+                    (n.Contains("Right") || n.Contains("Header") || n.Contains("Bar") ? pink : cyan)
+                : n.Contains("Wall") || n.Contains("Stage") || n.Contains("Counter") || n.Contains("L intel") ? wall : dark;
+            Undo.RecordObject(renderer, "Repair nightclub material");
+            renderer.sharedMaterial = mat;
+            EditorUtility.SetDirty(renderer);
+        }
+        Debug.Log("[FAH Disco] Reassigned persistent URP materials to existing nightclub. Review before saving scene.", root);
     }
 
     static GameObject Block(string name, Transform parent, Vector3 pos, Vector3 size, Material mat)
@@ -100,7 +141,6 @@ public sealed class FAHDiscoBuildingWindow : EditorWindow
         var wall = MakeMat(new Color(.11f, .09f, .19f));
         var cyan = MakeMat(new Color(.02f, .7f, 1f), true);
         var pink = MakeMat(new Color(1f, .08f, .55f), true);
-        var gold = MakeMat(new Color(1f, .55f, .09f), true);
         float halfW = width * .5f, halfD = depth * .5f;
         Block("Solid Walkable Floor", root.transform, new Vector3(0, -.15f, 0), new Vector3(width, .3f, depth), dark);
         Block("Back Wall", root.transform, new Vector3(0, 3.5f, halfD), new Vector3(width, 7f, .4f), wall);
