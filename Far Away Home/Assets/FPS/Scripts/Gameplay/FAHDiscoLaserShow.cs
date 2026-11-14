@@ -80,12 +80,3 @@ public sealed class FAHDiscoLaserShow : MonoBehaviour
     }
 }
 
-/// <summary>Serialized metadata for a single laser ray.</summary>
-[RequireComponent(typeof(LineRenderer))]
-public sealed class FAHDiscoLaserBeam : MonoBehaviour
-{
-    public int Bank;
-    public int Index;
-    public int Count;
-    public Color BeamColor = Color.cyan;
-}
