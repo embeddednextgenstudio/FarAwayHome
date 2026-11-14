@@ -61,7 +61,7 @@ namespace FarAwayHome.Gameplay
             }
             throttle = ForwardAxis();
             steer = SideAxis();
-            brake = BrakePressed();
+            brake = BrakePressed() || GamepadBraking();
             handbrake = HandbrakePressed();
             if (PressedInteract() && body.linearVelocity.magnitude < 2.5f) Exit();
         }
@@ -164,14 +164,26 @@ namespace FarAwayHome.Gameplay
             return false;
 #endif
         }
-        static float ForwardAxis()
+        float bodySpeedForReverse() => body ? body.linearVelocity.magnitude : 0f;
+        bool GamepadBraking()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Gamepad.current != null && Gamepad.current.leftTrigger.ReadValue() > .15f &&
+                bodySpeedForReverse() >= 2f;
+#else
+            return false;
+#endif
+        }
+        float ForwardAxis()
         {
 #if ENABLE_INPUT_SYSTEM
             if (Gamepad.current != null)
             {
                 float forward = Gamepad.current.rightTrigger.ReadValue();
                 float reverse = Gamepad.current.leftTrigger.ReadValue();
-                if (forward > .05f || reverse > .05f) return forward - reverse;
+                // Left trigger brakes while rolling forward; reverses from near-rest.
+                if (forward > .05f || reverse > .05f)
+                    return forward - (reverse > .05f && bodySpeedForReverse() < 2f ? reverse : 0f);
             }
             if (Keyboard.current != null)
                 return (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed ? 1f : 0f) -
@@ -201,7 +213,7 @@ namespace FarAwayHome.Gameplay
         static bool BrakePressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (Gamepad.current != null && Gamepad.current.leftTrigger.ReadValue() > .15f) return true;
+
             if (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
