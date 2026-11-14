@@ -6,7 +6,9 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
 {
     public Transform Player;
     public Transform Visual;
-    public float FollowDistance = 2.6f;
+    public float FollowDistance = 3.5f;
+    public float MinimumCameraDistance = 2.5f;
+    public float MaximumVisualHeight = 0.85f;
     public float MoveSpeed = 3.6f;
     public float TurnSpeed = 8f;
     public float ScanRadius = 12f;
@@ -24,6 +26,7 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
     bool m_Alert;
     float m_BaseY;
     Renderer[] m_Renderers;
+    Camera m_PlayerCamera;
 
     void Awake()
     {
@@ -39,6 +42,8 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
         m_BaseY = transform.position.y;
         if (Visual) m_VisualStart = Visual.localPosition;
         m_Renderers = GetComponentsInChildren<Renderer>(true);
+        m_PlayerCamera = Player ? Player.GetComponentInChildren<Camera>() : null;
+        MakeVisualSafe();
     }
 
     void Update()
@@ -56,17 +61,28 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
             if (EnableDebugMessages) Debug.Log("Arquivo: COME");
         }
         if (!Player) return;
+        Vector3 cameraPosition = m_PlayerCamera ? m_PlayerCamera.transform.position : Player.position + Vector3.up * 1.6f;
+        Vector3 away = transform.position - cameraPosition;
+        away.y = 0f;
+        float cameraDistance = away.magnitude;
+        if (cameraDistance < MinimumCameraDistance)
+        {
+            Vector3 safeDirection = cameraDistance > .01f ? away.normalized : -Player.forward;
+            safeDirection.y = 0f;
+            if (safeDirection.sqrMagnitude < .01f) safeDirection = Vector3.back;
+            transform.position += safeDirection.normalized * (MinimumCameraDistance - cameraDistance);
+        }
         Vector3 delta = Player.position - transform.position;
         delta.y = 0f;
         float distance = delta.magnitude;
-        m_Moving = Follow && distance > FollowDistance;
+        m_Moving = Follow && distance > Mathf.Max(FollowDistance, MinimumCameraDistance + .5f);
         if (m_Moving)
         {
             Vector3 direction = delta.normalized;
             Vector3 origin = transform.position + Vector3.up * .55f;
             RaycastHit hit;
             if (Physics.SphereCast(origin, .3f, direction, out hit, 1.4f, ObstacleMask, QueryTriggerInteraction.Ignore)
-                && !hit.transform.IsChildOf(Player))
+                && !hit.transform.IsChildOf(Player) && !hit.transform.IsChildOf(transform))
             {
                 Vector3 side = Vector3.Cross(Vector3.up, direction);
                 Vector3 candidate = Vector3.ProjectOnPlane(direction + side * 1.7f, Vector3.up).normalized;
@@ -74,7 +90,7 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
                     candidate = Vector3.ProjectOnPlane(direction - side * 1.7f, Vector3.up).normalized;
                 direction = candidate;
             }
-            transform.position += direction * Mathf.Min(MoveSpeed * Time.deltaTime, distance - FollowDistance);
+            transform.position += direction * Mathf.Min(MoveSpeed * Time.deltaTime, distance - Mathf.Max(FollowDistance, MinimumCameraDistance + .5f));
             if (direction.sqrMagnitude > .01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(direction), TurnSpeed * Time.deltaTime);
@@ -99,6 +115,26 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
             }
             m_Alert = found;
         }
+    }
+
+    void MakeVisualSafe()
+    {
+        if (!Visual) return;
+        foreach (var t in Visual.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = 2;
+        foreach (var collider in Visual.GetComponentsInChildren<Collider>(true))
+            collider.enabled = false;
+        foreach (var rb in Visual.GetComponentsInChildren<Rigidbody>(true))
+        {
+            rb.isKinematic = true;
+            rb.detectCollisions = false;
+        }
+        var renderers = Visual.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        if (bounds.size.y > MaximumVisualHeight && bounds.size.y > .0001f)
+            Visual.localScale *= MaximumVisualHeight / bounds.size.y;
     }
 
     void Chirp(float frequency)

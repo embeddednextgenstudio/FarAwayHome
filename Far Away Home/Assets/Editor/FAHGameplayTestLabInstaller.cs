@@ -13,6 +13,56 @@ public static class FAHGameplayTestLabInstaller
     const string ModelName = "Robot_02__Black__ok";
     const string FlamethrowerPickup = "Assets/FPS/Prefabs/Pickups/Pickup_OwnSciFiFlamethrower.prefab";
 
+    [MenuItem("Tools/Far Away Home/Test Lab/Repair Arquivo in Open Scene")]
+    public static void RepairArquivo()
+    {
+        var dog = GameObject.Find("Arquivo Companion");
+        var player = FindPlayer();
+        if (!dog || !player)
+        {
+            EditorUtility.DisplayDialog("Arquivo repair", "Open the test scene with Arquivo and the FPS player first.", "OK");
+            return;
+        }
+        var ai = dog.GetComponent<FAHArquivoCompanion>();
+        if (!ai) ai = dog.AddComponent<FAHArquivoCompanion>();
+        ai.Player = player.transform;
+        ai.Follow = false;
+        ai.FollowDistance = 3.5f;
+        ai.MinimumCameraDistance = 2.5f;
+        ai.Follow = false; // First test: stationary and safely away from camera.
+        dog.transform.position = player.transform.position - player.transform.forward * 4f + player.transform.right * 2f;
+        foreach (var visual in dog.GetComponentsInChildren<Renderer>(true))
+        {
+            var go = visual.gameObject;
+            go.layer = 2;
+        }
+        var visualRoot = ai.Visual ? ai.Visual : (dog.transform.childCount > 0 ? dog.transform.GetChild(0) : null);
+        if (visualRoot)
+        {
+            ai.Visual = visualRoot;
+            foreach (var t in visualRoot.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+            foreach (var collider in visualRoot.GetComponentsInChildren<Collider>(true))
+                UnityEngine.Object.DestroyImmediate(collider);
+            foreach (var rb in visualRoot.GetComponentsInChildren<Rigidbody>(true))
+                UnityEngine.Object.DestroyImmediate(rb);
+            var renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                if (b.size.y > .0001f) visualRoot.localScale *= .7f / b.size.y;
+                b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                visualRoot.position += new Vector3(dog.transform.position.x - b.center.x,
+                    dog.transform.position.y - b.min.y, dog.transform.position.z - b.center.z);
+            }
+        }
+        EditorUtility.SetDirty(dog);
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        EditorUtility.DisplayDialog("Arquivo repaired",
+            "Arquivo is now 0.7m tall, away from the camera, and stationary. Press Play to check the camera; press H to test following.", "OK");
+    }
+
     [MenuItem("Tools/Far Away Home/Test Lab/Create Test Lab From Open Scene")]
     public static void Create()
     {
@@ -36,6 +86,11 @@ public static class FAHGameplayTestLabInstaller
                 "Gameplay_TestLab already exists. Overwrite the test copy? Your source scene is untouched.",
                 "Overwrite", "Cancel")) return;
 
+        if (scene.path == ScenePath)
+        {
+            EditorUtility.DisplayDialog("Use original scene", "Open your original gameplay scene, not the existing test lab.", "OK");
+            return;
+        }
         if (!EditorSceneManager.SaveScene(scene, ScenePath, true))
         {
             EditorUtility.DisplayDialog("Save failed", "Could not create the test scene copy.", "OK");
@@ -46,7 +101,7 @@ public static class FAHGameplayTestLabInstaller
         var root = new GameObject("TEST LAB - Arquivo and Flamethrower");
         var dog = new GameObject("Arquivo Companion");
         dog.transform.SetParent(root.transform);
-        dog.transform.position = player.transform.position + player.transform.right * 2f + Vector3.up * .1f;
+        dog.transform.position = player.transform.position - player.transform.forward * 4f + player.transform.right * 2f;
         var ai = dog.AddComponent<FAHArquivoCompanion>();
         ai.Player = player.transform;
 
@@ -58,6 +113,18 @@ public static class FAHGameplayTestLabInstaller
             visual.transform.SetParent(dog.transform, false);
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
+            var renderers = visual.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                if (b.size.y > .0001f) visual.transform.localScale *= .7f / b.size.y;
+                b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                visual.transform.position += new Vector3(dog.transform.position.x - b.center.x,
+                    dog.transform.position.y - b.min.y, dog.transform.position.z - b.center.z);
+            }
+            foreach (var t in visual.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
             ai.Visual = visual.transform;
             foreach (var collider in visual.GetComponentsInChildren<Collider>(true))
                 UnityEngine.Object.DestroyImmediate(collider);
