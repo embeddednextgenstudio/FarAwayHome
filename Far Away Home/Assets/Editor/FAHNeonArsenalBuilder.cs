@@ -58,6 +58,7 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
             viewScale *= 1.3f;
         }
         if (GUILayout.Button("Apply Alignment to Existing Weapon")) ApplyAlignment();
+        if (alignmentIndex == 5 && GUILayout.Button("Repair Nova Sidearm Complete Assembly")) RepairNova();
     }
 
     static Material MakeMaterial(string name, Color color, float glow)
@@ -210,6 +211,68 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
             PrefabUtility.SaveAsPrefabAsset(root, path);
             AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog("Neon Arsenal", Titles[alignmentIndex] + " visual alignment saved. Test in Play Mode.", "OK");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+
+    void RepairNova()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("Nova Sidearm", "Exit Play Mode first.", "OK");
+            return;
+        }
+        const string path = Weapons + "Weapon_NovaSidearm.prefab";
+        if (!AssetDatabase.LoadAssetAtPath<GameObject>(path))
+        {
+            EditorUtility.DisplayDialog("Nova Sidearm", "Generate the Nova Sidearm first.", "OK");
+            return;
+        }
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var weapon = root.GetComponent<WeaponController>();
+            if (!weapon || !weapon.WeaponRoot || !weapon.WeaponMuzzle)
+                throw new InvalidOperationException("Nova Sidearm is missing FPS weapon references.");
+            var visual = FindVisual(root.transform, "M1911 Neon Visual");
+            if (!visual) throw new InvalidOperationException("M1911 Neon Visual not found.");
+
+            // The imported M1911 and its decorations must share one visual coordinate system.
+            // Move the decorative group away from the muzzle to avoid floating cylinders.
+            var decoration = FindVisual(root.transform, "FAH Neon NovaSidearm");
+            if (decoration)
+            {
+                decoration.SetParent(visual, false);
+                decoration.localPosition = Vector3.zero;
+                decoration.localRotation = Quaternion.identity;
+                decoration.localScale = Vector3.one;
+                // The old generic decorations are too large for the compact pistol.
+                decoration.gameObject.SetActive(false);
+            }
+
+            // Reset the previous cumulative scale/position tweaks to a stable baseline.
+            visual.localPosition = new Vector3(-.12f, .04f, .26f);
+            visual.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            visual.localScale = Vector3.one * 1.15f;
+
+            // Hide inherited gun visuals, but leave particle effects and muzzle intact.
+            foreach (var renderer in weapon.WeaponRoot.GetComponentsInChildren<Renderer>(true))
+                if (renderer && renderer.transform != visual && !renderer.transform.IsChildOf(visual) &&
+                    (renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
+                    renderer.enabled = false;
+            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = true;
+
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("Nova Sidearm",
+                "Reset pistol view alignment and disabled oversized floating neon cylinders. Test the weapon in Play Mode. Projectile and muzzle systems were not modified.", "OK");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+            EditorUtility.DisplayDialog("Nova Sidearm repair failed", ex.Message, "OK");
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
