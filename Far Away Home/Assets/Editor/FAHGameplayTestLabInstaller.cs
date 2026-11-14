@@ -13,6 +13,41 @@ public static class FAHGameplayTestLabInstaller
     const string ModelName = "Robot_02__Black__ok";
     const string FlamethrowerPickup = "Assets/FPS/Prefabs/Pickups/Pickup_OwnSciFiFlamethrower.prefab";
 
+    [MenuItem("Tools/Far Away Home/Test Lab/SAFE Reset Arquivo (Disable All Instances)")]
+    public static void SafeResetArquivo()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("Stop Play Mode", "Stop Play Mode before resetting Arquivo.", "OK");
+            return;
+        }
+        int disabled = 0;
+        var scene = SceneManager.GetActiveScene();
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "Arquivo Companion" && t.name != "Arquivo Model (check scale and orientation)" &&
+                    t.name != "Arquivo placeholder - import Robot_02__Black__ok" &&
+                    t.name != "TEST LAB - Arquivo and Flamethrower") continue;
+                if (t.name == "TEST LAB - Arquivo and Flamethrower")
+                {
+                    // Keep unrelated pickup and test instructions active.
+                    continue;
+                }
+                if (t.gameObject.activeSelf)
+                {
+                    Undo.RecordObject(t.gameObject, "Disable Arquivo for FPS safety");
+                    t.gameObject.SetActive(false);
+                    disabled++;
+                }
+            }
+        }
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorUtility.DisplayDialog("Arquivo isolated", "Disabled " + disabled +
+            " Arquivo object(s). Test FPS controls now. Do not enable Arquivo until its FBX hierarchy is inspected.", "OK");
+    }
+
     [MenuItem("Tools/Far Away Home/Test Lab/Repair Arquivo in Open Scene")]
     public static void RepairArquivo()
     {
@@ -57,10 +92,12 @@ public static class FAHGameplayTestLabInstaller
                     dog.transform.position.y - b.min.y, dog.transform.position.z - b.center.z);
             }
         }
+        // Keep the robot isolated until FPS controls and FBX hierarchy are verified.
+        dog.SetActive(false);
         EditorUtility.SetDirty(dog);
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorUtility.DisplayDialog("Arquivo repaired",
-            "Arquivo is now 0.7m tall, away from the camera, and stationary. Press Play to check the camera; press H to test following.", "OK");
+            "Arquivo has been resized and DISABLED for safety. Verify FPS controls first. Do not enable the robot until its model hierarchy has been inspected.", "OK");
     }
 
     [MenuItem("Tools/Far Away Home/Test Lab/Create Test Lab From Open Scene")]
@@ -159,9 +196,10 @@ public static class FAHGameplayTestLabInstaller
         sign.AddComponent<FAHTestLabInstructions>();
         EditorSceneManager.MarkSceneDirty(test);
         EditorSceneManager.SaveScene(test);
+        dog.SetActive(false);
         Selection.activeGameObject = dog;
         EditorUtility.DisplayDialog("Test lab created",
-            "Created Gameplay_TestLab.unity from the playable scene. Press Play. G = Follow/Stay; H = Come. " +
+            "Created Gameplay_TestLab.unity. Arquivo starts DISABLED for safety. Verify player movement first. " +
             "Arquivo FBX and flamethrower pickup are added when available.", "OK");
     }
 
