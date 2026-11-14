@@ -14,8 +14,8 @@ public sealed class FAHAK74Installer : EditorWindow
     const string OutputWeapon = "Assets/FPS/Prefabs/Weapons/Weapon_AK74.prefab";
     const string OutputPickup = "Assets/FPS/Prefabs/Pickups/Pickup_AK74.prefab";
 
-    Vector3 heldPosition = new Vector3(0f, 0f, 0f);
-    Vector3 heldRotation = new Vector3(0f, 0f, 0f);
+    Vector3 heldPosition = new Vector3(-0.12f, 0.06f, 0.24f);
+    Vector3 heldRotation = new Vector3(0f, 180f, 0f);
     float heldScale = 1f;
     bool hideSourceWeaponMesh = true;
 
@@ -31,6 +31,7 @@ public sealed class FAHAK74Installer : EditorWindow
         heldScale = EditorGUILayout.Slider("Held Model Scale", heldScale, .05f, 3f);
         hideSourceWeaponMesh = EditorGUILayout.Toggle("Hide Old Weapon Mesh", hideSourceWeaponMesh);
         if (GUILayout.Button("Generate AK74 Weapon + Pickup")) Install();
+        if (GUILayout.Button("Apply Held Model Alignment to Existing AK74")) AlignExisting();
     }
 
     static void StripModelPhysics(GameObject model)
@@ -58,6 +59,49 @@ public sealed class FAHAK74Installer : EditorWindow
         model.transform.localScale = Vector3.one * scale;
         StripModelPhysics(model);
         return model;
+    }
+
+
+    void AlignExisting()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("AK74", "Exit Play Mode before editing the prefab.", "OK");
+            return;
+        }
+        if (!AssetDatabase.LoadAssetAtPath<GameObject>(OutputWeapon))
+        {
+            EditorUtility.DisplayDialog("AK74", "Generate the AK74 weapon first.", "OK");
+            return;
+        }
+        var root = PrefabUtility.LoadPrefabContents(OutputWeapon);
+        try
+        {
+            var visual = FindChild(root.transform, "AK74 Imported Visual");
+            if (!visual)
+            {
+                EditorUtility.DisplayDialog("AK74", "AK74 Imported Visual not found in weapon prefab.", "OK");
+                return;
+            }
+            visual.localPosition = heldPosition;
+            visual.localRotation = Quaternion.Euler(heldRotation);
+            visual.localScale = Vector3.one * heldScale;
+            PrefabUtility.SaveAsPrefabAsset(root, OutputWeapon);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("AK74", "Updated held AK74 model alignment. Test in Play Mode and fine-tune the offsets if needed.", "OK");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    static Transform FindChild(Transform root, string childName)
+    {
+        if (root.name == childName) return root;
+        foreach (Transform child in root)
+        {
+            var found = FindChild(child, childName);
+            if (found) return found;
+        }
+        return null;
     }
 
     void Install()
