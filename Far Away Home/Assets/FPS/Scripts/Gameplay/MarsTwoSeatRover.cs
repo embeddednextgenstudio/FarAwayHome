@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
         public Light[] Headlights;
 
         Rigidbody body;
+        MarsRoverColdGasThrusters thrusters;
         CharacterController playerCharacter;
         Behaviour[] playerMovement;
         bool[] playerMovementEnabled;
@@ -80,6 +81,7 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             body = GetComponent<Rigidbody>();
+            thrusters = GetComponent<MarsRoverColdGasThrusters>();
             body.mass = 1500f;
             body.useGravity = false;
             body.isKinematic = true;
@@ -125,7 +127,8 @@ namespace FarAwayHome.Gameplay
         void FixedUpdate()
         {
             if (!driving) return;
-            float target = throttle >= 0f ? throttle * MaxSpeed : throttle * MaxSpeed * .45f;
+            float boost = thrusters != null ? thrusters.ForwardBoostMultiplier : 1f;
+            float target = throttle >= 0f ? throttle * MaxSpeed * boost : throttle * MaxSpeed * .45f;
             float rate = Mathf.Abs(throttle) < .01f ? BrakingStrength * 5f : (throttle >= 0f ? Acceleration : ReverseAcceleration);
             forwardSpeed = Mathf.MoveTowards(forwardSpeed,target,rate*Time.fixedDeltaTime);
             float factor = Mathf.Clamp01(Mathf.Abs(forwardSpeed)/3f);
@@ -138,6 +141,11 @@ namespace FarAwayHome.Gameplay
                 if (!TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
                 { forwardSpeed = 0f; return; }
                 position.y = hit.point.y + effectiveGroundClearance;
+            }
+            if (thrusters != null)
+            {
+                position.y += thrusters.HopHeight;
+                position += rotation * Vector3.right * (thrusters.LateralSpeed * Time.fixedDeltaTime);
             }
             body.MoveRotation(rotation);
             body.MovePosition(position);
