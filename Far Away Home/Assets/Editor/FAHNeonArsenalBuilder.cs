@@ -51,6 +51,12 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
         EditorGUILayout.HelpBox("Load the current transform first, then adjust it. Rotate Y by 180 degrees if the model points backward. Only the imported model visual is changed.", MessageType.Info);
         if (GUILayout.Button("Load Current Model Transform")) LoadAlignment();
         if (GUILayout.Button("Rotate Model 180 Degrees")) viewRotation.y = Mathf.Repeat(viewRotation.y + 180f, 360f);
+        if (alignmentIndex == 5 && GUILayout.Button("Nova Sidearm: Bring Forward + Enlarge"))
+        {
+            // Relative adjustment keeps any user-tuned rotation and lateral alignment.
+            viewOffset += new Vector3(0f, .035f, .22f);
+            viewScale *= 1.3f;
+        }
         if (GUILayout.Button("Apply Alignment to Existing Weapon")) ApplyAlignment();
     }
 
