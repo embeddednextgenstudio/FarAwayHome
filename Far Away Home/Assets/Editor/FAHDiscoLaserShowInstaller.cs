@@ -126,21 +126,7 @@ public sealed class FAHDiscoLaserShowInstaller : EditorWindow
         obj.transform.localScale = Vector3.one * .24f;
         var collider = obj.GetComponent<Collider>();
         if (collider) Undo.DestroyObjectImmediate(collider);
-        var renderer = obj.GetComponent<Renderer>();
-        if (renderer)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader)
-            {
-                var mat = new Material(shader);
-                mat.SetColor("_BaseColor", color * .55f);
-                mat.EnableKeyword("_EMISSION");
-                mat.SetColor("_EmissionColor", color * 2f);
-                renderer.sharedMaterial = mat;
-                // Projector materials are only temporary scene decorations; persist if scene is saved.
-                mat.hideFlags = HideFlags.DontSaveInEditor;
-            }
-        }
+        // Use the sphere's default persistent material; laser rays provide the colored effect.
     }
 
     void Build()
