@@ -58,12 +58,26 @@ public static class FAHGameplayTestLabInstaller
             visual.transform.SetParent(dog.transform, false);
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
+            // Normalize the imported FBX to a 0.7m standing height, regardless of its source units.
+            var renderers = visual.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                if (bounds.size.y > 0.0001f)
+                {
+                    visual.transform.localScale *= Mathf.Clamp(0.7f / bounds.size.y, 0.000001f, 100000f);
+                    bounds = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                    visual.transform.position += new Vector3(0f, dog.transform.position.y - bounds.min.y, 0f);
+                }
+            }
             ai.Visual = visual.transform;
             foreach (var collider in visual.GetComponentsInChildren<Collider>(true))
                 UnityEngine.Object.DestroyImmediate(collider);
             foreach (var rb in visual.GetComponentsInChildren<Rigidbody>(true))
                 UnityEngine.Object.DestroyImmediate(rb);
-            // Model proportions are unknown: deliberately do not guess a rig or force scale.
+            // Rig-specific walking animation remains a separate task.
         }
         else
         {
