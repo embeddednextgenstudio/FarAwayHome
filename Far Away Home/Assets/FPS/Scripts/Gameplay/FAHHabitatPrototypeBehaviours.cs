@@ -23,15 +23,9 @@ namespace FarAwayHome.Gameplay
             bool open = cam && Vector3.Distance(cam.transform.position,transform.position) < DetectionRange;
             float delta = Mathf.Max(.1f,OpenSpeed) * Time.deltaTime;
             if (LeftPanel) LeftPanel.localPosition = Vector3.MoveTowards(
-                LeftPanel.localPosition,leftClosed + Vector3.left * (OpenDistance * .5f),open ? delta : delta);
+                LeftPanel.localPosition,open ? leftClosed + Vector3.left * (OpenDistance * .5f) : leftClosed,delta);
             if (RightPanel) RightPanel.localPosition = Vector3.MoveTowards(
-                RightPanel.localPosition,rightClosed + Vector3.right * (OpenDistance * .5f),delta);
-            // Keep panel targets synchronized when closing.
-            if (!open)
-            {
-                if (LeftPanel) LeftPanel.localPosition = Vector3.MoveTowards(LeftPanel.localPosition,leftClosed,delta);
-                if (RightPanel) RightPanel.localPosition = Vector3.MoveTowards(RightPanel.localPosition,rightClosed,delta);
-            }
+                RightPanel.localPosition,open ? rightClosed + Vector3.right * (OpenDistance * .5f) : rightClosed,delta);
         }
     }
 
