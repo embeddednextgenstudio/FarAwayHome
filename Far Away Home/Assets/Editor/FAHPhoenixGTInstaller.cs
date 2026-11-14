@@ -54,9 +54,13 @@ public sealed class FAHPhoenixGTInstaller : EditorWindow
         var root=new GameObject(CarName);
         Undo.RegisterCreatedObjectUndo(root,"Create PHOENIX GT");
         var habitat=GameObject.Find("FAH PLAYABLE HABITAT - Prototype");
-        root.transform.position=habitat ? habitat.transform.TransformPoint(new Vector3(15f,1.1f,-5f)) :
-            (SceneView.lastActiveSceneView ? SceneView.lastActiveSceneView.pivot + Vector3.up : Vector3.up);
+        root.transform.position=habitat ? habitat.transform.TransformPoint(new Vector3(15f,.1f,-5f)) :
+            (SceneView.lastActiveSceneView ? SceneView.lastActiveSceneView.pivot + Vector3.up*.1f : Vector3.up*.1f);
         root.transform.rotation=habitat ? habitat.transform.rotation : Quaternion.identity;
+        // Sample ground colliders near the intended parking spot when available.
+        Vector3 sampleOrigin=root.transform.position + Vector3.up*30f;
+        if(Physics.Raycast(sampleOrigin,Vector3.down,out RaycastHit hit,100f,~0,QueryTriggerInteraction.Ignore))
+            root.transform.position=new Vector3(root.transform.position.x,hit.point.y+.1f,root.transform.position.z);
 
         var visual=(GameObject)PrefabUtility.InstantiatePrefab(carPrefab,scene);
         Undo.RegisterCreatedObjectUndo(visual,"Place PHOENIX GT model");
