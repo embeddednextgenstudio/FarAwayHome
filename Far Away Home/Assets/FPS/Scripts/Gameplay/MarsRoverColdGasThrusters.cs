@@ -31,7 +31,6 @@ namespace FarAwayHome.Gameplay
         float dodgeDirection;
         bool previousHop;
         bool previousLeft;
-        bool previousRight;
         bool active;
 
         void Awake()
@@ -62,7 +61,13 @@ namespace FarAwayHome.Gameplay
             bool driving = rover != null && rover.IsDriving;
             bool hop = Key(KeyCode.Space);
             bool left = Key(KeyCode.Q);
-            bool right = Key(KeyCode.E);
+#if ENABLE_INPUT_SYSTEM
+            if (Gamepad.current != null)
+            {
+                hop |= Gamepad.current.buttonSouth.isPressed;
+                left |= Gamepad.current.buttonEast.isPressed;
+            }
+#endif
             if (driving)
             {
                 if (hop && !previousHop && hopTime < 0f && Pressure >= HopCost)
@@ -80,8 +85,11 @@ namespace FarAwayHome.Gameplay
             }
             previousHop = hop;
             previousLeft = left;
-            previousRight = right;
-            bool boost = driving && Key(KeyCode.LeftShift) && Pressure > 0f;
+            bool boostHeld = Key(KeyCode.LeftShift);
+#if ENABLE_INPUT_SYSTEM
+            if (Gamepad.current != null) boostHeld |= Gamepad.current.leftShoulder.isPressed;
+#endif
+            bool boost = driving && boostHeld && Pressure > 0f;
             if (boost)
                 Pressure = Mathf.Max(0f, Pressure - BoostDrainPerSecond * Time.deltaTime);
             else
@@ -120,7 +128,7 @@ namespace FarAwayHome.Gameplay
         {
             if (rover == null || !rover.IsDriving) return;
             GUI.Box(new Rect(12, Screen.height - 132, 226, 72),
-                "COLD GAS  " + Mathf.CeilToInt(Pressure) + "%\nShift BOOST   Space HOP   Q DODGE");
+                "COLD GAS  " + Mathf.CeilToInt(Pressure) + "%\nShift/LB BOOST   Space/A HOP   Q/B DODGE");
         }
     }
 }
