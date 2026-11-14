@@ -36,6 +36,12 @@ public static class FAHGameplayTestLabInstaller
                 "Gameplay_TestLab already exists. Overwrite the test copy? Your source scene is untouched.",
                 "Overwrite", "Cancel")) return;
 
+        if (scene.path == ScenePath)
+        {
+            EditorUtility.DisplayDialog("Open the original gameplay scene",
+                "Do not generate a test lab from Gameplay_TestLab itself. Open the original playable scene first.", "OK");
+            return;
+        }
         if (!EditorSceneManager.SaveScene(scene, ScenePath, true))
         {
             EditorUtility.DisplayDialog("Save failed", "Could not create the test scene copy.", "OK");
@@ -46,7 +52,9 @@ public static class FAHGameplayTestLabInstaller
         var root = new GameObject("TEST LAB - Arquivo and Flamethrower");
         var dog = new GameObject("Arquivo Companion");
         dog.transform.SetParent(root.transform);
-        dog.transform.position = player.transform.position + player.transform.right * 2f + Vector3.up * .1f;
+        // Start behind and to the side, outside the first-person camera view.
+        dog.transform.position = player.transform.position - player.transform.forward * 3.5f + player.transform.right * 2f;
+        dog.transform.position = new Vector3(dog.transform.position.x, player.transform.position.y, dog.transform.position.z);
         var ai = dog.AddComponent<FAHArquivoCompanion>();
         ai.Player = player.transform;
 
@@ -69,9 +77,12 @@ public static class FAHGameplayTestLabInstaller
                     visual.transform.localScale *= Mathf.Clamp(0.7f / bounds.size.y, 0.000001f, 100000f);
                     bounds = renderers[0].bounds;
                     for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-                    visual.transform.position += new Vector3(0f, dog.transform.position.y - bounds.min.y, 0f);
+                    visual.transform.position += new Vector3(dog.transform.position.x - bounds.center.x,
+                        dog.transform.position.y - bounds.min.y, dog.transform.position.z - bounds.center.z);
                 }
             }
+            // Keep the visual out of FPS collision and raycast queries.
+            foreach (var t in visual.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
             ai.Visual = visual.transform;
             foreach (var collider in visual.GetComponentsInChildren<Collider>(true))
                 UnityEngine.Object.DestroyImmediate(collider);
