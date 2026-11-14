@@ -13,6 +13,12 @@ namespace FarAwayHome.Gameplay
         public Transform FrontLeftVisual, FrontRightVisual, RearLeftVisual, RearRightVisual;
         public Transform ExitPoint;
         public Camera ChaseCamera;
+        [Header("Engine Audio")]
+        public AudioSource EngineAudio;
+        [Range(.1f,2f)] public float IdlePitch = .75f;
+        [Range(.1f,3f)] public float HighRpmPitch = 1.8f;
+        [Range(0f,1f)] public float IdleVolume = .35f;
+        [Range(0f,1f)] public float DrivingVolume = .85f;
         [Header("Driving")]
         public float MotorTorque = 1700f;
         public float BrakeTorque = 3500f;
@@ -37,9 +43,11 @@ namespace FarAwayHome.Gameplay
             body = GetComponent<Rigidbody>();
             body.centerOfMass = new Vector3(0,-.45f,0);
             if (ChaseCamera) ChaseCamera.enabled = false;
+            if (EngineAudio) { EngineAudio.loop = true; EngineAudio.playOnAwake = false; }
         }
         void Update()
         {
+            UpdateEngineAudio();
             if (!IsDriving)
             {
                 Camera cam = Camera.main;
@@ -104,6 +112,7 @@ namespace FarAwayHome.Gameplay
             // Deactivate only while driving. Restore on exit, without changing FPS scripts.
             player.SetActive(false);
             IsDriving = true;
+            if (EngineAudio && EngineAudio.clip && !EngineAudio.isPlaying) EngineAudio.Play();
             if (ChaseCamera)
             {
                 ChaseCamera.enabled = true;
@@ -116,6 +125,7 @@ namespace FarAwayHome.Gameplay
             throttle = steer = 0f;
             brake = handbrake = false;
             if (ChaseCamera) ChaseCamera.enabled = false;
+            if (EngineAudio) EngineAudio.Stop();
             if (player)
             {
                 Vector3 destination = ExitPoint ? ExitPoint.position :
@@ -133,10 +143,20 @@ namespace FarAwayHome.Gameplay
         {
             if (IsDriving) Exit();
         }
+        void UpdateEngineAudio()
+        {
+            if (!EngineAudio || !EngineAudio.clip) return;
+            if (!IsDriving) return;
+            float speedFactor = Mathf.Clamp01(body.linearVelocity.magnitude * 3.6f / Mathf.Max(1f,MaxSpeedKmh));
+            float load = Mathf.Max(Mathf.Abs(throttle) * .6f,speedFactor);
+            EngineAudio.pitch = Mathf.Lerp(EngineAudio.pitch,Mathf.Lerp(IdlePitch,HighRpmPitch,load),Time.deltaTime * 4f);
+            EngineAudio.volume = Mathf.Lerp(EngineAudio.volume,Mathf.Lerp(IdleVolume,DrivingVolume,load),Time.deltaTime * 3f);
+        }
         static bool PressedInteract()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null) return Keyboard.current.eKey.wasPressedThisFrame;
+            if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) return true;
+            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
             return Input.GetKeyDown(KeyCode.E);
@@ -147,6 +167,12 @@ namespace FarAwayHome.Gameplay
         static float ForwardAxis()
         {
 #if ENABLE_INPUT_SYSTEM
+            if (Gamepad.current != null)
+            {
+                float forward = Gamepad.current.rightTrigger.ReadValue();
+                float reverse = Gamepad.current.leftTrigger.ReadValue();
+                if (forward > .05f || reverse > .05f) return forward - reverse;
+            }
             if (Keyboard.current != null)
                 return (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed ? 1f : 0f) -
                     (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed ? 1f : 0f);
@@ -160,6 +186,8 @@ namespace FarAwayHome.Gameplay
         static float SideAxis()
         {
 #if ENABLE_INPUT_SYSTEM
+            if (Gamepad.current != null && Mathf.Abs(Gamepad.current.leftStick.x.ReadValue()) > .12f)
+                return Gamepad.current.leftStick.x.ReadValue();
             if (Keyboard.current != null)
                 return (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed ? 1f : 0f) -
                     (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed ? 1f : 0f);
@@ -173,7 +201,8 @@ namespace FarAwayHome.Gameplay
         static bool BrakePressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null) return Keyboard.current.leftShiftKey.isPressed;
+            if (Gamepad.current != null && Gamepad.current.leftTrigger.ReadValue() > .15f) return true;
+            if (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
             return Input.GetKey(KeyCode.LeftShift);
@@ -184,7 +213,8 @@ namespace FarAwayHome.Gameplay
         static bool HandbrakePressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            if (Keyboard.current != null) return Keyboard.current.spaceKey.isPressed;
+            if (Gamepad.current != null && Gamepad.current.buttonEast.isPressed) return true;
+            if (Keyboard.current != null && Keyboard.current.spaceKey.isPressed) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
             return Input.GetKey(KeyCode.Space);
