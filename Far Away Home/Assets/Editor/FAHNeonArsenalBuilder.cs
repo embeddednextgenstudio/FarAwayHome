@@ -27,6 +27,7 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
     };
     bool[] selected = { true, true, true, true, true, true };
     bool hideOldVisual = true;
+    int alignmentIndex;
     Vector3 viewOffset = Vector3.zero;
     Vector3 viewRotation = Vector3.zero;
     float viewScale = 1f;
@@ -44,6 +45,13 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
         viewRotation = EditorGUILayout.Vector3Field("Model Rotation Offset", viewRotation);
         viewScale = EditorGUILayout.Slider("Model Scale", viewScale, .1f, 2f);
         if (GUILayout.Button("Generate Selected Weapons + Pickups", GUILayout.Height(34))) Generate();
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Fix Existing Weapon Alignment", EditorStyles.boldLabel);
+        alignmentIndex = EditorGUILayout.Popup("Weapon", alignmentIndex, Titles);
+        EditorGUILayout.HelpBox("Load the current transform first, then adjust it. Rotate Y by 180 degrees if the model points backward. Only the imported model visual is changed.", MessageType.Info);
+        if (GUILayout.Button("Load Current Model Transform")) LoadAlignment();
+        if (GUILayout.Button("Rotate Model 180 Degrees")) viewRotation.y = Mathf.Repeat(viewRotation.y + 180f, 360f);
+        if (GUILayout.Button("Apply Alignment to Existing Weapon")) ApplyAlignment();
     }
 
     static Material MakeMaterial(string name, Color color, float glow)
@@ -134,6 +142,70 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
             Tube(assembly, "Nova Core", new Vector3(0, .08f, .17f), new Vector3(.095f, .09f, .095f), glow);
             Tube(assembly, "Nova Emitter", new Vector3(0, .08f, .35f), new Vector3(.04f, .12f, .04f), accent);
         }
+    }
+
+
+    static Transform FindVisual(Transform root, string name)
+    {
+        if (root.name == name) return root;
+        foreach (Transform child in root)
+        {
+            var found = FindVisual(child, name);
+            if (found) return found;
+        }
+        return null;
+    }
+
+    void LoadAlignment()
+    {
+        string path = Weapons + "Weapon_" + Names[alignmentIndex] + ".prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (!prefab)
+        {
+            EditorUtility.DisplayDialog("Neon Arsenal", "Generate this weapon first.", "OK");
+            return;
+        }
+        var visual = FindVisual(prefab.transform, ModelsByName[alignmentIndex] + " Neon Visual");
+        if (!visual)
+        {
+            EditorUtility.DisplayDialog("Neon Arsenal", "Imported model visual was not found.", "OK");
+            return;
+        }
+        viewOffset = visual.localPosition;
+        viewRotation = visual.localEulerAngles;
+        viewScale = visual.localScale.x;
+    }
+
+    void ApplyAlignment()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorUtility.DisplayDialog("Neon Arsenal", "Exit Play Mode first.", "OK");
+            return;
+        }
+        string path = Weapons + "Weapon_" + Names[alignmentIndex] + ".prefab";
+        if (!AssetDatabase.LoadAssetAtPath<GameObject>(path))
+        {
+            EditorUtility.DisplayDialog("Neon Arsenal", "Generate this weapon first.", "OK");
+            return;
+        }
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var visual = FindVisual(root.transform, ModelsByName[alignmentIndex] + " Neon Visual");
+            if (!visual)
+            {
+                EditorUtility.DisplayDialog("Neon Arsenal", "Imported model visual was not found.", "OK");
+                return;
+            }
+            visual.localPosition = viewOffset;
+            visual.localRotation = Quaternion.Euler(viewRotation);
+            visual.localScale = Vector3.one * viewScale;
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("Neon Arsenal", Titles[alignmentIndex] + " visual alignment saved. Test in Play Mode.", "OK");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
     void Generate()
