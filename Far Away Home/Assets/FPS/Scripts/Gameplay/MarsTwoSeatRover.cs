@@ -354,10 +354,10 @@ namespace FarAwayHome.Gameplay
         {
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) return true;
-            if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) return true;
+            if (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton0);
+            return Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton2);
 #else
             return false;
 #endif
@@ -366,6 +366,7 @@ namespace FarAwayHome.Gameplay
         {
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame) return true;
+            if (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
             return Input.GetKeyDown(KeyCode.L);
@@ -377,6 +378,7 @@ namespace FarAwayHome.Gameplay
         {
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current != null && Keyboard.current.wKey.isPressed) return true;
+            if (Gamepad.current != null && Gamepad.current.rightTrigger.ReadValue() > .2f) return true;
             if (Gamepad.current != null && Gamepad.current.leftStick.ReadValue().y > .2f) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
@@ -389,6 +391,7 @@ namespace FarAwayHome.Gameplay
         {
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current != null && Keyboard.current.sKey.isPressed) return true;
+            if (Gamepad.current != null && Gamepad.current.leftTrigger.ReadValue() > .2f) return true;
             if (Gamepad.current != null && Gamepad.current.leftStick.ReadValue().y < -.2f) return true;
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
