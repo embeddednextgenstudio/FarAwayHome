@@ -38,8 +38,10 @@ public sealed class FAHHabitatAccessAndNPCUpgrade : EditorWindow
         if (!root) return;
         Transform lower=root.transform.Find("Habitat Lift - Ground");
         Transform upper=root.transform.Find("Habitat Lift - Upper");
-        if (!lower) lower=Pad(root.transform,"Habitat Lift - Ground",new Vector3(1.7f,1.5f,-6f));
-        if (!upper) upper=Pad(root.transform,"Habitat Lift - Upper",new Vector3(1.7f,5.15f,-6f));
+        if (!lower) lower=Pad(root.transform,"Habitat Lift - Ground",new Vector3(1.7f,.08f,-6f));
+        if (!upper) upper=Pad(root.transform,"Habitat Lift - Upper",new Vector3(1.7f,3.73f,-6f));
+        ConfigurePad(lower,new Vector3(1.7f,.08f,-6f));
+        ConfigurePad(upper,new Vector3(1.7f,3.73f,-6f));
         var a=lower.GetComponent<FAHHabitatLiftPortal>();
         if (!a) a=Undo.AddComponent<FAHHabitatLiftPortal>(lower.gameObject);
         var b=upper.GetComponent<FAHHabitatLiftPortal>();
@@ -48,12 +50,14 @@ public sealed class FAHHabitatAccessAndNPCUpgrade : EditorWindow
         Undo.RecordObject(b,"Connect habitat lift");
         a.Destination=upper;
         b.Destination=lower;
+        a.ActivationRadius=1.6f;
+        b.ActivationRadius=1.6f;
         EditorUtility.SetDirty(a);
         EditorUtility.SetDirty(b);
         EditorSceneManager.MarkSceneDirty(root.scene);
         Selection.activeGameObject=lower.gameObject;
         EditorUtility.DisplayDialog("Lift access installed",
-            "Walk to the blue lift pad on the ground floor to transfer upstairs; walk onto the upstairs pad to return. " +
+            "Walk onto the large lift marker on the ground floor to transfer upstairs; walk onto the upstairs marker to return. This is an instant-transfer pad, not a moving elevator. " +
             "The player must use a CharacterController and Camera.main. Save Main_Scene.","OK");
     }
     static Transform Pad(Transform parent,string name,Vector3 pos)
@@ -66,13 +70,33 @@ public sealed class FAHHabitatAccessAndNPCUpgrade : EditorWindow
         visual.name="Lift marker - visual only";
         Undo.RegisterCreatedObjectUndo(visual,"Create lift marker");
         visual.transform.SetParent(obj.transform,false);
-        visual.transform.localPosition=new Vector3(0,-1.37f,0);
-        visual.transform.localScale=new Vector3(1.3f,.06f,1.3f);
+        visual.transform.localPosition=Vector3.zero;
+        visual.transform.localScale=new Vector3(3f,.08f,3f);
         var collider=visual.GetComponent<Collider>();
         if (collider) Undo.DestroyObjectImmediate(collider);
         var renderer=visual.GetComponent<Renderer>();
         // Shared primitive material is kept; no modification to scene/global materials.
         return obj.transform;
+    }
+    static void ConfigurePad(Transform pad,Vector3 localPosition)
+    {
+        Undo.RecordObject(pad,"Align habitat lift to floor");
+        pad.localPosition=localPosition;
+        Transform visual=pad.Find("Lift marker - visual only");
+        if (!visual)
+        {
+            var marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            marker.name="Lift marker - visual only";
+            Undo.RegisterCreatedObjectUndo(marker,"Add missing lift marker");
+            marker.transform.SetParent(pad,false);
+            visual=marker.transform;
+        }
+        Undo.RecordObject(visual,"Resize habitat lift marker");
+        visual.localPosition=Vector3.zero;
+        visual.localScale=new Vector3(3f,.08f,3f);
+        var collider=visual.GetComponent<Collider>();
+        if (collider) Undo.DestroyObjectImmediate(collider);
+        EditorUtility.SetDirty(pad);
     }
     void ReplaceNPCs()
     {
