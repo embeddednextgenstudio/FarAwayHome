@@ -29,14 +29,12 @@ namespace FarAwayHome.LivingWorld
         float socialUntil;
         bool isWalking;
         int visits;
-        Vector3 lastPosition;
         bool hasNavMesh;
 
         void Awake()
         {
             nav = GetComponent<NavMeshAgent>();
             animator = GetComponentInChildren<Animator>(true);
-            lastPosition = transform.position;
         }
 
         void Start()
@@ -75,6 +73,8 @@ namespace FarAwayHome.LivingWorld
             if (destination && nav && hasNavMesh && nav.enabled && !nav.pathPending &&
                 nav.remainingDistance <= nav.stoppingDistance + .15f)
             {
+                if (Clock && Clock.IsNight && destination.Kind == FAHLivingWorldZone.ZoneKind.Nightlife)
+                    TriggerIfPresent(DanceTrigger);
                 destination = null;
                 StopWalking();
                 nextDecision = Time.time + Random.Range(WaitSeconds.x,WaitSeconds.y);
@@ -137,8 +137,6 @@ namespace FarAwayHome.LivingWorld
                 if (!nav.SetDestination(hit.position)) continue;
                 destination = zone;
                 SetWalking(true);
-                if (night && zone.Kind == FAHLivingWorldZone.ZoneKind.Nightlife)
-                    TriggerIfPresent(DanceTrigger);
                 return;
             }
             StopWalking();
