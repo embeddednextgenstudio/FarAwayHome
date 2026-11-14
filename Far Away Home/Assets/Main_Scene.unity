@@ -4094,6 +4094,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 12486076}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &12498243
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 12498244}
+  - component: {fileID: 12498246}
+  - component: {fileID: 12498245}
+  m_Layer: 2
+  m_Name: R rear upper leg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &12498244
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 12498243}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.255, y: 0.32, z: -0.21}
+  m_LocalScale: {x: 0.085, y: 0.22, z: 0.085}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &12498245
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 12498243}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &12498246
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 12498243}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &12708160
 GameObject:
   m_ObjectHideFlags: 0
@@ -8761,10 +8851,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &27868324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8777,10 +8863,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &27915063
 GameObject:
   m_ObjectHideFlags: 0
@@ -12735,10 +12817,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &41490141
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12751,10 +12829,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &41639267
 GameObject:
   m_ObjectHideFlags: 0
@@ -14356,10 +14430,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &48994367
 GameObject:
   m_ObjectHideFlags: 0
@@ -16580,6 +16650,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 53977856}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &54297418
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 54297419}
+  - component: {fileID: 54297421}
+  - component: {fileID: 54297420}
+  m_Layer: 2
+  m_Name: Sensor head
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &54297419
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 54297418}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.55, z: 0.39}
+  m_LocalScale: {x: 0.26, y: 0.2, z: 0.21}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &54297420
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 54297418}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &54297421
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 54297418}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &54361369
 GameObject:
   m_ObjectHideFlags: 0
@@ -18123,10 +18283,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &58120045
 GameObject:
   m_ObjectHideFlags: 0
@@ -18318,10 +18474,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &58874632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18334,10 +18486,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &59461114
 GameObject:
   m_ObjectHideFlags: 0
@@ -19474,10 +19622,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &62223233
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19490,10 +19634,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &62891927
 GameObject:
   m_ObjectHideFlags: 0
@@ -21536,6 +21676,96 @@ Transform:
   - {fileID: 1025948080}
   m_Father: {fileID: 706136825}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &70730320
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 70730321}
+  - component: {fileID: 70730323}
+  - component: {fileID: 70730322}
+  m_Layer: 2
+  m_Name: R front joint indicator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &70730321
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 70730320}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.31, y: 0.23, z: 0.21}
+  m_LocalScale: {x: 0.025, y: 0.025, z: 0.025}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &70730322
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 70730320}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &70730323
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 70730320}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &71149272
 GameObject:
   m_ObjectHideFlags: 0
@@ -23615,6 +23845,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 78443538}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &78882444
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 78882445}
+  - component: {fileID: 78882447}
+  - component: {fileID: 78882446}
+  m_Layer: 2
+  m_Name: Rear equipment pack
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &78882445
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78882444}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.57, z: -0.29}
+  m_LocalScale: {x: 0.27, y: 0.2, z: 0.18}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &78882446
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78882444}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &78882447
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 78882444}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &78888216
 GameObject:
   m_ObjectHideFlags: 0
@@ -23693,10 +24013,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &78888220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23709,10 +24025,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &79559652
 GameObject:
   m_ObjectHideFlags: 0
@@ -25415,10 +25727,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &83698789
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25431,10 +25739,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &83793718
 GameObject:
   m_ObjectHideFlags: 0
@@ -28400,6 +28704,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 91756076}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &91795400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 91795401}
+  - component: {fileID: 91795403}
+  - component: {fileID: 91795402}
+  m_Layer: 2
+  m_Name: R rear joint indicator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &91795401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 91795400}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.31, y: 0.23, z: -0.21}
+  m_LocalScale: {x: 0.025, y: 0.025, z: 0.025}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &91795402
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 91795400}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &91795403
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 91795400}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &91976206
 GameObject:
   m_ObjectHideFlags: 0
@@ -28974,10 +29368,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &93193548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28990,10 +29380,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &93333654
 GameObject:
   m_ObjectHideFlags: 0
@@ -29465,10 +29851,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &94855803
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29481,10 +29863,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &94957540
 GameObject:
   m_ObjectHideFlags: 0
@@ -30615,6 +30993,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 98523585}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &99032751
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 99032752}
+  - component: {fileID: 99032754}
+  - component: {fileID: 99032753}
+  m_Layer: 2
+  m_Name: L front foot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &99032752
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 99032751}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.27, y: 0.045, z: 0.27499998}
+  m_LocalScale: {x: 0.13, y: 0.09, z: 0.18}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &99032753
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 99032751}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &99032754
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 99032751}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &99062768
 GameObject:
   m_ObjectHideFlags: 0
@@ -31345,10 +31813,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &99743795
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31361,10 +31825,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &99863833
 GameObject:
   m_ObjectHideFlags: 0
@@ -46600,10 +47060,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &147396999
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -46616,10 +47072,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &147953467
 GameObject:
   m_ObjectHideFlags: 0
@@ -47760,10 +48212,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &152319585
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47776,10 +48224,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &152968726
 GameObject:
   m_ObjectHideFlags: 0
@@ -47970,10 +48414,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &152982414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47986,10 +48426,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &153066882
 GameObject:
   m_ObjectHideFlags: 0
@@ -49832,6 +50268,73 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 159090207}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &159568113
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 159568114}
+  m_Layer: 2
+  m_Name: Arquivo NPC Visual - Original
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &159568114
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 159568113}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 270308281}
+  - {fileID: 2011003099}
+  - {fileID: 1391872457}
+  - {fileID: 78882445}
+  - {fileID: 54297419}
+  - {fileID: 778141178}
+  - {fileID: 1651940543}
+  - {fileID: 627330445}
+  - {fileID: 1948990309}
+  - {fileID: 447401536}
+  - {fileID: 1288790159}
+  - {fileID: 611233308}
+  - {fileID: 1466380552}
+  - {fileID: 918290978}
+  - {fileID: 293549318}
+  - {fileID: 1673664288}
+  - {fileID: 1782677375}
+  - {fileID: 1475219787}
+  - {fileID: 1233615108}
+  - {fileID: 796188615}
+  - {fileID: 99032752}
+  - {fileID: 965017216}
+  - {fileID: 1290096142}
+  - {fileID: 1320976574}
+  - {fileID: 1931081945}
+  - {fileID: 12498244}
+  - {fileID: 1081627756}
+  - {fileID: 1684745833}
+  - {fileID: 844636550}
+  - {fileID: 91795401}
+  - {fileID: 1308436832}
+  - {fileID: 1795669067}
+  - {fileID: 1427915132}
+  - {fileID: 945689195}
+  - {fileID: 1757011106}
+  - {fileID: 70730321}
+  m_Father: {fileID: 1244980083}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &160389321
 GameObject:
   m_ObjectHideFlags: 0
@@ -52670,10 +53173,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &169213997
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52686,10 +53185,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &169389065
 GameObject:
   m_ObjectHideFlags: 0
@@ -56980,10 +57475,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &183135647
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56996,10 +57487,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &183564368
 GameObject:
   m_ObjectHideFlags: 0
@@ -60105,10 +60592,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &192651122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60121,10 +60604,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &192697104
 GameObject:
   m_ObjectHideFlags: 0
@@ -77866,10 +78345,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &245829202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -77882,10 +78357,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &245971756
 GameObject:
   m_ObjectHideFlags: 0
@@ -78998,10 +79469,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &248604817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -79014,10 +79481,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &248805559
 GameObject:
   m_ObjectHideFlags: 0
@@ -83496,10 +83959,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &261599067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83512,10 +83971,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &261822665
 GameObject:
   m_ObjectHideFlags: 0
@@ -85548,10 +86003,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &268292410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85564,10 +86015,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &268310299
 GameObject:
   m_ObjectHideFlags: 0
@@ -86278,6 +86725,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 270000628}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &270308280
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 270308281}
+  - component: {fileID: 270308283}
+  - component: {fileID: 270308282}
+  m_Layer: 2
+  m_Name: Main armored torso
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &270308281
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 270308280}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.49, z: 0}
+  m_LocalScale: {x: 0.34, y: 0.25, z: 0.57}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &270308282
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 270308280}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &270308283
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 270308280}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &270422090
 GameObject:
@@ -88508,10 +89045,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &278443118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -88524,10 +89057,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &278624038
 GameObject:
   m_ObjectHideFlags: 0
@@ -90353,10 +90882,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &283077824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -90369,10 +90894,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &283105408
 GameObject:
   m_ObjectHideFlags: 0
@@ -92502,10 +93023,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &287866111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -92518,10 +93035,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &288138028
 GameObject:
   m_ObjectHideFlags: 0
@@ -93296,10 +93809,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &290066066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -93312,10 +93821,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &290604912
 GameObject:
   m_ObjectHideFlags: 0
@@ -94147,6 +94652,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 293483612}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &293549317
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 293549318}
+  - component: {fileID: 293549320}
+  - component: {fileID: 293549319}
+  m_Layer: 2
+  m_Name: L rear foot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &293549318
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293549317}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.27, y: 0.045, z: -0.145}
+  m_LocalScale: {x: 0.13, y: 0.09, z: 0.18}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &293549319
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293549317}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &293549320
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 293549317}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &293660069
 GameObject:
@@ -97470,10 +98065,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &303860635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -97486,10 +98077,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &303909125
 GameObject:
   m_ObjectHideFlags: 0
@@ -99772,10 +100359,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &312982380
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99788,10 +100371,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &313408036
 GameObject:
   m_ObjectHideFlags: 0
@@ -122569,10 +123148,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &382583187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -122585,10 +123160,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &382655160
 GameObject:
   m_ObjectHideFlags: 0
@@ -127227,10 +127798,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &393470899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -127243,10 +127810,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &393537091
 GameObject:
   m_ObjectHideFlags: 0
@@ -129379,10 +129942,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &398368574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -129395,10 +129954,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &398811079
 GameObject:
   m_ObjectHideFlags: 0
@@ -129624,10 +130179,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &399793575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -129640,10 +130191,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &399981426
 GameObject:
   m_ObjectHideFlags: 0
@@ -134197,10 +134744,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &414371692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134213,10 +134756,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &415089745
 GameObject:
   m_ObjectHideFlags: 0
@@ -136545,10 +137084,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &420794610
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -136561,10 +137096,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &421260881
 GameObject:
   m_ObjectHideFlags: 0
@@ -138477,10 +139008,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &425165994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -138493,10 +139020,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &425648072
 GameObject:
   m_ObjectHideFlags: 0
@@ -144343,10 +144866,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &444781595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144359,10 +144878,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &444897000
 GameObject:
   m_ObjectHideFlags: 0
@@ -144454,10 +144969,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &444897005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144470,10 +144981,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &445887046
 GameObject:
   m_ObjectHideFlags: 0
@@ -145002,10 +145509,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &446898673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -145018,10 +145521,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &446913989
 GameObject:
   m_ObjectHideFlags: 0
@@ -145371,6 +145870,96 @@ Transform:
   - {fileID: 1476221296}
   m_Father: {fileID: 1135676583}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &447401535
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 447401536}
+  - component: {fileID: 447401538}
+  - component: {fileID: 447401537}
+  m_Layer: 2
+  m_Name: L side glow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &447401536
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447401535}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.206, y: 0.57, z: 0.01}
+  m_LocalScale: {x: 0.008, y: 0.016, z: 0.21}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &447401537
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447401535}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &447401538
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447401535}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &447430180
 GameObject:
   m_ObjectHideFlags: 0
@@ -154838,10 +155427,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &467446534
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -154854,10 +155439,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &468576124
 GameObject:
   m_ObjectHideFlags: 0
@@ -161792,10 +162373,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &488918843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -161808,10 +162385,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &489795025
 GameObject:
   m_ObjectHideFlags: 0
@@ -162092,10 +162665,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &490309833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -162108,10 +162677,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &490412580
 GameObject:
   m_ObjectHideFlags: 0
@@ -163791,10 +164356,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &494477304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -163807,10 +164368,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &494493547
 GameObject:
   m_ObjectHideFlags: 0
@@ -165564,10 +166121,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &499774669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -165580,10 +166133,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &499789764
 GameObject:
   m_ObjectHideFlags: 0
@@ -166760,10 +167309,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &501289169
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -166776,10 +167321,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &501644205
 GameObject:
   m_ObjectHideFlags: 0
@@ -167789,10 +168330,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &503656474
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -167805,10 +168342,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &503962351
 GameObject:
   m_ObjectHideFlags: 0
@@ -169455,10 +169988,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &509402016
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169471,10 +170000,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &510081581
 GameObject:
   m_ObjectHideFlags: 0
@@ -171519,10 +172044,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &515445806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -171535,10 +172056,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &517307767
 GameObject:
   m_ObjectHideFlags: 0
@@ -175069,10 +175586,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &527094159
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -175085,10 +175598,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &527192274
 GameObject:
   m_ObjectHideFlags: 0
@@ -181937,10 +182446,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &546428103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181953,10 +182458,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &546515174
 GameObject:
   m_ObjectHideFlags: 0
@@ -182156,10 +182657,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &546776996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182172,10 +182669,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &546913376
 GameObject:
   m_ObjectHideFlags: 0
@@ -183373,10 +183866,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &549277305
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183389,10 +183878,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &550235855
 GameObject:
   m_ObjectHideFlags: 0
@@ -184123,10 +184608,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &550983936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184139,10 +184620,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &551478258
 GameObject:
   m_ObjectHideFlags: 0
@@ -184433,10 +184910,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &552299229
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184449,10 +184922,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &552555571
 GameObject:
   m_ObjectHideFlags: 0
@@ -186060,10 +186529,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &556546204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186076,10 +186541,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &557029129
 GameObject:
   m_ObjectHideFlags: 0
@@ -187163,10 +187624,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &561364642
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -187179,10 +187636,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &561452293
 GameObject:
   m_ObjectHideFlags: 0
@@ -188227,10 +188680,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &566340670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -188243,10 +188692,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &566638810
 GameObject:
   m_ObjectHideFlags: 0
@@ -190324,10 +190769,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &572233121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -190340,10 +190781,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &572574110
 GameObject:
   m_ObjectHideFlags: 0
@@ -191603,10 +192040,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &576433327
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -191619,10 +192052,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &576711627
 GameObject:
   m_ObjectHideFlags: 0
@@ -194338,10 +194767,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &585901415
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -194354,10 +194779,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &585987872
 GameObject:
   m_ObjectHideFlags: 0
@@ -200620,10 +201041,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &599818284
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200636,10 +201053,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &600440400
 GameObject:
   m_ObjectHideFlags: 0
@@ -200808,10 +201221,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &600982563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200824,10 +201233,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &600995230
 GameObject:
   m_ObjectHideFlags: 0
@@ -202844,10 +203249,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &604741396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -202860,10 +203261,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &604749929
 GameObject:
   m_ObjectHideFlags: 0
@@ -207105,6 +207502,96 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
+--- !u!1 &611233307
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 611233308}
+  - component: {fileID: 611233310}
+  - component: {fileID: 611233309}
+  m_Layer: 2
+  m_Name: L rear upper leg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &611233308
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 611233307}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.255, y: 0.32, z: -0.21}
+  m_LocalScale: {x: 0.085, y: 0.22, z: 0.085}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &611233309
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 611233307}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &611233310
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 611233307}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &611256465
 GameObject:
   m_ObjectHideFlags: 0
@@ -208343,10 +208830,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &614981424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -208359,10 +208842,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &615375466
 GameObject:
   m_ObjectHideFlags: 0
@@ -209641,10 +210120,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &618494571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -209657,10 +210132,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &618790256
 GameObject:
   m_ObjectHideFlags: 0
@@ -212601,10 +213072,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &625866363
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -212617,10 +213084,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &625956499
 GameObject:
   m_ObjectHideFlags: 0
@@ -212891,6 +213354,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 627260870}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &627330444
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 627330445}
+  - component: {fileID: 627330447}
+  - component: {fileID: 627330446}
+  m_Layer: 2
+  m_Name: Top status light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &627330445
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 627330444}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.71, z: 0.22}
+  m_LocalScale: {x: 0.075, y: 0.018, z: 0.12}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &627330446
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 627330444}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6792f988ccf373a4d9144def3ec5e72c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &627330447
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 627330444}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &627342584
 GameObject:
   m_ObjectHideFlags: 0
@@ -213149,10 +213702,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &627443103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213165,10 +213714,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &627711813
 GameObject:
   m_ObjectHideFlags: 0
@@ -214397,10 +214942,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &631118119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -214413,10 +214954,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &631290246
 GameObject:
   m_ObjectHideFlags: 0
@@ -220212,10 +220749,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &651511994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -220228,10 +220761,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &651741353
 GameObject:
   m_ObjectHideFlags: 0
@@ -220872,10 +221401,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &653164632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -220888,10 +221413,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &653473306
 GameObject:
   m_ObjectHideFlags: 0
@@ -224016,10 +224537,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &663002622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -224032,10 +224549,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &663124184
 GameObject:
   m_ObjectHideFlags: 0
@@ -224384,10 +224897,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &663479158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -224400,10 +224909,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &663500822
 GameObject:
   m_ObjectHideFlags: 0
@@ -228370,10 +228875,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &676096333
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -228386,10 +228887,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &676186260
 GameObject:
   m_ObjectHideFlags: 0
@@ -231144,10 +231641,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &683619114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -231160,10 +231653,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &683721649
 GameObject:
   m_ObjectHideFlags: 0
@@ -232808,10 +233297,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &688321203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -232824,10 +233309,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &688546458
 GameObject:
   m_ObjectHideFlags: 0
@@ -235174,10 +235655,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &697005414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235190,10 +235667,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &697130051
 GameObject:
   m_ObjectHideFlags: 0
@@ -244176,10 +244649,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &720948537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244192,10 +244661,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &721725679
 GameObject:
   m_ObjectHideFlags: 0
@@ -244595,10 +245060,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &722348414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244611,10 +245072,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &722662000
 GameObject:
   m_ObjectHideFlags: 0
@@ -244814,10 +245271,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &723184669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244830,10 +245283,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &723394111
 GameObject:
   m_ObjectHideFlags: 0
@@ -245093,10 +245542,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &723963144
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -245109,10 +245554,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &723973040
 GameObject:
   m_ObjectHideFlags: 0
@@ -250562,10 +251003,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &742070395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -250578,10 +251015,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &742260169
 GameObject:
   m_ObjectHideFlags: 0
@@ -258440,10 +258873,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &771597455
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258456,10 +258885,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &772567591
 GameObject:
   m_ObjectHideFlags: 0
@@ -258861,10 +259286,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &773562621
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258877,10 +259298,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &773671923
 GameObject:
   m_ObjectHideFlags: 0
@@ -260397,6 +260814,96 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1221309778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &778141177
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 778141178}
+  - component: {fileID: 778141180}
+  - component: {fileID: 778141179}
+  m_Layer: 2
+  m_Name: Front optical visor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &778141178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778141177}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.56, z: 0.506}
+  m_LocalScale: {x: 0.21, y: 0.065, z: 0.022}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &778141179
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778141177}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &778141180
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 778141177}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &778408364
 GameObject:
   m_ObjectHideFlags: 0
@@ -262862,10 +263369,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &786790180
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -262878,10 +263381,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &786923535
 GameObject:
   m_ObjectHideFlags: 0
@@ -266230,6 +266729,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 796058953}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &796188614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 796188615}
+  - component: {fileID: 796188617}
+  - component: {fileID: 796188616}
+  m_Layer: 2
+  m_Name: L front shin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &796188615
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796188614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.27, y: 0.13, z: 0.235}
+  m_LocalScale: {x: 0.065, y: 0.2, z: 0.075}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &796188616
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796188614}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &796188617
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796188614}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &796797808
 GameObject:
@@ -270567,10 +271156,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &807833847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270583,10 +271168,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &808086421
 GameObject:
   m_ObjectHideFlags: 0
@@ -271060,10 +271641,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &809314223
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -271076,10 +271653,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &809570089
 GameObject:
   m_ObjectHideFlags: 0
@@ -278745,10 +279318,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &835957757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -278761,10 +279330,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &836348447
 GameObject:
   m_ObjectHideFlags: 0
@@ -278843,10 +279408,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &836348451
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -278859,10 +279420,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &836394785
 GameObject:
   m_ObjectHideFlags: 0
@@ -282638,6 +283195,96 @@ Transform:
   - {fileID: 437275319}
   m_Father: {fileID: 992765976}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &844636549
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 844636550}
+  - component: {fileID: 844636552}
+  - component: {fileID: 844636551}
+  m_Layer: 2
+  m_Name: R rear foot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &844636550
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 844636549}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.27, y: 0.045, z: -0.145}
+  m_LocalScale: {x: 0.13, y: 0.09, z: 0.18}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &844636551
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 844636549}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &844636552
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 844636549}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &845110908
 GameObject:
   m_ObjectHideFlags: 0
@@ -283937,10 +284584,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &849553644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -283953,10 +284596,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &849569184
 GameObject:
   m_ObjectHideFlags: 0
@@ -285381,10 +286020,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &853989020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -285397,10 +286032,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &854267646
 GameObject:
   m_ObjectHideFlags: 0
@@ -290083,10 +290714,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &867920933
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -290099,10 +290726,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &868107679
 GameObject:
   m_ObjectHideFlags: 0
@@ -290915,10 +291538,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &870107675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -290931,10 +291550,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &870424645
 GameObject:
   m_ObjectHideFlags: 0
@@ -292938,10 +293553,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &875912300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -292954,10 +293565,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &876004680
 GameObject:
   m_ObjectHideFlags: 0
@@ -301687,10 +302294,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &900549271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -301703,10 +302306,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &900562086
 GameObject:
   m_ObjectHideFlags: 0
@@ -306412,6 +307011,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 917902895}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &918290977
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 918290978}
+  - component: {fileID: 918290980}
+  - component: {fileID: 918290979}
+  m_Layer: 2
+  m_Name: L rear shin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &918290978
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 918290977}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.27, y: 0.13, z: -0.18499999}
+  m_LocalScale: {x: 0.065, y: 0.2, z: 0.075}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &918290979
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 918290977}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &918290980
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 918290977}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &918349497
 GameObject:
   m_ObjectHideFlags: 0
@@ -310628,10 +311317,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &930660006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -310644,10 +311329,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &931046922
 GameObject:
   m_ObjectHideFlags: 0
@@ -315982,6 +316663,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 945651440}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &945689194
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 945689195}
+  - component: {fileID: 945689197}
+  - component: {fileID: 945689196}
+  m_Layer: 2
+  m_Name: R front shin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &945689195
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945689194}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.27, y: 0.13, z: 0.235}
+  m_LocalScale: {x: 0.065, y: 0.2, z: 0.075}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &945689196
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945689194}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &945689197
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945689194}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &946454978
 GameObject:
   m_ObjectHideFlags: 0
@@ -316186,10 +316957,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &946880573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -316202,10 +316969,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &947260911
 GameObject:
   m_ObjectHideFlags: 0
@@ -317995,10 +318758,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &953062421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318011,10 +318770,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &953193774
 GameObject:
   m_ObjectHideFlags: 0
@@ -318766,10 +319521,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &954764660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318782,10 +319533,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &954865266
 GameObject:
   m_ObjectHideFlags: 0
@@ -321734,10 +322481,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &963242914
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -321750,10 +322493,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &963357897
 GameObject:
   m_ObjectHideFlags: 0
@@ -322136,10 +322875,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &963706505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -322152,10 +322887,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &963897643
 GameObject:
   m_ObjectHideFlags: 0
@@ -322457,6 +323188,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 964594894}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &965017215
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 965017216}
+  - component: {fileID: 965017218}
+  - component: {fileID: 965017217}
+  m_Layer: 2
+  m_Name: L front joint indicator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &965017216
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 965017215}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.31, y: 0.23, z: 0.21}
+  m_LocalScale: {x: 0.025, y: 0.025, z: 0.025}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &965017217
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 965017215}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &965017218
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 965017215}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &965332303
 GameObject:
   m_ObjectHideFlags: 0
@@ -324105,10 +324926,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &970019943
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324121,10 +324938,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &970485715
 GameObject:
   m_ObjectHideFlags: 0
@@ -324293,10 +325106,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &970527227
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324309,10 +325118,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &970622277
 GameObject:
   m_ObjectHideFlags: 0
@@ -329059,10 +329864,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &987619119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329075,10 +329876,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &987885230
 GameObject:
   m_ObjectHideFlags: 0
@@ -329695,10 +330492,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &988786143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329711,10 +330504,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &988861607
 GameObject:
   m_ObjectHideFlags: 0
@@ -340135,10 +340924,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1022456941
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340151,10 +340936,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1023236629
 GameObject:
   m_ObjectHideFlags: 0
@@ -340705,10 +341486,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1025728653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340721,10 +341498,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1025761970
 GameObject:
   m_ObjectHideFlags: 0
@@ -342728,10 +343501,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1031976819
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -342744,10 +343513,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1032144114
 GameObject:
   m_ObjectHideFlags: 0
@@ -350886,10 +351651,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1052226410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350902,10 +351663,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1052459682
 GameObject:
   m_ObjectHideFlags: 0
@@ -352007,10 +352764,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1057283392
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -352023,10 +352776,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1057405744
 GameObject:
   m_ObjectHideFlags: 0
@@ -354931,10 +355680,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1066474191
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -354947,10 +355692,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1066522910
 GameObject:
   m_ObjectHideFlags: 0
@@ -360258,6 +360999,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1081295303}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1081627755
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1081627756}
+  - component: {fileID: 1081627758}
+  - component: {fileID: 1081627757}
+  m_Layer: 2
+  m_Name: R rear knee
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1081627756
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081627755}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.26, y: 0.23, z: -0.21}
+  m_LocalScale: {x: 0.105, y: 0.1, z: 0.1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1081627757
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081627755}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1081627758
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081627755}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1081659829
 GameObject:
   m_ObjectHideFlags: 0
@@ -409272,6 +410103,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1233073159}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1233615107
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1233615108}
+  - component: {fileID: 1233615110}
+  - component: {fileID: 1233615109}
+  m_Layer: 2
+  m_Name: L front knee
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1233615108
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1233615107}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.26, y: 0.23, z: 0.21}
+  m_LocalScale: {x: 0.105, y: 0.1, z: 0.1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1233615109
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1233615107}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1233615110
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1233615107}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1233793315
 GameObject:
   m_ObjectHideFlags: 0
@@ -413501,6 +414422,60 @@ MonoBehaviour:
   m_EditorClassIdentifier: fps.Gameplay::Unity.FPS.Gameplay.MainHubEnemyVariant
   Variant: 0
   HealthMultiplier: 1
+--- !u!1 &1244980081
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1244980083}
+  - component: {fileID: 1244980082}
+  m_Layer: 0
+  m_Name: Arquivo - Independent NPC
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1244980082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1244980081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a02512e7991e5748a52f6ef3e89bfb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FAHArquivoIndependentPatrol
+  PatrolRadius: 3
+  WalkSpeed: 0.8
+  TurnSpeed: 130
+  WaitMin: 1.5
+  WaitMax: 4
+  ArrivalDistance: 0.35
+  PatrolEnabled: 1
+  AnimateLegs: 1
+  ServoSounds: 1
+--- !u!4 &1244980083
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1244980081}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 92.760765, y: 0.43475962, z: 56.191605}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 159568114}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1245114353
 GameObject:
   m_ObjectHideFlags: 0
@@ -428134,6 +429109,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1288611178}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1288790158
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1288790159}
+  - component: {fileID: 1288790161}
+  - component: {fileID: 1288790160}
+  m_Layer: 2
+  m_Name: L rear hip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1288790159
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288790158}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.19, y: 0.43, z: -0.21}
+  m_LocalScale: {x: 0.13, y: 0.13, z: 0.13}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1288790160
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288790158}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1288790161
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288790158}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1289933012
 GameObject:
   m_ObjectHideFlags: 0
@@ -428166,6 +429231,96 @@ Transform:
   - {fileID: 736719563}
   m_Father: {fileID: 453742447}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1290096141
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1290096142}
+  - component: {fileID: 1290096144}
+  - component: {fileID: 1290096143}
+  m_Layer: 2
+  m_Name: R flank plate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1290096142
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1290096141}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.183, y: 0.52, z: 0}
+  m_LocalScale: {x: 0.035, y: 0.15, z: 0.38}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1290096143
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1290096141}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1290096144
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1290096141}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1290096902
 GameObject:
   m_ObjectHideFlags: 0
@@ -432689,6 +433844,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1308059747}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1308436831
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1308436832}
+  - component: {fileID: 1308436834}
+  - component: {fileID: 1308436833}
+  m_Layer: 2
+  m_Name: R front hip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1308436832
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1308436831}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.19, y: 0.43, z: 0.21}
+  m_LocalScale: {x: 0.13, y: 0.13, z: 0.13}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1308436833
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1308436831}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1308436834
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1308436831}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1308615724
 GameObject:
@@ -437556,6 +438801,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1320953926}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1320976573
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1320976574}
+  - component: {fileID: 1320976576}
+  - component: {fileID: 1320976575}
+  m_Layer: 2
+  m_Name: R side glow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1320976574
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1320976573}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.206, y: 0.57, z: 0.01}
+  m_LocalScale: {x: 0.008, y: 0.016, z: 0.21}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1320976575
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1320976573}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1320976576
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1320976573}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1321031329
 GameObject:
@@ -464314,6 +465649,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1391550588}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1391872456
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1391872457}
+  - component: {fileID: 1391872459}
+  - component: {fileID: 1391872458}
+  m_Layer: 2
+  m_Name: Underside battery
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1391872457
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1391872456}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.33, z: -0.06}
+  m_LocalScale: {x: 0.23, y: 0.12, z: 0.33}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1391872458
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1391872456}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1391872459
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1391872456}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1391972587
 GameObject:
   m_ObjectHideFlags: 0
@@ -474593,6 +476018,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1427852681}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1427915131
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1427915132}
+  - component: {fileID: 1427915134}
+  - component: {fileID: 1427915133}
+  m_Layer: 2
+  m_Name: R front knee
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1427915132
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427915131}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.26, y: 0.23, z: 0.21}
+  m_LocalScale: {x: 0.105, y: 0.1, z: 0.1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1427915133
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427915131}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1427915134
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1427915131}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1428364978
 GameObject:
@@ -486344,6 +487859,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1465784392}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1466380551
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1466380552}
+  - component: {fileID: 1466380554}
+  - component: {fileID: 1466380553}
+  m_Layer: 2
+  m_Name: L rear knee
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1466380552
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466380551}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.26, y: 0.23, z: -0.21}
+  m_LocalScale: {x: 0.105, y: 0.1, z: 0.1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1466380553
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466380551}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1466380554
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466380551}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1466474224
 GameObject:
   m_ObjectHideFlags: 0
@@ -489605,6 +491210,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1475149511}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1475219786
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1475219787}
+  - component: {fileID: 1475219789}
+  - component: {fileID: 1475219788}
+  m_Layer: 2
+  m_Name: L front upper leg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1475219787
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1475219786}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.255, y: 0.32, z: 0.21}
+  m_LocalScale: {x: 0.085, y: 0.22, z: 0.085}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1475219788
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1475219786}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1475219789
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1475219786}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1475424985
 GameObject:
@@ -528486,6 +530181,63 @@ Transform:
   - {fileID: 839269341}
   m_Father: {fileID: 1949960461}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1583869245
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 828998511074804069, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_Name
+      value: Pickup_OwnSciFiFlamethrower
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 71.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -12.07
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -24.21
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5292387012047034367, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7a2788e9f8aee33418251d2749d313e3, type: 3}
 --- !u!1 &1584761591
 GameObject:
   m_ObjectHideFlags: 0
@@ -550229,6 +551981,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1651911339}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1651940542
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1651940543}
+  - component: {fileID: 1651940545}
+  - component: {fileID: 1651940544}
+  m_Layer: 2
+  m_Name: Head lower jaw
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1651940543
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651940542}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.45, z: 0.43}
+  m_LocalScale: {x: 0.19, y: 0.045, z: 0.13}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1651940544
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651940542}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1651940545
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651940542}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1651990330
 GameObject:
   m_ObjectHideFlags: 0
@@ -557559,6 +559401,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1673326932}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1673664287
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1673664288}
+  - component: {fileID: 1673664290}
+  - component: {fileID: 1673664289}
+  m_Layer: 2
+  m_Name: L rear joint indicator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1673664288
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1673664287}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.31, y: 0.23, z: -0.21}
+  m_LocalScale: {x: 0.025, y: 0.025, z: 0.025}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1673664289
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1673664287}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 8373341cf56ffe7479966684fd524d6e, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1673664290
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1673664287}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1674505141
 GameObject:
   m_ObjectHideFlags: 0
@@ -560494,6 +562426,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1684683810}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1684745832
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1684745833}
+  - component: {fileID: 1684745835}
+  - component: {fileID: 1684745834}
+  m_Layer: 2
+  m_Name: R rear shin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1684745833
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1684745832}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.27, y: 0.13, z: -0.18499999}
+  m_LocalScale: {x: 0.065, y: 0.2, z: 0.075}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1684745834
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1684745832}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 08f62bdb4fe15f749b4d6b373f25944c, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1684745835
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1684745832}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1684785387
 GameObject:
@@ -584811,6 +586833,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1756724176}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1757011105
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1757011106}
+  - component: {fileID: 1757011108}
+  - component: {fileID: 1757011107}
+  m_Layer: 2
+  m_Name: R front foot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1757011106
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1757011105}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.27, y: 0.045, z: 0.27499998}
+  m_LocalScale: {x: 0.13, y: 0.09, z: 0.18}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1757011107
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1757011105}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1757011108
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1757011105}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1757118324
 GameObject:
   m_ObjectHideFlags: 0
@@ -594244,6 +596356,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1782523393}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1782677374
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1782677375}
+  - component: {fileID: 1782677377}
+  - component: {fileID: 1782677376}
+  m_Layer: 2
+  m_Name: L front hip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1782677375
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1782677374}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.19, y: 0.43, z: 0.21}
+  m_LocalScale: {x: 0.13, y: 0.13, z: 0.13}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1782677376
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1782677374}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1782677377
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1782677374}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1783043487
 GameObject:
   m_ObjectHideFlags: 0
@@ -597982,6 +600184,96 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1795511313}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1795669066
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1795669067}
+  - component: {fileID: 1795669069}
+  - component: {fileID: 1795669068}
+  m_Layer: 2
+  m_Name: R front upper leg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1795669067
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795669066}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.255, y: 0.32, z: 0.21}
+  m_LocalScale: {x: 0.085, y: 0.22, z: 0.085}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1795669068
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795669066}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1795669069
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795669066}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1795804143
 GameObject:
@@ -646957,6 +649249,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1930819745}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1931081944
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1931081945}
+  - component: {fileID: 1931081947}
+  - component: {fileID: 1931081946}
+  m_Layer: 2
+  m_Name: R rear hip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1931081945
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1931081944}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.19, y: 0.43, z: -0.21}
+  m_LocalScale: {x: 0.13, y: 0.13, z: 0.13}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1931081946
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1931081944}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 0e8271c0008813d42a76cdb928570b81, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1931081947
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1931081944}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1931096870
 GameObject:
   m_ObjectHideFlags: 0
@@ -653091,6 +655473,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1948161017}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1948990308
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1948990309}
+  - component: {fileID: 1948990311}
+  - component: {fileID: 1948990310}
+  m_Layer: 2
+  m_Name: L flank plate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1948990309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1948990308}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.183, y: 0.52, z: 0}
+  m_LocalScale: {x: 0.035, y: 0.15, z: 0.38}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1948990310
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1948990308}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1948990311
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1948990308}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1949761104
 GameObject:
   m_ObjectHideFlags: 0
@@ -673051,6 +675523,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2010844848}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &2011003098
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2011003099}
+  - component: {fileID: 2011003101}
+  - component: {fileID: 2011003100}
+  m_Layer: 2
+  m_Name: Top armor shell
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2011003099
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011003098}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.64, z: -0.02}
+  m_LocalScale: {x: 0.3, y: 0.085, z: 0.43}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 159568114}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &2011003100
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011003098}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 52d668997fc7f774491861e536ccf175, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &2011003101
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011003098}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &2011563321
 GameObject:
   m_ObjectHideFlags: 0
@@ -720338,3 +722900,5 @@ SceneRoots:
   - {fileID: 38141045}
   - {fileID: 1085829249}
   - {fileID: 211347938}
+  - {fileID: 1583869245}
+  - {fileID: 1244980083}
