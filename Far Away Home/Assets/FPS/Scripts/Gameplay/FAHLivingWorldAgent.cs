@@ -129,7 +129,7 @@ namespace FarAwayHome.LivingWorld
                       zone.Kind == FAHLivingWorldZone.ZoneKind.Social ||
                       zone.Kind == FAHLivingWorldZone.ZoneKind.Home;
                 if (!suitable) continue;
-                var sample = zone.SamplePoint(GetInstanceID() ^ (++visits*7919));
+                var sample = zone.SamplePoint(transform.position.GetHashCode() ^ (++visits * 7919));
                 NavMeshHit hit;
                 if (!NavMesh.SamplePosition(sample,out hit,Mathf.Max(2f,zone.Radius),nav.areaMask)) continue;
                 NavMeshPath path = new NavMeshPath();
