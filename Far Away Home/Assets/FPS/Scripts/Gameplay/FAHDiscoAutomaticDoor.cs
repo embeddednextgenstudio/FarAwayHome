@@ -22,6 +22,7 @@ public sealed class FAHDiscoAutomaticDoor : MonoBehaviour
         var camera = Camera.main;
         if (camera && Vector3.Distance(camera.transform.position, transform.position) < openDistance)
             nearby = true;
+        if (!nearby) nearby = FarAwayHome.LivingWorld.FAHLivingWorldAgent.HasDoorVisitor(transform.position, openDistance);
         if (nearby) holdUntil = Time.time + holdSeconds;
         bool open = Time.time < holdUntil;
         float step = slideSpeed * Time.deltaTime;

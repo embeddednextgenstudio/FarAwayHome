@@ -9,6 +9,7 @@ namespace FarAwayHome.LivingWorld
         public ZoneKind Kind = ZoneKind.Daytime;
         [Min(.1f)] public float Radius = 2f;
         public bool AllowSocializing = true;
+        public Transform Seat;
         public Vector3 SamplePoint(int seed)
         {
             var rng = new System.Random(seed);

@@ -151432,6 +151432,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 106250228}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &106300209
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 106300210}
+  - component: {fileID: 106300211}
+  m_Layer: 0
+  m_Name: Helix residential approach
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &106300210
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 106300209}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 108.80731, y: -11.898608, z: -152.57498}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1575669500}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &106300211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 106300209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3197578d7c522e64596debd176258345, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldZone
+  Kind: 3
+  Radius: 1.5
+  AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!1 &106319200
 GameObject:
   m_ObjectHideFlags: 0
@@ -180029,6 +180077,8 @@ GameObject:
   m_Component:
   - component: {fileID: 128093721}
   - component: {fileID: 128093720}
+  - component: {fileID: 128093723}
+  - component: {fileID: 128093722}
   m_Layer: 0
   m_Name: FAH_LivingWorld_NPCs
   m_TagString: Untagged
@@ -180051,6 +180101,7 @@ MonoBehaviour:
   StartingHour: 12
   GameMinutesPerRealSecond: 0.5
   AdvanceTime: 1
+  WorldTimeSource: {fileID: 0}
   currentHour: 12
 --- !u!4 &128093721
 Transform:
@@ -180078,8 +180129,37 @@ Transform:
   - {fileID: 1527527115}
   - {fileID: 357223110}
   - {fileID: 1034008966}
+  - {fileID: 1575669500}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &128093722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 128093719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a576e5744af41d4e94594873acdcf43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldInteraction
+--- !u!114 &128093723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 128093719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea89b282ac9d9eb408137233f92d1ef0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldPilotNavigation
+  Club: {fileID: 1917126482}
+  ExteriorBounds:
+    m_Center: {x: 95, y: -12.5, z: -101}
+    m_Extent: {x: 50, y: 6.5, z: 66}
 --- !u!1 &128107737
 GameObject:
   m_ObjectHideFlags: 0
@@ -253880,6 +253960,7 @@ MonoBehaviour:
   Kind: 0
   Radius: 2.5
   AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!4 &179442240
 Transform:
   m_ObjectHideFlags: 0
@@ -425479,6 +425560,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 0
+  PersistentId: 
+  DisplayName: 
+  Profession: 
+  Traits: 0
+  Home: {fileID: 0}
+  Workplace: {fileID: 0}
+  PreferredSocialLocation: {fileID: 0}
+  Schedule: []
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 0}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -508895,6 +508991,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 0
+  PersistentId: 
+  DisplayName: 
+  Profession: 
+  Traits: 0
+  Home: {fileID: 0}
+  Workplace: {fileID: 0}
+  PreferredSocialLocation: {fileID: 0}
+  Schedule: []
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 0}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -740787,6 +740898,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 517175010}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &517240850
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 517240851}
+  - component: {fileID: 517240852}
+  m_Layer: 0
+  m_Name: Helix daytime workplace
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &517240851
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517240850}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 114.80731, y: -11.967193, z: -152.57498}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1575669500}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &517240852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517240850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3197578d7c522e64596debd176258345, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldZone
+  Kind: 0
+  Radius: 1.35
+  AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!1 &517307767
 GameObject:
   m_ObjectHideFlags: 0
@@ -796632,6 +796791,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 0
+  PersistentId: 
+  DisplayName: 
+  Profession: 
+  Traits: 0
+  Home: {fileID: 0}
+  Workplace: {fileID: 0}
+  PreferredSocialLocation: {fileID: 0}
+  Schedule: []
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 0}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -818396,6 +818570,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 569699637}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &569708893
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 569708894}
+  - component: {fileID: 569708895}
+  m_Layer: 0
+  m_Name: Public Social Space
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &569708894
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 569708893}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 91.45366, y: -12.549111, z: -88.39249}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1575669500}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &569708895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 569708893}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3197578d7c522e64596debd176258345, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldZone
+  Kind: 2
+  Radius: 1.3
+  AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!1 &569710216
 GameObject:
   m_ObjectHideFlags: 0
@@ -1421920,6 +1422142,7 @@ MonoBehaviour:
   Kind: 1
   Radius: 2.2
   AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!4 &991524029
 Transform:
   m_ObjectHideFlags: 0
@@ -1480561,6 +1480784,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 0
+  PersistentId: 
+  DisplayName: 
+  Profession: 
+  Traits: 0
+  Home: {fileID: 0}
+  Workplace: {fileID: 0}
+  PreferredSocialLocation: {fileID: 0}
+  Schedule: []
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 0}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -1623268,6 +1623506,9 @@ MonoBehaviour:
   FullDaySeconds: 2400
   SunAzimuth: 25
   MaxSunIntensity: 1.6
+  NightKeyIntensity: 0
+  NightKeyColor: {r: 0.6, g: 0.76, b: 1, a: 1}
+  NightKeyUsesShadows: 0
   NoonSunColor: {r: 1, g: 0.89, b: 0.79, a: 1}
   SunsetSunColor: {r: 1, g: 0.55, b: 0.34, a: 1}
   NightAmbient: {r: 0.018, g: 0.025, b: 0.045, a: 1}
@@ -1733537,6 +1733778,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1211102754}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1211263674
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1211263675}
+  - component: {fileID: 1211263676}
+  m_Layer: 0
+  m_Name: Nightclub dance floor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1211263675
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1211263674}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 71.1, y: -12.472, z: -22.71}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1575669500}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1211263676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1211263674}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3197578d7c522e64596debd176258345, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldZone
+  Kind: 1
+  Radius: 0.8
+  AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!1 &1211291152
 GameObject:
   m_ObjectHideFlags: 0
@@ -1983215,6 +1983504,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Living NPC 01
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 36874f1f57b6bdf4eae42eabd728c416, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 1193ea533d26e224e94af09a9279b0e2, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 36874f1f57b6bdf4eae42eabd728c416, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1983248,6 +1983545,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 1
+  PersistentId: helix-resident-01
+  DisplayName: Mira Vale
+  Profession: colony resident
+  Traits: 2
+  Home: {fileID: 106300211}
+  Workplace: {fileID: 0}
+  PreferredSocialLocation: {fileID: 569708895}
+  Schedule:
+  - StartMinute: 0
+    Activity: 6
+    Location: {fileID: 106300211}
+  - StartMinute: 420
+    Activity: 0
+    Location: {fileID: 106300211}
+  - StartMinute: 480
+    Activity: 2
+    Location: {fileID: 569708895}
+  - StartMinute: 1080
+    Activity: 5
+    Location: {fileID: 1211263676}
+  - StartMinute: 1320
+    Activity: 6
+    Location: {fileID: 106300211}
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 128093723}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -1983256,8 +1983583,8 @@ MonoBehaviour:
   - {fileID: 991524028}
   - {fileID: 1861403270}
   WalkSpeed: 1.7
-  ArrivalDistance: 1.1
-  SocialDistance: 2.3
+  ArrivalDistance: 0.55
+  SocialDistance: 3
   WaitSeconds: {x: 3, y: 8}
   EnableSocializing: 1
   EnableNightlife: 1
@@ -2118614,6 +2118941,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Living NPC 02
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 1dc97e3efae81774992dac744a3311d2, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 1193ea533d26e224e94af09a9279b0e2, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 1dc97e3efae81774992dac744a3311d2, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2118647,6 +2118982,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 1
+  PersistentId: helix-worker-02
+  DisplayName: Ilan Moss
+  Profession: maintenance technician
+  Traits: 4
+  Home: {fileID: 106300211}
+  Workplace: {fileID: 517240852}
+  PreferredSocialLocation: {fileID: 569708895}
+  Schedule:
+  - StartMinute: 0
+    Activity: 6
+    Location: {fileID: 106300211}
+  - StartMinute: 420
+    Activity: 0
+    Location: {fileID: 106300211}
+  - StartMinute: 480
+    Activity: 1
+    Location: {fileID: 517240852}
+  - StartMinute: 1050
+    Activity: 3
+    Location: {fileID: 569708895}
+  - StartMinute: 1290
+    Activity: 6
+    Location: {fileID: 106300211}
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 128093723}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -2118655,8 +2119020,8 @@ MonoBehaviour:
   - {fileID: 991524028}
   - {fileID: 1861403270}
   WalkSpeed: 1.7
-  ArrivalDistance: 1.1
-  SocialDistance: 2.3
+  ArrivalDistance: 0.55
+  SocialDistance: 3
   WaitSeconds: {x: 3, y: 8}
   EnableSocializing: 1
   EnableNightlife: 1
@@ -2184171,6 +2184536,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 0
+  PersistentId: 
+  DisplayName: 
+  Profession: 
+  Traits: 0
+  Home: {fileID: 0}
+  Workplace: {fileID: 0}
+  PreferredSocialLocation: {fileID: 0}
+  Schedule: []
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 0}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -2254949,6 +2255329,41 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1479889030}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!1 &1575669499
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1575669500}
+  m_Layer: 0
+  m_Name: V2 Pilot Destinations
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1575669500
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575669499}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 106300210}
+  - {fileID: 517240851}
+  - {fileID: 569708894}
+  - {fileID: 1211263675}
+  m_Father: {fileID: 128093721}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1575686763
 GameObject:
   m_ObjectHideFlags: 0
@@ -2340733,6 +2341148,7 @@ MonoBehaviour:
   Kind: 2
   Radius: 2.8
   AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!4 &1634592794
 Transform:
   m_ObjectHideFlags: 0
@@ -2374164,6 +2374580,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Living NPC 03
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 36874f1f57b6bdf4eae42eabd728c416, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 1193ea533d26e224e94af09a9279b0e2, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 36874f1f57b6bdf4eae42eabd728c416, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2374197,6 +2374621,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b09d6a9ce0b742d40ba85c04598d5126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.LivingWorld.FAHLivingWorldAgent
+  EnableRoutineV2: 1
+  PersistentId: helix-social-03
+  DisplayName: Tavi Reed
+  Profession: events coordinator
+  Traits: 0
+  Home: {fileID: 106300211}
+  Workplace: {fileID: 517240852}
+  PreferredSocialLocation: {fileID: 569708895}
+  Schedule:
+  - StartMinute: 0
+    Activity: 6
+    Location: {fileID: 106300211}
+  - StartMinute: 420
+    Activity: 0
+    Location: {fileID: 106300211}
+  - StartMinute: 600
+    Activity: 1
+    Location: {fileID: 517240852}
+  - StartMinute: 960
+    Activity: 3
+    Location: {fileID: 569708895}
+  - StartMinute: 1080
+    Activity: 5
+    Location: {fileID: 1211263676}
+  - StartMinute: 1320
+    Activity: 6
+    Location: {fileID: 106300211}
+  CanTalkToPlayer: 1
+  ReactToDanger: 1
+  SecurityRole: 0
+  DetailedSimulationRadius: 125
+  PilotNavigation: {fileID: 128093723}
+  SitTrigger: Sit
   Clock: {fileID: 128093720}
   Zones:
   - {fileID: 179442239}
@@ -2374205,8 +2374662,8 @@ MonoBehaviour:
   - {fileID: 991524028}
   - {fileID: 1861403270}
   WalkSpeed: 1.7
-  ArrivalDistance: 1.1
-  SocialDistance: 2.3
+  ArrivalDistance: 0.55
+  SocialDistance: 3
   WaitSeconds: {x: 3, y: 8}
   EnableSocializing: 1
   EnableNightlife: 1
@@ -2666727,6 +2667184,7 @@ MonoBehaviour:
   Kind: 1
   Radius: 3.5
   AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!4 &1861403271
 Transform:
   m_ObjectHideFlags: 0
@@ -2746122,6 +2746580,7 @@ MonoBehaviour:
   Kind: 3
   Radius: 2.5
   AllowSocializing: 1
+  Seat: {fileID: 0}
 --- !u!4 &1915486230
 Transform:
   m_ObjectHideFlags: 0
@@ -2756390,7 +2756849,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startSizeY:
       serializedVersion: 3
-      minMaxState: 0
+      minMaxState: 3
       scalar: 1
       minScalar: 1
       maxCurve:
@@ -2756407,7 +2756866,7 @@ ParticleSystem:
         m_RotationOrder: 4
     startSizeZ:
       serializedVersion: 3
-      minMaxState: 0
+      minMaxState: 3
       scalar: 1
       minScalar: 1
       maxCurve:

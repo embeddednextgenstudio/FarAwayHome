@@ -7,7 +7,7 @@ namespace FarAwayHome.LivingWorld
     /// Lightweight optional NPC brain: schedule-based wandering, social pauses, and animation hooks.
     /// Uses NavMeshAgent when a baked NavMesh is present; otherwise stays in place safely.
     /// </summary>
-    public sealed class FAHLivingWorldAgent : MonoBehaviour
+    public sealed partial class FAHLivingWorldAgent : MonoBehaviour
     {
         public FAHLivingWorldClock Clock;
         public FAHLivingWorldZone[] Zones;
@@ -42,6 +42,7 @@ namespace FarAwayHome.LivingWorld
             if (!Clock) Clock = FindFirstObjectByType<FAHLivingWorldClock>();
             if (Zones == null || Zones.Length == 0)
                 Zones = FindObjectsByType<FAHLivingWorldZone>(FindObjectsSortMode.None);
+            if (EnableRoutineV2) { StartRoutine(); return; }
             if (nav)
             {
                 nav.speed = WalkSpeed;
@@ -59,6 +60,7 @@ namespace FarAwayHome.LivingWorld
 
         void Update()
         {
+            if (EnableRoutineV2) { TickRoutine(); return; }
             if (partner && Time.time < socialUntil)
             {
                 StopWalking();
@@ -91,7 +93,7 @@ namespace FarAwayHome.LivingWorld
             var others = FindObjectsByType<FAHLivingWorldAgent>(FindObjectsSortMode.None);
             foreach (var other in others)
             {
-                if (!other || other == this || !other.isActiveAndEnabled || other.partner ||
+                if (!other || other == this || !other.isActiveAndEnabled || other.EnableRoutineV2 || other.partner ||
                     Vector3.Distance(transform.position,other.transform.position) > SocialDistance)
                     continue;
                 if (Random.value > .45f) continue;
@@ -146,6 +148,7 @@ namespace FarAwayHome.LivingWorld
         {
             if (nav && nav.enabled && nav.isOnNavMesh && !nav.isStopped)
             {
+                if (EnableRoutineV2 && nav.isOnOffMeshLink) return;
                 nav.isStopped = true;
                 nav.ResetPath();
             }
@@ -178,6 +181,7 @@ namespace FarAwayHome.LivingWorld
 
         void OnDisable()
         {
+            if (startedRoutine) DisableRoutine();
             if (partner && partner.partner == this) partner.partner = null;
             partner = null;
         }
