@@ -286,10 +286,10 @@ namespace FarAwayHome.Gameplay
             float exposure = .12f, temperature = -5f, saturation = -8f, lift = .019f, bloomStrength = .13f;
             switch (look)
             {
-                case Look.Mars: exposure = .24f; temperature = -6f; lift = .022f; break;
-                case Look.City: exposure = .19f; temperature = -8f; break;
-                case Look.Residential: exposure = .25f; temperature = 2f; bloomStrength = .10f; break;
-                case Look.Industrial: exposure = .16f; temperature = -4f; saturation = -13f; lift = .023f; break;
+                case Look.Mars: exposure = .24f; temperature = -6f; lift = .031f; break;
+                case Look.City: exposure = .30f; temperature = -8f; lift = .042f; break;
+                case Look.Residential: exposure = .29f; temperature = 2f; lift = .036f; bloomStrength = .10f; break;
+                case Look.Industrial: exposure = .16f; temperature = -4f; saturation = -13f; lift = .039f; break;
                 case Look.Club: exposure = .04f; temperature = -2f; saturation = 1f; bloomStrength = .22f; break;
                 case Look.Ship: exposure = .17f; temperature = -3f; lift = .026f; bloomStrength = .09f; break;
                 case Look.Research: exposure = .16f; temperature = -4f; saturation = -10f; bloomStrength = .09f; break;
@@ -304,7 +304,10 @@ namespace FarAwayHome.Gameplay
             color.contrast.Override(1f);
             color.colorFilter.Override(Color.white);
             Add<WhiteBalance>(profile).temperature.Override(temperature);
-            Add<LiftGammaGain>(profile).lift.Override(new Vector4(1,1,1,lift));
+            var levels = Add<LiftGammaGain>(profile);
+            levels.lift.Override(new Vector4(1,1,1,lift));
+            if (look == Look.Mars || look == Look.City || look == Look.Industrial || look == Look.Residential)
+                levels.gamma.Override(new Vector4(1,1,1,.14f));
             var bloom = Add<Bloom>(profile);
             bloom.threshold.Override(1.49f);
             bloom.intensity.Override(bloomStrength);
