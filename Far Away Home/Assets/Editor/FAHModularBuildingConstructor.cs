@@ -179,6 +179,8 @@ public sealed class FAHModularBuildingConstructor : EditorWindow
         Vector3 origin=anchor ? anchor.position : container.position;
         Quaternion rotation=anchor ? anchor.rotation : container.rotation;
         var p=origin+rotation*Snap(localOffset,grid);
+        if(module==Module.Door || module==Module.Window || module==Module.Wall)
+            rotation *= Quaternion.Euler(0f,(int)side*90f,0f);
         var group=NewGroup(container,module+" - "+(module==Module.Room?roomName:"Module"),p,rotation);
         var wall=Mat("Brushed_SciFi_Wall",new Color(.13f,.2f,.27f));
         var floor=Mat("Dark_SciFi_Floor",new Color(.045f,.075f,.105f));
