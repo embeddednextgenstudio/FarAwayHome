@@ -38,6 +38,7 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
     float clearance = 8f;
     bool decorateExisting = true;
     bool addSkyscrapers = true;
+    bool neonStreetSigns = true;
 
     struct Placement
     {
@@ -66,6 +67,7 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
         facadeColumns=EditorGUILayout.IntSlider("Facade columns",facadeColumns,3,10);
         facadeFloors=EditorGUILayout.IntSlider("Facade floors",facadeFloors,3,16);
         addSkyscrapers=EditorGUILayout.Toggle("Generate new skyscrapers",addSkyscrapers);
+        neonStreetSigns=EditorGUILayout.Toggle("Neon storefront signs",neonStreetSigns);
         towerCount=EditorGUILayout.IntSlider("New skyscrapers",towerCount,0,12);
         districtRadius=EditorGUILayout.Slider("District radius",districtRadius,60f,280f);
         clearance=EditorGUILayout.Slider("Clearance from obstacles",clearance,3f,18f);
@@ -339,7 +341,7 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
     void Apply()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode) return;
-        if(found.Count==0 && preview.Count==0)
+        if((!decorateExisting || found.Count==0) && (!addSkyscrapers || preview.Count==0) && (!neonStreetSigns || found.Count==0))
         {
             EditorUtility.DisplayDialog("Nothing to apply",
                 "Click Scan Buildings and Preview Skyscrapers first. If no sites are found, " +
@@ -377,6 +379,7 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
         }
         if(targets.Count>0)
             FAHSciFiArchitectureV2Window.ApplyBatch(targets,facadeColumns,facadeFloors);
+        if(neonStreetSigns) AddNeonStreetSigns(found);
         preview.Clear();
         SceneView.RepaintAll();
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
@@ -400,6 +403,62 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
             return false;
         }
         return true;
+    }
+
+    static void AddNeonStreetSigns(List<Transform> buildings)
+    {
+        var parent=FindRoot("FAH_Neon_Street_Signs");
+        if(!parent)
+        {
+            var go=new GameObject("FAH_Neon_Street_Signs");
+            Undo.RegisterCreatedObjectUndo(go,"Create neon street signs");
+            parent=go.transform;
+        }
+        var dark=GetMaterial("V3_Neon_Sign_Backplate",new Color(.018f,.027f,.052f),false);
+        var cyan=GetMaterial("V3_Neon_Cyan",new Color(.03f,.85f,1f),true);
+        var pink=GetMaterial("V3_Neon_Pink",new Color(1f,.07f,.5f),true);
+        var green=GetMaterial("V3_Neon_Green",new Color(.3f,1f,.18f),true);
+        string[] labels={"NOVA CAFE","OPEN 24H","STAR MARKET","NEON BAR","NIGHT CITY","TECH SHOP"};
+        int index=0;
+        foreach(var building in buildings)
+        {
+            if(!building || !TryBuildingBounds(building,out var b)) continue;
+            // Idempotent per building: replace only its own sign, not unrelated signs.
+            string key=GlobalObjectId.GetGlobalObjectIdSlow(building).ToString();
+            unchecked
+            {
+                uint hash=2166136261;
+                foreach(char ch in key) hash=(hash ^ ch)*16777619;
+                key=hash.ToString("X8");
+            }
+            string name="Street Sign ["+key+"]";
+            var old=parent.Find(name);
+            if(old) Undo.DestroyObjectImmediate(old.gameObject);
+            var root=new GameObject(name);
+            Undo.RegisterCreatedObjectUndo(root,"Create neon storefront sign");
+            root.transform.SetParent(parent,false);
+            Vector3 pos=new Vector3(b.center.x,b.min.y+Mathf.Min(4f,b.size.y*.22f),b.min.z-.9f);
+            float width=Mathf.Clamp(b.size.x*.65f,3.5f,9f);
+            Cube(root.transform,"Dark Sign Panel",pos,new Vector3(width,1.5f,.15f),dark,false);
+            var glow=index%3==0 ? cyan : index%3==1 ? pink : green;
+            Cube(root.transform,"Top Neon Border",pos+Vector3.up*.77f+Vector3.back*.11f,
+                new Vector3(width+.15f,.1f,.1f),glow,false);
+            Cube(root.transform,"Bottom Neon Border",pos-Vector3.up*.77f+Vector3.back*.11f,
+                new Vector3(width+.15f,.1f,.1f),glow,false);
+            var textObj=new GameObject("Neon Lettering");
+            Undo.RegisterCreatedObjectUndo(textObj,"Create neon lettering");
+            textObj.transform.SetParent(root.transform,false);
+            textObj.transform.position=pos+Vector3.back*.14f;
+            textObj.transform.rotation=Quaternion.Euler(0f,180f,0f);
+            var mesh=Undo.AddComponent<TextMesh>(textObj);
+            mesh.text=labels[index%labels.Length];
+            mesh.fontSize=64;
+            mesh.characterSize=Mathf.Min(.085f,width/(labels[index%labels.Length].Length*3.6f));
+            mesh.anchor=TextAnchor.MiddleCenter;
+            mesh.alignment=TextAlignment.Center;
+            mesh.color=index%3==0 ? Color.cyan : index%3==1 ? new Color(1f,.2f,.65f) : Color.green;
+            index++;
+        }
     }
 
     void RemoveTowers()
