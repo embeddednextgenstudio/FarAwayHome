@@ -28,6 +28,6 @@ Merge this PR, pull, and open your scene in **Edit Mode**. Go to **Tools > Far A
 - All modules are created under `FAH_Modular_Construction` on the chosen building; the builder does not delete existing rooms or previously added modules. Undo is supported.
 - The editor uses primitive geometry and simple URP materials; it is a foundation for later prefabs, PBR surfaces, architectural kits, elevators and NPC home/routine integration.
 - High module counts can increase GameObject and draw-call counts. Start with one bedroom and entrance.
-- The standalone door/window placement direction currently follows the placement anchor's rotation. The facing dropdown is reserved for a future snapping/rotation enhancement; rotate the anchor to orient the module.
+- Standalone door, window and wall modules use the facing dropdown as a 90-degree rotation relative to the placement anchor. For finer adjustments, rotate the generated module in Scene view.
 - The constructor **does not auto-save** the scene.
 - **Not compiled or play-tested in the user's Unity editor.** Check Console and door clearance before saving.
