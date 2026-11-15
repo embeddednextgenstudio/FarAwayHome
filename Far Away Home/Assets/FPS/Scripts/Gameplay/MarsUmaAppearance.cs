@@ -13,6 +13,14 @@ namespace FarAwayHome.Gameplay
     /// </summary>
     public sealed class MarsUmaAppearance : MonoBehaviour
     {
+        public enum BodyProfile
+        {
+            Seeded, Petite, Slender, Average, Curvy, FullFigured, PlusSize,
+            Athletic, Muscular, Broad, Tall, Short
+        }
+
+        [Tooltip("Seeded selects a stable build for each streamed citizen.")]
+        public BodyProfile Build = BodyProfile.Seeded;
         public int Seed = 701;
         public Color HairColor = new Color(.3f, .2f, .1f);
         [Range(0f, 1f)] public float Variation = .7f;
@@ -68,19 +76,25 @@ namespace FarAwayHome.Gameplay
                 male = !string.IsNullOrEmpty(raceName) && raceName.IndexOf("Male", StringComparison.OrdinalIgnoreCase) >= 0
                     && raceName.IndexOf("Female", StringComparison.OrdinalIgnoreCase) < 0;
             }
-            int archetype = (Seed & int.MaxValue) % 6;
-            float build = 0f, muscle = 0f, shoulder = 0f, hip = 0f, waist = 0f, height = 0f;
-            switch (archetype)
+            BodyProfile profile = Build == BodyProfile.Seeded
+                ? (BodyProfile)(1 + (uint)Seed % (uint)BodyProfile.Short)
+                : Build;
+            // Apply related DNA controls together. Clothing and skeletons remain UMA-owned.
+            var (build, muscle, shoulder, hip, waist, height) = profile switch
             {
-                case 0: build = -.65f; muscle = -.35f; shoulder = -.35f; hip = -.2f; waist = -.55f; height = -.45f; break; // petite/slim
-                case 1: build = -.35f; muscle = .15f; shoulder = .05f; hip = -.25f; waist = -.35f; height = .4f; break; // slender/lean
-                case 2: build = .05f; muscle = .7f; shoulder = .55f; hip = -.05f; waist = -.25f; height = .25f; break; // athletic
-                case 3: build = .2f; muscle = .05f; shoulder = -.15f; hip = .65f; waist = -.3f; height = -.1f; break; // pear/hourglass
-                case 4: build = .65f; muscle = -.15f; shoulder = .35f; hip = .55f; waist = .6f; height = -.2f; break; // fuller/stocky
-                default: build = .4f; muscle = .55f; shoulder = .7f; hip = .15f; waist = .25f; height = .55f; break; // broad/muscular
-            }
-            // Individuality within the archetype; don't distort limbs independently.
-            float jitter = Mathf.Lerp(.025f, .07f, Variation);
+                BodyProfile.Petite     => (-.55f, -.30f, -.4f, -.30f, -.50f, -.70f),
+                BodyProfile.Slender    => (-.70f, -.20f, -.3f, -.40f, -.60f,  .30f),
+                BodyProfile.Curvy      => ( .30f,  .05f, -.1f,  .80f, -.30f,  .00f),
+                BodyProfile.FullFigured => ( .65f, -.10f,  .2f,  .65f,  .45f, -.05f),
+                BodyProfile.PlusSize   => ( .95f, -.20f,  .3f,  .85f,  .80f,  .05f),
+                BodyProfile.Athletic   => (-.10f,  .65f,  .5f, -.05f, -.25f,  .20f),
+                BodyProfile.Muscular   => ( .25f,  .95f,  .7f,  .10f,  .10f,  .20f),
+                BodyProfile.Broad      => ( .45f,  .35f,  .8f,  .25f,  .35f,  .05f),
+                BodyProfile.Tall       => ( .05f,  .10f,  .1f,  .00f,  .00f,  .95f),
+                BodyProfile.Short      => ( .05f,  .10f,  .0f,  .00f,  .00f, -.95f),
+                _                     => ( .00f,  .00f,  .0f,  .00f,  .00f,  .00f)
+            };
+            float jitter = .045f * Variation;
             int changed = 0;
             foreach (System.Collections.DictionaryEntry entry in dna)
             {
@@ -89,21 +103,28 @@ namespace FarAwayHome.Gameplay
                 string k = key.ToLowerInvariant();
                 float target;
                 float amplitude;
-                if (k.Contains("height")) { target = height; amplitude = .14f; }
+                if (k == "height") { target = height; amplitude = .17f; }
                 else if (k.Contains("muscle")) { target = muscle; amplitude = .19f; }
-                else if (k.Contains("weight") || k.Contains("fat") || k.Contains("belly")) { target = build; amplitude = .18f; }
+                else if (k == "upperweight") { target = .8f * build + .2f * shoulder; amplitude = .23f; }
+                else if (k == "lowerweight") { target = .8f * build + .2f * hip; amplitude = .23f; }
+                else if (k == "belly" || k.Contains("fat")) { target = .6f * build + .4f * waist; amplitude = .22f; }
                 else if (k.Contains("shoulder")) { target = shoulder; amplitude = .15f; }
                 else if (k.Contains("waist")) { target = waist; amplitude = .15f; }
-                else if (k.Contains("hip") || k.Contains("butt")) { target = hip; amplitude = .15f; }
+                else if (k.Contains("hip") || k.Contains("butt") || k == "gluteussize") { target = hip; amplitude = .15f; }
                 else if (k.Contains("chest") || k.Contains("breast") || k.Contains("pectoral"))
                 { target = .55f * build + .45f * (male ? muscle : hip); amplitude = .14f; }
+                else if (k == "armlength" || k == "forearmlength" || k == "leglength")
+                { target = height; amplitude = .07f; }
+                else if (k == "neckthickness")
+                { target = .5f * build + .5f * shoulder; amplitude = .1f; }
                 else if (k.Contains("upperarm") || k.Contains("lowerarm") || k.Contains("armwidth") || k.Contains("armgirth"))
                 { target = .65f * build + .35f * muscle; amplitude = .12f; }
-                else if (k.Contains("thigh") || k.Contains("calf") || k.Contains("legwidth") || k.Contains("leggirth"))
+                else if (k.Contains("thigh") || k.Contains("calf") || k.Contains("legwidth") || k.Contains("leggirth") || k == "legssize")
                 { target = .65f * build + .35f * hip; amplitude = .12f; }
                 else if (k.Contains("nose") || k.Contains("jaw") || k.Contains("chin") ||
                          k.Contains("cheek") || k.Contains("eye") || k.Contains("mouth") ||
-                         k.Contains("lip") || k.Contains("ear"))
+                         k.Contains("lip") || k.Contains("ear") || k.Contains("forehead") ||
+                         k.Contains("mandible") || k == "headwidth")
                 { target = (float)(random.NextDouble() * 2 - 1); amplitude = .13f; }
                 else continue;
                 float noise = ((float)random.NextDouble() * 2f - 1f) * jitter;
@@ -116,12 +137,18 @@ namespace FarAwayHome.Gameplay
             try
             {
                 MethodInfo setColor = type.GetMethod("SetColorValue", new[] { typeof(string), typeof(Color) });
-                if (setColor != null) setColor.Invoke(avatar, new object[] { "Hair", HairColor });
-                if (changed > 0)
+                MethodInfo updateColors = type.GetMethod("UpdateColors", new[] { typeof(bool) });
+                bool updateHair = setColor != null && updateColors != null;
+                if (updateHair)
+                {
+                    setColor.Invoke(avatar, new object[] { "Hair", HairColor });
+                    updateColors.Invoke(avatar, new object[] { false });
+                }
+                if (changed > 0 || updateHair)
                 {
                     MethodInfo force = type.GetMethod("ForceUpdate", new[] {
                         typeof(bool), typeof(bool), typeof(bool), typeof(bool) });
-                    if (force != null) force.Invoke(avatar, new object[] { true, false, false, false });
+                    if (force != null) force.Invoke(avatar, new object[] { changed > 0, updateHair, false, false });
                 }
             }
             catch (Exception ex) { Debug.LogWarning("UMA appearance update: " + ex.Message, this); }
