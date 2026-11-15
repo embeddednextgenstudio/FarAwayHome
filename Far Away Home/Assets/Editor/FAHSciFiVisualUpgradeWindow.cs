@@ -26,6 +26,7 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
     bool signs = true;
     bool accentLights = true;
     bool postProcessing = true;
+    bool atmosphericHaze = true;
     int windowColumns = 7;
     int windowRows = 9;
     int detailDensity = 8;
@@ -51,6 +52,7 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
         signs = EditorGUILayout.Toggle("Sci-fi billboards and signs",signs);
         accentLights = EditorGUILayout.Toggle("Architectural accent lights",accentLights);
         postProcessing = EditorGUILayout.Toggle("URP cinematic post-processing",postProcessing);
+        atmosphericHaze = EditorGUILayout.Toggle("Subtle atmospheric haze",atmosphericHaze);
         detailDensity = EditorGUILayout.IntSlider("Road panel density",detailDensity,4,16);
         windowColumns = EditorGUILayout.IntSlider("Window columns",windowColumns,3,14);
         windowRows = EditorGUILayout.IntSlider("Window rows",windowRows,3,18);
@@ -295,6 +297,63 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
         }
     }
 
+    static Material GetHazeMaterial()
+    {
+        EnsureFolder();
+        string path = AssetFolder + "/FAH_Soft_Atmospheric_Haze.mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing) return existing;
+        var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (!shader) return null;
+        var mat = new Material(shader) { name = "FAH Soft Atmospheric Haze" };
+        if (mat.HasProperty("_BaseColor"))
+            mat.SetColor("_BaseColor",new Color(.42f,.66f,.86f,.055f));
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface",1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend",0f);
+        if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite",0f);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.SetOverrideTag("RenderType","Transparent");
+        mat.renderQueue = (int)RenderQueue.Transparent;
+        AssetDatabase.CreateAsset(mat,path);
+        return mat;
+    }
+
+    static void AddHaze(Transform parent,Vector3 center)
+    {
+        var material = GetHazeMaterial();
+        if (!material)
+        {
+            Debug.LogWarning("[FAH Visuals] URP particle shader unavailable; skipping optional haze.");
+            return;
+        }
+        var go = new GameObject("Optional Distant Atmospheric Haze");
+        Undo.RegisterCreatedObjectUndo(go,"Add atmospheric haze");
+        go.transform.SetParent(parent,false);
+        go.transform.position = center + new Vector3(0f,10f,45f);
+        var ps = Undo.AddComponent<ParticleSystem>(go);
+        var main = ps.main;
+        main.loop = true;
+        main.duration = 12f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(16f,24f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(.05f,.22f);
+        main.startSize = new ParticleSystem.MinMaxCurve(12f,24f);
+        main.startColor = new Color(.52f,.72f,1f,.035f);
+        main.maxParticles = 90;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        var emission = ps.emission;
+        emission.rateOverTime = 2f;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(95f,20f,85f);
+        var renderer = ps.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+    }
+
     static VolumeProfile GetProfile(float bloom,float exposureValue,float saturationValue)
     {
         EnsureFolder();
@@ -390,6 +449,7 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
             Billboard(root.transform,"FAR AWAY HOME",center+new Vector3(16f,8f,24f),dark,frame,amber);
         }
         if (accentLights) AddLights(root.transform,city);
+        if (atmosphericHaze) AddHaze(root.transform,city ? city.position : roads ? roads.position : facadeBuildingA.position);
         if (postProcessing)
         {
             var go=new GameObject("URP Cinematic Post Processing");
