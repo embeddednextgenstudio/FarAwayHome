@@ -231,7 +231,9 @@ public sealed class FAHReadyMadeSciFiBuildings : EditorWindow
                 partition.localRotation=Quaternion.Euler(0,90f,0);
                 // OpeningWall generates world-local Z offsets; rotation maps them to X.
             }
-            Door(floorRoot,new Vector3(0,0,0),2.5f,2.9f,panel,cyan,doorOpen,doorClose);
+            var interiorDoor=Group(floorRoot,"Bedroom Door Orientation",Vector3.zero);
+            interiorDoor.localRotation=Quaternion.Euler(0,90f,0);
+            Door(interiorDoor,Vector3.zero,2.5f,2.9f,panel,cyan,doorOpen,doorClose);
             if(addFurniture) Furnish(floorRoot,wall,fabric,amber,preset);
             if(addInteriorLights)
             {
@@ -247,7 +249,7 @@ public sealed class FAHReadyMadeSciFiBuildings : EditorWindow
         }
         if(floors>1)
         {
-            // External accessible level decks and ramps rather than disconnected upper floors.
+            // External decks and visual access ramps. Inspect and adjust ramp landings in Scene view.
             for(int level=1;level<floors;level++)
             {
                 float y=level*4f;
