@@ -40534,10 +40534,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &27868324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40550,10 +40546,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &27884834
 GameObject:
   m_ObjectHideFlags: 0
@@ -59560,10 +59552,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &41490141
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -59576,10 +59564,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &41554990
 GameObject:
   m_ObjectHideFlags: 0
@@ -67015,10 +66999,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &48710608
 GameObject:
   m_ObjectHideFlags: 0
@@ -81033,10 +81013,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &57803852
 GameObject:
   m_ObjectHideFlags: 0
@@ -82938,10 +82914,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &58874632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82954,10 +82926,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &58931738
 GameObject:
   m_ObjectHideFlags: 0
@@ -88054,10 +88022,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &62223233
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -88070,10 +88034,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &62238868
 GameObject:
   m_ObjectHideFlags: 0
@@ -111827,10 +111787,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &78888220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111843,10 +111799,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &78958707
 GameObject:
   m_ObjectHideFlags: 0
@@ -118791,10 +118743,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &83698789
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -118807,10 +118755,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &83727519
 GameObject:
   m_ObjectHideFlags: 0
@@ -133563,10 +133507,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &93193548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -133579,10 +133519,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &93245523
 GameObject:
   m_ObjectHideFlags: 0
@@ -136115,10 +136051,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &94855803
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -136131,10 +136063,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &94896606
 GameObject:
   m_ObjectHideFlags: 0
@@ -142539,10 +142467,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &99743795
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -142555,10 +142479,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &99863833
 GameObject:
   m_ObjectHideFlags: 0
@@ -209119,10 +209039,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &147396999
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -209135,10 +209051,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &147419462
 GameObject:
   m_ObjectHideFlags: 0
@@ -216179,10 +216091,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &152319585
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -216195,10 +216103,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &152443068
 GameObject:
   m_ObjectHideFlags: 0
@@ -216929,10 +216833,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &152982414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -216945,10 +216845,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &152998532
 GameObject:
   m_ObjectHideFlags: 0
@@ -240088,10 +239984,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &169213997
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -240104,10 +239996,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &169217288
 GameObject:
   m_ObjectHideFlags: 0
@@ -259442,10 +259330,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &183135647
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -259458,10 +259342,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &183149141
 GameObject:
   m_ObjectHideFlags: 0
@@ -272033,10 +271913,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &192651122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -272049,10 +271925,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &192685529
 GameObject:
   m_ObjectHideFlags: 0
@@ -347368,10 +347240,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &245829202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -347384,10 +347252,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &245849678
 GameObject:
   m_ObjectHideFlags: 0
@@ -351380,10 +351244,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &248604817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -351396,10 +351256,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &248805559
 GameObject:
   m_ObjectHideFlags: 0
@@ -373176,10 +373032,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &261599067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -373192,10 +373044,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &261619657
 GameObject:
   m_ObjectHideFlags: 0
@@ -382316,10 +382164,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &268292410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -382332,10 +382176,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &268306300
 GameObject:
   m_ObjectHideFlags: 0
@@ -395774,10 +395614,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &278443118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -395790,10 +395626,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &278547556
 GameObject:
   m_ObjectHideFlags: 0
@@ -401819,10 +401651,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &283077824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -401835,10 +401663,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &283093211
 GameObject:
   m_ObjectHideFlags: 0
@@ -409472,10 +409296,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &287866111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -409488,10 +409308,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &287902449
 GameObject:
   m_ObjectHideFlags: 0
@@ -413596,10 +413412,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &290066066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -413612,10 +413424,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &290098754
 GameObject:
   m_ObjectHideFlags: 0
@@ -431737,10 +431545,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &303860635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -431753,10 +431557,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &303909125
 GameObject:
   m_ObjectHideFlags: 0
@@ -443104,10 +442904,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &312982380
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -443120,10 +442916,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &313014573
 GameObject:
   m_ObjectHideFlags: 0
@@ -517108,8 +516900,6 @@ MonoBehaviour:
   m_Script: {fileID: 1775244603}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FAHHabitatFlicker
-  TargetLight: {fileID: 0}
-  FlickerProbabilityPerSecond: 0.25
 --- !u!108 &363425739
 Light:
   m_ObjectHideFlags: 0
@@ -544422,10 +544212,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &382583187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -544438,10 +544224,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &382655160
 GameObject:
   m_ObjectHideFlags: 0
@@ -559649,10 +559431,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &393470899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -559665,10 +559443,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &393537091
 GameObject:
   m_ObjectHideFlags: 0
@@ -567642,10 +567416,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &398368574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -567658,10 +567428,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &398405068
 GameObject:
   m_ObjectHideFlags: 0
@@ -569597,10 +569363,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &399793575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -569613,10 +569375,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &399899413
 GameObject:
   m_ObjectHideFlags: 0
@@ -591931,10 +591689,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &414371692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -591947,10 +591701,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &414457914
 GameObject:
   m_ObjectHideFlags: 0
@@ -602169,10 +601919,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &420794610
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -602185,10 +601931,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &420869119
 GameObject:
   m_ObjectHideFlags: 0
@@ -608127,10 +607869,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &425165994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -608143,10 +607881,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &425331424
 GameObject:
   m_ObjectHideFlags: 0
@@ -632968,10 +632702,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &444781595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -632984,10 +632714,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &444811754
 GameObject:
   m_ObjectHideFlags: 0
@@ -633259,10 +632985,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &444897005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -633275,10 +632997,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &445103214
 GameObject:
   m_ObjectHideFlags: 0
@@ -635640,10 +635358,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &446898673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -635656,10 +635370,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &446911189
 GameObject:
   m_ObjectHideFlags: 0
@@ -670871,10 +670581,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &467446534
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -670887,10 +670593,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &467465787
 GameObject:
   m_ObjectHideFlags: 0
@@ -700180,10 +699882,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &488918843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -700196,10 +699894,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &489063602
 GameObject:
   m_ObjectHideFlags: 0
@@ -701762,10 +701456,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &490309833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -701778,10 +701468,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &490412580
 GameObject:
   m_ObjectHideFlags: 0
@@ -709048,10 +708734,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &494477304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -709064,10 +708746,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &494493547
 GameObject:
   m_ObjectHideFlags: 0
@@ -717382,10 +717060,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &499774669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -717398,10 +717072,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &499789764
 GameObject:
   m_ObjectHideFlags: 0
@@ -719524,10 +719194,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &501289169
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -719540,10 +719206,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &501385419
 GameObject:
   m_ObjectHideFlags: 0
@@ -723222,10 +722884,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &503656474
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -723238,10 +722896,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &503850851
 GameObject:
   m_ObjectHideFlags: 0
@@ -730171,10 +729825,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &509402016
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -730187,10 +729837,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &509415827
 GameObject:
   m_ObjectHideFlags: 0
@@ -739258,10 +738904,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &515445806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -739274,10 +738916,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &515567008
 GameObject:
   m_ObjectHideFlags: 0
@@ -756002,10 +755640,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &527094159
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -756018,10 +755652,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &527128073
 GameObject:
   m_ObjectHideFlags: 0
@@ -784897,10 +784527,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &546428103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -784913,10 +784539,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &546515174
 GameObject:
   m_ObjectHideFlags: 0
@@ -785085,10 +784707,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &546776996
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -785101,10 +784719,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &546790785
 GameObject:
   m_ObjectHideFlags: 0
@@ -788733,10 +788347,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &549277305
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -788749,10 +788359,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &549345463
 GameObject:
   m_ObjectHideFlags: 0
@@ -791193,10 +790799,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &550983936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -791209,10 +790811,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &551144252
 GameObject:
   m_ObjectHideFlags: 0
@@ -793181,10 +792779,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &552299229
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -793197,10 +792791,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &552315289
 GameObject:
   m_ObjectHideFlags: 0
@@ -800197,10 +799787,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &556546204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -800213,10 +799799,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &556559912
 GameObject:
   m_ObjectHideFlags: 0
@@ -805974,10 +805556,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &561364642
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -805990,10 +805568,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &561452293
 GameObject:
   m_ObjectHideFlags: 0
@@ -812583,10 +812157,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &566340670
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -812599,10 +812169,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &566369990
 GameObject:
   m_ObjectHideFlags: 0
@@ -823105,10 +822671,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &572233121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -823121,10 +822683,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &572369836
 GameObject:
   m_ObjectHideFlags: 0
@@ -829783,10 +829341,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &576433327
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -829799,10 +829353,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &576442807
 GameObject:
   m_ObjectHideFlags: 0
@@ -843513,10 +843063,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &585901415
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -843529,10 +843075,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &585950625
 GameObject:
   m_ObjectHideFlags: 0
@@ -865616,10 +865158,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &599818284
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -865632,10 +865170,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &599839605
 GameObject:
   m_ObjectHideFlags: 0
@@ -867064,10 +866598,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &600982563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -867080,10 +866610,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &600995230
 GameObject:
   m_ObjectHideFlags: 0
@@ -872899,10 +872425,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &604741396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -872915,10 +872437,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &604749929
 GameObject:
   m_ObjectHideFlags: 0
@@ -889434,10 +888952,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &614981424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -889450,10 +888964,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &615025543
 GameObject:
   m_ObjectHideFlags: 0
@@ -895542,10 +895052,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &618494571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -895558,10 +895064,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &618570016
 GameObject:
   m_ObjectHideFlags: 0
@@ -906095,10 +905597,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &625866363
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -906111,10 +905609,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &625951680
 GameObject:
   m_ObjectHideFlags: 0
@@ -908311,10 +907805,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &627443103
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -908327,10 +907817,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &627649659
 GameObject:
   m_ObjectHideFlags: 0
@@ -913069,10 +912555,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &631118119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -913085,10 +912567,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &631204751
 GameObject:
   m_ObjectHideFlags: 0
@@ -939914,10 +939392,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &651511994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -939930,10 +939404,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &651595003
 GameObject:
   m_ObjectHideFlags: 0
@@ -942464,10 +941934,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &653164632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -942480,10 +941946,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &653198907
 GameObject:
   m_ObjectHideFlags: 0
@@ -956872,10 +956334,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &663002622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -956888,10 +956346,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &663124184
 GameObject:
   m_ObjectHideFlags: 0
@@ -957780,10 +957234,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &663479158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -957796,10 +957246,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &663560342
 GameObject:
   m_ObjectHideFlags: 0
@@ -974739,10 +974185,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &676096333
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -974755,10 +974197,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &676186260
 GameObject:
   m_ObjectHideFlags: 0
@@ -986506,10 +985944,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &683619114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -986522,10 +985956,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &683721649
 GameObject:
   m_ObjectHideFlags: 0
@@ -993327,10 +992757,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &688321203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -993343,10 +992769,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &688354839
 GameObject:
   m_ObjectHideFlags: 0
@@ -1005474,10 +1004896,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &697005414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1005490,10 +1004908,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &697097869
 GameObject:
   m_ObjectHideFlags: 0
@@ -1041581,10 +1040995,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &720948537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1041597,10 +1041007,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &721055840
 GameObject:
   m_ObjectHideFlags: 0
@@ -1043710,10 +1043116,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &722348414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1043726,10 +1043128,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &722415229
 GameObject:
   m_ObjectHideFlags: 0
@@ -1044379,10 +1043777,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &723184669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1044395,10 +1043789,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &723256462
 GameObject:
   m_ObjectHideFlags: 0
@@ -1045378,10 +1044768,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &723963144
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1045394,10 +1044780,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &723973040
 GameObject:
   m_ObjectHideFlags: 0
@@ -1070503,10 +1069885,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &742070395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1070519,10 +1069897,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &742103081
 GameObject:
   m_ObjectHideFlags: 0
@@ -1109703,10 +1109077,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &771597455
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1109719,10 +1109089,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &771606375
 GameObject:
   m_ObjectHideFlags: 0
@@ -1111983,10 +1111349,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &773562621
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1111999,10 +1111361,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &773576281
 GameObject:
   m_ObjectHideFlags: 0
@@ -1131768,10 +1131126,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &786790180
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1131784,10 +1131138,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &786923535
 GameObject:
   m_ObjectHideFlags: 0
@@ -1162108,10 +1161458,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &807833847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1162124,10 +1161470,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &807901478
 GameObject:
   m_ObjectHideFlags: 0
@@ -1163793,10 +1163135,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &809314223
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1163809,10 +1163147,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &809316261
 GameObject:
   m_ObjectHideFlags: 0
@@ -1202484,10 +1201818,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &835957757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1202500,10 +1201830,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &835967002
 GameObject:
   m_ObjectHideFlags: 0
@@ -1203032,10 +1202358,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &836348451
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1203048,10 +1202370,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &836397884
 GameObject:
   m_ObjectHideFlags: 0
@@ -1223190,10 +1222508,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &849553644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1223206,10 +1222520,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &849569184
 GameObject:
   m_ObjectHideFlags: 0
@@ -1228871,10 +1228181,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &853989020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1228887,10 +1228193,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &854267646
 GameObject:
   m_ObjectHideFlags: 0
@@ -1248309,10 +1247611,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &867920933
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1248325,10 +1247623,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &868033391
 GameObject:
   m_ObjectHideFlags: 0
@@ -1251211,10 +1250505,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &870107675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1251227,10 +1250517,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &870249127
 GameObject:
   m_ObjectHideFlags: 0
@@ -1259338,10 +1258624,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &875912300
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1259354,10 +1258636,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &875946653
 GameObject:
   m_ObjectHideFlags: 0
@@ -1293325,10 +1292603,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &900549271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1293341,10 +1292615,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &900562086
 GameObject:
   m_ObjectHideFlags: 0
@@ -1309975,6 +1309245,75 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 912761485}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &912922744
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.615
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -10.4418
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -63.393
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 270
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
+      propertyPath: m_Name
+      value: Handheld Game Console
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 14c2d1cfef294a84488887f2db1b127b, type: 3}
 --- !u!1 &913011677
 GameObject:
   m_ObjectHideFlags: 0
@@ -1336488,10 +1335827,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &930660006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1336504,10 +1335839,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &930728281
 GameObject:
   m_ObjectHideFlags: 0
@@ -1357643,10 +1356974,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &946880573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1357659,10 +1356986,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &947065517
 GameObject:
   m_ObjectHideFlags: 0
@@ -1367403,10 +1366726,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &953062421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1367419,10 +1366738,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &953081984
 GameObject:
   m_ObjectHideFlags: 0
@@ -1370334,10 +1369649,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &954764660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1370350,10 +1369661,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &954811727
 GameObject:
   m_ObjectHideFlags: 0
@@ -1383818,10 +1383125,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &963242914
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1383834,10 +1383137,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &963305240
 GameObject:
   m_ObjectHideFlags: 0
@@ -1384760,10 +1384059,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &963706505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1384776,10 +1384071,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &963708141
 GameObject:
   m_ObjectHideFlags: 0
@@ -1394382,10 +1393673,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &970019943
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1394398,10 +1393685,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &970085651
 GameObject:
   m_ObjectHideFlags: 0
@@ -1395200,10 +1394483,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &970527227
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1395216,10 +1394495,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &970622277
 GameObject:
   m_ObjectHideFlags: 0
@@ -1416307,10 +1415582,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &987619119
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1416323,10 +1415594,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &987660913
 GameObject:
   m_ObjectHideFlags: 0
@@ -1418203,10 +1417470,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &988786143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1418219,10 +1417482,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &988942377
 GameObject:
   m_ObjectHideFlags: 0
@@ -1465424,10 +1464683,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1022456941
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1465440,10 +1464695,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1022480424
 GameObject:
   m_ObjectHideFlags: 0
@@ -1470336,10 +1469587,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1025728653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1470352,10 +1469599,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1025735063
 GameObject:
   m_ObjectHideFlags: 0
@@ -1478209,10 +1477452,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1031976819
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1478225,10 +1477464,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1032008001
 GameObject:
   m_ObjectHideFlags: 0
@@ -1508614,10 +1507849,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1052226410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1508630,10 +1507861,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1052389856
 GameObject:
   m_ObjectHideFlags: 0
@@ -1513985,10 +1513212,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1057283392
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1514001,10 +1513224,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1057325695
 GameObject:
   m_ObjectHideFlags: 0
@@ -1526123,10 +1525342,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!114 &1066474191
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1526139,10 +1525354,6 @@ MonoBehaviour:
   m_Script: {fileID: 1066892416}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeScanTarget
-  Subject: Unknown Anomaly
-  Description: No research data available.
-  Classification: Unclassified
-  ScanSeconds: 1.6
 --- !u!1 &1066522910
 GameObject:
   m_ObjectHideFlags: 0
@@ -3079809,3 +3079020,4 @@ SceneRoots:
   - {fileID: 786254012}
   - {fileID: 258456713}
   - {fileID: 866191115}
+  - {fileID: 912922744}
