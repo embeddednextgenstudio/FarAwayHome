@@ -78,20 +78,22 @@ public sealed class FAHReadyMadeSciFiBuildings : EditorWindow
     }
 
     static void OpeningWall(Transform parent,string name,float width,float height,float z,
-        float holeWidth,float holeBottom,float holeHeight,Material wall)
+        float holeWidth,float holeBottom,float holeHeight,Material wall,float holeCenter=0f)
     {
         var g=Group(parent,name,Vector3.zero);
-        float side=(width-holeWidth)*.5f;
-        Box(g,"Left Solid Wall",new Vector3(-width*.5f+side*.5f,height*.5f,z),
-            new Vector3(side,height,.22f),wall);
-        Box(g,"Right Solid Wall",new Vector3(width*.5f-side*.5f,height*.5f,z),
-            new Vector3(side,height,.22f),wall);
+        holeCenter=Mathf.Clamp(holeCenter,-width*.5f+holeWidth*.5f+.25f,width*.5f-holeWidth*.5f-.25f);
+        float leftWidth=(width-holeWidth)*.5f+holeCenter;
+        float rightWidth=(width-holeWidth)*.5f-holeCenter;
+        Box(g,"Left Solid Wall",new Vector3(-width*.5f+leftWidth*.5f,height*.5f,z),
+            new Vector3(leftWidth,height,.22f),wall);
+        Box(g,"Right Solid Wall",new Vector3(width*.5f-rightWidth*.5f,height*.5f,z),
+            new Vector3(rightWidth,height,.22f),wall);
         if(holeBottom>.01f)
-            Box(g,"Under Opening",new Vector3(0,holeBottom*.5f,z),
+            Box(g,"Under Opening",new Vector3(holeCenter,holeBottom*.5f,z),
                 new Vector3(holeWidth,holeBottom,.22f),wall);
         float upper=height-holeBottom-holeHeight;
         if(upper>.01f)
-            Box(g,"Over Opening",new Vector3(0,holeBottom+holeHeight+upper*.5f,z),
+            Box(g,"Over Opening",new Vector3(holeCenter,holeBottom+holeHeight+upper*.5f,z),
                 new Vector3(holeWidth,upper,.22f),wall);
     }
 
@@ -214,16 +216,21 @@ public sealed class FAHReadyMadeSciFiBuildings : EditorWindow
             Box(floorRoot,"Solid Roof",new Vector3(0,h+.12f,0),
                 new Vector3(w+.3f,.25f,d+.3f),wall);
             // Front door is a REAL gap in the structural wall.
-            OpeningWall(floorRoot,"Front Wall With Entrance",w,h,-d*.5f,2.8f,0f,3.1f,wall);
-            Door(floorRoot,new Vector3(0,0,-d*.5f),2.8f,3.1f,panel,cyan,doorOpen,doorClose);
+            // The street entrance leads directly into the RIGHT-hand living/shop area.
+            // Offset the structural opening and door together, away from the bedroom partition.
+            const float entranceX = 3.5f;
+            OpeningWall(floorRoot,"Front Wall With Entrance",w,h,-d*.5f,2.8f,0f,3.1f,wall,entranceX);
+            Door(floorRoot,new Vector3(entranceX,0,-d*.5f),2.8f,3.1f,panel,cyan,doorOpen,doorClose);
             OpeningWall(floorRoot,"Rear Wall With Window",w,h,d*.5f,3.2f,1.15f,1.65f,wall);
             Window(floorRoot,new Vector3(0,1.15f,d*.5f),3.2f,1.65f,glass,cyan);
             Box(floorRoot,"West Wall",new Vector3(-w*.5f,h*.5f,0),
                 new Vector3(.25f,h,d),wall);
             Box(floorRoot,"East Wall",new Vector3(w*.5f,h*.5f,0),
                 new Vector3(.25f,h,d),wall);
-            // Two rooms, connected through a proper central doorway.
-            OpeningWall(floorRoot,"Bedroom Partition",d,h,0f,2.5f,0f,2.9f,wall);
+            // The bedroom is on the LEFT; the lounge/shop is on the RIGHT.
+            // Interior doorway is farther toward the REAR, not directly in line with the street entrance.
+            const float bedroomDoorZ = 2f;
+            OpeningWall(floorRoot,"Bedroom Partition",d,h,0f,2.5f,0f,2.9f,wall,-bedroomDoorZ);
             // The partition is rotated so it divides left/right halves.
             var partition=floorRoot.Find("Bedroom Partition");
             if(partition)
@@ -231,7 +238,7 @@ public sealed class FAHReadyMadeSciFiBuildings : EditorWindow
                 partition.localRotation=Quaternion.Euler(0,90f,0);
                 // OpeningWall generates world-local Z offsets; rotation maps them to X.
             }
-            var interiorDoor=Group(floorRoot,"Bedroom Door Orientation",Vector3.zero);
+            var interiorDoor=Group(floorRoot,"Bedroom Door Orientation",new Vector3(0,0,bedroomDoorZ));
             interiorDoor.localRotation=Quaternion.Euler(0,90f,0);
             Door(interiorDoor,Vector3.zero,2.5f,2.9f,panel,cyan,doorOpen,doorClose);
             if(addFurniture) Furnish(floorRoot,wall,fabric,amber,preset);
