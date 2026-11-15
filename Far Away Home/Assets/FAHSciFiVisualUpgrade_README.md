@@ -19,7 +19,7 @@ This is a **reversible visual pass** over the existing vertical city. It was des
 - **Building facade overlay:** optional modular ribs, window frames and patterned illuminated/dark windows on up to two selected building bounds. This is decorative geometry, not a true architectural remodel, and needs manual alignment on non-axis-aligned or irregular buildings.
 - **Billboards:** PHOENIX GT and FAR AWAY HOME display props; the default placements are illustrative and should be adjusted to fit the scene.
 - **Accent lights:** a small number of non-shadow-casting blue fill lights near elevated roads.
-- **Cinematic URP volume:** bloom, ACES tonemapping, contrast, cool color filter, restrained vignette and adjustable exposure/saturation. It uses its **own dedicated VolumeProfile asset** and does not edit the existing camera, lighting or URP renderer asset.
+- **Optional atmospheric haze:** a sparse, low-opacity URP particle emitter for local distance softness; not true volumetric fog. You can disable its generated child if it obscures the view.\n- **Cinematic URP volume:** bloom, ACES tonemapping, contrast, cool color filter, restrained vignette and adjustable exposure/saturation. It uses its **own dedicated VolumeProfile asset** and does not edit the existing camera, lighting or URP renderer asset.
 
 ## Safety / removal
 
