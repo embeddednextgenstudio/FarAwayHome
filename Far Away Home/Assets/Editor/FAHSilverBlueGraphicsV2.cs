@@ -9,6 +9,7 @@ public sealed class FAHSilverBlueGraphicsV2 : EditorWindow
     const string Folder="Assets/FAHSilverBlueGraphicsV2";
     Transform target;
     bool includeChildren=true;
+    bool faceTowardSceneCamera=true;
     bool cyanAccents=true;
     bool addPanelDetails=true;
     int maxWalls=100;
@@ -23,6 +24,7 @@ public sealed class FAHSilverBlueGraphicsV2 : EditorWindow
         target=(Transform)EditorGUILayout.ObjectField("Selected wall / building",target,typeof(Transform),true);
         if(GUILayout.Button("Use Selected Scene Object")) target=Selection.activeTransform;
         includeChildren=EditorGUILayout.Toggle("Include child walls",includeChildren);
+        faceTowardSceneCamera=EditorGUILayout.Toggle("Face Scene Camera",faceTowardSceneCamera);
         addPanelDetails=EditorGUILayout.Toggle("Armor panel details",addPanelDetails);
         cyanAccents=EditorGUILayout.Toggle("Cyan illuminated trim",cyanAccents);
         maxWalls=EditorGUILayout.IntSlider("Maximum walls",maxWalls,1,300);
@@ -96,11 +98,11 @@ public sealed class FAHSilverBlueGraphicsV2 : EditorWindow
             Mathf.Abs(m.bounds.size.z-1f)<.02f;
     }
 
-    static void AddFacade(MeshRenderer r,Material[] mats,bool panels,bool cyan,float depth)
+    static void AddFacade(MeshRenderer r,Material[] mats,bool panels,bool cyan,float depth,bool towardCamera)
     {
         var t=r.transform;
         Vector3 s=t.localScale;
-        if(Mathf.Abs(s.x)<1.5f||Mathf.Abs(s.y)<1.5f) return;
+        if(Mathf.Max(Mathf.Abs(s.x),Mathf.Abs(s.z))<1.5f||Mathf.Abs(s.y)<1.5f) return;
         // Decorative geometry is created in mesh-local coordinates, so it follows rotation.
         // Apply to the front (-Z) face of the cube, using its original local 1x1 bounds.
         var previous=t.Find("FAH_V2_VisualFacade");
@@ -108,11 +110,21 @@ public sealed class FAHSilverBlueGraphicsV2 : EditorWindow
         var root=new GameObject("FAH_V2_VisualFacade");
         Undo.RegisterCreatedObjectUndo(root,"Add sci-fi facade");
         root.transform.SetParent(t,false);
-        root.transform.localPosition=Vector3.zero;
+        bool alongX=Mathf.Abs(s.x)>=Mathf.Abs(s.z);
+        Vector3 cameraLocal=Vector3.zero;
+        var view=SceneView.lastActiveSceneView;
+        if(towardCamera && view && view.camera)
+            cameraLocal=t.InverseTransformPoint(view.camera.transform.position);
+        bool positive=alongX?cameraLocal.z>0:cameraLocal.x>0;
+        root.transform.localPosition=alongX?
+            new Vector3(0,0,positive?.5f:-.5f):
+            new Vector3(positive?.5f:-.5f,0,0);
+        root.transform.localRotation=Quaternion.Euler(0,
+            alongX?(positive?180f:0f):(positive?-90f:90f),0);
         // Child transforms inherit the cube's scaling: convert desired world-sized offsets to local units.
-        float w=Mathf.Abs(s.x),h=Mathf.Abs(s.y),d=Mathf.Abs(s.z);
+        float w=alongX?Mathf.Abs(s.x):Mathf.Abs(s.z),h=Mathf.Abs(s.y),d=alongX?Mathf.Abs(s.z):Mathf.Abs(s.x);
         float unitX=1f/w,unitY=1f/h,unitZ=1f/d;
-        float front=-.5f-Mathf.Max(.015f,depth)*unitZ;
+        float front=-Mathf.Max(.015f,depth)*unitZ;
         int cols=Mathf.Clamp(Mathf.RoundToInt(w/2.5f),1,12);
         int rows=Mathf.Clamp(Mathf.RoundToInt(h/2.1f),1,16);
         if(panels)
@@ -172,13 +184,14 @@ public sealed class FAHSilverBlueGraphicsV2 : EditorWindow
                 r.transform.parent.name=="FAH_V2_VisualFacade") continue;
             var filter=r.GetComponent<MeshFilter>();
             if(!IsCube(filter)) continue;
-            if(Mathf.Abs(r.transform.localScale.x)<1.5f||Mathf.Abs(r.transform.localScale.y)<1.5f) continue;
+            if(Mathf.Max(Mathf.Abs(r.transform.localScale.x),Mathf.Abs(r.transform.localScale.z))<1.5f||Mathf.Abs(r.transform.localScale.y)<1.5f) continue;
             // Existing wall material remains unchanged; all new facade objects are removable.
-            AddFacade(r,mats,addPanelDetails,cyanAccents,panelDepth);
+            AddFacade(r,mats,addPanelDetails,cyanAccents,panelDepth,faceTowardSceneCamera);
             done++;
         }
         if(done>0) EditorSceneManager.MarkSceneDirty(target.gameObject.scene);
         Debug.Log("[FAH V2] Added silver-blue facade details to "+done+" cube walls. Scene not saved.",target);
+        EditorUtility.DisplayDialog("Silver-Blue V2",done>0?"Upgraded "+done+" wall(s). Inspect Scene view.":"No compatible cube walls found. Select a wall at least 1.5 units wide and tall.","OK");
     }
 
     void Remove()
