@@ -10,6 +10,8 @@ public sealed class FAHDiscoEntranceAndRoofLasers : EditorWindow
     const string DoorName = "FAH_SciFi_Sliding_Entrance";
     const string RoofName = "FAH_Rooftop_Disco_Lasers";
     Transform club;
+    Transform entranceOverride;
+    bool clearFacadeObstructions = true;
     bool installDoor = true, installRoofLasers = true;
     int laserCount = 8;
     float laserLength = 16f;
@@ -22,6 +24,8 @@ public sealed class FAHDiscoEntranceAndRoofLasers : EditorWindow
         EditorGUILayout.HelpBox("Adds a text-free automatic entrance and optional rooftop laser beams to the existing club. Keeps the nightclub, dancers and existing lights. Edit Mode only; scene is not saved.", MessageType.Info);
         club = (Transform)EditorGUILayout.ObjectField("Nightclub root (optional)", club, typeof(Transform), true);
         installDoor = EditorGUILayout.Toggle("Automatic sliding door", installDoor);
+        entranceOverride = (Transform)EditorGUILayout.ObjectField("Entrance anchor (optional)", entranceOverride, typeof(Transform), true);
+        clearFacadeObstructions = EditorGUILayout.Toggle("Clear windows and misplaced signs at entrance", clearFacadeObstructions);
         installRoofLasers = EditorGUILayout.Toggle("Rooftop disco lasers", installRoofLasers);
         laserCount = EditorGUILayout.IntSlider("Rooftop laser count", laserCount, 4, 16);
         laserLength = EditorGUILayout.Slider("Laser beam length", laserLength, 8f, 35f);
@@ -115,7 +119,13 @@ public sealed class FAHDiscoEntranceAndRoofLasers : EditorWindow
         if (installDoor)
         {
             Clear(root, DoorName);
-            var entry = Group(root, DoorName, new Vector3(0f, 0f, -depth*.5f - .55f));
+            var entry = Group(root, DoorName, new Vector3(0f, 0f, -depth*.5f - .85f));
+            if (entranceOverride && entranceOverride.gameObject.scene == root.gameObject.scene)
+            {
+                entry.transform.position = entranceOverride.position;
+                entry.transform.rotation = entranceOverride.rotation;
+            }
+            if (clearFacadeObstructions) ClearEntranceObstructions(root, entry.transform);
             // Door opening in original builder is 4m wide, 4.4m high.
             Cube(entry.transform, "Left Reinforced Jamb", new Vector3(-2.13f,2.2f,0), new Vector3(.25f,4.4f,.42f),metal,true);
             Cube(entry.transform, "Right Reinforced Jamb", new Vector3(2.13f,2.2f,0), new Vector3(.25f,4.4f,.42f),metal,true);
@@ -168,6 +178,39 @@ public sealed class FAHDiscoEntranceAndRoofLasers : EditorWindow
         Selection.activeTransform=root;
         Debug.Log("[FAH Disco] Installed text-free sliding entrance and/or animated rooftop laser beams. Scene not saved.",root);
     }
+    // Clear only generated facade renderers/signs intersecting the nightclub doorway.
+    // Disabling components is Undo-able and preserves all source building geometry.
+    static void ClearEntranceObstructions(Transform clubRoot, Transform door)
+    {
+        int cleared = 0;
+        var scene = clubRoot.gameObject.scene;
+        foreach (var rootObject in scene.GetRootGameObjects())
+        {
+            bool facadeRoot = rootObject.name == "FAH_SciFi_ArchitectureV2" ||
+                              rootObject.name == "FAH_SciFi_VisualUpgrade";
+            bool signRoot = rootObject.name == "FAH_Neon_Street_Signs";
+            if (!facadeRoot && !signRoot) continue;
+            foreach (var renderer in rootObject.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.enabled) continue;
+                // Door is 4m wide and 4.4m tall. Use a modest buffer for trim.
+                Vector3 local = door.InverseTransformPoint(renderer.bounds.center);
+                Vector3 ext = renderer.bounds.extents;
+                float radius = ext.magnitude;
+                if (Mathf.Abs(local.x) > 2.35f + radius ||
+                    local.y < -radius || local.y > 4.55f + radius ||
+                    Mathf.Abs(local.z) > 1.65f + radius) continue;
+                // Only disable nearby generated components, not the original wall or entrance.
+                Undo.RecordObject(renderer, "Clear nightclub doorway overlay");
+                renderer.enabled = false;
+                EditorUtility.SetDirty(renderer);
+                cleared++;
+            }
+        }
+        Debug.Log("[FAH Disco] Disabled " + cleared +
+                  " overlapping generated facade/sign renderers at entrance. Undo restores them.", clubRoot);
+    }
+
     void Remove()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
