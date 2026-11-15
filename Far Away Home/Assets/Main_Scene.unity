@@ -113368,7 +113368,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6615d5ebe97e8fa4aa2561dd10368005, type: 2}
+  - {fileID: 2100000, guid: 94aa663f7f840804685903bfb7313464, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -969289,7 +969289,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5d2eddd5eb8d2224a9074c7b741dd95e, type: 2}
+  - {fileID: 2100000, guid: 054c07087224b424ca2eb6904ed17890, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1037673,6 +1037673,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 882181555}
     m_Modifications:
+    - target: {fileID: 3813776158988469785, guid: 082665616f049ec4382c3da95b107820, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 68525fbf913af6243962058151ec7559, type: 2}
     - target: {fileID: 5584038196409209607, guid: 082665616f049ec4382c3da95b107820, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -1320482,7 +1320486,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a970d091b04bd0c4fa01a115dbd1ae76, type: 2}
+  - {fileID: 2100000, guid: 2762943038ab58d459c578dbdfed1120, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1412521,7 +1412525,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: ce53789deb92ed140b71921b3bac8afe, type: 2}
+  - {fileID: 2100000, guid: e11718528ab0afd40a328d03e75ba5d1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2438999,6 +2439003,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 173557068376145051, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: efe0427318621d64b9385a89a291e086, type: 2}
     - target: {fileID: 3015650990875463987, guid: f496fcb1c7ee0f849947a8e6200e143d, type: 3}
       propertyPath: MaxHealth
       value: 1000
@@ -2975854,7 +2975862,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 73d2d1da86d1a3843bb5fe65b740137a, type: 2}
+  - {fileID: 2100000, guid: 6d8ad5ec08651f147b3849d96bcdd1da, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
