@@ -64,35 +64,33 @@ namespace FarAwayHome.World
             var triangles = new List<int>();
             float length = 0f;
             float half = RoadWidth * .5f;
-            for (int i = 0; i < points.Count; i++)
+            int stripCount = markings ? (EdgeMarkings ? 2 : 0) + (CenterMarking ? 1 : 0) : 1;
+            if (stripCount == 0) return null;
+            for (int strip = 0; strip < stripCount; strip++)
             {
-                Vector3 direction = (points[Mathf.Min(i+1,points.Count-1)] -
-                                     points[Mathf.Max(0,i-1)]);
-                direction.y = 0f;
-                if (direction.sqrMagnitude < .0001f) direction = Vector3.forward;
-                direction.Normalize();
-                Vector3 right = Vector3.Cross(Vector3.up,direction).normalized;
-                if (i > 0) length += Vector3.Distance(points[i],points[i-1]);
-                if (!markings)
+                length = 0f;
+                for (int i = 0; i < points.Count; i++)
                 {
-                    AddPair(vertices,uv,triangles,points[i]-right*half,points[i]+right*half,
-                        length,0f,1f,i > 0);
-                }
-                else
-                {
-                    float h = Mathf.Min(MarkingWidth*.5f,half*.2f);
-                    float elevation = MarkingLift;
-                    // Three distinct parallel strips; center can be switched off.
-                    if (EdgeMarkings)
+                    Vector3 direction = points[Mathf.Min(i+1,points.Count-1)] -
+                                        points[Mathf.Max(0,i-1)];
+                    direction.y = 0f;
+                    if (direction.sqrMagnitude < .0001f) direction = Vector3.forward;
+                    direction.Normalize();
+                    Vector3 right = Vector3.Cross(Vector3.up,direction).normalized;
+                    if (i > 0) length += Vector3.Distance(points[i],points[i-1]);
+                    float leftOffset, rightOffset;
+                    if (!markings) { leftOffset = -half; rightOffset = half; }
+                    else
                     {
-                        AddPair(vertices,uv,triangles,points[i]+right*(half-.35f-h)+Vector3.up*elevation,
-                            points[i]+right*(half-.35f+h)+Vector3.up*elevation,length,0f,1f,i>0);
-                        AddPair(vertices,uv,triangles,points[i]-right*(half-.35f+h)+Vector3.up*elevation,
-                            points[i]-right*(half-.35f-h)+Vector3.up*elevation,length,0f,1f,i>0);
+                        float h = Mathf.Min(MarkingWidth*.5f,half*.2f);
+                        float offset = EdgeMarkings && strip == 0 ? -(half-.35f)
+                                     : EdgeMarkings && strip == 1 ? (half-.35f) : 0f;
+                        leftOffset = offset-h;
+                        rightOffset = offset+h;
                     }
-                    if (CenterMarking)
-                        AddPair(vertices,uv,triangles,points[i]-right*h+Vector3.up*elevation,
-                            points[i]+right*h+Vector3.up*elevation,length,0f,1f,i>0);
+                    Vector3 lift = Vector3.up*(markings ? MarkingLift : 0f);
+                    AddPair(vertices,uv,triangles,points[i]+right*leftOffset+lift,
+                        points[i]+right*rightOffset+lift,length,i>0);
                 }
             }
             var mesh = new Mesh { name = markings ? "FAH Road Neon Markings" : "FAH Road Surface" };
@@ -106,17 +104,15 @@ namespace FarAwayHome.World
         }
 
         static void AddPair(List<Vector3> vertices,List<Vector2> uv,List<int> triangles,
-            Vector3 left,Vector3 right,float length,float u0,float u1,bool connect)
+            Vector3 left,Vector3 right,float length,bool connect)
         {
             int n = vertices.Count;
             vertices.Add(left); vertices.Add(right);
-            uv.Add(new Vector2(u0,length*.25f));
-            uv.Add(new Vector2(u1,length*.25f));
+            uv.Add(new Vector2(0f,length*.25f));
+            uv.Add(new Vector2(1f,length*.25f));
             if (!connect) return;
-            // Every strip has its own previous pair (center/edge strips are interleaved).
-            int stride = 2;
-            // The caller uses 1 pair for roads, 2 or 3 for markings; inferred below by previous vertices.
-            // Triangulation is finalized per strip in BuildStrips in the editor.
+            triangles.Add(n-2); triangles.Add(n); triangles.Add(n-1);
+            triangles.Add(n-1); triangles.Add(n); triangles.Add(n+1);
         }
     }
 }
