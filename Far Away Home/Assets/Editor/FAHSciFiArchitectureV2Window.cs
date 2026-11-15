@@ -246,7 +246,21 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
         EditorSceneManager.MarkSceneDirty(scene);
     }
 
-    void Build()
+    public static void ApplyBatch(IList<Transform> targets, int columnsPerFacade = 6, int rowsPerFacade = 10)
+    {
+        var instance = CreateInstance<FAHSciFiArchitectureV2Window>();
+        try
+        {
+            instance.columns = Mathf.Clamp(columnsPerFacade,3,14);
+            instance.floors = Mathf.Clamp(rowsPerFacade,3,20);
+            foreach(var target in targets)
+                if(target && !instance.buildings.Contains(target)) instance.buildings.Add(target);
+            instance.Build(false);
+        }
+        finally { DestroyImmediate(instance); }
+    }
+
+    void Build(bool confirm = true)
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode) return;
         var valid=new List<Transform>();
@@ -260,7 +274,7 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
                 "Select individual buildings in the Hierarchy and click Add Selected Buildings first.","OK");
             return;
         }
-        if(!EditorUtility.DisplayDialog("Generate Architecture V2?",
+        if(confirm && !EditorUtility.DisplayDialog("Generate Architecture V2?",
             "Creates decorative facade geometry for "+valid.Count+" building(s). " +
             "Only the selected buildings will be added or refreshed. Other upgraded buildings are preserved. " +
             "Check alignment and performance before saving.","Build","Cancel")) return;
@@ -295,7 +309,7 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
                 FacadeSide(group.transform,b,side,metal,dark,blue,warm,soft,cyan,amber);
             made++;
         }
-        Selection.activeGameObject=root;
+        if(confirm) Selection.activeGameObject=root;
         EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
         Debug.Log("[FAH Architecture V2] Added/updated "+made+" facade sets; other V2 facades preserved. " +
