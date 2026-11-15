@@ -51,7 +51,7 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
         }
         if(GUILayout.Button("Clear Selection")) buildings.Clear();
         EditorGUILayout.Space();
-        if(GUILayout.Button("Build / Replace Architecture V2")) Build();
+        if(GUILayout.Button("Add / Update Selected Architecture V2")) Build();
         if(GUILayout.Button("Remove Architecture V2")) Remove();
     }
 
@@ -221,6 +221,18 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
         }
     }
 
+    static string StableBuildingKey(Transform building)
+    {
+        // GlobalObjectId is stable across editor sessions for saved scene objects.
+        string id = GlobalObjectId.GetGlobalObjectIdSlow(building).ToString();
+        unchecked
+        {
+            uint hash=2166136261;
+            foreach(char ch in id) hash=(hash ^ ch)*16777619;
+            return hash.ToString("X8");
+        }
+    }
+
     void Remove()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -250,12 +262,11 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
         }
         if(!EditorUtility.DisplayDialog("Generate Architecture V2?",
             "Creates decorative facade geometry for "+valid.Count+" building(s). " +
-            "It will replace only the previous Architecture V2 group. " +
+            "Only the selected buildings will be added or refreshed. Other upgraded buildings are preserved. " +
             "Check alignment and performance before saving.","Build","Cancel")) return;
-        var old=FindRoot();
-        if(old) Undo.DestroyObjectImmediate(old.gameObject);
-        var root=new GameObject(RootName);
-        Undo.RegisterCreatedObjectUndo(root,"Create Architecture V2");
+        var existing=FindRoot();
+        var root=existing ? existing.gameObject : new GameObject(RootName);
+        if(!existing) Undo.RegisterCreatedObjectUndo(root,"Create Architecture V2");
         var metal=MaterialAsset("V2_Brushed_Titanium",new Color(.18f,.26f,.34f),false,.75f,.46f);
         var dark=MaterialAsset("V2_Recess_Shadow",new Color(.013f,.024f,.042f),false,.3f,.25f);
         var blue=MaterialAsset("V2_Cool_Apartment_Glass",new Color(.13f,.45f,.68f),true,.12f,.6f);
@@ -272,7 +283,12 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
                 Debug.LogWarning("[FAH Architecture V2] Skipping invalid/oversized building: "+building.name,building);
                 continue;
             }
-            var group=new GameObject("V2 Facade - "+building.name);
+            string key = StableBuildingKey(building);
+            string groupName = "V2 Facade - "+building.name+" ["+key+"]";
+            Transform prior = root.transform.Find(groupName);
+            if(!prior) prior = root.transform.Find("V2 Facade - "+building.name);
+            if(prior) Undo.DestroyObjectImmediate(prior.gameObject);
+            var group=new GameObject(groupName);
             Undo.RegisterCreatedObjectUndo(group,"Create V2 facade");
             group.transform.SetParent(root.transform,false);
             for(int side=0;side<(fourSides?4:1);side++)
@@ -282,7 +298,7 @@ public sealed class FAHSciFiArchitectureV2Window : EditorWindow
         Selection.activeGameObject=root;
         EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
-        Debug.Log("[FAH Architecture V2] Created "+made+" facade sets. " +
+        Debug.Log("[FAH Architecture V2] Added/updated "+made+" facade sets; other V2 facades preserved. " +
             "Disable the older V1 facade overlay children to avoid duplicate windows; " +
             "check alignment, appearance and frame rate before saving.",root);
     }
