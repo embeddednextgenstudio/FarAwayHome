@@ -72,6 +72,7 @@ public static class FarAwayHomeMarsWeatherInstaller
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.World;
         velocity.x = new ParticleSystem.MinMaxCurve(3f,8f);
+        velocity.y = new ParticleSystem.MinMaxCurve(0f,0f);
         velocity.z = new ParticleSystem.MinMaxCurve(-1.5f,2f);
         var emission = particles.emission;
         emission.enabled = false;
