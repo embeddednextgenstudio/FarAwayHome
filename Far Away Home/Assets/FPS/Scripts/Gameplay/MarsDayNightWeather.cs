@@ -19,6 +19,9 @@ namespace FarAwayHome.Gameplay
         [Min(60f)] public float FullDaySeconds = 1200f;
         public float SunAzimuth = 25f;
         public float MaxSunIntensity = 1.1f;
+        [Min(0f)] public float NightKeyIntensity;
+        public Color NightKeyColor = new Color(.60f,.76f,1f);
+        public bool NightKeyUsesShadows;
         public Color NoonSunColor = new Color(1f,.86f,.72f);
         public Color SunsetSunColor = new Color(1f,.43f,.24f);
         public Color NightAmbient = new Color(.025f,.035f,.075f);
@@ -47,6 +50,8 @@ namespace FarAwayHome.Gameplay
         AmbientModeBackup previousAmbientMode;
         Color previousAmbient;
         Light previousSun;
+        Light nightShadowSource;
+        LightShadows shadowsBeforeNight;
         Quaternion previousSunRotation;
         float previousSunIntensity;
         Color previousSunColor;
@@ -117,6 +122,7 @@ namespace FarAwayHome.Gameplay
             RenderSettings.ambientMode = (UnityEngine.Rendering.AmbientMode)(int)previousAmbientMode;
             RenderSettings.ambientLight = previousAmbient;
             RenderSettings.sun = previousSun;
+            RestoreNightShadows();
             if (LegacySun != null && LegacySun != Sun) LegacySun.enabled = previousLegacyEnabled;
             if (hasSkyExposure)
             {
@@ -185,6 +191,21 @@ namespace FarAwayHome.Gameplay
                 emission.rateOverTime = CurrentStormStrength * 85f;
             }
         }
+        void UpdateNightShadows(bool suppress)
+        {
+            if (nightShadowSource != Sun || !suppress) RestoreNightShadows();
+            if (!suppress || Sun == null || nightShadowSource != null) return;
+            nightShadowSource = Sun;
+            shadowsBeforeNight = Sun.shadows;
+            Sun.shadows = LightShadows.None;
+        }
+
+        void RestoreNightShadows()
+        {
+            if (nightShadowSource != null) nightShadowSource.shadows = shadowsBeforeNight;
+            nightShadowSource = null;
+        }
+
         void UpdateLighting()
         {
             float angle = (TimeOfDay - 6f) * 15f;
@@ -195,11 +216,24 @@ namespace FarAwayHome.Gameplay
             // Fade starfield exposure during daylight if the assigned skybox supports _Exposure.
             if (hasSkyExposure && skyboxInstance != null)
                 skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure,originalSkyExposure*.08f,daylight));
+            UpdateNightShadows(NightKeyIntensity > 0f && !NightKeyUsesShadows && daylight < .12f);
             if (Sun != null)
             {
-                Sun.transform.rotation = Quaternion.Euler(angle,SunAzimuth,0f);
-                Sun.intensity = MaxSunIntensity * daylight * (1f-.8f*storm);
-                Sun.color = Color.Lerp(NoonSunColor,SunsetSunColor,twilight);
+                Quaternion dayRotation = Quaternion.Euler(angle,SunAzimuth,0f);
+                Color dayColor = Color.Lerp(NoonSunColor,SunsetSunColor,twilight);
+                if (NightKeyIntensity > 0f)
+                {
+                    Quaternion nightRotation = Quaternion.Euler(34f,SunAzimuth + 125f,0f);
+                    Sun.transform.rotation = Quaternion.Slerp(nightRotation,dayRotation,daylight);
+                    Sun.intensity = Mathf.Lerp(NightKeyIntensity,MaxSunIntensity,daylight) * (1f-.8f*storm);
+                    Sun.color = Color.Lerp(NightKeyColor,dayColor,daylight);
+                }
+                else
+                {
+                    Sun.transform.rotation = dayRotation;
+                    Sun.intensity = MaxSunIntensity * daylight * (1f-.8f*storm);
+                    Sun.color = dayColor;
+                }
                 RenderSettings.sun = Sun;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
