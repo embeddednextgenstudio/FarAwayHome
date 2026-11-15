@@ -179,7 +179,6 @@ public sealed class FAHGraphicsV3FacadeWindow : EditorWindow
     static bool IntersectsOpening(Transform surface,Vector3 center,float width,float height,List<Bounds> openings)
     {
         if(openings==null||openings.Count==0) return false;
-        Vector3 world=surface.TransformPoint(center);
         foreach(var b in openings)
         {
             // Project the opening's world AABB conservatively into facade coordinates.
@@ -231,8 +230,7 @@ public sealed class FAHGraphicsV3FacadeWindow : EditorWindow
         var filter=Undo.AddComponent<MeshFilter>(obj);
         filter.sharedMesh=mesh;
         Undo.AddComponent<MeshRenderer>(obj).sharedMaterial=mat;
-        // Mesh is owned by the generated scene object; not a shared project asset.
-        mesh.hideFlags=HideFlags.DontSaveInEditor;
+        // Keep the procedural mesh serializable with the scene object.
     }
     static void BuildWall(MeshRenderer renderer,Material[] mats,bool towardCamera,bool keepOpenings,bool addLights,float desiredPanelWidth)
     {
