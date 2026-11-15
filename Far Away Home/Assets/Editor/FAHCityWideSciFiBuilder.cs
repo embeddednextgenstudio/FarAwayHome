@@ -128,7 +128,7 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
 
     static bool Candidate(Transform t)
     {
-        if(!t || !t.gameObject.activeInHierarchy || InGeneratedHierarchy(t) ||
+        if(!t || t.name == "FAH_NeonDisco_Building" || !t.gameObject.activeInHierarchy || InGeneratedHierarchy(t) ||
            HasAny(t.name,ExcludedWords) || !HasAny(t.name,BuildingWords)) return false;
         if(!TryBuildingBounds(t,out _)) return false;
         // Prefer highest matching building root, not a nested named component.
@@ -422,7 +422,7 @@ public sealed class FAHCityWideSciFiBuilder : EditorWindow
         int index=0;
         foreach(var building in buildings)
         {
-            if(!building || !TryBuildingBounds(building,out var b)) continue;
+            if(!building || building.name == "FAH_NeonDisco_Building" || !TryBuildingBounds(building,out var b)) continue;
             // Idempotent per building: replace only its own sign, not unrelated signs.
             string key=GlobalObjectId.GetGlobalObjectIdSlow(building).ToString();
             unchecked
