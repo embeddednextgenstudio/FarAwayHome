@@ -73,6 +73,8 @@ namespace FarAwayHome.Gameplay
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
 
+        internal bool CanDance => isActiveAndEnabled && m_Health.CurrentHealth > 0f && !m_CurrentTarget;
+
         void Awake()
         {
             m_Actor = GetComponent<Actor>();

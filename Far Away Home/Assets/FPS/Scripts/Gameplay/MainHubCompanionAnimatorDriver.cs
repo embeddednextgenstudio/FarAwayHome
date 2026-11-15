@@ -29,6 +29,11 @@ namespace FarAwayHome.Gameplay
 
         Animator m_Animator;
         NavMeshAgent m_Agent;
+        MainHubFemaleSoldierCompanion m_Companion;
+        BoxCollider m_ClubFloor;
+        FAHClubDanceProfile m_ClubDanceProfile;
+        FAHClubDancePlayback m_ClubDance;
+        float m_ClubDanceReadyAt;
         Vector3 m_LastPosition;
         bool m_WantsToShoot;
         bool m_HasShootingParameter;
@@ -38,7 +43,10 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             m_Animator = GetComponent<Animator>();
+            // Navigation and fallback movement own the companion's position.
+            m_Animator.applyRootMotion = false;
             m_Agent = GetComponent<NavMeshAgent>();
+            m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
             m_LastPosition = transform.position;
             m_Initialized = true;
             if (m_Animator != null && m_Animator.runtimeAnimatorController != null)
@@ -58,6 +66,71 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void Start()
+        {
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                if (root.name != "FAH_NeonDisco_Building") continue;
+
+                Transform floor = root.transform.Find("Solid Walkable Floor");
+                if (!floor || !floor.TryGetComponent(out m_ClubFloor)) return;
+
+                foreach (var dancer in root.GetComponentsInChildren<FAHUMADanceAnimatorKeeper>(true))
+                {
+                    if (!FAHClubDancePlayback.CanPlay(dancer.DanceProfile)) continue;
+                    m_ClubDanceProfile = dancer.DanceProfile;
+                    break;
+                }
+                return;
+            }
+        }
+
+        void UpdateClubDance(Vector3 position, float measuredSpeed)
+        {
+            bool canDance = m_ClubDanceProfile && m_ClubFloor && m_ClubFloor.enabled &&
+                m_ClubFloor.gameObject.activeInHierarchy &&
+                m_Animator.isActiveAndEnabled && m_Animator.isHuman &&
+                m_Companion && m_Companion.CanDance && !m_WantsToShoot &&
+                measuredSpeed == 0f && IsOnClubFloor(position);
+
+            if (!canDance)
+            {
+                StopClubDance();
+                return;
+            }
+
+            // Wait for a settled stop so pauses between navigation updates don't start a dance.
+            if (Time.time < m_ClubDanceReadyAt) return;
+
+            if (m_ClubDance == null)
+                m_ClubDance = new FAHClubDancePlayback(m_Animator, m_ClubDanceProfile,
+                    GetEntityId().GetHashCode() ^ Time.frameCount, Time.time);
+            m_ClubDance.Tick(Time.time);
+        }
+
+        bool IsOnClubFloor(Vector3 position)
+        {
+            Transform floor = m_ClubFloor.transform;
+            Vector3 localOffset = floor.InverseTransformPoint(position) - m_ClubFloor.center;
+            Vector3 halfSize = m_ClubFloor.size * .5f;
+            float height = (localOffset.y - halfSize.y) * floor.lossyScale.y;
+            return Mathf.Abs(localOffset.x) < halfSize.x && Mathf.Abs(localOffset.z) < halfSize.z &&
+                height >= -.3f && height <= 1.25f;
+        }
+
+        void StopClubDance()
+        {
+            m_ClubDance?.Dispose();
+            m_ClubDance = null;
+            m_ClubDanceReadyAt = Time.time + .6f;
+        }
+
+        void OnDisable()
+        {
+            StopClubDance();
+        }
+
+
         public void SetShooting(bool shooting)
         {
             m_WantsToShoot = shooting;
@@ -65,14 +138,15 @@ namespace FarAwayHome.Gameplay
 
         public void ResetAfterVehicleExit()
         {
+            StopClubDance();
             m_WantsToShoot = false;
             m_LastPosition = transform.position;
             m_SmoothedSpeed = 0f;
             m_Initialized = true;
-            if (m_Animator == null) return;
+            if (m_Animator == null || m_Animator.runtimeAnimatorController == null) return;
             if (m_HasShootingParameter) m_Animator.SetBool(ShootingHash, false);
             m_Animator.SetFloat(SpeedHash, 0f);
-            m_Animator.SetFloat(MotionSpeedHash, 0f);
+            m_Animator.SetFloat(MotionSpeedHash, 1f);
             m_Animator.SetBool(GroundedHash, true);
             m_Animator.SetBool(FreeFallHash, false);
         }
@@ -91,7 +165,10 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (m_Animator == null || m_Animator.runtimeAnimatorController == null)
+            {
+                StopClubDance();
                 return;
+            }
 
             Vector3 current = transform.position;
             if (!m_Initialized)
@@ -128,11 +205,14 @@ namespace FarAwayHome.Gameplay
                     transform.rotation,facing,TurnDegreesPerSecond * dt);
             }
 
+            UpdateClubDance(current, measuredSpeed);
+
             bool standingAndFiring = m_WantsToShoot && measuredSpeed <= StandingSpeedThreshold;
             if (m_HasShootingParameter)
                 m_Animator.SetBool(ShootingHash,standingAndFiring);
             m_Animator.SetFloat(SpeedHash,m_SmoothedSpeed);
-            m_Animator.SetFloat(MotionSpeedHash,m_SmoothedSpeed > IdleMovementThreshold ? 1f : 0f);
+            // Speed selects the locomotion blend, while MotionSpeed clocks the entire state.
+            m_Animator.SetFloat(MotionSpeedHash,1f);
             m_Animator.SetBool(GroundedHash,true);
             m_Animator.SetBool(FreeFallHash,false);
         }
