@@ -134,7 +134,7 @@ namespace FarAwayHome.Gameplay
                     CreateArms();
                 }
             }
-            if (armRoot != null) armRoot.gameObject.SetActive(ShowArms && ViewCamera != null && ViewCamera.isActiveAndEnabled);
+            if (armRoot != null) armRoot.gameObject.SetActive(ShowArms && ViewCamera != null && ViewCamera.isActiveAndEnabled && !DialogueCloseUp.HasInteraction);
             bool firing = Input.GetMouseButtonDown(0) || Input.GetKeyDown(ControllerFire);
             if (firing)
             {

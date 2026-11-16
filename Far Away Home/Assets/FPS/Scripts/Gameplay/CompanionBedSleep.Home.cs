@@ -10,9 +10,9 @@ namespace FarAwayHome.Gameplay
         static readonly string[] FieldCommands = { "Follow me", "Take some rest", "Wake up", "Talk" };
         static readonly string[] HomeCommands =
         {
-            "Follow me", "Sleep in bed", "Wake up", "Talk", "Dance",
+            "Change out of uniform", "Follow me", "Sleep in bed", "Wake up", "Talk", "Dance",
             "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love",
-            "Give casual clothes", "Give sleepwear", "Change back into uniform"
+            "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder"
         };
 
         [Header("Player home")]
@@ -38,6 +38,9 @@ namespace FarAwayHome.Gameplay
         bool[] m_BootVisibility;
         GameObject m_StowedWeapon;
         float m_RomanceStarted = -1f;
+        float m_GestureStarted = -1f;
+        float m_GestureDuration;
+        bool m_TouchShoulder;
         float m_MessageUntil;
         string m_HomeMessage;
 
@@ -63,6 +66,7 @@ namespace FarAwayHome.Gameplay
 
             if (m_WearingHomeClothes && !IsInsideHome(transform.position)) RestoreUniform();
 
+            UpdateGesture();
             if (m_RomanceStarted < 0f) return;
             if (!m_PlayerInput.CanProcessInput() || !CanSpendTimeTogether())
             {
@@ -81,7 +85,13 @@ namespace FarAwayHome.Gameplay
 
         void RunCommand(int command)
         {
-            switch (command)
+            if (m_AtHome && command == 0)
+            {
+                ChangeIntoSleepwear();
+                return;
+            }
+
+            switch (m_AtHome ? command - 1 : command)
             {
                 case 0: CommandFollow(); break;
                 case 1: CommandRest(); break;
@@ -93,8 +103,10 @@ namespace FarAwayHome.Gameplay
                 case 7: ToggleBoots(); break;
                 case 8: StartRomance(); break;
                 case 9: GiveOutfit(CasualTop, CasualPants, "She changes into casual clothes."); break;
-                case 10: GiveOutfit(SleepwearTop, SleepwearPants, "She changes into sleepwear."); break;
-                case 11: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
+                case 10: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
+                case 11: StartGesture(2.1f); break;
+                case 12: StartGesture(3.4f); break;
+                case 13: StartGesture(2.3f, touchShoulder: true); break;
             }
         }
 
@@ -106,14 +118,21 @@ namespace FarAwayHome.Gameplay
                    Mathf.Abs(local.z) <= half.z;
         }
 
-        void GiveOutfit(Material top, Material pants, string message)
+        void ChangeIntoSleepwear()
+        {
+            if (GiveOutfit(SleepwearTop, SleepwearPants, "She changes out of her uniform into sleepwear.") &&
+                !m_BootsOff && HomeBoots != null && HomeBoots.Length > 0)
+                RemoveBoots();
+        }
+
+        bool GiveOutfit(Material top, Material pants, string message)
         {
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position))
             {
                 ShowHomeMessage("Both of you need to be inside the home to change clothes.");
-                return;
+                return false;
             }
-            if (HomeTop == null || HomePants == null || top == null || pants == null) return;
+            if (HomeTop == null || HomePants == null || top == null || pants == null) return false;
 
             if (!m_WearingHomeClothes)
             {
@@ -125,6 +144,7 @@ namespace FarAwayHome.Gameplay
             HomePants.sharedMaterial = pants;
             m_WearingHomeClothes = true;
             ShowHomeMessage(message);
+            return true;
         }
 
         void RestoreUniform()
@@ -133,6 +153,7 @@ namespace FarAwayHome.Gameplay
             if (HomeTop != null) HomeTop.sharedMaterial = m_UniformTop;
             if (HomePants != null) HomePants.sharedMaterial = m_UniformPants;
             m_WearingHomeClothes = false;
+            RestoreBoots();
         }
 
         bool CanSpendTimeTogether()
@@ -149,15 +170,23 @@ namespace FarAwayHome.Gameplay
                 return false;
             }
 
+            int stateHash = Animator.StringToHash(state);
+            if (m_Animator == null || !m_Animator.HasState(0, stateHash)) return false;
+
+            if (m_HomeActivity)
+            {
+                transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+                m_Animator.Play(stateHash, 0, 0f);
+                m_Animator.Update(0f);
+                return true;
+            }
+
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
 
             Vector3 floor = HomeActivityAnchor.position;
             if (NavMesh.SamplePosition(floor, out NavMeshHit hit, 1.2f, NavMesh.AllAreas))
                 floor = hit.position;
-
-            int stateHash = Animator.StringToHash(state);
-            if (m_Animator == null || !m_Animator.HasState(0, stateHash)) return false;
 
             if (!BeginActivity(state, anchor.position, anchor.rotation)) return false;
             m_WakePosition = floor;
@@ -192,6 +221,12 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            RemoveBoots();
+            ShowHomeMessage("She takes off her boots.");
+        }
+
+        void RemoveBoots()
+        {
             m_BootVisibility = new bool[HomeBoots.Length];
             for (int i = 0; i < HomeBoots.Length; i++)
             {
@@ -201,7 +236,6 @@ namespace FarAwayHome.Gameplay
             }
             SetSocksVisible(true);
             m_BootsOff = true;
-            ShowHomeMessage("She takes off her boots.");
         }
 
         void RestoreBoots()
@@ -220,9 +254,55 @@ namespace FarAwayHome.Gameplay
                 if (sock != null) sock.enabled = visible;
         }
 
+        void StartGesture(float duration, bool touchShoulder = false)
+        {
+            if (!CanSpendTimeTogether() || !IsInsideHome(transform.position)) return;
+            if (Vector3.Distance(m_PlayerInput.transform.position, transform.position) > 3f)
+            {
+                ShowHomeMessage("Move closer to your companion.");
+                return;
+            }
+
+            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor) ||
+                !DialogueCloseUp.Begin(this, transform, gesture: true, touchShoulder: touchShoulder))
+                return;
+
+            m_GestureDuration = duration;
+            m_TouchShoulder = touchShoulder;
+            m_GestureStarted = Time.unscaledTime;
+        }
+
+        void UpdateGesture()
+        {
+            if (m_GestureStarted < 0f) return;
+
+            float elapsed = Time.unscaledTime - m_GestureStarted;
+            if (elapsed >= m_GestureDuration || !m_PlayerInput.CanProcessInput() ||
+                !DialogueCloseUp.IsActive || !CanSpendTimeTogether())
+            {
+                EndGesture();
+                return;
+            }
+
+            float lean = Mathf.Clamp01(Mathf.Min(elapsed, m_GestureDuration - elapsed) / 0.8f);
+            DialogueCloseUp.SetLean(this, Mathf.SmoothStep(0f, 1f, lean));
+        }
+
+        void EndGesture()
+        {
+            if (m_GestureStarted < 0f) return;
+            m_GestureStarted = -1f;
+            DialogueCloseUp.End(this);
+        }
+
         void StartRomance()
         {
             if (!CanSpendTimeTogether()) return;
+            if (!m_WearingHomeClothes)
+            {
+                ShowHomeMessage("Ask her to change out of her uniform first.");
+                return;
+            }
             if (Vector3.Distance(m_PlayerInput.transform.position, HomeSleepAnchor.position) > 3f)
             {
                 ShowHomeMessage("Move closer to the bed.");
@@ -243,6 +323,7 @@ namespace FarAwayHome.Gameplay
 
         void EndHomeVisit()
         {
+            EndGesture();
             EndRomance();
             if (m_HomeActivity) WakeUp(false);
             RestoreBoots();
@@ -264,13 +345,15 @@ namespace FarAwayHome.Gameplay
             {
                 float elapsed = Time.unscaledTime - m_RomanceStarted;
                 float opacity = Mathf.Clamp01(Mathf.Min(elapsed, 2.5f - elapsed) / 0.4f);
-                var color = GUI.color;
-                int depth = GUI.depth;
-                GUI.depth = -100;
-                GUI.color = new Color(0f, 0f, 0f, opacity);
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-                GUI.color = color;
-                GUI.depth = depth;
+                DrawFade(opacity);
+                return;
+            }
+
+            if (m_GestureStarted >= 0f)
+            {
+                float elapsed = Time.unscaledTime - m_GestureStarted;
+                float contact = Mathf.Min(elapsed, m_GestureDuration - elapsed);
+                if (!m_TouchShoulder) DrawFade(Mathf.Clamp01((contact - 0.67f) / 0.18f));
                 return;
             }
 
@@ -281,6 +364,17 @@ namespace FarAwayHome.Gameplay
                 : "Q / D-pad Up · Companion activities";
             float width = Mathf.Min(400f, Screen.width);
             GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height - 100f, width, 29f), message);
+        }
+
+        static void DrawFade(float opacity)
+        {
+            Color color = GUI.color;
+            int depth = GUI.depth;
+            GUI.depth = -100;
+            GUI.color = new Color(0f, 0f, 0f, opacity);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = color;
+            GUI.depth = depth;
         }
     }
 }

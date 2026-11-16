@@ -19,6 +19,13 @@ namespace FarAwayHome.Gameplay
         Vector3 savedPosition;
         Quaternion savedRotation;
         float savedFov;
+        float lean;
+        bool interacting;
+        bool shoulderTouch;
+        Transform shoulder;
+        FarAwayHomeRealHands interactionHands;
+
+        internal static bool HasInteraction => active && active.interacting;
 
         internal static bool IsActive => active;
         internal static Vector3 ViewOrigin(Camera camera)
@@ -31,13 +38,13 @@ namespace FarAwayHome.Gameplay
             return camera.transform.position;
         }
 
-        internal static void Begin(MonoBehaviour owner, Transform actor)
+        internal static bool Begin(MonoBehaviour owner, Transform actor, bool gesture = false, bool touchShoulder = false)
         {
-            if (!actor || active) return;
+            if (!actor || active) return false;
             var weapons = FindAnyObjectByType<PlayerWeaponsManager>();
             var controller = weapons ? weapons.GetComponent<PlayerCharacterController>() : null;
             Camera camera = controller ? controller.PlayerCamera : null;
-            if (!camera || !camera.isActiveAndEnabled || Camera.main != camera) return;
+            if (!camera || !camera.isActiveAndEnabled || Camera.main != camera) return false;
 
             var shot = camera.GetComponent<DialogueCloseUp>();
             if (!shot) shot = camera.gameObject.AddComponent<DialogueCloseUp>();
@@ -45,6 +52,10 @@ namespace FarAwayHome.Gameplay
             shot.owner = owner;
             shot.subject = actor;
             shot.head = null;
+            shot.shoulder = null;
+            shot.interacting = gesture;
+            shot.shoulderTouch = touchShoulder;
+            shot.interactionHands = gesture ? camera.GetComponent<FarAwayHomeRealHands>() : null;
             shot.player = controller.transform;
             shot.savedPosition = camera.transform.localPosition;
             shot.savedRotation = camera.transform.localRotation;
@@ -52,7 +63,14 @@ namespace FarAwayHome.Gameplay
             shot.weaponCamera = weapons.WeaponCamera ? weapons.WeaponCamera.gameObject : null;
             shot.weaponWasActive = shot.weaponCamera && shot.weaponCamera.activeSelf;
             if (shot.weaponWasActive) shot.weaponCamera.SetActive(false);
+            shot.lean = 0f;
             active = shot;
+            return true;
+        }
+
+        internal static void SetLean(MonoBehaviour owner, float amount)
+        {
+            if (active && active.owner == owner) active.lean = Mathf.Clamp01(amount);
         }
 
         internal static void End(MonoBehaviour owner)
@@ -73,7 +91,10 @@ namespace FarAwayHome.Gameplay
             {
                 var animator = subject.GetComponentInChildren<Animator>();
                 if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
+                {
                     head = animator.GetBoneTransform(HumanBodyBones.Head);
+                    if (shoulderTouch) shoulder = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                }
             }
 
             Vector3 face = head ? head.position + Vector3.up * .04f : subject.position + Vector3.up * 1.58f;
@@ -93,9 +114,34 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            Vector3 position = face + direction * distance;
+            if (interacting) distance = Mathf.Min(distance, 0.95f);
+            float nearDistance = shoulderTouch ? 0.44f : 0.35f;
+            Vector3 position = face + direction * Mathf.Lerp(distance, Mathf.Min(distance, nearDistance), lean);
+            if (shoulderTouch && shoulder)
+            {
+                position -= Vector3.up * (.17f * lean);
+                look = Vector3.Lerp(look, Vector3.Lerp(face, shoulder.position, .74f), lean);
+            }
             view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(look - position, Vector3.up));
-            view.fieldOfView = 35f;
+            view.fieldOfView = interacting ? 51f : 35f;
+            if (interactionHands != null) PoseHands(direction, face);
+        }
+
+        void PoseHands(Vector3 direction, Vector3 face)
+        {
+            Vector3 right = view.transform.right;
+            Vector3 chin = face - Vector3.up * .095f;
+            Vector3 leftTarget = chin - right * .115f + direction * .035f;
+            Vector3 rightTarget = chin + right * .115f + direction * .035f;
+            if (shoulderTouch)
+            {
+                rightTarget = shoulder
+                    ? shoulder.position + direction * .052f + Vector3.up * .035f
+                    : chin + right * .17f - Vector3.up * .19f;
+            }
+
+            float reach = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.08f, .77f, lean));
+            interactionHands.PoseInteraction(leftTarget, rightTarget, reach, !shoulderTouch);
         }
 
         float ClearDistance(Vector3 origin, Vector3 direction)
@@ -121,6 +167,8 @@ namespace FarAwayHome.Gameplay
         void Restore()
         {
             active = null;
+            if (interactionHands != null) interactionHands.HideInteraction();
+            interactionHands = null;
             if (view)
             {
                 view.transform.localPosition = savedPosition;

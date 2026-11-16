@@ -14,6 +14,7 @@ namespace FarAwayHome.Gameplay
         public GameObject CharacterPrefab;
         public Transform WeaponVisual;
         public bool EnableRealHands = true;
+        public bool InteractionOnly;
         [Header("Suit Materials")]
         public bool OverrideSuitMaterials = true;
         public Material SuitMaterialOverride;
@@ -74,6 +75,7 @@ namespace FarAwayHome.Gameplay
         readonly List<bool> leftFingerIsThumb = new List<bool>();
         readonly List<bool> rightFingerIsThumb = new List<bool>();
         float rightCurlBlend, leftCurlBlend;
+        Transform leftMiddle, rightMiddle;
 
         void Start()
         {
@@ -115,6 +117,7 @@ namespace FarAwayHome.Gameplay
                 skin.sharedMesh = arms;
                 RepairUnsupportedMaterials(skin);
                 skin.updateWhenOffscreen = true;
+                if (InteractionOnly) skin.gameObject.layer = gameObject.layer;
                 skin.enabled = true;
                 visible++;
             }
@@ -138,6 +141,12 @@ namespace FarAwayHome.Gameplay
             if (leftForearm != null) leftForearmRest = leftForearm.localRotation;
             if (rightForearm != null) rightForearmRest = rightForearm.localRotation;
             CacheFingers(clone.transform);
+            if (InteractionOnly)
+            {
+                leftMiddle = FindMiddleFinger(leftFingers, leftWrist);
+                rightMiddle = FindMiddleFinger(rightFingers, rightWrist);
+                clone.SetActive(false);
+            }
             FarAwayHomeWeaponVisor visor = GetComponent<FarAwayHomeWeaponVisor>();
             if (visor != null) visor.UseProceduralHands = false;
         }
@@ -251,7 +260,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            if (!ready || !EnableRealHands) return;
+            if (!ready || !EnableRealHands || InteractionOnly) return;
             rigRoot.localPosition = RigPosition;
             rigRoot.localEulerAngles = RigRotation;
             rigRoot.localScale = Vector3.one * RigScale;
@@ -289,6 +298,54 @@ namespace FarAwayHome.Gameplay
                 rightFingerMultiplier, rightFingerIsThumb, rightCurlBlend);
             PoseFingers(leftFingers, leftFingerRest,
                 leftFingerMultiplier, leftFingerIsThumb, leftCurlBlend);
+        }
+
+        internal void PoseInteraction(Vector3 leftTarget, Vector3 rightTarget, float reach, bool bothHands)
+        {
+            if (!ready || !InteractionOnly) return;
+
+            rigRoot.localPosition = RigPosition;
+            rigRoot.localEulerAngles = RigRotation;
+            rigRoot.localScale = Vector3.one * RigScale;
+            leftUpper.localRotation = leftUpperRest * Quaternion.Euler(LeftUpperArmEuler);
+            rightUpper.localRotation = rightUpperRest * Quaternion.Euler(RightUpperArmEuler);
+            if (leftForearm != null) leftForearm.localRotation = leftForearmRest * Quaternion.Euler(LeftForearmEuler);
+            if (rightForearm != null) rightForearm.localRotation = rightForearmRest * Quaternion.Euler(RightForearmEuler);
+
+            Vector3 shoulders = (leftUpper.position + rightUpper.position) * .5f;
+            rigRoot.position += transform.TransformPoint(new Vector3(0f, -.38f, -.025f)) - shoulders;
+            ReachFor(leftUpper, leftForearm, leftWrist, leftMiddle, leftTarget, -1f, bothHands ? reach : 0f);
+            ReachFor(rightUpper, rightForearm, rightWrist, rightMiddle, rightTarget, 1f, reach);
+            PoseFingers(leftFingers, leftFingerRest, leftFingerMultiplier, leftFingerIsThumb, .19f);
+            PoseFingers(rightFingers, rightFingerRest, rightFingerMultiplier, rightFingerIsThumb, .19f);
+            rigRoot.gameObject.SetActive(true);
+        }
+
+        internal void HideInteraction()
+        {
+            if (InteractionOnly && rigRoot != null) rigRoot.gameObject.SetActive(false);
+        }
+
+        static Transform FindMiddleFinger(List<Transform> fingers, Transform wrist)
+        {
+            return fingers.Find(bone => bone.parent == wrist &&
+                bone.name.IndexOf("middle", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        void ReachFor(Transform shoulder, Transform elbow, Transform wrist, Transform middle,
+            Vector3 contact, float side, float reach)
+        {
+            if (elbow == null || wrist == null) return;
+            Vector3 rest = transform.TransformPoint(new Vector3(.29f * side, -.54f, .24f));
+            Vector3 goal = Vector3.Lerp(rest, contact, reach);
+            SolveGrip(shoulder, elbow, wrist, goal, 1f);
+            ApplyElbowPole(shoulder, elbow, wrist, transform.TransformPoint(new Vector3(.46f * side, -.58f, .07f)));
+
+            if (middle != null)
+            {
+                Vector3 direction = transform.up + transform.forward * .32f - transform.right * (.2f * side);
+                wrist.rotation = Quaternion.FromToRotation(middle.position - wrist.position, direction) * wrist.rotation;
+            }
         }
 
         void ApplyElbowPole(Transform shoulder, Transform elbow, Transform wrist, Vector3 pole)
