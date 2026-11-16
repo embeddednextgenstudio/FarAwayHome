@@ -11,7 +11,8 @@ namespace FarAwayHome.Gameplay
         static readonly string[] HomeCommands =
         {
             "Follow me", "Sleep in bed", "Wake up", "Talk", "Dance",
-            "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love"
+            "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love",
+            "Give casual clothes", "Give sleepwear", "Change back into uniform"
         };
 
         [Header("Player home")]
@@ -20,6 +21,16 @@ namespace FarAwayHome.Gameplay
         public Transform HomeActivityAnchor;
         public Renderer[] HomeBoots;
         public Renderer[] HomeSocks;
+        public Renderer HomeTop;
+        public Renderer HomePants;
+        public Material CasualTop;
+        public Material CasualPants;
+        public Material SleepwearTop;
+        public Material SleepwearPants;
+
+        Material m_UniformTop;
+        Material m_UniformPants;
+        bool m_WearingHomeClothes;
 
         bool m_AtHome;
         bool m_HomeActivity;
@@ -39,11 +50,7 @@ namespace FarAwayHome.Gameplay
             if (HomeInterior == null || HomeSleepAnchor == null || HomeActivityAnchor == null)
                 return;
 
-            Vector3 local = HomeInterior.transform.InverseTransformPoint(m_PlayerInput.transform.position)
-                            - HomeInterior.center;
-            Vector3 half = HomeInterior.size * 0.5f;
-            bool inside = Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y &&
-                          Mathf.Abs(local.z) <= half.z;
+            bool inside = IsInsideHome(m_PlayerInput.transform.position);
             if (inside != m_AtHome)
             {
                 m_AtHome = inside;
@@ -53,6 +60,8 @@ namespace FarAwayHome.Gameplay
                 else
                     EndHomeVisit();
             }
+
+            if (m_WearingHomeClothes && !IsInsideHome(transform.position)) RestoreUniform();
 
             if (m_RomanceStarted < 0f) return;
             if (!m_PlayerInput.CanProcessInput() || !CanSpendTimeTogether())
@@ -83,7 +92,47 @@ namespace FarAwayHome.Gameplay
                 case 6: PlayHomeActivity("Home Kneeling Pose", HomeActivityAnchor); break;
                 case 7: ToggleBoots(); break;
                 case 8: StartRomance(); break;
+                case 9: GiveOutfit(CasualTop, CasualPants, "She changes into casual clothes."); break;
+                case 10: GiveOutfit(SleepwearTop, SleepwearPants, "She changes into sleepwear."); break;
+                case 11: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
             }
+        }
+
+        bool IsInsideHome(Vector3 position)
+        {
+            Vector3 local = HomeInterior.transform.InverseTransformPoint(position) - HomeInterior.center;
+            Vector3 half = HomeInterior.size * 0.5f;
+            return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y &&
+                   Mathf.Abs(local.z) <= half.z;
+        }
+
+        void GiveOutfit(Material top, Material pants, string message)
+        {
+            if (!CanSpendTimeTogether() || !IsInsideHome(transform.position))
+            {
+                ShowHomeMessage("Both of you need to be inside the home to change clothes.");
+                return;
+            }
+            if (HomeTop == null || HomePants == null || top == null || pants == null) return;
+
+            if (!m_WearingHomeClothes)
+            {
+                m_UniformTop = HomeTop.sharedMaterial;
+                m_UniformPants = HomePants.sharedMaterial;
+            }
+
+            HomeTop.sharedMaterial = top;
+            HomePants.sharedMaterial = pants;
+            m_WearingHomeClothes = true;
+            ShowHomeMessage(message);
+        }
+
+        void RestoreUniform()
+        {
+            if (!m_WearingHomeClothes) return;
+            if (HomeTop != null) HomeTop.sharedMaterial = m_UniformTop;
+            if (HomePants != null) HomePants.sharedMaterial = m_UniformPants;
+            m_WearingHomeClothes = false;
         }
 
         bool CanSpendTimeTogether()
@@ -197,6 +246,7 @@ namespace FarAwayHome.Gameplay
             EndRomance();
             if (m_HomeActivity) WakeUp(false);
             RestoreBoots();
+            RestoreUniform();
             m_AtHome = false;
             m_MenuOpen = false;
             m_MessageUntil = 0f;
