@@ -12,7 +12,8 @@ namespace FarAwayHome.Gameplay
         {
             "Change out of uniform", "Follow me", "Sleep in bed", "Wake up", "Talk", "Dance",
             "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love",
-            "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder", "Change to base layer", "Skin-tone base layer"
+            "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder",
+            "Change to base layer", "Skin-tone base layer", "Take a shower"
         };
 
         [Header("Player home")]
@@ -182,6 +183,7 @@ namespace FarAwayHome.Gameplay
 
             if (m_WearingHomeClothes && !IsInsideHome(transform.position)) RestoreUniform();
 
+            UpdateShower();
             UpdateGesture();
             if (m_RomanceStarted < 0f) return;
             if (!m_PlayerInput.CanProcessInput() || !CanSpendTimeTogether())
@@ -202,6 +204,11 @@ namespace FarAwayHome.Gameplay
         void RunCommand(int command)
         {
             if (!HasCommandFocus || command < 0 || command >= CommandCount) return;
+            if (m_ShowerEnd > 0f)
+            {
+                ShowHomeMessage("The shower is occupied.");
+                return;
+            }
             if (CanSwitchCompanion && command == ActivityCommandCount)
             {
                 AlternateCompanion.SelectForCommands();
@@ -236,6 +243,7 @@ namespace FarAwayHome.Gameplay
                 case 13: StartGesture(2.3f, touchShoulder: true); break;
                 case 14: ChangeIntoBaseLayer(); break;
                 case 15: ChangeIntoBaseLayer(skinTone: true); break;
+                case 16: StartShower(); break;
             }
         }
 
@@ -415,6 +423,7 @@ namespace FarAwayHome.Gameplay
 
         void RestoreHomeWeapon()
         {
+            ReleaseShower();
             if (m_StowedWeapon != null) m_StowedWeapon.SetActive(true);
             m_StowedWeapon = null;
             m_HomeActivity = false;
