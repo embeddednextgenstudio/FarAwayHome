@@ -49,21 +49,6 @@ namespace FarAwayHome.Gameplay
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
             m_LastPosition = transform.position;
             m_Initialized = true;
-            if (m_Animator != null && m_Animator.runtimeAnimatorController != null)
-            {
-                foreach (AnimatorControllerParameter parameter in m_Animator.parameters)
-                {
-                    if (parameter.name == "CompanionShooting" &&
-                        parameter.type == AnimatorControllerParameterType.Bool)
-                    {
-                        m_HasShootingParameter = true;
-                        break;
-                    }
-                }
-
-                if (!m_HasShootingParameter)
-                    Debug.LogWarning("The companion Animator Controller is missing the CompanionShooting bool parameter. Re-run the Main Hub FPS setup command.", this);
-            }
         }
 
         void Start()
@@ -153,6 +138,11 @@ namespace FarAwayHome.Gameplay
 
         void OnEnable()
         {
+            m_HasShootingParameter = false;
+            if (m_Animator != null && m_Animator.runtimeAnimatorController != null)
+                foreach (AnimatorControllerParameter parameter in m_Animator.parameters)
+                    if (parameter.nameHash == ShootingHash && parameter.type == AnimatorControllerParameterType.Bool)
+                        m_HasShootingParameter = true;
             m_LastPosition = transform.position;
             m_SmoothedSpeed = 0f;
             m_Initialized = true;

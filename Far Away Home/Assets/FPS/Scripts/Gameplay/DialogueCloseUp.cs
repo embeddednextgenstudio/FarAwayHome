@@ -29,7 +29,8 @@ namespace FarAwayHome.Gameplay
         Vector3 jawAxis;
         SkinnedMeshRenderer tongue;
         CompanionAudioLipSync lipSync;
-        int extendShape, leftShape, rightShape;
+        int extendShape, leftShape, rightShape, jawOpenShape;
+        float extendRest, leftRest, rightRest, jawOpenRest;
         float mouthAmount, mouthTime;
 
         internal static bool HasInteraction => active && active.interacting;
@@ -95,44 +96,63 @@ namespace FarAwayHome.Gameplay
             if (!animator || !animator.isHuman) return;
             foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                if (!skin.sharedMesh || skin.sharedMesh.GetBlendShapeIndex("Kiss Tongue Extend") < 0) continue;
+                Mesh mesh = skin.sharedMesh;
+                if (!mesh) continue;
+
+                int customExtension = mesh.GetBlendShapeIndex("Kiss Tongue Extend");
+                int builtInExtension = mesh.GetBlendShapeIndex("TongueOut");
+                int builtInJaw = mesh.GetBlendShapeIndex("JawOpen");
+                if (customExtension < 0 && (builtInExtension < 0 || builtInJaw < 0)) continue;
+
+                jaw = customExtension >= 0 ? animator.GetBoneTransform(HumanBodyBones.Jaw) : null;
+                if (!jaw && builtInJaw < 0) continue;
+
                 tongue = skin;
+                extendShape = customExtension >= 0 ? customExtension : builtInExtension;
+                leftShape = mesh.GetBlendShapeIndex("Kiss Tongue Left");
+                rightShape = mesh.GetBlendShapeIndex("Kiss Tongue Right");
+                jawOpenShape = builtInJaw;
                 break;
             }
 
-            jaw = tongue ? animator.GetBoneTransform(HumanBodyBones.Jaw) : null;
-            if (!jaw) return;
-
-            Mesh mesh = tongue.sharedMesh;
-            extendShape = mesh.GetBlendShapeIndex("Kiss Tongue Extend");
-            leftShape = mesh.GetBlendShapeIndex("Kiss Tongue Left");
-            rightShape = mesh.GetBlendShapeIndex("Kiss Tongue Right");
+            if (!tongue) return;
             lipSync = actor.GetComponent<CompanionAudioLipSync>();
             if (lipSync && lipSync.enabled) lipSync.enabled = false;
             else lipSync = null;
-            jawRest = jaw.localRotation;
-            jawAxis = jaw.InverseTransformDirection(actor.right);
+
+            extendRest = tongue.GetBlendShapeWeight(extendShape);
+            leftRest = leftShape >= 0 ? tongue.GetBlendShapeWeight(leftShape) : 0f;
+            rightRest = rightShape >= 0 ? tongue.GetBlendShapeWeight(rightShape) : 0f;
+            jawOpenRest = jawOpenShape >= 0 ? tongue.GetBlendShapeWeight(jawOpenShape) : 0f;
+            if (jaw)
+            {
+                jawRest = jaw.localRotation;
+                jawAxis = jaw.InverseTransformDirection(actor.right);
+            }
         }
 
         void UpdateMouth()
         {
-            if (!jaw || !tongue) return;
+            if (!tongue) return;
             float wave = Mathf.Sin(mouthTime * 7.5f);
             float extension = .87f + .13f * Mathf.Sin(mouthTime * 9f);
-            jaw.localRotation = jawRest * Quaternion.AngleAxis(mouthAmount * 21f, jawAxis);
-            tongue.SetBlendShapeWeight(extendShape, mouthAmount * extension * 100f);
-            if (leftShape >= 0) tongue.SetBlendShapeWeight(leftShape, Mathf.Max(0f, -wave) * mouthAmount * 100f);
-            if (rightShape >= 0) tongue.SetBlendShapeWeight(rightShape, Mathf.Max(0f, wave) * mouthAmount * 100f);
+            if (jaw) jaw.localRotation = jawRest * Quaternion.AngleAxis(mouthAmount * 21f, jawAxis);
+            else if (jawOpenShape >= 0)
+                tongue.SetBlendShapeWeight(jawOpenShape, Mathf.Lerp(jawOpenRest, 65f, mouthAmount));
+            tongue.SetBlendShapeWeight(extendShape, Mathf.Lerp(extendRest, 100f, mouthAmount * extension));
+            if (leftShape >= 0) tongue.SetBlendShapeWeight(leftShape, Mathf.Lerp(leftRest, 100f, Mathf.Max(0f, -wave) * mouthAmount));
+            if (rightShape >= 0) tongue.SetBlendShapeWeight(rightShape, Mathf.Lerp(rightRest, 100f, Mathf.Max(0f, wave) * mouthAmount));
         }
 
         void RestoreMouth()
         {
-            if (jaw && tongue)
+            if (tongue)
             {
-                jaw.localRotation = jawRest;
-                tongue.SetBlendShapeWeight(extendShape, 0f);
-                if (leftShape >= 0) tongue.SetBlendShapeWeight(leftShape, 0f);
-                if (rightShape >= 0) tongue.SetBlendShapeWeight(rightShape, 0f);
+                if (jaw) jaw.localRotation = jawRest;
+                else if (jawOpenShape >= 0) tongue.SetBlendShapeWeight(jawOpenShape, jawOpenRest);
+                tongue.SetBlendShapeWeight(extendShape, extendRest);
+                if (leftShape >= 0) tongue.SetBlendShapeWeight(leftShape, leftRest);
+                if (rightShape >= 0) tongue.SetBlendShapeWeight(rightShape, rightRest);
             }
             if (lipSync) lipSync.enabled = true;
             jaw = null;

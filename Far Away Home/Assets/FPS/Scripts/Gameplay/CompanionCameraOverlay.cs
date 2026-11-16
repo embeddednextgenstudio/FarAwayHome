@@ -27,12 +27,17 @@ namespace FarAwayHome.Gameplay
         [Range(144, 576)] public int TextureHeight = 288;
 
         Camera m_Camera;
+        CompanionBedSleep m_Home;
         RenderTexture m_Texture;
         GameObject m_CameraObject;
         GUIStyle m_LabelStyle;
         bool m_Initialized;
 
-        void OnEnable() { Initialize(); }
+        void OnEnable()
+        {
+            m_Home = GetComponent<CompanionBedSleep>();
+            Initialize();
+        }
 
         void Initialize()
         {
@@ -76,8 +81,8 @@ namespace FarAwayHome.Gameplay
         {
             if (!m_Initialized) Initialize();
             if (m_Camera == null) return;
-            m_Camera.enabled = ShowCamera;
-            if (!ShowCamera) return;
+            m_Camera.enabled = ShowCamera && (m_Home == null || (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus));
+            if (!m_Camera.enabled) return;
             m_Camera.fieldOfView = FieldOfView;
             m_Camera.cullingMask = VisibleLayers;
             float t = 1f - Mathf.Exp(-FollowSmoothing * Time.deltaTime);
@@ -88,7 +93,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (!ShowCamera || m_Texture == null) return;
+            if (m_Camera == null || !m_Camera.enabled || m_Texture == null) return;
             // Cap existing serialized instances too: old scenes may still contain 0.28.
             float width = Mathf.Min(Screen.width * Mathf.Min(ScreenWidthFraction, 0.18f), Screen.width - 2f * ScreenMargin);
             float height = width * (float)TextureHeight / TextureWidth;

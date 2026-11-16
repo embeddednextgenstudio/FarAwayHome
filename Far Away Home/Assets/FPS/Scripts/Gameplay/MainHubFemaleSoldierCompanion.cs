@@ -27,6 +27,7 @@ namespace FarAwayHome.Gameplay
         [Header("Independent companion weapon")]
         [Tooltip("Weapon prefab used only by this companion. Assign a prefab with a configured WeaponController.")]
         public WeaponController CompanionWeaponPrefab;
+        public bool AllowUnarmed;
         public Vector3 RightHandWeaponPosition = new Vector3(0.02f, -0.04f, 0.08f);
         public Vector3 RightHandWeaponRotation = Vector3.zero;
         [Min(1f)] public float WeaponAimSmoothing = 18f;
@@ -128,13 +129,13 @@ namespace FarAwayHome.Gameplay
             mount.transform.localRotation = Quaternion.Euler(RightHandWeaponRotation);
             m_WeaponMount = mount.transform;
 
-            if (m_Agent != null && !m_Agent.isOnNavMesh &&
+            if (m_Agent != null && m_Agent.enabled && !m_Agent.isOnNavMesh &&
                 NavMesh.SamplePosition(transform.position, out NavMeshHit startHit, 8f, NavMesh.AllAreas))
             {
                 m_Agent.Warp(startHit.position);
             }
 
-            EquipCompanionWeapon();
+            if (CompanionWeaponPrefab != null || !AllowUnarmed) EquipCompanionWeapon();
         }
 
         void Update()

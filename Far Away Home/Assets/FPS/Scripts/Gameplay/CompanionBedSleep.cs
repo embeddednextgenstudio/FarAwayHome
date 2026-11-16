@@ -84,9 +84,6 @@ namespace FarAwayHome.Gameplay
             m_Animator = GetComponent<Animator>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
-            // Install the always-visible ally camera without modifying the existing scene prefab.
-            if (GetComponent<CompanionCameraOverlay>() == null)
-                gameObject.AddComponent<CompanionCameraOverlay>();
             m_Driver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Actor = GetComponent<Actor>();
             m_Dialogue = GetComponent<CompanionDialogue>();
@@ -115,18 +112,29 @@ namespace FarAwayHome.Gameplay
             m_CancelMenu.AddBinding("<Gamepad>/buttonEast");
         }
 
-        void OnEnable() { m_Interact?.Enable(); m_OpenMenu?.Enable(); m_NavigateMenu?.Enable(); m_ConfirmMenu?.Enable(); m_CancelMenu?.Enable(); }
+        void OnEnable()
+        {
+            if (GetComponent<CompanionCameraOverlay>() == null)
+                gameObject.AddComponent<CompanionCameraOverlay>();
+            m_Interact?.Enable();
+            m_OpenMenu?.Enable();
+            m_NavigateMenu?.Enable();
+            m_ConfirmMenu?.Enable();
+            m_CancelMenu?.Enable();
+        }
         void OnDisable()
         {
             m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();
             if (m_Sleeping) WakeUp();
             EndHomeVisit();
+            if (s_CommandOwner == this) s_CommandOwner = null;
         }
         void OnDestroy() { m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
 
         void Update()
         {
+            if (!HasCommandFocus) return;
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
@@ -227,6 +235,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (!HasCommandFocus) return;
             DrawHomeFeedback();
             if (!m_MenuOpen) return;
             float rowHeight = m_AtHome ? 46f : 72f;
@@ -243,17 +252,18 @@ namespace FarAwayHome.Gameplay
             m_PanelStyle.fontSize = Mathf.RoundToInt(28f * scale);
             m_TitleStyle.fontSize = Mathf.RoundToInt(19f * scale);
             m_ButtonStyle.fontSize = Mathf.RoundToInt(26f * scale);
-            GUI.Box(panel, "COMPANION COMMANDS", m_PanelStyle);
+            GUI.Box(panel, CompanionName.ToUpperInvariant() + " COMMANDS", m_PanelStyle);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale),
                 "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
             string[] labels = m_AtHome ? HomeCommands : FieldCommands;
-            for (int i = 0; i < labels.Length; i++)
+            for (int i = 0; i < CommandCount; i++)
             {
                 Rect button = new Rect(panel.x + 24f * scale, panel.y + (95f + i * rowHeight) * scale,
                     width - 48f * scale, (rowHeight - 6f) * scale);
                 Color previous = GUI.backgroundColor;
                 if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
-                bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + labels[i], m_ButtonStyle);
+                string label = i < labels.Length ? labels[i] : "Switch to " + AlternateCompanion.CompanionName;
+                bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + label, m_ButtonStyle);
                 GUI.backgroundColor = previous;
                 if (clicked)
                 {

@@ -12,11 +12,14 @@ namespace FarAwayHome.Gameplay
         {
             "Change out of uniform", "Follow me", "Sleep in bed", "Wake up", "Talk", "Dance",
             "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love",
-            "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder", "Change to base layer"
+            "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder", "Change to base layer", "Skin-tone base layer"
         };
 
         [Header("Player home")]
         public BoxCollider HomeInterior;
+        public Transform HomeWaitAnchor;
+        public string CompanionName = "Soldier";
+        public CompanionBedSleep AlternateCompanion;
         public Transform HomeSleepAnchor;
         public Transform HomeActivityAnchor;
         public Renderer[] HomeBoots;
@@ -28,8 +31,11 @@ namespace FarAwayHome.Gameplay
         public Material SleepwearTop;
         public Material SleepwearPants;
         public Material BaseLayerTop;
+        public Material SkinToneBaseLayerTop;
+        public Material SkinToneBaseLayerShorts;
         public SkinnedMeshRenderer BaseLayerLowerBody;
 
+        Material[] m_DefaultBaseLayerMaterials;
         bool m_WearingBaseLayer;
         bool m_PantsWereVisible;
         bool m_BaseLayerRemovedBoots;
@@ -53,7 +59,54 @@ namespace FarAwayHome.Gameplay
 
         internal static bool IsRomanceActive { get; private set; }
 
-        int CommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;
+        static CompanionBedSleep s_CommandOwner;
+        internal bool HasCommandFocus => s_CommandOwner == null || s_CommandOwner == this;
+        bool CanSwitchCompanion => AlternateCompanion != null && AlternateCompanion.isActiveAndEnabled;
+        int ActivityCommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;
+        int CommandCount => ActivityCommandCount + (CanSwitchCompanion ? 1 : 0);
+
+        internal void SelectForCommands()
+        {
+            if (!isActiveAndEnabled || s_CommandOwner == this) return;
+
+            CompanionBedSleep previous = s_CommandOwner != null ? s_CommandOwner : AlternateCompanion;
+            if (previous != null && previous != this && previous.isActiveAndEnabled)
+                previous.PauseForAlternate();
+            s_CommandOwner = this;
+
+            if (m_Companion != null) m_Companion.enabled = true;
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+                m_Agent.isStopped = false;
+        }
+
+        void PauseForAlternate()
+        {
+            m_Dialogue?.Close();
+            EndHomeVisit();
+            if (m_Sleeping) WakeUp(false);
+            if (m_Approaching) CancelApproach();
+            if (m_Companion != null) m_Companion.enabled = false;
+
+            if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
+            {
+                m_Agent.ResetPath();
+                m_Agent.isStopped = true;
+            }
+
+            if (HomeInterior == null || HomeWaitAnchor == null || !IsInsideHome(transform.position))
+                return;
+
+            if (m_Agent != null && m_Agent.enabled &&
+                NavMesh.SamplePosition(HomeWaitAnchor.position, out NavMeshHit hit, .8f, NavMesh.AllAreas) &&
+                m_Agent.Warp(hit.position))
+            {
+                transform.rotation = HomeWaitAnchor.rotation;
+                return;
+            }
+
+            if (m_Agent != null) m_Agent.enabled = false;
+            transform.SetPositionAndRotation(HomeWaitAnchor.position, HomeWaitAnchor.rotation);
+        }
 
         void UpdateHomeVisit()
         {
@@ -92,6 +145,13 @@ namespace FarAwayHome.Gameplay
 
         void RunCommand(int command)
         {
+            if (!HasCommandFocus || command < 0 || command >= CommandCount) return;
+            if (CanSwitchCompanion && command == ActivityCommandCount)
+            {
+                AlternateCompanion.SelectForCommands();
+                return;
+            }
+
             if (m_AtHome && command == 0)
             {
                 ChangeIntoSleepwear();
@@ -115,6 +175,7 @@ namespace FarAwayHome.Gameplay
                 case 12: StartGesture(4.1f, showTongue: true); break;
                 case 13: StartGesture(2.3f, touchShoulder: true); break;
                 case 14: ChangeIntoBaseLayer(); break;
+                case 15: ChangeIntoBaseLayer(skinTone: true); break;
             }
         }
 
@@ -133,10 +194,33 @@ namespace FarAwayHome.Gameplay
                 RemoveBoots();
         }
 
-        void ChangeIntoBaseLayer()
+        void ChangeIntoBaseLayer(bool skinTone = false)
         {
-            if (m_WearingBaseLayer || HomePants == null || BaseLayerLowerBody == null) return;
-            if (!GiveOutfit(BaseLayerTop, HomePants.sharedMaterial, "She changes into her base layer.")) return;
+            if (BaseLayerLowerBody == null && HomeTop != null && HomeTop == HomePants)
+            {
+                Material outfit = skinTone ? SkinToneBaseLayerTop : BaseLayerTop;
+                if (GiveOutfit(outfit, outfit, "She changes into her base layer.") &&
+                    !m_BootsOff && HomeBoots != null && HomeBoots.Length > 0)
+                    RemoveBoots();
+                return;
+            }
+            if (HomePants == null || BaseLayerLowerBody == null) return;
+            if (skinTone && (SkinToneBaseLayerShorts == null || BaseLayerLowerBody.sharedMaterials.Length < 2))
+                return;
+
+            Material top = skinTone ? SkinToneBaseLayerTop : BaseLayerTop;
+            string message = skinTone
+                ? "She changes into the skin-tone base layer."
+                : "She changes into her base layer.";
+            if (!GiveOutfit(top, HomePants.sharedMaterial, message)) return;
+
+            if (skinTone)
+            {
+                m_DefaultBaseLayerMaterials = BaseLayerLowerBody.sharedMaterials;
+                var materials = (Material[])m_DefaultBaseLayerMaterials.Clone();
+                materials[1] = SkinToneBaseLayerShorts;
+                BaseLayerLowerBody.sharedMaterials = materials;
+            }
 
             m_PantsWereVisible = HomePants.enabled;
             HomePants.enabled = false;
@@ -151,7 +235,13 @@ namespace FarAwayHome.Gameplay
         {
             if (!m_WearingBaseLayer) return;
 
-            if (BaseLayerLowerBody != null) BaseLayerLowerBody.enabled = false;
+            if (BaseLayerLowerBody != null)
+            {
+                BaseLayerLowerBody.enabled = false;
+                if (m_DefaultBaseLayerMaterials != null)
+                    BaseLayerLowerBody.sharedMaterials = m_DefaultBaseLayerMaterials;
+            }
+            m_DefaultBaseLayerMaterials = null;
             if (HomePants != null) HomePants.enabled = m_PantsWereVisible;
             if (m_BaseLayerRemovedBoots) RestoreBoots();
             else if (m_BootsOff) SetSocksVisible(true);
@@ -165,7 +255,7 @@ namespace FarAwayHome.Gameplay
                 ShowHomeMessage("Both of you need to be inside the home to change clothes.");
                 return false;
             }
-            if (HomeTop == null || HomePants == null || top == null || pants == null) return false;
+            if (HomeTop == null || HomePants == null || top == null || (HomePants != HomeTop && pants == null)) return false;
 
             RestoreBaseLayer();
             if (!m_WearingHomeClothes)
@@ -175,7 +265,7 @@ namespace FarAwayHome.Gameplay
             }
 
             HomeTop.sharedMaterial = top;
-            HomePants.sharedMaterial = pants;
+            if (HomePants != HomeTop) HomePants.sharedMaterial = pants;
             m_WearingHomeClothes = true;
             ShowHomeMessage(message);
             return true;
@@ -186,7 +276,7 @@ namespace FarAwayHome.Gameplay
             RestoreBaseLayer();
             if (!m_WearingHomeClothes) return;
             if (HomeTop != null) HomeTop.sharedMaterial = m_UniformTop;
-            if (HomePants != null) HomePants.sharedMaterial = m_UniformPants;
+            if (HomePants != null && HomePants != HomeTop) HomePants.sharedMaterial = m_UniformPants;
             m_WearingHomeClothes = false;
             RestoreBoots();
         }
