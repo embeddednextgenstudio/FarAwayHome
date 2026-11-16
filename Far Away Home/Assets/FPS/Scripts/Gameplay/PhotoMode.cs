@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
 {
     [DefaultExecutionOrder(-150)]
     [DisallowMultipleComponent]
-    public sealed class PhotoMode : MonoBehaviour
+    public sealed partial class PhotoMode : MonoBehaviour
     {
         const float FlightRadius = 24f;
         static PhotoMode s_Open;
@@ -35,6 +35,7 @@ namespace FarAwayHome.Gameplay
         float m_Yaw;
         bool m_HideControls;
         bool m_Capturing;
+        float m_CaptureStarted;
         string m_Status;
         float m_StatusUntil;
         Coroutine m_Capture;
@@ -58,6 +59,15 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            bool album = (keyboard != null && keyboard.gKey.wasPressedThisFrame) ||
+                         (pad != null && (pad.buttonNorth.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame));
+            if (m_AlbumOpen)
+            {
+                if (toggle || !m_View || m_Player.IsDead) Close();
+                else UpdateAlbum(keyboard, pad, album);
+                return;
+            }
+
             if (toggle || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
                 (pad != null && pad.buttonEast.wasPressedThisFrame) || !m_View || m_Player.IsDead ||
                 (Application.isFocused && Cursor.lockState != CursorLockMode.Locked))
@@ -65,8 +75,19 @@ namespace FarAwayHome.Gameplay
                 Close();
                 return;
             }
-            if ((keyboard != null && keyboard.hKey.wasPressedThisFrame) ||
-                (pad != null && pad.buttonNorth.wasPressedThisFrame))
+            if (m_Capturing && Time.unscaledTime >= m_CaptureStarted + 4f)
+            {
+                StopCoroutine(m_Capture);
+                m_Capture = null;
+                m_Capturing = false;
+                ShowPhotoStatus("Capture timed out. Keep the game view open and try again.");
+            }
+            if (album && !m_Capturing)
+            {
+                OpenAlbum();
+                return;
+            }
+            if (keyboard != null && keyboard.hKey.wasPressedThisFrame)
                 m_HideControls = !m_HideControls;
 
             var mouse = Mouse.current;
@@ -74,10 +95,7 @@ namespace FarAwayHome.Gameplay
             if (!m_Capturing && ((mouse != null && mouse.leftButton.wasPressedThisFrame) ||
                 (keyboard != null && keyboard.enterKey.wasPressedThisFrame) ||
                 (pad != null && pad.buttonSouth.wasPressedThisFrame)))
-            {
-                m_Capturing = true;
-                m_Capture = StartCoroutine(SavePhoto());
-            }
+                BeginCapture(false);
         }
 
         void Open()
@@ -164,7 +182,32 @@ namespace FarAwayHome.Gameplay
             return from + direction * distance;
         }
 
-        IEnumerator SavePhoto()
+        public static bool CaptureFromPauseMenu()
+        {
+            var mode = FindAnyObjectByType<PhotoMode>();
+            if (!mode) return false;
+            mode.Open();
+            if (s_Open != mode) return false;
+            mode.BeginCapture(true);
+            return true;
+        }
+
+        void BeginCapture(bool openAlbumAfter)
+        {
+            if (m_Capturing) return;
+            if (!RefreshAlbum()) return;
+            if (m_Photos.Count >= AlbumCapacity)
+            {
+                ShowPhotoStatus("Album full (10/10). Delete a photo to make room.");
+                if (openAlbumAfter) OpenAlbum();
+                return;
+            }
+            m_Capturing = true;
+            m_CaptureStarted = Time.unscaledTime;
+            m_Capture = StartCoroutine(SavePhoto(openAlbumAfter));
+        }
+
+        IEnumerator SavePhoto(bool openAlbumAfter)
         {
             yield return new WaitForEndOfFrame();
             Texture2D frame = null;
@@ -172,37 +215,55 @@ namespace FarAwayHome.Gameplay
             {
                 frame = ScreenCapture.CaptureScreenshotAsTexture();
                 if (!frame) throw new IOException("The current frame could not be captured.");
-                string folder = Path.Combine(Application.persistentDataPath, "Photos");
-                Directory.CreateDirectory(folder);
-                string suffix = Guid.NewGuid().ToString("N").Substring(0, 6);
-                string filename = $"Photo-{DateTime.Now:yyyyMMdd-HHmmss}-{suffix}.png";
-                File.WriteAllBytes(Path.Combine(folder, filename), frame.EncodeToPNG());
-                m_Status = "Saved to Photos / " + filename;
+                Directory.CreateDirectory(PhotoFolder);
+                File.WriteAllBytes(NewPhotoPath(DateTime.Now), frame.EncodeToPNG());
+                if (RefreshAlbum())
+                    ShowPhotoStatus($"Saved to album ({VisiblePhotos}/{AlbumCapacity}) · G / Y to open");
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is UnityException)
             {
-                m_Status = "Photo could not be saved.";
+                ShowPhotoStatus("Photo could not be saved.");
                 Debug.LogWarning(m_Status + " " + error.Message, this);
             }
             finally
             {
                 if (frame) Destroy(frame);
-                m_StatusUntil = Time.unscaledTime + 4f;
                 m_Capturing = false;
                 m_Capture = null;
             }
+            if (openAlbumAfter) OpenAlbum();
+        }
+
+        void ShowPhotoStatus(string status)
+        {
+            m_Status = status;
+            m_StatusUntil = Time.unscaledTime + 5f;
         }
 
         void OnGUI()
         {
-            if (s_Open != this || m_Capturing || m_HideControls) return;
+            if (s_Open != this || m_Capturing) return;
+            if (m_AlbumOpen)
+            {
+                DrawAlbum();
+                return;
+            }
+            bool showStatus = m_Status != null && Time.unscaledTime < m_StatusUntil;
+            if (m_HideControls && !showStatus) return;
             m_Text ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 14 };
             float width = Mathf.Min(720f, Screen.width - 32f);
             var panel = new Rect((Screen.width - width) * .5f, Screen.height - 96f, width, 80f);
-            string status = m_Status != null && Time.unscaledTime < m_StatusUntil ? m_Status + "\n" : "";
+            string status = showStatus ? m_Status : "";
+            if (m_HideControls)
+            {
+                GUI.Box(new Rect(panel.x, Screen.height - 54f, panel.width, 38f), status, m_Text);
+                return;
+            }
+            if (showStatus) status += "\n";
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
-                "Wheel / D-pad up and down · Zoom    Click / A · Take photo    H / Y · Hide controls    F10 / R3 · Exit", m_Text);
+                "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
+                "H · Hide controls    F10 / R3 · Exit", m_Text);
         }
 
         void OnDisable() => Close();
@@ -210,6 +271,7 @@ namespace FarAwayHome.Gameplay
         void Close()
         {
             if (s_Open != this) return;
+            if (m_AlbumOpen) CloseAlbum();
             s_Open = null;
             s_ClosedFrame = Time.frameCount;
             if (m_Capture != null) StopCoroutine(m_Capture);
