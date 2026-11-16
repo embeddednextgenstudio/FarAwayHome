@@ -56,6 +56,7 @@ namespace FarAwayHome.Gameplay
         WeaponController m_CompanionWeapon;
         GameObject m_WeaponSource;
         AudioSource m_Voice;
+        CompanionAudioLipSync m_LipSync;
         AudioSource m_GunshotAudio;
         MainHubCompanionAnimatorDriver m_AnimatorDriver;
         float m_NextPathTime;
@@ -639,6 +640,8 @@ namespace FarAwayHome.Gameplay
             {
                 m_Voice.volume = VoiceVolume;
                 m_Voice.PlayOneShot(clip);
+                if (!m_LipSync) m_LipSync = GetComponent<CompanionAudioLipSync>();
+                if (m_LipSync) m_LipSync.NotifyVoiceStarted(m_Voice, clip);
             }
         }
 

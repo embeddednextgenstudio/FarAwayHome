@@ -1,4 +1,4 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -77,9 +77,11 @@ namespace Unity.FPS.Gameplay
             return Cursor.lockState == CursorLockMode.Locked && !m_GameFlowManager.GameIsEnding;
         }
 
+        bool CanProcessGameplayInput() => CanProcessInput() && !FarAwayHome.Gameplay.DialogueCloseUp.IsActive;
+
         public Vector3 GetMoveInput()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 var input = m_MoveAction.ReadValue<Vector2>();
                 Vector3 move = new Vector3(input.x, 0f, input.y);
@@ -95,7 +97,7 @@ namespace Unity.FPS.Gameplay
 
         public float GetLookInputsHorizontal()
         {
-            if (!CanProcessInput())
+            if (!CanProcessGameplayInput())
                 return 0.0f;
             
             float input = m_LookAction.ReadValue<Vector2>().x;
@@ -115,7 +117,7 @@ namespace Unity.FPS.Gameplay
 
         public float GetLookInputsVertical()
         {
-            if (!CanProcessInput())
+            if (!CanProcessGameplayInput())
                 return 0.0f;
             
             float input = m_LookAction.ReadValue<Vector2>().y;
@@ -135,7 +137,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetJumpInputDown()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_JumpAction.WasPressedThisFrame();
             }
@@ -145,7 +147,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetJumpInputHeld()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_JumpAction.IsPressed();
             }
@@ -160,12 +162,12 @@ namespace Unity.FPS.Gameplay
 
         public bool GetFireInputReleased()
         {
-            return !GetFireInputHeld() && m_FireInputWasHeld;
+            return !FarAwayHome.Gameplay.DialogueCloseUp.IsActive && !GetFireInputHeld() && m_FireInputWasHeld;
         }
 
         public bool GetFireInputHeld()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_FireAction.IsPressed();
             }
@@ -175,7 +177,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetAimInputHeld()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_AimAction.IsPressed();
             }
@@ -185,7 +187,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetSprintInputHeld()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_SprintAction.IsPressed();
             }
@@ -195,7 +197,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetCrouchInputDown()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_CrouchAction.WasPressedThisFrame();
             }
@@ -205,7 +207,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetCrouchInputReleased()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_CrouchAction.WasReleasedThisFrame();
             }
@@ -215,7 +217,7 @@ namespace Unity.FPS.Gameplay
 
         public bool GetReloadButtonDown()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 return m_ReloadAction.WasPressedThisFrame();
             }
@@ -225,7 +227,7 @@ namespace Unity.FPS.Gameplay
 
         public int GetSwitchWeaponInput()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 var input = m_NextWeaponAction.ReadValue<float>();
 
@@ -241,7 +243,7 @@ namespace Unity.FPS.Gameplay
 
         public int GetSelectWeaponInput()
         {
-            if (CanProcessInput())
+            if (CanProcessGameplayInput())
             {
                 if (Keyboard.current.digit1Key.wasPressedThisFrame)
                     return 1;

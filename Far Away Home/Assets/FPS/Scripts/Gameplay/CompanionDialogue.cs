@@ -80,6 +80,7 @@ namespace FarAwayHome.Gameplay
         [Min(1f)] public float SubtitleSeconds = 5f;
 
         public bool IsOpen { get; private set; }
+        CompanionAudioLipSync m_LipSync;
         Coroutine m_ReplyRoutine;
         int m_Topic = -1;
         int m_Selection;
@@ -103,9 +104,9 @@ namespace FarAwayHome.Gameplay
                 PlayerVoiceSource.spatialBlend = 0f; // Player speech is heard directly.
             }
             // Lip sync follows the existing female voice MP3 source automatically.
-            CompanionAudioLipSync lipSync = GetComponent<CompanionAudioLipSync>();
-            if (lipSync == null) lipSync = gameObject.AddComponent<CompanionAudioLipSync>();
-            lipSync.VoiceSource = VoiceSource;
+            m_LipSync = GetComponent<CompanionAudioLipSync>();
+            if (!m_LipSync) m_LipSync = gameObject.AddComponent<CompanionAudioLipSync>();
+            m_LipSync.VoiceSource = VoiceSource;
             m_Up = new InputAction("DialogueUp", InputActionType.Button, "<Keyboard>/upArrow");
             m_Up.AddBinding("<Gamepad>/dpad/up");
             m_Down = new InputAction("DialogueDown", InputActionType.Button, "<Keyboard>/downArrow");
@@ -124,6 +125,7 @@ namespace FarAwayHome.Gameplay
         {
             if (Topics == null || Topics.Length == 0) return;
             IsOpen = true;
+            DialogueCloseUp.Begin(this, transform);
             m_Topic = -1;
             m_Selection = 0;
             m_Subtitle = "What would you like to talk about?";
@@ -133,6 +135,7 @@ namespace FarAwayHome.Gameplay
         public void Close()
         {
             IsOpen = false;
+            DialogueCloseUp.End(this);
             m_Topic = -1;
             m_Subtitle = null;
             if (m_ReplyRoutine != null) { StopCoroutine(m_ReplyRoutine); m_ReplyRoutine = null; }
@@ -209,7 +212,12 @@ namespace FarAwayHome.Gameplay
             if (VoiceSource != null)
             {
                 VoiceSource.Stop();
-                if (clip != null) VoiceSource.PlayOneShot(clip, VoiceVolume);
+                m_LipSync.StopVoice();
+                if (clip)
+                {
+                    VoiceSource.PlayOneShot(clip, VoiceVolume);
+                    m_LipSync.NotifyVoiceStarted(VoiceSource, clip);
+                }
             }
         }
 

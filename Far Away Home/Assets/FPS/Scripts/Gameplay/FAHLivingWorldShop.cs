@@ -1,3 +1,4 @@
+using FarAwayHome.Gameplay;
 using System;
 using System.Collections.Generic;
 using Unity.FPS.Game;
@@ -33,7 +34,9 @@ namespace FarAwayHome.LivingWorld
         public AudioClip Farewell;
 
         AudioSource voice;
+        CompanionAudioLipSync lipSync;
         Transform attendant;
+        internal Transform Attendant => attendant;
         Vector3 CounterMarker => transform.position + Vector3.up * 1.55f;
         Vector3 AttendantPoint => attendant.position + Vector3.up * 1.35f;
 
@@ -58,6 +61,10 @@ namespace FarAwayHome.LivingWorld
             var character = Instantiate(AttendantPrefab, position, facing, transform.parent);
             character.name = AttendantName;
             attendant = character.transform;
+            lipSync = character.AddComponent<CompanionAudioLipSync>();
+            lipSync.JawLocalAxis = Vector3.left;
+            lipSync.AudioSensitivity = 12f;
+            lipSync.MaxJawDegrees = 16f;
 
             var lamp = new GameObject("Armory counter accent light");
             lamp.transform.SetParent(transform, false);
@@ -91,6 +98,7 @@ namespace FarAwayHome.LivingWorld
             }
             voice.clip = clip;
             voice.Play();
+            if (lipSync) lipSync.NotifyVoiceStarted(voice, clip);
         }
 
 

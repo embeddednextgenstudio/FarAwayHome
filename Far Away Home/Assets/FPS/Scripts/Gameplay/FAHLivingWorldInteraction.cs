@@ -70,7 +70,7 @@ namespace FarAwayHome.LivingWorld
                 CloseDialogue();
 
             if (openShop && (!CanUsePrompt() || !openShop.isActiveAndEnabled || !openShop.IsOpen ||
-                openShop.DistanceTo(ViewerPosition) > 3.5f))
+                openShop.DistanceTo(DialogueCloseUp.ViewOrigin(view)) > 3.5f))
                 CloseShop();
 
             if (!CanUsePrompt()) return;
@@ -126,6 +126,7 @@ namespace FarAwayHome.LivingWorld
                     openShop = target;
                     selected = 0;
                     shopMessage = null;
+                    DialogueCloseUp.Begin(this, target.Attendant);
                     target.PlayGreeting();
                 }
                 return;
@@ -135,6 +136,7 @@ namespace FarAwayHome.LivingWorld
 
         void CloseShop()
         {
+            DialogueCloseUp.End(this);
             if (CanUsePrompt() && openShop.isActiveAndEnabled) openShop.PlayFarewell();
             openShop = null;
         }
@@ -143,7 +145,7 @@ namespace FarAwayHome.LivingWorld
         void BuySelected()
         {
             if (!CanUsePrompt() || !openShop || !openShop.IsOpen || !weapons ||
-                openShop.DistanceTo(view.transform.position) > 3.5f ||
+                openShop.DistanceTo(DialogueCloseUp.ViewOrigin(view)) > 3.5f ||
                 selected < 0 || selected >= openShop.Products.Length) return;
 
             var product = openShop.Products[selected];
@@ -212,6 +214,7 @@ namespace FarAwayHome.LivingWorld
             CloseDialogue();
             PromptTarget = null;
             shopPrompt = null;
+            DialogueCloseUp.End(this);
             openShop = null;
             if (weapon) weapon.OnShootProcessed -= OnShot;
             if (playerHealth) playerHealth.OnDamaged -= OnPlayerDamaged;

@@ -7,10 +7,11 @@ namespace FarAwayHome.Gameplay
     /// or an optional mouth-open blendshape. Uses existing CompanionDialogue voice source.
     /// </summary>
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(100)]
     public sealed class CompanionAudioLipSync : MonoBehaviour
     {
         [Header("Voice")]
-        [Tooltip("The FEMALE companion's dialogue AudioSource, not the player voice source.")]
+        [Tooltip("The character's speech source.")]
         public AudioSource VoiceSource;
         [Range(0.1f, 20f)] public float AudioSensitivity = 6f;
         [Range(0f, 1f)] public float MinimumAudibleLevel = 0.015f;
@@ -34,22 +35,26 @@ namespace FarAwayHome.Gameplay
         [Header("Debug (Play Mode)")]
         [SerializeField] float m_LiveAudioLevel;
         [SerializeField] float m_LiveMouthAmount;
-        float m_VoiceUntil;
+        readonly float[] m_ClipSamples = new float[1024];
+        float m_NextRigCheck;
         float m_VoiceStarted;
         AudioClip m_CurrentClip;
 
-        /// <summary>Called when female dialogue starts via PlayOneShot; isPlaying is not reliable for one-shots.</summary>
+        public void NotifyVoiceStarted(AudioSource source, AudioClip clip)
+        {
+            VoiceSource = source;
+            NotifyVoiceStarted(clip);
+        }
+
         public void NotifyVoiceStarted(AudioClip clip)
         {
             if (clip == null) return;
             m_CurrentClip = clip;
             m_VoiceStarted = Time.unscaledTime;
-            m_VoiceUntil = m_VoiceStarted + clip.length;
         }
 
         public void StopVoice()
         {
-            m_VoiceUntil = 0f;
             m_CurrentClip = null;
         }
         float m_OriginalShapeWeight;
@@ -64,8 +69,13 @@ namespace FarAwayHome.Gameplay
                 CompanionDialogue dialogue = GetComponent<CompanionDialogue>();
                 if (dialogue != null) VoiceSource = dialogue.VoiceSource;
             }
-            if (Jaw == null) Jaw = FindChild(transform, "jaw");
-            FindBlendShape();
+            BindRig();
+        }
+
+        void BindRig()
+        {
+            if (!Jaw) Jaw = FindChild(transform, "jaw") ?? FindChild(transform, "Mandible");
+            if (m_ShapeIndex < 0) FindBlendShape();
         }
 
         void FindBlendShape()
@@ -119,8 +129,14 @@ namespace FarAwayHome.Gameplay
         {
             // PlayOneShot dialogue clips also contribute to AudioSource.GetOutputData.
             float target = 0f;
-            bool voiceActive = m_CurrentClip != null && Time.unscaledTime < m_VoiceUntil;
-            if (VoiceSource != null && (voiceActive || VoiceSource.isPlaying))
+            m_LiveAudioLevel = 0f;
+            bool voiceActive = VoiceSource && VoiceSource.isPlaying;
+            if (voiceActive && !Jaw && m_ShapeIndex < 0 && Time.unscaledTime >= m_NextRigCheck)
+            {
+                BindRig();
+                m_NextRigCheck = Time.unscaledTime + .25f;
+            }
+            if (voiceActive)
             {
                 VoiceSource.GetOutputData(m_Samples, 0);
                 float sum = 0f;
@@ -129,17 +145,21 @@ namespace FarAwayHome.Gameplay
                 m_LiveAudioLevel = rms;
                 target = rms <= MinimumAudibleLevel ? 0f :
                     Mathf.Clamp01((rms - MinimumAudibleLevel) * AudioSensitivity);
-                // Some Unity versions do not expose PlayOneShot samples via GetOutputData.
-                // Fall back to a modest syllable-like jaw movement while the notified clip plays.
-                if (voiceActive && target < 0.025f)
+                if (rms < .001f && m_CurrentClip && m_CurrentClip.loadState == AudioDataLoadState.Loaded &&
+                    m_CurrentClip.loadType == AudioClipLoadType.DecompressOnLoad)
                 {
-                    float elapsed = Time.unscaledTime - m_VoiceStarted;
-                    float envelope = Mathf.Min(1f, elapsed * 12f, (m_VoiceUntil - Time.unscaledTime) * 12f);
-                    target = Mathf.Max(0f, envelope) * (0.25f + 0.35f * Mathf.Abs(Mathf.Sin(elapsed * 17f)));
+                    int sample = VoiceSource.clip == m_CurrentClip ? VoiceSource.timeSamples :
+                        Mathf.FloorToInt((Time.unscaledTime - m_VoiceStarted) * m_CurrentClip.frequency * VoiceSource.pitch);
+                    if (sample >= 0 && sample + m_ClipSamples.Length / m_CurrentClip.channels < m_CurrentClip.samples &&
+                        m_CurrentClip.GetData(m_ClipSamples, sample))
+                    {
+                        float energy = 0f;
+                        foreach (float value in m_ClipSamples) energy += value * value;
+                        m_LiveAudioLevel = Mathf.Sqrt(energy / m_ClipSamples.Length);
+                        target = Mathf.Clamp01((m_LiveAudioLevel - MinimumAudibleLevel) * AudioSensitivity);
+                    }
                 }
             }
-            if (VoiceSource == null || !VoiceSource.enabled || !VoiceSource.gameObject.activeInHierarchy)
-                m_LiveAudioLevel = 0f;
             m_Amount = Mathf.MoveTowards(m_Amount, target, SmoothingSpeed * Time.unscaledDeltaTime);
             m_LiveMouthAmount = m_Amount;
 
