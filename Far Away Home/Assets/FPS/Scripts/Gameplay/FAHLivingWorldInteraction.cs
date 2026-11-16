@@ -71,7 +71,7 @@ namespace FarAwayHome.LivingWorld
 
             if (openShop && (!CanUsePrompt() || !openShop.isActiveAndEnabled || !openShop.IsOpen ||
                 openShop.DistanceTo(ViewerPosition) > 3.5f))
-                openShop = null;
+                CloseShop();
 
             if (!CanUsePrompt()) return;
             var keyboard = Keyboard.current;
@@ -81,7 +81,7 @@ namespace FarAwayHome.LivingWorld
                 if ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
                     (pad != null && pad.buttonEast.wasPressedThisFrame))
                 {
-                    openShop = null;
+                    CloseShop();
                     return;
                 }
                 int count = openShop.Products.Length;
@@ -126,11 +126,19 @@ namespace FarAwayHome.LivingWorld
                     openShop = target;
                     selected = 0;
                     shopMessage = null;
+                    target.PlayGreeting();
                 }
                 return;
             }
             TryOpen(FAHLivingWorldAgent.FindTalkTarget(view, 3f));
         }
+
+        void CloseShop()
+        {
+            if (CanUsePrompt() && openShop.isActiveAndEnabled) openShop.PlayFarewell();
+            openShop = null;
+        }
+
 
         void BuySelected()
         {
@@ -146,6 +154,7 @@ namespace FarAwayHome.LivingWorld
             else
             {
                 Credits -= product.Price;
+                openShop.PlayPurchaseConfirmation();
                 shopMessage = product.Weapon.WeaponName + " added to your inventory.";
             }
         }

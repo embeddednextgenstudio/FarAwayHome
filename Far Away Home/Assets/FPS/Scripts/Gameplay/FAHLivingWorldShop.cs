@@ -27,6 +27,12 @@ namespace FarAwayHome.LivingWorld
         public Color HighlightColor = new Color(.18f, 1f, .72f);
         public Vector3 AttendantOffset = new Vector3(2.1f, -1.3f, -1.1f);
 
+        [Header("Attendant voice")]
+        public AudioClip Greeting;
+        public AudioClip PurchaseConfirmation;
+        public AudioClip Farewell;
+
+        AudioSource voice;
         Transform attendant;
         Vector3 CounterMarker => transform.position + Vector3.up * 1.55f;
         Vector3 AttendantPoint => attendant.position + Vector3.up * 1.35f;
@@ -62,6 +68,31 @@ namespace FarAwayHome.LivingWorld
             light.range = 4f;
             light.intensity = 3f;
         }
+
+        internal void PlayGreeting() => Speak(Greeting);
+        internal void PlayPurchaseConfirmation() => Speak(PurchaseConfirmation);
+        internal void PlayFarewell() => Speak(Farewell);
+
+        void Speak(AudioClip clip)
+        {
+            if (!clip) return;
+            if (!voice)
+            {
+                var speaker = new GameObject("Shop voice");
+                speaker.transform.SetParent(attendant ? attendant : transform, false);
+                speaker.transform.position = attendant ? AttendantPoint : transform.position;
+                voice = speaker.AddComponent<AudioSource>();
+                voice.playOnAwake = false;
+                voice.spatialBlend = 1f;
+                voice.rolloffMode = AudioRolloffMode.Linear;
+                voice.minDistance = 2f;
+                voice.maxDistance = 10f;
+                voice.dopplerLevel = 0f;
+            }
+            voice.clip = clip;
+            voice.Play();
+        }
+
 
         void OnDestroy()
         {
