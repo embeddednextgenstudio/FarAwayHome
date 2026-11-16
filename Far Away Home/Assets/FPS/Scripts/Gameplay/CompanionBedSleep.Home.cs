@@ -62,6 +62,21 @@ namespace FarAwayHome.Gameplay
             m_Animator.GetCurrentAnimatorStateInfo(0).IsName(SleepingStateName);
 
         static CompanionBedSleep s_CommandOwner;
+        internal static CompanionBedSleep CommandOwner => s_CommandOwner;
+        internal Material[] DefaultBaseLayerMaterials =>
+            m_DefaultBaseLayerMaterials ?? (BaseLayerLowerBody ? BaseLayerLowerBody.sharedMaterials : null);
+
+        internal void ArriveFromDesigner(int outfit)
+        {
+            m_AtHome = true;
+            switch (outfit)
+            {
+                case 1: GiveOutfit(CasualTop, CasualPants, "She arrives in casual clothes."); break;
+                case 2: ChangeIntoSleepwear(); break;
+                case 3: ChangeIntoBaseLayer(); break;
+                case 4: ChangeIntoBaseLayer(skinTone: true); break;
+            }
+        }
         internal bool HasCommandFocus => s_CommandOwner == null || s_CommandOwner == this;
         bool CanSwitchCompanion => AlternateCompanion != null && AlternateCompanion.isActiveAndEnabled;
         int ActivityCommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;

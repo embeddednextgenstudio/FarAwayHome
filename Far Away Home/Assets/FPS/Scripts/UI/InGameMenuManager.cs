@@ -1,4 +1,4 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -78,6 +78,8 @@ namespace Unity.FPS.UI
 
         void Update()
         {
+            if (FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput) return;
+
             // Lock cursor when clicking outside of menu
             if (!MenuRoot.activeSelf && Mouse.current.leftButton.wasPressedThisFrame)
             {
