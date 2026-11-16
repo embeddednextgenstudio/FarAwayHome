@@ -140,7 +140,11 @@ namespace FarAwayHome.Gameplay
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
             UpdateHomeVisit();
-            if (m_ShowerEnd > 0f) return;
+            if (m_ShowerEnd > 0f)
+            {
+                UpdateShowerInteraction();
+                return;
+            }
             if (m_RomanceStarted >= 0f || m_GestureStarted >= 0f) return;
             if (m_Dialogue == null || !m_Dialogue.IsOpen) UpdateCommandMenu();
 

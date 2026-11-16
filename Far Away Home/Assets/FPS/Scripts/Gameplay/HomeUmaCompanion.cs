@@ -54,6 +54,7 @@ namespace FarAwayHome.Gameplay
 
         public bool Ready => m_HadDesign && !m_Queued && !m_Building && !m_ApplyPresentation && m_Animator.isHuman;
         public bool Shoes => m_Shoes;
+        internal int CurrentOutfit => m_Design?.Outfit ?? 0;
 
         public void Configure(HomeUmaCompanionSettings settings, RuntimeAnimatorController controller, bool preview)
         {

@@ -503,14 +503,20 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor) ||
-                !DialogueCloseUp.Begin(this, transform, gesture: true, touchShoulder: touchShoulder, showTongue: showTongue))
-                return;
+            if (PlayHomeActivity("Home Standing Pose", HomeActivityAnchor))
+                BeginGesture(duration, touchShoulder, showTongue);
+        }
+
+        bool BeginGesture(float duration, bool touchShoulder, bool showTongue = false)
+        {
+            if (!DialogueCloseUp.Begin(this, transform, gesture: true, touchShoulder: touchShoulder, showTongue: showTongue))
+                return false;
 
             m_GestureDuration = duration;
             m_TouchShoulder = touchShoulder;
             m_ShowTongue = showTongue;
             m_GestureStarted = Time.unscaledTime;
+            return true;
         }
 
         void UpdateGesture()
@@ -605,9 +611,9 @@ namespace FarAwayHome.Gameplay
 
             if (!m_AtHome || m_MenuOpen || m_PlayerInput == null ||
                 !m_PlayerInput.CanProcessInput() || (m_Dialogue != null && m_Dialogue.IsOpen)) return;
-            string message = Time.unscaledTime < m_MessageUntil
+            string message = ShowerPrompt() ?? (Time.unscaledTime < m_MessageUntil
                 ? m_HomeMessage
-                : "Q / D-pad Up · Companion activities";
+                : "Q / D-pad Up · Companion activities");
             float width = Mathf.Min(400f, Screen.width);
             GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height - 100f, width, 29f), message);
         }
