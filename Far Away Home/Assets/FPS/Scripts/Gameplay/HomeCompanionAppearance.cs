@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
         public float Build = 1f;
         public bool Saved;
         public bool Glasses;
+        public int Voice;
         public int UmaPreset;
         public int UmaHair;
         public int UmaFace;
@@ -38,6 +39,7 @@ namespace FarAwayHome.Gameplay
             Model = Mathf.Clamp(Model, 0, modelCount - 1);
             HairColor = Mathf.Clamp(HairColor, 0, 4);
             Outfit = Mathf.Clamp(Outfit, 0, 4);
+            Voice = Mathf.Max(0, Voice);
             Height = float.IsNaN(Height) || Height <= 0f ? 1f : Mathf.Clamp(Height, .88f, 1.12f);
             Build = float.IsNaN(Build) || Build <= 0f ? 1f : Mathf.Clamp(Build, .84f, 1.16f);
             if (ShapeVersion == 0)
@@ -72,20 +74,36 @@ namespace FarAwayHome.Gameplay
         readonly Renderer[] m_Renderers;
         readonly Material[][] m_OriginalMaterials;
         readonly HomeCompanionGlasses m_Glasses;
+        readonly HomeCompanionImports.Character m_Imported;
 
         public HomeCompanionAppearance(Transform root, HomeCompanionComputer.ModelPreset preset, GameObject glasses)
         {
             m_Root = root;
             m_Wardrobe = preset.Wardrobe;
             m_Template = m_Wardrobe.transform;
-            m_Hair = Map(preset.Hair.transform).GetComponent<SkinnedMeshRenderer>();
-            m_HairColors = preset.HairColors;
-            m_Top = MapRenderer(m_Wardrobe.HomeTop);
-            m_Pants = MapRenderer(m_Wardrobe.HomePants);
-            m_Boots = m_Wardrobe.HomeBoots.Select(MapRenderer).ToArray();
-            m_SoftFootwear = m_Wardrobe.HomeSocks.Select(CopySkin).Cast<Renderer>().ToArray();
-            m_LowerBody = CopySkin(m_Wardrobe.BaseLayerLowerBody);
+            m_Imported = preset.Imported != null && preset.Imported.Model ? preset.Imported : null;
+            if (m_Imported != null)
+            {
+                var renderers = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                m_Hair = renderers.FirstOrDefault(item => item.name == m_Imported.Hair);
+                m_HairColors = m_Imported.HairColors;
+                m_Top = renderers.FirstOrDefault(item => item.name == m_Imported.Top);
+                m_Pants = renderers.FirstOrDefault(item => item.name == m_Imported.Bottom);
+                m_Boots = Array.Empty<Renderer>();
+                m_SoftFootwear = Array.Empty<Renderer>();
+            }
+            else
+            {
+                m_Hair = Map(preset.Hair.transform).GetComponent<SkinnedMeshRenderer>();
+                m_HairColors = preset.HairColors;
+                m_Top = MapRenderer(m_Wardrobe.HomeTop);
+                m_Pants = MapRenderer(m_Wardrobe.HomePants);
+                m_Boots = m_Wardrobe.HomeBoots.Select(MapRenderer).ToArray();
+                m_SoftFootwear = m_Wardrobe.HomeSocks.Select(CopySkin).Cast<Renderer>().ToArray();
+                m_LowerBody = CopySkin(m_Wardrobe.BaseLayerLowerBody);
+            }
             m_Renderers = root.GetComponentsInChildren<Renderer>(true);
+
             m_OriginalMaterials = m_Renderers.Select(renderer => renderer.sharedMaterials).ToArray();
 
             var animator = root.GetComponent<Animator>();
@@ -141,7 +159,7 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < m_Renderers.Length; i++)
                 m_Renderers[i].sharedMaterials = m_OriginalMaterials[i];
 
-            if (m_HairColors != null && design.HairColor < m_HairColors.Length && m_HairColors[design.HairColor])
+            if (m_Hair && m_HairColors != null && design.HairColor < m_HairColors.Length && m_HairColors[design.HairColor])
                 m_Hair.sharedMaterial = m_HairColors[design.HairColor];
 
             if (forPreview) ApplyOutfit(design.Outfit);
@@ -154,6 +172,12 @@ namespace FarAwayHome.Gameplay
 
         void ApplyOutfit(int outfit)
         {
+            if (m_Imported != null)
+            {
+                if (m_Top && m_Imported.Tops[outfit]) m_Top.sharedMaterial = m_Imported.Tops[outfit];
+                if (m_Pants && m_Imported.Bottoms[outfit]) m_Pants.sharedMaterial = m_Imported.Bottoms[outfit];
+                return;
+            }
             bool baseLayer = outfit >= 3 && m_LowerBody != null;
             bool softerShoes = outfit >= 2 && !baseLayer && m_SoftFootwear.Any(item => item);
             if (m_LowerBody)
@@ -170,6 +194,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (m_Pants != m_Top && m_Pants) m_Pants.enabled = !baseLayer;
+
             foreach (var boot in m_Boots) if (boot) boot.enabled = !baseLayer && !softerShoes;
             foreach (var soft in m_SoftFootwear) if (soft) soft.enabled = softerShoes;
 
@@ -193,6 +218,18 @@ namespace FarAwayHome.Gameplay
             companion.HomeBoots = m_Boots.Where(renderer => renderer).ToArray();
             companion.HomeSocks = m_SoftFootwear.Where(renderer => renderer).ToArray();
             companion.BaseLayerLowerBody = m_LowerBody;
+            if (m_Imported != null)
+            {
+                companion.CasualTop = m_Imported.Tops[1];
+                companion.CasualPants = m_Imported.Bottoms[1];
+                companion.SleepwearTop = m_Imported.Tops[2];
+                companion.SleepwearPants = m_Imported.Bottoms[2];
+                companion.BaseLayerTop = m_Imported.Tops[3];
+                companion.BaseLayerPants = m_Imported.Bottoms[3];
+                companion.SkinToneBaseLayerTop = m_Imported.Tops[4];
+                companion.SkinToneBaseLayerPants = m_Imported.Bottoms[4];
+                return;
+            }
             companion.CasualTop = m_Wardrobe.CasualTop;
             companion.CasualPants = m_Wardrobe.CasualPants;
             companion.SleepwearTop = m_Wardrobe.SleepwearTop;
@@ -203,3 +240,5 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
+
+

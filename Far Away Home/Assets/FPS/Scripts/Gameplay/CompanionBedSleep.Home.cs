@@ -31,6 +31,8 @@ namespace FarAwayHome.Gameplay
         public Material SleepwearTop;
         public Material SleepwearPants;
         public Material BaseLayerTop;
+        public Material BaseLayerPants;
+        public Material SkinToneBaseLayerPants;
         public Material SkinToneBaseLayerTop;
         public Material SkinToneBaseLayerShorts;
         public SkinnedMeshRenderer BaseLayerLowerBody;
@@ -107,6 +109,7 @@ namespace FarAwayHome.Gameplay
             }
             switch (outfit)
             {
+
                 case 1: GiveOutfit(CasualTop, CasualPants, "She arrives in casual clothes."); break;
                 case 2: ChangeIntoSleepwear(); break;
                 case 3: ChangeIntoBaseLayer(); break;
@@ -217,6 +220,7 @@ namespace FarAwayHome.Gameplay
                 case 1: CommandRest(); break;
                 case 2: WakeUp(); break;
                 case 3: m_Dialogue?.Open(); break;
+
                 case 4: PlayHomeActivity("Home Dance", HomeActivityAnchor); break;
                 case 5: PlayHomeActivity("Home Standing Pose", HomeActivityAnchor); break;
                 case 6: PlayHomeActivity("Home Kneeling Pose", HomeActivityAnchor); break;
@@ -262,10 +266,11 @@ namespace FarAwayHome.Gameplay
                 SetUmaOutfit(skinTone ? 4 : 3);
                 return;
             }
-            if (BaseLayerLowerBody == null && HomeTop != null && HomeTop == HomePants)
+            Material coveredPants = skinTone ? SkinToneBaseLayerPants : BaseLayerPants;
+            if (BaseLayerLowerBody == null && HomeTop != null && (HomeTop == HomePants || coveredPants != null))
             {
                 Material outfit = skinTone ? SkinToneBaseLayerTop : BaseLayerTop;
-                if (GiveOutfit(outfit, outfit, "She changes into her base layer.") &&
+                if (GiveOutfit(outfit, coveredPants, "She changes into her base layer.") &&
                     !m_BootsOff && HomeBoots != null && HomeBoots.Length > 0)
                     RemoveBoots();
                 return;
@@ -310,6 +315,7 @@ namespace FarAwayHome.Gameplay
             m_DefaultBaseLayerMaterials = null;
             if (HomePants != null) HomePants.enabled = m_PantsWereVisible;
             if (m_BaseLayerRemovedBoots) RestoreBoots();
+
             else if (m_BootsOff) SetSocksVisible(true);
             m_WearingBaseLayer = false;
         }
@@ -429,6 +435,7 @@ namespace FarAwayHome.Gameplay
             {
                 ShowHomeMessage("Choose another outfit to put the boots back on.");
                 return;
+
             }
             if (!CanSpendTimeTogether() || HomeBoots == null || HomeBoots.Length == 0) return;
             Vector3 distance = transform.position - m_PlayerInput.transform.position;
@@ -554,6 +561,7 @@ namespace FarAwayHome.Gameplay
         {
             EndGesture();
             EndRomance();
+
             if (m_HomeActivity) WakeUp(false);
             RestoreBoots();
             RestoreUniform();
@@ -607,3 +615,5 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
+
+

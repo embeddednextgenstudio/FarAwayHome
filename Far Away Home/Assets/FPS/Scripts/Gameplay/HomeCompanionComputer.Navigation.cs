@@ -6,29 +6,40 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class HomeCompanionComputer
     {
-        static readonly int[] StockOrder = { 0, 1, 10, 2, 3, 4, 5, 18, 19, 6, 7, 8, 9 };
-        static readonly int[] LookOrder = { 0, 1, 10, 22, 20, 21, 12, 2, 18, 19, 6, 7, 8, 9 };
-        static readonly int[] BodyOrder = { 0, 1, 10, 22, 11, 3, 4, 13, 14, 15, 16, 17, 18, 19, 6, 7, 8, 9 };
-        static readonly int[] WardrobeOrder = { 0, 1, 10, 22, 5, 23, 18, 19, 6, 7, 8, 9 };
+        static readonly int[] StockOrder = { 0, 1, 10, 2, 3, 4, 5, 18, 19, 6, 24, 25, 7, 8, 9 };
+        static readonly int[] LookOrder = { 0, 1, 10, 22, 20, 21, 12, 2, 18, 19, 6, 24, 25, 7, 8, 9 };
+        static readonly int[] BodyOrder = { 0, 1, 10, 22, 11, 3, 4, 13, 14, 15, 16, 17, 18, 19, 6, 24, 25, 7, 8, 9 };
+        static readonly int[] WardrobeOrder = { 0, 1, 10, 22, 5, 23, 18, 19, 6, 24, 25, 7, 8, 9 };
         static readonly string[] UmaLooks = { "Custom", "Black", "White", "Asian", "Latina", "Middle Eastern" };
         static readonly string[] UmaSkinTones =
             { "Default", "Porcelain", "Light", "Golden", "Olive", "Warm brown", "Rich brown", "Deep brown" };
 
+        InputActionMap m_ControllerActions;
         int m_UmaTab;
         int m_PickerRow = -1;
         string m_PickerTitle;
         string[] m_PickerOptions;
         int m_PickerSelection;
 
-        void UpdateController()
+        void SetUpControllerActions()
         {
-            var pad = Gamepad.current;
-            if (pad == null) return;
-            int vertical = (pad.dpad.down.wasPressedThisFrame ? 1 : 0) -
-                           (pad.dpad.up.wasPressedThisFrame ? 1 : 0);
-            int horizontal = (pad.dpad.right.wasPressedThisFrame ? 1 : 0) -
-                             (pad.dpad.left.wasPressedThisFrame ? 1 : 0);
-            bool accept = pad.buttonSouth.wasPressedThisFrame;
+            m_ControllerActions = new InputActionMap("Companion computer");
+            BindController("Up", "<Gamepad>/dpad/up", -1, 0, false);
+            BindController("Down", "<Gamepad>/dpad/down", 1, 0, false);
+            BindController("Left", "<Gamepad>/dpad/left", 0, -1, false);
+            BindController("Right", "<Gamepad>/dpad/right", 0, 1, false);
+            BindController("Accept", "<Gamepad>/buttonSouth", 0, 0, true);
+        }
+
+        void BindController(string name, string path, int vertical, int horizontal, bool accept)
+        {
+            var input = m_ControllerActions.AddAction(name, InputActionType.Button, path);
+            input.performed += _ => NavigateController(vertical, horizontal, accept);
+        }
+
+        void NavigateController(int vertical, int horizontal, bool accept)
+        {
+            if (!IsOpen || m_PendingUma) return;
 
             if (m_PickerRow >= 0)
             {
@@ -79,6 +90,9 @@ namespace FarAwayHome.Gameplay
                 case 21: OpenPicker(21, "Skin tone", m_Draft.UmaSkin); break;
                 case 22: m_UmaTab = (m_UmaTab + 1) % 3; break;
                 case 23: ToggleHeadscarf(); break;
+
+                case 24: OpenPicker(24, "Voice reactions", m_Draft.Voice); break;
+                case 25: PlayVoiceSample(); break;
             }
         }
 
@@ -94,6 +108,7 @@ namespace FarAwayHome.Gameplay
                 17 => UmaFaces,
                 20 => UmaLooks,
                 21 => UmaSkinTones,
+                24 => m_VoiceLabels,
                 _ => null
             };
             if (m_PickerOptions == null) return;
@@ -116,6 +131,7 @@ namespace FarAwayHome.Gameplay
                 case 17: m_Draft.UmaFace = index; break;
                 case 20: ApplyUmaLook(index); return;
                 case 21: m_Draft.UmaSkin = index; break;
+                case 24: m_Draft.Voice = index; return;
                 default: return;
             }
             RefreshPreview();
@@ -175,3 +191,5 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
+
+

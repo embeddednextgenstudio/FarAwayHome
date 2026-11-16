@@ -24,6 +24,7 @@ namespace FarAwayHome.Gameplay
             public Material[] HairColors;
             public RuntimeAnimatorController Controller;
             public bool Uma;
+            public HomeCompanionImports.Character Imported;
         }
 
         [Serializable]
@@ -89,7 +90,9 @@ namespace FarAwayHome.Gameplay
             stage.transform.SetParent(transform, false);
             stage.SetActive(false);
             m_Staging = stage.transform;
+            SetUpControllerActions();
             LoadUmaSettings();
+            LoadImports();
             LoadRoster();
         }
 
@@ -97,6 +100,7 @@ namespace FarAwayHome.Gameplay
         {
             m_Use?.Enable();
             m_Close?.Enable();
+            m_ControllerActions?.Enable();
         }
 
         void OnDisable()
@@ -104,12 +108,14 @@ namespace FarAwayHome.Gameplay
             CloseTerminal();
             m_Use?.Disable();
             m_Close?.Disable();
+            m_ControllerActions?.Disable();
         }
 
         void OnDestroy()
         {
             m_Use?.Dispose();
             m_Close?.Dispose();
+            m_ControllerActions?.Dispose();
             if (m_Live) Destroy(m_Live.gameObject);
             if (m_PreviewTexture) Destroy(m_PreviewTexture);
         }
@@ -127,8 +133,7 @@ namespace FarAwayHome.Gameplay
                 }
                 else if (m_PendingUma)
                     UpdatePendingUma();
-                else
-                    UpdateController();
+
                 return;
             }
 
@@ -190,6 +195,7 @@ namespace FarAwayHome.Gameplay
             Cursor.lockState = m_OldLock;
             Cursor.visible = m_OldCursor;
             if (m_PreviewCamera) m_PreviewCamera.enabled = false;
+            if (m_VoicePreview) m_VoicePreview.Stop();
             RemovePreview();
         }
 
@@ -213,6 +219,7 @@ namespace FarAwayHome.Gameplay
             var selected = m_Roster.Slots[m_SelectedSlot];
             m_Draft = selected?.Saved == true ? selected.Copy() : new HomeCompanionDesign();
             m_Draft.Normalize(m_SelectedSlot, Models.Length);
+            m_Draft.Voice = Mathf.Clamp(m_Draft.Voice, 0, m_VoiceLabels.Length - 1);
             m_Status = null;
             RefreshPreview();
         }
@@ -220,6 +227,7 @@ namespace FarAwayHome.Gameplay
         void SaveCurrent()
         {
             m_Draft.Normalize(m_SelectedSlot, Models.Length);
+            m_Draft.Voice = Mathf.Clamp(m_Draft.Voice, 0, m_VoiceLabels.Length - 1);
             m_Draft.Saved = true;
             m_Roster.Slots[m_SelectedSlot] = m_Draft.Copy();
             PlayerPrefs.SetString(RosterKey, JsonUtility.ToJson(m_Roster));
@@ -239,6 +247,7 @@ namespace FarAwayHome.Gameplay
             m_UmaPreview = null;
             m_PreviewModel = -1;
         }
+
 
         void RefreshPreview()
         {
@@ -334,6 +343,7 @@ namespace FarAwayHome.Gameplay
             health.MaxHealth = 100f;
             health.CurrentHealth = health.MaxHealth;
 
+
             var animator = go.GetComponent<Animator>();
             var actor = go.GetComponent<Actor>();
             actor.AimPoint = animator.GetBoneTransform(HumanBodyBones.Chest);
@@ -343,6 +353,12 @@ namespace FarAwayHome.Gameplay
             if (appearance != null) appearance.ConfigureWardrobe(companion);
             else companion.CopyHomeSetup(preset.Wardrobe);
             companion.CompanionName = design.Name;
+            var voice = VoiceAt(design.Voice);
+            if (voice != null)
+            {
+                companion.WakeCommandSound = voice.Wake;
+                follower.HitVoiceClips = voice.Pain;
+            }
             if (preset.Wardrobe.TryGetComponent(out CompanionBedHair bedHair))
             {
                 var hair = go.AddComponent<CompanionBedHair>();
@@ -364,6 +380,8 @@ namespace FarAwayHome.Gameplay
             agent.enabled = onMesh;
             companion.SelectForCommands();
             companion.ArriveFromDesigner(design.Outfit);
+            if (voice != null && voice.Arrival && go.TryGetComponent(out AudioSource arrival))
+                arrival.PlayOneShot(voice.Arrival, .56f);
 
             if (m_Live) Destroy(m_Live.gameObject);
             m_Live = companion;
@@ -427,11 +445,13 @@ namespace FarAwayHome.Gameplay
             DrawSlots();
             DrawSettings();
             DrawPreview();
+            DrawVoice();
             DrawActions();
             GUI.enabled = oldEnabled;
             DrawPicker();
             GUI.matrix = oldMatrix;
             GUI.depth = oldDepth;
+
         }
 
         void DrawSlots()
@@ -517,6 +537,7 @@ namespace FarAwayHome.Gameplay
             GUI.backgroundColor = previous;
         }
 
+
         string RowTitle(int row, string title) => m_ControllerRow == row ? "›  " + title : title;
 
         void InitStyles()
@@ -540,3 +561,5 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
+
+

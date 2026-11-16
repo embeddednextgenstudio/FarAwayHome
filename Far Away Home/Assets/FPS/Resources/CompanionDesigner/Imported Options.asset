@@ -1,0 +1,124 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a9e412f7735a8b4d9ce1ee5e7034880, type: 3}
+  m_Name: Imported Options
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HomeCompanionImports
+  Characters:
+  - Label: Adventurer 1
+    Model: {fileID: 2475445961790344099, guid: 1eec4203f3e0c0049ae8ce4f011a8c8c, type: 3}
+    Hair: Adventures_woman_Hair
+    Top: Adventures_woman_Jacket
+    Bottom: Adventures_woman_Skirt
+    HairColors:
+    - {fileID: 2100000, guid: ac82b41b4e5b4ad4cb46ee3bf2521286, type: 2}
+    - {fileID: 2100000, guid: 2847727c97f15e846bb2cb52a1c19f55, type: 2}
+    - {fileID: 2100000, guid: 92d0ec093a6d86d4fbb6a0aaa85c0bc6, type: 2}
+    - {fileID: 2100000, guid: 6300132ccfa2b2c42b87dc32db586dc4, type: 2}
+    - {fileID: 2100000, guid: bd916d2c503b21b4295e6ef2fe5da367, type: 2}
+    Tops:
+    - {fileID: 2100000, guid: 3765d2ed2d7e57045967de06a3d637c3, type: 2}
+    - {fileID: 2100000, guid: 245a3e04e3ff66e4abf0987d5f04c49d, type: 2}
+    - {fileID: 2100000, guid: eea60df95da130141911b3795b8ca7af, type: 2}
+    - {fileID: 2100000, guid: 7b1aba6c7be4edf40bcde97242231a1d, type: 2}
+    - {fileID: 2100000, guid: 70288e1cca802a34d82ff89f09a23fc5, type: 2}
+    Bottoms:
+    - {fileID: 2100000, guid: 3765d2ed2d7e57045967de06a3d637c3, type: 2}
+    - {fileID: 2100000, guid: cfe6f23e55b0161439b7091e93de6236, type: 2}
+    - {fileID: 2100000, guid: 6aa4f20ac400f4241b4191dae52b8d05, type: 2}
+    - {fileID: 2100000, guid: e68a921181683b24fb10d8d38f76f151, type: 2}
+    - {fileID: 2100000, guid: 49cc65da0ef861242a228f53153d8398, type: 2}
+  - Label: Adventurer 2
+    Model: {fileID: 263081288785903445, guid: ce3c642bbd2baec45a5fffa205b0931a, type: 3}
+    Hair: Adventures_woman_Hair
+    Top: Adventures_woman_Jacket
+    Bottom: Adventures_woman_Skirt
+    HairColors:
+    - {fileID: 2100000, guid: 5e22aaa93fffc1d4091fae7aca1f838d, type: 2}
+    - {fileID: 2100000, guid: a35b3d52c9c569944b66c8445a8dc202, type: 2}
+    - {fileID: 2100000, guid: cf5d4d36b3cae7f4aac98abb1d8b0b6b, type: 2}
+    - {fileID: 2100000, guid: fcb0a057d17727543b46c84c0d159e87, type: 2}
+    - {fileID: 2100000, guid: 11af009ea847bf44ebccafa168eee393, type: 2}
+    Tops:
+    - {fileID: 2100000, guid: 93e51da1afcca404b9beb121b862a32f, type: 2}
+    - {fileID: 2100000, guid: 84ddbbe6c2b2c5943add96046f3fe0b2, type: 2}
+    - {fileID: 2100000, guid: f5e909121a24e104aabc67c6b752ea64, type: 2}
+    - {fileID: 2100000, guid: 2aa5298d7f9957040926abf1b52ee3b2, type: 2}
+    - {fileID: 2100000, guid: 35091496b40377741b5545131047c2b9, type: 2}
+    Bottoms:
+    - {fileID: 2100000, guid: 93e51da1afcca404b9beb121b862a32f, type: 2}
+    - {fileID: 2100000, guid: bbe4c877693820e4288c7046373e0a38, type: 2}
+    - {fileID: 2100000, guid: 71ae84b3a68f5ef4eadff860b0c7b5d6, type: 2}
+    - {fileID: 2100000, guid: 021b53c731adb2844967766300def96a, type: 2}
+    - {fileID: 2100000, guid: 0e83b12d23147a642a9b5b4bd6a61130, type: 2}
+  - Label: Adventurer 3
+    Model: {fileID: 5686465006454425594, guid: 71af9183156164446803bd2a5ca8b10c, type: 3}
+    Hair: Adventures_woman_Hair
+    Top: Adventures_woman_Jacket
+    Bottom: Adventures_woman_Skirt
+    HairColors:
+    - {fileID: 2100000, guid: 685a5d7b8f56ab84db5dbfd0aa405c87, type: 2}
+    - {fileID: 2100000, guid: 145ba2f2743e0f74c92c9c3bfa088b5f, type: 2}
+    - {fileID: 2100000, guid: 75fad971154e7194bb13add080d2332b, type: 2}
+    - {fileID: 2100000, guid: 7bc50509ea0903343aa785e55d407c06, type: 2}
+    - {fileID: 2100000, guid: 28b321dd5f60cef40b5346043531c79d, type: 2}
+    Tops:
+    - {fileID: 2100000, guid: 98db7e92805b3e548ba8d7e6b11ab118, type: 2}
+    - {fileID: 2100000, guid: 76890131b90d74648a321eaae8136182, type: 2}
+    - {fileID: 2100000, guid: 0b74f68967a274649b51443051bb7568, type: 2}
+    - {fileID: 2100000, guid: 824b2dc0072733545a976a6916625ff1, type: 2}
+    - {fileID: 2100000, guid: af39fdfaaec931b4da98998f9d24f859, type: 2}
+    Bottoms:
+    - {fileID: 2100000, guid: 98db7e92805b3e548ba8d7e6b11ab118, type: 2}
+    - {fileID: 2100000, guid: 4b888b0c77a607445b1893d3ea9d3ad5, type: 2}
+    - {fileID: 2100000, guid: e77636b583886894fb77fa750752ef86, type: 2}
+    - {fileID: 2100000, guid: 31d47cbf53fde764389f3401e29ef342, type: 2}
+    - {fileID: 2100000, guid: 128313cd363109a41978b7113abc4241, type: 2}
+  - Label: Rosey
+    Model: {fileID: 4477716045275092975, guid: 73e0f58d6cb65c844b9a79a7b92c402b, type: 3}
+    Hair: 'Rosey Hair '
+    Top: Casual Camisole
+    Bottom: Casual Shorts
+    HairColors:
+    - {fileID: 2100000, guid: bdcf418e7af099d48a55f602e02f41c1, type: 2}
+    - {fileID: 2100000, guid: 0b7ea6da76ed91545ad16c8406a4ef8a, type: 2}
+    - {fileID: 2100000, guid: 0156f040643b7f348b2634de3abecfd5, type: 2}
+    - {fileID: 2100000, guid: 06facc108f243fb4eb828df0070f1d6d, type: 2}
+    - {fileID: 2100000, guid: 4b050622d7bd8214997cb242b65cdbdf, type: 2}
+    Tops:
+    - {fileID: -8648412283536238680, guid: 85fadef43cd874346a374f69557d52f8, type: 3}
+    - {fileID: 2100000, guid: 083451e5c2735dc45843b057e945144b, type: 2}
+    - {fileID: 2100000, guid: 6994e91042121ea40b95a1bc87ed957f, type: 2}
+    - {fileID: 2100000, guid: ffbe0ec9c455aac429f0c9f64ac5a5f0, type: 2}
+    - {fileID: 2100000, guid: d59a0514e17e5d94a9361fb1d11eeeab, type: 2}
+    Bottoms:
+    - {fileID: -4151064140386093267, guid: 85fadef43cd874346a374f69557d52f8, type: 3}
+    - {fileID: 2100000, guid: d1d7f3576c0469e4cb20514c357af85b, type: 2}
+    - {fileID: 2100000, guid: b63856009175d014bbe9ff556154cc4c, type: 2}
+    - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
+    - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
+  Voices:
+  - Label: Essentials A
+    Sample: {fileID: 8300000, guid: 3249e5255fc99a94a9217697a51a102b, type: 3}
+    Arrival: {fileID: 8300000, guid: 400edcee17d2343408569d9ac26d04a2, type: 3}
+    Wake: {fileID: 8300000, guid: 46ddd110f5c9e42408721278f19261ec, type: 3}
+    Pain:
+    - {fileID: 8300000, guid: d9480da25121f624a85ac31d96ccd0dd, type: 3}
+    - {fileID: 8300000, guid: 941907831ba7e9d45a62b6713def1365, type: 3}
+    - {fileID: 8300000, guid: 7b6970945a5e00e4fb3a95aa6e33e7c7, type: 3}
+  - Label: Essentials B
+    Sample: {fileID: 8300000, guid: 1447e9fec9870e44d97aec95093dc860, type: 3}
+    Arrival: {fileID: 8300000, guid: 6dded875e32740a47a91b75ceed815f7, type: 3}
+    Wake: {fileID: 8300000, guid: 1eba3bebebea567409eac3e2c922ddfa, type: 3}
+    Pain:
+    - {fileID: 8300000, guid: c9e5af32f6078f5478442418af8d898f, type: 3}
+    - {fileID: 8300000, guid: 502fc110b695d86418c0be74ec3db886, type: 3}
+    - {fileID: 8300000, guid: 52996367c027f894a80c0f3f17c00a03, type: 3}
