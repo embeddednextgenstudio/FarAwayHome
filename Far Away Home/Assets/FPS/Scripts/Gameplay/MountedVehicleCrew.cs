@@ -1,0 +1,318 @@
+using Unity.FPS.Game;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FarAwayHome.Gameplay
+{
+    [System.Serializable]
+    public struct VehicleSeatPose
+    {
+        public Transform Seat;
+        public Vector3 LeftHand, RightHand;
+        public Vector3 LeftFoot, RightFoot;
+        public float Lean;
+        public bool SteeringWheel;
+    }
+
+    // Owns the temporary player visual and the companion's suspended on-foot systems.
+    internal sealed class MountedVehicleCrew
+    {
+        GameObject m_Driver;
+        VehicleSeatPose m_DriverSeat;
+        bool m_DriverPosed;
+        Transform m_DriverHips, m_PassengerHips;
+        Avatar m_DriverAvatar, m_PassengerAvatar;
+        Animator m_DriverAnimator;
+        VehicleSeatPose m_PassengerPose, m_RequestedPassengerSeat;
+        Vector3 m_BoardingPosition;
+        float m_NextBoardingCheck, m_BoardingDeadline;
+        GameObject m_PassengerWeapon;
+        bool m_WeaponWasVisible;
+        Transform m_PassengerSeat;
+        Vector3 m_PassengerLocalPosition;
+        Quaternion m_PassengerLocalRotation;
+        MainHubFemaleSoldierCompanion m_Passenger;
+        CompanionBedSleep m_Home;
+        MainHubCompanionAnimatorDriver m_AnimationDriver;
+        NavMeshAgent m_Agent;
+        Animator m_Animator;
+        Transform m_OriginalParent;
+        Collider[] m_Colliders;
+        bool[] m_ColliderStates;
+        bool m_AgentEnabled, m_PassengerEnabled, m_AnimationDriverEnabled, m_AnimatorEnabled;
+        Transform m_Chest;
+        Quaternion m_ChestRotation;
+        CompanionRinseMotion.Limb[] m_Limbs;
+
+        internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
+
+        internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
+            Vector3 playerPosition)
+        {
+            if (avatar && driverSeat.Seat)
+            {
+                m_Driver = Object.Instantiate(avatar, driverSeat.Seat);
+                m_Driver.name = "Mounted player";
+                m_DriverSeat = driverSeat;
+                m_DriverPosed = false;
+                m_DriverAnimator = m_Driver.GetComponentInChildren<Animator>();
+                UpdateSeating();
+            }
+
+            m_RequestedPassengerSeat = passengerSeat;
+            m_BoardingPosition = playerPosition;
+            m_NextBoardingCheck = Time.unscaledTime + .3f;
+            m_BoardingDeadline = Time.unscaledTime + 6f;
+            TryBoardPassenger(passengerSeat, playerPosition);
+        }
+
+        void TryBoardPassenger(VehicleSeatPose passengerSeat, Vector3 playerPosition)
+        {
+            if (!passengerSeat.Seat || m_Passenger) return;
+            var preferred = CompanionBedSleep.CommandOwner;
+            if (preferred) m_Passenger = preferred.GetComponent<MainHubFemaleSoldierCompanion>();
+            if (!CanBoard(m_Passenger))
+            {
+                m_Passenger = null;
+                float nearest = float.PositiveInfinity;
+                foreach (var candidate in Object.FindObjectsByType<MainHubFemaleSoldierCompanion>())
+                {
+                    if (!CanBoard(candidate)) continue;
+                    float distance = (candidate.transform.position - playerPosition).sqrMagnitude;
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    m_Passenger = candidate;
+                }
+            }
+            if (!m_Passenger) return;
+
+            m_Animator = m_Passenger.GetComponentInChildren<Animator>();
+            m_Home = m_Passenger.GetComponent<CompanionBedSleep>();
+            m_Home?.SetVehicleSeated(true);
+            m_PassengerEnabled = m_Passenger.enabled;
+            m_Passenger.enabled = false;
+            m_Agent = m_Passenger.GetComponent<NavMeshAgent>();
+            m_AgentEnabled = m_Agent && m_Agent.enabled;
+            if (m_Agent) m_Agent.enabled = false;
+            m_AnimationDriver = m_Passenger.GetComponent<MainHubCompanionAnimatorDriver>();
+            m_AnimationDriverEnabled = m_AnimationDriver && m_AnimationDriver.enabled;
+            if (m_AnimationDriver) m_AnimationDriver.enabled = false;
+
+            m_Colliders = m_Passenger.GetComponentsInChildren<Collider>();
+            m_ColliderStates = new bool[m_Colliders.Length];
+            for (int i = 0; i < m_Colliders.Length; i++)
+            {
+                m_ColliderStates[i] = m_Colliders[i].enabled;
+                m_Colliders[i].enabled = false;
+            }
+
+            m_OriginalParent = m_Passenger.transform.parent;
+            m_Passenger.transform.SetParent(passengerSeat.Seat, true);
+            m_AnimatorEnabled = m_Animator.enabled;
+            m_PassengerPose = passengerSeat;
+            m_PassengerAvatar = m_Animator.avatar;
+            m_PassengerHips = m_Animator.GetBoneTransform(HumanBodyBones.Hips);
+            ApplyPose(m_Animator, m_Passenger.transform, passengerSeat, true);
+            m_PassengerSeat = passengerSeat.Seat;
+            m_PassengerLocalPosition = m_Passenger.transform.localPosition;
+            m_PassengerLocalRotation = m_Passenger.transform.localRotation;
+            m_PassengerWeapon = m_Passenger.VisibleWeapon;
+            m_WeaponWasVisible = m_PassengerWeapon && m_PassengerWeapon.activeSelf;
+            if (m_WeaponWasVisible) m_PassengerWeapon.SetActive(false);
+        }
+
+        internal void UpdateSeating()
+        {
+            if (!m_Passenger && m_RequestedPassengerSeat.Seat && Time.unscaledTime >= m_NextBoardingCheck &&
+                Time.unscaledTime < m_BoardingDeadline)
+            {
+                m_NextBoardingCheck = Time.unscaledTime + .3f;
+                TryBoardPassenger(m_RequestedPassengerSeat, m_BoardingPosition);
+            }
+            if (m_Driver)
+            {
+                if (!m_DriverAnimator) m_DriverAnimator = m_Driver.GetComponentInChildren<Animator>();
+                if (m_DriverAnimator && (!m_DriverPosed || !m_DriverHips ||
+                    m_DriverAnimator.enabled || m_DriverAnimator.avatar != m_DriverAvatar))
+                {
+                    m_DriverAnimator.applyRootMotion = false;
+                    m_DriverPosed = ApplyPose(m_DriverAnimator, m_Driver.transform, m_DriverSeat);
+                    if (m_DriverPosed)
+                    {
+                        m_DriverAvatar = m_DriverAnimator.avatar;
+                        m_DriverHips = m_DriverAnimator.GetBoneTransform(HumanBodyBones.Hips);
+                        TintUmaRider(m_Driver);
+                    }
+                    else m_DriverHips = null;
+                }
+                if (m_DriverHips)
+                    m_Driver.transform.position += m_DriverSeat.Seat.position - m_DriverHips.position;
+            }
+            if (m_Passenger && m_PassengerSeat)
+            {
+                Transform actor = m_Passenger.transform;
+                if (actor.parent != m_PassengerSeat) actor.SetParent(m_PassengerSeat, true);
+                actor.SetLocalPositionAndRotation(m_PassengerLocalPosition, m_PassengerLocalRotation);
+                if (m_Animator && m_Animator.avatar && m_Animator.isHuman &&
+                    (m_Animator.avatar != m_PassengerAvatar || !m_PassengerHips || m_Animator.enabled))
+                {
+                    ApplyPose(m_Animator, actor, m_PassengerPose, true);
+                    m_PassengerAvatar = m_Animator.avatar;
+                    m_PassengerHips = m_Animator.GetBoneTransform(HumanBodyBones.Hips);
+                }
+                if (m_PassengerHips) actor.position += m_PassengerSeat.position - m_PassengerHips.position;
+            }
+        }
+
+        static void TintUmaRider(GameObject rider)
+        {
+            var properties = new MaterialPropertyBlock();
+            foreach (var skin in rider.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var materials = skin.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i];
+                    if (!material) continue;
+                    properties.Clear();
+                    if (material.shader.name == "Shader Graphs/UMA3_HairShader_URP")
+                    {
+                        properties.SetColor("_BaseColor", new Color(.17f, .105f, .075f));
+                        properties.SetColor("_RootColor", new Color(.096f, .054f, .033f));
+                        properties.SetColor("_Tip_Color", new Color(.22f, .13f, .085f));
+                        properties.SetColor("_SpecularTint", new Color(.25f, .13f, .07f));
+                    }
+                    else if (material.name.Contains("male_jacket_hive"))
+                    {
+                        properties.SetColor("_Color", new Color(.39f, .35f, .32f));
+                    }
+                    else continue;
+                    skin.SetPropertyBlock(properties, i);
+                }
+            }
+        }
+
+        static bool CanBoard(MainHubFemaleSoldierCompanion companion)
+        {
+            if (!companion || !companion.gameObject.activeInHierarchy) return false;
+            if (!companion.TryGetComponent<Health>(out var health) || health.CurrentHealth <= 0f) return false;
+            if (companion.TryGetComponent<CompanionBedSleep>(out var home) &&
+                (!home.isActiveAndEnabled || !home.HasCommandFocus || home.IsSeparated || home.VehicleSeated)) return false;
+            if (!companion.enabled && !home) return false;
+            var animator = companion.GetComponentInChildren<Animator>();
+            return animator && animator.isHuman && animator.avatar && animator.avatar.isValid;
+        }
+
+        bool ApplyPose(Animator animator, Transform root, VehicleSeatPose pose, bool restoreOnExit = false)
+        {
+            if (!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid) return false;
+            var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            if (!hips) return false;
+
+            root.SetPositionAndRotation(pose.Seat.position, pose.Seat.rotation);
+            root.position += pose.Seat.position - hips.position;
+            var chest = animator.GetBoneTransform(HumanBodyBones.Spine);
+            var chestRotation = chest ? chest.localRotation : Quaternion.identity;
+            if (chest) chest.rotation = Quaternion.AngleAxis(pose.Lean, pose.Seat.right) * chest.rotation;
+            var seat = pose.Seat;
+            var limbs = new[]
+            {
+                new CompanionRinseMotion.Limb(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand),
+                new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand),
+                new CompanionRinseMotion.Limb(animator, HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot),
+                new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot)
+            };
+            Vector3 fingers = pose.SteeringWheel ? seat.up : seat.forward;
+            Vector3 palm = pose.SteeringWheel ? seat.forward : -seat.up;
+            limbs[0].Reach(seat.TransformPoint(pose.LeftHand), -seat.up - seat.right, true,
+                HandOrientation(animator, limbs[0].End.Bone, true, fingers, palm));
+            limbs[1].Reach(seat.TransformPoint(pose.RightHand), -seat.up + seat.right, true,
+                HandOrientation(animator, limbs[1].End.Bone, false, fingers, palm));
+            limbs[2].Reach(seat.TransformPoint(pose.LeftFoot), seat.forward + seat.up - seat.right * .40f, true);
+            limbs[3].Reach(seat.TransformPoint(pose.RightFoot), seat.forward + seat.up + seat.right * .40f, true);
+            if (restoreOnExit)
+            {
+                m_Limbs = limbs;
+                m_Chest = chest;
+                m_ChestRotation = chestRotation;
+            }
+            animator.enabled = false;
+            return true;
+        }
+
+        static Quaternion? HandOrientation(Animator animator, Transform hand, bool left, Vector3 fingers, Vector3 palm)
+        {
+            if (!hand) return null;
+            Transform middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+            Transform thumb = animator.GetBoneTransform(left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal);
+            if (!middle || !thumb) return null;
+            Vector3 along = middle.position - hand.position;
+            Vector3 normal = Vector3.Cross(along, thumb.position - hand.position) * (left ? -1f : 1f);
+            if (along.sqrMagnitude < .00001f || normal.sqrMagnitude < .00000001f) return null;
+            Quaternion aim = Quaternion.FromToRotation(along, fingers);
+            float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(aim * normal, fingers), palm, fingers);
+            return Quaternion.AngleAxis(roll, fingers) * aim * hand.rotation;
+        }
+
+        void ClearPoseReferences()
+        {
+            m_Chest = null;
+            m_Limbs = null;
+        }
+
+        internal void Exit(Transform vehicle, Vector3 destination)
+        {
+            m_RequestedPassengerSeat = default;
+            if (m_Driver && Application.isPlaying) Object.Destroy(m_Driver);
+            m_Driver = null;
+            m_DriverHips = null;
+            m_DriverAnimator = null;
+            m_DriverAvatar = null;
+            if (!m_Passenger) return;
+            var actor = m_Passenger.transform;
+            if (m_Limbs != null)
+                foreach (var limb in m_Limbs) limb.Restore();
+            if (m_Chest) m_Chest.localRotation = m_ChestRotation;
+            ClearPoseReferences();
+
+            actor.SetParent(m_OriginalParent, true);
+            Vector3 ground = Ground(vehicle, destination, actor);
+            actor.SetPositionAndRotation(ground, Quaternion.Euler(0f, vehicle.eulerAngles.y, 0f));
+            if (m_Animator) m_Animator.enabled = m_AnimatorEnabled;
+            if (m_AnimationDriver)
+            {
+                m_AnimationDriver.ResetAfterVehicleExit();
+                m_AnimationDriver.enabled = m_AnimationDriverEnabled;
+            }
+            for (int i = 0; i < m_Colliders.Length; i++)
+                if (m_Colliders[i]) m_Colliders[i].enabled = m_ColliderStates[i];
+            if (m_Agent && m_AgentEnabled &&
+                NavMesh.SamplePosition(ground, out NavMeshHit hit, .7f, m_Agent.areaMask))
+            {
+                actor.position = hit.position;
+                m_Agent.enabled = true;
+            }
+            if (m_PassengerWeapon) m_PassengerWeapon.SetActive(m_WeaponWasVisible);
+            m_PassengerWeapon = null;
+            m_PassengerSeat = null;
+            if (m_Home) m_Home.SetVehicleSeated(false);
+            m_Passenger.enabled = m_PassengerEnabled;
+            m_Passenger = null;
+        }
+
+        internal static Vector3 Ground(Transform vehicle, Vector3 point, Transform actor)
+        {
+            float nearest = float.PositiveInfinity;
+            Vector3 result = point;
+            foreach (var hit in Physics.RaycastAll(point + Vector3.up * 2f, Vector3.down, 7f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(vehicle) || (actor && hit.transform.IsChildOf(actor)) ||
+                    hit.normal.y < .55f || hit.distance >= nearest) continue;
+                nearest = hit.distance;
+                result = hit.point + Vector3.up * .04f;
+            }
+            return result;
+        }
+    }
+}

@@ -19,19 +19,23 @@ namespace FarAwayHome.Gameplay
         public float MaxPitch = 65f;
         [Min(1f)] public float FollowSpeed = 12f;
         public LayerMask ObstacleLayers = ~0;
-        float yaw;
+        public bool FollowVehicleHeading;
+        public float StartingYawOffset;
+        readonly RaycastHit[] hits = new RaycastHit[24];
+        float yaw, pitch;
         bool initialized;
 
         void OnEnable()
         {
             initialized = false;
+            pitch = Pitch;
         }
         void LateUpdate()
         {
             if (Target == null) return;
             if (!initialized)
             {
-                yaw = Target.eulerAngles.y;
+                yaw = StartingYawOffset + (FollowVehicleHeading ? 0f : Target.eulerAngles.y);
                 initialized = true;
                 transform.position = Target.position + Vector3.up * Height - Target.forward * Distance;
             }
@@ -59,18 +63,19 @@ namespace FarAwayHome.Gameplay
             }
 #endif
             yaw += horizontal;
-            Pitch = Mathf.Clamp(Pitch-vertical,MinPitch,MaxPitch);
-            Quaternion orbit = Quaternion.Euler(Pitch,yaw,0f);
+            pitch = Mathf.Clamp(pitch - vertical, MinPitch, MaxPitch);
+            Quaternion orbit = Quaternion.Euler(pitch, yaw + (FollowVehicleHeading ? Target.eulerAngles.y : 0f), 0f);
             Vector3 focus = Target.position + Vector3.up * Height;
             Vector3 desired = focus - orbit * Vector3.forward * Distance;
-            RaycastHit hit;
             Vector3 ray = desired-focus;
             // Ignore trigger colliders and prevent the camera clipping into the world.
-            if (Physics.SphereCast(focus,.25f,ray.normalized,out hit,ray.magnitude,ObstacleLayers,QueryTriggerInteraction.Ignore))
-            {
-                if (!hit.collider.transform.IsChildOf(Target))
-                    desired = focus + ray.normalized * Mathf.Max(.6f,hit.distance-.3f);
-            }
+            int count = Physics.SphereCastNonAlloc(focus, .25f, ray.normalized, hits, ray.magnitude,
+                ObstacleLayers, QueryTriggerInteraction.Ignore);
+            float distance = ray.magnitude;
+            for (int i = 0; i < count; i++)
+                if (!hits[i].transform.IsChildOf(Target))
+                    distance = Mathf.Min(distance, Mathf.Max(.45f, hits[i].distance - .25f));
+            desired = focus + ray.normalized * distance;
             transform.position = Vector3.Lerp(transform.position,desired,1f-Mathf.Exp(-FollowSpeed*Time.unscaledDeltaTime));
             transform.rotation = Quaternion.LookRotation(focus-transform.position,Vector3.up);
         }

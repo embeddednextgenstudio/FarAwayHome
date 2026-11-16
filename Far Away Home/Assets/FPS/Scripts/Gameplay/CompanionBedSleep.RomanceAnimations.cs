@@ -84,6 +84,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            if (VehicleSeated) return;
             PlaceLyingPoseOnBed();
             ApplyHomePoseClearance();
             UpdateCompanionGaze();

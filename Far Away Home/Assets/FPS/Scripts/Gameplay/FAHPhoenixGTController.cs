@@ -13,6 +13,8 @@ namespace FarAwayHome.Gameplay
         public Transform FrontLeftVisual, FrontRightVisual, RearLeftVisual, RearRightVisual;
         public Transform ExitPoint;
         public Camera ChaseCamera;
+        public GameObject MountedPlayerAvatar;
+        public VehicleSeatPose DriverSeat, PassengerSeat;
         [Header("Engine Audio")]
         public AudioSource EngineAudio;
         [Range(.1f,2f)] public float IdlePitch = .75f;
@@ -31,10 +33,11 @@ namespace FarAwayHome.Gameplay
         public bool IsDriving { get; private set; }
 
         Rigidbody body;
+        AudioListener chaseListener;
+        MarsRoverOrbitCamera orbit;
+        bool playerControllerEnabled;
         GameObject player;
-        Transform playerCamera;
-        Vector3 lastPlayerPosition;
-        Quaternion lastPlayerRotation;
+        readonly MountedVehicleCrew crew = new MountedVehicleCrew();
         float throttle, steer;
         bool brake, handbrake;
 
@@ -42,7 +45,22 @@ namespace FarAwayHome.Gameplay
         {
             body = GetComponent<Rigidbody>();
             body.centerOfMass = new Vector3(0,-.45f,0);
-            if (ChaseCamera) ChaseCamera.enabled = false;
+            if (ChaseCamera)
+            {
+                ChaseCamera.enabled = false;
+                orbit = ChaseCamera.GetComponent<MarsRoverOrbitCamera>();
+                if (!orbit)
+                {
+                    orbit = ChaseCamera.gameObject.AddComponent<MarsRoverOrbitCamera>();
+                    orbit.Target = transform;
+                    orbit.Height = 1.28f;
+                    orbit.FollowVehicleHeading = true;
+                    orbit.MouseSensitivity = 30f;
+                }
+                orbit.enabled = false;
+                chaseListener = ChaseCamera.GetComponent<AudioListener>();
+                if (chaseListener) chaseListener.enabled = false;
+            }
             if (EngineAudio) { EngineAudio.loop = true; EngineAudio.playOnAwake = false; }
         }
         void Update()
@@ -50,6 +68,7 @@ namespace FarAwayHome.Gameplay
             UpdateEngineAudio();
             if (!IsDriving)
             {
+                if (PhotoMode.CapturesInput) return;
                 Camera cam = Camera.main;
                 if (cam && PressedInteract() &&
                     Vector3.Distance(cam.transform.position,transform.position) <= EnterDistance)
@@ -88,13 +107,7 @@ namespace FarAwayHome.Gameplay
             WheelVisual(FrontRight,FrontRightVisual);
             WheelVisual(RearLeft,RearLeftVisual);
             WheelVisual(RearRight,RearRightVisual);
-            if (IsDriving && ChaseCamera)
-            {
-                Vector3 target = transform.TransformPoint(new Vector3(0,2.8f,-7.5f));
-                ChaseCamera.transform.position = Vector3.Lerp(ChaseCamera.transform.position,target,
-                    Time.deltaTime*7f);
-                ChaseCamera.transform.LookAt(transform.TransformPoint(new Vector3(0,1.1f,3f)));
-            }
+            if (IsDriving) crew.UpdateSeating();
         }
         static void WheelVisual(WheelCollider wheel,Transform visual)
         {
@@ -105,17 +118,19 @@ namespace FarAwayHome.Gameplay
         }
         void Enter(CharacterController controller)
         {
+            if (IsDriving || !controller) return;
             player = controller.gameObject;
-            playerCamera = Camera.main ? Camera.main.transform : null;
-            lastPlayerPosition = player.transform.position;
-            lastPlayerRotation = player.transform.rotation;
+            playerControllerEnabled = controller.enabled;
+            crew.Board(MountedPlayerAvatar, DriverSeat, PassengerSeat, player.transform.position);
             // Deactivate only while driving. Restore on exit, without changing FPS scripts.
             player.SetActive(false);
             IsDriving = true;
             if (EngineAudio && EngineAudio.clip && !EngineAudio.isPlaying) EngineAudio.Play();
             if (ChaseCamera)
             {
+                if (orbit) orbit.enabled = true;
                 ChaseCamera.enabled = true;
+                if (chaseListener) chaseListener.enabled = true;
                 ChaseCamera.tag = "MainCamera";
             }
         }
@@ -124,6 +139,8 @@ namespace FarAwayHome.Gameplay
             IsDriving = false;
             throttle = steer = 0f;
             brake = handbrake = false;
+            if (orbit) orbit.enabled = false;
+            if (chaseListener) chaseListener.enabled = false;
             if (ChaseCamera) ChaseCamera.enabled = false;
             if (EngineAudio) EngineAudio.Stop();
             if (player)
@@ -132,12 +149,13 @@ namespace FarAwayHome.Gameplay
                     transform.TransformPoint(new Vector3(-2.8f,.5f,0));
                 var controller = player.GetComponent<CharacterController>();
                 if (controller) controller.enabled = false;
-                player.transform.SetPositionAndRotation(destination,transform.rotation);
+                player.transform.SetPositionAndRotation(MountedVehicleCrew.Ground(transform, destination, player.transform),
+                    Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
                 player.SetActive(true);
-                if (controller) controller.enabled = true;
+                if (controller) controller.enabled = playerControllerEnabled;
             }
             player = null;
-            playerCamera = null;
+            crew.Exit(transform, transform.TransformPoint(new Vector3(2.8f, .5f, -.5f)));
         }
         void OnDisable()
         {

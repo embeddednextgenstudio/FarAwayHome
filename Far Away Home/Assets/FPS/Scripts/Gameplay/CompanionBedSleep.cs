@@ -146,8 +146,28 @@ namespace FarAwayHome.Gameplay
         }
         void OnDestroy() { m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
 
+        internal bool VehicleSeated { get; private set; }
+
+        internal void SetVehicleSeated(bool seated)
+        {
+            if (seated)
+            {
+                m_Dialogue?.Close();
+                EndGesture();
+                EndRomance();
+                CloseShowerMenu();
+                m_MenuOpen = false;
+                if (m_Sleeping) WakeUp(false);
+                if (m_Approaching) CancelApproach();
+                RestoreCompanionGaze();
+                ClearBedHandOffsets();
+            }
+            VehicleSeated = seated;
+        }
+
         void Update()
         {
+            if (VehicleSeated) return;
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;

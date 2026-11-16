@@ -1,0 +1,190 @@
+using Unity.FPS.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FarAwayHome.Gameplay
+{
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class FAHHoverbike : MonoBehaviour
+    {
+        public GameObject MountedPlayerAvatar;
+        public VehicleSeatPose DriverSeat, PassengerSeat;
+        public Transform LeaningFrame;
+        public Camera ChaseCamera;
+        [Min(2f)] public float TopSpeed = 20f;
+        [Min(1f)] public float EnterDistance = 3.5f;
+        [Min(.25f)] public float HoverHeight = .66f;
+
+        readonly MountedVehicleCrew m_Crew = new MountedVehicleCrew();
+        readonly RaycastHit[] m_Hits = new RaycastHit[20];
+        Rigidbody m_Body;
+        AudioListener m_Listener;
+        MarsRoverOrbitCamera m_Orbit;
+        CharacterController m_Player;
+        float m_Speed, m_Throttle, m_Steer;
+        bool m_Braking, m_PlayerControllerEnabled;
+        int m_LastExitFrame = -1;
+        GUIStyle m_PromptStyle;
+
+        public bool IsDriving => m_Player != null;
+
+        void Awake()
+        {
+            m_Body = GetComponent<Rigidbody>();
+            m_Body.isKinematic = true;
+            m_Body.useGravity = false;
+            m_Body.interpolation = RigidbodyInterpolation.Interpolate;
+            if (!ChaseCamera) return;
+            ChaseCamera.enabled = false;
+            m_Orbit = ChaseCamera.GetComponent<MarsRoverOrbitCamera>();
+            if (m_Orbit) m_Orbit.enabled = false;
+            m_Listener = ChaseCamera.GetComponent<AudioListener>();
+            if (m_Listener) m_Listener.enabled = false;
+        }
+
+        void Update()
+        {
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            bool interact = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
+                            (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            if (!IsDriving)
+            {
+                if (interact && TryGetDriver(out var driver)) Enter(driver);
+                return;
+            }
+            if (interact && Mathf.Abs(m_Speed) < 2.5f)
+            {
+                Exit();
+                return;
+            }
+
+            m_Throttle = keyboard == null ? 0f : Axis(keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed,
+                keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed);
+            m_Steer = keyboard == null ? 0f : Axis(keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed,
+                keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed);
+            m_Braking = keyboard != null && (keyboard.spaceKey.isPressed || keyboard.leftShiftKey.isPressed);
+            if (pad != null)
+            {
+                float throttle = pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
+                if (Mathf.Abs(throttle) > .07f) m_Throttle = throttle;
+                float steer = pad.leftStick.x.ReadValue();
+                if (Mathf.Abs(steer) > .12f) m_Steer = steer;
+                m_Braking |= pad.buttonEast.isPressed;
+            }
+        }
+
+        static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
+
+        bool TryGetDriver(out CharacterController driver)
+        {
+            driver = null;
+            if (PhotoMode.CapturesInput || Time.frameCount == m_LastExitFrame) return false;
+            var camera = Camera.main;
+            if (!camera || (camera.transform.position - transform.position).sqrMagnitude > EnterDistance * EnterDistance) return false;
+            driver = camera.GetComponentInParent<CharacterController>();
+            return driver && driver.TryGetComponent<PlayerInputHandler>(out var input) && input.CanProcessInput();
+        }
+
+        void Enter(CharacterController driver)
+        {
+            if (IsDriving || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
+            m_Player = driver;
+            m_PlayerControllerEnabled = driver.enabled;
+            m_Crew.Board(MountedPlayerAvatar, DriverSeat, PassengerSeat, driver.transform.position);
+            driver.gameObject.SetActive(false);
+            if (m_Orbit) m_Orbit.enabled = true;
+            ChaseCamera.tag = "MainCamera";
+            ChaseCamera.enabled = true;
+            if (m_Listener) m_Listener.enabled = true;
+        }
+
+        void FixedUpdate()
+        {
+            if (!IsDriving) return;
+            float dt = Time.fixedDeltaTime;
+            float desiredSpeed = m_Braking ? 0f : m_Throttle * TopSpeed * (m_Throttle < 0f ? .26f : 1f);
+            m_Speed = Mathf.MoveTowards(m_Speed, desiredSpeed, (m_Braking ? 21f : 9f) * dt);
+            float turn = m_Steer * Mathf.Lerp(98f, 47f, Mathf.Abs(m_Speed) / TopSpeed);
+            Quaternion heading = m_Body.rotation * Quaternion.Euler(0f, turn * dt, 0f);
+            m_Body.MoveRotation(heading);
+            Vector3 motion = heading * Vector3.forward * m_Speed * dt;
+            if (motion.sqrMagnitude < .000001f) return;
+
+            if (m_Body.SweepTest(motion.normalized, out var obstacle, motion.magnitude + .10f,
+                QueryTriggerInteraction.Ignore) && obstacle.normal.y < .64f)
+            {
+                m_Speed = 0f;
+                return;
+            }
+            Vector3 next = m_Body.position + motion;
+            if (!TryGround(next, out float groundY) || Mathf.Abs(groundY + HoverHeight - next.y) > 1.25f)
+            {
+                m_Speed = 0f;
+                return;
+            }
+            next.y = Mathf.MoveTowards(next.y, groundY + HoverHeight, 5f * dt);
+            m_Body.MovePosition(next);
+        }
+
+        bool TryGround(Vector3 point, out float ground)
+        {
+            int count = Physics.RaycastNonAlloc(point + Vector3.up * 1.8f, Vector3.down, m_Hits,
+                5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            ground = point.y;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = m_Hits[i];
+                if (hit.transform.IsChildOf(transform) || hit.normal.y < .65f || hit.distance >= nearest) continue;
+                nearest = hit.distance;
+                ground = hit.point.y;
+            }
+            return !float.IsPositiveInfinity(nearest);
+        }
+
+        void LateUpdate()
+        {
+            if (!IsDriving) return;
+            if (LeaningFrame)
+            {
+                float bank = -m_Steer * 17f * Mathf.Clamp01(Mathf.Abs(m_Speed) / 5f);
+                LeaningFrame.localRotation = Quaternion.Slerp(LeaningFrame.localRotation,
+                    Quaternion.Euler(0f, 0f, bank), 1f - Mathf.Exp(-8f * Time.deltaTime));
+            }
+            m_Crew.UpdateSeating();
+        }
+
+        void Exit()
+        {
+            if (!IsDriving) return;
+            var driver = m_Player;
+            m_LastExitFrame = Time.frameCount;
+            m_Player = null;
+            m_Speed = m_Throttle = m_Steer = 0f;
+            m_Braking = false;
+            if (m_Orbit) m_Orbit.enabled = false;
+            if (m_Listener) m_Listener.enabled = false;
+            if (ChaseCamera) ChaseCamera.enabled = false;
+            m_Crew.Exit(transform, transform.TransformPoint(new Vector3(1.65f, 0f, -.65f)));
+            if (LeaningFrame) LeaningFrame.localRotation = Quaternion.identity;
+            Vector3 exit = MountedVehicleCrew.Ground(transform, transform.TransformPoint(new Vector3(-1.65f, 0f, 0f)), driver.transform);
+            driver.enabled = false;
+            driver.transform.SetPositionAndRotation(exit, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+            driver.gameObject.SetActive(true);
+            driver.enabled = m_PlayerControllerEnabled;
+        }
+
+        void OnDisable() => Exit();
+
+        void OnGUI()
+        {
+            if (!IsDriving && !TryGetDriver(out _)) return;
+            m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            string hint = IsDriving
+                ? "Right mouse / right stick · Orbit    Space / B · Brake    E / A · Dismount"
+                : "E / A · Ride hoverbike";
+            GUI.Box(new Rect((Screen.width - 560f) * .5f, Screen.height - 70f, 560f, 31f), hint, m_PromptStyle);
+        }
+    }
+}

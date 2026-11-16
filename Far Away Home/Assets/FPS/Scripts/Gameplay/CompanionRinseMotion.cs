@@ -52,7 +52,7 @@ namespace FarAwayHome.Gameplay
                 End = new Joint(animator.GetBoneTransform(end));
             }
 
-            internal void Reach(Vector3 target, Vector3 pole)
+            internal void Reach(Vector3 target, Vector3 pole, bool preferPole = false, Quaternion? endOrientation = null)
             {
                 if (!Upper.Bone || !Lower.Bone || !End.Bone) return;
                 Vector3 origin = Upper.Bone.position;
@@ -63,12 +63,12 @@ namespace FarAwayHome.Gameplay
                 float distance = Mathf.Clamp(axis.magnitude, Mathf.Abs(upperLength - lowerLength) + .001f,
                     upperLength + lowerLength - .001f);
                 axis.Normalize();
-                Vector3 bend = Vector3.ProjectOnPlane(Lower.Bone.position - origin, axis);
+                Vector3 bend = Vector3.ProjectOnPlane(preferPole ? pole : Lower.Bone.position - origin, axis);
                 if (bend.sqrMagnitude < .0001f) bend = Vector3.ProjectOnPlane(pole, axis);
                 if (bend.sqrMagnitude < .0001f) return;
                 float along = (upperLength * upperLength + distance * distance - lowerLength * lowerLength) / (2f * distance);
                 float height = Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - along * along));
-                Quaternion endRotation = End.Bone.rotation;
+                Quaternion endRotation = endOrientation ?? End.Bone.rotation;
                 Upper.Aim(Lower.Bone, origin + axis * along + bend.normalized * height, 1f);
                 Lower.Aim(End.Bone, origin + axis * distance, 1f);
                 End.SetWorldRotation(endRotation);
