@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6eeedd56b5b255546b1efa1f76b10916, type: 3}
+  m_Name: UMA Options
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HomeUmaCompanionSettings
+  FemaleModel: {fileID: 8351743120050170993, guid: e835acecbf1c41949971c9950aa924b4, type: 3}
+  Hair:
+  - {fileID: 11400000, guid: c056e63f5e59a2e4b85e160707cb276e, type: 2}
+  - {fileID: 11400000, guid: 298f42deb7ecf594eaf5d429c89bf2cf, type: 2}
+  - {fileID: 11400000, guid: dcd1d9d8406b777488de52f7dc306c84, type: 2}
+  - {fileID: 11400000, guid: 3d768ea7d0b8f5140baaa09f0d79e3ac, type: 2}
+  Outfits:
+  - Label: Fieldwear
+    Top: {fileID: 11400000, guid: 67133629d0c41014cbbf4ec53a436687, type: 2}
+    Bottom: {fileID: 11400000, guid: 6cd9a3d40755ca34d8a273ad9fa98d51, type: 2}
+    Coverage:
+    - {fileID: 11400000, guid: 8e97576d2320dbb4a951ff70d5655ea8, type: 2}
+  - Label: Casual T-shirt
+    Top: {fileID: 11400000, guid: 2f3acfc4dd93b3c4faa2410e4255b666, type: 2}
+    Bottom: {fileID: 11400000, guid: f0cf7145ad4ca614a950a661dcb5428e, type: 2}
+    Coverage:
+    - {fileID: 11400000, guid: 59f27b543a882794fb67ae4c34e1bb27, type: 2}
+    - {fileID: 11400000, guid: eba7b6c93a178ed45bb6f7fb907c6ad7, type: 2}
+    - {fileID: 11400000, guid: 0eae8b5c3182fc6479d8bc89874f88f6, type: 2}
+  - Label: Loungewear
+    Top: {fileID: 11400000, guid: d0fbecde0d56e7f48af40b0615fffe3b, type: 2}
+    Bottom: {fileID: 11400000, guid: aaba542ed573de04bb1bb9f3b38a71af, type: 2}
+    Coverage:
+    - {fileID: 11400000, guid: 683ce4417346cd5478081f701acefb3d, type: 2}
+    - {fileID: 11400000, guid: e2685da8639da5641a824b56bc88e498, type: 2}
+    - {fileID: 11400000, guid: 2ac6d4d2fb275b04e84c85ac99b2d2d7, type: 2}
+  - Label: Tank & leggings
+    Top: {fileID: 11400000, guid: 9230843a0a9f95e419b074b1d3c3b5bb, type: 2}
+    Bottom: {fileID: 11400000, guid: c224b1aded5c95b4793942be32cfbb36, type: 2}
+    Coverage:
+    - {fileID: 11400000, guid: 81b0d3c404c67a44eb80bbae7bb6a00e, type: 2}
+    - {fileID: 11400000, guid: f9efa8e826e797a4f9512f9e9bc9d392, type: 2}
+    - {fileID: 11400000, guid: f26b124dfac75e44fa76352d39085f17, type: 2}
+  - Label: Skirt & T-shirt
+    Top: {fileID: 11400000, guid: 2f3acfc4dd93b3c4faa2410e4255b666, type: 2}
+    Bottom: {fileID: 11400000, guid: a68398444af487a4898d67ce763422f5, type: 2}
+    Coverage:
+    - {fileID: 11400000, guid: af79728abeca2d94b83a26bcfe1327e1, type: 2}
+    - {fileID: 11400000, guid: 4a1172a131d7118429a9a4a3e5fe0710, type: 2}
+    - {fileID: 11400000, guid: a283d370da1636c4ca83130903ce2278, type: 2}
+  Shoes: {fileID: 11400000, guid: 6c6a4d38cb8219542a36651aa79e38cd, type: 2}
+  Glasses: {fileID: 2698043947337232058, guid: 8f557eac3065c3a4ba8d7093c9969111, type: 3}
+  Headscarf: {fileID: 6556933179227000950, guid: c6b09d1bb7e9def428cd2a6a030c24e3, type: 3}
+  CompatibleMaterial: {fileID: 2100000, guid: 0a757b079af292743ab5d96a3081d5bc, type: 2}

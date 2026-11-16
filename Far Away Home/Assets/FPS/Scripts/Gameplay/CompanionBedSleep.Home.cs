@@ -43,6 +43,7 @@ namespace FarAwayHome.Gameplay
         Material m_UniformTop;
         Material m_UniformPants;
         bool m_WearingHomeClothes;
+        HomeUmaCompanion m_UmaWardrobe;
 
         bool m_AtHome;
         bool m_HomeActivity;
@@ -66,9 +67,44 @@ namespace FarAwayHome.Gameplay
         internal Material[] DefaultBaseLayerMaterials =>
             m_DefaultBaseLayerMaterials ?? (BaseLayerLowerBody ? BaseLayerLowerBody.sharedMaterials : null);
 
+        internal void CopyHomeSetup(CompanionBedSleep template)
+        {
+            HomeInterior = template.HomeInterior;
+            HomeWaitAnchor = template.HomeWaitAnchor;
+            HomeSleepAnchor = template.HomeSleepAnchor;
+            HomeActivityAnchor = template.HomeActivityAnchor;
+            SleepPoint = template.SleepPoint;
+            ApproachPoint = template.ApproachPoint;
+            SleepingIdleClip = template.SleepingIdleClip;
+            SleepingStateName = template.SleepingStateName;
+            WakeLocomotionStateName = template.WakeLocomotionStateName;
+            LocalSleepOffset = template.LocalSleepOffset;
+            LocalSleepEulerAngles = template.LocalSleepEulerAngles;
+        }
+
+        string ActivityLabel(string[] labels, int index)
+        {
+            if (index >= labels.Length) return "Switch to " + AlternateCompanion.CompanionName;
+            if (!m_AtHome || !m_UmaWardrobe) return labels[index];
+            return index switch
+            {
+                0 => "Change into loungewear",
+                8 => "Shoes on / off",
+                11 => "Change back into fieldwear",
+                15 => "Tank & leggings",
+                16 => "Skirt & T-shirt",
+                _ => labels[index]
+            };
+        }
+
         internal void ArriveFromDesigner(int outfit)
         {
             m_AtHome = true;
+            if (m_UmaWardrobe)
+            {
+                SetUmaOutfit(outfit);
+                return;
+            }
             switch (outfit)
             {
                 case 1: GiveOutfit(CasualTop, CasualPants, "She arrives in casual clothes."); break;
@@ -186,7 +222,10 @@ namespace FarAwayHome.Gameplay
                 case 6: PlayHomeActivity("Home Kneeling Pose", HomeActivityAnchor); break;
                 case 7: ToggleBoots(); break;
                 case 8: StartRomance(); break;
-                case 9: GiveOutfit(CasualTop, CasualPants, "She changes into casual clothes."); break;
+                case 9:
+                    if (m_UmaWardrobe) SetUmaOutfit(1);
+                    else GiveOutfit(CasualTop, CasualPants, "She changes into casual clothes.");
+                    break;
                 case 10: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
                 case 11: StartGesture(2.1f); break;
                 case 12: StartGesture(4.1f, showTongue: true); break;
@@ -206,6 +245,11 @@ namespace FarAwayHome.Gameplay
 
         void ChangeIntoSleepwear()
         {
+            if (m_UmaWardrobe)
+            {
+                SetUmaOutfit(2);
+                return;
+            }
             if (GiveOutfit(SleepwearTop, SleepwearPants, "She changes out of her uniform into sleepwear.") &&
                 !m_BootsOff && HomeBoots != null && HomeBoots.Length > 0)
                 RemoveBoots();
@@ -213,6 +257,11 @@ namespace FarAwayHome.Gameplay
 
         void ChangeIntoBaseLayer(bool skinTone = false)
         {
+            if (m_UmaWardrobe)
+            {
+                SetUmaOutfit(skinTone ? 4 : 3);
+                return;
+            }
             if (BaseLayerLowerBody == null && HomeTop != null && HomeTop == HomePants)
             {
                 Material outfit = skinTone ? SkinToneBaseLayerTop : BaseLayerTop;
@@ -288,8 +337,27 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
+        void SetUmaOutfit(int outfit)
+        {
+            if (!CanSpendTimeTogether() || !IsInsideHome(transform.position))
+            {
+                ShowHomeMessage("Both of you need to be inside the home to change clothes.");
+                return;
+            }
+
+            m_UmaWardrobe.SetOutfit(outfit);
+            m_WearingHomeClothes = outfit != 0;
+            ShowHomeMessage("She changes her outfit.");
+        }
+
         void RestoreUniform()
         {
+            if (m_UmaWardrobe)
+            {
+                m_UmaWardrobe.SetOutfit(0);
+                m_WearingHomeClothes = false;
+                return;
+            }
             RestoreBaseLayer();
             if (!m_WearingHomeClothes) return;
             if (HomeTop != null) HomeTop.sharedMaterial = m_UniformTop;
@@ -348,6 +416,15 @@ namespace FarAwayHome.Gameplay
 
         void ToggleBoots()
         {
+            if (m_UmaWardrobe)
+            {
+                if (CanSpendTimeTogether() && IsInsideHome(transform.position))
+                {
+                    m_UmaWardrobe.ToggleShoes();
+                    ShowHomeMessage(m_UmaWardrobe.Shoes ? "She puts her shoes on." : "She takes her shoes off.");
+                }
+                return;
+            }
             if (m_WearingBaseLayer)
             {
                 ShowHomeMessage("Choose another outfit to put the boots back on.");

@@ -82,6 +82,7 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             m_Animator = GetComponent<Animator>();
+            m_UmaWardrobe = GetComponent<HomeUmaCompanion>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_Companion = GetComponent<MainHubFemaleSoldierCompanion>();
             m_Driver = GetComponent<MainHubCompanionAnimatorDriver>();
@@ -262,7 +263,7 @@ namespace FarAwayHome.Gameplay
                     width - 48f * scale, (rowHeight - 6f) * scale);
                 Color previous = GUI.backgroundColor;
                 if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
-                string label = i < labels.Length ? labels[i] : "Switch to " + AlternateCompanion.CompanionName;
+                string label = ActivityLabel(labels, i);
                 bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + label, m_ButtonStyle);
                 GUI.backgroundColor = previous;
                 if (clicked)

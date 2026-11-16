@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 namespace FarAwayHome.Gameplay
 {
     [DisallowMultipleComponent]
-    public sealed class HomeCompanionComputer : MonoBehaviour
+    public sealed partial class HomeCompanionComputer : MonoBehaviour
     {
         public const int SlotCount = 10;
         const string RosterKey = "FarAwayHome.CompanionComputer.Roster.v1";
@@ -23,6 +23,7 @@ namespace FarAwayHome.Gameplay
             public SkinnedMeshRenderer Hair;
             public Material[] HairColors;
             public RuntimeAnimatorController Controller;
+            public bool Uma;
         }
 
         [Serializable]
@@ -88,6 +89,7 @@ namespace FarAwayHome.Gameplay
             stage.transform.SetParent(transform, false);
             stage.SetActive(false);
             m_Staging = stage.transform;
+            LoadUmaSettings();
             LoadRoster();
         }
 
@@ -116,8 +118,15 @@ namespace FarAwayHome.Gameplay
         {
             if (IsOpen)
             {
-                if (m_Close.WasPressedThisFrame() || !PlayerIsInside())
+                if (!PlayerIsInside())
                     CloseTerminal();
+                else if (m_Close.WasPressedThisFrame())
+                {
+                    if (m_PickerRow >= 0) m_PickerRow = -1;
+                    else CloseTerminal();
+                }
+                else if (m_PendingUma)
+                    UpdatePendingUma();
                 else
                     UpdateController();
                 return;
@@ -164,6 +173,10 @@ namespace FarAwayHome.Gameplay
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             m_ColorPreview = false;
+            m_FacePreview = false;
+            m_PreviewYaw = 0f;
+            m_UmaTab = 0;
+            m_PickerRow = -1;
             m_ControllerRow = -1;
             SelectSlot(m_SelectedSlot);
         }
@@ -171,6 +184,7 @@ namespace FarAwayHome.Gameplay
         void CloseTerminal()
         {
             if (!IsOpen) return;
+            CancelPendingUma();
             s_Open = null;
             s_ClosedFrame = Time.frameCount;
             Cursor.lockState = m_OldLock;
@@ -222,6 +236,7 @@ namespace FarAwayHome.Gameplay
             }
             m_Preview = null;
             m_Appearance = null;
+            m_UmaPreview = null;
             m_PreviewModel = -1;
         }
 
@@ -233,14 +248,24 @@ namespace FarAwayHome.Gameplay
                 var preset = Models[m_Draft.Model];
                 m_Preview = Instantiate(preset.Model, HologramPoint);
                 m_Preview.name = "Companion Hologram";
-                m_Preview.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-                m_Appearance = new HomeCompanionAppearance(m_Preview.transform, preset);
+                m_Preview.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, m_PreviewYaw, 0f));
+                if (preset.Uma)
+                {
+                    m_UmaPreview = m_Preview.AddComponent<HomeUmaCompanion>();
+                    m_UmaPreview.Configure(m_UmaSettings, preset.Controller, true);
+                }
+                else
+                {
+                    m_Appearance = new HomeCompanionAppearance(m_Preview.transform, preset, GlassesPrefab);
+                }
                 foreach (Transform child in m_Preview.GetComponentsInChildren<Transform>(true))
                     child.gameObject.layer = PreviewLayer;
                 m_PreviewModel = m_Draft.Model;
             }
 
-            m_Appearance.Apply(m_Draft, true, m_ColorPreview ? null : HologramMaterial);
+            Material material = m_ColorPreview ? null : HologramMaterial;
+            if (m_UmaPreview) m_UmaPreview.Queue(m_Draft, material);
+            else m_Appearance.Apply(m_Draft, true, material);
             SetupPreviewCamera();
         }
 
@@ -265,7 +290,9 @@ namespace FarAwayHome.Gameplay
                 m_PreviewCamera.targetTexture = m_PreviewTexture;
             }
 
-            Vector3 target = HologramPoint.position + Vector3.up * .84f;
+            m_PreviewCamera.orthographicSize = m_FacePreview ? .30f : .99f;
+            float height = m_FacePreview ? (IsUmaDraft ? 1.46f : 1.48f) * m_Draft.Height : .84f;
+            Vector3 target = HologramPoint.position + Vector3.up * height;
             Vector3 offset = HologramPoint.forward * 2.2f + HologramPoint.right * .42f + Vector3.up * .1f;
             m_PreviewCamera.transform.SetPositionAndRotation(target + offset, Quaternion.LookRotation(-offset));
             m_PreviewCamera.enabled = true;
@@ -273,19 +300,31 @@ namespace FarAwayHome.Gameplay
 
         void Summon()
         {
-            if (!ArrivalPoint || !m_Draft.Saved || !PlayerIsInside()) return;
+            if (!ArrivalPoint || !m_Draft.Saved || !PlayerIsInside() || m_PendingUma) return;
 
             var preset = Models[m_Draft.Model];
+            var design = m_Draft.Copy();
             var go = Instantiate(preset.Model, m_Staging);
-            go.name = m_Draft.Name;
-            var appearance = new HomeCompanionAppearance(go.transform, preset);
-            appearance.Apply(m_Draft, false, null);
+            go.name = design.Name;
+            if (preset.Uma)
+            {
+                BeginUmaSummon(go, preset, design);
+                return;
+            }
 
+            var appearance = new HomeCompanionAppearance(go.transform, preset, GlassesPrefab);
+            appearance.Apply(design, false, null);
+            FinishSummon(go, preset, design, appearance);
+        }
+
+        void FinishSummon(GameObject go, ModelPreset preset, HomeCompanionDesign design,
+            HomeCompanionAppearance appearance)
+        {
             var follower = go.AddComponent<MainHubFemaleSoldierCompanion>();
             follower.AllowUnarmed = true;
             var agent = go.GetComponent<NavMeshAgent>();
-            agent.radius = .26f * m_Draft.Build;
-            agent.height = 1.75f * m_Draft.Height;
+            agent.radius = .26f * design.Build;
+            agent.height = 1.75f * design.Height;
             agent.speed = 3.8f;
             agent.angularSpeed = 420f;
             agent.acceleration = 12f;
@@ -301,8 +340,9 @@ namespace FarAwayHome.Gameplay
             if (m_Player.TryGetComponent(out Actor playerActor)) actor.Affiliation = playerActor.Affiliation;
             go.AddComponent<MainHubCompanionAnimatorDriver>();
             var companion = go.AddComponent<CompanionBedSleep>();
-            appearance.ConfigureWardrobe(companion);
-            companion.CompanionName = m_Draft.Name;
+            if (appearance != null) appearance.ConfigureWardrobe(companion);
+            else companion.CopyHomeSetup(preset.Wardrobe);
+            companion.CompanionName = design.Name;
             if (preset.Wardrobe.TryGetComponent(out CompanionBedHair bedHair))
             {
                 var hair = go.AddComponent<CompanionBedHair>();
@@ -316,16 +356,14 @@ namespace FarAwayHome.Gameplay
             companion.AlternateCompanion = m_ReturnCompanion;
 
             Vector3 position = ArrivalPoint.position;
-            if (NavMesh.SamplePosition(position, out NavMeshHit hit, .45f, NavMesh.AllAreas))
-            {
-                position = hit.position;
-                agent.enabled = true;
-            }
+            bool onMesh = NavMesh.SamplePosition(position, out NavMeshHit hit, .45f, NavMesh.AllAreas);
+            if (onMesh) position = hit.position;
             go.transform.SetPositionAndRotation(position, ArrivalPoint.rotation);
             CloseTerminal();
             go.transform.SetParent(null, true);
+            agent.enabled = onMesh;
             companion.SelectForCommands();
-            companion.ArriveFromDesigner(m_Draft.Outfit);
+            companion.ArriveFromDesigner(design.Outfit);
 
             if (m_Live) Destroy(m_Live.gameObject);
             m_Live = companion;
@@ -333,6 +371,7 @@ namespace FarAwayHome.Gameplay
 
         void SaveAndSummon()
         {
+            if (m_PendingUma) return;
             SaveCurrent();
             Summon();
         }
@@ -351,47 +390,6 @@ namespace FarAwayHome.Gameplay
         {
             m_ColorPreview = !m_ColorPreview;
             RefreshPreview();
-        }
-
-        void Cycle(ref int value, int direction, int length)
-        {
-            value = (value + direction + length) % length;
-            RefreshPreview();
-        }
-
-        void UpdateController()
-        {
-            var pad = Gamepad.current;
-            if (pad == null) return;
-            int vertical = (pad.dpad.down.wasPressedThisFrame ? 1 : 0) -
-                           (pad.dpad.up.wasPressedThisFrame ? 1 : 0);
-            int horizontal = (pad.dpad.right.wasPressedThisFrame ? 1 : 0) -
-                             (pad.dpad.left.wasPressedThisFrame ? 1 : 0);
-
-            if (vertical != 0)
-                m_ControllerRow = m_ControllerRow < 0 ? 0 : (m_ControllerRow + vertical + 10) % 10;
-            if (horizontal != 0)
-            {
-                if (m_ControllerRow < 0) m_ControllerRow = 0;
-                switch (m_ControllerRow)
-                {
-                    case 0: SelectSlot((m_SelectedSlot + horizontal + SlotCount) % SlotCount); break;
-                    case 1: Cycle(ref m_Draft.Model, horizontal, Models.Length); break;
-                    case 2: Cycle(ref m_Draft.HairColor, horizontal, HairColors.Length); break;
-                    case 3: m_Draft.Height = Mathf.Clamp(m_Draft.Height + .02f * horizontal, .88f, 1.12f); RefreshPreview(); break;
-                    case 4: m_Draft.Build = Mathf.Clamp(m_Draft.Build + .02f * horizontal, .84f, 1.16f); RefreshPreview(); break;
-                    case 5: Cycle(ref m_Draft.Outfit, horizontal, Outfits.Length); break;
-                }
-            }
-
-            if (!pad.buttonSouth.wasPressedThisFrame) return;
-            switch (m_ControllerRow)
-            {
-                case 6: TogglePreview(); break;
-                case 7: SaveCurrent(); break;
-                case 8: SaveAndSummon(); break;
-                case 9: Dismiss(); break;
-            }
         }
 
         void OnGUI()
@@ -424,10 +422,14 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            bool oldEnabled = GUI.enabled;
+            GUI.enabled = oldEnabled && !m_PendingUma && m_PickerRow < 0;
             DrawSlots();
             DrawSettings();
             DrawPreview();
             DrawActions();
+            GUI.enabled = oldEnabled;
+            DrawPicker();
             GUI.matrix = oldMatrix;
             GUI.depth = oldDepth;
         }
@@ -452,20 +454,26 @@ namespace FarAwayHome.Gameplay
         {
             Fill(new Rect(244, 78, 1, 428), new Color(.18f, .33f, .40f));
             GUI.Label(new Rect(264, 79, 375, 25), "Name", m_LabelStyle);
-            m_Draft.Name = GUI.TextField(new Rect(264, 109, 367, 35), m_Draft.Name ?? "", 24, m_ValueStyle);
-            Choice(1, "Hairstyle", Models[m_Draft.Model].Label, 169, ref m_Draft.Model, Models.Length);
-            Choice(2, "Hair color", HairColors[m_Draft.HairColor], 233, ref m_Draft.HairColor, HairColors.Length);
+            m_Draft.Name = GUI.TextField(new Rect(264, 109, 220, 35), m_Draft.Name ?? "", 24, m_ValueStyle);
+            if (GUI.Button(new Rect(492, 109, 139, 35), RowTitle(10, m_Draft.Glasses ? "Glasses" : "No glasses"), m_ButtonStyle))
+                ToggleGlasses();
+            Choice(1, "Character", Models[m_Draft.Model].Label, 153, m_Draft.Model);
+            if (IsUmaDraft)
+            {
+                DrawUmaSettings();
+                return;
+            }
+            Choice(2, "Hair color", HairColors[m_Draft.HairColor], 233, m_Draft.HairColor);
             Slider(3, "Height", 297, ref m_Draft.Height, .88f, 1.12f);
             Slider(4, "Build", 361, ref m_Draft.Build, .84f, 1.16f);
-            Choice(5, "Outfit", Outfits[m_Draft.Outfit], 425, ref m_Draft.Outfit, Outfits.Length);
+            Choice(5, "Outfit", Outfits[m_Draft.Outfit], 425, m_Draft.Outfit);
         }
 
-        void Choice(int row, string title, string value, float top, ref int index, int count)
+        void Choice(int row, string title, string value, float top, int index)
         {
             GUI.Label(new Rect(264, top, 367, 24), RowTitle(row, title), m_LabelStyle);
-            if (GUI.Button(new Rect(264, top + 25, 38, 31), "‹", m_ButtonStyle)) Cycle(ref index, -1, count);
-            GUI.Label(new Rect(305, top + 25, 286, 31), value, m_ValueStyle);
-            if (GUI.Button(new Rect(593, top + 25, 38, 31), "›", m_ButtonStyle)) Cycle(ref index, 1, count);
+            if (GUI.Button(new Rect(264, top + 25, 367, 31), value + "  ▾", m_ButtonStyle))
+                OpenPicker(row, title, index);
         }
 
         void Slider(int row, string title, float top, ref float value, float low, float high)
@@ -483,8 +491,13 @@ namespace FarAwayHome.Gameplay
             var box = new Rect(653, 78, 365, 428);
             Fill(box, new Color(.06f, .12f, .18f));
             if (m_PreviewTexture) GUI.DrawTexture(new Rect(654, 79, 363, 383), m_PreviewTexture, ScaleMode.ScaleToFit, false);
+            if (m_UmaPreview && !m_UmaPreview.Ready)
+                GUI.Label(new Rect(676, 411, 310, 29), "Updating UMA preview…", m_LabelStyle);
             GUI.Label(new Rect(670, 86, 215, 29), m_ColorPreview ? "Color preview" : "Hologram preview", m_LabelStyle);
-            if (GUI.Button(new Rect(805, 466, 199, 31),
+            if (GUI.Button(new Rect(669, 466, 72, 31), RowTitle(18, "Turn"), m_ButtonStyle)) TurnPreview();
+            if (GUI.Button(new Rect(748, 466, 94, 31), RowTitle(19, m_FacePreview ? "Full view" : "Face"), m_ButtonStyle))
+                ToggleFacePreview();
+            if (GUI.Button(new Rect(850, 466, 154, 31),
                 RowTitle(6, m_ColorPreview ? "Hologram view" : "Color view"), m_ButtonStyle))
                 TogglePreview();
         }

@@ -14,6 +14,20 @@ namespace FarAwayHome.Gameplay
         public float Height = 1f;
         public float Build = 1f;
         public bool Saved;
+        public bool Glasses;
+        public int UmaPreset;
+        public int UmaHair;
+        public int UmaFace;
+        public int UmaLook;
+        public int UmaSkin;
+        public bool Headscarf;
+        public int ShapeVersion;
+        public float Chest = .5f;
+        public float Glutes = .5f;
+        public float Eyes = .5f;
+        public float Jaw = .5f;
+
+        static float ClampShape(float value) => float.IsNaN(value) ? .5f : Mathf.Clamp(value, .12f, 1f);
 
         public HomeCompanionDesign Copy() => (HomeCompanionDesign)MemberwiseClone();
 
@@ -26,6 +40,20 @@ namespace FarAwayHome.Gameplay
             Outfit = Mathf.Clamp(Outfit, 0, 4);
             Height = float.IsNaN(Height) || Height <= 0f ? 1f : Mathf.Clamp(Height, .88f, 1.12f);
             Build = float.IsNaN(Build) || Build <= 0f ? 1f : Mathf.Clamp(Build, .84f, 1.16f);
+            if (ShapeVersion == 0)
+            {
+                Chest = Glutes = Eyes = Jaw = .5f;
+                ShapeVersion = 1;
+            }
+            UmaPreset = Mathf.Clamp(UmaPreset, 0, 6);
+            UmaHair = Mathf.Clamp(UmaHair, 0, 3);
+            UmaFace = Mathf.Clamp(UmaFace, 0, 4);
+            UmaLook = Mathf.Clamp(UmaLook, 0, 5);
+            UmaSkin = Mathf.Clamp(UmaSkin, 0, 7);
+            Chest = ClampShape(Chest);
+            Glutes = ClampShape(Glutes);
+            Eyes = ClampShape(Eyes);
+            Jaw = ClampShape(Jaw);
         }
     }
 
@@ -43,8 +71,9 @@ namespace FarAwayHome.Gameplay
         readonly SkinnedMeshRenderer m_LowerBody;
         readonly Renderer[] m_Renderers;
         readonly Material[][] m_OriginalMaterials;
+        readonly HomeCompanionGlasses m_Glasses;
 
-        public HomeCompanionAppearance(Transform root, HomeCompanionComputer.ModelPreset preset)
+        public HomeCompanionAppearance(Transform root, HomeCompanionComputer.ModelPreset preset, GameObject glasses)
         {
             m_Root = root;
             m_Wardrobe = preset.Wardrobe;
@@ -65,6 +94,7 @@ namespace FarAwayHome.Gameplay
             if (preset.Controller) animator.runtimeAnimatorController = preset.Controller;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            m_Glasses = new HomeCompanionGlasses(animator, glasses);
         }
 
         Transform Map(Transform source)
@@ -116,6 +146,7 @@ namespace FarAwayHome.Gameplay
 
             if (forPreview) ApplyOutfit(design.Outfit);
 
+            m_Glasses.Apply(design.Glasses, m_Root.gameObject.layer, hologram);
             if (!hologram) return;
             foreach (Renderer renderer in m_Renderers)
                 renderer.sharedMaterials = Enumerable.Repeat(hologram, renderer.sharedMaterials.Length).ToArray();
@@ -156,17 +187,7 @@ namespace FarAwayHome.Gameplay
 
         public void ConfigureWardrobe(CompanionBedSleep companion)
         {
-            companion.HomeInterior = m_Wardrobe.HomeInterior;
-            companion.HomeWaitAnchor = m_Wardrobe.HomeWaitAnchor;
-            companion.HomeSleepAnchor = m_Wardrobe.HomeSleepAnchor;
-            companion.HomeActivityAnchor = m_Wardrobe.HomeActivityAnchor;
-            companion.SleepPoint = m_Wardrobe.SleepPoint;
-            companion.ApproachPoint = m_Wardrobe.ApproachPoint;
-            companion.SleepingIdleClip = m_Wardrobe.SleepingIdleClip;
-            companion.SleepingStateName = m_Wardrobe.SleepingStateName;
-            companion.WakeLocomotionStateName = m_Wardrobe.WakeLocomotionStateName;
-            companion.LocalSleepOffset = m_Wardrobe.LocalSleepOffset;
-            companion.LocalSleepEulerAngles = m_Wardrobe.LocalSleepEulerAngles;
+            companion.CopyHomeSetup(m_Wardrobe);
             companion.HomeTop = m_Top;
             companion.HomePants = m_Pants;
             companion.HomeBoots = m_Boots.Where(renderer => renderer).ToArray();
