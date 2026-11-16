@@ -52,7 +52,7 @@ namespace FarAwayHome.Gameplay
 
         bool CanInvite()
         {
-            if (Companion == null || CompanionController == null || m_View == null ||
+            if (Companion == null || Companion.IsSeparated || CompanionController == null || m_View == null ||
                 !m_View.isActiveAndEnabled || m_View != Camera.main ||
                 m_Input == null || !m_Input.CanProcessInput() ||
                 DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive)
@@ -98,6 +98,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!m_InvitationVisible && Time.unscaledTime >= m_ConfirmationUntil) return;
             string name = Companion.CompanionName;
             string message = m_Accepted

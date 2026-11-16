@@ -60,6 +60,7 @@ namespace FarAwayHome.LivingWorld
 
         void Update()
         {
+            if (m_WithCouple) return;
             if (EnableRoutineV2) { TickRoutine(); return; }
             if (partner && Time.time < socialUntil)
             {

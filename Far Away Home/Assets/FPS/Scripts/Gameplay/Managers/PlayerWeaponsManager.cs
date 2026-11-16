@@ -121,6 +121,8 @@ namespace Unity.FPS.Gameplay
 
         void Update()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
+
             // shoot handling
             WeaponController activeWeapon = GetActiveWeapon();
 
@@ -193,6 +195,8 @@ namespace Unity.FPS.Gameplay
         // Update various animated features in LateUpdate because it needs to override the animated arm position
         void LateUpdate()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
+
             UpdateWeaponAiming();
             UpdateWeaponBob();
             UpdateWeaponRecoil();

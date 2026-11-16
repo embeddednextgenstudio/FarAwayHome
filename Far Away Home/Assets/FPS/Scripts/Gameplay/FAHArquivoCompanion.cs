@@ -158,6 +158,7 @@ public sealed class FAHArquivoCompanion : MonoBehaviour
 
     void OnGUI()
     {
+        if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
         if (!Player) return;
         GUI.Label(new Rect(16, 110, 450, 25),
             "ARQUIVO: " + (Follow ? (m_Moving ? "FOLLOWING" : "WAITING NEARBY") : "STAY") +

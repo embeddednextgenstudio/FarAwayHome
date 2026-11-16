@@ -173,6 +173,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!ShowObjectiveHUD) return;
             if (hudStyle == null)
             {

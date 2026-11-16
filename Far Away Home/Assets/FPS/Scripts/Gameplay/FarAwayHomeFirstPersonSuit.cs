@@ -174,6 +174,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!ShowVisor || ViewCamera == null || !ViewCamera.isActiveAndEnabled || pixel == null) return;
             float w = Screen.width, h = Screen.height;
             Color previous = GUI.color;

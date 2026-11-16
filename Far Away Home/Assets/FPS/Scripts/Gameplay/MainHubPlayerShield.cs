@@ -176,6 +176,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (m_Health == null || m_Health.CurrentHealth <= 0f)
                 return;
 

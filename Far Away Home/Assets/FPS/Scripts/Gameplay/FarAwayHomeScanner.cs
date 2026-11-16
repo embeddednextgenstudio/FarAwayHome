@@ -160,6 +160,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             bool scanning = Input.GetKey(ScanKey) || Input.GetKey(ControllerScanKey);
             if (!visorActive && !scanning && Time.time > messageUntil) return;
             float width = Mathf.Min(510f, Screen.width * .56f);

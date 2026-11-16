@@ -19,6 +19,7 @@ namespace FarAwayHome.Gameplay
         ParticleSystem m_BodySplash;
         ParticleSystem m_TraySplash;
         Transform m_Chest;
+        CompanionRinseMotion m_Rinse;
         Transform m_DoorHinge;
         Transform m_Guest;
         bool m_DoorOpen;
@@ -32,10 +33,15 @@ namespace FarAwayHome.Gameplay
             var existing = home.GetComponentInChildren<HomeCompanionShower>();
             if (existing != null) return existing;
 
-            var stall = new GameObject("Companion Shower");
-            stall.transform.SetParent(home, false);
             // West of the bedroom partition, clear of the bed and entry path.
-            stall.transform.localPosition = new Vector3(-5.35f, 0f, -4.1f);
+            return Create(home, new Vector3(-5.35f, 0f, -4.1f), "Companion Shower");
+        }
+
+        internal static HomeCompanionShower Create(Transform parent, Vector3 position, string label)
+        {
+            var stall = new GameObject(label);
+            stall.transform.SetParent(parent, false);
+            stall.transform.localPosition = position;
             var shower = stall.AddComponent<HomeCompanionShower>();
             shower.Build();
             return shower;
@@ -67,6 +73,14 @@ namespace FarAwayHome.Gameplay
             var handle = Panel("Door handle", new Vector3(.61f, 1.04f, .94f), new Vector3(.05f, .32f, .08f), frame);
             handle.transform.SetParent(m_DoorHinge, true);
             Panel("Shower head", new Vector3(0f, 2.22f, -.22f), new Vector3(.37f, .10f, .32f), frame);
+            var fill = new GameObject("Shower fill").AddComponent<Light>();
+            fill.transform.SetParent(transform, false);
+            fill.transform.localPosition = new Vector3(0f, 2.08f, .62f);
+            fill.type = LightType.Point;
+            fill.color = new Color(.91f, .95f, 1f);
+            fill.range = 2.8f;
+            fill.intensity = 1.15f;
+            fill.shadows = LightShadows.None;
             m_Status = Panel("Occupancy indicator", new Vector3(0f, 2.21f, .92f),
                 new Vector3(.47f, .065f, .06f), ReadyColor);
 
@@ -291,9 +305,12 @@ namespace FarAwayHome.Gameplay
         internal void RunWater(Animator animator)
         {
             Tint(m_Status, new Color(1f, .55f, .22f));
-            if (animator != null && animator.isHuman)
+            if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
+            {
                 m_Chest = animator.GetBoneTransform(HumanBodyBones.UpperChest) ??
                           animator.GetBoneTransform(HumanBodyBones.Chest);
+                m_Rinse = new CompanionRinseMotion(animator);
+            }
             LateUpdate();
             m_Stream.Play();
             m_BodySplash.Play();
@@ -304,6 +321,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            m_Rinse?.Tick();
             if (m_Chest != null)
                 m_BodySplash.transform.position = m_Chest.position + transform.up * .18f;
             if (!m_DoorHinge) return;
@@ -317,9 +335,16 @@ namespace FarAwayHome.Gameplay
         internal void Release(CompanionBedSleep companion)
         {
             if (m_Occupant != companion) return;
-            bool waterWasRunning = m_Water.isPlaying;
             m_Occupant = null;
+            StopWater();
+        }
+
+        internal void StopWater()
+        {
+            bool waterWasRunning = m_Water.isPlaying;
             m_Chest = null;
+            m_Rinse?.Restore();
+            m_Rinse = null;
             m_Stream.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_BodySplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_TraySplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -466,6 +491,7 @@ namespace FarAwayHome.Gameplay
         {
             if (m_ShowerEnd < 0f) return;
             m_ShowerEnd = -1f;
+            m_RoutineShower = false;
             EndGesture();
             if (m_Shower != null) m_Shower.Release(this);
             if (m_UmaWardrobe) m_UmaWardrobe.SetOutfit(m_PreShowerUmaOutfit, m_PreShowerUmaShoes);

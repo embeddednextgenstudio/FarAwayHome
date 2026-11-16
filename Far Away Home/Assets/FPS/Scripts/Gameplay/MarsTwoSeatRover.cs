@@ -74,6 +74,13 @@ namespace FarAwayHome.Gameplay
 
         // Read-only telemetry for visual effects and sound; no physics changes.
         public bool IsDriving => driving;
+        bool m_ResidentVehicle;
+        Vector3[] m_ResidentRoute;
+        Transform m_ResidentDriver;
+        Transform m_ResidentPassenger;
+        int m_RouteStop;
+        float m_BlockedSeconds;
+        internal bool ResidentTripInProgress => m_ResidentRoute != null;
         public float CurrentForwardSpeed => forwardSpeed;
         public float CurrentThrottle => throttle;
         public float CurrentSteer => steer;
@@ -93,6 +100,7 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
+            if (m_ResidentVehicle || PhotoMode.CapturesInput) return;
             if (Player == null)
             {
                 GameObject tagged = GameObject.FindGameObjectWithTag("Player");
@@ -126,6 +134,11 @@ namespace FarAwayHome.Gameplay
         }
         void FixedUpdate()
         {
+            if (m_ResidentVehicle)
+            {
+                UpdateResidentTrip();
+                return;
+            }
             if (!driving) return;
             float boost = thrusters != null ? thrusters.ForwardBoostMultiplier : 1f;
             float target = throttle >= 0f ? throttle * MaxSpeed * boost : throttle * MaxSpeed * .45f;
@@ -152,6 +165,89 @@ namespace FarAwayHome.Gameplay
             if (Wheels != null)
                 foreach (Transform wheel in Wheels)
                     if (wheel != null) wheel.Rotate(Vector3.up,forwardSpeed * Time.fixedDeltaTime * 90f,Space.Self);
+        }
+
+        internal void ConfigureResidentVehicle()
+        {
+            m_ResidentVehicle = true;
+            Player = null;
+            Companion = null;
+            if (CockpitCamera) CockpitCamera.gameObject.SetActive(false);
+        }
+
+        internal void StartResidentTrip(Vector3[] stops, Transform driver, Transform passenger)
+        {
+            m_ResidentRoute = stops;
+            m_ResidentDriver = driver;
+            m_ResidentPassenger = passenger;
+            m_RouteStop = 0;
+            m_BlockedSeconds = 0f;
+            SnapToTerrain();
+        }
+
+        internal void StopResidentTrip()
+        {
+            m_ResidentRoute = null;
+            m_ResidentDriver = null;
+            m_ResidentPassenger = null;
+            forwardSpeed = throttle = steer = 0f;
+        }
+
+        readonly RaycastHit[] m_ResidentObstacles = new RaycastHit[16];
+
+        void UpdateResidentTrip()
+        {
+            if (!ResidentTripInProgress) return;
+            float dt = Time.fixedDeltaTime;
+            Vector3 toStop = Vector3.ProjectOnPlane(m_ResidentRoute[m_RouteStop] - body.position, Vector3.up);
+            if (toStop.sqrMagnitude < .8f * .8f)
+            {
+                if (++m_RouteStop >= m_ResidentRoute.Length) StopResidentTrip();
+                return;
+            }
+
+            Quaternion target = Quaternion.LookRotation(toStop);
+            Quaternion rotation = Quaternion.RotateTowards(body.rotation, target, 75f * dt);
+            var direction = rotation * Vector3.forward;
+            int hits = Physics.SphereCastNonAlloc(body.position + Vector3.up * .3f, .85f, direction,
+                m_ResidentObstacles, 2.8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            bool blocked = false;
+            for (int i = 0; i < hits; i++)
+            {
+                var hit = m_ResidentObstacles[i];
+                if (!hit.collider || hit.collider == TerrainCollider || hit.transform.IsChildOf(transform) ||
+                    (m_ResidentDriver && hit.transform.IsChildOf(m_ResidentDriver)) ||
+                    (m_ResidentPassenger && hit.transform.IsChildOf(m_ResidentPassenger))) continue;
+                blocked = true;
+                break;
+            }
+
+            if (blocked && Quaternion.Angle(rotation, target) < 30f)
+            {
+                m_BlockedSeconds += dt;
+                if (m_BlockedSeconds > 2.5f)
+                {
+                    StopResidentTrip();
+                    return;
+                }
+            }
+            else m_BlockedSeconds = 0f;
+
+            float speed = !blocked && Quaternion.Angle(rotation, target) < 38f ? Mathf.Min(5f, toStop.magnitude * 2f) : 0f;
+            forwardSpeed = Mathf.MoveTowards(forwardSpeed, speed, 6f * dt);
+            Vector3 position = body.position + direction * (forwardSpeed * dt);
+            if (TerrainCollider && TerrainCollider.Raycast(new Ray(position + 25f * Vector3.up, Vector3.down), out var ground, 65f))
+                position.y = ground.point.y + effectiveGroundClearance;
+            else if (TerrainCollider)
+            {
+                StopResidentTrip();
+                return;
+            }
+            body.MoveRotation(rotation);
+            body.MovePosition(position);
+            if (Wheels != null)
+                foreach (var wheel in Wheels)
+                    if (wheel) wheel.Rotate(Vector3.up, forwardSpeed * dt * 90f, Space.Self);
         }
         void RefreshGroundClearance()
         {

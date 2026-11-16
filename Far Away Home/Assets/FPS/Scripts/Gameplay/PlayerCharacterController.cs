@@ -194,6 +194,8 @@ namespace Unity.FPS.Gameplay
 
         void Start()
         {
+            if (PlayerCamera && !GetComponent<FarAwayHome.Gameplay.PhotoMode>())
+                gameObject.AddComponent<FarAwayHome.Gameplay.PhotoMode>();
             // fetch components on the same gameObject
             m_Controller = GetComponent<CharacterController>();
             DebugUtility.HandleErrorIfNullGetComponent<CharacterController, PlayerCharacterController>(m_Controller,
@@ -224,6 +226,8 @@ namespace Unity.FPS.Gameplay
 
         void Update()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
+
             // check for Y kill
             if (!IsDead && transform.position.y < KillHeight)
             {

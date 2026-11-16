@@ -78,7 +78,7 @@ namespace Unity.FPS.UI
 
         void Update()
         {
-            if (FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput) return;
+            if (FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput || FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
 
             // Lock cursor when clicking outside of menu
             if (!MenuRoot.activeSelf && Mouse.current.leftButton.wasPressedThisFrame)

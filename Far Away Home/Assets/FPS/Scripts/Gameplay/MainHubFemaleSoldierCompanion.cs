@@ -77,6 +77,7 @@ namespace FarAwayHome.Gameplay
         const float StaminaSpeedScale = 1.16f;
         float m_DefaultAgentSpeed;
         bool m_StaminaSpeedApplied;
+        internal bool ApproachingForGreeting { get; set; }
 
         internal float Stamina { get; private set; }
         internal void RestoreStamina(float amount) => Stamina = Mathf.Clamp(Stamina + amount, 0f, 100f);
@@ -396,10 +397,14 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
-                desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
                 Vector3 flatToPlayer = m_Player.position - transform.position;
                 flatToPlayer.y = 0f;
-                if (flatToPlayer.magnitude <= FollowDistance + FollowStopBuffer)
+                if (ApproachingForGreeting)
+                    desired = m_Player.position - flatToPlayer.normalized * .88f;
+                else
+                    desired = m_Player.position - m_Player.forward * FollowDistance + m_Player.right * 1.1f;
+                float stoppingDistance = ApproachingForGreeting ? 1.13f : FollowDistance + FollowStopBuffer;
+                if (flatToPlayer.magnitude <= stoppingDistance)
                 {
                     if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                     {

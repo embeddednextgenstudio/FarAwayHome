@@ -21,7 +21,6 @@ namespace FarAwayHome.Gameplay
             ("Feet", CompanionMassageArea.Feet)
         };
 
-        bool m_MassageMenu;
         CompanionMassageArea m_MassageArea;
         string m_AffectionSlot;
         string AffectionKey => "FarAwayHome.Affection." + (m_AffectionSlot ?? gameObject.scene.name + "." + gameObject.name);
@@ -30,13 +29,7 @@ namespace FarAwayHome.Gameplay
 
         internal void SetAffectionSlot(int slot) => m_AffectionSlot = "Designer." + slot;
 
-        void OpenMassageMenu()
-        {
-            m_MassageMenu = true;
-            m_MenuSelection = 0;
-            m_MenuOpen = true;
-            m_NextMenuMove = Time.unscaledTime + .2f;
-        }
+        void OpenMassageMenu() => OpenCommandPage(HomeMenuPage.Massage);
 
         void StartMassage(CompanionMassageArea area)
         {
@@ -57,6 +50,7 @@ namespace FarAwayHome.Gameplay
         {
             if (m_Companion) m_Companion.RestoreStamina(25f);
             PlayerPrefs.SetInt(AffectionKey, Mathf.Min(Affection + 5, 100));
+            RecordPartnerAttention();
             PlayerPrefs.Save();
             ShowHomeMessage(MassageStatus);
         }

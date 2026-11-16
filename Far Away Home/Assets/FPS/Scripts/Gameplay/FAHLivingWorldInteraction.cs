@@ -230,6 +230,7 @@ namespace FarAwayHome.LivingWorld
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!openShop && !DialogueTarget && CanUsePrompt()) FAHLivingWorldShop.DrawWaypoint(view);
             if (openShop)
             {

@@ -223,6 +223,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!IsOpen) return;
             float scale = Mathf.Clamp(Screen.height / 720f, 0.8f, 1.8f);
             float width = Mathf.Min(Screen.width - 20f, 650f * scale);

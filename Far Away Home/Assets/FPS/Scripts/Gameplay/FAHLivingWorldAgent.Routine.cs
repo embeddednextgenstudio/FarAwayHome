@@ -81,7 +81,7 @@ namespace FarAwayHome.LivingWorld
         public int SocialInteractions => socialCount;
         public int PlayerMeetings => memory?.PlayerMeetings ?? 0;
         public bool CanInteract => EnableRoutineV2 && startedRoutine && CanTalkToPlayer &&
-            isActiveAndEnabled && Time.time >= dangerUntil && State != RoutineState.Dormant;
+            isActiveAndEnabled && !m_WithCouple && Time.time >= dangerUntil && State != RoutineState.Dormant;
         public string DisplayLabel => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
         void StartRoutine()
@@ -104,6 +104,7 @@ namespace FarAwayHome.LivingWorld
             if (animator) animator.applyRootMotion = false;
             nextRoutineTick = Time.time + (uint)StableHash(PersistentId) % 19 * .013f;
             BindToWalkableGround();
+            FAHLivingWorldCouple.InstallHelixCouple(this);
         }
 
         void OnEnable()

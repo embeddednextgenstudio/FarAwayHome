@@ -93,6 +93,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (m_Camera == null || !m_Camera.enabled || m_Texture == null) return;
             // Cap existing serialized instances too: old scenes may still contain 0.28.
             float width = Mathf.Min(Screen.width * Mathf.Min(ScreenWidthFraction, 0.18f), Screen.width - 2f * ScreenMargin);

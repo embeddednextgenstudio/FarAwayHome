@@ -310,6 +310,11 @@ namespace FarAwayHome.Gameplay
         void Summon()
         {
             if (!ArrivalPoint || !m_Draft.Saved || !PlayerIsInside() || m_PendingUma) return;
+            if (CompanionBedSleep.IsDesignerSlotSeparated(m_SelectedSlot))
+            {
+                m_Status = "You separated from this companion. Choose another slot.";
+                return;
+            }
 
             var preset = Models[m_Draft.Model];
             var design = m_Draft.Copy();
@@ -413,6 +418,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!IsOpen)
             {
                 if (m_ShowPrompt && !CapturesInput)

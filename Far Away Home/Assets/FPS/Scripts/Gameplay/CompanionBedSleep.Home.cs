@@ -14,7 +14,7 @@ namespace FarAwayHome.Gameplay
             "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love",
             "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder",
             "Change to base layer", "Skin-tone base layer", "Take a shower", "Chew gum",
-            "Portrait pose", "Seated pose", "Alternate seated pose", "Crouch pose", "Give massage"
+            "Portrait pose", "Seated pose", "Alternate seated pose", "Crouch pose", "Give massage", "Romance animations"
         };
 
         [Header("Player home")]
@@ -24,6 +24,8 @@ namespace FarAwayHome.Gameplay
         public CompanionBedSleep AlternateCompanion;
         public Transform HomeSleepAnchor;
         public Transform HomeActivityAnchor;
+        public AudioClip HomeDanceMusic;
+        public GameObject HomeVisitorPrefab;
         public Renderer[] HomeBoots;
         public Renderer[] HomeSocks;
         public Renderer HomeTop;
@@ -64,15 +66,22 @@ namespace FarAwayHome.Gameplay
         string m_HomeMessage;
 
         internal static bool IsRomanceActive { get; private set; }
-        internal bool IsInHomeBed => m_HomeActivity && m_Sleeping && m_Animator != null &&
-            m_Animator.GetCurrentAnimatorStateInfo(0).IsName(SleepingStateName);
+        internal bool IsInHomeBed
+        {
+            get
+            {
+                if (!m_HomeActivity || !m_Sleeping || !m_Animator) return false;
+                var state = m_Animator.GetCurrentAnimatorStateInfo(0);
+                return state.IsName(SleepingStateName) || state.IsName(LyingDownState);
+            }
+        }
         bool IsInSeatedPose
         {
             get
             {
                 if (!m_HomeActivity || !m_Animator) return false;
                 var state = m_Animator.GetCurrentAnimatorStateInfo(0);
-                return state.IsName("Home Seated Pose") || state.IsName("Home Alternate Seated Pose");
+                return state.IsName("Home Seated Pose") || state.IsName("Home Alternate Seated Pose") || state.IsName("Home Seated Idle");
             }
         }
 
@@ -87,6 +96,8 @@ namespace FarAwayHome.Gameplay
             HomeWaitAnchor = template.HomeWaitAnchor;
             HomeSleepAnchor = template.HomeSleepAnchor;
             HomeActivityAnchor = template.HomeActivityAnchor;
+            HomeDanceMusic = template.HomeDanceMusic;
+            HomeVisitorPrefab = template.HomeVisitorPrefab;
             SleepPoint = template.SleepPoint;
             ApproachPoint = template.ApproachPoint;
             SleepingIdleClip = template.SleepingIdleClip;
@@ -130,13 +141,19 @@ namespace FarAwayHome.Gameplay
             }
         }
         internal bool HasCommandFocus => s_CommandOwner == null || s_CommandOwner == this;
-        bool CanSwitchCompanion => AlternateCompanion != null && AlternateCompanion.isActiveAndEnabled;
+        bool CanSwitchCompanion => AlternateCompanion != null && AlternateCompanion.isActiveAndEnabled && !AlternateCompanion.IsSeparated;
         int ActivityCommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;
-        int CommandCount => m_MassageMenu ? MassageOptions.Length : ActivityCommandCount + (CanSwitchCompanion ? 1 : 0);
+        int CommandCount => m_MenuPage switch
+        {
+            HomeMenuPage.Relationship => RelationshipOptions.Length,
+            HomeMenuPage.Massage => MassageOptions.Length,
+            HomeMenuPage.RomanceAnimations => RomanceOptions.Length,
+            _ => ActivityCommandCount + (CanSwitchCompanion ? 1 : 0)
+        };
 
         internal void SelectForCommands()
         {
-            if (!isActiveAndEnabled || s_CommandOwner == this) return;
+            if (!isActiveAndEnabled || IsSeparated || s_CommandOwner == this) return;
 
             CompanionBedSleep previous = s_CommandOwner != null ? s_CommandOwner : AlternateCompanion;
             if (previous != null && previous != this && previous.isActiveAndEnabled)
@@ -151,6 +168,7 @@ namespace FarAwayHome.Gameplay
         void PauseForAlternate()
         {
             m_Dialogue?.Close();
+            RemoveHomeVisitor();
             EndHomeVisit();
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
@@ -195,8 +213,11 @@ namespace FarAwayHome.Gameplay
 
             if (m_WearingHomeClothes && !IsInsideHome(transform.position)) RestoreUniform();
 
+            UpdateRelationshipVisit(inside);
             UpdateShower();
             UpdateGesture();
+            UpdateImportedRomance();
+            UpdateHomeRoutine();
             if (m_Gum && m_Gum.IsChewing && (!m_HomeActivity || !CanSpendTimeTogether() || !IsInsideHome(transform.position) ||
                 (m_Dialogue != null && m_Dialogue.IsOpen)))
                 m_Gum.StopChewing();
@@ -209,6 +230,7 @@ namespace FarAwayHome.Gameplay
             if (Time.unscaledTime - m_RomanceStarted < 2.5f) return;
 
             EndRomance();
+            RecordPartnerAttention();
             var player = m_PlayerInput.GetComponent<PlayerCharacterController>();
             if (player != null)
                 ShowHomeMessage(player.RewardCompanionIntimacy()
@@ -219,12 +241,15 @@ namespace FarAwayHome.Gameplay
         void RunCommand(int command)
         {
             if (!HasCommandFocus || command < 0 || command >= CommandCount) return;
-            if (m_MassageMenu)
+            HomeMenuPage page = m_MenuPage;
+            m_MenuPage = HomeMenuPage.Commands;
+            switch (page)
             {
-                m_MassageMenu = false;
-                StartMassage(MassageOptions[command].area);
-                return;
+                case HomeMenuPage.Relationship: ResolveHomeVisitor(command); return;
+                case HomeMenuPage.Massage: StartMassage(MassageOptions[command].area); return;
+                case HomeMenuPage.RomanceAnimations: PlayImportedRomance(command); return;
             }
+            InterruptHomeRoutine();
             if (m_ShowerEnd > 0f)
             {
                 ShowHomeMessage("The shower is occupied.");
@@ -248,9 +273,14 @@ namespace FarAwayHome.Gameplay
                 case 0: CommandFollow(); break;
                 case 1: CommandRest(); break;
                 case 2: WakeUp(); break;
-                case 3: m_Dialogue?.Open(); break;
+                case 3:
+                    m_Dialogue?.Open();
+                    if (m_Dialogue != null && m_Dialogue.IsOpen) RecordFriendlyAttention();
+                    break;
 
-                case 4: PlayHomeActivity("Home Dance", HomeActivityAnchor); break;
+                case 4:
+                    if (StartHomeDance()) RecordFriendlyAttention();
+                    break;
                 case 5: PlayHomeActivity("Home Standing Pose", HomeActivityAnchor); break;
                 case 6: PlayHomeActivity("Home Kneeling Pose", HomeActivityAnchor); break;
                 case 7: ToggleBoots(); break;
@@ -272,6 +302,7 @@ namespace FarAwayHome.Gameplay
                 case 20: PlaySeatedPose("Home Alternate Seated Pose"); break;
                 case 21: PlayHomeActivity("Home Crouch Pose", HomeActivityAnchor); break;
                 case 22: OpenMassageMenu(); break;
+                case 23: OpenCommandPage(HomeMenuPage.RomanceAnimations); break;
             }
         }
 
@@ -285,23 +316,22 @@ namespace FarAwayHome.Gameplay
             m_Gum.StartChewing(m_Animator);
         }
 
-        void PlaySeatedPose(string state)
+        bool PlaySeatedPose(string state)
         {
-            if (!PlayHomeActivity(state, HomeActivityAnchor)) return;
+            if (!PlayHomeActivity(state, HomeActivityAnchor)) return false;
             var hips = m_Animator.isHuman && m_Animator.avatar && m_Animator.avatar.isValid
                 ? m_Animator.GetBoneTransform(HumanBodyBones.Hips)
                 : null;
-            if (!hips) return;
+            if (!hips) return true;
 
-            var bedHair = GetComponent<CompanionBedHair>();
-            var mattress = bedHair && bedHair.Mattress ? bedHair.Mattress :
-                HomeInterior.transform.parent?.Find("Bedroom Furniture/Mattress")?.GetComponent<BoxCollider>();
-            if (!mattress) return;
+            var mattress = FindHomeMattress();
+            if (!mattress) return true;
             Bounds bounds = mattress.bounds;
             Vector3 forward = -mattress.transform.forward;
             Vector3 edge = new Vector3(bounds.center.x, bounds.max.y + .09f, bounds.min.z + .10f);
             transform.rotation = Quaternion.LookRotation(forward);
             transform.position += edge - hips.position;
+            return true;
         }
 
         bool IsInsideHome(Vector3 position)
@@ -453,6 +483,8 @@ namespace FarAwayHome.Gameplay
 
             int stateHash = Animator.StringToHash(state);
             if (m_Animator == null || !m_Animator.HasState(0, stateHash)) return false;
+            if (state != "Home Dance") StopHomeMusic();
+            ClearImportedRomance();
 
             Vector3 position = inPlace ? transform.position : anchor.position;
             Quaternion rotation = inPlace ? transform.rotation : anchor.rotation;
@@ -483,6 +515,8 @@ namespace FarAwayHome.Gameplay
         void RestoreHomeWeapon()
         {
             ReleaseShower();
+            StopHomeMusic();
+            ClearImportedRomance();
             if (m_StowedWeapon != null) m_StowedWeapon.SetActive(true);
             m_StowedWeapon = null;
             m_HomeActivity = false;
@@ -604,8 +638,10 @@ namespace FarAwayHome.Gameplay
             if (elapsed >= m_GestureDuration)
             {
                 bool massage = m_MassageArea != CompanionMassageArea.None;
+                bool kissing = !massage && !m_TouchShoulder;
                 EndGesture();
                 if (massage) RewardMassage();
+                else if (kissing) RecordPartnerAttention();
                 return;
             }
 
@@ -653,8 +689,10 @@ namespace FarAwayHome.Gameplay
 
         void EndHomeVisit()
         {
+            InterruptHomeRoutine();
+            StopHomeMusic();
             if (m_Gum) m_Gum.StopChewing();
-            m_MassageMenu = false;
+            m_MenuPage = HomeMenuPage.Commands;
             EndGesture();
             EndRomance();
 
@@ -693,7 +731,7 @@ namespace FarAwayHome.Gameplay
 
             if (!m_AtHome || m_MenuOpen || m_PlayerInput == null ||
                 !m_PlayerInput.CanProcessInput() || (m_Dialogue != null && m_Dialogue.IsOpen)) return;
-            string message = ShowerPrompt() ?? (Time.unscaledTime < m_MessageUntil
+            string message = RelationshipPrompt() ?? ShowerPrompt() ?? HomeRoutinePrompt() ?? (Time.unscaledTime < m_MessageUntil
                 ? m_HomeMessage
                 : "Q / D-pad Up · Companion activities");
             float width = Mathf.Min(400f, Screen.width);

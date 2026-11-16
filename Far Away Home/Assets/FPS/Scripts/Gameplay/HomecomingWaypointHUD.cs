@@ -40,6 +40,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!ShowWaypoint || Mission == null || Mission.Finished) return;
             Transform target = GetTarget();
             if (target == null) return;

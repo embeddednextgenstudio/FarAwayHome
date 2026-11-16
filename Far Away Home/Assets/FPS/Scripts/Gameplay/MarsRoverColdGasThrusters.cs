@@ -126,6 +126,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (rover == null || !rover.IsDriving) return;
             GUI.Box(new Rect(12, Screen.height - 132, 226, 72),
                 "COLD GAS  " + Mathf.CeilToInt(Pressure) + "%\nShift/LB BOOST   Space/A HOP   Q/B DODGE");

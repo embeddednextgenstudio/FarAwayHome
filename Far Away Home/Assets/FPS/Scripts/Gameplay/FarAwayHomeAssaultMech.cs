@@ -324,6 +324,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (pilot != null)
             {
                 GUI.Box(new Rect(Screen.width * .34f, Screen.height - 105f, Screen.width * .32f, 65f),

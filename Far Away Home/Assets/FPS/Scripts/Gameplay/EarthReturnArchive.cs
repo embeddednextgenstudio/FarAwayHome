@@ -61,6 +61,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!ShowPrompt || player == null) return;
             if (Vector3.Distance(player.position, transform.position) > InteractionRange) return;
             if (RequireHomecomingReward && !HomecomingMission.RewardsUnlocked) return;

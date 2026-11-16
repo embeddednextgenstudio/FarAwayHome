@@ -123,8 +123,19 @@ namespace FarAwayHome.Gameplay
             m_ConfirmMenu?.Enable();
             m_CancelMenu?.Enable();
         }
+
+        void Start()
+        {
+            HomeAmbienceSettings.Configure(this);
+            if (IsSeparated)
+            {
+                gameObject.SetActive(false);
+            }
+        }
+
         void OnDisable()
         {
+            RemoveHomeVisitor();
             m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();
             if (m_Sleeping) WakeUp();
@@ -142,6 +153,7 @@ namespace FarAwayHome.Gameplay
             UpdateHomeVisit();
             if (m_ShowerEnd > 0f)
             {
+                if (StopRoutineShowerForMenu()) return;
                 UpdateShowerInteraction();
                 return;
             }
@@ -206,17 +218,14 @@ namespace FarAwayHome.Gameplay
             if (keyboardToggle)
             {
                 m_MenuOpen = !m_MenuOpen;
-                if (m_MenuOpen) { m_MenuSelection = 0; m_MassageMenu = false; }
+                if (m_MenuOpen) OpenPrimaryCommandMenu();
                 return;
             }
             if (!m_MenuOpen)
             {
                 if (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame)
                 {
-                    m_MenuOpen = true;
-                    m_MenuSelection = 0;
-                    m_MassageMenu = false;
-                    m_NextMenuMove = Time.unscaledTime + 0.2f;
+                    OpenPrimaryCommandMenu();
                 }
                 return;
             }
@@ -240,8 +249,23 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void OpenPrimaryCommandMenu()
+        {
+            OpenCommandPage(m_VisitorDiscovered && m_HomeVisitor && !m_HomeVisitor.IsConfronted
+                ? HomeMenuPage.Relationship : HomeMenuPage.Commands);
+        }
+
+        void OpenCommandPage(HomeMenuPage page)
+        {
+            m_MenuPage = page;
+            m_MenuOpen = true;
+            m_MenuSelection = 0;
+            m_NextMenuMove = Time.unscaledTime + .2f;
+        }
+
         void OnGUI()
         {
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!HasCommandFocus) return;
             DrawHomeFeedback();
             if (!m_MenuOpen) return;
@@ -259,9 +283,21 @@ namespace FarAwayHome.Gameplay
             m_PanelStyle.fontSize = Mathf.RoundToInt(28f * scale);
             m_TitleStyle.fontSize = Mathf.RoundToInt(19f * scale);
             m_ButtonStyle.fontSize = Mathf.RoundToInt(26f * scale);
-            GUI.Box(panel, CompanionName.ToUpperInvariant() + (m_MassageMenu ? " · MASSAGE" : " COMMANDS"), m_PanelStyle);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale),
-                m_MassageMenu ? MassageStatus : "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
+            string title = m_MenuPage switch
+            {
+                HomeMenuPage.Relationship => " · RELATIONSHIP",
+                HomeMenuPage.Massage => " · MASSAGE",
+                HomeMenuPage.RomanceAnimations => " · ROMANCE",
+                _ => " COMMANDS"
+            };
+            GUI.Box(panel, CompanionName.ToUpperInvariant() + title, m_PanelStyle);
+            string subtitle = m_MenuPage switch
+            {
+                HomeMenuPage.Relationship => "She admits she was unfaithful while you were away.",
+                HomeMenuPage.Massage => MassageStatus,
+                _ => "Q / D-pad Up: Open    |    Enter / A: Select"
+            };
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale), subtitle, m_TitleStyle);
             string[] labels = m_AtHome ? HomeCommands : FieldCommands;
             for (int i = 0; i < CommandCount; i++)
             {
@@ -269,7 +305,13 @@ namespace FarAwayHome.Gameplay
                     width - 48f * scale, (rowHeight - 6f) * scale);
                 Color previous = GUI.backgroundColor;
                 if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
-                string label = m_MassageMenu ? MassageOptions[i].label : ActivityLabel(labels, i);
+                string label = m_MenuPage switch
+                {
+                    HomeMenuPage.Relationship => RelationshipOptions[i],
+                    HomeMenuPage.Massage => MassageOptions[i].label,
+                    HomeMenuPage.RomanceAnimations => RomanceOptions[i].label,
+                    _ => ActivityLabel(labels, i)
+                };
                 bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + label, m_ButtonStyle);
                 GUI.backgroundColor = previous;
                 if (clicked)

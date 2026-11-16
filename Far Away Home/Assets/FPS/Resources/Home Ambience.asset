@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b50f7fc2b03bcc45948ccd9be41d0c1, type: 3}
+  m_Name: Home Ambience
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HomeAmbienceSettings
+  DanceMusic: {fileID: 8300000, guid: a7e05418849989d478b1feadd75e0325, type: 3}
+  VisitorPrefab: {fileID: 3326733814055381405, guid: 2337c4cc5d82a0d42878f40b29c776ae, type: 3}
+  ResidentIdle: {fileID: -623603649343465320, guid: d7a2370cd73c52d4d943e64ade1151ef, type: 3}
+  ResidentSeated: {fileID: -203655887218126122, guid: b7a7d5ac9396f744f9ca6d2df6c3d6ae, type: 3}
+  ResidentKissA: {fileID: -203655887218126122, guid: 5140ef5ad6c37c24791ecfd422f9901a, type: 3}
+  ResidentKissB: {fileID: -203655887218126122, guid: 6936c0eacc6c063469eba8d688bddbb8, type: 3}
