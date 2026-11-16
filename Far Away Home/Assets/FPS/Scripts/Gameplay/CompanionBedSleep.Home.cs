@@ -1,0 +1,236 @@
+using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FarAwayHome.Gameplay
+{
+    public sealed partial class CompanionBedSleep
+    {
+        static readonly string[] FieldCommands = { "Follow me", "Take some rest", "Wake up", "Talk" };
+        static readonly string[] HomeCommands =
+        {
+            "Follow me", "Sleep in bed", "Wake up", "Talk", "Dance",
+            "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love"
+        };
+
+        [Header("Player home")]
+        public BoxCollider HomeInterior;
+        public Transform HomeSleepAnchor;
+        public Transform HomeActivityAnchor;
+        public Renderer[] HomeBoots;
+        public Renderer[] HomeSocks;
+
+        bool m_AtHome;
+        bool m_HomeActivity;
+        bool m_BootsOff;
+        bool[] m_BootVisibility;
+        GameObject m_StowedWeapon;
+        float m_RomanceStarted = -1f;
+        float m_MessageUntil;
+        string m_HomeMessage;
+
+        internal static bool IsRomanceActive { get; private set; }
+
+        int CommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;
+
+        void UpdateHomeVisit()
+        {
+            if (HomeInterior == null || HomeSleepAnchor == null || HomeActivityAnchor == null)
+                return;
+
+            Vector3 local = HomeInterior.transform.InverseTransformPoint(m_PlayerInput.transform.position)
+                            - HomeInterior.center;
+            Vector3 half = HomeInterior.size * 0.5f;
+            bool inside = Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y &&
+                          Mathf.Abs(local.z) <= half.z;
+            if (inside != m_AtHome)
+            {
+                m_AtHome = inside;
+                m_MenuOpen = false;
+                if (inside)
+                    PlayHomeActivity(SleepingStateName, HomeSleepAnchor);
+                else
+                    EndHomeVisit();
+            }
+
+            if (m_RomanceStarted < 0f) return;
+            if (!m_PlayerInput.CanProcessInput() || !CanSpendTimeTogether())
+            {
+                EndRomance();
+                return;
+            }
+            if (Time.unscaledTime - m_RomanceStarted < 2.5f) return;
+
+            EndRomance();
+            var player = m_PlayerInput.GetComponent<PlayerCharacterController>();
+            if (player != null)
+                ShowHomeMessage(player.RewardCompanionIntimacy()
+                    ? "Maximum stamina increased by 25. Stamina restored."
+                    : "Stamina restored.");
+        }
+
+        void RunCommand(int command)
+        {
+            switch (command)
+            {
+                case 0: CommandFollow(); break;
+                case 1: CommandRest(); break;
+                case 2: WakeUp(); break;
+                case 3: m_Dialogue?.Open(); break;
+                case 4: PlayHomeActivity("Home Dance", HomeActivityAnchor); break;
+                case 5: PlayHomeActivity("Home Standing Pose", HomeActivityAnchor); break;
+                case 6: PlayHomeActivity("Home Kneeling Pose", HomeActivityAnchor); break;
+                case 7: ToggleBoots(); break;
+                case 8: StartRomance(); break;
+            }
+        }
+
+        bool CanSpendTimeTogether()
+        {
+            Health health = GetComponent<Health>();
+            return m_AtHome && health != null && health.CurrentHealth > 0f && !EnemiesNearby(HomeActivityAnchor.position);
+        }
+
+        bool PlayHomeActivity(string state, Transform anchor)
+        {
+            if (anchor == null || !CanSpendTimeTogether())
+            {
+                ShowHomeMessage("She can spend time with you once it's safe.");
+                return false;
+            }
+
+            if (m_Sleeping) WakeUp(false);
+            if (m_Approaching) CancelApproach();
+
+            Vector3 floor = HomeActivityAnchor.position;
+            if (NavMesh.SamplePosition(floor, out NavMeshHit hit, 1.2f, NavMesh.AllAreas))
+                floor = hit.position;
+
+            int stateHash = Animator.StringToHash(state);
+            if (m_Animator == null || !m_Animator.HasState(0, stateHash)) return false;
+
+            if (!BeginActivity(state, anchor.position, anchor.rotation)) return false;
+            m_WakePosition = floor;
+            m_WakeRotation = HomeActivityAnchor.rotation;
+            m_HomeActivity = true;
+            m_StowedWeapon = m_Companion.VisibleWeapon;
+            if (m_StowedWeapon != null) m_StowedWeapon.SetActive(false);
+            return true;
+        }
+
+        void RestoreHomeWeapon()
+        {
+            if (m_StowedWeapon != null) m_StowedWeapon.SetActive(true);
+            m_StowedWeapon = null;
+            m_HomeActivity = false;
+        }
+
+        void ToggleBoots()
+        {
+            if (!CanSpendTimeTogether() || HomeBoots == null || HomeBoots.Length == 0) return;
+            Vector3 distance = transform.position - m_PlayerInput.transform.position;
+            if (distance.sqrMagnitude > 16f)
+            {
+                ShowHomeMessage("Move closer to your companion.");
+                return;
+            }
+
+            if (m_BootsOff)
+            {
+                RestoreBoots();
+                ShowHomeMessage("She puts her boots back on.");
+                return;
+            }
+
+            m_BootVisibility = new bool[HomeBoots.Length];
+            for (int i = 0; i < HomeBoots.Length; i++)
+            {
+                if (HomeBoots[i] == null) continue;
+                m_BootVisibility[i] = HomeBoots[i].enabled;
+                HomeBoots[i].enabled = false;
+            }
+            SetSocksVisible(true);
+            m_BootsOff = true;
+            ShowHomeMessage("She takes off her boots.");
+        }
+
+        void RestoreBoots()
+        {
+            if (!m_BootsOff) return;
+            for (int i = 0; i < HomeBoots.Length; i++)
+                if (HomeBoots[i] != null) HomeBoots[i].enabled = m_BootVisibility[i];
+            SetSocksVisible(false);
+            m_BootsOff = false;
+        }
+
+        void SetSocksVisible(bool visible)
+        {
+            if (HomeSocks == null) return;
+            foreach (Renderer sock in HomeSocks)
+                if (sock != null) sock.enabled = visible;
+        }
+
+        void StartRomance()
+        {
+            if (!CanSpendTimeTogether()) return;
+            if (Vector3.Distance(m_PlayerInput.transform.position, HomeSleepAnchor.position) > 3f)
+            {
+                ShowHomeMessage("Move closer to the bed.");
+                return;
+            }
+
+            if (!PlayHomeActivity(SleepingStateName, HomeSleepAnchor)) return;
+            m_RomanceStarted = Time.unscaledTime;
+            IsRomanceActive = true;
+        }
+
+        void EndRomance()
+        {
+            if (m_RomanceStarted < 0f) return;
+            m_RomanceStarted = -1f;
+            IsRomanceActive = false;
+        }
+
+        void EndHomeVisit()
+        {
+            EndRomance();
+            if (m_HomeActivity) WakeUp(false);
+            RestoreBoots();
+            m_AtHome = false;
+            m_MenuOpen = false;
+            m_MessageUntil = 0f;
+        }
+
+        void ShowHomeMessage(string message)
+        {
+            m_HomeMessage = message;
+            m_MessageUntil = Time.unscaledTime + 3f;
+        }
+
+        void DrawHomeFeedback()
+        {
+            if (m_RomanceStarted >= 0f)
+            {
+                float elapsed = Time.unscaledTime - m_RomanceStarted;
+                float opacity = Mathf.Clamp01(Mathf.Min(elapsed, 2.5f - elapsed) / 0.4f);
+                var color = GUI.color;
+                int depth = GUI.depth;
+                GUI.depth = -100;
+                GUI.color = new Color(0f, 0f, 0f, opacity);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = color;
+                GUI.depth = depth;
+                return;
+            }
+
+            if (!m_AtHome || m_MenuOpen || m_PlayerInput == null ||
+                !m_PlayerInput.CanProcessInput() || (m_Dialogue != null && m_Dialogue.IsOpen)) return;
+            string message = Time.unscaledTime < m_MessageUntil
+                ? m_HomeMessage
+                : "Q / D-pad Up · Companion activities";
+            float width = Mathf.Min(400f, Screen.width);
+            GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height - 100f, width, 29f), message);
+        }
+    }
+}

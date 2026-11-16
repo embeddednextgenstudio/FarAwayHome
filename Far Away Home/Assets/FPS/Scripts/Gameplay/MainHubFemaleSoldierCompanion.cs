@@ -74,6 +74,7 @@ namespace FarAwayHome.Gameplay
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
 
+        internal GameObject VisibleWeapon => m_CompanionWeapon != null ? m_CompanionWeapon.gameObject : null;
         internal bool CanDance => isActiveAndEnabled && m_Health.CurrentHealth > 0f && !m_CurrentTarget;
 
         void Awake()

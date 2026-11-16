@@ -77,7 +77,8 @@ namespace Unity.FPS.Gameplay
             return Cursor.lockState == CursorLockMode.Locked && !m_GameFlowManager.GameIsEnding;
         }
 
-        bool CanProcessGameplayInput() => CanProcessInput() && !FarAwayHome.Gameplay.DialogueCloseUp.IsActive;
+        bool CanProcessGameplayInput() => CanProcessInput() && !FarAwayHome.Gameplay.DialogueCloseUp.IsActive
+            && !FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive;
 
         public Vector3 GetMoveInput()
         {

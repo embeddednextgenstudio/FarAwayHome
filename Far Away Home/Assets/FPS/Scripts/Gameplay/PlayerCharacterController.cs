@@ -1,4 +1,4 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -40,6 +40,58 @@ namespace Unity.FPS.Gameplay
 
         [Tooltip("Multiplicator for the sprint speed (based on grounded speed)")]
         public float SprintSpeedModifier = 2f;
+
+        [Tooltip("Use a rechargeable stamina meter for sprinting.")]
+        public bool UseSprintStamina;
+        const float BaseStamina = 100f;
+        const float IntimacyStaminaBonus = 25f;
+        const float SprintStaminaCost = 9f;
+        const float StaminaRecovery = 18f;
+
+        public float MaxStamina { get; private set; } = BaseStamina;
+        public float Stamina { get; private set; } = BaseStamina;
+        bool m_SprintExhausted;
+        float m_LastStaminaUse = float.NegativeInfinity;
+
+        public bool RewardCompanionIntimacy()
+        {
+            bool increased = MaxStamina == BaseStamina;
+            MaxStamina = BaseStamina + IntimacyStaminaBonus;
+            Stamina = MaxStamina;
+            m_SprintExhausted = false;
+            return increased;
+        }
+
+        bool UpdateSprintStamina(bool sprintRequested, bool moving)
+        {
+            if (!UseSprintStamina) return sprintRequested;
+
+            if (IsGrounded && moving && sprintRequested && !m_SprintExhausted)
+            {
+                Stamina = Mathf.Max(0f, Stamina - SprintStaminaCost * Time.deltaTime);
+                m_LastStaminaUse = Time.time;
+                m_SprintExhausted = Stamina <= 0f;
+                return !m_SprintExhausted;
+            }
+
+            if (Time.time - m_LastStaminaUse >= 0.65f)
+                Stamina = Mathf.Min(MaxStamina, Stamina + StaminaRecovery * Time.deltaTime);
+
+            if (m_SprintExhausted && !sprintRequested && Stamina >= 15f)
+                m_SprintExhausted = false;
+
+            return sprintRequested && !m_SprintExhausted;
+        }
+
+        void OnGUI()
+        {
+            if (!UseSprintStamina || m_InputHandler == null || !m_InputHandler.CanProcessInput() ||
+                FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive ||
+                Mathf.Approximately(Stamina, MaxStamina)) return;
+
+            Rect bounds = new Rect((Screen.width - 188f) * 0.5f, Screen.height - 62f, 188f, 25f);
+            GUI.Box(bounds, $"Stamina  {Mathf.CeilToInt(Stamina)} / {MaxStamina:0}");
+        }
 
         [Tooltip("Height at which the player dies instantly when falling off the map")]
         public float KillHeight = -50f;
@@ -294,10 +346,12 @@ namespace Unity.FPS.Gameplay
                     isSprinting = SetCrouchingState(false, false);
                 }
 
+                Vector3 moveInput = m_InputHandler.GetMoveInput();
+                isSprinting = UpdateSprintStamina(isSprinting, moveInput.sqrMagnitude > 0.01f);
                 float speedModifier = isSprinting ? SprintSpeedModifier : 1f;
 
                 // converts move input to a worldspace vector based on our character's transform orientation
-                Vector3 worldspaceMoveInput = transform.TransformVector(m_InputHandler.GetMoveInput());
+                Vector3 worldspaceMoveInput = transform.TransformVector(moveInput);
 
                 // handle grounded movement
                 if (IsGrounded)

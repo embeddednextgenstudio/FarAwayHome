@@ -11,7 +11,7 @@ namespace FarAwayHome.Gameplay
     /// Requires the companion's Sleeping Idle state (Tools > Far Away Home > Configure Companion Bed Sleep).
     /// </summary>
     [RequireComponent(typeof(MainHubFemaleSoldierCompanion))]
-    public sealed class CompanionBedSleep : MonoBehaviour
+    public sealed partial class CompanionBedSleep : MonoBehaviour
     {
         [Header("Bed")]
         [Tooltip("Optional mattress marker; if unset, uses the nearest bed's SleepPoint child.")]
@@ -121,6 +121,7 @@ namespace FarAwayHome.Gameplay
             m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();
             if (m_Sleeping) WakeUp();
+            EndHomeVisit();
         }
         void OnDestroy() { m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
 
@@ -129,6 +130,8 @@ namespace FarAwayHome.Gameplay
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
+            UpdateHomeVisit();
+            if (m_RomanceStarted >= 0f) return;
             if (m_Dialogue == null || !m_Dialogue.IsOpen) UpdateCommandMenu();
 
             if (m_Sleeping)
@@ -204,36 +207,32 @@ namespace FarAwayHome.Gameplay
             }
             if (m_CancelMenu.WasPressedThisFrame()) { m_MenuOpen = false; return; }
             if (Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame)
-                m_MenuSelection = (m_MenuSelection + 3) % 4;
+                m_MenuSelection = (m_MenuSelection + CommandCount - 1) % CommandCount;
             if (Keyboard.current != null && Keyboard.current.downArrowKey.wasPressedThisFrame)
-                m_MenuSelection = (m_MenuSelection + 1) % 4;
+                m_MenuSelection = (m_MenuSelection + 1) % CommandCount;
             if (Gamepad.current != null && Time.unscaledTime >= m_NextMenuMove)
             {
                 float y = Gamepad.current.leftStick.ReadValue().y;
                 if (Gamepad.current.dpad.up.wasPressedThisFrame || y > 0.6f)
-                { m_MenuSelection = (m_MenuSelection + 3) % 4; m_NextMenuMove = Time.unscaledTime + 0.25f; }
+                { m_MenuSelection = (m_MenuSelection + CommandCount - 1) % CommandCount; m_NextMenuMove = Time.unscaledTime + 0.25f; }
                 if (Gamepad.current.dpad.down.wasPressedThisFrame || y < -0.6f)
-                { m_MenuSelection = (m_MenuSelection + 1) % 4; m_NextMenuMove = Time.unscaledTime + 0.25f; }
+                { m_MenuSelection = (m_MenuSelection + 1) % CommandCount; m_NextMenuMove = Time.unscaledTime + 0.25f; }
             }
             if (m_ConfirmMenu.WasPressedThisFrame())
             {
-                switch (m_MenuSelection)
-                {
-                    case 0: CommandFollow(); break;
-                    case 1: CommandRest(); break;
-                    case 2: WakeUp(); break;
-                    case 3: m_Dialogue?.Open(); break;
-                }
+                RunCommand(m_MenuSelection);
                 m_MenuOpen = false;
             }
         }
 
         void OnGUI()
         {
+            DrawHomeFeedback();
             if (!m_MenuOpen) return;
-            float scale = Mathf.Clamp(Screen.height / 720f, 1f, 2f);
+            float rowHeight = m_AtHome ? 46f : 72f;
+            float scale = Mathf.Clamp((Screen.height - 20f) / (106f + CommandCount * rowHeight), 0.25f, 1.6f);
             float width = Mathf.Min(Screen.width - 24f, 580f * scale);
-            float height = 480f * scale;
+            float height = (106f + CommandCount * rowHeight) * scale;
             Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
             if (m_PanelStyle == null)
             {
@@ -247,11 +246,11 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, "COMPANION COMMANDS", m_PanelStyle);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale),
                 "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
-            string[] labels = { "FOLLOW ME", "TAKE SOME REST", "WAKE UP", "TALK" };
+            string[] labels = m_AtHome ? HomeCommands : FieldCommands;
             for (int i = 0; i < labels.Length; i++)
             {
-                Rect button = new Rect(panel.x + 24f * scale, panel.y + (95f + i * 88f) * scale,
-                    width - 48f * scale, 74f * scale);
+                Rect button = new Rect(panel.x + 24f * scale, panel.y + (95f + i * rowHeight) * scale,
+                    width - 48f * scale, (rowHeight - 6f) * scale);
                 Color previous = GUI.backgroundColor;
                 if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
                 bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + labels[i], m_ButtonStyle);
@@ -259,10 +258,7 @@ namespace FarAwayHome.Gameplay
                 if (clicked)
                 {
                     m_MenuSelection = i;
-                    if (i == 0) CommandFollow();
-                    else if (i == 1) CommandRest();
-                    else if (i == 2) WakeUp();
-                    else m_Dialogue?.Open();
+                    RunCommand(i);
                     m_MenuOpen = false;
                 }
             }
@@ -284,6 +280,7 @@ namespace FarAwayHome.Gameplay
 
         public void CommandRest()
         {
+            if (m_AtHome) { PlayHomeActivity(SleepingStateName, HomeSleepAnchor); return; }
             if (m_Sleeping || m_Approaching) return;
             PlayCommandSound(RestCommandSound);
             m_Bed = null;
@@ -310,7 +307,9 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        bool EnemiesNearby()
+        bool EnemiesNearby() => EnemiesNearby(transform.position);
+
+        bool EnemiesNearby(Vector3 position)
         {
             if (m_Actor == null) return false;
             Actor[] actors = FindObjectsByType<Actor>(FindObjectsSortMode.None);
@@ -320,7 +319,7 @@ namespace FarAwayHome.Gameplay
                     continue;
                 Health health = actor.GetComponent<Health>();
                 if (health != null && health.CurrentHealth > 0f &&
-                    Vector3.Distance(actor.transform.position, transform.position) <= EnemySafetyRadius)
+                    Vector3.Distance(actor.transform.position, position) <= EnemySafetyRadius)
                     return true;
             }
             return false;
@@ -364,19 +363,29 @@ namespace FarAwayHome.Gameplay
 
         public void BeginSleep(Transform bed)
         {
-            if (m_Sleeping || bed == null) return;
+            if (bed == null) return;
+            Transform point = SleepPoint != null ? SleepPoint : bed.Find("SleepPoint");
+            if (point == null) point = bed;
+            BeginActivity(SleepingStateName, point.TransformPoint(LocalSleepOffset),
+                point.rotation * Quaternion.Euler(LocalSleepEulerAngles));
+        }
+
+        bool BeginActivity(string stateName, Vector3 position, Quaternion rotation)
+        {
+            if (m_Sleeping) return false;
             if (m_Animator == null || m_Animator.runtimeAnimatorController == null ||
-                SleepingIdleClip == null || string.IsNullOrEmpty(SleepingStateName) ||
-                !m_Animator.HasState(0, Animator.StringToHash(SleepingStateName)))
+                string.IsNullOrEmpty(stateName) ||
+                !m_Animator.HasState(0, Animator.StringToHash(stateName)))
             {
-                Debug.LogWarning("Companion sleeping needs a Sleeping Idle clip and matching Animator state. Run Tools > Far Away Home > Configure Companion Bed Sleep.", this);
+                Debug.LogWarning("Companion Animator state is missing: " + stateName, this);
                 if (m_Approaching) CancelApproach();
                 m_WaitForExit = true;
-                return;
+                return false;
             }
 
             if (!m_Approaching)
             {
+                if (m_Agent != null) m_OriginalStoppingDistance = m_Agent.stoppingDistance;
                 m_CompanionWasEnabled = m_Companion != null && m_Companion.enabled;
                 if (m_Companion != null) m_Companion.enabled = false;
             }
@@ -405,15 +414,13 @@ namespace FarAwayHome.Gameplay
                 m_Agent.stoppingDistance = m_OriginalStoppingDistance;
             }
 
-            Transform point = SleepPoint != null ? SleepPoint : bed.Find("SleepPoint");
-            if (point == null) point = bed;
-            transform.SetPositionAndRotation(point.TransformPoint(LocalSleepOffset),
-                point.rotation * Quaternion.Euler(LocalSleepEulerAngles));
+            transform.SetPositionAndRotation(position, rotation);
             m_Animator.applyRootMotion = false;
-            // Enter the sleep state directly, avoiding a locomotion transition that
-            // can leave an upright pose blended into the sleeping clip.
-            m_Animator.Play(Animator.StringToHash(SleepingStateName), 0, 0f);
+            // Enter the activity directly, avoiding a locomotion transition that
+            // can leave an upright pose blended into the selected animation.
+            m_Animator.Play(Animator.StringToHash(stateName), 0, 0f);
             m_Animator.Update(0f);
+            return true;
         }
 
         public void WakeUp() { WakeUp(true); }
@@ -423,6 +430,7 @@ namespace FarAwayHome.Gameplay
             if (!m_Sleeping) return;
             if (playSound) PlayCommandSound(WakeCommandSound);
             m_Sleeping = false;
+            RestoreHomeWeapon();
             m_WaitForExit = true;
 
             // The sleep pose may put the root inside the mattress. Never sample the
