@@ -58,6 +58,8 @@ namespace FarAwayHome.Gameplay
         string m_HomeMessage;
 
         internal static bool IsRomanceActive { get; private set; }
+        internal bool IsInHomeBed => m_HomeActivity && m_Sleeping && m_Animator != null &&
+            m_Animator.GetCurrentAnimatorStateInfo(0).IsName(SleepingStateName);
 
         static CompanionBedSleep s_CommandOwner;
         internal bool HasCommandFocus => s_CommandOwner == null || s_CommandOwner == this;
