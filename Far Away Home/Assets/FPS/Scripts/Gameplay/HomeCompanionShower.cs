@@ -97,12 +97,12 @@ namespace FarAwayHome.Gameplay
 
             StandingPoint = new GameObject("Standing point").transform;
             StandingPoint.SetParent(transform, false);
-            StandingPoint.localPosition = new Vector3(0f, .14f, -.05f);
+            StandingPoint.localPosition = new Vector3(0f, .14f, .22f);
 
             var particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             m_DropletMaterial = TransparentMaterial(particleShader ? particleShader : door.sharedMaterial.shader, "Shower droplets");
             m_DropletMaterial.SetColor(BaseColor, new Color(.83f, .95f, 1f, .66f));
-            m_Stream = MakeWater("Falling water", new Vector3(0f, 2.15f, -.22f), Vector3.down,
+            m_Stream = MakeWater("Falling water", new Vector3(0f, 2.15f, .18f), Vector3.down,
                 .39f, 4.5f, .017f, .24f, 9f, 370f, true);
             m_BodySplash = MakeWater("Shoulder splashes", new Vector3(0f, 1.50f, 0f), Vector3.up,
                 .19f, .74f, .014f, .18f, 56f, 68f, false);

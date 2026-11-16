@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1720178020259051508}
   - component: {fileID: 9036909645857879923}
   - component: {fileID: 1259975701127235317}
+  - component: {fileID: 3165807462518986524}
   m_Layer: 0
   m_Name: XR-7 Tandem Hoverbike
   m_TagString: Untagged
@@ -118,6 +119,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.15, y: 0.9, z: 2.85}
   m_Center: {x: 0, y: 0.34, z: 0.05}
+--- !u!114 &3165807462518986524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1168890052507281211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 594dff1ae3cb1e84faf7f91d788e998a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HoverbikeEffects
+  IonMaterial: {fileID: 2100000, guid: 95d826d7d149a2246bb2b6d33da78b4a, type: 2}
+  DustMaterial: {fileID: 2100000, guid: d832f1bc1d511144e9a737832ad2755b, type: 2}
 --- !u!1 &1373399101625503533
 GameObject:
   m_ObjectHideFlags: 0

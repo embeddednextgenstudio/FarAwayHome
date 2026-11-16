@@ -27,6 +27,8 @@ namespace FarAwayHome.Gameplay
         GUIStyle m_PromptStyle;
 
         public bool IsDriving => m_Player != null;
+        public float CurrentSpeed => m_Speed;
+        public float CurrentThrottle => m_Throttle;
 
         void Awake()
         {
@@ -44,7 +46,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (PhotoMode.CapturesInput) return;
+            if (PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool interact = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
@@ -157,7 +159,7 @@ namespace FarAwayHome.Gameplay
             m_Crew.UpdateSeating();
         }
 
-        void Exit()
+        internal void Exit()
         {
             if (!IsDriving) return;
             var driver = m_Player;

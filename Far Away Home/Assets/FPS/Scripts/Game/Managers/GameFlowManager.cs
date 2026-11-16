@@ -1,4 +1,4 @@
-﻿
+
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -29,6 +29,7 @@ namespace Unity.FPS.Game
         [Header("Continuous Adventure")]
         [Tooltip("Keep playing after FPS objectives are completed; Homecoming and future missions control progression.")]
         public bool ContinueAfterVictory = true;
+        public bool FreeRoam;
 
         public bool GameIsEnding { get; private set; }
 
@@ -65,6 +66,7 @@ namespace Unity.FPS.Game
 
         void OnAllObjectivesCompleted(AllObjectivesCompletedEvent evt)
         {
+            if (FreeRoam) return;
             if (ContinueAfterVictory)
             {
                 Debug.Log("[Far Away Home] FPS encounter completed. Continuing adventure without reloading the scene.", this);
@@ -75,7 +77,7 @@ namespace Unity.FPS.Game
 
         void OnPlayerDeath(PlayerDeathEvent evt)
         {
-            EndGame(false);
+            if (!FreeRoam) EndGame(false);
         }
 
         void EndGame(bool win)

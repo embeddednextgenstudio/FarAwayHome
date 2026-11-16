@@ -79,7 +79,9 @@ namespace Unity.FPS.Gameplay
         }
 
         bool CanProcessGameplayInput() => CanProcessInput() && !FarAwayHome.Gameplay.DialogueCloseUp.IsActive
-            && !FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive;
+            && !FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
+            && !FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
+            && !FarAwayHome.Gameplay.LeisureVenue.IsActive && !FarAwayHome.Gameplay.HomeArcade.IsActive;
 
         public Vector3 GetMoveInput()
         {

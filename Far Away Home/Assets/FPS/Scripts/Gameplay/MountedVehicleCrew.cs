@@ -44,6 +44,7 @@ namespace FarAwayHome.Gameplay
         Quaternion m_ChestRotation;
         CompanionRinseMotion.Limb[] m_Limbs;
 
+        internal GameObject Driver => m_Driver;
         internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
@@ -141,7 +142,7 @@ namespace FarAwayHome.Gameplay
                     {
                         m_DriverAvatar = m_DriverAnimator.avatar;
                         m_DriverHips = m_DriverAnimator.GetBoneTransform(HumanBodyBones.Hips);
-                        TintUmaRider(m_Driver);
+                        ConfigurePlayerVisual(m_Driver);
                     }
                     else m_DriverHips = null;
                 }
@@ -167,8 +168,9 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        static void TintUmaRider(GameObject rider)
+        internal static void ConfigurePlayerVisual(GameObject rider)
         {
+            foreach (var collider in rider.GetComponentsInChildren<Collider>()) collider.enabled = false;
             var properties = new MaterialPropertyBlock();
             foreach (var skin in rider.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -187,7 +189,9 @@ namespace FarAwayHome.Gameplay
                     }
                     else if (material.name.Contains("male_jacket_hive"))
                     {
-                        properties.SetColor("_Color", new Color(.39f, .35f, .32f));
+                        var economy = FreeRoamEconomy.Instance;
+                        properties.SetColor("_Color", economy && economy.Data.playerOutfit == 1
+                            ? new Color(.18f,.40f,.43f) : new Color(.39f,.35f,.32f));
                     }
                     else continue;
                     skin.SetPropertyBlock(properties, i);
@@ -311,6 +315,32 @@ namespace FarAwayHome.Gameplay
             if (m_Home) m_Home.SetVehicleSeated(false);
             m_Passenger.enabled = m_PassengerEnabled;
             m_Passenger = null;
+        }
+
+        internal static Vector3 GroundOutsideVehicle(Transform vehicle, Vector3 hint, Transform actor)
+        {
+            float halfWidth = .8f;
+            Vector3 right = vehicle.right;
+            foreach (var renderer in vehicle.GetComponentsInChildren<MeshRenderer>())
+            {
+                var bounds = renderer.bounds;
+                float extent = Mathf.Abs(right.x) * bounds.extents.x + Mathf.Abs(right.y) * bounds.extents.y +
+                    Mathf.Abs(right.z) * bounds.extents.z;
+                halfWidth = Mathf.Max(halfWidth, Mathf.Abs(Vector3.Dot(bounds.center - vehicle.position,right)) + extent);
+            }
+            Vector3 local = vehicle.InverseTransformPoint(hint);
+            float side = local.x < 0f ? -1f : 1f;
+            float width = Mathf.Max(Mathf.Abs(local.x), halfWidth + .85f);
+            Vector3 best = Ground(vehicle, vehicle.TransformPoint(new Vector3(width*side,local.y,local.z)), actor);
+            for (int i=0;i<4;i++)
+            {
+                float lateral = i < 3 ? width*side : -width*side;
+                float depth = local.z + (i == 1 ? -1.65f : i == 2 ? 1.65f : 0f);
+                Vector3 point = Ground(vehicle,vehicle.TransformPoint(new Vector3(lateral,local.y,depth)),actor);
+                if (!Physics.CheckCapsule(point + Vector3.up*.36f,point + Vector3.up*1.53f,.34f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return point;
+            }
+            return best;
         }
 
         internal static Vector3 Ground(Transform vehicle, Vector3 point, Transform actor)

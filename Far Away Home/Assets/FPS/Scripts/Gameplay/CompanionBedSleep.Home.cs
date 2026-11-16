@@ -75,6 +75,22 @@ namespace FarAwayHome.Gameplay
                 return state.IsName(SleepingStateName) || state.IsName(LyingDownState);
             }
         }
+        Material m_ShopOriginalTop, m_ShopOriginalPants;
+
+        internal bool ApplyPurchasedOutfit(int choice)
+        {
+            if (VehicleSeated || IsSeparated) return false;
+            if (m_UmaWardrobe) { m_UmaWardrobe.SetOutfit(choice); return true; }
+            if (!HomeTop || !HomePants || !CasualTop || !CasualPants) return false;
+            if (!m_ShopOriginalTop) m_ShopOriginalTop = HomeTop.sharedMaterial;
+            if (!m_ShopOriginalPants) m_ShopOriginalPants = HomePants.sharedMaterial;
+            HomeTop.sharedMaterial = choice == 1 ? CasualTop : m_ShopOriginalTop;
+            if (HomePants != HomeTop) HomePants.sharedMaterial = choice == 1 ? CasualPants : m_ShopOriginalPants;
+            return true;
+        }
+
+        internal bool ActivityMenuOpen => m_MenuOpen;
+        internal BoxCollider ActivityMattress => HomeInterior ? FindHomeMattress() : null;
         internal bool IsInSeatedPose
         {
             get
@@ -330,7 +346,7 @@ namespace FarAwayHome.Gameplay
             if (!mattress) return true;
             Bounds bounds = mattress.bounds;
             Vector3 forward = -mattress.transform.forward;
-            Vector3 edge = new Vector3(bounds.center.x, bounds.max.y + SeatedPelvisClearance, bounds.min.z + .10f);
+            Vector3 edge = new Vector3(bounds.center.x, bounds.max.y + SeatedPelvisClearance, bounds.min.z + .035f);
             transform.rotation = Quaternion.LookRotation(forward);
             transform.position += edge - hips.position;
             SetSeatedSupport(edge.y);
@@ -340,7 +356,8 @@ namespace FarAwayHome.Gameplay
         FAHModularSlidingDoor m_BedroomDoor, m_StreetDoor;
         bool m_FoundHomeDoors;
         BoxCollider m_ExitMattress;
-        Vector3 m_ActivityPosition;
+        Vector3 m_ActivityPosition, m_SharedSleepShift;
+        internal void SetSharedSleepShift(Vector3 shift) => m_SharedSleepShift = shift;
         float m_SeatRootY;
         float m_SeatHipY = float.NegativeInfinity;
         BoxCollider m_PoseMattress;
@@ -349,7 +366,7 @@ namespace FarAwayHome.Gameplay
         Transform m_PoseHead, m_PoseHips, m_LeftToe, m_RightToe;
         Avatar m_PoseAvatar;
         bool m_ImportedPose;
-        float SeatedPelvisClearance => (m_ImportedPose ? .19f : .155f) * transform.lossyScale.y;
+        float SeatedPelvisClearance => (m_ImportedPose ? .22f : .205f) * transform.lossyScale.y;
 
         internal void ConfigureImportedPose(SkinnedMeshRenderer hair)
         {
@@ -461,10 +478,11 @@ namespace FarAwayHome.Gameplay
             {
                 if (m_PoseHead && !m_RomanceMattress)
                 {
-                    Vector3 head = m_PoseHead.position + m_ActivityPosition - transform.position;
+                    Vector3 sleepAnchor = m_ActivityPosition + m_SharedSleepShift;
+                    Vector3 head = m_PoseHead.position + sleepAnchor - transform.position;
                     float lift = SurfaceLift(head, m_PoseMattress.bounds, m_ImportedPose ? .15f : .095f);
                     if (m_PosePillow) lift = Mathf.Max(lift, SurfaceLift(head, m_PosePillow.bounds, .10f));
-                    transform.position = m_ActivityPosition + Vector3.up * Mathf.Min(lift, .28f);
+                    transform.position = sleepAnchor + Vector3.up * Mathf.Min(lift, .28f);
                 }
                 if (m_PosePillow)
                 {
@@ -489,8 +507,8 @@ namespace FarAwayHome.Gameplay
                     transform.position = position;
                 }
                 Bounds top = surface.bounds;
-                ClearLimbSurface(m_LeftArm, top, .08f, -transform.right);
-                ClearLimbSurface(m_RightArm, top, .08f, transform.right);
+                ClearLimbSurface(m_LeftArm, top, .105f, -transform.right, true);
+                ClearLimbSurface(m_RightArm, top, .105f, transform.right, true);
                 if (shower)
                 {
                     ClearLimbSurface(m_LeftLeg, top, .105f, transform.forward, true);
@@ -693,6 +711,7 @@ namespace FarAwayHome.Gameplay
             m_PosePillow = m_PoseMattress ? m_PoseMattress.transform.parent.Find("Pillow")?.GetComponent<Renderer>() : null;
             Vector3 position = inPlace ? transform.position : anchor.position;
             m_ActivityPosition = position;
+            m_SharedSleepShift = Vector3.zero;
             m_SeatHipY = float.NegativeInfinity;
             Quaternion rotation = inPlace ? transform.rotation : anchor.rotation;
             if (m_HomeActivity)

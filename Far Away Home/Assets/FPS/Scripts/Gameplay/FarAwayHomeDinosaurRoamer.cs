@@ -7,6 +7,8 @@ namespace FarAwayHome.Gameplay
     {
         public Vector3 Home;
         public float WanderRadius = 16f;
+        public Transform[] HabitatWaypoints;
+        public Collider HabitatTerrain;
         public float MoveSpeed = 1.15f;
         public float TurnSpeed = 85f;
         public float GroundOffset = 0f;
@@ -17,12 +19,13 @@ namespace FarAwayHome.Gameplay
         public AudioClip[] Calls;
         [Range(0f, 1f)] public float CallVolume = .35f;
 
-        Transform viewer;
+        Camera viewer;
         Animator animator;
         AudioSource voice;
         Vector3 target;
         float nextDecision, nextCall, nextGroundCheck;
         bool moving, nearGround;
+        int habitatStop = -1;
         int terrainMask;
 
         void Awake()
@@ -46,8 +49,8 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (viewer == null && Camera.main != null) viewer = Camera.main.transform;
-            if (viewer != null && (viewer.position - transform.position).sqrMagnitude >
+            if (!viewer || !viewer.isActiveAndEnabled) viewer = Camera.main;
+            if (viewer && (viewer.transform.position - transform.position).sqrMagnitude >
                 ActivationDistance * ActivationDistance) return;
 
             if (Time.time >= nextCall)
@@ -65,8 +68,17 @@ namespace FarAwayHome.Gameplay
                 moving = !moving;
                 if (moving)
                 {
-                    Vector2 offset = Random.insideUnitCircle * WanderRadius;
-                    target = Home + new Vector3(offset.x, 0f, offset.y);
+                    if (HabitatWaypoints is { Length: > 0 })
+                    {
+                        habitatStop = (habitatStop + 1) % HabitatWaypoints.Length;
+                        var marker = HabitatWaypoints[habitatStop];
+                        target = marker ? marker.position : Home;
+                    }
+                    else
+                    {
+                        Vector2 offset = Random.insideUnitCircle * WanderRadius;
+                        target = Home + new Vector3(offset.x, 0f, offset.y);
+                    }
                     nextDecision = Time.time + Random.Range(4f, 9f);
                 }
                 else nextDecision = Time.time + Random.Range(MinimumIdleSeconds, MaximumIdleSeconds);
@@ -84,6 +96,13 @@ namespace FarAwayHome.Gameplay
 
             // Sample ground at the next step. Reject cliffs, buildings and steep slopes.
             Vector3 next = transform.position + transform.forward * MoveSpeed * Time.deltaTime;
+            if (HabitatWaypoints is { Length: > 0 } && Vector2.Distance(new Vector2(next.x,next.z),
+                new Vector2(Home.x,Home.z)) > WanderRadius)
+            {
+                moving = false;
+                nextDecision = Time.time + 1f;
+                return;
+            }
             if (Time.time >= nextGroundCheck)
             {
                 nextGroundCheck = Time.time + .12f;
@@ -97,6 +116,13 @@ namespace FarAwayHome.Gameplay
         bool TryGround(Vector3 position, out float y)
         {
             y = 0f;
+            if (HabitatTerrain)
+            {
+                if (!HabitatTerrain.Raycast(new Ray(position + Vector3.up * 5f, Vector3.down), out var ground, 14f) ||
+                    Vector3.Angle(ground.normal, Vector3.up) > MaxGroundSlope) return false;
+                y = ground.point.y;
+                return true;
+            }
             RaycastHit[] hits = Physics.RaycastAll(position + Vector3.up * 70f,
                 Vector3.down, 145f, terrainMask, QueryTriggerInteraction.Ignore);
             float best = float.NegativeInfinity;

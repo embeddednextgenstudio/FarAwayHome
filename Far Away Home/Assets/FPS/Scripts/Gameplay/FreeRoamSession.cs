@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace FarAwayHome.Gameplay
+{
+    [DefaultExecutionOrder(800)]
+    public sealed class FreeRoamSession : MonoBehaviour
+    {
+        [Serializable] public struct WeaponEntry { public string Id; public WeaponController Prefab; }
+        [Serializable] sealed class WeaponState { public string id; public float ammo; public int reserve; }
+        [Serializable] sealed class WorldPosition { public string id; public Vector3 position; public Quaternion rotation; }
+        [Serializable] sealed class AllyState { public string id; public Vector3 position; public float health; public float stamina; }
+        [Serializable] sealed class Snapshot
+        {
+            public int version = 1;
+            public Vector3 position;
+            public Quaternion rotation;
+            public float health, stamina, maxStamina;
+            public int equipped = -1;
+            public bool jetpack, recovery;
+            public FreeRoamEconomy.State economy;
+            public List<WeaponState> weapons = new();
+            public List<WorldPosition> vehicles = new();
+            public List<AllyState> allies = new();
+            public List<string> collected = new();
+        }
+
+        public PlayerCharacterController Player;
+        public Transform ClinicBed;
+        public WeaponEntry[] WeaponCatalog = Array.Empty<WeaponEntry>();
+        public const string DefaultSaveKey = "FarAwayHome.FreeRoam.v1";
+        public string SaveKey = DefaultSaveKey;
+        readonly Dictionary<string, Pickup> pickups = new();
+        readonly Dictionary<MainHubFemaleSoldierCompanion,float> recoveryTimes = new();
+        readonly Dictionary<string,Transform> vehicles = new();
+        PlayerWeaponsManager weapons;
+        Health health;
+        bool ready, resetting, confirmReset, saveReadOnly;
+        float nextSave, nextAllyCheck, returnAt = -1f, messageUntil;
+        string message;
+
+        void Awake() => EventManager.AddListener<PlayerDeathEvent>(OnPlayerDefeated);
+        void OnDestroy() => EventManager.RemoveListener<PlayerDeathEvent>(OnPlayerDefeated);
+
+        void Start()
+        {
+            if (!Player || !ClinicBed) return;
+            health = Player.GetComponent<Health>();
+            weapons = Player.GetComponent<PlayerWeaponsManager>();
+            foreach (var pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
+                if (pickup.gameObject.scene == gameObject.scene) pickups[SceneKey(pickup.transform)] = pickup;
+            foreach (var car in FindObjectsByType<FAHPhoenixGTController>()) AddVehicle(car.transform);
+            foreach (var bike in FindObjectsByType<FAHHoverbike>()) AddVehicle(bike.transform);
+            foreach (var rover in FindObjectsByType<MarsTwoSeatRover>()) AddVehicle(rover.transform);
+            RestoreSaved();
+            ready = true;
+            nextSave = Time.unscaledTime + 8f;
+        }
+
+        void AddVehicle(Transform vehicle) => vehicles[SceneKey(vehicle)] = vehicle;
+
+        static string SceneKey(Transform item)
+        {
+            string key = item.name + "#" + item.GetSiblingIndex();
+            for (item = item.parent; item; item = item.parent)
+                key = item.name + "#" + item.GetSiblingIndex() + "/" + key;
+            return key;
+        }
+
+        void Update()
+        {
+            if (!ready || resetting) return;
+            float now = Time.unscaledTime;
+            if (returnAt >= 0f && now >= returnAt) RecoverPlayer();
+            if (now >= nextAllyCheck)
+            {
+                nextAllyCheck = now + .8f;
+                CheckAllies(now);
+            }
+            if (now >= nextSave)
+            {
+                nextSave = now + 8f;
+                Save();
+            }
+        }
+
+        void OnPlayerDefeated(PlayerDeathEvent evt)
+        {
+            if (!ready || resetting || returnAt >= 0f) return;
+            returnAt = Time.unscaledTime + 1.4f;
+            Notify("Recovering at the clinic…");
+            Save();
+        }
+
+        void RecoverPlayer()
+        {
+            returnAt = -1f;
+            foreach (var car in FindObjectsByType<FAHPhoenixGTController>()) if (car.IsDriving) car.Exit();
+            foreach (var bike in FindObjectsByType<FAHHoverbike>()) if (bike.IsDriving) bike.Exit();
+            foreach (var rover in FindObjectsByType<MarsTwoSeatRover>()) if (rover.IsDriving) rover.Exit();
+            Player.GetComponent<PlayerCompanionActivities>()?.EndForRecovery();
+            foreach(var arcade in FindObjectsByType<HomeArcade>()) arcade.End();
+            foreach(var venue in FindObjectsByType<LeisureVenue>()) venue.End();
+            MovePlayer(ClinicBed.position,ClinicBed.rotation);
+            Player.RestoreFreeRoamVitals(health.MaxHealth,Player.MaxStamina,Player.MaxStamina);
+            if (weapons)
+            {
+                if (Player.WeaponBeforeDefeat >= 0 && weapons.GetWeaponAtSlotIndex(Player.WeaponBeforeDefeat))
+                    weapons.SwitchToWeaponIndex(Player.WeaponBeforeDefeat,true);
+                else if (weapons.GetActiveWeapon() == null) weapons.SwitchWeapon(true);
+            }
+            var economy=GetComponent<FreeRoamEconomy>();
+            if(economy) economy.Data.hunger=Mathf.Max(50f,economy.Data.hunger);
+            Notify("You woke up at the clinic.");
+            Save();
+        }
+
+        void CheckAllies(float now)
+        {
+            int offset = 0;
+            foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+            {
+                if (!ally.TryGetComponent<CompanionBedSleep>(out var activity) || !activity.HasCommandFocus ||
+                    !activity.isActiveAndEnabled || activity.IsSeparated || activity.VehicleSeated ||
+                    !ally.TryGetComponent<Health>(out var vitals)) continue;
+                if (vitals.CurrentHealth > 0f) { recoveryTimes.Remove(ally); continue; }
+                if (!recoveryTimes.TryGetValue(ally,out float due))
+                {
+                    recoveryTimes[ally] = now + 2.5f;
+                    continue;
+                }
+                if (now < due) continue;
+                recoveryTimes.Remove(ally);
+                activity.WakeUp();
+                var agent = ally.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (agent) agent.enabled = false;
+                Vector3 position = ClinicBed.TransformPoint(new Vector3(2.1f+offset++ * 1.3f,0f,1.1f));
+                ally.transform.SetPositionAndRotation(position,ClinicBed.rotation);
+                vitals.Restore(vitals.MaxHealth);
+                ally.RestoreStamina(100f);
+                Notify(activity.CompanionName + " recovered at the clinic.");
+                Save();
+            }
+        }
+
+        void MovePlayer(Vector3 position, Quaternion rotation)
+        {
+            var controller = Player.GetComponent<CharacterController>();
+            bool wasEnabled = controller && controller.enabled;
+            if (controller) controller.enabled = false;
+            Player.transform.SetPositionAndRotation(position,rotation);
+            if (controller) controller.enabled = wasEnabled;
+        }
+
+        public void SaveNow() => Save();
+
+        void Save()
+        {
+            if (!ready || resetting || saveReadOnly || !Player) return;
+            var snapshot = Capture();
+            PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(snapshot));
+            PlayerPrefs.Save();
+        }
+
+        Snapshot Capture()
+        {
+            var snapshot = new Snapshot
+            {
+                position = Player.transform.position, rotation = Player.transform.rotation,
+                health = health.CurrentHealth, stamina = Player.Stamina, maxStamina = Player.MaxStamina,
+                recovery = Player.IsDead || returnAt >= 0f, equipped = weapons ? weapons.ActiveWeaponIndex : -1,
+                jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
+            };
+            if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;
+            if (snapshot.recovery) snapshot.equipped = Player.WeaponBeforeDefeat;
+            foreach (var item in vehicles)
+            {
+                if (!item.Value) continue;
+                snapshot.vehicles.Add(new WorldPosition { id=item.Key, position=item.Value.position, rotation=item.Value.rotation });
+                var v=item.Value;
+                bool riding = v.TryGetComponent<FAHHoverbike>(out var bike) && bike.IsDriving ||
+                    v.TryGetComponent<FAHPhoenixGTController>(out var car) && car.IsDriving ||
+                    v.TryGetComponent<MarsTwoSeatRover>(out var rover) && rover.IsDriving;
+                if (riding)
+                {
+                    snapshot.position = MountedVehicleCrew.GroundOutsideVehicle(v,v.TransformPoint(new Vector3(-2.8f,0f,0f)),Player.transform);
+                    snapshot.rotation = Quaternion.Euler(0f,v.eulerAngles.y,0f);
+                }
+            }
+
+            if (weapons)
+            {
+                int slot = 0;
+                int original = snapshot.equipped;
+                snapshot.equipped = -1;
+                for (int i=0;i<9;i++)
+                {
+                    var weapon=weapons.GetWeaponAtSlotIndex(i);
+                    if (!weapon) continue;
+                    var entry=Array.Find(WeaponCatalog,x=>x.Prefab && x.Prefab.gameObject==weapon.SourcePrefab);
+                    if (string.IsNullOrEmpty(entry.Id)) continue;
+                    if (i==original) snapshot.equipped=slot;
+                    snapshot.weapons.Add(new WeaponState { id=entry.Id,ammo=weapon.SavedAmmo,reserve=weapon.SavedReserve });
+                    slot++;
+                }
+            }
+
+            foreach(var entry in pickups) if(!entry.Value) snapshot.collected.Add(entry.Key);
+            foreach(var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+                if(ally.TryGetComponent<CompanionBedSleep>(out var activity) && activity.HasCommandFocus &&
+                    !activity.VehicleSeated && !activity.IsSeparated && ally.TryGetComponent<Health>(out var hp))
+                    snapshot.allies.Add(new AllyState { id=ally.name,position=ally.transform.position,health=hp.CurrentHealth,stamina=ally.Stamina });
+            return snapshot;
+        }
+
+        void RestoreSaved()
+        {
+            string raw=PlayerPrefs.GetString(SaveKey,string.Empty);
+            if(string.IsNullOrEmpty(raw)) return;
+            Snapshot saved;
+            try { saved=JsonUtility.FromJson<Snapshot>(raw); }
+            catch(ArgumentException) { Notify("Existing free-roam save could not be read."); saveReadOnly=true; return; }
+            if(saved==null || saved.version!=1) { saveReadOnly=true; return; }
+            if(TryGetComponent<FreeRoamEconomy>(out var economy)) economy.Restore(saved.economy);
+            foreach(var item in saved.vehicles)
+                if(vehicles.TryGetValue(item.id,out var vehicle))
+                {
+                    vehicle.SetPositionAndRotation(item.position,item.rotation);
+                    if(vehicle.TryGetComponent<Rigidbody>(out var body))
+                    {
+                        body.position=item.position;
+                        body.rotation=item.rotation;
+                    }
+                }
+            MovePlayer(saved.recovery?ClinicBed.position:saved.position,saved.recovery?ClinicBed.rotation:saved.rotation);
+            float maximum=Mathf.Max(100f,saved.maxStamina);
+            Player.RestoreFreeRoamVitals(saved.recovery?health.MaxHealth:Mathf.Max(1f,saved.health),
+                saved.recovery?maximum:saved.stamina,maximum);
+            if(saved.jetpack && Player.TryGetComponent<Jetpack>(out var jetpack) && !jetpack.IsJetpackUnlocked) jetpack.TryUnlock();
+
+            WeaponController equipped=null;
+            for(int i=0;i<saved.weapons.Count && weapons;i++)
+            {
+                var item=saved.weapons[i];
+                var entry=Array.Find(WeaponCatalog,x=>x.Id==item.id);
+                if(!entry.Prefab) continue;
+                var instance=weapons.HasWeapon(entry.Prefab);
+                if(!instance && weapons.AddWeapon(entry.Prefab)) instance=weapons.HasWeapon(entry.Prefab);
+                if(!instance) continue;
+                instance.RestoreAmmo(item.ammo,item.reserve);
+                if(i==saved.equipped) equipped=instance;
+            }
+            if(equipped)
+                for(int i=0;i<9;i++) if(weapons.GetWeaponAtSlotIndex(i)==equipped) { weapons.SwitchToWeaponIndex(i,true); break; }
+            foreach(string key in saved.collected)
+                if(pickups.TryGetValue(key,out var pickup)&&pickup) Destroy(pickup.gameObject);
+
+            foreach(var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+            {
+                var state=saved.allies.Find(item=>item.id==ally.name);
+                if(state==null || !ally.TryGetComponent<Health>(out var hp)) continue;
+                var agent=ally.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if(agent) agent.enabled=false;
+                ally.transform.position=state.health>0f?state.position:ClinicBed.TransformPoint(new Vector3(2.1f,0f,1.1f));
+                hp.Restore(state.health>0f?state.health:hp.MaxHealth);
+                ally.RestoreStamina(state.stamina-ally.Stamina);
+                if(economy && economy.Data.ownAllyClothes && ally.TryGetComponent<CompanionBedSleep>(out var activity))
+                    activity.ApplyPurchasedOutfit(economy.Data.allyOutfit);
+            }
+        }
+
+        void OnApplicationPause(bool paused) { if(paused) Save(); }
+        void OnApplicationFocus(bool focused) { if(!focused) Save(); }
+        void OnApplicationQuit() => Save();
+
+        void Notify(string text) { message=text; messageUntil=Time.unscaledTime+4f; }
+
+        void OnGUI()
+        {
+            if(PhotoMode.IsActive) return;
+            if(Time.unscaledTime<messageUntil)
+                GUI.Box(new Rect((Screen.width-400f)*.5f,Screen.height-100f,400f,36f),message);
+            if(!ready || resetting || Time.timeScale>0f || Cursor.lockState==CursorLockMode.Locked)
+            {
+                confirmReset=false;
+                return;
+            }
+            var button=new Rect(Screen.width-263f,Screen.height-52f,244f,34f);
+            if(!confirmReset)
+            {
+                if(GUI.Button(button,"Reset free-roam progress…")) confirmReset=true;
+                return;
+            }
+            if(GUI.Button(button,"Confirm reset and start fresh")) ResetProgress();
+            if(GUI.Button(new Rect(button.x,button.y-38f,button.width,32f),"Cancel reset")) confirmReset=false;
+        }
+
+        void ResetProgress()
+        {
+            resetting=true;
+            PlayerPrefs.DeleteKey(SaveKey);
+            PlayerPrefs.DeleteKey("FarAwayHome.CompanionComputer.Roster.v1");
+            PlayerPrefs.DeleteKey("FAH_Homecoming_Rewards_v1");
+            foreach(var ally in FindObjectsByType<CompanionBedSleep>(FindObjectsInactive.Include))
+                ClearAffection("FarAwayHome.Affection."+ally.gameObject.scene.name+"."+ally.name);
+            for(int i=0;i<HomeCompanionComputer.SlotCount;i++) ClearAffection("FarAwayHome.Affection.Designer."+i);
+            PlayerPrefs.Save();
+            Time.timeScale=1f;
+            SceneManager.LoadScene(gameObject.scene.name);
+        }
+
+        static void ClearAffection(string key)
+        {
+            PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.DeleteKey(key+".Separated");
+            PlayerPrefs.DeleteKey(key+".Established");
+        }
+    }
+}

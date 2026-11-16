@@ -62,6 +62,11 @@ namespace Unity.FPS.Gameplay
             return increased;
         }
 
+        public void RecoverFromCompanionRest(float deltaTime, bool sleeping)
+        {
+            Stamina = Mathf.Min(MaxStamina, Stamina + (sleeping ? 32f : 23f) * deltaTime * FarAwayHome.Gameplay.FreeRoamEconomy.RestMultiplier);
+        }
+
         bool UpdateSprintStamina(bool sprintRequested, bool moving)
         {
             if (!UseSprintStamina) return sprintRequested;
@@ -75,7 +80,7 @@ namespace Unity.FPS.Gameplay
             }
 
             if (Time.time - m_LastStaminaUse >= 0.65f)
-                Stamina = Mathf.Min(MaxStamina, Stamina + StaminaRecovery * Time.deltaTime);
+                Stamina = Mathf.Min(MaxStamina, Stamina + StaminaRecovery * Time.deltaTime * FarAwayHome.Gameplay.FreeRoamEconomy.RestMultiplier);
 
             if (m_SprintExhausted && !sprintRequested && Stamina >= 15f)
                 m_SprintExhausted = false;
@@ -272,8 +277,21 @@ namespace Unity.FPS.Gameplay
             HandleCharacterMovement();
         }
 
+        internal int WeaponBeforeDefeat { get; private set; } = -1;
+
+        internal void RestoreFreeRoamVitals(float health, float stamina, float maxStamina)
+        {
+            IsDead = false;
+            CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
+            MaxStamina = Mathf.Max(BaseStamina,maxStamina);
+            Stamina = Mathf.Clamp(stamina,0f,MaxStamina);
+            m_SprintExhausted = false;
+            GetComponent<Health>().Restore(health);
+        }
+
         void OnDie()
         {
+            WeaponBeforeDefeat = m_WeaponsManager.ActiveWeaponIndex;
             IsDead = true;
 
             // Tell the weapons manager to switch to a non-existing weapon in order to lower the weapon

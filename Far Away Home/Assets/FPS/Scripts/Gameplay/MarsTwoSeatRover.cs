@@ -18,6 +18,9 @@ namespace FarAwayHome.Gameplay
     {
         [Header("Seats and entry")]
         public Transform DriverSeat;
+        public GameObject MountedPlayerAvatar;
+        public VehicleSeatPose DriverVisualSeat;
+        readonly MountedVehicleCrew driverVisual = new MountedVehicleCrew();
         public Transform PassengerSeat;
         public Transform ExitPoint;
         public Camera CockpitCamera;
@@ -100,7 +103,7 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
-            if (m_ResidentVehicle || PhotoMode.CapturesInput) return;
+            if (m_ResidentVehicle || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             if (Player == null)
             {
                 GameObject tagged = GameObject.FindGameObjectWithTag("Player");
@@ -284,11 +287,17 @@ namespace FarAwayHome.Gameplay
                 body.position = corrected;
             }
         }
+        void LateUpdate()
+        {
+            if (driving) driverVisual.UpdateSeating();
+        }
+
         void Enter()
         {
-            if (Player == null || DriverSeat == null) return;
+            if (driving || Player == null || DriverSeat == null) return;
             RefreshGroundClearance();
             SnapToTerrain();
+            driverVisual.Board(MountedPlayerAvatar, DriverVisualSeat, default, Player.position);
             playerCharacter = Player.GetComponent<CharacterController>();
             if (playerCharacter != null) playerCharacter.enabled = false;
             // Disable only movement input components; keep camera and gameplay active.
@@ -371,9 +380,12 @@ namespace FarAwayHome.Gameplay
             }
             driving = true;
         }
-        void Exit()
+        internal void Exit()
         {
             driving = false;
+            SnapToTerrain();
+            transform.position = body.position;
+            driverVisual.Exit(transform, transform.position);
             throttle = steer = forwardSpeed = 0f;
             if (CockpitCamera != null)
             {
@@ -385,6 +397,7 @@ namespace FarAwayHome.Gameplay
             if (Player != null)
             {
                 Vector3 exit = ExitPoint != null ? ExitPoint.position : transform.position - transform.right * 3f;
+                exit = MountedVehicleCrew.GroundOutsideVehicle(transform, exit, Player);
                 Player.SetPositionAndRotation(exit,Quaternion.Euler(0f,transform.eulerAngles.y,0f));
                 if (playerMovement != null)
                     for (int i=0;i<playerMovement.Length;i++)

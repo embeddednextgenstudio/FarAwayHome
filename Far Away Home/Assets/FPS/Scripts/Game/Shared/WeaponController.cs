@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -153,6 +153,14 @@ namespace Unity.FPS.Game
             (MaxAmmo * BulletsPerShot);
 
         public int GetCarriedPhysicalBullets() => m_CarriedPhysicalBullets;
+        public float SavedAmmo => m_CurrentAmmo;
+        public int SavedReserve => m_CarriedPhysicalBullets;
+        public void RestoreAmmo(float ammo, int reserve)
+        {
+            m_CurrentAmmo = Mathf.Clamp(ammo, 0f, MaxAmmo);
+            m_CarriedPhysicalBullets = Mathf.Max(0, reserve);
+        }
+
         public int GetCurrentAmmo() => Mathf.FloorToInt(m_CurrentAmmo);
 
         AudioSource m_ShootAudioSource;

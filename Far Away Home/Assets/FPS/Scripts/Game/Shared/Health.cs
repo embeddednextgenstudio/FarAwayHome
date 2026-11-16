@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Events;
 
 namespace Unity.FPS.Game
@@ -26,6 +26,14 @@ namespace Unity.FPS.Game
         void Start()
         {
             CurrentHealth = MaxHealth;
+        }
+
+        public void Restore(float amount)
+        {
+            m_IsDead = false;
+            float before = CurrentHealth;
+            CurrentHealth = Mathf.Clamp(amount, 0f, MaxHealth);
+            if (CurrentHealth > before) OnHealed?.Invoke(CurrentHealth - before);
         }
 
         public void Heal(float healAmount)

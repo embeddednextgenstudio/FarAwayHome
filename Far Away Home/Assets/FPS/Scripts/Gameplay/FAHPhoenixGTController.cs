@@ -71,11 +71,11 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
-            if (PhotoMode.CapturesInput) return;
+            if (PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             UpdateEngineAudio();
             if (!IsDriving)
             {
-                if (PhotoMode.CapturesInput) return;
+                if (PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
                 Camera cam = Camera.main;
                 if (cam && PressedInteract() &&
                     Vector3.Distance(cam.transform.position,transform.position) <= EnterDistance)
@@ -189,7 +189,7 @@ namespace FarAwayHome.Gameplay
                 PhotoMode.BeginMounted(ChaseCamera, player.GetComponent<PlayerCharacterController>());
             }
         }
-        void Exit()
+        internal void Exit()
         {
             IsDriving = false;
             throttle = steer = 0f;
@@ -205,7 +205,7 @@ namespace FarAwayHome.Gameplay
                     transform.TransformPoint(new Vector3(-2.8f,.5f,0));
                 var controller = player.GetComponent<CharacterController>();
                 if (controller) controller.enabled = false;
-                player.transform.SetPositionAndRotation(MountedVehicleCrew.Ground(transform, destination, player.transform),
+                player.transform.SetPositionAndRotation(MountedVehicleCrew.GroundOutsideVehicle(transform, destination, player.transform),
                     Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
                 player.SetActive(true);
                 if (controller) controller.enabled = playerControllerEnabled;
