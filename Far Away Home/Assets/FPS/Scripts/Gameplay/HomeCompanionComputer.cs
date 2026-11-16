@@ -353,6 +353,7 @@ namespace FarAwayHome.Gameplay
             if (appearance != null) appearance.ConfigureWardrobe(companion);
             else companion.CopyHomeSetup(preset.Wardrobe);
             companion.CompanionName = design.Name;
+            companion.SetAffectionSlot(m_SelectedSlot);
             var voice = VoiceAt(design.Voice);
             if (voice != null)
             {

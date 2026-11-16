@@ -74,6 +74,12 @@ namespace FarAwayHome.Gameplay
         float m_NextShotDebugTime;
         Actor m_CurrentTarget;
         Vector3 m_LastPosition;
+        const float StaminaSpeedScale = 1.16f;
+        float m_DefaultAgentSpeed;
+        bool m_StaminaSpeedApplied;
+
+        internal float Stamina { get; private set; }
+        internal void RestoreStamina(float amount) => Stamina = Mathf.Clamp(Stamina + amount, 0f, 100f);
 
         internal GameObject VisibleWeapon => m_CompanionWeapon != null ? m_CompanionWeapon.gameObject : null;
         internal bool CanDance => isActiveAndEnabled && m_Health.CurrentHealth > 0f && !m_CurrentTarget;
@@ -147,6 +153,7 @@ namespace FarAwayHome.Gameplay
             m_LastHealth = m_Health.CurrentHealth;
 
             m_CurrentTarget = FindBestTarget();
+            UpdateStaminaSpeed();
             if (DebugCompanionShots && Time.time >= m_NextShotDebugTime && m_CurrentTarget == null)
             {
                 int enemyCount = 0;
@@ -177,6 +184,13 @@ namespace FarAwayHome.Gameplay
             }
             if (m_UsingFallbackMovement)
                 MoveWithoutNavMesh(m_FallbackDestination,Time.deltaTime);
+            if (m_CurrentTarget == null)
+            {
+                Vector3 movement = transform.position - m_LastPosition;
+                movement.y = 0f;
+                if (movement.sqrMagnitude > .000001f)
+                    Stamina = Mathf.Max(0f, Stamina - 2.5f * Time.deltaTime);
+            }
 
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
@@ -202,6 +216,31 @@ namespace FarAwayHome.Gameplay
 
             m_LastPosition = transform.position;
         }
+
+        void UpdateStaminaSpeed()
+        {
+            if (m_Agent == null) return;
+            bool boost = Stamina > 0f && m_CurrentTarget == null;
+            if (boost && !m_StaminaSpeedApplied)
+            {
+                m_DefaultAgentSpeed = m_Agent.speed;
+                m_Agent.speed = m_DefaultAgentSpeed * StaminaSpeedScale;
+                m_StaminaSpeedApplied = true;
+            }
+            else if (!boost)
+            {
+                RestoreAgentSpeed();
+            }
+        }
+
+        void RestoreAgentSpeed()
+        {
+            if (!m_StaminaSpeedApplied) return;
+            if (m_Agent != null) m_Agent.speed = m_DefaultAgentSpeed;
+            m_StaminaSpeedApplied = false;
+        }
+
+        void OnDisable() => RestoreAgentSpeed();
 
         void EquipCompanionWeapon()
         {
@@ -453,7 +492,8 @@ namespace FarAwayHome.Gameplay
             if (toTarget.sqrMagnitude <= 0.04f) return;
 
             Vector3 desiredDirection = toTarget.normalized;
-            float distance = Mathf.Min(toTarget.magnitude,FallbackMoveSpeed * movementDeltaTime);
+            float moveSpeed = Stamina > 0f && m_CurrentTarget == null ? FallbackMoveSpeed * StaminaSpeedScale : FallbackMoveSpeed;
+            float distance = Mathf.Min(toTarget.magnitude, moveSpeed * movementDeltaTime);
             Vector3 movementDirection = desiredDirection;
             if (FallbackBlocked(desiredDirection,Mathf.Max(distance+.15f,FallbackObstacleLookahead)))
             {

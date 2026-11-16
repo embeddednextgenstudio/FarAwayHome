@@ -206,7 +206,7 @@ namespace FarAwayHome.Gameplay
             if (keyboardToggle)
             {
                 m_MenuOpen = !m_MenuOpen;
-                if (m_MenuOpen) m_MenuSelection = 0;
+                if (m_MenuOpen) { m_MenuSelection = 0; m_MassageMenu = false; }
                 return;
             }
             if (!m_MenuOpen)
@@ -215,6 +215,7 @@ namespace FarAwayHome.Gameplay
                 {
                     m_MenuOpen = true;
                     m_MenuSelection = 0;
+                    m_MassageMenu = false;
                     m_NextMenuMove = Time.unscaledTime + 0.2f;
                 }
                 return;
@@ -234,8 +235,8 @@ namespace FarAwayHome.Gameplay
             }
             if (m_ConfirmMenu.WasPressedThisFrame())
             {
-                RunCommand(m_MenuSelection);
                 m_MenuOpen = false;
+                RunCommand(m_MenuSelection);
             }
         }
 
@@ -258,9 +259,9 @@ namespace FarAwayHome.Gameplay
             m_PanelStyle.fontSize = Mathf.RoundToInt(28f * scale);
             m_TitleStyle.fontSize = Mathf.RoundToInt(19f * scale);
             m_ButtonStyle.fontSize = Mathf.RoundToInt(26f * scale);
-            GUI.Box(panel, CompanionName.ToUpperInvariant() + " COMMANDS", m_PanelStyle);
+            GUI.Box(panel, CompanionName.ToUpperInvariant() + (m_MassageMenu ? " · MASSAGE" : " COMMANDS"), m_PanelStyle);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale),
-                "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
+                m_MassageMenu ? MassageStatus : "Q / D-pad Up: Open    |    Enter / A: Select", m_TitleStyle);
             string[] labels = m_AtHome ? HomeCommands : FieldCommands;
             for (int i = 0; i < CommandCount; i++)
             {
@@ -268,14 +269,15 @@ namespace FarAwayHome.Gameplay
                     width - 48f * scale, (rowHeight - 6f) * scale);
                 Color previous = GUI.backgroundColor;
                 if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
-                string label = ActivityLabel(labels, i);
+                string label = m_MassageMenu ? MassageOptions[i].label : ActivityLabel(labels, i);
                 bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + label, m_ButtonStyle);
                 GUI.backgroundColor = previous;
                 if (clicked)
                 {
                     m_MenuSelection = i;
-                    RunCommand(i);
                     m_MenuOpen = false;
+                    RunCommand(i);
+                    break;
                 }
             }
         }

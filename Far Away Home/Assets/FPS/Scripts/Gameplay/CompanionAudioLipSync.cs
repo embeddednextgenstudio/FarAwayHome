@@ -39,6 +39,9 @@ namespace FarAwayHome.Gameplay
         float m_NextRigCheck;
         float m_VoiceStarted;
         AudioClip m_CurrentClip;
+        float? m_GumMouth;
+
+        internal void SetGumMouth(float? amount) => m_GumMouth = amount;
 
         public void NotifyVoiceStarted(AudioSource source, AudioClip clip)
         {
@@ -75,6 +78,12 @@ namespace FarAwayHome.Gameplay
         void BindRig()
         {
             if (!Jaw) Jaw = FindChild(transform, "jaw") ?? FindChild(transform, "Mandible");
+            if (!Jaw)
+            {
+                var animator = GetComponentInChildren<Animator>();
+                if (animator && animator.isHuman && animator.avatar && animator.avatar.isValid)
+                    Jaw = animator.GetBoneTransform(HumanBodyBones.Jaw);
+            }
             if (m_ShapeIndex < 0) FindBlendShape();
         }
 
@@ -131,8 +140,10 @@ namespace FarAwayHome.Gameplay
             float target = 0f;
             m_LiveAudioLevel = 0f;
             bool voiceActive = VoiceSource && VoiceSource.isPlaying;
-            if (voiceActive && !Jaw && m_ShapeIndex < 0 && Time.unscaledTime >= m_NextRigCheck)
+            if ((voiceActive || m_GumMouth.HasValue) && !Jaw &&
+                (m_ShapeIndex < 0 || !MouthRenderer) && Time.unscaledTime >= m_NextRigCheck)
             {
+                m_ShapeIndex = -1;
                 BindRig();
                 m_NextRigCheck = Time.unscaledTime + .25f;
             }
@@ -160,7 +171,7 @@ namespace FarAwayHome.Gameplay
                     }
                 }
             }
-            m_Amount = Mathf.MoveTowards(m_Amount, target, SmoothingSpeed * Time.unscaledDeltaTime);
+            m_Amount = Mathf.MoveTowards(m_Amount, m_GumMouth ?? target, SmoothingSpeed * Time.unscaledDeltaTime);
             m_LiveMouthAmount = m_Amount;
 
             if (MouthRenderer != null && m_ShapeIndex >= 0)

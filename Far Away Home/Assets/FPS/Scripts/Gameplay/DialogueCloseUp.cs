@@ -22,6 +22,10 @@ namespace FarAwayHome.Gameplay
         float lean;
         bool interacting;
         bool shoulderTouch;
+        bool fromBehind;
+        CompanionMassageArea massageArea;
+        Transform massageLeft;
+        Transform massageRight;
         Transform shoulder;
         FarAwayHomeRealHands interactionHands;
         Transform jaw;
@@ -46,7 +50,9 @@ namespace FarAwayHome.Gameplay
             return camera.transform.position;
         }
 
-        internal static bool Begin(MonoBehaviour owner, Transform actor, bool gesture = false, bool touchShoulder = false, bool showTongue = false)
+        internal static bool Begin(MonoBehaviour owner, Transform actor, bool gesture = false,
+            bool touchShoulder = false, bool showTongue = false, bool fromBehind = false,
+            CompanionMassageArea massage = CompanionMassageArea.None)
         {
             if (!actor || active) return false;
             var weapons = FindAnyObjectByType<PlayerWeaponsManager>();
@@ -63,6 +69,13 @@ namespace FarAwayHome.Gameplay
             shot.shoulder = null;
             shot.interacting = gesture;
             shot.shoulderTouch = touchShoulder;
+            shot.fromBehind = touchShoulder && fromBehind;
+            shot.massageArea = massage;
+            if (massage != CompanionMassageArea.None)
+            {
+                shot.fromBehind = fromBehind;
+                shot.BindMassageTargets(actor);
+            }
             shot.interactionHands = gesture ? camera.GetComponent<FarAwayHomeRealHands>() : null;
             shot.player = controller.transform;
             shot.savedPosition = camera.transform.localPosition;
@@ -171,13 +184,20 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            if (massageArea != CompanionMassageArea.None)
+            {
+                FrameMassage();
+                return;
+            }
+
             if (!head)
             {
                 var animator = subject.GetComponentInChildren<Animator>();
                 if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
                 {
                     head = animator.GetBoneTransform(HumanBodyBones.Head);
-                    if (shoulderTouch) shoulder = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                    if (shoulderTouch)
+                        shoulder = animator.GetBoneTransform(fromBehind ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
                 }
             }
 
@@ -185,11 +205,13 @@ namespace FarAwayHome.Gameplay
             Vector3 look = face - Vector3.up * .12f;
             Vector3 front = Vector3.ProjectOnPlane(subject.forward, Vector3.up).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, front);
-            Vector3 direction = (front + right * .15f).normalized;
+            Vector3 direction = fromBehind
+                ? Vector3.ProjectOnPlane(player.position - subject.position, Vector3.up).normalized
+                : (front + right * .15f).normalized;
             float distance = ClearDistance(face, direction);
             if (distance < .66f)
             {
-                direction = (front - right * .65f).normalized;
+                direction = fromBehind ? -front : (front - right * .65f).normalized;
                 distance = ClearDistance(face, direction);
             }
             if (distance < .42f)
@@ -229,6 +251,79 @@ namespace FarAwayHome.Gameplay
             interactionHands.PoseInteraction(leftTarget, rightTarget, reach, !shoulderTouch);
         }
 
+        void BindMassageTargets(Transform actor)
+        {
+            massageLeft = null;
+            massageRight = null;
+            var animator = actor.GetComponentInChildren<Animator>();
+            if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman) return;
+            var (left, right) = massageArea switch
+            {
+                CompanionMassageArea.Head => (HumanBodyBones.Head, HumanBodyBones.Neck),
+                CompanionMassageArea.Shoulders => (HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm),
+                CompanionMassageArea.UpperBack => (HumanBodyBones.Chest, HumanBodyBones.Chest),
+                CompanionMassageArea.LowerBack => (HumanBodyBones.Spine, HumanBodyBones.Spine),
+                CompanionMassageArea.Arms => (HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm),
+                CompanionMassageArea.Hands => (HumanBodyBones.LeftHand, HumanBodyBones.RightHand),
+                CompanionMassageArea.Legs => (HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg),
+                _ => (HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot)
+            };
+            massageLeft = animator.GetBoneTransform(left);
+            massageRight = animator.GetBoneTransform(right);
+        }
+
+        void FrameMassage()
+        {
+            Vector3 forward = fromBehind ? -subject.forward : subject.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, forward);
+            float defaultHeight = massageArea switch
+            {
+                CompanionMassageArea.Head => 1.55f,
+                CompanionMassageArea.Shoulders => 1.36f,
+                CompanionMassageArea.UpperBack => 1.26f,
+                CompanionMassageArea.LowerBack => 1.03f,
+                CompanionMassageArea.Hands => .83f,
+                CompanionMassageArea.Legs => .47f,
+                CompanionMassageArea.Feet => .12f,
+                _ => 1.02f
+            };
+            Vector3 center = subject.position + Vector3.up * defaultHeight;
+            if (massageLeft && massageRight) center = (massageLeft.position + massageRight.position) * .5f;
+
+            bool across = massageArea == CompanionMassageArea.Head || massageArea == CompanionMassageArea.UpperBack ||
+                          massageArea == CompanionMassageArea.LowerBack || !massageLeft || !massageRight;
+            Vector3 rightPoint = across ? center + side * .105f : massageRight.position;
+            Vector3 leftPoint = across ? center - side * .105f : massageLeft.position;
+            if (Vector3.Dot(rightPoint - leftPoint, side) < 0f)
+                (leftPoint, rightPoint) = (rightPoint, leftPoint);
+
+            Vector3 direction = (forward + Vector3.up * .24f).normalized;
+            float clearance = ClearDistance(center, direction);
+            if (clearance < .55f)
+            {
+                direction = (forward + side * .68f + Vector3.up * .24f).normalized;
+                clearance = ClearDistance(center, direction);
+            }
+            if (clearance < .42f)
+            {
+                Restore();
+                return;
+            }
+
+            float reach = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.08f, .75f, lean));
+            Vector3 position = center + direction * Mathf.Min(clearance, Mathf.Lerp(.92f, .65f, reach));
+            view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(center - position, Vector3.up));
+            view.fieldOfView = 55f;
+            if (interactionHands != null)
+            {
+                float pressure = Mathf.Sin(mouthTime * 9f) * .033f * reach;
+                float offset = massageArea == CompanionMassageArea.UpperBack || massageArea == CompanionMassageArea.LowerBack
+                    ? .13f : .07f;
+                interactionHands.PoseInteraction(leftPoint + forward * (offset + pressure),
+                    rightPoint + forward * (offset - pressure), reach, true);
+            }
+        }
+
         float ClearDistance(Vector3 origin, Vector3 direction)
         {
             const float desired = 1.55f;
@@ -255,6 +350,9 @@ namespace FarAwayHome.Gameplay
             RestoreMouth();
             if (interactionHands != null) interactionHands.HideInteraction();
             interactionHands = null;
+            massageArea = CompanionMassageArea.None;
+            massageLeft = null;
+            massageRight = null;
             if (view)
             {
                 view.transform.localPosition = savedPosition;
