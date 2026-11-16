@@ -44,6 +44,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (PhotoMode.CapturesInput) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool interact = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
@@ -96,6 +97,7 @@ namespace FarAwayHome.Gameplay
             if (m_Orbit) m_Orbit.enabled = true;
             ChaseCamera.tag = "MainCamera";
             ChaseCamera.enabled = true;
+            PhotoMode.BeginMounted(ChaseCamera, driver.GetComponent<PlayerCharacterController>());
             if (m_Listener) m_Listener.enabled = true;
         }
 
@@ -163,6 +165,7 @@ namespace FarAwayHome.Gameplay
             m_Player = null;
             m_Speed = m_Throttle = m_Steer = 0f;
             m_Braking = false;
+            PhotoMode.EndMounted(ChaseCamera);
             if (m_Orbit) m_Orbit.enabled = false;
             if (m_Listener) m_Listener.enabled = false;
             if (ChaseCamera) ChaseCamera.enabled = false;
@@ -179,7 +182,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (!IsDriving && !TryGetDriver(out _)) return;
+            if (PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             string hint = IsDriving
                 ? "Right mouse / right stick · Orbit    Space / B · Brake    E / A · Dismount"

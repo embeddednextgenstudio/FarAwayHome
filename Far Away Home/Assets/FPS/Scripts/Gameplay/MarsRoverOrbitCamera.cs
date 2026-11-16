@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         }
         void LateUpdate()
         {
-            if (Target == null) return;
+            if (Target == null || PhotoMode.IsActive) return;
             if (!initialized)
             {
                 yaw = StartingYawOffset + (FollowVehicleHeading ? 0f : Target.eulerAngles.y);

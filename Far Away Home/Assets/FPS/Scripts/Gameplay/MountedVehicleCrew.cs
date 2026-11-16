@@ -146,7 +146,10 @@ namespace FarAwayHome.Gameplay
                     else m_DriverHips = null;
                 }
                 if (m_DriverHips)
+                {
+                    m_Driver.transform.localRotation = Quaternion.identity;
                     m_Driver.transform.position += m_DriverSeat.Seat.position - m_DriverHips.position;
+                }
             }
             if (m_Passenger && m_PassengerSeat)
             {
@@ -209,7 +212,17 @@ namespace FarAwayHome.Gameplay
             var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             if (!hips) return false;
 
+            animator.enabled = false;
             root.SetPositionAndRotation(pose.Seat.position, pose.Seat.rotation);
+            if (!restoreOnExit)
+            {
+                using var handler = new HumanPoseHandler(animator.avatar, animator.transform);
+                var neutral = new HumanPose();
+                handler.GetHumanPose(ref neutral);
+                System.Array.Clear(neutral.muscles, 0, neutral.muscles.Length);
+                neutral.bodyRotation = Quaternion.identity;
+                handler.SetHumanPose(ref neutral);
+            }
             root.position += pose.Seat.position - hips.position;
             var chest = animator.GetBoneTransform(HumanBodyBones.Spine);
             var chestRotation = chest ? chest.localRotation : Quaternion.identity;

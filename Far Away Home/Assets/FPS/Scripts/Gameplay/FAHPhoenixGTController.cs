@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.FPS.Gameplay;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -33,6 +34,10 @@ namespace FarAwayHome.Gameplay
         public bool IsDriving { get; private set; }
 
         Rigidbody body;
+        Transform[] stockWheelPivots;
+        WheelCollider[] stockWheelColliders;
+        float[] stockWheelRadius, stockWheelRoll;
+        Vector3[] stockWheelLastPosition;
         AudioListener chaseListener;
         MarsRoverOrbitCamera orbit;
         bool playerControllerEnabled;
@@ -45,6 +50,7 @@ namespace FarAwayHome.Gameplay
         {
             body = GetComponent<Rigidbody>();
             body.centerOfMass = new Vector3(0,-.45f,0);
+            BindStockWheels();
             if (ChaseCamera)
             {
                 ChaseCamera.enabled = false;
@@ -65,6 +71,7 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
+            if (PhotoMode.CapturesInput) return;
             UpdateEngineAudio();
             if (!IsDriving)
             {
@@ -107,8 +114,55 @@ namespace FarAwayHome.Gameplay
             WheelVisual(FrontRight,FrontRightVisual);
             WheelVisual(RearLeft,RearLeftVisual);
             WheelVisual(RearRight,RearRightVisual);
+            UpdateStockWheels();
             if (IsDriving) crew.UpdateSeating();
         }
+        void BindStockWheels()
+        {
+            stockWheelColliders = new[] { FrontLeft, FrontRight, RearLeft, RearRight };
+            stockWheelPivots = new Transform[stockWheelColliders.Length];
+            stockWheelRadius = new float[stockWheelPivots.Length];
+            stockWheelRoll = new float[stockWheelPivots.Length];
+            stockWheelLastPosition = new Vector3[stockWheelPivots.Length];
+            Transform[] assigned = { FrontLeftVisual, FrontRightVisual, RearLeftVisual, RearRightVisual };
+            string[] names = { "Sport FL", "Sport FR", "Sport RL", "Sport RR" };
+            Transform[] model = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (assigned[i] || !stockWheelColliders[i]) continue;
+                Transform tire = System.Array.Find(model, part => part.name == names[i] + " Tyre");
+                Transform rim = System.Array.Find(model, part => part.name == names[i] + " Rim");
+                if (!tire || !rim || !tire.TryGetComponent<Renderer>(out var renderer)) continue;
+
+                Transform pivot = new GameObject(names[i] + " Wheel Visual Pivot").transform;
+                pivot.SetParent(transform, false);
+                pivot.position = renderer.bounds.center;
+                pivot.rotation = stockWheelColliders[i].transform.rotation;
+                tire.SetParent(pivot, true);
+                rim.SetParent(pivot, true);
+                stockWheelPivots[i] = pivot;
+                stockWheelRadius[i] = Mathf.Max(.1f, renderer.bounds.extents.y);
+                stockWheelLastPosition[i] = pivot.position;
+            }
+        }
+
+        void UpdateStockWheels()
+        {
+            for (int i = 0; i < stockWheelPivots.Length; i++)
+            {
+                if (!stockWheelPivots[i] || !stockWheelColliders[i]) continue;
+                Transform pivot = stockWheelPivots[i];
+                var wheel = stockWheelColliders[i];
+                Quaternion steering = wheel.transform.rotation * Quaternion.Euler(0f, wheel.steerAngle, 0f);
+                Vector3 position = pivot.position;
+                float travel = Vector3.Dot(position - stockWheelLastPosition[i], steering * Vector3.forward);
+                stockWheelLastPosition[i] = position;
+                if (Mathf.Abs(travel) < 12f)
+                    stockWheelRoll[i] = Mathf.Repeat(stockWheelRoll[i] + travel / stockWheelRadius[i] * Mathf.Rad2Deg, 360f);
+                pivot.rotation = steering * Quaternion.AngleAxis(stockWheelRoll[i], Vector3.right);
+            }
+        }
+
         static void WheelVisual(WheelCollider wheel,Transform visual)
         {
             if (!wheel || !visual) return;
@@ -132,6 +186,7 @@ namespace FarAwayHome.Gameplay
                 ChaseCamera.enabled = true;
                 if (chaseListener) chaseListener.enabled = true;
                 ChaseCamera.tag = "MainCamera";
+                PhotoMode.BeginMounted(ChaseCamera, player.GetComponent<PlayerCharacterController>());
             }
         }
         void Exit()
@@ -139,6 +194,7 @@ namespace FarAwayHome.Gameplay
             IsDriving = false;
             throttle = steer = 0f;
             brake = handbrake = false;
+            PhotoMode.EndMounted(ChaseCamera);
             if (orbit) orbit.enabled = false;
             if (chaseListener) chaseListener.enabled = false;
             if (ChaseCamera) ChaseCamera.enabled = false;

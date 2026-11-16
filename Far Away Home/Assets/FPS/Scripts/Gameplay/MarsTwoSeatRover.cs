@@ -162,9 +162,7 @@ namespace FarAwayHome.Gameplay
             }
             body.MoveRotation(rotation);
             body.MovePosition(position);
-            if (Wheels != null)
-                foreach (Transform wheel in Wheels)
-                    if (wheel != null) wheel.Rotate(Vector3.up,forwardSpeed * Time.fixedDeltaTime * 90f,Space.Self);
+            RollWheels(forwardSpeed * Time.fixedDeltaTime);
         }
 
         internal void ConfigureResidentVehicle()
@@ -245,10 +243,19 @@ namespace FarAwayHome.Gameplay
             }
             body.MoveRotation(rotation);
             body.MovePosition(position);
-            if (Wheels != null)
-                foreach (var wheel in Wheels)
-                    if (wheel) wheel.Rotate(Vector3.up, forwardSpeed * dt * 90f, Space.Self);
+            RollWheels(forwardSpeed * dt);
         }
+        void RollWheels(float distance)
+        {
+            if (Wheels == null || Mathf.Abs(distance) < .0001f) return;
+            foreach (var wheel in Wheels)
+            {
+                if (!wheel) continue;
+                float radius = Mathf.Max(.05f, Mathf.Abs(wheel.lossyScale.x) * .5f);
+                wheel.Rotate(transform.right, distance / radius * Mathf.Rad2Deg, Space.World);
+            }
+        }
+
         void RefreshGroundClearance()
         {
             effectiveGroundClearance = GroundClearance;
@@ -315,6 +322,7 @@ namespace FarAwayHome.Gameplay
             if (CockpitCamera != null)
             {
                 CockpitCamera.enabled = true;
+                PhotoMode.BeginMounted(CockpitCamera, Player.GetComponent<Unity.FPS.Gameplay.PlayerCharacterController>());
                 AudioListener listener = CockpitCamera.GetComponent<AudioListener>();
                 if (listener != null) listener.enabled = true;
             }
@@ -369,6 +377,7 @@ namespace FarAwayHome.Gameplay
             throttle = steer = forwardSpeed = 0f;
             if (CockpitCamera != null)
             {
+                PhotoMode.EndMounted(CockpitCamera);
                 CockpitCamera.enabled = false;
                 AudioListener listener = CockpitCamera.GetComponent<AudioListener>();
                 if (listener != null) listener.enabled = false;

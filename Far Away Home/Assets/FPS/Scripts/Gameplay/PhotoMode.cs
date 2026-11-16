@@ -13,7 +13,9 @@ namespace FarAwayHome.Gameplay
     public sealed partial class PhotoMode : MonoBehaviour
     {
         const float FlightRadius = 24f;
-        static PhotoMode s_Open;
+        static PhotoMode s_Open, s_Mounted;
+        Camera m_MountedCamera;
+        PlayerCharacterController m_MountedDriver;
         static int s_ClosedFrame = -1;
 
         internal static bool IsActive => s_Open != null;
@@ -49,6 +51,28 @@ namespace FarAwayHome.Gameplay
         Coroutine m_Capture;
         GUIStyle m_Text;
 
+        internal static void BeginMounted(Camera camera, PlayerCharacterController driver)
+        {
+            if (!camera || !driver) return;
+            EndMounted(s_Mounted ? s_Mounted.m_MountedCamera : null);
+            var mode = camera.GetComponent<PhotoMode>();
+            if (!mode) mode = camera.gameObject.AddComponent<PhotoMode>();
+            mode.m_MountedCamera = camera;
+            mode.m_MountedDriver = driver;
+            s_Mounted = mode;
+        }
+
+        internal static void EndMounted(Camera camera)
+        {
+            if (!s_Mounted || s_Mounted.m_MountedCamera != camera) return;
+            s_Mounted.Close();
+            s_Mounted.m_MountedCamera = null;
+            s_Mounted.m_MountedDriver = null;
+            s_Mounted = null;
+        }
+
+        bool DriverUnavailable => m_MountedCamera ? !m_MountedDriver || m_MountedDriver.IsDead : !m_Player || m_Player.IsDead;
+
         void Awake()
         {
             m_Player = GetComponent<PlayerCharacterController>();
@@ -57,6 +81,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (s_Mounted ? s_Mounted != this : !m_Player) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool toggle = (keyboard != null && keyboard.f10Key.wasPressedThisFrame) ||
@@ -71,13 +96,13 @@ namespace FarAwayHome.Gameplay
                          (pad != null && (pad.buttonNorth.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame));
             if (m_AlbumOpen)
             {
-                if (toggle || !m_View || m_Player.IsDead) Close();
+                if (toggle || !m_View || DriverUnavailable) Close();
                 else UpdateAlbum(keyboard, pad, album);
                 return;
             }
 
             if (toggle || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
-                (pad != null && pad.buttonEast.wasPressedThisFrame) || !m_View || m_Player.IsDead ||
+                (pad != null && pad.buttonEast.wasPressedThisFrame) || !m_View || DriverUnavailable ||
                 (Application.isFocused && Cursor.lockState != CursorLockMode.Locked))
             {
                 Close();
@@ -112,11 +137,11 @@ namespace FarAwayHome.Gameplay
 
         void Open()
         {
-            if (IsActive || !m_Player || m_Player.IsDead || !m_Input || !m_Input.CanProcessInput() ||
+            if (IsActive || DriverUnavailable || (!m_MountedCamera && (!m_Input || !m_Input.CanProcessInput())) ||
                 Time.timeScale <= 0f || DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive)
                 return;
 
-            m_View = m_Player.PlayerCamera;
+            m_View = m_MountedCamera ? m_MountedCamera : m_Player.PlayerCamera;
             if (!m_View || !m_View.isActiveAndEnabled) return;
 
             s_Open = this;
@@ -196,7 +221,10 @@ namespace FarAwayHome.Gameplay
 
         public static bool CaptureFromPauseMenu()
         {
-            var mode = FindAnyObjectByType<PhotoMode>();
+            var mode = s_Mounted;
+            if (!mode)
+                foreach (var candidate in FindObjectsByType<PhotoMode>(FindObjectsSortMode.None))
+                    if (candidate.m_Player) { mode = candidate; break; }
             if (!mode) return false;
             mode.Open();
             if (s_Open != mode) return false;
@@ -278,7 +306,11 @@ namespace FarAwayHome.Gameplay
                 $"L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}    H · Hide controls    F10 / R3 · Exit", m_Text);
         }
 
-        void OnDisable() => Close();
+        void OnDisable()
+        {
+            if (s_Mounted == this) EndMounted(m_MountedCamera);
+            else Close();
+        }
 
         void Close()
         {
