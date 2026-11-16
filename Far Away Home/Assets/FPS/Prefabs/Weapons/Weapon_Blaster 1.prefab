@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 8745372878802205896}
   - component: {fileID: 555188489432107117}
   - component: {fileID: 8090847488450120274}
+  - component: {fileID: 4303852723053227587}
   m_Layer: 0
   m_Name: Weapon_Blaster 1
   m_TagString: Untagged
@@ -417,6 +418,60 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &4303852723053227587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2225486910712267859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5e4e5b863ec0b249bcbae2021e47a8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeRealHands
+  CharacterPrefab: {fileID: 6542752722435576618, guid: b3e4b7ddffd500f40b065aebcfe9c9a5, type: 3}
+  WeaponVisual: {fileID: 825220459589154871}
+  EnableRealHands: 1
+  InteractionOnly: 0
+  PlayerWeaponOnly: 1
+  WeaponShoulderAnchor: {x: -0.14, y: -0.2, z: -0.1}
+  OverrideSuitMaterials: 1
+  SuitMaterialOverride: {fileID: 0}
+  SuitColor: {r: 0.19, g: 0.26, b: 0.33, a: 1}
+  PreserveOriginalTextures: 1
+  RigPosition: {x: 0, y: -1.12, z: 0.22}
+  RigRotation: {x: 0, y: 180, z: 0}
+  RigScale: 1
+  LeftUpperArmEuler: {x: -48, y: -12, z: -45}
+  RightUpperArmEuler: {x: -48, y: 12, z: 45}
+  LeftForearmEuler: {x: -38, y: 0, z: -12}
+  RightForearmEuler: {x: -38, y: 0, z: 12}
+  MinimumArmWeight: 0.45
+  LeftScanRaise: 0
+  UseGripTargets: 1
+  RightHandGrip: {x: 0.063, y: -0.035, z: 0.019}
+  LeftHandGrip: {x: -0.091, y: 0.027, z: 0.322}
+  GripIterations: 14
+  GripStrength: 1
+  ShowGripTargets: 0
+  RightElbowHint: {x: 0.25, y: -0.35, z: -0.25}
+  LeftElbowHint: {x: -0.37, y: -0.38, z: 0.025}
+  ElbowHintStrength: 0.7
+  OrientWrists: 1
+  RightWristEuler: {x: 0, y: 0, z: 0}
+  LeftWristEuler: {x: 0, y: 0, z: 0}
+  WristOrientationStrength: 0.65
+  CurlFingers: 1
+  FingerCurlDegrees: 47
+  FingerCurlAxis: {x: 1, y: 0, z: 0}
+  IndexFingerCurl: 0.57
+  MiddleFingerCurl: 1.1
+  RingFingerCurl: 1.2
+  LittleFingerCurl: 1.25
+  ThumbCurlDegrees: 26
+  ThumbCurlAxis: {x: 0, y: 0, z: 1}
+  GripBlendSpeed: 0.2
 --- !u!1 &2867801751256125023
 GameObject:
   m_ObjectHideFlags: 0

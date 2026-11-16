@@ -24,6 +24,13 @@ namespace FarAwayHome.Gameplay
         bool shoulderTouch;
         Transform shoulder;
         FarAwayHomeRealHands interactionHands;
+        Transform jaw;
+        Quaternion jawRest;
+        Vector3 jawAxis;
+        SkinnedMeshRenderer tongue;
+        CompanionAudioLipSync lipSync;
+        int extendShape, leftShape, rightShape;
+        float mouthAmount, mouthTime;
 
         internal static bool HasInteraction => active && active.interacting;
 
@@ -38,7 +45,7 @@ namespace FarAwayHome.Gameplay
             return camera.transform.position;
         }
 
-        internal static bool Begin(MonoBehaviour owner, Transform actor, bool gesture = false, bool touchShoulder = false)
+        internal static bool Begin(MonoBehaviour owner, Transform actor, bool gesture = false, bool touchShoulder = false, bool showTongue = false)
         {
             if (!actor || active) return false;
             var weapons = FindAnyObjectByType<PlayerWeaponsManager>();
@@ -65,17 +72,74 @@ namespace FarAwayHome.Gameplay
             if (shot.weaponWasActive) shot.weaponCamera.SetActive(false);
             shot.lean = 0f;
             active = shot;
+            if (showTongue) shot.BindMouth(actor);
             return true;
         }
 
-        internal static void SetLean(MonoBehaviour owner, float amount)
+        internal static void SetLean(MonoBehaviour owner, float amount, float mouth = 0f, float time = 0f)
         {
-            if (active && active.owner == owner) active.lean = Mathf.Clamp01(amount);
+            if (!active || active.owner != owner) return;
+            active.lean = Mathf.Clamp01(amount);
+            active.mouthAmount = Mathf.Clamp01(mouth);
+            active.mouthTime = time;
         }
 
         internal static void End(MonoBehaviour owner)
         {
             if (active && active.owner == owner) active.Restore();
+        }
+
+        void BindMouth(Transform actor)
+        {
+            var animator = actor.GetComponentInChildren<Animator>();
+            if (!animator || !animator.isHuman) return;
+            foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.sharedMesh || skin.sharedMesh.GetBlendShapeIndex("Kiss Tongue Extend") < 0) continue;
+                tongue = skin;
+                break;
+            }
+
+            jaw = tongue ? animator.GetBoneTransform(HumanBodyBones.Jaw) : null;
+            if (!jaw) return;
+
+            Mesh mesh = tongue.sharedMesh;
+            extendShape = mesh.GetBlendShapeIndex("Kiss Tongue Extend");
+            leftShape = mesh.GetBlendShapeIndex("Kiss Tongue Left");
+            rightShape = mesh.GetBlendShapeIndex("Kiss Tongue Right");
+            lipSync = actor.GetComponent<CompanionAudioLipSync>();
+            if (lipSync && lipSync.enabled) lipSync.enabled = false;
+            else lipSync = null;
+            jawRest = jaw.localRotation;
+            jawAxis = jaw.InverseTransformDirection(actor.right);
+        }
+
+        void UpdateMouth()
+        {
+            if (!jaw || !tongue) return;
+            float wave = Mathf.Sin(mouthTime * 7.5f);
+            float extension = .87f + .13f * Mathf.Sin(mouthTime * 9f);
+            jaw.localRotation = jawRest * Quaternion.AngleAxis(mouthAmount * 21f, jawAxis);
+            tongue.SetBlendShapeWeight(extendShape, mouthAmount * extension * 100f);
+            if (leftShape >= 0) tongue.SetBlendShapeWeight(leftShape, Mathf.Max(0f, -wave) * mouthAmount * 100f);
+            if (rightShape >= 0) tongue.SetBlendShapeWeight(rightShape, Mathf.Max(0f, wave) * mouthAmount * 100f);
+        }
+
+        void RestoreMouth()
+        {
+            if (jaw && tongue)
+            {
+                jaw.localRotation = jawRest;
+                tongue.SetBlendShapeWeight(extendShape, 0f);
+                if (leftShape >= 0) tongue.SetBlendShapeWeight(leftShape, 0f);
+                if (rightShape >= 0) tongue.SetBlendShapeWeight(rightShape, 0f);
+            }
+            if (lipSync) lipSync.enabled = true;
+            jaw = null;
+            tongue = null;
+            lipSync = null;
+            mouthAmount = 0f;
+            mouthTime = 0f;
         }
 
         void LateUpdate()
@@ -123,7 +187,8 @@ namespace FarAwayHome.Gameplay
                 look = Vector3.Lerp(look, Vector3.Lerp(face, shoulder.position, .74f), lean);
             }
             view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(look - position, Vector3.up));
-            view.fieldOfView = interacting ? 51f : 35f;
+            view.fieldOfView = interacting ? Mathf.Lerp(51f, 42f, mouthAmount) : 35f;
+            UpdateMouth();
             if (interactionHands != null) PoseHands(direction, face);
         }
 
@@ -167,6 +232,7 @@ namespace FarAwayHome.Gameplay
         void Restore()
         {
             active = null;
+            RestoreMouth();
             if (interactionHands != null) interactionHands.HideInteraction();
             interactionHands = null;
             if (view)

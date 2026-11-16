@@ -41,6 +41,7 @@ namespace FarAwayHome.Gameplay
         float m_GestureStarted = -1f;
         float m_GestureDuration;
         bool m_TouchShoulder;
+        bool m_ShowTongue;
         float m_MessageUntil;
         string m_HomeMessage;
 
@@ -105,7 +106,7 @@ namespace FarAwayHome.Gameplay
                 case 9: GiveOutfit(CasualTop, CasualPants, "She changes into casual clothes."); break;
                 case 10: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
                 case 11: StartGesture(2.1f); break;
-                case 12: StartGesture(3.4f); break;
+                case 12: StartGesture(4.1f, showTongue: true); break;
                 case 13: StartGesture(2.3f, touchShoulder: true); break;
             }
         }
@@ -254,7 +255,7 @@ namespace FarAwayHome.Gameplay
                 if (sock != null) sock.enabled = visible;
         }
 
-        void StartGesture(float duration, bool touchShoulder = false)
+        void StartGesture(float duration, bool touchShoulder = false, bool showTongue = false)
         {
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position)) return;
             if (Vector3.Distance(m_PlayerInput.transform.position, transform.position) > 3f)
@@ -264,11 +265,12 @@ namespace FarAwayHome.Gameplay
             }
 
             if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor) ||
-                !DialogueCloseUp.Begin(this, transform, gesture: true, touchShoulder: touchShoulder))
+                !DialogueCloseUp.Begin(this, transform, gesture: true, touchShoulder: touchShoulder, showTongue: showTongue))
                 return;
 
             m_GestureDuration = duration;
             m_TouchShoulder = touchShoulder;
+            m_ShowTongue = showTongue;
             m_GestureStarted = Time.unscaledTime;
         }
 
@@ -285,7 +287,11 @@ namespace FarAwayHome.Gameplay
             }
 
             float lean = Mathf.Clamp01(Mathf.Min(elapsed, m_GestureDuration - elapsed) / 0.8f);
-            DialogueCloseUp.SetLean(this, Mathf.SmoothStep(0f, 1f, lean));
+            float mouth = m_ShowTongue
+                ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .34f) / .42f)) *
+                  Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((m_GestureDuration - elapsed - .75f) / .4f))
+                : 0f;
+            DialogueCloseUp.SetLean(this, Mathf.SmoothStep(0f, 1f, lean), mouth, elapsed);
         }
 
         void EndGesture()
@@ -353,7 +359,7 @@ namespace FarAwayHome.Gameplay
             {
                 float elapsed = Time.unscaledTime - m_GestureStarted;
                 float contact = Mathf.Min(elapsed, m_GestureDuration - elapsed);
-                if (!m_TouchShoulder) DrawFade(Mathf.Clamp01((contact - 0.67f) / 0.18f));
+                if (!m_TouchShoulder) DrawFade(Mathf.Clamp01((contact - (m_ShowTongue ? 1.25f : .67f)) / .18f));
                 return;
             }
 

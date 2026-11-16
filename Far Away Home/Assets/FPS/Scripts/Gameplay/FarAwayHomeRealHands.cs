@@ -15,6 +15,9 @@ namespace FarAwayHome.Gameplay
         public Transform WeaponVisual;
         public bool EnableRealHands = true;
         public bool InteractionOnly;
+        [Tooltip("Use this rig only for a player-owned weapon and position the shoulders relative to its grip.")]
+        public bool PlayerWeaponOnly;
+        public Vector3 WeaponShoulderAnchor = new Vector3(-.16f, -.30f, -.32f);
         [Header("Suit Materials")]
         public bool OverrideSuitMaterials = true;
         public Material SuitMaterialOverride;
@@ -76,10 +79,18 @@ namespace FarAwayHome.Gameplay
         readonly List<bool> rightFingerIsThumb = new List<bool>();
         float rightCurlBlend, leftCurlBlend;
         Transform leftMiddle, rightMiddle;
+        Quaternion leftWristRest, rightWristRest;
 
         void Start()
         {
             if (!EnableRealHands || CharacterPrefab == null) return;
+            if (PlayerWeaponOnly)
+            {
+                var weapon = GetComponent<Unity.FPS.Game.WeaponController>();
+                if (weapon == null || weapon.Owner == null ||
+                    !weapon.Owner.TryGetComponent<Unity.FPS.Gameplay.PlayerWeaponsManager>(out _))
+                    return;
+            }
             Transform parent = WeaponVisual != null ? WeaponVisual : transform;
             GameObject clone = Instantiate(CharacterPrefab, parent);
             clone.name = "FAH Real Skinned FPS Arms";
@@ -117,7 +128,7 @@ namespace FarAwayHome.Gameplay
                 skin.sharedMesh = arms;
                 RepairUnsupportedMaterials(skin);
                 skin.updateWhenOffscreen = true;
-                if (InteractionOnly) skin.gameObject.layer = gameObject.layer;
+                if (InteractionOnly || PlayerWeaponOnly) skin.gameObject.layer = gameObject.layer;
                 skin.enabled = true;
                 visible++;
             }
@@ -141,12 +152,14 @@ namespace FarAwayHome.Gameplay
             if (leftForearm != null) leftForearmRest = leftForearm.localRotation;
             if (rightForearm != null) rightForearmRest = rightForearm.localRotation;
             CacheFingers(clone.transform);
-            if (InteractionOnly)
+            if (InteractionOnly || PlayerWeaponOnly)
             {
                 leftMiddle = FindMiddleFinger(leftFingers, leftWrist);
                 rightMiddle = FindMiddleFinger(rightFingers, rightWrist);
-                clone.SetActive(false);
+                if (leftWrist != null) leftWristRest = leftWrist.localRotation;
+                if (rightWrist != null) rightWristRest = rightWrist.localRotation;
             }
+            if (InteractionOnly) clone.SetActive(false);
             FarAwayHomeWeaponVisor visor = GetComponent<FarAwayHomeWeaponVisor>();
             if (visor != null) visor.UseProceduralHands = false;
         }
@@ -264,7 +277,7 @@ namespace FarAwayHome.Gameplay
             rigRoot.localPosition = RigPosition;
             rigRoot.localEulerAngles = RigRotation;
             rigRoot.localScale = Vector3.one * RigScale;
-            bool scan = Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.JoystickButton2);
+            bool scan = !PlayerWeaponOnly && (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.JoystickButton2));
             scanBlend = Mathf.MoveTowards(scanBlend, scan ? 1f : 0f, Time.deltaTime * 3f);
             leftUpper.localRotation = leftUpperRest *
                 Quaternion.Euler(LeftUpperArmEuler + new Vector3(-LeftScanRaise * scanBlend, 0f, 0f));
@@ -276,11 +289,23 @@ namespace FarAwayHome.Gameplay
             if (UseGripTargets)
             {
                 Transform weapon = WeaponVisual != null ? WeaponVisual : transform;
+                if (PlayerWeaponOnly)
+                {
+                    Vector3 shoulders = (leftUpper.position + rightUpper.position) * .5f;
+                    rigRoot.position += weapon.TransformPoint(WeaponShoulderAnchor) - shoulders;
+                    if (leftWrist != null) leftWrist.localRotation = leftWristRest;
+                    if (rightWrist != null) rightWrist.localRotation = rightWristRest;
+                }
                 SolveGrip(rightUpper, rightForearm, rightWrist, weapon.TransformPoint(RightHandGrip), GripStrength);
                 SolveGrip(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftHandGrip), GripStrength * (1f - scanBlend));
                 ApplyElbowPole(rightUpper, rightForearm, rightWrist, weapon.TransformPoint(RightElbowHint));
                 ApplyElbowPole(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftElbowHint));
-                if (OrientWrists)
+                if (PlayerWeaponOnly)
+                {
+                    AimFingers(rightWrist, rightMiddle, weapon.TransformDirection(new Vector3(-1f, .50f, .28f)));
+                    AimFingers(leftWrist, leftMiddle, weapon.TransformDirection(new Vector3(.75f, .67f, .25f)));
+                }
+                else if (OrientWrists)
                 {
                     if (rightWrist != null)
                         rightWrist.rotation = Quaternion.Slerp(rightWrist.rotation,
@@ -326,6 +351,12 @@ namespace FarAwayHome.Gameplay
             if (InteractionOnly && rigRoot != null) rigRoot.gameObject.SetActive(false);
         }
 
+        static void AimFingers(Transform wrist, Transform middle, Vector3 direction)
+        {
+            if (middle == null || wrist == null) return;
+            wrist.rotation = Quaternion.FromToRotation(middle.position - wrist.position, direction) * wrist.rotation;
+        }
+
         static Transform FindMiddleFinger(List<Transform> fingers, Transform wrist)
         {
             return fingers.Find(bone => bone.parent == wrist &&
@@ -344,7 +375,7 @@ namespace FarAwayHome.Gameplay
             if (middle != null)
             {
                 Vector3 direction = transform.up + transform.forward * .32f - transform.right * (.2f * side);
-                wrist.rotation = Quaternion.FromToRotation(middle.position - wrist.position, direction) * wrist.rotation;
+                AimFingers(wrist, middle, direction);
             }
         }
 
