@@ -80,6 +80,7 @@ namespace FarAwayHome.Gameplay
         float rightCurlBlend, leftCurlBlend;
         Transform leftMiddle, rightMiddle;
         Quaternion leftWristRest, rightWristRest;
+        Vector3 leftPalmNormal, rightPalmNormal;
 
         void Start()
         {
@@ -156,6 +157,8 @@ namespace FarAwayHome.Gameplay
             {
                 leftMiddle = FindMiddleFinger(leftFingers, leftWrist);
                 rightMiddle = FindMiddleFinger(rightFingers, rightWrist);
+                leftPalmNormal = PalmNormal(leftFingers, leftWrist, leftMiddle, -1f);
+                rightPalmNormal = PalmNormal(rightFingers, rightWrist, rightMiddle, 1f);
                 if (leftWrist != null) leftWristRest = leftWrist.localRotation;
                 if (rightWrist != null) rightWristRest = rightWrist.localRotation;
             }
@@ -291,10 +294,10 @@ namespace FarAwayHome.Gameplay
                 Transform weapon = WeaponVisual != null ? WeaponVisual : transform;
                 if (PlayerWeaponOnly)
                 {
+                    if (leftWrist) leftWrist.localRotation = leftWristRest;
+                    if (rightWrist) rightWrist.localRotation = rightWristRest;
                     Vector3 shoulders = (leftUpper.position + rightUpper.position) * .5f;
                     rigRoot.position += weapon.TransformPoint(WeaponShoulderAnchor) - shoulders;
-                    if (leftWrist != null) leftWrist.localRotation = leftWristRest;
-                    if (rightWrist != null) rightWrist.localRotation = rightWristRest;
                 }
                 SolveGrip(rightUpper, rightForearm, rightWrist, weapon.TransformPoint(RightHandGrip), GripStrength);
                 SolveGrip(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftHandGrip), GripStrength * (1f - scanBlend));
@@ -302,8 +305,10 @@ namespace FarAwayHome.Gameplay
                 ApplyElbowPole(leftUpper, leftForearm, leftWrist, weapon.TransformPoint(LeftElbowHint));
                 if (PlayerWeaponOnly)
                 {
-                    AimFingers(rightWrist, rightMiddle, weapon.TransformDirection(new Vector3(-1f, .50f, .28f)));
-                    AimFingers(leftWrist, leftMiddle, weapon.TransformDirection(new Vector3(.75f, .67f, .25f)));
+                    AimHand(rightWrist, rightMiddle, rightPalmNormal,
+                        weapon.TransformDirection(new Vector3(-1f, .50f, .28f)), weapon.forward);
+                    AimHand(leftWrist, leftMiddle, leftPalmNormal,
+                        weapon.TransformDirection(new Vector3(.75f, .67f, .25f)), weapon.up, 1f - scanBlend);
                 }
                 else if (OrientWrists)
                 {
@@ -325,7 +330,8 @@ namespace FarAwayHome.Gameplay
                 leftFingerMultiplier, leftFingerIsThumb, leftCurlBlend);
         }
 
-        internal void PoseInteraction(Vector3 leftTarget, Vector3 rightTarget, float reach, bool bothHands)
+        internal void PoseInteraction(Vector3 leftTarget, Vector3 rightTarget, float reach, bool bothHands,
+            Vector3 leftPalm, Vector3 rightPalm, Vector3 fingerDirection)
         {
             if (!ready || !InteractionOnly) return;
 
@@ -337,10 +343,13 @@ namespace FarAwayHome.Gameplay
             if (leftForearm != null) leftForearm.localRotation = leftForearmRest * Quaternion.Euler(LeftForearmEuler);
             if (rightForearm != null) rightForearm.localRotation = rightForearmRest * Quaternion.Euler(RightForearmEuler);
 
+            if (leftWrist) leftWrist.localRotation = leftWristRest;
+            if (rightWrist) rightWrist.localRotation = rightWristRest;
+
             Vector3 shoulders = (leftUpper.position + rightUpper.position) * .5f;
             rigRoot.position += transform.TransformPoint(new Vector3(0f, -.38f, -.025f)) - shoulders;
-            ReachFor(leftUpper, leftForearm, leftWrist, leftMiddle, leftTarget, -1f, bothHands ? reach : 0f);
-            ReachFor(rightUpper, rightForearm, rightWrist, rightMiddle, rightTarget, 1f, reach);
+            ReachFor(leftUpper, leftForearm, leftWrist, leftMiddle, leftPalmNormal, leftTarget, leftPalm, fingerDirection, -1f, bothHands ? reach : 0f);
+            ReachFor(rightUpper, rightForearm, rightWrist, rightMiddle, rightPalmNormal, rightTarget, rightPalm, fingerDirection, 1f, reach);
             PoseFingers(leftFingers, leftFingerRest, leftFingerMultiplier, leftFingerIsThumb, .19f);
             PoseFingers(rightFingers, rightFingerRest, rightFingerMultiplier, rightFingerIsThumb, .19f);
             rigRoot.gameObject.SetActive(true);
@@ -351,10 +360,27 @@ namespace FarAwayHome.Gameplay
             if (InteractionOnly && rigRoot != null) rigRoot.gameObject.SetActive(false);
         }
 
-        static void AimFingers(Transform wrist, Transform middle, Vector3 direction)
+        static Vector3 PalmNormal(List<Transform> fingers, Transform wrist, Transform middle, float side)
         {
-            if (middle == null || wrist == null) return;
-            wrist.rotation = Quaternion.FromToRotation(middle.position - wrist.position, direction) * wrist.rotation;
+            if (!wrist || !middle) return Vector3.zero;
+            Transform thumb = fingers.Find(bone => bone.parent == wrist &&
+                bone.name.IndexOf("thumb", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (!thumb) return Vector3.zero;
+            return wrist.InverseTransformDirection(
+                Vector3.Cross(middle.position - wrist.position, thumb.position - wrist.position).normalized * side);
+        }
+
+        static void AimHand(Transform wrist, Transform middle, Vector3 palmNormal,
+            Vector3 direction, Vector3 palmDirection, float weight = 1f)
+        {
+            if (!middle || !wrist || weight <= 0f) return;
+            Vector3 fingers = (middle.position - wrist.position).normalized;
+            Quaternion aim = Quaternion.FromToRotation(fingers, direction);
+            Vector3 normal = Vector3.ProjectOnPlane(aim * wrist.TransformDirection(palmNormal), direction);
+            Vector3 desired = Vector3.ProjectOnPlane(palmDirection, direction);
+            if (normal.sqrMagnitude > .001f && desired.sqrMagnitude > .001f)
+                aim = Quaternion.AngleAxis(Vector3.SignedAngle(normal, desired, direction), direction) * aim;
+            wrist.rotation = Quaternion.Slerp(wrist.rotation, aim * wrist.rotation, weight);
         }
 
         static Transform FindMiddleFinger(List<Transform> fingers, Transform wrist)
@@ -364,7 +390,7 @@ namespace FarAwayHome.Gameplay
         }
 
         void ReachFor(Transform shoulder, Transform elbow, Transform wrist, Transform middle,
-            Vector3 contact, float side, float reach)
+            Vector3 palmNormal, Vector3 contact, Vector3 palmDirection, Vector3 fingerDirection, float side, float reach)
         {
             if (elbow == null || wrist == null) return;
             Vector3 rest = transform.TransformPoint(new Vector3(.29f * side, -.54f, .24f));
@@ -374,8 +400,8 @@ namespace FarAwayHome.Gameplay
 
             if (middle != null)
             {
-                Vector3 direction = transform.up + transform.forward * .32f - transform.right * (.2f * side);
-                AimFingers(wrist, middle, direction);
+                Vector3 direction = Vector3.Lerp(transform.up, fingerDirection.normalized, reach).normalized;
+                AimHand(wrist, middle, palmNormal, direction, palmDirection, Mathf.Lerp(.35f, 1f, reach));
             }
         }
 

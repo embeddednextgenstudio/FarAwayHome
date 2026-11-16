@@ -16,6 +16,9 @@ namespace FarAwayHome.Gameplay
         float m_Started = -1f;
         bool m_Popped;
         Transform m_Head;
+        Transform m_Jaw;
+        Transform m_Lip;
+        Vector3 m_HeadLocalForward, m_HeadLocalUp;
         Transform m_LeftEye;
         Transform m_RightEye;
         CompanionAudioLipSync m_Mouth;
@@ -32,6 +35,8 @@ namespace FarAwayHome.Gameplay
                 m_Mouth = gameObject.AddComponent<CompanionAudioLipSync>();
 
             m_Head = null;
+            m_Jaw = null;
+            m_Lip = null;
             m_LeftEye = null;
             m_RightEye = null;
             if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
@@ -39,6 +44,19 @@ namespace FarAwayHome.Gameplay
                 m_Head = animator.GetBoneTransform(HumanBodyBones.Head);
                 m_LeftEye = animator.GetBoneTransform(HumanBodyBones.LeftEye);
                 m_RightEye = animator.GetBoneTransform(HumanBodyBones.RightEye);
+                m_Jaw = animator.GetBoneTransform(HumanBodyBones.Jaw);
+                if (m_Head)
+                {
+                    foreach (Transform bone in m_Head.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (!bone.name.Equals("lipUpperMiddle", System.StringComparison.OrdinalIgnoreCase) &&
+                            !bone.name.Equals("upperLip", System.StringComparison.OrdinalIgnoreCase)) continue;
+                        m_Lip = bone;
+                        break;
+                    }
+                    m_HeadLocalForward = m_Head.InverseTransformDirection(transform.forward);
+                    m_HeadLocalUp = m_Head.InverseTransformDirection(transform.up);
+                }
             }
             m_Popped = false;
             m_Started = Time.time;
@@ -82,6 +100,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            Vector3 forward = m_Head ? m_Head.TransformDirection(m_HeadLocalForward) : transform.forward;
             bool blowing = elapsed >= BlowStarts && elapsed < PopsAt;
             float chew = .5f - .5f * Mathf.Cos(elapsed * 2.25f * 2f * Mathf.PI);
             m_Mouth.SetGumMouth(blowing ? .13f : .035f + .38f * chew);
@@ -91,7 +110,6 @@ namespace FarAwayHome.Gameplay
                 float growth = Mathf.InverseLerp(BlowStarts, PopsAt, elapsed);
                 float radius = Mathf.Lerp(.013f, MaxBubbleRadius, Mathf.SmoothStep(0f, 1f, growth));
                 float burst = Mathf.InverseLerp(PopsAt, PopsAt + BurstLength, elapsed);
-                Vector3 forward = transform.forward;
                 Vector3 lip = MouthPosition(forward);
                 m_Bubble.SetActive(true);
                 m_Bubble.transform.position = lip + forward * radius * (1f - .7f * burst);
@@ -107,17 +125,21 @@ namespace FarAwayHome.Gameplay
             if (!m_Popped && elapsed >= PopsAt)
             {
                 m_Popped = true;
-                m_PopSource.transform.position = MouthPosition(transform.forward);
+                m_PopSource.transform.position = MouthPosition(forward);
                 m_PopSource.Play();
             }
         }
 
         Vector3 MouthPosition(Vector3 forward)
         {
+            Vector3 up = m_Head ? m_Head.TransformDirection(m_HeadLocalUp) : transform.up;
+            if (m_Lip) return m_Lip.position - up * .01f + forward * .013f;
             if (m_LeftEye && m_RightEye)
-                return (m_LeftEye.position + m_RightEye.position) * .5f - transform.up * .069f + forward * .045f;
+                return (m_LeftEye.position + m_RightEye.position) * .5f - up * .069f + forward * .045f;
+            Transform jaw = m_Jaw ? m_Jaw : m_Mouth.Jaw;
+            if (jaw) return jaw.position - up * .005f + forward * .075f;
             if (m_Head)
-                return m_Head.position + transform.up * .05f + forward * .104f;
+                return m_Head.position + up * .025f + forward * .095f;
             return transform.position + transform.up * 1.57f + forward * .10f;
         }
 

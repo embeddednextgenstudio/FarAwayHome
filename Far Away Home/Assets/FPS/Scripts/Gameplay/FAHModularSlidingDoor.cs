@@ -22,13 +22,15 @@ public sealed class FAHModularSlidingDoor : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
     }
 
+    public void RequestOpen() => openUntil = Time.time + Mathf.Max(.1f, holdTime);
+
     void Update()
     {
         if (!leftPanel || !rightPanel) return;
         var cam = Camera.main;
         if (cam && Vector3.Distance(cam.transform.position, transform.position +
             transform.up * 1.4f) < triggerDistance)
-            openUntil = Time.time + holdTime;
+            RequestOpen();
         bool opening = Time.time < openUntil;
         if (opening != wasOpen)
         {

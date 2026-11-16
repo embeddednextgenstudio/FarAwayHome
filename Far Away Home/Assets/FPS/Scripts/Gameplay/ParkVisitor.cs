@@ -20,6 +20,8 @@ namespace FarAwayHome.Gameplay
         PlayableGraph graph;
         Animator animator;
         Avatar boundAvatar;
+        bool originalFireEvents;
+        Transform hips;
         float angle;
         float nextRigCheck;
 
@@ -45,14 +47,17 @@ namespace FarAwayHome.Gameplay
 
         void BindAnimation()
         {
+            if (graph.IsValid() && animator && animator.isActiveAndEnabled && animator.avatar == boundAvatar) return;
             var activeAnimator = GetComponentInChildren<Animator>();
             if (!activeAnimator || !activeAnimator.avatar || !activeAnimator.avatar.isValid ||
                 !activeAnimator.isHuman || !Motion || !Motion.isHumanMotion) return;
-            if (graph.IsValid() && animator == activeAnimator && boundAvatar == activeAnimator.avatar) return;
 
             StopAnimation();
             animator = activeAnimator;
             boundAvatar = animator.avatar;
+            originalFireEvents = animator.fireEvents;
+            animator.fireEvents = false;
+            hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             animator.applyRootMotion = false;
             animator.cullingMode = Routine == Activity.Sit
                 ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
@@ -78,7 +83,6 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (Routine != Activity.Sit || !Seat || !animator || !graph.IsValid()) return;
-            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             if (!hips) return;
             // Position the posed pelvis over the bench while keeping the authored sit orientation.
             transform.position += Seat.position - hips.position;
@@ -89,6 +93,9 @@ namespace FarAwayHome.Gameplay
         void StopAnimation()
         {
             if (graph.IsValid()) graph.Destroy();
+            if (animator) animator.fireEvents = originalFireEvents;
+            animator = null;
+            hips = null;
         }
     }
 }

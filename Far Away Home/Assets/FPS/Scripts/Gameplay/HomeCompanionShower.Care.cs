@@ -19,13 +19,15 @@ namespace FarAwayHome.Gameplay
         ParticleSystem m_ShampooStream;
 
         internal Transform Seat => m_Seat;
+        internal Collider Bench { get; private set; }
 
         void BuildShowerSupplies()
         {
             var shelf = Panel("Shower caddy", new Vector3(.72f, 1.18f, -.40f),
                 new Vector3(.26f, .055f, .69f), new Color(.24f, .32f, .37f));
-            var seat = Panel("Shower bench", new Vector3(0f, .44f, -.62f),
+            var seat = Panel("Shower bench", new Vector3(0f, .44f, -.38f),
                 new Vector3(.90f, .09f, .43f), new Color(.34f, .42f, .46f));
+            Bench = seat.GetComponent<Collider>();
             m_Seat = new GameObject("Seated shower point").transform;
             m_Seat.SetParent(transform, false);
             m_Seat.localPosition = seat.transform.localPosition + Vector3.up * .045f;
@@ -236,8 +238,16 @@ namespace FarAwayHome.Gameplay
             var hips = m_Animator.GetBoneTransform(HumanBodyBones.Hips);
             if (hips)
             {
-                Vector3 target = m_Shower.Seat.position + Vector3.up * .10f;
+                Vector3 target = m_Shower.Seat.position + Vector3.up * SeatedPelvisClearance +
+                    m_Shower.transform.forward * .18f;
                 transform.position += target - hips.position;
+                SetSeatedSupport(target.y);
+                Transform head = m_Animator.GetBoneTransform(HumanBodyBones.Head);
+                if (head)
+                {
+                    float depth = m_Shower.transform.InverseTransformPoint(head.position).z;
+                    transform.position += m_Shower.transform.forward * Mathf.Clamp(-.64f - depth, 0f, .24f);
+                }
             }
         }
 

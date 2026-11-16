@@ -75,7 +75,7 @@ namespace FarAwayHome.Gameplay
                 return state.IsName(SleepingStateName) || state.IsName(LyingDownState);
             }
         }
-        bool IsInSeatedPose
+        internal bool IsInSeatedPose
         {
             get
             {
@@ -326,14 +326,214 @@ namespace FarAwayHome.Gameplay
                 : null;
             if (!hips) return true;
 
-            var mattress = FindHomeMattress();
+            var mattress = m_PoseMattress;
             if (!mattress) return true;
             Bounds bounds = mattress.bounds;
             Vector3 forward = -mattress.transform.forward;
-            Vector3 edge = new Vector3(bounds.center.x, bounds.max.y + .09f, bounds.min.z + .10f);
+            Vector3 edge = new Vector3(bounds.center.x, bounds.max.y + SeatedPelvisClearance, bounds.min.z + .10f);
             transform.rotation = Quaternion.LookRotation(forward);
             transform.position += edge - hips.position;
+            SetSeatedSupport(edge.y);
             return true;
+        }
+
+        FAHModularSlidingDoor m_BedroomDoor, m_StreetDoor;
+        bool m_FoundHomeDoors;
+        BoxCollider m_ExitMattress;
+        Vector3 m_ActivityPosition;
+        float m_SeatRootY;
+        float m_SeatHipY = float.NegativeInfinity;
+        BoxCollider m_PoseMattress;
+        Renderer m_PosePillow;
+        CompanionRinseMotion.Limb m_LeftArm, m_RightArm, m_LeftLeg, m_RightLeg;
+        Transform m_PoseHead, m_PoseHips, m_LeftToe, m_RightToe;
+        Avatar m_PoseAvatar;
+        bool m_ImportedPose;
+        float SeatedPelvisClearance => (m_ImportedPose ? .19f : .155f) * transform.lossyScale.y;
+
+        internal void ConfigureImportedPose(SkinnedMeshRenderer hair)
+        {
+            m_ImportedPose = true;
+            if (hair) hair.updateWhenOffscreen = true;
+        }
+
+        internal bool TryGetHomeExit(Vector3 playerPosition, out Vector3 destination)
+        {
+            destination = default;
+            if (!HomeInterior || !HomeInterior.transform.parent || IsInsideHome(playerPosition)) return false;
+            Vector3 position = transform.position;
+            if (!m_FoundHomeDoors)
+            {
+                foreach (var door in HomeInterior.transform.parent.GetComponentsInChildren<FAHModularSlidingDoor>())
+                {
+                    if (door.transform.parent.name == "Bedroom Door Orientation") m_BedroomDoor = door;
+                    else if (!m_StreetDoor) m_StreetDoor = door;
+                }
+                m_ExitMattress = FindHomeMattress();
+                m_FoundHomeDoors = true;
+            }
+
+            if (!IsInsideHome(position) && (!m_StreetDoor ||
+                (position - m_StreetDoor.transform.position).sqrMagnitude > 9f ||
+                Vector3.Dot(position - m_StreetDoor.transform.position, m_StreetDoor.transform.forward) < -.8f))
+                return false;
+            if (m_BedroomDoor &&
+                Vector3.Dot(position - m_BedroomDoor.transform.position, m_BedroomDoor.transform.forward) < .75f)
+            {
+                if (TryGetBedExitWaypoint(position, out destination)) return true;
+                destination = DoorWaypoint(m_BedroomDoor, position, m_BedroomDoor.transform.forward, .66f, 1.05f);
+                return true;
+            }
+
+            if (!m_StreetDoor) return false;
+            destination = DoorWaypoint(m_StreetDoor, position, -m_StreetDoor.transform.forward, 1.1f, 1.4f);
+            return true;
+        }
+
+        bool TryGetBedExitWaypoint(Vector3 position, out Vector3 waypoint)
+        {
+            waypoint = default;
+            if (!m_ExitMattress) return false;
+            Transform bed = m_ExitMattress.transform;
+            Vector3 right = bed.right;
+            Vector3 forward = bed.forward;
+            Vector3 fromBed = position - bed.position;
+            float width = m_ExitMattress.size.x * Mathf.Abs(bed.lossyScale.x) * .5f;
+            float length = m_ExitMattress.size.z * Mathf.Abs(bed.lossyScale.z) * .5f;
+            float side = Vector3.Dot(fromBed, right);
+            float depth = Vector3.Dot(fromBed, forward);
+            float aisle = width + 1.48f;
+            float foot = -length - .92f;
+            if (side >= aisle - .26f) return false;
+
+            if (side < -width && depth > foot + .26f)
+                waypoint = bed.position + right * Mathf.Min(side, -width - .72f) + forward * foot;
+            else if (depth <= -length - .55f || side <= -width)
+                waypoint = bed.position + right * aisle + forward * foot;
+            else
+                return false;
+            waypoint.y = m_BedroomDoor.transform.position.y;
+            return true;
+        }
+
+        static Vector3 DoorWaypoint(FAHModularSlidingDoor door, Vector3 position, Vector3 exitDirection, float approachDistance, float exitDistance)
+        {
+            Transform doorway = door.transform;
+            if ((position - doorway.position).sqrMagnitude < 16f) door.RequestOpen();
+            float depth = Vector3.Dot(position - doorway.position, exitDirection);
+            float lateral = Mathf.Abs(Vector3.Dot(position - doorway.position, doorway.right));
+            return doorway.position + exitDirection * (depth < 0f && lateral > .38f ? -approachDistance : exitDistance);
+        }
+
+        void SetSeatedSupport(float hipY)
+        {
+            m_SeatRootY = transform.position.y;
+            m_SeatHipY = hipY;
+        }
+
+        void ClearBedHandOffsets()
+        {
+            m_LeftArm?.Restore();
+            m_RightArm?.Restore();
+            m_LeftLeg?.Restore();
+            m_RightLeg?.Restore();
+        }
+
+        void ApplyHomePoseClearance()
+        {
+            ClearBedHandOffsets();
+            if (!m_HomeActivity && !m_ImportedPose) return;
+            if (!m_Animator || !m_Animator.avatar || !m_Animator.avatar.isValid || !m_Animator.isHuman) return;
+            if (m_PoseAvatar != m_Animator.avatar || !m_PoseHead)
+            {
+                m_PoseAvatar = m_Animator.avatar;
+                m_PoseHead = m_Animator.GetBoneTransform(HumanBodyBones.Head);
+                m_PoseHips = m_Animator.GetBoneTransform(HumanBodyBones.Hips);
+                m_LeftToe = m_Animator.GetBoneTransform(HumanBodyBones.LeftToes);
+                m_RightToe = m_Animator.GetBoneTransform(HumanBodyBones.RightToes);
+                m_LeftArm = new CompanionRinseMotion.Limb(m_Animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+                m_RightArm = new CompanionRinseMotion.Limb(m_Animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+                m_LeftLeg = new CompanionRinseMotion.Limb(m_Animator, HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot);
+                m_RightLeg = new CompanionRinseMotion.Limb(m_Animator, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot);
+            }
+
+            if (IsInHomeBed && m_PoseMattress)
+            {
+                if (m_PoseHead && !m_RomanceMattress)
+                {
+                    Vector3 head = m_PoseHead.position + m_ActivityPosition - transform.position;
+                    float lift = SurfaceLift(head, m_PoseMattress.bounds, m_ImportedPose ? .15f : .095f);
+                    if (m_PosePillow) lift = Mathf.Max(lift, SurfaceLift(head, m_PosePillow.bounds, .10f));
+                    transform.position = m_ActivityPosition + Vector3.up * Mathf.Min(lift, .28f);
+                }
+                if (m_PosePillow)
+                {
+                    Bounds pillow = m_PosePillow.bounds;
+                    ClearLimbSurface(m_LeftLeg, pillow, .10f, transform.forward, true);
+                    ClearLimbSurface(m_RightLeg, pillow, .10f, transform.forward, true);
+                }
+                return;
+            }
+
+            if (IsInSeatedPose)
+            {
+                bool shower = m_ShowerEnd > 0f && m_Shower;
+                Collider surface = shower ? m_Shower.Bench : m_PoseMattress;
+                if (!surface) return;
+                if (m_PoseHips && !float.IsNegativeInfinity(m_SeatHipY))
+                {
+                    float hipAtAnchor = m_PoseHips.position.y + m_SeatRootY - transform.position.y;
+                    float lift = Mathf.Clamp(m_SeatHipY - hipAtAnchor, 0f, .20f);
+                    Vector3 position = transform.position;
+                    position.y = m_SeatRootY + lift;
+                    transform.position = position;
+                }
+                Bounds top = surface.bounds;
+                ClearLimbSurface(m_LeftArm, top, .08f, -transform.right);
+                ClearLimbSurface(m_RightArm, top, .08f, transform.right);
+                if (shower)
+                {
+                    ClearLimbSurface(m_LeftLeg, top, .105f, transform.forward, true);
+                    ClearLimbSurface(m_RightLeg, top, .105f, transform.forward, true);
+                }
+                return;
+            }
+
+            if (m_ImportedPose && (!m_Sleeping || (m_HomeActivity && m_ShowerEnd <= 0f &&
+                m_Animator.GetCurrentAnimatorStateInfo(0).IsName("Home Standing Pose"))))
+            {
+                GroundImportedFoot(m_LeftLeg, m_LeftToe);
+                GroundImportedFoot(m_RightLeg, m_RightToe);
+            }
+        }
+
+        static float SurfaceLift(Vector3 point, Bounds surface, float clearance)
+        {
+            if (Mathf.Abs(point.x - surface.center.x) > surface.extents.x + clearance ||
+                Mathf.Abs(point.z - surface.center.z) > surface.extents.z + clearance ||
+                point.y < surface.min.y - .23f) return 0f;
+            return Mathf.Max(0f, surface.max.y + clearance - point.y);
+        }
+
+        static void ClearLimbSurface(CompanionRinseMotion.Limb limb, Bounds surface, float clearance,
+            Vector3 pole, bool includeLowerJoint = false)
+        {
+            if (!limb.End.Bone || !limb.Lower.Bone) return;
+            Vector3 point = limb.End.Bone.position;
+            float lift = SurfaceLift(point, surface, clearance);
+            if (includeLowerJoint)
+                lift = Mathf.Max(lift, SurfaceLift(limb.Lower.Bone.position, surface, clearance) * 1.3f);
+            if (lift > .001f) limb.Reach(point + Vector3.up * lift, pole);
+        }
+
+        void GroundImportedFoot(CompanionRinseMotion.Limb leg, Transform toe)
+        {
+            if (!leg.End.Bone) return;
+            Vector3 ankle = leg.End.Bone.position;
+            float sole = toe ? Mathf.Min(ankle.y - .055f, toe.position.y - .038f) : ankle.y - .075f;
+            float lift = transform.position.y + .012f - sole;
+            if (lift > .001f && lift <= .28f)
+                leg.Reach(ankle + Vector3.up * lift, transform.forward);
         }
 
         bool IsInsideHome(Vector3 position)
@@ -488,7 +688,12 @@ namespace FarAwayHome.Gameplay
             if (state != "Home Dance") StopHomeMusic();
             ClearImportedRomance();
 
+            ClearBedHandOffsets();
+            m_PoseMattress = FindHomeMattress();
+            m_PosePillow = m_PoseMattress ? m_PoseMattress.transform.parent.Find("Pillow")?.GetComponent<Renderer>() : null;
             Vector3 position = inPlace ? transform.position : anchor.position;
+            m_ActivityPosition = position;
+            m_SeatHipY = float.NegativeInfinity;
             Quaternion rotation = inPlace ? transform.rotation : anchor.rotation;
             if (m_HomeActivity)
             {
@@ -501,13 +706,12 @@ namespace FarAwayHome.Gameplay
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
 
-            Vector3 floor = inPlace ? position : HomeActivityAnchor.position;
-            if (NavMesh.SamplePosition(floor, out NavMeshHit hit, 1.2f, NavMesh.AllAreas))
-                floor = hit.position;
-
             if (!BeginActivity(state, position, rotation)) return false;
-            m_WakePosition = floor;
-            m_WakeRotation = inPlace ? rotation : HomeActivityAnchor.rotation;
+            if (!IsInsideHome(m_WakePosition))
+            {
+                m_WakePosition = HomeActivityAnchor.position;
+                m_WakeRotation = HomeActivityAnchor.rotation;
+            }
             m_HomeActivity = true;
             m_StowedWeapon = m_Companion.VisibleWeapon;
             if (m_StowedWeapon != null) m_StowedWeapon.SetActive(false);
@@ -516,6 +720,7 @@ namespace FarAwayHome.Gameplay
 
         void RestoreHomeWeapon()
         {
+            ClearBedHandOffsets();
             ReleaseShower();
             StopHomeMusic();
             ClearImportedRomance();

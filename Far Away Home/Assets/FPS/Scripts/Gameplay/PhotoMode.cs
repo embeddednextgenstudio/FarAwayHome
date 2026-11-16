@@ -17,6 +17,13 @@ namespace FarAwayHome.Gameplay
         static int s_ClosedFrame = -1;
 
         internal static bool IsActive => s_Open != null;
+        internal static bool TryGetCompanionGazeTarget(out Vector3 position, out bool enabled)
+        {
+            position = s_Open && s_Open.m_View ? s_Open.m_View.transform.position : Vector3.zero;
+            enabled = s_Open && s_Open.m_View && s_Open.m_CompanionsLookAtCamera;
+            return s_Open;
+        }
+
         public static bool CapturesInput => IsActive || s_ClosedFrame == Time.frameCount;
 
         readonly List<Canvas> m_HiddenCanvases = new();
@@ -34,6 +41,7 @@ namespace FarAwayHome.Gameplay
         float m_Pitch;
         float m_Yaw;
         bool m_HideControls;
+        bool m_CompanionsLookAtCamera = true;
         bool m_Capturing;
         float m_CaptureStarted;
         string m_Status;
@@ -89,6 +97,10 @@ namespace FarAwayHome.Gameplay
             }
             if (keyboard != null && keyboard.hKey.wasPressedThisFrame)
                 m_HideControls = !m_HideControls;
+
+            if ((keyboard != null && keyboard.lKey.wasPressedThisFrame) ||
+                (pad != null && pad.leftStickButton.wasPressedThisFrame))
+                m_CompanionsLookAtCamera = !m_CompanionsLookAtCamera;
 
             var mouse = Mouse.current;
             MoveCamera(keyboard, mouse, pad);
@@ -263,7 +275,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
                 "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
-                "H · Hide controls    F10 / R3 · Exit", m_Text);
+                $"L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}    H · Hide controls    F10 / R3 · Exit", m_Text);
         }
 
         void OnDisable() => Close();

@@ -81,7 +81,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!m_Initialized) Initialize();
             if (m_Camera == null) return;
-            m_Camera.enabled = ShowCamera && (m_Home == null || (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus));
+            m_Camera.enabled = ShowCamera && !PhotoMode.IsActive && (m_Home == null || (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus));
             if (!m_Camera.enabled) return;
             m_Camera.fieldOfView = FieldOfView;
             m_Camera.cullingMask = VisibleLayers;

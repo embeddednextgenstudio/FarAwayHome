@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.FPS.Gameplay;
 
 namespace FarAwayHome.Gameplay
 {
@@ -73,7 +74,70 @@ namespace FarAwayHome.Gameplay
             PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: true);
         }
 
-        void LateUpdate() => PlaceLyingPoseOnBed();
+        Transform m_GazeHead;
+        Avatar m_GazeAvatar;
+        Vector3 m_HeadLocalForward;
+        Quaternion m_GazeBase, m_GazeResult;
+        bool m_GazeApplied;
+        Quaternion m_GazeOffset = Quaternion.identity;
+        PlayerCharacterController m_GazePlayer;
+
+        void LateUpdate()
+        {
+            PlaceLyingPoseOnBed();
+            ApplyHomePoseClearance();
+            UpdateCompanionGaze();
+        }
+
+        void RestoreCompanionGaze()
+        {
+            if (m_GazeApplied && m_GazeHead && Quaternion.Angle(m_GazeHead.localRotation, m_GazeResult) < .05f)
+                m_GazeHead.localRotation = m_GazeBase;
+            m_GazeApplied = false;
+        }
+
+        void UpdateCompanionGaze()
+        {
+            RestoreCompanionGaze();
+            if (!m_Animator || !m_Animator.avatar || !m_Animator.avatar.isValid || !m_Animator.isHuman) return;
+            if (!m_GazeHead || m_GazeAvatar != m_Animator.avatar)
+            {
+                m_GazeAvatar = m_Animator.avatar;
+                m_GazeHead = m_Animator.GetBoneTransform(HumanBodyBones.Head);
+                if (!m_GazeHead) return;
+                m_HeadLocalForward = m_GazeHead.InverseTransformDirection(transform.forward);
+                m_GazeOffset = Quaternion.identity;
+            }
+
+            var state = m_Animator.GetCurrentAnimatorStateInfo(0);
+            bool resting = state.IsName(SleepingStateName) || m_RomanceMattress;
+            bool photo = PhotoMode.TryGetCompanionGazeTarget(out Vector3 target, out bool enabled);
+            if (!photo)
+            {
+                if (!m_GazePlayer && m_PlayerInput) m_PlayerInput.TryGetComponent(out m_GazePlayer);
+                enabled = m_GazePlayer && !m_GazePlayer.IsDead && HasCommandFocus && !IsSeparated;
+                if (enabled && m_GazePlayer.PlayerCamera) target = m_GazePlayer.PlayerCamera.transform.position;
+                else enabled = false;
+            }
+
+            Quaternion desired = Quaternion.identity;
+            Vector3 toward = target - m_GazeHead.position;
+            if (enabled && !resting && toward.sqrMagnitude > .09f && toward.sqrMagnitude < 100f &&
+                Vector3.Dot(transform.forward, toward.normalized) > -.2f)
+            {
+                Vector3 forward = m_GazeHead.TransformDirection(m_HeadLocalForward);
+                desired = Quaternion.RotateTowards(Quaternion.identity,
+                    Quaternion.FromToRotation(forward, toward), 38f);
+            }
+
+            m_GazeOffset = Quaternion.Slerp(m_GazeOffset, desired,
+                1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
+            if (Quaternion.Angle(m_GazeOffset, Quaternion.identity) < .05f) return;
+            m_GazeBase = m_GazeHead.localRotation;
+            m_GazeHead.rotation = m_GazeOffset * m_GazeHead.rotation;
+            m_GazeResult = m_GazeHead.localRotation;
+            m_GazeApplied = true;
+        }
 
         void PlaceLyingPoseOnBed()
         {

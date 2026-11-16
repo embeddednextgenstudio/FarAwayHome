@@ -50,6 +50,11 @@ namespace FarAwayHome.Gameplay
 
         Actor m_Actor;
         NavMeshAgent m_Agent;
+        CompanionBedSleep m_Home;
+        bool m_ExitingHome;
+        float m_NormalStoppingDistance;
+        NavMeshPath m_FollowPath;
+        readonly RaycastHit[] m_NavigationHits = new RaycastHit[24];
         Health m_Health;
         ActorsManager m_ActorsManager;
         Transform m_Player;
@@ -66,7 +71,6 @@ namespace FarAwayHome.Gameplay
         float m_LastHealth;
         float m_ChargeStartedAt;
         float m_LastSuccessfulShotTime = float.NegativeInfinity;
-        float m_LastMovementUpdateTime;
         bool m_UsingFallbackMovement;
         Vector3 m_FallbackDestination;
         [Header("Follow movement smoothing")]
@@ -89,6 +93,8 @@ namespace FarAwayHome.Gameplay
         {
             m_Actor = GetComponent<Actor>();
             m_Agent = GetComponent<NavMeshAgent>();
+            m_FollowPath = new NavMeshPath();
+            m_Home = GetComponent<CompanionBedSleep>();
             m_Health = GetComponent<Health>();
             m_AnimatorDriver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Voice = GetComponent<AudioSource>();
@@ -241,7 +247,11 @@ namespace FarAwayHome.Gameplay
             m_StaminaSpeedApplied = false;
         }
 
-        void OnDisable() => RestoreAgentSpeed();
+        void OnDisable()
+        {
+            RestoreAgentSpeed();
+            SetHomeExitMoving(false);
+        }
 
         void EquipCompanionWeapon()
         {
@@ -357,17 +367,13 @@ namespace FarAwayHome.Gameplay
 
         void UpdateMovement()
         {
-            // UpdateMovement is throttled by FollowRefreshInterval for NavMesh path
-            // recalculation, so fallback movement must use the elapsed interval rather
-            // than the current frame's deltaTime.
-            float movementDeltaTime = m_LastMovementUpdateTime > 0f
-                ? Mathf.Max(0f, Time.time - m_LastMovementUpdateTime)
-                : FollowRefreshInterval;
-            m_LastMovementUpdateTime = Time.time;
             m_UsingFallbackMovement = false;
 
-            Vector3 desired;
-            if (m_CurrentTarget != null && m_CompanionWeapon != null)
+            Vector3 desired = default;
+            if (!m_Home) TryGetComponent(out m_Home);
+            bool exitingHome = m_Home && m_Home.TryGetHomeExit(m_Player.position, out desired);
+            SetHomeExitMoving(exitingHome);
+            if (!exitingHome && m_CurrentTarget != null && m_CompanionWeapon != null)
             {
                 Vector3 awayFromTarget = transform.position - m_CurrentTarget.transform.position;
                 awayFromTarget.y = 0f;
@@ -395,7 +401,7 @@ namespace FarAwayHome.Gameplay
 
                 desired = m_CurrentTarget.transform.position + retreatDirection * preferredDistance;
             }
-            else
+            else if (!exitingHome)
             {
                 Vector3 flatToPlayer = m_Player.position - transform.position;
                 flatToPlayer.y = 0f;
@@ -416,7 +422,7 @@ namespace FarAwayHome.Gameplay
             }
 
             bool hasNavMeshDestination = NavMesh.SamplePosition(
-                desired, out NavMeshHit destinationHit, 4f, NavMesh.AllAreas);
+                desired, out NavMeshHit destinationHit, exitingHome ? .65f : 4f, NavMesh.AllAreas);
             Vector3 destination = hasNavMeshDestination ? destinationHit.position : desired;
 
             if (m_Agent == null)
@@ -452,12 +458,11 @@ namespace FarAwayHome.Gameplay
 
             if (m_Agent.enabled && m_Agent.isOnNavMesh && hasNavMeshDestination)
             {
-                NavMeshPath path = new NavMeshPath();
-                bool calculated = m_Agent.CalculatePath(destination, path);
-                if (calculated && path.status == NavMeshPathStatus.PathComplete)
+                bool calculated = m_Agent.CalculatePath(destination, m_FollowPath);
+                if (calculated && m_FollowPath.status == NavMeshPathStatus.PathComplete)
                 {
                     m_Agent.isStopped = false;
-                    if (m_Agent.SetPath(path))
+                    if (m_Agent.SetPath(m_FollowPath))
                         return;
                 }
             }
@@ -474,8 +479,16 @@ namespace FarAwayHome.Gameplay
                 m_Agent.enabled = false;
             }
 
-            m_FallbackDestination = destination;
+            m_FallbackDestination = exitingHome ? desired : destination;
             m_UsingFallbackMovement = true;
+        }
+
+        void SetHomeExitMoving(bool exiting)
+        {
+            if (!m_Agent || m_ExitingHome == exiting) return;
+            if (exiting) m_NormalStoppingDistance = m_Agent.stoppingDistance;
+            m_Agent.stoppingDistance = exiting ? .15f : m_NormalStoppingDistance;
+            m_ExitingHome = exiting;
         }
 
         // Simple obstacle avoidance for terrain areas without a baked NavMesh.
@@ -500,17 +513,17 @@ namespace FarAwayHome.Gameplay
             float moveSpeed = Stamina > 0f && m_CurrentTarget == null ? FallbackMoveSpeed * StaminaSpeedScale : FallbackMoveSpeed;
             float distance = Mathf.Min(toTarget.magnitude, moveSpeed * movementDeltaTime);
             Vector3 movementDirection = desiredDirection;
-            if (FallbackBlocked(desiredDirection,Mathf.Max(distance+.15f,FallbackObstacleLookahead)))
+            float lookahead = Mathf.Max(distance + .15f, FallbackObstacleLookahead);
+            if (m_ExitingHome) lookahead = Mathf.Min(Mathf.Max(distance + .15f, .70f), toTarget.magnitude + .10f);
+            if (FallbackBlocked(desiredDirection, lookahead))
             {
                 // Pick a free sideways detour instead of forcing the capsule
                 // through an obstacle. Reevaluate periodically to avoid oscillation.
                 Vector3 right = Vector3.Cross(Vector3.up,desiredDirection);
                 Vector3 first = (desiredDirection*.35f+right*m_AvoidSide).normalized;
                 Vector3 second = (desiredDirection*.35f-right*m_AvoidSide).normalized;
-                bool firstOpen = !FallbackBlocked(first,Mathf.Max(distance+.15f,FallbackObstacleLookahead));
-                bool secondOpen = !FallbackBlocked(second,Mathf.Max(distance+.15f,FallbackObstacleLookahead));
-                if (firstOpen) movementDirection=first;
-                else if (secondOpen) { movementDirection=second; m_AvoidSide=-m_AvoidSide; }
+                if (!FallbackBlocked(first, lookahead)) movementDirection=first;
+                else if (!FallbackBlocked(second, lookahead)) { movementDirection=second; m_AvoidSide=-m_AvoidSide; }
                 else
                 {
                     if (Time.time>=m_NextAvoidSwitch)
@@ -524,14 +537,22 @@ namespace FarAwayHome.Gameplay
 
             Vector3 next = transform.position + movementDirection * distance;
             Vector3 probe = next + Vector3.up * FallbackGroundProbeHeight;
-            RaycastHit[] groundHits = Physics.RaycastAll(probe,Vector3.down,
-                FallbackGroundProbeHeight+5f,Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore);
+            float probeDistance = FallbackGroundProbeHeight + 5f;
+            RaycastHit[] groundHits = m_NavigationHits;
+            int groundCount = Physics.RaycastNonAlloc(probe, Vector3.down, groundHits,
+                probeDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (groundCount == groundHits.Length)
+            {
+                groundHits = Physics.RaycastAll(probe, Vector3.down, probeDistance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                groundCount = groundHits.Length;
+            }
             float nearest = float.MaxValue;
             bool foundGround = false;
             float groundY = next.y;
-            foreach (RaycastHit hit in groundHits)
+            for (int i = 0; i < groundCount; i++)
             {
+                RaycastHit hit = groundHits[i];
                 if (hit.collider == null || hit.collider.transform.IsChildOf(transform)
                     || hit.collider.GetComponentInParent<MarsTwoSeatRover>() != null)
                     continue;
@@ -557,11 +578,23 @@ namespace FarAwayHome.Gameplay
             float height=Mathf.Max(radius*2f+.1f,FallbackBodyHeight);
             Vector3 feet=transform.position+Vector3.up*(radius+.12f);
             Vector3 head=transform.position+Vector3.up*(height-radius);
-            RaycastHit[] hits=Physics.CapsuleCastAll(feet,head,radius,direction,distance,
-                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-            foreach (RaycastHit hit in hits)
+            RaycastHit[] hits = m_NavigationHits;
+            int count = Physics.CapsuleCastNonAlloc(feet, head, radius, direction, hits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == hits.Length)
             {
+                hits = Physics.CapsuleCastAll(feet, head, radius, direction, distance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                count = hits.Length;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = hits[i];
                 if (hit.collider == null || hit.collider.transform.IsChildOf(transform))
+                    continue;
+                // The capsule can still overlap the floor edge after stepping onto the lower terrain.
+                if (m_ExitingHome && hit.distance <= .001f && hit.collider.name == "Walkable Floor" &&
+                    hit.collider.bounds.max.y - transform.position.y <= FallbackMaxGroundStep)
                     continue;
                 // Terrain is handled separately by the ground-height probe.
                 if (hit.collider is TerrainCollider) continue;

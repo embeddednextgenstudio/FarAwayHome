@@ -138,6 +138,8 @@ namespace FarAwayHome.Gameplay
             RemoveHomeVisitor();
             m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();
+            RestoreCompanionGaze();
+            ClearBedHandOffsets();
             if (m_Sleeping) WakeUp();
             EndHomeVisit();
             if (s_CommandOwner == this) s_CommandOwner = null;
@@ -146,10 +148,10 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!HasCommandFocus) return;
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
+            if (!HasCommandFocus) return;
             UpdateHomeVisit();
             if (m_ShowerEnd > 0f)
             {

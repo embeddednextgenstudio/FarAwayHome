@@ -75,6 +75,7 @@ namespace FarAwayHome.Gameplay
         readonly Material[][] m_OriginalMaterials;
         readonly HomeCompanionGlasses m_Glasses;
         readonly HomeCompanionImports.Character m_Imported;
+        MaterialPropertyBlock m_HairTint;
 
         public HomeCompanionAppearance(Transform root, HomeCompanionComputer.ModelPreset preset, GameObject glasses)
         {
@@ -160,7 +161,16 @@ namespace FarAwayHome.Gameplay
                 m_Renderers[i].sharedMaterials = m_OriginalMaterials[i];
 
             if (m_Hair && m_HairColors != null && design.HairColor < m_HairColors.Length && m_HairColors[design.HairColor])
-                m_Hair.sharedMaterial = m_HairColors[design.HairColor];
+            {
+                Material color = m_HairColors[design.HairColor];
+                if (m_Imported != null && m_Hair.sharedMaterials.Length > 1)
+                {
+                    m_HairTint ??= new MaterialPropertyBlock();
+                    m_HairTint.SetColor("_BaseColor", color.color);
+                    m_Hair.SetPropertyBlock(hologram ? null : m_HairTint);
+                }
+                else m_Hair.sharedMaterial = color;
+            }
 
             if (forPreview) ApplyOutfit(design.Outfit);
 
@@ -220,6 +230,7 @@ namespace FarAwayHome.Gameplay
             companion.BaseLayerLowerBody = m_LowerBody;
             if (m_Imported != null)
             {
+                companion.ConfigureImportedPose(m_Hair);
                 companion.CasualTop = m_Imported.Tops[1];
                 companion.CasualPants = m_Imported.Bottoms[1];
                 companion.SleepwearTop = m_Imported.Tops[2];

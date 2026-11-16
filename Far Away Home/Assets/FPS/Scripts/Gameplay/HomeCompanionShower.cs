@@ -97,7 +97,7 @@ namespace FarAwayHome.Gameplay
 
             StandingPoint = new GameObject("Standing point").transform;
             StandingPoint.SetParent(transform, false);
-            StandingPoint.localPosition = new Vector3(0f, .14f, -.28f);
+            StandingPoint.localPosition = new Vector3(0f, .14f, -.05f);
 
             var particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             m_DropletMaterial = TransparentMaterial(particleShader ? particleShader : door.sharedMaterial.shader, "Shower droplets");
@@ -322,7 +322,8 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            m_Rinse?.Tick();
+            if (m_Occupant && m_Occupant.IsInSeatedPose) m_Rinse?.Restore();
+            else m_Rinse?.Tick();
             FollowFoam();
             if (m_Chest != null)
                 m_BodySplash.transform.position = m_Chest.position + transform.up * .18f;
