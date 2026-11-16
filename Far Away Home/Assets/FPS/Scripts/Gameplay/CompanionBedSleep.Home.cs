@@ -148,6 +148,7 @@ namespace FarAwayHome.Gameplay
             HomeMenuPage.Relationship => RelationshipOptions.Length,
             HomeMenuPage.Massage => MassageOptions.Length,
             HomeMenuPage.RomanceAnimations => RomanceOptions.Length,
+            HomeMenuPage.Shower => ShowerOptions.Length,
             _ => ActivityCommandCount + (CanSwitchCompanion ? 1 : 0)
         };
 
@@ -248,6 +249,7 @@ namespace FarAwayHome.Gameplay
                 case HomeMenuPage.Relationship: ResolveHomeVisitor(command); return;
                 case HomeMenuPage.Massage: StartMassage(MassageOptions[command].area); return;
                 case HomeMenuPage.RomanceAnimations: PlayImportedRomance(command); return;
+                case HomeMenuPage.Shower: RunShowerCommand(command); return;
             }
             InterruptHomeRoutine();
             if (m_ShowerEnd > 0f)
@@ -637,9 +639,12 @@ namespace FarAwayHome.Gameplay
             }
             if (elapsed >= m_GestureDuration)
             {
+                bool showerCare = m_ShowerCare != ShowerCare.None;
                 bool massage = m_MassageArea != CompanionMassageArea.None;
                 bool kissing = !massage && !m_TouchShoulder;
+                if (showerCare && m_Shower) m_Shower.CompleteCare(m_ShowerCare, m_Animator);
                 EndGesture();
+                if (showerCare) return;
                 if (massage) RewardMassage();
                 else if (kissing) RecordPartnerAttention();
                 return;
@@ -658,6 +663,8 @@ namespace FarAwayHome.Gameplay
             if (m_GestureStarted < 0f) return;
             m_GestureStarted = -1f;
             m_MassageArea = CompanionMassageArea.None;
+            if (m_ShowerCare != ShowerCare.None && m_Shower) m_Shower.HideCareItem();
+            m_ShowerCare = ShowerCare.None;
             DialogueCloseUp.End(this);
         }
 

@@ -153,7 +153,16 @@ namespace FarAwayHome.Gameplay
             UpdateHomeVisit();
             if (m_ShowerEnd > 0f)
             {
-                if (StopRoutineShowerForMenu()) return;
+                if (CanUseShowerMenu())
+                {
+                    if (m_GestureStarted < 0f) UpdateCommandMenu();
+                    if (m_MenuOpen) return;
+                }
+                else
+                {
+                    if (m_MenuPage == HomeMenuPage.Shower) CloseShowerMenu();
+                    if (StopRoutineShowerForMenu()) return;
+                }
                 UpdateShowerInteraction();
                 return;
             }
@@ -251,6 +260,11 @@ namespace FarAwayHome.Gameplay
 
         void OpenPrimaryCommandMenu()
         {
+            if (CanUseShowerMenu())
+            {
+                OpenCommandPage(HomeMenuPage.Shower);
+                return;
+            }
             OpenCommandPage(m_VisitorDiscovered && m_HomeVisitor && !m_HomeVisitor.IsConfronted
                 ? HomeMenuPage.Relationship : HomeMenuPage.Commands);
         }
@@ -288,6 +302,7 @@ namespace FarAwayHome.Gameplay
                 HomeMenuPage.Relationship => " · RELATIONSHIP",
                 HomeMenuPage.Massage => " · MASSAGE",
                 HomeMenuPage.RomanceAnimations => " · ROMANCE",
+                HomeMenuPage.Shower => " · SHOWER",
                 _ => " COMMANDS"
             };
             GUI.Box(panel, CompanionName.ToUpperInvariant() + title, m_PanelStyle);
@@ -295,6 +310,7 @@ namespace FarAwayHome.Gameplay
             {
                 HomeMenuPage.Relationship => "She admits she was unfaithful while you were away.",
                 HomeMenuPage.Massage => MassageStatus,
+                HomeMenuPage.Shower => $"{Mathf.CeilToInt(Mathf.Max(0f, m_ShowerEnd - Time.time))} seconds remaining  ·  Enter / A to select",
                 _ => "Q / D-pad Up: Open    |    Enter / A: Select"
             };
             GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale), subtitle, m_TitleStyle);
@@ -310,6 +326,7 @@ namespace FarAwayHome.Gameplay
                     HomeMenuPage.Relationship => RelationshipOptions[i],
                     HomeMenuPage.Massage => MassageOptions[i].label,
                     HomeMenuPage.RomanceAnimations => RomanceOptions[i].label,
+                    HomeMenuPage.Shower => ShowerOptions[i],
                     _ => ActivityLabel(labels, i)
                 };
                 bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + label, m_ButtonStyle);

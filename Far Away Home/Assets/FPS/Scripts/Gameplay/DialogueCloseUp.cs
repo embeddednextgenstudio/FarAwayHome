@@ -322,6 +322,8 @@ namespace FarAwayHome.Gameplay
                 interactionHands.PoseInteraction(leftPoint + forward * (offset + pressure),
                     rightPoint + forward * (offset - pressure), reach, true);
             }
+            if (owner is CompanionBedSleep companion)
+                companion.FrameShowerItem(rightPoint, forward, side, reach, mouthTime);
         }
 
         float ClearDistance(Vector3 origin, Vector3 direction)

@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace FarAwayHome.Gameplay
 {
-    public sealed class HomeCompanionShower : MonoBehaviour
+    public sealed partial class HomeCompanionShower : MonoBehaviour
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int LegacyColor = Shader.PropertyToID("_Color");
@@ -108,6 +108,7 @@ namespace FarAwayHome.Gameplay
                 .19f, .74f, .014f, .18f, 56f, 68f, false);
             m_TraySplash = MakeWater("Tray splashes", new Vector3(0f, .15f, 0f), Vector3.up,
                 .21f, .67f, .015f, .27f, 60f, 85f, false);
+            BuildShowerSupplies();
 
             m_Water = AddShowerAudio(new Vector3(0f, 1.25f, 0f), .7f);
             m_Water.loop = true;
@@ -322,6 +323,7 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             m_Rinse?.Tick();
+            FollowFoam();
             if (m_Chest != null)
                 m_BodySplash.transform.position = m_Chest.position + transform.up * .18f;
             if (!m_DoorHinge) return;
@@ -345,6 +347,7 @@ namespace FarAwayHome.Gameplay
             m_Chest = null;
             m_Rinse?.Restore();
             m_Rinse = null;
+            ClearShowerCare();
             m_Stream.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_BodySplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_TraySplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -371,7 +374,9 @@ namespace FarAwayHome.Gameplay
         bool m_PreShowerUmaShoes;
         readonly Dictionary<Renderer, (Material[] materials, bool enabled)> m_PreShowerClothes = new();
 
-        void StartShower()
+        void StartShower() => StartShowerCycle(60f);
+
+        void StartShowerCycle(float duration)
         {
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position))
             {
@@ -392,7 +397,7 @@ namespace FarAwayHome.Gameplay
                 m_Shower.Release(this);
                 return;
             }
-            m_ShowerEnd = Time.time + 12f;
+            m_ShowerEnd = Time.time + duration;
             PutOnShowerClothes();
             m_Shower.RunWater(m_Animator);
             ShowHomeMessage(CompanionName + " is taking a shower.");
@@ -464,8 +469,8 @@ namespace FarAwayHome.Gameplay
         {
             if (m_ShowerEnd < 0f || !m_Shower || m_PlayerInput == null) return null;
             Vector3 position = m_PlayerInput.transform.position;
-            if (m_Shower.IsInsideStall(position) && (position - transform.position).sqrMagnitude <= 1.21f)
-                return "E / X · Touch her shoulder";
+            if (m_Shower.IsInsideStall(position))
+                return "Q / D-pad Up · Shower items and poses";
             if (!m_Shower.IsNearEntrance(position)) return null;
             return m_Shower.DoorOpen ? "Step into the shower" : "E / X · Join " + CompanionName;
         }
@@ -478,7 +483,7 @@ namespace FarAwayHome.Gameplay
             Transform player = m_PlayerInput.transform;
             if (m_Shower.OpenFor(player))
             {
-                m_ShowerEnd = Mathf.Max(m_ShowerEnd, Time.time + 10f);
+                m_ShowerEnd = Mathf.Max(m_ShowerEnd, Time.time + 30f);
                 return;
             }
 
@@ -492,6 +497,7 @@ namespace FarAwayHome.Gameplay
             if (m_ShowerEnd < 0f) return;
             m_ShowerEnd = -1f;
             m_RoutineShower = false;
+            CloseShowerMenu();
             EndGesture();
             if (m_Shower != null) m_Shower.Release(this);
             if (m_UmaWardrobe) m_UmaWardrobe.SetOutfit(m_PreShowerUmaOutfit, m_PreShowerUmaShoes);

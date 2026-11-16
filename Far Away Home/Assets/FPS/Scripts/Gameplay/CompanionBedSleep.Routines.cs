@@ -53,7 +53,7 @@ namespace FarAwayHome.Gameplay
             switch (choice)
             {
                 case HomeRoutine.Shower:
-                    StartShower();
+                    StartShowerCycle(35f);
                     m_RoutineShower = m_ShowerEnd >= 0f;
                     break;
                 case HomeRoutine.Dance:

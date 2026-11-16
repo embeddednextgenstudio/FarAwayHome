@@ -4,7 +4,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class CompanionBedSleep
     {
-        enum HomeMenuPage { Commands, Massage, Relationship, RomanceAnimations }
+        enum HomeMenuPage { Commands, Massage, Relationship, RomanceAnimations, Shower }
         const string LyingDownState = "Home Lie Down";
 
         static readonly (string label, string state)[] RomanceOptions =
