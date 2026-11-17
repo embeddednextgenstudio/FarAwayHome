@@ -22,6 +22,7 @@ namespace FarAwayHome.Gameplay
 
         readonly List<Citizen> citizens = new List<Citizen>();
         readonly List<Citizen> candidates = new List<Citizen>();
+        readonly RaycastHit[] groundHits = new RaycastHit[32];
         static readonly Color[] HairPalette = {
             new Color(.045f,.035f,.03f), new Color(.16f,.09f,.055f),
             new Color(.34f,.18f,.085f), new Color(.73f,.54f,.24f),
@@ -38,9 +39,15 @@ namespace FarAwayHome.Gameplay
                 config.PopulationCenter.position : config.transform.position;
             int tries = 0;
             int target = Mathf.Clamp(config.PopulationCount, 1, 1000);
-            // Precompute homes incrementally, without generating UMA meshes.
+            // Failed placement attempts can also take time on sparsely baked terrain.
+            double sliceEnd = Time.realtimeSinceStartupAsDouble + .002;
             while (citizens.Count < target && tries < target * 90)
             {
+                if (Time.realtimeSinceStartupAsDouble >= sliceEnd)
+                {
+                    yield return null;
+                    sliceEnd = Time.realtimeSinceStartupAsDouble + .002;
+                }
                 tries++;
                 float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
                 float radius = Mathf.Sqrt((float)rng.NextDouble()) * config.ColonyRadius;
@@ -60,7 +67,6 @@ namespace FarAwayHome.Gameplay
                     Rotation = Quaternion.Euler(0, rng.Next(360), 0),
                     Hair = HairPalette[rng.Next(HairPalette.Length)]
                 });
-                if (tries % 24 == 0) yield return null;
             }
             Debug.Log("Mars UMA streaming: " + citizens.Count + " / " + target +
                 " persistent virtual civilian homes generated. UMA instances load near player.", this);
@@ -81,11 +87,20 @@ namespace FarAwayHome.Gameplay
         bool FindGround(MarsUmaPopulation config, Vector3 candidate, out Vector3 point)
         {
             point = candidate;
-            RaycastHit[] hits = Physics.RaycastAll(candidate + Vector3.up * 400f,
-                Vector3.down, 900f, config.GroundLayers, QueryTriggerInteraction.Ignore);
-            float best = float.NegativeInfinity;
-            foreach (RaycastHit hit in hits)
+            Vector3 origin = candidate + Vector3.up * 400f;
+            RaycastHit[] hits = groundHits;
+            int hitCount = Physics.RaycastNonAlloc(origin, Vector3.down, hits, 900f, config.GroundLayers,
+                QueryTriggerInteraction.Ignore);
+            if (hitCount == hits.Length)
             {
+                // NonAlloc results are unordered and may omit the highest ground hit when full.
+                hits = Physics.RaycastAll(origin, Vector3.down, 900f, config.GroundLayers, QueryTriggerInteraction.Ignore);
+                hitCount = hits.Length;
+            }
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = hits[i];
                 Collider collider = hit.collider;
                 if (collider == null) continue;
                 bool terrain = collider is TerrainCollider || collider is MeshCollider ||

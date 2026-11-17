@@ -16,19 +16,29 @@ namespace FarAwayHome.Gameplay
             (new(-17.17f, .33f, 33.67f), new(-24.17f, .33f, 33.67f))
         };
 
+        static readonly (Vector3 start, Vector3 end)[] PolicePatrols =
+        {
+            (new(42.667f, .5f, 46.167f), new(49.667f, .5f, 46.167f)),
+            (new(-68.5f, .333f, 94.667f), new(-61.5f, .333f, 94.667f))
+        };
+        static readonly List<MainHubGuard> Police = new();
+
         readonly Dictionary<Material, Material> armor = new();
         FreeRoamSession session;
         PlayerCharacterController player;
         Health playerHealth, health;
         NavMeshAgent agent;
         PenalColonyActor motion;
+        Animator animator;
+        bool riding;
         GameObject model;
         CapsuleCollider body;
         AudioSource speaker;
         AudioClip shot;
         Light flash;
         Vector3 post, turnaround;
-        bool outbound = true, spotted;
+        bool outbound = true, spotted, police;
+        float retaliateUntil;
         float suspicion, nextShot, lastSeen, respawnAt, nextCheck, distance = float.PositiveInfinity;
 
         internal static void Populate(FreeRoamSession session)
@@ -36,10 +46,18 @@ namespace FarAwayHome.Gameplay
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
             if (!cast || !cast.Guard || !session.Player.TryGetComponent<Health>(out var target)) return;
             var audio = session.WeaponCatalog.Select(w => w.Prefab ? w.Prefab.ShootSfx : null).FirstOrDefault(clip => clip);
-            var root = new GameObject("Free Roam Guard Patrols").transform;
+            SpawnPatrols(session, target, cast, audio, Patrols, false);
+            SpawnPatrols(session, target, cast, audio, PolicePatrols, true);
+            MainHubVehiclePatrol.Install(session, cast);
+        }
+
+        static void SpawnPatrols(FreeRoamSession session, Health target, PenalColonyCast cast, AudioClip audio,
+            (Vector3 start, Vector3 end)[] routes, bool police)
+        {
+            var root = new GameObject(police ? "City Police Patrols" : "Free Roam Guard Patrols").transform;
             root.SetParent(session.transform, false);
             var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = NavMesh.AllAreas };
-            foreach (var route in Patrols)
+            foreach (var route in routes)
             {
                 if (!NavMesh.SamplePosition(route.start, out var start, 1f, filter) ||
                     !NavMesh.SamplePosition(route.end, out var end, 1f, filter)) continue;
@@ -47,17 +65,19 @@ namespace FarAwayHome.Gameplay
                 if (!NavMesh.CalculatePath(start.position, end.position, filter, path) ||
                     path.status != NavMeshPathStatus.PathComplete) continue;
 
-                var guardObject = new GameObject("Colony Guard");
+                var guardObject = new GameObject(police ? "City Police Officer" : "Colony Guard");
                 guardObject.transform.SetParent(root, false);
                 guardObject.transform.SetPositionAndRotation(start.position, Quaternion.LookRotation(end.position - start.position));
                 var guard = guardObject.AddComponent<MainHubGuard>();
-                guard.Initialize(session, target, cast, audio, start.position, end.position);
+                guard.Initialize(session, target, cast, audio, start.position, end.position, police);
+                if (police) Police.Add(guard);
             }
         }
 
         void Initialize(FreeRoamSession owner, Health targetHealth, PenalColonyCast cast, AudioClip weaponSound,
-            Vector3 start, Vector3 end)
+            Vector3 start, Vector3 end, bool isPolice)
         {
+            police = isPolice;
             session = owner;
             player = owner.Player;
             playerHealth = targetHealth;
@@ -65,12 +85,13 @@ namespace FarAwayHome.Gameplay
             turnaround = end;
             shot = weaponSound;
             model = Instantiate(cast.Guard, transform, false);
-            PenalColonyCampaign.UseUrpArmor(model, armor);
+            PenalColonyCampaign.UseUrpArmor(model, armor, police ? new Color(.34f, .59f, .88f) : null);
             foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
 
-            var animator = model.GetComponentsInChildren<Animator>().FirstOrDefault(a => a.avatar && a.avatar.isHuman);
+            animator = model.GetComponentsInChildren<Animator>().FirstOrDefault(a => a.avatar && a.avatar.isHuman);
             motion = gameObject.AddComponent<PenalColonyActor>();
             motion.Bind(animator, cast.GuardIdle, cast.GuardWalk, cast.Footstep);
+            if (animator) animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             health = gameObject.AddComponent<Health>();
             health.MaxHealth = 55f;
             health.OnDie += Defeated;
@@ -102,7 +123,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!player || !agent) return;
+            if (!player || !agent || riding) return;
             float now = Time.time;
             if (flash.enabled && now > nextShot - .7f) flash.enabled = false;
             if (now < nextCheck) return;
@@ -121,8 +142,9 @@ namespace FarAwayHome.Gameplay
             Vector3 target = player.PlayerCamera.transform.position;
             Vector3 toward = target - eye;
             bool tracking = now < lastSeen;
+            bool hostile = !police || now < retaliateUntil;
             float range = tracking ? 22f : player.IsCrouching ? 7f : 16f;
-            bool visible = !player.IsDead && distance < range &&
+            bool visible = hostile && !player.IsDead && distance < range &&
                 (tracking || Vector3.Dot(transform.forward, toward.normalized) > .55f) &&
                 (!Physics.Linecast(eye, target, out var hit, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(player.transform));
@@ -140,7 +162,7 @@ namespace FarAwayHome.Gameplay
                 {
                     spotted = true;
                     nextShot = Mathf.Max(nextShot, now + .35f);
-                    session.Notify("Spotted by a guard · Break line of sight");
+                    session.Notify(police ? "Police returning fire · Break line of sight" : "Spotted by a guard · Break line of sight");
                 }
                 lastSeen = now + 2f;
                 if (now >= nextShot) Fire(now);
@@ -162,8 +184,38 @@ namespace FarAwayHome.Gameplay
         void OnHit(float damage, GameObject source)
         {
             if (!source || !source.transform.IsChildOf(player.transform)) return;
+            if (police) Provoke();
             lastSeen = Time.time + 2f;
             nextShot = Mathf.Max(nextShot, Time.time + .22f);
+        }
+
+        void Provoke()
+        {
+            if (retaliateUntil <= Time.time)
+            {
+                suspicion = .85f;
+                nextShot = Time.time + .45f;
+            }
+            retaliateUntil = Time.time + 20f;
+            lastSeen = Time.time + 2f;
+        }
+
+        internal static void CheckPoliceNearMiss(GameObject source, Vector3 from, Vector3 to)
+        {
+            if (!source || Police.Count == 0) return;
+            Vector3 segment = to - from;
+            float lengthSquared = segment.sqrMagnitude;
+            if (lengthSquared < .0001f) return;
+            foreach (var officer in Police)
+            {
+                if (officer.respawnAt > 0f || !officer.player || source != officer.player.gameObject) continue;
+                Vector3 center = officer.transform.position + Vector3.up;
+                Vector3 nearest = from + Mathf.Clamp01(Vector3.Dot(center - from, segment) / lengthSquared) * segment;
+                if ((nearest - center).sqrMagnitude > 1.25f * 1.25f) continue;
+                if (Physics.Linecast(nearest, center, out var hit, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(officer.transform)) continue;
+                officer.Provoke();
+            }
         }
 
         void Fire(float now)
@@ -173,6 +225,39 @@ namespace FarAwayHome.Gameplay
             if (shot) speaker.PlayOneShot(shot, .62f);
             playerHealth.TakeDamage(8f, gameObject);
         }
+
+        internal bool TryBoard(VehicleSeatPose seat, MountedVehicleCrew crew)
+        {
+            if (riding || respawnAt > 0f || spotted || !seat.Seat || !agent.isOnNavMesh ||
+                (transform.position - post).sqrMagnitude > .7f || !animator) return false;
+            agent.enabled = false;
+            motion.enabled = false;
+            body.enabled = false;
+            model.transform.SetParent(seat.Seat, false);
+            crew.ApplyPose(animator, model.transform, seat);
+            riding = true;
+            return true;
+        }
+
+        internal void Dismount(Vector3 patrolStart, Vector3 patrolEnd)
+        {
+            post = patrolStart;
+            turnaround = patrolEnd;
+            transform.position = post;
+            model.transform.SetParent(transform, false);
+            model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            animator.enabled = true;
+            agent.enabled = true;
+            outbound = true;
+            if (agent.isOnNavMesh) agent.SetDestination(turnaround);
+            motion.Hold();
+            motion.enabled = true;
+            body.enabled = true;
+            riding = false;
+        }
+
+        internal Vector3 PatrolStart => post;
+        internal Vector3 PatrolEnd => turnaround;
 
         void Defeated()
         {
@@ -196,11 +281,12 @@ namespace FarAwayHome.Gameplay
             motion.Hold();
             outbound = true;
             spotted = false;
-            respawnAt = suspicion = lastSeen = nextShot = 0f;
+            respawnAt = suspicion = lastSeen = nextShot = retaliateUntil = 0f;
         }
 
         void OnDestroy()
         {
+            if (police) Police.Remove(this);
             foreach (var material in armor.Values)
                 if (material) Destroy(material);
         }

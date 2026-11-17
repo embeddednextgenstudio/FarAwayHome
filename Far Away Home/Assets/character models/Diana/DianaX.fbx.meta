@@ -1,0 +1,286 @@
+fileFormatVersion: 2
+guid: b161dcce19c9a1340ae006b059c9bb4a
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Arms-3
+    second: {fileID: 2100000, guid: 665c5541516b0ff479fb20ebff17d69d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Auto Eye - CORNEA_SCLERA.001
+    second: {fileID: 2100000, guid: acb3daaaef5827b43b84bf971d77d814, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Auto Eye - IRIS.001
+    second: {fileID: 2100000, guid: fea9b2f9a27b73b46bdeba7aeb2d4339, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Auto Eye - PUPIL.001
+    second: {fileID: 2100000, guid: d9fee1f343ace68459ac766cd7eb3f5a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Chitose Hair
+    second: {fileID: 2100000, guid: 3b9aed970eb1c2446b80f717430bdc96, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ears-3
+    second: {fileID: 2100000, guid: f2b823666c9ca6e449b279d6a145c3d2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: EyeMoisture-5
+    second: {fileID: 2100000, guid: 36f00e14dba9e40418c60092d9da4db9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: EyeSocket-3
+    second: {fileID: 2100000, guid: 0b6ff88b523a002498201cc8761fd69a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Eyelashes-1
+    second: {fileID: 2100000, guid: bf08428e73179b144b8f37d2eed925b9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Face-3
+    second: {fileID: 2100000, guid: 2d89414f684a06f46aa2eef7d585229e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fingernails-3
+    second: {fileID: 2100000, guid: 49b604d58692161418540e75c90392f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GP_Labia Minora-1
+    second: {fileID: 2100000, guid: 8f4c03fe70027ab46bf4c42c76a18293, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GP_Rectum-1
+    second: {fileID: 2100000, guid: eb35bf1c9ca973445925214102bb6d3e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GP_Torso-1
+    second: {fileID: 2100000, guid: 5fcb97443ba0daf42b2674606ce9cd44, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GP_Torso_Back-1
+    second: {fileID: 2100000, guid: 21cfc54626d38114e9a04dc2c7e4ddb6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GP_Vagina-1
+    second: {fileID: 2100000, guid: f67afc46a53bada48be39e6ab2566841, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Hair thin
+    second: {fileID: 2100000, guid: 66a9c3613404e164e8161db7da8c0817, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: IP_VCHA_F_HAIR_3_1_shd
+    second: {fileID: 2100000, guid: f4db5254c38e7874e8dd7a4492ad9ad6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Legs-3
+    second: {fileID: 2100000, guid: 17a1feb32c29d594e90dc3b3e11536c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Lips-3
+    second: {fileID: 2100000, guid: 2b37353f1d780c746b7fd528caa4e590, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_CH_kgr_eyelash.003
+    second: {fileID: 2100000, guid: 7860b55ef4c312f4b9e4fd2e6ae19b68, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MI_R_KSM_eb
+    second: {fileID: 2100000, guid: 67c3146932d90734d96c20cca30d6c14, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mouth-3
+    second: {fileID: 2100000, guid: 3998f397a97a75e478c6dec2ddf90bbe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Scalp
+    second: {fileID: 2100000, guid: 1727018be17225d4fa26e3d77171ab0e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Teeth-3
+    second: {fileID: 2100000, guid: d92f86f195aeb044fbb0c9579872953f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Toenails-3
+    second: {fileID: 2100000, guid: 25355dce023270242bc4f73409fd7cce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Torso-3
+    second: {fileID: 2100000, guid: 58f1b0607a39bc747ad9134c14f32fdb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_am_sode_kage_di
+    second: {fileID: 2100000, guid: 685e9133435995a4a8e769c247424c0b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_aw_chitose_h_a2_di
+    second: {fileID: 2100000, guid: df2a381de192b1c46b7bb82d7eec5c27, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_aw_chitose_h_b1_di
+    second: {fileID: 2100000, guid: 6cbe9dee8fcc87948a1ab802459a9a44, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_aw_chitose_h_b1_di.001
+    second: {fileID: 2100000, guid: 6f59b4f0fecf4ba439adc8e9a8423b1e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_aw_chitose_h_b2_di
+    second: {fileID: 2100000, guid: c23af040e95f08549a1011282141a42a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_aw_chitose_h_b3_di
+    second: {fileID: 2100000, guid: 2d7a64f2206a9e14390e38953d2dc454, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: c_cw_h_chitose_c_aw_chitose_h_b4_di
+    second: {fileID: 2100000, guid: 70a9335654fb09b44983ff7a3598546b, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

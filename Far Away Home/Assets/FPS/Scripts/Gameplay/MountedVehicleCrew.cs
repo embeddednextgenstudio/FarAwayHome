@@ -210,7 +210,7 @@ namespace FarAwayHome.Gameplay
             return animator && animator.isHuman && animator.avatar && animator.avatar.isValid;
         }
 
-        bool ApplyPose(Animator animator, Transform root, VehicleSeatPose pose, bool restoreOnExit = false)
+        internal bool ApplyPose(Animator animator, Transform root, VehicleSeatPose pose, bool restoreOnExit = false)
         {
             if (!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid) return false;
             var hips = animator.GetBoneTransform(HumanBodyBones.Hips);

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Unity.FPS.Game;
 using FarAwayHome.Gameplay;
 using UnityEngine;
@@ -188,6 +188,9 @@ namespace Unity.FPS.Gameplay
                         closestHit = hit;
                     }
                 }
+
+                MainHubGuard.CheckPoliceNearMiss(m_ProjectileBase.Owner, m_LastRootPosition,
+                    foundHit ? m_LastRootPosition + displacementSinceLastFrame.normalized * closestHit.distance : Tip.position);
 
                 if (foundHit)
                 {

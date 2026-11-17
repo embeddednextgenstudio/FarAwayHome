@@ -42,7 +42,7 @@ namespace FarAwayHome.Gameplay
             return actor.transform;
         }
 
-        internal static void UseUrpArmor(GameObject model, Dictionary<Material, Material> guardSurfaces)
+        internal static void UseUrpArmor(GameObject model, Dictionary<Material, Material> guardSurfaces, Color? armorTint = null)
         {
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
             {
@@ -56,7 +56,7 @@ namespace FarAwayHome.Gameplay
                         surface = new Material(Shader.Find("Universal Render Pipeline/Lit"))
                         {
                             name = source.name + " · URP",
-                            color = source.GetColor("_Color") * new Color(.61f,.68f,.72f,1f)
+                            color = source.GetColor("_Color") * (armorTint ?? new Color(.61f,.68f,.72f,1f))
                         };
                         surface.SetTexture("_BaseMap", source.GetTexture("_MainTex"));
                         surface.SetTextureScale("_BaseMap", source.GetTextureScale("_MainTex"));

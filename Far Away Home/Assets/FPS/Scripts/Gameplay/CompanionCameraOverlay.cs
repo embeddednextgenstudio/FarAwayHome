@@ -32,7 +32,9 @@ namespace FarAwayHome.Gameplay
         RenderTexture m_Texture;
         GameObject m_CameraObject;
         GUIStyle m_LabelStyle;
-        bool m_Initialized;
+        bool m_Initialized, m_ShowFeed;
+        double m_NextCapture;
+        const double CaptureInterval = 1.0 / 15.0;
 
         void OnEnable()
         {
@@ -83,8 +85,16 @@ namespace FarAwayHome.Gameplay
         {
             if (!m_Initialized) Initialize();
             if (m_Camera == null) return;
-            m_Camera.enabled = ShowCamera && !PhotoMode.IsActive && (m_Home == null || (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus && !m_Home.VehicleSeated));
-            if (!m_Camera.enabled) return;
+            m_ShowFeed = ShowCamera && !PhotoMode.IsActive && (m_Home == null ||
+                (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus && !m_Home.VehicleSeated));
+            double now = Time.unscaledTimeAsDouble;
+            m_Camera.enabled = m_ShowFeed && now >= m_NextCapture;
+            if (!m_ShowFeed)
+            {
+                m_NextCapture = 0;
+                return;
+            }
+            if (m_Camera.enabled) m_NextCapture = now + CaptureInterval;
             m_Camera.fieldOfView = FieldOfView;
             m_Camera.cullingMask = VisibleLayers;
             float t = 1f - Mathf.Exp(-FollowSmoothing * Time.deltaTime);
@@ -96,7 +106,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || PhotoMode.IsActive) return;
-            if (m_Camera == null || !m_Camera.enabled || m_Texture == null) return;
+            if (m_Camera == null || !m_ShowFeed || m_Texture == null) return;
             // Cap existing serialized instances too: old scenes may still contain 0.28.
             float width = Mathf.Min(Screen.width * Mathf.Min(ScreenWidthFraction, 0.18f), Screen.width - 2f * ScreenMargin);
             float height = width * (float)TextureHeight / TextureWidth;
@@ -135,7 +145,8 @@ namespace FarAwayHome.Gameplay
             m_Camera = null;
             m_CameraObject = null;
             m_Texture = null;
-            m_Initialized = false;
+            m_Initialized = m_ShowFeed = false;
+            m_NextCapture = 0;
         }
     }
 }

@@ -663,6 +663,7 @@ MonoBehaviour:
   SecondLogoSeconds: 3
   TitleRevealSeconds: 2
   AllowSkip: 1
+  FlythroughVideo: {fileID: 0}
 --- !u!4 &735390023
 Transform:
   m_ObjectHideFlags: 0
@@ -994,7 +995,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: c1ce3c00e0d41624ebc2be0dbd13e069, type: 3}
+  m_Resource: {fileID: 8300000, guid: c308ecbbe2617744ca3a3f9e02f7015a, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
