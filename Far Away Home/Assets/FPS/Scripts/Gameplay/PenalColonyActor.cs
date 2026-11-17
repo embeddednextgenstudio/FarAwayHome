@@ -45,7 +45,9 @@ namespace FarAwayHome.Gameplay
             transform.localPosition = Vector3.MoveTowards(transform.localPosition, destination, speed * Time.deltaTime);
         }
 
-        internal void Hold() => motion = 0f;
+        internal void SetLocomotion(float speed) => motion = speed;
+
+        internal void Hold() => SetLocomotion(0f);
 
         void Update()
         {

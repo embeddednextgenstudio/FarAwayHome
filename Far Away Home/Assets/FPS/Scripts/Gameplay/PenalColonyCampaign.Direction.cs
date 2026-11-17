@@ -27,7 +27,7 @@ namespace FarAwayHome.Gameplay
             actor.transform.SetParent(parent, false);
             actor.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
             var model = Instantiate(prefab, actor.transform, false);
-            if (guard) UseUrpArmor(model);
+            if (guard) UseUrpArmor(model, guardSurfaces);
             foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             var animators = model.GetComponentsInChildren<Animator>(true);
             foreach (var animator in animators)
@@ -42,7 +42,7 @@ namespace FarAwayHome.Gameplay
             return actor.transform;
         }
 
-        void UseUrpArmor(GameObject model)
+        internal static void UseUrpArmor(GameObject model, Dictionary<Material, Material> guardSurfaces)
         {
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
             {
@@ -53,8 +53,11 @@ namespace FarAwayHome.Gameplay
                     if (!source || source.shader.name != "Sci-Fi Space Station/PBR Basic") continue;
                     if (!guardSurfaces.TryGetValue(source, out var surface))
                     {
-                        surface = CreateMaterial(source.name + " · URP",
-                            source.GetColor("_Color") * new Color(.61f,.68f,.72f,1f));
+                        surface = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+                        {
+                            name = source.name + " · URP",
+                            color = source.GetColor("_Color") * new Color(.61f,.68f,.72f,1f)
+                        };
                         surface.SetTexture("_BaseMap", source.GetTexture("_MainTex"));
                         surface.SetTextureScale("_BaseMap", source.GetTextureScale("_MainTex"));
                         surface.SetTexture("_BumpMap", source.GetTexture("_BumpMap"));
@@ -203,9 +206,40 @@ namespace FarAwayHome.Gameplay
 
         void DressPumpStation(Transform root)
         {
+            var kit = Resources.Load<GameObject>("PenalColonyKit");
+            var wall = kit ? kit.transform.Find("ServiceWall") : null;
+            if (wall)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    PlaceKit(root, wall, "Annex rear bulkhead", new Vector3(side * 1.8f, .02f, 2.61f), 0);
+                    PlaceKit(root, wall, "Annex side bulkhead", new Vector3(side * 3.19f, .02f, .15f), side * 90);
+                }
+            }
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                Box(root, "Portal upright", new Vector3(side * 3.28f, 1.32f, -2.88f), new Vector3(.29f, 2.64f, .43f), trim, false);
+                Box(root, "Overhead service tray", new Vector3(side * 2.72f, 2.42f, -.24f), new Vector3(.28f, .16f, 4.95f), trim, false);
+            }
+            Box(root, "Gate lintel", new Vector3(0, 2.53f, -2.89f), new Vector3(6.52f, .22f, .35f), trim, false);
+            Box(root, "Threshold", new Vector3(0, .022f, -2.72f), new Vector3(6.36f, .04f, .43f), trim, false);
+            Lamp(root, new Vector3(1.65f, 2.18f, -1.84f), new Color(.58f, .77f, 1f), 1.25f, 5f);
+
             Box(root,"Maintenance gantry",new Vector3(0,2.46f,1.35f),new Vector3(6.4f,.14f,.56f),trim,false);
             Box(root,"Task light above Mara",new Vector3(-1.75f,2.41f,1.35f),new Vector3(1.28f,.05f,.18f),white,false);
-            Lamp(root,new Vector3(-1.7f,2.3f,1.1f),new Color(1f,.81f,.59f),3.4f,5);
+            var taskLight = new GameObject("Pump console practical", typeof(Light)).GetComponent<Light>();
+            taskLight.transform.SetParent(root, false);
+            taskLight.transform.localPosition = new Vector3(-1.72f, 2.34f, -.48f);
+            var aim = new Vector3(-1.45f, 1.25f, 1.28f);
+            taskLight.transform.localRotation = Quaternion.LookRotation(aim - taskLight.transform.localPosition);
+            taskLight.type = LightType.Spot;
+            taskLight.spotAngle = 73f;
+            taskLight.innerSpotAngle = 42f;
+            taskLight.color = new Color(1f, .84f, .66f);
+            taskLight.intensity = 6f;
+            taskLight.range = 5.5f;
+            taskLight.shadows = LightShadows.Soft;
             for(int i=0;i<3;i++)
             {
                 var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);

@@ -60,6 +60,14 @@ namespace FarAwayHome.Gameplay
             foreach (var bike in FindObjectsByType<FAHHoverbike>()) AddVehicle(bike.transform);
             foreach (var rover in FindObjectsByType<MarsTwoSeatRover>()) AddVehicle(rover.transform);
             RestoreSaved();
+            if (!Campaign && gameObject.scene.name == "Main_Scene")
+            {
+                foreach (var mission in FindObjectsByType<HomecomingMission>())
+                    if (mission.gameObject.scene == gameObject.scene) mission.enabled = false;
+                foreach (var waypoint in FindObjectsByType<HomecomingWaypointHUD>())
+                    if (waypoint.gameObject.scene == gameObject.scene) waypoint.enabled = false;
+                MainHubGuard.Populate(this);
+            }
             ready = true;
             nextSave = Time.unscaledTime + 8f;
         }
@@ -283,7 +291,7 @@ namespace FarAwayHome.Gameplay
         void OnApplicationFocus(bool focused) { if(!focused) Save(); }
         void OnApplicationQuit() => Save();
 
-        void Notify(string text) { message=text; messageUntil=Time.unscaledTime+4f; }
+        internal void Notify(string text) { message=text; messageUntil=Time.unscaledTime+4f; }
 
         void OnGUI()
         {

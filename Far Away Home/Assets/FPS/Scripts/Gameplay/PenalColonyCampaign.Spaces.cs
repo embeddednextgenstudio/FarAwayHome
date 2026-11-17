@@ -89,72 +89,73 @@ namespace FarAwayHome.Gameplay
             SetUpSound(p);
         }
 
+        readonly Dictionary<string, Material> kitSurfaces = new();
+
         void InstallPrisonKit(Transform parent)
         {
             var kit = Resources.Load<GameObject>("PenalColonyKit");
             if (!kit) return;
             var door = kit.transform.Find("PressureDoor");
             var wall = kit.transform.Find("ServiceWall");
-            var surfaces = new Dictionary<string, Material>();
             if (door)
             {
                 closedDoorVisualPosition = new Vector3(1.05f, .02f, 3.1f);
-                cellDoorVisual = Place(door, "Cell 07 · pressure door", closedDoorVisualPosition, 0);
+                cellDoorVisual = PlaceKit(parent, door, "Cell 07 · pressure door", closedDoorVisualPosition, 0);
                 cellDoor.GetComponent<Renderer>().enabled = false;
-                Place(door, "Armory · pressure door", new Vector3(0, .02f, 24f), 0, serviceDoor.transform);
+                PlaceKit(parent, door, "Armory · pressure door", new Vector3(0, .02f, 24f), 0, serviceDoor.transform);
                 serviceDoor.GetComponent<Renderer>().enabled = false;
             }
             if (wall)
                 for (int i = 0; i < 5; i++)
                     foreach (int side in new[]{-1, 1})
-                        Place(wall, "Machined service wall", new Vector3(side * 4.6f, .02f, 1.15f + 3.6f * i), 90);
+                        PlaceKit(parent, wall, "Machined service wall", new Vector3(side * 4.6f, .02f, 1.15f + 3.6f * i), 90);
+        }
 
-            Transform Place(Transform model, string label, Vector3 point, float yaw, Transform container = null)
+        Transform PlaceKit(Transform parent, Transform model, string label, Vector3 point, float yaw, Transform container = null)
+        {
+            var mount = new GameObject(label).transform;
+            mount.SetParent(parent, false);
+            mount.SetLocalPositionAndRotation(point, Quaternion.Euler(0, yaw, 0));
+            if (container)
             {
-                var mount = new GameObject(label).transform;
-                mount.SetParent(parent, false);
-                mount.SetLocalPositionAndRotation(point, Quaternion.Euler(0, yaw, 0));
-                if (container)
-                {
-                    mount.SetParent(container, true);
-                    // Account for the scale of the invisible collision box.
-                    mount.localScale = new Vector3(.86f / container.localScale.x,
-                        1f / container.localScale.y, 1f / container.localScale.z);
-                }
-                // Keep the model import's axis and unit conversion on the child.
-                var visual = Instantiate(model, mount, false);
-                foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
-                {
-                    var slots = renderer.sharedMaterials;
-                    for (int i = 0; i < slots.Length; i++)
-                    {
-                        if (!slots[i]) continue;
-                        string name = slots[i].name;
-                        if (!surfaces.TryGetValue(name, out var material))
-                        {
-                            Color color = name switch
-                            {
-                                "PA_Frame" => new Color(.10f,.14f,.17f),
-                                "PA_Plate" => new Color(.24f,.31f,.34f),
-                                "PA_Recess" => new Color(.041f,.056f,.064f),
-                                "PA_Bare_Metal" => new Color(.49f,.53f,.53f),
-                                "PA_Ochre" => new Color(.75f,.39f,.10f),
-                                "PA_Status" => new Color(.10f,.69f,.72f),
-                                _ => slots[i].color
-                            };
-                            material = CreateMaterial(name, color, name == "PA_Status");
-                            material.SetFloat("_Metallic", name == "PA_Bare_Metal" ? .63f : .2f);
-                            material.SetFloat("_Smoothness", name == "PA_Bare_Metal" ? .48f : .32f);
-                            if (name == "PA_Frame" || name == "PA_Plate" || name == "PA_Bare_Metal")
-                                SurfaceMaps(material, false, Vector2.one);
-                            surfaces.Add(name, material);
-                        }
-                        slots[i] = material;
-                    }
-                    renderer.sharedMaterials = slots;
-                }
-                return mount;
+                mount.SetParent(container, true);
+                // Account for the scale of the invisible collision box.
+                mount.localScale = new Vector3(.86f / container.localScale.x,
+                    1f / container.localScale.y, 1f / container.localScale.z);
             }
+            // Keep the model import's axis and unit conversion on the child.
+            var visual = Instantiate(model, mount, false);
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                var slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    if (!slots[i]) continue;
+                    string name = slots[i].name;
+                    if (!kitSurfaces.TryGetValue(name, out var material))
+                    {
+                        Color color = name switch
+                        {
+                            "PA_Frame" => new Color(.10f,.14f,.17f),
+                            "PA_Plate" => new Color(.24f,.31f,.34f),
+                            "PA_Recess" => new Color(.041f,.056f,.064f),
+                            "PA_Bare_Metal" => new Color(.49f,.53f,.53f),
+                            "PA_Ochre" => new Color(.75f,.39f,.10f),
+                            "PA_Status" => new Color(.10f,.69f,.72f),
+                            _ => slots[i].color
+                        };
+                        material = CreateMaterial(name, color, name == "PA_Status");
+                        material.SetFloat("_Metallic", name == "PA_Bare_Metal" ? .63f : .2f);
+                        material.SetFloat("_Smoothness", name == "PA_Bare_Metal" ? .48f : .32f);
+                        if (name == "PA_Frame" || name == "PA_Plate" || name == "PA_Bare_Metal")
+                            SurfaceMaps(material, false, Vector2.one);
+                        kitSurfaces.Add(name, material);
+                    }
+                    slots[i] = material;
+                }
+                renderer.sharedMaterials = slots;
+            }
+            return mount;
         }
 
         void AnimateCellDoor()
@@ -258,7 +259,6 @@ namespace FarAwayHome.Gameplay
             supply = PanelAt(c,"PUMP STATION · MED SUPPLIES", new Vector3(2,1.05f,1.8f),blue);
             Box(c,"Supply bench",new Vector3(2,.50f,2),new Vector3(1.5f,1f,1.1f),trim);
             Sign(c,"PUMP STATION · 07",new Vector3(0,2.83f,-2.72f),0);
-            Lamp(c,new Vector3(0,2.2f,-1),new Color(.75f,.86f,1),4,9);
             DressPumpStation(c);
             worker = CastActor(c,"Mara · Resistance pump technician",new Vector3(-.4f,.04f,.15f),180,false,out maraMotion);
             captiveWorker = worker.position;
@@ -351,6 +351,7 @@ namespace FarAwayHome.Gameplay
             if (started && InPrison) RenderSettings.fog = originalFog;
             if (synthesizedAlarm) Destroy(synthesizedAlarm);
             foreach(var material in materials) if(material) Destroy(material);
+            foreach(var material in guardSurfaces.Values) if(material) Destroy(material);
             foreach(var root in new[]{prison,transport,citySite}) if(root) Destroy(root);
         }
     }
