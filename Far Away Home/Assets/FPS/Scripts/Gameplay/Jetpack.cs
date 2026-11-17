@@ -1,4 +1,4 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -145,7 +145,7 @@ namespace Unity.FPS.Gameplay
             if (IsJetpackUnlocked)
                 return false;
 
-            OnUnlockJetpack.Invoke(true);
+            OnUnlockJetpack?.Invoke(true);
             IsJetpackUnlocked = true;
             m_LastTimeOfUse = Time.time;
             return true;

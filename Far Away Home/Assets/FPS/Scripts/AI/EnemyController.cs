@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.AI;
@@ -309,7 +309,7 @@ namespace Unity.FPS.AI
 
         public void SetNavDestination(Vector3 destination)
         {
-            if (NavMeshAgent)
+            if (NavMeshAgent && NavMeshAgent.isActiveAndEnabled && NavMeshAgent.isOnNavMesh)
             {
                 NavMeshAgent.SetDestination(destination);
             }
@@ -374,6 +374,11 @@ namespace Unity.FPS.AI
 
             // this will call the OnDestroy function
             Destroy(gameObject, DeathDuration);
+        }
+
+        void OnDestroy()
+        {
+            if (m_EnemyManager) m_EnemyManager.Enemies?.Remove(this);
         }
 
         void OnDrawGizmosSelected()
