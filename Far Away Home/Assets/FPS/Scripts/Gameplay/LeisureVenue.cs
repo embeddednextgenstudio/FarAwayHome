@@ -13,7 +13,9 @@ namespace FarAwayHome.Gameplay
         public VehicleSeatPose PlayerSeat, AllySeat;
         public Transform CameraPoint, Focus;
         public static bool IsActive { get; private set; }
+        internal bool InUse => active;
 
+        VenueSports worldSport;
         readonly MountedVehicleCrew crew = new();
         readonly Vector2[] balls = new Vector2[10];
         readonly Vector2[] velocities = new Vector2[10];
@@ -59,6 +61,8 @@ namespace FarAwayHome.Gameplay
                 aim=Activity==Kind.Billiards?Mathf.Repeat(aim+turn*dt*1.8f,2f*Mathf.PI):Mathf.Clamp(aim+turn*dt,-1f,1f);
                 force=Mathf.Clamp01(force+power*dt*.8f);
             }
+            if(worldSport)
+            {worldSport.Tick(dt,shoot,turn,power);return;}
             switch(Activity)
             {
                 case Kind.Billiards: TickBilliards(dt,shoot); break;
@@ -82,6 +86,9 @@ namespace FarAwayHome.Gameplay
             weaponVisible=weaponView&&weaponView.activeSelf;
             if(weaponVisible)weaponView.SetActive(false);
             crew.Board(Avatar,PlayerSeat,AllySeat,Player.transform.position);
+            GetComponentInParent<VenuePatrons>()?.BeginVisit();
+            if((Activity==Kind.Bowling||Activity==Kind.Tennis) && TryGetComponent(out worldSport))
+                worldSport.OpenSport(Activity,crew.Passenger,PlayerSeat.Seat,AllySeat.Seat);
             start=Time.unscaledTime;
             aim=0f; force=.65f; target=.15f; progress=0f; round=1;
             playerScore=allyScore=0;
@@ -101,6 +108,7 @@ namespace FarAwayHome.Gameplay
         {
             if(!active||PhotoMode.IsActive)return;
             crew.UpdateSeating();
+            if(worldSport)worldSport.MoveRackets(crew.Driver,crew.Passenger?crew.Passenger.gameObject:null);
             view.transform.SetPositionAndRotation(CameraPoint.position,
                 Quaternion.LookRotation(Focus.position-CameraPoint.position,Vector3.up));
         }
@@ -109,6 +117,8 @@ namespace FarAwayHome.Gameplay
         {
             if(!active)return;
             IsActive=active=false;
+            if(worldSport)worldSport.End();
+            worldSport=null;
             if(Activity==Kind.Dinner&&Time.unscaledTime-start>=8f)
                 Player.RecoverFromCompanionRest(2.5f,false);
             crew.Exit(transform,transform.position+transform.right*3f+transform.forward);
@@ -229,6 +239,7 @@ namespace FarAwayHome.Gameplay
                     "E / X · "+Activity);
                 return;
             }
+            if(worldSport){worldSport.Draw();return;}
             if(!Sports)
             {
                 string caption=Activity==Kind.Dinner?"Dinner together · ESC / B to leave":

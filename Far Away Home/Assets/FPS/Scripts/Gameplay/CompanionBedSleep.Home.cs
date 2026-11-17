@@ -156,6 +156,20 @@ namespace FarAwayHome.Gameplay
                 case 4: ChangeIntoBaseLayer(skinTone: true); break;
             }
         }
+        Vector3? m_GuestSpot;
+        Quaternion m_GuestFacing;
+        internal bool IsPhotoAvailable => !m_Sleeping && !VehicleSeated && !IsSeparated;
+
+        internal void SetGuestSpot(Vector3 position, Quaternion rotation, bool waiting)
+        {
+            m_GuestSpot=position;
+            m_GuestFacing=rotation;
+            if (!waiting) return;
+            if (m_Companion) m_Companion.enabled=false;
+            if (m_Agent) m_Agent.enabled=false;
+            transform.SetPositionAndRotation(position,rotation);
+        }
+
         internal bool HasCommandFocus => s_CommandOwner == null || s_CommandOwner == this;
         bool CanSwitchCompanion => AlternateCompanion != null && AlternateCompanion.isActiveAndEnabled && !AlternateCompanion.IsSeparated;
         int ActivityCommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;
@@ -197,6 +211,12 @@ namespace FarAwayHome.Gameplay
                 m_Agent.isStopped = true;
             }
 
+            if (m_GuestSpot.HasValue && HomeInterior && IsInsideHome(transform.position))
+            {
+                if (m_Agent) m_Agent.enabled=false;
+                transform.SetPositionAndRotation(m_GuestSpot.Value,m_GuestFacing);
+                return;
+            }
             if (HomeInterior == null || HomeWaitAnchor == null || !IsInsideHome(transform.position))
                 return;
 

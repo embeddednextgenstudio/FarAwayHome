@@ -225,22 +225,29 @@ namespace FarAwayHome.Gameplay
         {
             if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!IsOpen) return;
-            float scale = Mathf.Clamp(Screen.height / 720f, 0.8f, 1.8f);
-            float width = Mathf.Min(Screen.width - 20f, 650f * scale);
-            float rowHeight = 57f * scale;
+            float scale = Mathf.Clamp(Screen.height / 690f, .78f, 1.65f);
+            float width = Mathf.Min(Screen.width - 20f, 760f * scale);
+            float rowHeight = 59f * scale;
             int count = m_Topic < 0 ? Topics.Length : (Topics[m_Topic].Choices == null ? 0 : Topics[m_Topic].Choices.Length);
             float height = Mathf.Min(Screen.height - 20f, 165f * scale + count * rowHeight);
-            Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            Rect panel = new Rect((Screen.width - width) * 0.5f, Screen.height - height - 20f * scale, width, height);
             if (m_Box == null)
             {
-                m_Box = new GUIStyle(GUI.skin.box) { fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperCenter, wordWrap = true };
-                m_Button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-                m_Label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                m_Box = new GUIStyle(GUI.skin.box) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = true };
+                m_Button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = true };
+                m_Label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
             }
-            m_Box.fontSize = Mathf.RoundToInt(26f * scale);
-            m_Button.fontSize = Mathf.RoundToInt(20f * scale);
-            m_Label.fontSize = Mathf.RoundToInt(19f * scale);
-            GUI.Box(panel, m_Topic < 0 ? "TALK TO COMPANION" : Topics[m_Topic].Title, m_Box);
+            m_Box.fontSize = Mathf.Max(22,Mathf.RoundToInt(30f * scale));
+            m_Button.fontSize = Mathf.Max(17,Mathf.RoundToInt(21f * scale));
+            m_Button.padding = new RectOffset(15,10,4,4);
+            m_Label.fontSize = Mathf.Max(16,Mathf.RoundToInt(20f * scale));
+            Color tint=GUI.color;
+            GUI.color=new Color(.019f,.048f,.080f,.97f);
+            GUI.DrawTexture(panel,Texture2D.whiteTexture);
+            GUI.color=new Color(.25f,.81f,1f);
+            GUI.DrawTexture(new Rect(panel.x,panel.y,5f*scale,panel.height),Texture2D.whiteTexture);
+            GUI.color=tint;
+            GUI.Label(new Rect(panel.x+20f,panel.y+7f,width-40f,43f*scale),m_Topic < 0 ? "Talk to companion" : Topics[m_Topic].Title,m_Box);
             string subtitle = Time.unscaledTime <= m_SubtitleUntil ? m_Subtitle : "";
             GUI.Label(new Rect(panel.x + 16f, panel.y + 42f * scale, width - 32f, 70f * scale), subtitle, m_Label);
             float y = panel.y + 118f * scale;
@@ -250,7 +257,7 @@ namespace FarAwayHome.Gameplay
                 Color previous = GUI.backgroundColor;
                 if (i == m_Selection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
                 if (GUI.Button(new Rect(panel.x + 15f, y + i * rowHeight, width - 30f, rowHeight - 5f),
-                    (i == m_Selection ? "> " : "") + label, m_Button))
+                    (i == m_Selection ? "›  " : "    ") + label, m_Button))
                 { m_Selection = i; Select(i); }
                 GUI.backgroundColor = previous;
             }

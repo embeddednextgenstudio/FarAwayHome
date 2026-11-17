@@ -127,6 +127,9 @@ namespace FarAwayHome.Gameplay
                 (pad != null && pad.leftStickButton.wasPressedThisFrame))
                 m_CompanionsLookAtCamera = !m_CompanionsLookAtCamera;
 
+            if ((keyboard != null && keyboard.bKey.wasPressedThisFrame) ||
+                (pad != null && pad.dpad.left.wasPressedThisFrame)) ToggleGroup();
+            if (m_GroupAnchor) m_GroupPlayer.UpdateSeating();
             var mouse = Mouse.current;
             MoveCamera(keyboard, mouse, pad);
             if (!m_Capturing && ((mouse != null && mouse.leftButton.wasPressedThisFrame) ||
@@ -290,9 +293,9 @@ namespace FarAwayHome.Gameplay
             }
             bool showStatus = m_Status != null && Time.unscaledTime < m_StatusUntil;
             if (m_HideControls && !showStatus) return;
-            m_Text ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 14 };
-            float width = Mathf.Min(720f, Screen.width - 32f);
-            var panel = new Rect((Screen.width - width) * .5f, Screen.height - 96f, width, 80f);
+            m_Text ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 17 };
+            float width = Mathf.Min(930f, Screen.width - 32f);
+            var panel = new Rect((Screen.width - width) * .5f, Screen.height - 121f, width, 105f);
             string status = showStatus ? m_Status : "";
             if (m_HideControls)
             {
@@ -303,7 +306,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
                 "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
-                $"L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}    H · Hide controls    F10 / R3 · Exit", m_Text);
+                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    F10 / R3 · Exit", m_Text);
         }
 
         void OnDisable()
@@ -315,6 +318,7 @@ namespace FarAwayHome.Gameplay
         void Close()
         {
             if (s_Open != this) return;
+            ClearGroup();
             if (m_AlbumOpen) CloseAlbum();
             s_Open = null;
             s_ClosedFrame = Time.frameCount;

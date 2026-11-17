@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
+    [DefaultExecutionOrder(300)]
     public sealed class HomeArcade : MonoBehaviour
     {
         public PlayerCharacterController Player;
@@ -22,6 +23,11 @@ namespace FarAwayHome.Gameplay
         Color32[] pixels;
         Camera view;
         GameObject weapons;
+        AudioSource speaker;
+        GUIStyle caption;
+        AudioClip shotSound, hitSound, lifeSound;
+        float oldFov, zoomBlend;
+        bool zoomed;
         bool active, playerEnabled, weaponVisible;
         Vector3 oldPosition;
         Quaternion oldRotation, stickRest;
@@ -43,6 +49,14 @@ namespace FarAwayHome.Gameplay
             properties.SetTexture("_BaseMap",texture);
             Display.SetPropertyBlock(properties);
             if(Joystick)stickRest=Joystick.localRotation;
+            speaker=gameObject.AddComponent<AudioSource>();
+            speaker.playOnAwake=false;
+            speaker.spatialBlend=.72f;
+            speaker.minDistance=1f;
+            speaker.maxDistance=7f;
+            shotSound=Tone("Arcade laser",.09f,810f,265f);
+            hitSound=Tone("Arcade impact",.13f,235f,69f);
+            lifeSound=Tone("Arcade life lost",.31f,460f,115f);
             ResetRound();
             Draw();
         }
@@ -61,6 +75,7 @@ namespace FarAwayHome.Gameplay
             if(Player.IsDead||(k!=null&&k.escapeKey.wasPressedThisFrame)||
                 (pad!=null&&pad.buttonEast.wasPressedThisFrame)){End();return;}
             if(PhotoMode.CapturesInput||Time.timeScale<=0f)return;
+            if((k!=null&&k.zKey.wasPressedThisFrame)||(pad!=null&&pad.rightShoulder.wasPressedThisFrame))ToggleZoom();
             bool fire=(k!=null&&k.spaceKey.isPressed)||(pad!=null&&pad.buttonSouth.isPressed);
             steer=k!=null?(k.dKey.isPressed?1f:0f)-(k.aKey.isPressed?1f:0f):0f;
             if(pad!=null)steer=Mathf.Clamp(steer+pad.leftStick.x.ReadValue(),-1f,1f);
@@ -68,6 +83,8 @@ namespace FarAwayHome.Gameplay
             else if((k!=null&&k.enterKey.wasPressedThisFrame)||(pad!=null&&pad.startButton.wasPressedThisFrame))ResetRound();
             if(Time.time>=nextDraw){nextDraw=Time.time+.033f;Draw();}
         }
+
+        void ToggleZoom() => zoomed=!zoomed;
 
         void Begin()
         {
@@ -77,6 +94,8 @@ namespace FarAwayHome.Gameplay
             active=IsActive=true;
             oldPosition=view.transform.localPosition;
             oldRotation=view.transform.localRotation;
+            oldFov=view.fieldOfView;
+            zoomed=false;zoomBlend=0f;
             playerEnabled=Player.enabled;Player.enabled=false;
             var manager=Player.GetComponent<PlayerWeaponsManager>();
             weapons=manager&&manager.WeaponCamera?manager.WeaponCamera.gameObject:null;
@@ -101,8 +120,17 @@ namespace FarAwayHome.Gameplay
                     joystickArm.Reach(Joystick.position+Joystick.up*.055f,-ControlsPose.Seat.up-ControlsPose.Seat.right,true);
                 }
             }
-            view.transform.SetPositionAndRotation(CameraPoint.position,
-                Quaternion.LookRotation(LookPoint.position-CameraPoint.position));
+            zoomBlend=Mathf.MoveTowards(zoomBlend,zoomed?1f:0f,Time.unscaledDeltaTime*4.5f);
+            float blend=Mathf.SmoothStep(0f,1f,zoomBlend);
+            Vector3 display=Display.bounds.center;
+            Vector3 size=Display.transform.lossyScale;
+            float framing=Mathf.Max(Mathf.Abs(size.y),Mathf.Abs(size.x)/Mathf.Max(.75f,view.aspect));
+            float distance=framing*.56f/Mathf.Tan(19f*Mathf.Deg2Rad);
+            Vector3 close=display-Display.transform.forward*distance;
+            Vector3 eye=Vector3.Lerp(CameraPoint.position,close,blend);
+            Vector3 target=Vector3.Lerp(LookPoint.position,display,blend);
+            view.fieldOfView=Mathf.Lerp(oldFov,38f,blend);
+            view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
         }
 
         internal void End()
@@ -112,7 +140,8 @@ namespace FarAwayHome.Gameplay
             crew.Exit(transform,transform.position);
             mountedAnimator=null;joystickArm=null;
             if(Joystick)Joystick.localRotation=stickRest;
-            if(view)view.transform.SetLocalPositionAndRotation(oldPosition,oldRotation);
+            if(view){view.transform.SetLocalPositionAndRotation(oldPosition,oldRotation);view.fieldOfView=oldFov;}
+            if(speaker)speaker.Stop();
             if(weaponVisible&&weapons)weapons.SetActive(true);
             if(Player)Player.enabled=playerEnabled;
             ResetRound();
@@ -127,6 +156,7 @@ namespace FarAwayHome.Gameplay
             if(fire&&Time.time>=nextShot)
             {
                 nextShot=Time.time+.15f;
+                if(speaker)speaker.PlayOneShot(shotSound,.32f);
                 shots.Add(new Entity{position=new Vector2(ship,16f),speed=132f});
             }
             if(Time.time>=nextEnemy)
@@ -138,7 +168,7 @@ namespace FarAwayHome.Gameplay
             {
                 var enemy=enemies[i];enemy.position.y-=enemy.speed*dt;enemies[i]=enemy;
                 if(enemy.position.y<6f || enemy.position.y<18f&&Mathf.Abs(enemy.position.x-ship)<8f)
-                {enemies.RemoveAt(i);lives--; if(lives<=0)return;}
+                {enemies.RemoveAt(i);lives--;if(speaker)speaker.PlayOneShot(lifeSound,.52f);if(lives<=0)return;}
             }
             for(int i=shots.Count-1;i>=0;i--)
             {
@@ -146,7 +176,7 @@ namespace FarAwayHome.Gameplay
                 if(beam.position.y>Height){shots.RemoveAt(i);continue;}
                 for(int j=enemies.Count-1;j>=0;j--)
                     if((beam.position-enemies[j].position).sqrMagnitude<34f)
-                    {enemies.RemoveAt(j);shots.RemoveAt(i);score++;break;}
+                    {enemies.RemoveAt(j);shots.RemoveAt(i);score++;if(speaker)speaker.PlayOneShot(hitSound,.46f);break;}
             }
         }
 
@@ -193,11 +223,36 @@ namespace FarAwayHome.Gameplay
             if(PhotoMode.IsActive)return;
             if(!active&&!Nearby)return;
             string text=!active?"E / X · Stellar Run arcade":lives<=0?$"Game over · Score {score} · Enter / Start to replay":
-                $"Stellar Run · Score {score}     A/D or stick · Move     Space / A · Fire     ESC / B · Leave";
-            GUI.Box(new Rect((Screen.width-580f)*.5f,Screen.height-126f,580f,31f),text);
+                $"Stellar Run · Score {score}     A/D or stick · Move     Space / A · Fire    Z / RB · Zoom    ESC / B · Leave";
+            caption??=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,wordWrap=true};
+            caption.fontSize=Mathf.Clamp(Screen.height/47,15,22);
+            float width=Mathf.Min(790f,Screen.width-22f);
+            GUI.Box(new Rect((Screen.width-width)*.5f,Screen.height-126f,width,47f),text,caption);
         }
 
         void OnDisable()=>End();
-        void OnDestroy(){if(texture)Destroy(texture);}
+        static AudioClip Tone(string name,float duration,float from,float to)
+        {
+            const int rate=22050;
+            var samples=new float[Mathf.CeilToInt(duration*rate)];
+            float phase=0f;
+            for(int i=0;i<samples.Length;i++)
+            {
+                float t=i/(float)samples.Length;
+                phase+=Mathf.Lerp(from,to,t)*Mathf.PI*2f/rate;
+                samples[i]=(Mathf.Sin(phase)*.75f+Mathf.Sin(phase*2.03f)*.19f) *
+                    Mathf.Min(1f,t*45f)*(1f-t)*(1f-t);
+            }
+            var audio=AudioClip.Create(name,samples.Length,1,rate,false);
+            audio.SetData(samples,0);
+            return audio;
+        }
+        void OnDestroy()
+        {
+            if(texture)Destroy(texture);
+            if(shotSound)Destroy(shotSound);
+            if(hitSound)Destroy(hitSound);
+            if(lifeSound)Destroy(lifeSound);
+        }
     }
 }

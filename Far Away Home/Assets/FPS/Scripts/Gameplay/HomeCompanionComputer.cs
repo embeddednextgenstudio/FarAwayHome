@@ -70,6 +70,52 @@ namespace FarAwayHome.Gameplay
         bool m_ColorPreview;
         string m_Status;
         CompanionBedSleep m_Live, m_ReturnCompanion;
+        readonly System.Collections.Generic.Dictionary<int, CompanionBedSleep> m_HomeVisitors = new();
+        readonly System.Collections.Generic.Dictionary<int,int> m_GuestSpots = new();
+        bool m_PhoneSummon;
+        int m_InvitedSlot;
+        internal const int DesignerGuestLimit = 2;
+
+        internal string SavedContact(int slot)
+        {
+            var design = m_Roster?.Slots[slot];
+            return design != null && design.Saved && !CompanionBedSleep.IsDesignerSlotSeparated(slot) ? design.Name : null;
+        }
+
+        public bool InviteSavedContact(int slot, out string message)
+        {
+            if (slot < 0 || slot >= SlotCount || string.IsNullOrEmpty(SavedContact(slot)))
+            { message = "Contact unavailable."; return false; }
+            if (m_HomeVisitors.TryGetValue(slot,out var visitor) && visitor)
+            { message = visitor.CompanionName + " is already visiting."; return true; }
+            if (m_PendingUma || VisitorCount() >= DesignerGuestLimit || !ArrivalPoint)
+            { message = "The home has two guest spots. Dismiss a visitor first."; return false; }
+            var player = FindAnyObjectByType<PlayerInputHandler>();
+            if (!player) { message = "Phone unavailable while driving."; return false; }
+            m_Player = player;
+            if (!CompanionBedSleep.CommandOwner && DefaultCompanion) DefaultCompanion.SelectForCommands();
+            StartSummon(m_Roster.Slots[slot].Copy(),slot,true);
+            message = "Invitation accepted. Meet them at home.";
+            return true;
+        }
+
+        int VisitorCount()
+        {
+            int count=0;
+            foreach(var visitor in m_HomeVisitors.Values) if(visitor)count++;
+            return count;
+        }
+
+        internal CompanionBedSleep VisitorAt(int slot) => m_HomeVisitors.TryGetValue(slot,out var visitor) ? visitor : null;
+        internal void DismissContact(int slot)
+        {
+            if (!m_HomeVisitors.TryGetValue(slot,out var visitor) || !visitor) return;
+            if (CompanionBedSleep.CommandOwner == visitor && DefaultCompanion) DefaultCompanion.SelectForCommands();
+            if (m_Live == visitor) m_Live = null;
+            m_HomeVisitors.Remove(slot);
+            m_GuestSpots.Remove(slot);
+            Destroy(visitor.gameObject);
+        }
 
         GUIStyle m_TitleStyle;
         GUIStyle m_LabelStyle;
@@ -116,12 +162,13 @@ namespace FarAwayHome.Gameplay
             m_Use?.Dispose();
             m_Close?.Dispose();
             m_ControllerActions?.Dispose();
-            if (m_Live) Destroy(m_Live.gameObject);
+            foreach(var guest in m_HomeVisitors.Values) if(guest)Destroy(guest.gameObject);
             if (m_PreviewTexture) Destroy(m_PreviewTexture);
         }
 
         void Update()
         {
+            if (m_PhoneSummon && m_PendingUma) UpdatePendingUma();
             if (IsOpen)
             {
                 if (!PlayerIsInside())
@@ -131,7 +178,7 @@ namespace FarAwayHome.Gameplay
                     if (m_PickerRow >= 0) m_PickerRow = -1;
                     else CloseTerminal();
                 }
-                else if (m_PendingUma)
+                else if (m_PendingUma && !m_PhoneSummon)
                     UpdatePendingUma();
 
                 return;
@@ -316,8 +363,18 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            var preset = Models[m_Draft.Model];
-            var design = m_Draft.Copy();
+            if (m_HomeVisitors.TryGetValue(m_SelectedSlot,out var present) && present)
+            { present.SelectForCommands(); CloseTerminal(); return; }
+            if (VisitorCount() >= DesignerGuestLimit) { m_Status="Guest spots are full. Dismiss a visitor first."; return; }
+            StartSummon(m_Draft.Copy(),m_SelectedSlot,false);
+        }
+
+        void StartSummon(HomeCompanionDesign design,int slot,bool phone)
+        {
+            m_PhoneSummon=phone;
+            m_InvitedSlot=slot;
+            design.Normalize(slot,Models.Length);
+            var preset = Models[design.Model];
             var go = Instantiate(preset.Model, m_Staging);
             go.name = design.Name;
             if (preset.Uma)
@@ -358,7 +415,7 @@ namespace FarAwayHome.Gameplay
             if (appearance != null) appearance.ConfigureWardrobe(companion);
             else companion.CopyHomeSetup(preset.Wardrobe);
             companion.CompanionName = design.Name;
-            companion.SetAffectionSlot(m_SelectedSlot);
+            companion.SetAffectionSlot(m_InvitedSlot);
             var voice = VoiceAt(design.Voice);
             if (voice != null)
             {
@@ -377,19 +434,26 @@ namespace FarAwayHome.Gameplay
                 m_ReturnCompanion ? m_ReturnCompanion : DefaultCompanion;
             companion.AlternateCompanion = m_ReturnCompanion;
 
-            Vector3 position = ArrivalPoint.position;
+            int guestSpot=0;
+            foreach(var existing in m_GuestSpots)
+                if(existing.Value==0 && VisitorAt(existing.Key)) {guestSpot=1;break;}
+            m_GuestSpots[m_InvitedSlot]=guestSpot;
+            Vector3 position = ArrivalPoint.position + ArrivalPoint.right * (guestSpot==0 ? 0f : -1.35f);
             bool onMesh = NavMesh.SamplePosition(position, out NavMeshHit hit, .45f, NavMesh.AllAreas);
             if (onMesh) position = hit.position;
             go.transform.SetPositionAndRotation(position, ArrivalPoint.rotation);
-            CloseTerminal();
+            bool fromPhone=m_PhoneSummon;
+            m_PhoneSummon=false;
+            if (!fromPhone) CloseTerminal();
             go.transform.SetParent(null, true);
             agent.enabled = onMesh;
-            companion.SelectForCommands();
+            if (!fromPhone) companion.SelectForCommands();
             companion.ArriveFromDesigner(design.Outfit);
+            companion.SetGuestSpot(position, ArrivalPoint.rotation, fromPhone);
             if (voice != null && voice.Arrival && go.TryGetComponent(out AudioSource arrival))
                 arrival.PlayOneShot(voice.Arrival, .56f);
 
-            if (m_Live) Destroy(m_Live.gameObject);
+            m_HomeVisitors[m_InvitedSlot]=companion;
             m_Live = companion;
         }
 
@@ -403,10 +467,9 @@ namespace FarAwayHome.Gameplay
         void Dismiss()
         {
             if (!m_Live) return;
-            if (CompanionBedSleep.CommandOwner == m_Live && m_ReturnCompanion)
-                m_ReturnCompanion.SelectForCommands();
-            Destroy(m_Live.gameObject);
-            m_Live = null;
+            int slot=-1;
+            foreach(var item in m_HomeVisitors)if(item.Value==m_Live){slot=item.Key;break;}
+            if(slot>=0)DismissContact(slot);
             m_Status = "Companion dismissed.";
         }
 

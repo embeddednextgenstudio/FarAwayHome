@@ -46,10 +46,10 @@ namespace FarAwayHome.Gameplay
             Commit();
         }
 
-        public bool BuyMeal(Health health)
+        public bool BuyMeal(Health health,int price=12)
         {
-            if(Data.credits<12||!health)return false;
-            Data.credits-=12;
+            if(Data.credits<price||!health)return false;
+            Data.credits-=price;
             Data.hunger=Mathf.Min(100f,Data.hunger+48f);
             health.Heal(health.MaxHealth*.32f);
             Commit();

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.Events;
@@ -287,6 +287,7 @@ namespace Unity.FPS.Gameplay
         // Updates weapon position and camera FoV for the aiming transition
         void UpdateWeaponAiming()
         {
+            if (FarAwayHome.Gameplay.HomeArcade.IsActive) return;
             if (m_WeaponSwitchState == WeaponSwitchState.Up)
             {
                 WeaponController activeWeapon = GetActiveWeapon();

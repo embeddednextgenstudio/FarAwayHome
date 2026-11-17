@@ -75,7 +75,7 @@ namespace Unity.FPS.Gameplay
         public bool CanProcessInput()
         {
             return Cursor.lockState == CursorLockMode.Locked && !m_GameFlowManager.GameIsEnding &&
-                   !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
+                   !FarAwayHome.Gameplay.FieldTerminal.CapturesInput && !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
         }
 
         bool CanProcessGameplayInput() => CanProcessInput() && !FarAwayHome.Gameplay.DialogueCloseUp.IsActive

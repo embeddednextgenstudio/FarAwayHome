@@ -7,7 +7,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed class FreeRoamShop : MonoBehaviour
     {
-        public enum Kind { Work, Food, Clothes, Solar }
+        public enum Kind { Work, Food, Clothes, Solar, Cook }
         public Kind Station;
         public PlayerCharacterController Player;
         float workTime, workReady, statusUntil;
@@ -39,6 +39,8 @@ namespace FarAwayHome.Gameplay
             }
             else if(Station==Kind.Food&&pressed)
                 Show(economy.BuyMeal(Player.GetComponent<Health>())?"Meal eaten · restored hunger and health":"A meal costs 12 credits.");
+            else if(Station==Kind.Cook&&pressed)
+                Show(economy.BuyMeal(Player.GetComponent<Health>(),6)?"Meal cooked · hunger and health restored":"Ingredients cost 6 credits.");
             else if(Station==Kind.Clothes)
             {
                 if((k!=null&&k.rKey.wasPressedThisFrame)||(pad!=null&&pad.buttonNorth.wasPressedThisFrame))allyClothes=!allyClothes;
@@ -66,6 +68,7 @@ namespace FarAwayHome.Gameplay
             {
                 Kind.Work=>Time.time<workReady?"Maintenance terminal cooling down":
                     $"Hold E / X · Service the terminal ({Mathf.RoundToInt(workTime/5f*100f)}%) · 35 credits",
+                Kind.Cook=>"E / X · Cook a meal · 6 credits for ingredients",
                 Kind.Food=>"E / X · Buy and eat a meal · 12 credits",
                 Kind.Clothes=>allyClothes?"E / X · Ally clothes (30) · R / Y · Switch to player":
                     "E / X · Player jacket (38) · R / Y · Switch to ally",
