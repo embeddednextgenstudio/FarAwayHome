@@ -9,7 +9,7 @@ namespace FarAwayHome.Gameplay
     public sealed partial class PenalColonyCampaign
     {
         readonly List<Material> materials = new();
-        GameObject prison, transport, citySite, warden, cellDoor, serviceDoor, lockerDisplay, cageDoor;
+        GameObject prison, transport, citySite, warden, secondWarden, cellDoor, serviceDoor, lockerDisplay, cageDoor;
         Transform latch, isolationSwitch, transferSwitch, weaponRack, hatch, rescuePanel, worker, supply, shuttle;
         Vector3 cell, panelStart, armoryStart, cityEntry, captiveWorker, freedWorker;
         Vector3 origin;
@@ -17,13 +17,13 @@ namespace FarAwayHome.Gameplay
         Transform cellDoorVisual;
         Vector3 closedDoorVisualPosition;
         float originalViewDistance;
+        bool originalFog;
         Transform cellWarden;
-        GameObject workerAvatar;
-        float nextContactVisualCheck;
         Vector3 baseViewPosition;
 
         void BuildSpaces()
         {
+            cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
             origin = new Vector3(0f, Mathf.Max(player.KillHeight + 12f, -36f), -90f);
             cell = origin + new Vector3(0, .05f, 0);
             panelStart = origin + new Vector3(0, .05f, 19.4f);
@@ -34,6 +34,9 @@ namespace FarAwayHome.Gameplay
             red = CreateMaterial("Interlock red", new Color(.83f,.20f,.12f), true);
             blue = CreateMaterial("Circuit cyan", new Color(.14f,.8f,.87f), true);
             white = CreateMaterial("Prison workwear", new Color(.65f,.49f,.26f));
+            SurfaceMaps(hull, true, Vector2.one);
+            SurfaceMaps(floor, true, new Vector2(3f,8f));
+            SurfaceMaps(trim, false, Vector2.one);
             prison = new GameObject("Penal colony service level");
             prison.transform.position = origin;
             var p = prison.transform;
@@ -74,11 +77,16 @@ namespace FarAwayHome.Gameplay
             weaponRack = PanelAt(p,"CONFISCATED SIDEARM",new Vector3(-2.8f,1.27f,27.42f),blue);
             lockerDisplay = Box(p,"Sidearm indicator",new Vector3(-2.8f,1.5f,27.8f),new Vector3(.53f,.15f,.22f),white,false);
             hatch = PanelAt(p,"SERVICE HATCH · MARS",new Vector3(0,1.2f,34.47f),blue);
-            warden = MakeWarden(p);
+            warden = CastActor(p,"OWD Corridor Guard",new Vector3(.2f,0,7.8f),0,true,out firstPatrol).gameObject;
+            firstBeam = PatrolLamp(warden.transform);
+            secondWarden = CastActor(p,"OWD Service Guard",new Vector3(.8f,0,15.5f),180,true,out secondPatrol).gameObject;
+            secondBeam = PatrolLamp(secondWarden.transform);
             InstallPrisonKit(p);
             originalViewDistance = player.PlayerCamera.farClipPlane;
+            originalFog = RenderSettings.fog;
             BuildTransport();
             BuildCityContact();
+            SetUpSound(p);
         }
 
         void InstallPrisonKit(Transform parent)
@@ -137,6 +145,8 @@ namespace FarAwayHome.Gameplay
                             material = CreateMaterial(name, color, name == "PA_Status");
                             material.SetFloat("_Metallic", name == "PA_Bare_Metal" ? .63f : .2f);
                             material.SetFloat("_Smoothness", name == "PA_Bare_Metal" ? .48f : .32f);
+                            if (name == "PA_Frame" || name == "PA_Plate" || name == "PA_Bare_Metal")
+                                SurfaceMaps(material, false, Vector2.one);
                             surfaces.Add(name, material);
                         }
                         slots[i] = material;
@@ -159,24 +169,6 @@ namespace FarAwayHome.Gameplay
         void Wall(Transform parent, float x,float z,float width,float depth)
             => Box(parent,"Bulkhead",new Vector3(x,1.62f,z),new Vector3(width,3.35f,depth),hull);
 
-        GameObject MakeWarden(Transform parent)
-        {
-            var root = new GameObject("OWD Warden");
-            root.transform.SetParent(parent,false);
-            var arena = FindAnyObjectByType<FreeRoamBotArena>();
-            var model = arena && arena.BotPrefab ? arena.BotPrefab.transform.Find("BasicRobot") : null;
-            if (model)
-            {
-                var visual = Instantiate(model, root.transform);
-                visual.localPosition = Vector3.up * .65f;
-                foreach (var col in visual.GetComponentsInChildren<Collider>()) col.enabled = false;
-            }
-            else Box(root.transform,"Warden chassis",Vector3.up*1.15f,new Vector3(.9f,.8f,.7f),hull,false);
-            Box(root.transform,"Warden eye",new Vector3(0,1.17f,.49f),new Vector3(.3f,.12f,.05f),red,false);
-            root.transform.localPosition = new Vector3(0,0,11);
-            return root;
-        }
-
         void TickGuard()
         {
             if (step == Step.Cell && player.transform.position.z >= origin.z + 18.8f)
@@ -184,27 +176,19 @@ namespace FarAwayHome.Gameplay
                 Advance(Step.ServiceWing);
                 return;
             }
-            float phase = Time.time * 1.4f;
-            var next = new Vector3(Mathf.Sin(phase * .7f) * 1.25f, 0, 10.7f + Mathf.Sin(phase) * 3.1f);
-            var motion = next - warden.transform.localPosition;
-            if (motion.sqrMagnitude > .00002f) warden.transform.rotation = Quaternion.LookRotation(motion);
-            warden.transform.localPosition = next;
-            Vector3 eye = warden.transform.position + Vector3.up * 1.25f;
-            Vector3 target = player.PlayerCamera.transform.position;
-            Vector3 ray = target-eye;
-            bool crouch = player.IsCrouching;
-            bool seen = ray.sqrMagnitude < (crouch ? 9 : 36) &&
-                Vector3.Dot(ray.normalized,warden.transform.forward) > .28f &&
-                (!Physics.Raycast(eye,ray.normalized,out var hit,ray.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
-                    || hit.transform.IsChildOf(player.transform));
-            alert = Mathf.MoveTowards(alert, seen ? 1f : 0f, Time.deltaTime * (seen ? .85f : 1.35f));
+            float priorAlert = alert;
+            bool seen = ScanPatrol(firstPatrol,firstBeam,new Vector3(.2f,0,7.8f),
+                new Vector3(.2f,0,12.8f),1.42f,ref patrolForward);
+            seen |= ScanPatrol(secondPatrol,secondBeam,new Vector3(.8f,0,15.5f),
+                new Vector3(.8f,0,18.3f),1.18f,ref sentryForward);
+            alert = Mathf.MoveTowards(alert, seen ? 1f : 0f, Time.deltaTime * (seen ? .75f : 1.35f));
+            if (priorAlert < .25f && alert >= .25f) SoundAlarm();
             if (alert >= 1f)
             {
                 ResetAtCheckpoint();
-                Note("The warden caught you. Stay crouched and wait for it to turn away.");
+                Note("The patrol spotted you. Wait for the searchlight to pass, then move from cover to cover.");
             }
         }
-
         void BuildTransport()
         {
             transport = new GameObject("Prisoner transfer staging");
@@ -216,8 +200,8 @@ namespace FarAwayHome.Gameplay
             Box(t,"Cabin side",new Vector3(3.5f,1.5f,0),new Vector3(.3f,3.3f,13),hull);
             Box(t,"Cargo ramp",new Vector3(0,1.5f,6.1f),new Vector3(7,3.4f,.35f),trim);
             Sign(t,"OWD  /  PRISONER TRANSFER",new Vector3(0,2.3f,5.9f),0);
-            Human(t,"Escort 01",new Vector3(-1.55f,0,3.7f),trim);
-            Human(t,"Escort 02",new Vector3(1.55f,0,3.7f),trim);
+            CastActor(t,"Escort 01",new Vector3(-1.55f,0,3.7f),180,true,out _);
+            CastActor(t,"Escort 02",new Vector3(1.55f,0,3.7f),180,true,out _);
             Lamp(t,new Vector3(0,2.9f,2),new Color(.53f,.76f,1),7,15);
             Box(t,"Landing apron", new Vector3(9,-.4f,18),new Vector3(18,.5f,15),floor);
             shuttle = new GameObject("Prison transport shuttle").transform;
@@ -227,7 +211,7 @@ namespace FarAwayHome.Gameplay
             Box(shuttle,"Port thruster",new Vector3(-2.75f,-.18f,-1.15f),new Vector3(.9f,.85f,3.2f),blue,false);
             Box(shuttle,"Starboard thruster",new Vector3(2.75f,-.18f,-1.15f),new Vector3(.9f,.85f,3.2f),blue,false);
             Lamp(t,new Vector3(10,4,15),new Color(1,.55f,.35f),7,20);
-            cellWarden = Human(prison.transform,"Cell warden",new Vector3(1.35f,0,4.1f),trim);
+            cellWarden = CastActor(prison.transform,"Cell escort",new Vector3(1.3f,0,2.1f),0,true,out escortMotion);
             cellWarden.gameObject.SetActive(false);
             baseViewPosition = player.PlayerCamera.transform.localPosition;
         }
@@ -248,7 +232,7 @@ namespace FarAwayHome.Gameplay
             {
                 var pos = origin + new Vector3(0,1.56f,-1.7f);
                 cellWarden.gameObject.SetActive(true);
-                cellWarden.localPosition = new Vector3(1.3f,0,Mathf.Lerp(2.1f,3.0f,(elapsed-5.4f)/2.6f));
+                if (escortMotion) escortMotion.MoveTowards(new Vector3(1.3f,0,2.85f), .78f);
                 view.SetPositionAndRotation(pos,Quaternion.identity);
             }
         }
@@ -275,36 +259,11 @@ namespace FarAwayHome.Gameplay
             Box(c,"Supply bench",new Vector3(2,.50f,2),new Vector3(1.5f,1f,1.1f),trim);
             Sign(c,"PUMP STATION · 07",new Vector3(0,2.83f,-2.72f),0);
             Lamp(c,new Vector3(0,2.2f,-1),new Color(.75f,.86f,1),4,9);
-            worker = Human(c,"Mara · Resistance pump technician",new Vector3(-.4f,.04f,.15f),white);
+            DressPumpStation(c);
+            worker = CastActor(c,"Mara · Resistance pump technician",new Vector3(-.4f,.04f,.15f),180,false,out maraMotion);
             captiveWorker = worker.position;
-            freedWorker = c.TransformPoint(new Vector3(-1.9f,.04f,1.45f));
-            foreach (var venue in FindObjectsByType<VenuePatrons>())
-            {
-                if (venue.Avatars == null) continue;
-                var template = System.Array.Find(venue.Avatars, model => model && model.name == "Venue Patron UMA");
-                if (!template) continue;
-                citySite.SetActive(false);
-                workerAvatar = Instantiate(template,c);
-                workerAvatar.name = "Mara · Colony uniform";
-                workerAvatar.transform.SetPositionAndRotation(captiveWorker,Quaternion.Euler(0,180,0));
-                break;
-            }
+            freedWorker = c.TransformPoint(new Vector3(-1.55f,.04f,1.32f));
         }
-
-        void UpdateContactVisual()
-        {
-            if (!workerAvatar || Time.unscaledTime < nextContactVisualCheck || !worker.gameObject.activeSelf) return;
-            nextContactVisualCheck = Time.unscaledTime + .45f;
-            foreach (var skin in workerAvatar.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                if (!skin.enabled || !skin.sharedMesh) continue;
-                foreach (var collider in workerAvatar.GetComponentsInChildren<Collider>()) collider.enabled = false;
-                if (workerAvatar.TryGetComponent<Animator>(out var animator)) animator.applyRootMotion = false;
-                worker.gameObject.SetActive(false);
-                break;
-            }
-        }
-
         Vector3 SurfaceAt(float x, float z)
         {
             Vector3 seed = new Vector3(x, session.ClinicBed.position.y + 1.7f,z);
@@ -389,6 +348,8 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (started && InPrison) RenderSettings.fog = originalFog;
+            if (synthesizedAlarm) Destroy(synthesizedAlarm);
             foreach(var material in materials) if(material) Destroy(material);
             foreach(var root in new[]{prison,transport,citySite}) if(root) Destroy(root);
         }

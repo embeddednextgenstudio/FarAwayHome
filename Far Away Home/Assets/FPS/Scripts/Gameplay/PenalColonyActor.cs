@@ -1,0 +1,76 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace FarAwayHome.Gameplay
+{
+    internal sealed class PenalColonyActor : MonoBehaviour
+    {
+        PlayableGraph graph;
+        AnimationMixerPlayable mixer;
+        AnimationClipPlayable idle, walk;
+        float weight;
+        float footstepTimer, motion;
+        AudioSource speaker;
+        AudioClip footstep;
+
+        internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step)
+        {
+            if (!animator || !stand || !stride) return;
+            animator.runtimeAnimatorController = null;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            graph = PlayableGraph.Create(name);
+            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            mixer = AnimationMixerPlayable.Create(graph, 2);
+            idle = AnimationClipPlayable.Create(graph, stand);
+            walk = AnimationClipPlayable.Create(graph, stride);
+            graph.Connect(idle, 0, mixer, 0);
+            graph.Connect(walk, 0, mixer, 1);
+            mixer.SetInputWeight(0, 1f);
+            AnimationPlayableOutput.Create(graph, "Campaign animation", animator).SetSourcePlayable(mixer);
+            footstep = step;
+            if (step) speaker = PenalColonyCampaign.SpatialSound(gameObject);
+            graph.Play();
+        }
+
+        internal void MoveTowards(Vector3 destination, float speed)
+        {
+            Vector3 delta = destination - transform.localPosition;
+            delta.y = 0f;
+            motion = delta.sqrMagnitude > .003f ? speed : 0f;
+            if (motion == 0f) return;
+            transform.localRotation = Quaternion.RotateTowards(transform.localRotation,
+                Quaternion.LookRotation(delta), 330f * Time.deltaTime);
+            transform.localPosition = Vector3.MoveTowards(transform.localPosition, destination, speed * Time.deltaTime);
+        }
+
+        internal void Hold() => motion = 0f;
+
+        void Update()
+        {
+            if (!graph.IsValid()) return;
+            weight = Mathf.MoveTowards(weight, motion > .05f ? 1f : 0f, Time.deltaTime * 5f);
+            mixer.SetInputWeight(0, 1f - weight);
+            mixer.SetInputWeight(1, weight);
+            Loop(idle);
+            Loop(walk);
+            if (!speaker || weight < .55f) { footstepTimer = .1f; return; }
+            footstepTimer -= Time.deltaTime;
+            if (footstepTimer > 0f) return;
+            footstepTimer = Mathf.Clamp(.76f / motion, .29f, .85f);
+            speaker.pitch = Random.Range(.88f, 1.04f);
+            speaker.PlayOneShot(footstep, .52f);
+        }
+
+        static void Loop(AnimationClipPlayable clip)
+        {
+            if (clip.GetTime() >= clip.GetAnimationClip().length)
+                clip.SetTime(clip.GetTime() % clip.GetAnimationClip().length);
+        }
+
+        void OnEnable() { if (graph.IsValid()) graph.Play(); }
+        void OnDisable() { if (graph.IsValid()) graph.Stop(); }
+        void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
+    }
+}

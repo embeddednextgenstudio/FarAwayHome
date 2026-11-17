@@ -115,22 +115,26 @@ namespace FarAwayHome.Gameplay
                 else ShowTransport(elapsed);
                 return;
             }
-            if (player.IsDead || !player.isActiveAndEnabled || !input.CanProcessInput() || input.ActivityCapturesInput) return;
+            if (player.IsDead || !player.isActiveAndEnabled) return;
+            if (InPrison)
+            {
+                AnimateCellDoor();
+                TickGuard();
+            }
+            else UpdateMara();
+            if (!input.CanProcessInput() || input.ActivityCapturesInput) return;
             if (keyboard != null && keyboard.f6Key.wasPressedThisFrame && InPrison)
             {
                 ResetAtCheckpoint();
                 return;
             }
-            if (InPrison) AnimateCellDoor();
-            if (InPrison && step <= Step.ServiceWing) TickGuard();
-            if (!InPrison) UpdateContactVisual();
-
             if (!use) return;
             switch (step)
             {
                 case Step.Cell when Near(latch):
                     cellDoor.SetActive(false);
-                    Note("Maintenance release tripped. Stay low past the warden.");
+                    PlayInterlock(latchSound);
+                    Note("Bulkhead releasing. Watch the searchlights and listen for boots.");
                     break;
                 case Step.ServiceWing when Near(isolationSwitch):
                     isolator = 1;
@@ -148,20 +152,31 @@ namespace FarAwayHome.Gameplay
                 case Step.Armed when Near(hatch):
                     MoveTo(cityEntry, 95f);
                     Advance(Step.City);
+                    RenderSettings.fog = originalFog;
                     Note("Mara: I keep the colony water pumps working. They took me to the annex. I know where they're holding the next labor detail.");
                     break;
                 case Step.City when Near(rescuePanel):
                     if (session.TryGetComponent<FreeRoamEconomy>(out var economy))
                         economy.Data.credits += 50;
+                    maraWalking = true;
                     Advance(Step.Safehouse);
-                    Note("Mara: We can shelter people here. I'll get you the labor manifests. +50 credits and safehouse access.");
+                    PlayInterlock(gateSound);
+                    Note("Mara: Check the pump console with me. I saved a copy of the labor manifest. +50 credits and safehouse access.");
                     break;
                 case Step.Safehouse when Near(supply):
                     ResetVitals();
                     session.SaveNow();
                     Note("Safehouse supplies restored your health and stamina.");
                     break;
+                case Step.Safehouse when !maraWalking && Near(worker):
+                    Note("Mara: The manifest has names and transfer times. The regime moves the next work detail at dawn.");
+                    break;
             }
+        }
+
+        void LateUpdate()
+        {
+            if (started && InPrison) RenderSettings.fog = false;
         }
 
         bool Near(Transform target) => target &&
@@ -232,15 +247,15 @@ namespace FarAwayHome.Gameplay
             cellDoor.SetActive(step <= Step.Cell);
             serviceDoor.SetActive(step < Step.Powered);
             lockerDisplay.SetActive(step < Step.Armed);
-            warden.SetActive(step >= Step.Cell && step <= Step.Armed);
+            bool patrolsActive = step >= Step.Cell && step <= Step.Armed;
+            warden.SetActive(patrolsActive);
+            secondWarden.SetActive(patrolsActive);
             transport.SetActive(step == Step.Transport);
             cellWarden.gameObject.SetActive(false);
             citySite.SetActive(!InPrison);
             cageDoor.SetActive(step < Step.Safehouse);
             supply.gameObject.SetActive(step == Step.Safehouse);
-            Vector3 contactPosition = step == Step.Safehouse ? freedWorker : captiveWorker;
-            worker.position = contactPosition;
-            if (workerAvatar) workerAvatar.transform.position = contactPosition;
+            if (!maraWalking) worker.position = step == Step.Safehouse ? freedWorker : captiveWorker;
             SetSignal(isolationSwitch, step >= Step.Powered || isolator == 1);
             SetSignal(transferSwitch, step >= Step.Powered);
             SetSignal(rescuePanel, step >= Step.Safehouse);
@@ -292,7 +307,7 @@ namespace FarAwayHome.Gameplay
                 Step.Powered => "Pick up the confiscated sidearm in the unlocked armory.",
                 Step.Armed => "Open the service hatch and get out into the city.",
                 Step.City => "Find Mara at the detention annex. Free her before the next labor detail.",
-                _ => "Mara is free. Restock health and stamina at the Pump Station safehouse."
+                _ => "Restock at the medical bench or speak to Mara about the next labor detail."
             };
             Transform point = step switch
             {
@@ -301,7 +316,7 @@ namespace FarAwayHome.Gameplay
                 Step.Powered => weaponRack,
                 Step.Armed => hatch,
                 Step.City => rescuePanel,
-                _ => supply
+                _ => !maraWalking && Near(worker) ? worker : supply
             };
             if (point && !Near(point))
                 instruction += $"  {Vector3.Distance(player.transform.position, point.position):0} m";
