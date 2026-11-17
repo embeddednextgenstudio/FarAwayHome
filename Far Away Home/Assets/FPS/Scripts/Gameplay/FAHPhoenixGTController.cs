@@ -71,17 +71,18 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
-            if (PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
+            if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             UpdateEngineAudio();
             if (!IsDriving)
             {
-                if (PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
                 Camera cam = Camera.main;
                 if (cam && PressedInteract() &&
                     Vector3.Distance(cam.transform.position,transform.position) <= EnterDistance)
                 {
                     var controller = cam.GetComponentInParent<CharacterController>();
-                    if (controller) Enter(controller);
+                    if (controller && controller.TryGetComponent<PlayerInputHandler>(out var input) &&
+                        input.CanProcessInput() && !input.ActivityCapturesInput)
+                        Enter(controller);
                 }
                 return;
             }

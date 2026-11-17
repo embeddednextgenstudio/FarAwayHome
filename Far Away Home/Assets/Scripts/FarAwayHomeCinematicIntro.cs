@@ -1,5 +1,7 @@
+using System.Collections;
 using UnityEngine.Video;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>Lightweight cinematic studio splash and keyboard/controller-friendly main menu.</summary>
@@ -54,9 +56,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_Elapsed += Time.unscaledDeltaTime;
         float introEnd = FirstLogoSeconds + SecondLogoSeconds + TitleRevealSeconds;
         if (m_Elapsed >= introEnd) m_Menu = true;
-        bool confirm = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
-                       Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton0) ||
-                       Input.GetKeyDown(KeyCode.JoystickButton7);
+        var keyboard = Keyboard.current;
+        var pad = Gamepad.current;
+        bool confirm = (keyboard != null && (keyboard.enterKey.wasPressedThisFrame ||
+            keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) ||
+            (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
         if (!confirm) return;
         if (!m_Menu)
         {
@@ -74,6 +78,13 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             return;
         }
         m_Loading = true;
+        StartCoroutine(LoadFreeRoam());
+    }
+
+    IEnumerator LoadFreeRoam()
+    {
+        // Give the menu a frame to display loading feedback before the scene activates.
+        yield return null;
         SceneManager.LoadScene(StartScene);
     }
 
@@ -167,7 +178,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         GUI.color = new Color(1, 1, 1, titleAlpha);
         m_Title.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .058f, 30f, 92f));
         GUI.Label(new Rect(w * .07f, h * .26f, w * .86f, h * .20f), "FAR AWAY HOME", m_Title);
-        GUI.Label(new Rect(w * .1f, h * .45f, w * .8f, h * .07f), "YOUR JOURNEY BEGINS BEYOND THE STARS", m_Subtitle);
+        GUI.Label(new Rect(w * .1f, h * .45f, w * .8f, h * .07f), "MARS COLONY  ·  OPEN WORLD", m_Subtitle);
         GUI.color = old;
         if (!m_Menu) return;
 
@@ -175,9 +186,13 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         Fill(new Rect(w * .34f, h * .64f, w * .32f, h * .085f), new Color(.02f, .19f, .29f, .78f));
         Fill(new Rect(w * .34f, h * .64f, w * .32f, 2f), new Color(.2f, .9f, 1f, pulse));
         GUI.color = new Color(1f, 1f, 1f, pulse);
-        if (GUI.Button(new Rect(w * .34f, h * .64f, w * .32f, h * .085f), "PRESS START", m_Prompt)) StartGame();
+        var start = new Rect(w * .34f, h * .64f, w * .32f, h * .085f);
+        if (m_Loading)
+            GUI.Label(start, "LOADING MARS", m_Prompt);
+        else if (GUI.Button(start, "FREE ROAM", m_Prompt))
+            StartGame();
         GUI.color = Color.white;
-        GUI.Label(new Rect(w * .1f, h * .77f, w * .8f, h * .06f), "ENTER  /  SPACE  /  CONTROLLER A  •  START", m_Small);
-        if (m_Loading) GUI.Label(new Rect(0, h * .88f, w, h * .06f), "LOADING...", m_Subtitle);
+        if (!m_Loading)
+            GUI.Label(new Rect(w * .1f, h * .77f, w * .8f, h * .06f), "ENTER  /  SPACE  /  CONTROLLER A", m_Small);
     }
 }

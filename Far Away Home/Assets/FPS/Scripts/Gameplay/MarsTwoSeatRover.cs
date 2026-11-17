@@ -1,3 +1,4 @@
+using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Playables;
@@ -25,6 +26,7 @@ namespace FarAwayHome.Gameplay
         public Transform ExitPoint;
         public Camera CockpitCamera;
         public MeshCollider TerrainCollider;
+        public BoxCollider DrivingHull;
         public bool AutoWheelGroundClearance = true;
         [Min(0f)] public float TireGroundGap = 0.03f;
         public float GroundClearance = 1.45f;
@@ -97,13 +99,14 @@ namespace FarAwayHome.Gameplay
             body.isKinematic = true;
             body.linearDamping = 1.1f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             RefreshGroundClearance();
         }
         void Update()
         {
-            if (m_ResidentVehicle || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
+            if (m_ResidentVehicle || Time.timeScale <= 0f || PhotoMode.CapturesInput ||
+                PlayerCompanionActivities.IsActive) return;
             if (Player == null)
             {
                 GameObject tagged = GameObject.FindGameObjectWithTag("Player");
@@ -115,7 +118,9 @@ namespace FarAwayHome.Gameplay
             if (PressedInteract())
             {
                 if (driving) Exit();
-                else if (Player != null && Vector3.Distance(Player.position,transform.position) <= EnterDistance)
+                else if (Player != null && Vector3.Distance(Player.position,transform.position) <= EnterDistance &&
+                    (!Player.TryGetComponent<PlayerInputHandler>(out var input) ||
+                        (input.CanProcessInput() && !input.ActivityCapturesInput)))
                     Enter();
             }
             if (driving)
@@ -162,6 +167,14 @@ namespace FarAwayHome.Gameplay
             {
                 position.y += thrusters.HopHeight;
                 position += rotation * Vector3.right * (thrusters.LateralSpeed * Time.fixedDeltaTime);
+            }
+            Vector3 horizontalMotion = Vector3.ProjectOnPlane(position - body.position, Vector3.up);
+            if (DrivingHull && horizontalMotion.sqrMagnitude > .000001f &&
+                body.SweepTest(horizontalMotion.normalized, out var obstacle,
+                    horizontalMotion.magnitude + .08f, QueryTriggerInteraction.Ignore) && obstacle.normal.y < .55f)
+            {
+                forwardSpeed = 0f;
+                position -= horizontalMotion;
             }
             body.MoveRotation(rotation);
             body.MovePosition(position);

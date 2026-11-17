@@ -26,13 +26,38 @@ namespace FarAwayHome.Gameplay
         float nextDecision;
         float smoothedSpeed;
         System.Random random;
+        NavMeshPath wanderPath;
+        RuntimeAnimatorController animatorController;
+        bool hasSpeed;
+        bool hasMotionSpeed;
+        static readonly int Speed = Animator.StringToHash("Speed");
+        static readonly int MotionSpeed = Animator.StringToHash("MotionSpeed");
 
         void Start()
         {
             random = new System.Random(RandomOffset);
             if (Home == Vector3.zero) Home = transform.position;
             agent = GetComponent<NavMeshAgent>();
-            if (agent == null) agent = gameObject.AddComponent<NavMeshAgent>();
+            if (agent != null && (!EnableWandering || !agent.isOnNavMesh)) agent.enabled = false;
+            if (EnableWandering && (agent == null || !agent.enabled))
+            {
+                var filter = new NavMeshQueryFilter
+                {
+                    agentTypeID = agent != null ? agent.agentTypeID : NavMesh.GetSettingsByIndex(0).agentTypeID,
+                    areaMask = agent != null ? agent.areaMask : NavMesh.AllAreas
+                };
+                if (NavMesh.SamplePosition(transform.position, out var ground, 2.5f, filter) &&
+                    Mathf.Abs(ground.position.y - transform.position.y) <= 1f)
+                {
+                    transform.position = ground.position + Vector3.up * (agent != null ? agent.baseOffset : 0f);
+                    if (agent == null) agent = gameObject.AddComponent<NavMeshAgent>();
+                    else agent.enabled = true;
+                }
+            }
+            lastPosition = transform.position;
+            nextDecision = Time.time + NextIdle();
+            if (agent == null || !agent.enabled) return;
+            wanderPath = new NavMeshPath();
             agent.speed = WalkSpeed;
             agent.angularSpeed = 220f;
             agent.acceleration = 5f;
@@ -41,8 +66,6 @@ namespace FarAwayHome.Gameplay
             agent.height = 1.8f;
             agent.autoBraking = true;
             if (!agent.isOnNavMesh) agent.enabled = false;
-            lastPosition = transform.position;
-            nextDecision = Time.time + NextIdle();
         }
 
         void Update()
@@ -64,10 +87,9 @@ namespace FarAwayHome.Gameplay
                 NavMeshHit hit;
                 if (!NavMesh.SamplePosition(destination, out hit, 2.5f, agent.areaMask))
                     continue;
-                NavMeshPath path = new NavMeshPath();
-                if (!agent.CalculatePath(hit.position, path) ||
-                    path.status != NavMeshPathStatus.PathComplete) continue;
-                agent.SetPath(path);
+                if (!agent.CalculatePath(hit.position, wanderPath) ||
+                    wanderPath.status != NavMeshPathStatus.PathComplete) continue;
+                agent.SetPath(wanderPath);
                 break;
             }
         }
@@ -91,15 +113,19 @@ namespace FarAwayHome.Gameplay
             smoothedSpeed = Mathf.Lerp(smoothedSpeed, measured,
                 1f - Mathf.Exp(-Time.deltaTime * 9f));
             if (animator == null || animator.runtimeAnimatorController == null) return;
-            // Optional compatibility with common humanoid Animator controllers.
-            // UMA users can supply a custom controller with these parameters.
-            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            if (animatorController != animator.runtimeAnimatorController)
             {
-                if (parameter.type != AnimatorControllerParameterType.Float) continue;
-                if (parameter.name == "Speed") animator.SetFloat("Speed", smoothedSpeed);
-                else if (parameter.name == "MotionSpeed")
-                    animator.SetFloat("MotionSpeed", smoothedSpeed > .12f ? 1f : 0f);
+                animatorController = animator.runtimeAnimatorController;
+                hasSpeed = hasMotionSpeed = false;
+                foreach (var parameter in animator.parameters)
+                {
+                    if (parameter.type != AnimatorControllerParameterType.Float) continue;
+                    hasSpeed |= parameter.nameHash == Speed;
+                    hasMotionSpeed |= parameter.nameHash == MotionSpeed;
+                }
             }
+            if (hasSpeed) animator.SetFloat(Speed, smoothedSpeed);
+            if (hasMotionSpeed) animator.SetFloat(MotionSpeed, smoothedSpeed > .12f ? 1f : 0f);
         }
     }
 }

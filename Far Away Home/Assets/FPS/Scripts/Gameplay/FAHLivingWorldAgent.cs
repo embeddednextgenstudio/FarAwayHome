@@ -30,6 +30,7 @@ namespace FarAwayHome.LivingWorld
         bool isWalking;
         int visits;
         bool hasNavMesh;
+        NavMeshPath wanderPath;
 
         void Awake()
         {
@@ -47,13 +48,8 @@ namespace FarAwayHome.LivingWorld
             {
                 nav.speed = WalkSpeed;
                 nav.stoppingDistance = ArrivalDistance;
-                hasNavMesh = nav.enabled && nav.isOnNavMesh;
-                if (!hasNavMesh)
-                {
-                    Debug.LogWarning("[FAH Living World] No baked NavMesh beneath " + name +
-                        ". Agent will stay put until navigation is configured.",this);
-                    nav.enabled = false;
-                }
+                wanderPath = new NavMeshPath();
+                TryBindWanderAgent();
             }
             nextDecision = Time.time + Random.Range(.3f,2f);
         }
@@ -89,6 +85,21 @@ namespace FarAwayHome.LivingWorld
             PickDestination();
         }
 
+        void TryBindWanderAgent()
+        {
+            hasNavMesh = nav && nav.enabled && nav.isOnNavMesh;
+            if (!nav) return;
+            if (hasNavMesh) return;
+            nav.enabled = false;
+            var filter = new NavMeshQueryFilter { agentTypeID = nav.agentTypeID, areaMask = nav.areaMask };
+            if (!NavMesh.SamplePosition(transform.position, out var ground, 3f, filter) ||
+                Mathf.Abs(ground.position.y - transform.position.y) > 1f) return;
+            transform.position = ground.position + Vector3.up * nav.baseOffset;
+            nav.enabled = true;
+            hasNavMesh = nav.isOnNavMesh;
+            if (!hasNavMesh) nav.enabled = false;
+        }
+
         bool TrySocialize()
         {
             var others = FindObjectsByType<FAHLivingWorldAgent>(FindObjectsSortMode.None);
@@ -114,7 +125,9 @@ namespace FarAwayHome.LivingWorld
 
         void PickDestination()
         {
-            if (!nav || !hasNavMesh || !nav.enabled || Zones == null || Zones.Length == 0)
+            if (!hasNavMesh || !nav || !nav.enabled || !nav.isOnNavMesh)
+                TryBindWanderAgent();
+            if (!hasNavMesh || Zones == null || Zones.Length == 0)
             {
                 StopWalking();
                 return;
@@ -135,9 +148,9 @@ namespace FarAwayHome.LivingWorld
                 var sample = zone.SamplePoint(transform.position.GetHashCode() ^ (++visits * 7919));
                 NavMeshHit hit;
                 if (!NavMesh.SamplePosition(sample,out hit,Mathf.Max(2f,zone.Radius),nav.areaMask)) continue;
-                NavMeshPath path = new NavMeshPath();
-                if (!nav.CalculatePath(hit.position,path) || path.status != NavMeshPathStatus.PathComplete) continue;
-                if (!nav.SetDestination(hit.position)) continue;
+                if (!nav.CalculatePath(hit.position, wanderPath) ||
+                    wanderPath.status != NavMeshPathStatus.PathComplete || !nav.SetPath(wanderPath)) continue;
+                nav.isStopped = false;
                 destination = zone;
                 SetWalking(true);
                 return;

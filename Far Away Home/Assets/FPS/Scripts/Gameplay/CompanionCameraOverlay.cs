@@ -25,6 +25,7 @@ namespace FarAwayHome.Gameplay
         [Header("Render quality")]
         [Range(256, 1024)] public int TextureWidth = 512;
         [Range(144, 576)] public int TextureHeight = 288;
+        [Min(10f)] public float ViewDistance = 45f;
 
         Camera m_Camera;
         CompanionBedSleep m_Home;
@@ -61,6 +62,7 @@ namespace FarAwayHome.Gameplay
             m_Camera.clearFlags = CameraClearFlags.Skybox;
             m_Camera.allowHDR = false;
             m_Camera.allowMSAA = false;
+            m_Camera.farClipPlane = ViewDistance;
             m_Initialized = true;
         }
 
@@ -93,7 +95,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (Event.current.type != EventType.Repaint || PhotoMode.IsActive) return;
             if (m_Camera == null || !m_Camera.enabled || m_Texture == null) return;
             // Cap existing serialized instances too: old scenes may still contain 0.28.
             float width = Mathf.Min(Screen.width * Mathf.Min(ScreenWidthFraction, 0.18f), Screen.width - 2f * ScreenMargin);

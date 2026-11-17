@@ -1,4 +1,5 @@
 using System;
+using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -22,17 +23,24 @@ namespace FarAwayHome.Gameplay
         bool previousCursor;
         string caller, incoming, conversation, contact, callback;
         float callbackAt;
-        float ringUntil, callEnds;
+        float ringUntil, callEnds, nextRing;
+        AudioSource phoneSpeaker;
+        AudioClip ringClip;
         GUIStyle title, body, button, selected;
         Color cyan=new(.24f,.85f,1f);
 
         void Awake()=>Instance=this;
-        void OnDestroy(){if(Instance==this)Instance=null;}
+        void OnDestroy()
+        {
+            if(Instance==this)Instance=null;
+            if(ringClip)Destroy(ringClip);
+            if(phoneSpeaker)Destroy(phoneSpeaker);
+        }
 
         public bool QueueIncoming(string name,string line)
         {
             if(string.IsNullOrWhiteSpace(name)||caller!=null||contact!=null)return false;
-            caller=name;incoming=line;ringUntil=Time.unscaledTime+30f;
+            caller=name;incoming=line;nextRing=Time.unscaledTime;ringUntil=nextRing+30f;
             return true;
         }
 
@@ -49,11 +57,41 @@ namespace FarAwayHome.Gameplay
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
                 !Player||!Player.isActiveAndEnabled||Player.IsDead||Time.timeScale<=0f;
             if(blocked){if(page!=Page.Closed)SetPage(Page.Closed);return;}
+            if(caller!=null&&Time.unscaledTime>=nextRing)
+            {
+                nextRing=Time.unscaledTime+4f;
+                PlayRing();
+            }
             var k=Keyboard.current;
             if(k==null)return;
             if(k.mKey.wasPressedThisFrame)SetPage(page==Page.Map?Page.Closed:Page.Map);
             if(k.pKey.wasPressedThisFrame)SetPage(page==Page.Phone?Page.Closed:Page.Phone);
             if(k.escapeKey.wasPressedThisFrame&&page!=Page.Closed)SetPage(Page.Closed);
+        }
+
+        void PlayRing()
+        {
+            if(!phoneSpeaker)
+            {
+                phoneSpeaker=gameObject.AddComponent<AudioSource>();
+                phoneSpeaker.playOnAwake=false;
+                phoneSpeaker.spatialBlend=0f;
+                if(FindAnyObjectByType<AudioManager>())
+                    phoneSpeaker.outputAudioMixerGroup=AudioUtility.GetAudioGroup(AudioUtility.AudioGroups.HUDObjective);
+                const int sampleRate=24000;
+                const float duration=.32f;
+                float[] samples=new float[(int)(sampleRate*duration)];
+                for(int i=0;i<samples.Length;i++)
+                {
+                    float t=i/(float)sampleRate;
+                    float noteTime=t<.16f?t:t-.16f;
+                    float envelope=Mathf.Clamp01(noteTime/.012f)*Mathf.Clamp01((.125f-noteTime)/.035f);
+                    samples[i]=.25f*envelope*Mathf.Sin(2f*Mathf.PI*(t<.16f?660f:880f)*noteTime);
+                }
+                ringClip=AudioClip.Create("Commlink ring",samples.Length,1,sampleRate,false);
+                ringClip.SetData(samples,0);
+            }
+            phoneSpeaker.PlayOneShot(ringClip,.55f);
         }
 
         void SetPage(Page next)
@@ -74,9 +112,11 @@ namespace FarAwayHome.Gameplay
         void ResolveIncoming(bool answer)
         {
             if(caller==null)return;
-            if(answer)OpenCall(caller,incoming);
-            CallResolved?.Invoke(caller,answer);
+            string resolvedCaller=caller;
+            if(answer)OpenCall(resolvedCaller,incoming);
             caller=null;incoming=null;
+            if(phoneSpeaker)phoneSpeaker.Stop();
+            CallResolved?.Invoke(resolvedCaller,answer);
         }
 
         void OpenCall(string name,string line)
@@ -99,11 +139,13 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if(PhotoMode.IsActive||!Player||!Player.isActiveAndEnabled)return;
+            if(page==Page.Closed && (Event.current.type != EventType.Repaint ||
+                (caller==null && waypoint<0))) return;
             Styles();
             if(page==Page.Closed)
             {
                 if(caller!=null)GUI.Box(new Rect(Screen.width-380f,86f,353f,55f),caller+" is calling · P",selected);
-                if(waypoint>=0&&waypoint<Locations.Length&&Locations[waypoint].Point)
+                if(Locations!=null&&waypoint>=0&&waypoint<Locations.Length&&Locations[waypoint].Point)
                 {
                     var p=Locations[waypoint];
                     GUI.Box(new Rect(18f,Screen.height-72f,360f,43f),$"{p.Name}  ·  {Vector3.Distance(Player.transform.position,p.Point.position):0} m  ·  M",button);

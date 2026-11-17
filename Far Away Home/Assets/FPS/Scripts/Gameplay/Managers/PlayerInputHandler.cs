@@ -78,10 +78,12 @@ namespace Unity.FPS.Gameplay
                    !FarAwayHome.Gameplay.FieldTerminal.CapturesInput && !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
         }
 
-        bool CanProcessGameplayInput() => CanProcessInput() && !FarAwayHome.Gameplay.DialogueCloseUp.IsActive
-            && !FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
-            && !FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
-            && !FarAwayHome.Gameplay.LeisureVenue.IsActive && !FarAwayHome.Gameplay.HomeArcade.IsActive;
+        public bool ActivityCapturesInput => FarAwayHome.Gameplay.DialogueCloseUp.IsActive
+            || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
+            || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
+            || FarAwayHome.Gameplay.LeisureVenue.IsActive || FarAwayHome.Gameplay.HomeArcade.IsActive;
+
+        bool CanProcessGameplayInput() => CanProcessInput() && !ActivityCapturesInput;
 
         public Vector3 GetMoveInput()
         {

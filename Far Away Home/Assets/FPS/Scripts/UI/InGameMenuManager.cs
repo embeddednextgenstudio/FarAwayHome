@@ -1,3 +1,4 @@
+using FarAwayHome.Gameplay;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
@@ -7,6 +8,7 @@ using UnityEngine.UI;
 
 namespace Unity.FPS.UI
 {
+    [DefaultExecutionOrder(-50)]
     public class InGameMenuManager : MonoBehaviour
     {
         [Tooltip("Root GameObject of the menu used to toggle its activation")]
@@ -33,6 +35,7 @@ namespace Unity.FPS.UI
         PlayerInputHandler m_PlayerInputsHandler;
         Health m_PlayerHealth;
         FramerateCounter m_FramerateCounter;
+        float m_VolumeBeforePause = 1f;
         
         private InputAction m_SubmitAction;
         private InputAction m_CancelAction;
@@ -78,16 +81,17 @@ namespace Unity.FPS.UI
 
         void Update()
         {
-            if (FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput || FarAwayHome.Gameplay.PhotoMode.CapturesInput || FarAwayHome.Gameplay.FieldTerminal.CapturesInput) return;
+            if (HomeCompanionComputer.CapturesInput || PhotoMode.CapturesInput || FieldTerminal.CapturesInput ||
+                m_PlayerInputsHandler.ActivityCapturesInput) return;
 
             // Lock cursor when clicking outside of menu
-            if (!MenuRoot.activeSelf && Mouse.current.leftButton.wasPressedThisFrame)
+            if (!MenuRoot.activeSelf && Mouse.current?.leftButton.wasPressedThisFrame == true)
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
 
-            if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
@@ -123,6 +127,7 @@ namespace Unity.FPS.UI
 
         void SetPauseMenuActivation(bool active)
         {
+            if (MenuRoot.activeSelf == active) return;
             MenuRoot.SetActive(active);
 
             if (MenuRoot.activeSelf)
@@ -130,7 +135,8 @@ namespace Unity.FPS.UI
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
                 Time.timeScale = 0f;
-                AudioUtility.SetMasterVolume(VolumeWhenMenuOpen);
+                m_VolumeBeforePause = AudioUtility.GetMasterVolume();
+                AudioUtility.SetMasterVolume(m_VolumeBeforePause * VolumeWhenMenuOpen);
 
                 EventSystem.current.SetSelectedGameObject(null);
             }
@@ -139,7 +145,7 @@ namespace Unity.FPS.UI
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
                 Time.timeScale = 1f;
-                AudioUtility.SetMasterVolume(1);
+                AudioUtility.SetMasterVolume(m_VolumeBeforePause);
             }
 
         }

@@ -46,7 +46,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
+            if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool interact = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
@@ -86,7 +86,8 @@ namespace FarAwayHome.Gameplay
             var camera = Camera.main;
             if (!camera || (camera.transform.position - transform.position).sqrMagnitude > EnterDistance * EnterDistance) return false;
             driver = camera.GetComponentInParent<CharacterController>();
-            return driver && driver.TryGetComponent<PlayerInputHandler>(out var input) && input.CanProcessInput();
+            return driver && driver.TryGetComponent<PlayerInputHandler>(out var input) &&
+                input.CanProcessInput() && !input.ActivityCapturesInput;
         }
 
         void Enter(CharacterController driver)

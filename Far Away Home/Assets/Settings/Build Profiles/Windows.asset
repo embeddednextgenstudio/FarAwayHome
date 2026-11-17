@@ -23,6 +23,9 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
+    m_path: Assets/FPS/Scenes/IntroMenu.unity
+    m_guid: 56e3faabc5bb30f49a68bb8f1292f988
+  - m_enabled: 1
     m_path: Assets/Arcade_Level.unity
     m_guid: 599ae3dd7f2ace84ab45bfdf94c7c6aa
   - m_enabled: 1

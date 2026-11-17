@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         }
         void LateUpdate()
         {
-            if (Target == null || PhotoMode.IsActive) return;
+            if (Target == null || PhotoMode.IsActive || Time.timeScale <= 0f) return;
             if (!initialized)
             {
                 yaw = StartingYawOffset + (FollowVehicleHeading ? 0f : Target.eulerAngles.y);
@@ -76,7 +76,10 @@ namespace FarAwayHome.Gameplay
                 if (!hits[i].transform.IsChildOf(Target))
                     distance = Mathf.Min(distance, Mathf.Max(.45f, hits[i].distance - .25f));
             desired = focus + ray.normalized * distance;
-            transform.position = Vector3.Lerp(transform.position,desired,1f-Mathf.Exp(-FollowSpeed*Time.unscaledDeltaTime));
+            // Pull in before rendering an obstruction, and ease back out once it clears.
+            bool obstructed = distance < ray.magnitude;
+            transform.position = obstructed ? desired :
+                Vector3.Lerp(transform.position, desired, 1f - Mathf.Exp(-FollowSpeed * Time.unscaledDeltaTime));
             transform.rotation = Quaternion.LookRotation(focus-transform.position,Vector3.up);
         }
     }
