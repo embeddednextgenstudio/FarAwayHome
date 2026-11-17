@@ -1,4 +1,5 @@
 using System.Collections;
+using FarAwayHome.Gameplay;
 using UnityEngine.Video;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -66,10 +67,10 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         {
             if (AllowSkip) { m_Elapsed = introEnd; m_Menu = true; }
         }
-        else StartGame();
+        else StartGame(true);
     }
 
-    void StartGame()
+    void StartGame(bool campaign)
     {
         if (m_Loading) return;
         if (!Application.CanStreamedLevelBeLoaded(StartScene))
@@ -77,6 +78,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             Debug.LogError("Far Away Home intro: scene '" + StartScene + "' is not in Build Settings.");
             return;
         }
+        PenalColonyCampaign.Selected = campaign;
         m_Loading = true;
         StartCoroutine(LoadFreeRoam());
     }
@@ -189,10 +191,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         var start = new Rect(w * .34f, h * .64f, w * .32f, h * .085f);
         if (m_Loading)
             GUI.Label(start, "LOADING MARS", m_Prompt);
-        else if (GUI.Button(start, "FREE ROAM", m_Prompt))
-            StartGame();
+        else
+        {
+            string campaignLabel = PenalColonyCampaign.HasCheckpoint ? "CONTINUE CAMPAIGN" : "START CAMPAIGN";
+            if (GUI.Button(start, campaignLabel, m_Prompt)) StartGame(true);
+            var freeRoam = new Rect(start.x, start.yMax + 5, start.width, start.height);
+            if (GUI.Button(freeRoam, "FREE ROAM", m_Prompt)) StartGame(false);
+        }
         GUI.color = Color.white;
         if (!m_Loading)
-            GUI.Label(new Rect(w * .1f, h * .77f, w * .8f, h * .06f), "ENTER  /  SPACE  /  CONTROLLER A", m_Small);
+            GUI.Label(new Rect(w * .1f, h * .83f, w * .8f, h * .06f), "ENTER / SPACE / CONTROLLER A  ·  CAMPAIGN", m_Small);
     }
 }

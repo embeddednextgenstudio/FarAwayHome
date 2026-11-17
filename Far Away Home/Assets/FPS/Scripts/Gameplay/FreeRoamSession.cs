@@ -21,6 +21,7 @@ namespace FarAwayHome.Gameplay
             public Quaternion rotation;
             public float health, stamina, maxStamina;
             public int equipped = -1;
+            public int campaignCheckpoint;
             public bool jetpack, recovery;
             public FreeRoamEconomy.State economy;
             public List<WeaponState> weapons = new();
@@ -34,6 +35,8 @@ namespace FarAwayHome.Gameplay
         public WeaponEntry[] WeaponCatalog = Array.Empty<WeaponEntry>();
         public const string DefaultSaveKey = "FarAwayHome.FreeRoam.v1";
         public string SaveKey = DefaultSaveKey;
+        internal int CampaignCheckpoint { get; set; }
+        internal PenalColonyCampaign Campaign { get; set; }
         readonly Dictionary<string, Pickup> pickups = new();
         readonly Dictionary<MainHubFemaleSoldierCompanion,float> recoveryTimes = new();
         readonly Dictionary<string,Transform> vehicles = new();
@@ -105,7 +108,8 @@ namespace FarAwayHome.Gameplay
             Player.GetComponent<PlayerCompanionActivities>()?.EndForRecovery();
             foreach(var arcade in FindObjectsByType<HomeArcade>()) arcade.End();
             foreach(var venue in FindObjectsByType<LeisureVenue>()) venue.End();
-            MovePlayer(ClinicBed.position,ClinicBed.rotation);
+            if(Campaign && Campaign.InPrison) Campaign.ResetAtCheckpoint();
+            else MovePlayer(ClinicBed.position,ClinicBed.rotation);
             Player.RestoreFreeRoamVitals(health.MaxHealth,Player.MaxStamina,Player.MaxStamina);
             if (weapons)
             {
@@ -171,6 +175,7 @@ namespace FarAwayHome.Gameplay
             var snapshot = new Snapshot
             {
                 position = Player.transform.position, rotation = Player.transform.rotation,
+                campaignCheckpoint = CampaignCheckpoint,
                 health = health.CurrentHealth, stamina = Player.Stamina, maxStamina = Player.MaxStamina,
                 recovery = Player.IsDead || returnAt >= 0f, equipped = weapons ? weapons.ActiveWeaponIndex : -1,
                 jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
@@ -225,6 +230,7 @@ namespace FarAwayHome.Gameplay
             try { saved=JsonUtility.FromJson<Snapshot>(raw); }
             catch(ArgumentException) { Notify("Existing free-roam save could not be read."); saveReadOnly=true; return; }
             if(saved==null || saved.version!=1) { saveReadOnly=true; return; }
+            CampaignCheckpoint = saved.campaignCheckpoint;
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) economy.Restore(saved.economy);
             foreach(var item in saved.vehicles)
                 if(vehicles.TryGetValue(item.id,out var vehicle))
@@ -284,7 +290,7 @@ namespace FarAwayHome.Gameplay
             if(PhotoMode.IsActive) return;
             if(Time.unscaledTime<messageUntil)
                 GUI.Box(new Rect((Screen.width-400f)*.5f,Screen.height-100f,400f,36f),message);
-            if(!ready || resetting || Time.timeScale>0f || Cursor.lockState==CursorLockMode.Locked)
+            if(!ready || resetting || Campaign || Time.timeScale>0f || Cursor.lockState==CursorLockMode.Locked)
             {
                 confirmReset=false;
                 return;
