@@ -33,6 +33,7 @@ namespace FarAwayHome.Gameplay
 
         void StartMassage(CompanionMassageArea area)
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position)) return;
             if ((m_PlayerInput.transform.position - transform.position).sqrMagnitude > 4f)
             {

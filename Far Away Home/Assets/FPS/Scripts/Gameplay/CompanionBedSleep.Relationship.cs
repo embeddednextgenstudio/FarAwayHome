@@ -36,6 +36,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateRelationshipVisit(bool inside)
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (m_HomeVisitor)
             {
                 if (inside) InspectHomeVisitor();

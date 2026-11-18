@@ -39,12 +39,15 @@ namespace FarAwayHome.Gameplay
 
         void NavigateController(int vertical, int horizontal, bool accept)
         {
-            if (!IsOpen || m_PendingUma) return;
+            if (!IsOpen || m_PendingUma || m_ShowDevelopmentPrompt) return;
 
             if (m_PickerRow >= 0)
             {
                 if (vertical != 0)
+                {
                     m_PickerSelection = (m_PickerSelection + vertical + m_PickerOptions.Length) % m_PickerOptions.Length;
+                    m_PickerScroll.y = Mathf.Clamp(m_PickerScroll.y, m_PickerSelection * 40f - 310f, m_PickerSelection * 40f);
+                }
                 if (accept) Pick(m_PickerSelection);
                 return;
             }
@@ -96,13 +99,20 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        int[] m_PickerModels;
+        Vector2 m_PickerScroll;
+
         void OpenPicker(int row, string title, int selected)
         {
+            m_PickerScroll = Vector2.zero;
+            m_PickerModels = row == 1 ? Enumerable.Range(0, Models.Length).Where(IsModelAvailable).ToArray() : null;
             m_PickerOptions = row switch
             {
-                1 => Models.Select(preset => preset.Label).ToArray(),
+                1 => m_PickerModels.Select(index => Models[index].Imported?.PreviewOnly == true ?
+                    Models[index].Label + " · Fixed pose" : Models[index].Label).ToArray(),
                 2 => HairColors,
-                5 => IsUmaDraft ? m_UmaSettings.Outfits.Select(outfit => outfit.Label).ToArray() : Outfits,
+                5 => (IsUmaDraft ? m_UmaSettings.Outfits.Select(outfit => outfit.Label) : Outfits)
+                    .Take(DevelopmentUnlocked ? 5 : 3).ToArray(),
                 11 => UmaPresets,
                 12 => UmaHair,
                 17 => UmaFaces,
@@ -114,7 +124,8 @@ namespace FarAwayHome.Gameplay
             if (m_PickerOptions == null) return;
             m_PickerRow = row;
             m_PickerTitle = title;
-            m_PickerSelection = Mathf.Clamp(selected, 0, m_PickerOptions.Length - 1);
+            m_PickerSelection = Mathf.Clamp(row == 1 ? System.Array.IndexOf(m_PickerModels, selected) : selected,
+                0, m_PickerOptions.Length - 1);
         }
 
         void Pick(int index)
@@ -123,7 +134,7 @@ namespace FarAwayHome.Gameplay
             m_PickerRow = -1;
             switch (row)
             {
-                case 1: m_Draft.Model = index; break;
+                case 1: m_Draft.Model = m_PickerModels[index]; break;
                 case 2: m_Draft.HairColor = index; break;
                 case 5: m_Draft.Outfit = index; break;
                 case 11: ApplyUmaPreset(index); return;
@@ -140,26 +151,28 @@ namespace FarAwayHome.Gameplay
         void DrawPicker()
         {
             if (m_PickerRow < 0) return;
-            float height = 97 + m_PickerOptions.Length * 40;
+            float listHeight = Mathf.Min(350, m_PickerOptions.Length * 40);
+            float height = 104 + listHeight;
             Fill(new Rect(0, 0, 1040, 594), new Color(0f, 0f, 0f, .60f));
             Fill(new Rect(263, 76, 514, height), Panel);
             Fill(new Rect(263, 76, 514, 3), Accent);
             GUI.Label(new Rect(282, 91, 465, 39), m_PickerTitle, m_TitleStyle);
 
+            m_PickerScroll = GUI.BeginScrollView(new Rect(280, 138, 481, listHeight), m_PickerScroll,
+                new Rect(0, 0, 457, m_PickerOptions.Length * 40));
+            int picked = -1;
             for (int i = 0; i < m_PickerOptions.Length; i++)
             {
                 Color previous = GUI.backgroundColor;
                 if (i == m_PickerSelection) GUI.backgroundColor = Accent;
-                bool chosen = GUI.Button(new Rect(282, 138 + i * 40, 476, 35), m_PickerOptions[i], m_ButtonStyle);
+                bool chosen = GUI.Button(new Rect(0, i * 40, 451, 35), m_PickerOptions[i], m_ButtonStyle);
                 GUI.backgroundColor = previous;
-                if (chosen)
-                {
-                    Pick(i);
-                    return;
-                }
+                if (chosen) picked = i;
             }
+            GUI.EndScrollView();
+            if (picked >= 0) { Pick(picked); return; }
 
-            if (GUI.Button(new Rect(657, 138 + 40 * m_PickerOptions.Length, 101, 28), "Back", m_ButtonStyle))
+            if (GUI.Button(new Rect(657, 145 + listHeight, 101, 28), "Back", m_ButtonStyle))
                 m_PickerRow = -1;
         }
 

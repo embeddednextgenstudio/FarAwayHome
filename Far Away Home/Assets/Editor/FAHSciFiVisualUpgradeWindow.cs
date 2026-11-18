@@ -5,7 +5,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 /// <summary>
@@ -25,14 +24,10 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
     bool facades = true;
     bool signs = true;
     bool accentLights = true;
-    bool postProcessing = true;
     bool atmosphericHaze = true;
     int windowColumns = 7;
     int windowRows = 9;
     int detailDensity = 8;
-    float bloomIntensity = .55f;
-    float exposure = -.25f;
-    float saturation = -12f;
 
     [MenuItem("Tools/Far Away Home/World/Visuals/Install Sci-Fi City Visual Upgrade")]
     static void Open() => GetWindow<FAHSciFiVisualUpgradeWindow>("Sci-Fi City Visuals");
@@ -40,7 +35,7 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
     void OnGUI()
     {
         EditorGUILayout.HelpBox("Optional visual-only enhancements for your existing roads and vertical city. " +
-            "Creates removable overlay geometry, facade details, signs, accent lighting and a URP post-processing volume. " +
+            "Creates removable overlay geometry, facade details, signs, and accent lighting. " +
             "Original colliders, materials, geometry, player and NPCs are NOT modified. " +
             "Assign building anchors to add windows; inspect their facing before saving.",MessageType.Info);
         facadeBuildingA = (Transform)EditorGUILayout.ObjectField("Building facade A (optional)",
@@ -51,14 +46,10 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
         facades = EditorGUILayout.Toggle("Window and facade overlays",facades);
         signs = EditorGUILayout.Toggle("Sci-fi billboards and signs",signs);
         accentLights = EditorGUILayout.Toggle("Architectural accent lights",accentLights);
-        postProcessing = EditorGUILayout.Toggle("URP cinematic post-processing",postProcessing);
         atmosphericHaze = EditorGUILayout.Toggle("Subtle atmospheric haze",atmosphericHaze);
         detailDensity = EditorGUILayout.IntSlider("Road panel density",detailDensity,4,16);
         windowColumns = EditorGUILayout.IntSlider("Window columns",windowColumns,3,14);
         windowRows = EditorGUILayout.IntSlider("Window rows",windowRows,3,18);
-        bloomIntensity = EditorGUILayout.Slider("Bloom intensity",bloomIntensity,0f,1.5f);
-        exposure = EditorGUILayout.Slider("Post exposure",exposure,-1f,1f);
-        saturation = EditorGUILayout.Slider("Saturation",saturation,-35f,20f);
         if (GUILayout.Button("Install / Replace Visual Upgrade")) Build();
         if (GUILayout.Button("Remove Visual Upgrade")) Remove();
     }
@@ -354,40 +345,6 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
         renderer.receiveShadows = false;
     }
 
-    static VolumeProfile GetProfile(float bloom,float exposureValue,float saturationValue)
-    {
-        EnsureFolder();
-        // Create a dedicated asset for this scene pass. Never modify a project's existing profile.
-        string path=AssetFolder+"/FAH_Cinematic_City_Profile.asset";
-        var profile=AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-        if (!profile)
-        {
-            profile=ScriptableObject.CreateInstance<VolumeProfile>();
-            AssetDatabase.CreateAsset(profile,path);
-        }
-        if (!profile.TryGet(out Bloom bloomComponent)) bloomComponent=profile.Add<Bloom>(true);
-        bloomComponent.active=true;
-        bloomComponent.intensity.Override(bloom);
-        bloomComponent.threshold.Override(1.1f);
-        bloomComponent.scatter.Override(.7f);
-        if (!profile.TryGet(out ColorAdjustments adjustments))
-            adjustments=profile.Add<ColorAdjustments>(true);
-        adjustments.active=true;
-        adjustments.postExposure.Override(exposureValue);
-        adjustments.saturation.Override(saturationValue);
-        adjustments.contrast.Override(14f);
-        adjustments.colorFilter.Override(new Color(.89f,.95f,1f));
-        if (!profile.TryGet(out Vignette vignette)) vignette=profile.Add<Vignette>(true);
-        vignette.active=true;
-        vignette.intensity.Override(.18f);
-        vignette.smoothness.Override(.42f);
-        if (!profile.TryGet(out Tonemapping tone)) tone=profile.Add<Tonemapping>(true);
-        tone.active=true;
-        tone.mode.Override(TonemappingMode.ACES);
-        EditorUtility.SetDirty(profile);
-        return profile;
-    }
-
     void Remove()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -450,22 +407,11 @@ public sealed class FAHSciFiVisualUpgradeWindow : EditorWindow
         }
         if (accentLights) AddLights(root.transform,city);
         if (atmosphericHaze) AddHaze(root.transform,city ? city.position : roads ? roads.position : facadeBuildingA.position);
-        if (postProcessing)
-        {
-            var go=new GameObject("URP Cinematic Post Processing");
-            Undo.RegisterCreatedObjectUndo(go,"Add URP cinematic volume");
-            go.transform.SetParent(root.transform,false);
-            var volume=Undo.AddComponent<Volume>(go);
-            volume.isGlobal=true;
-            volume.priority=25f;
-            volume.weight=1f;
-            volume.sharedProfile=GetProfile(bloomIntensity,exposure,saturation);
-        }
         Selection.activeGameObject=root;
         EditorSceneManager.MarkSceneDirty(root.scene);
         AssetDatabase.SaveAssets();
-        Debug.Log("[FAH Visuals] Sci-fi city visual overlays installed. Enable HDR and camera post-processing " +
-            "for bloom; check placement, frame rate and window orientation. Save the scene after review.",root);
+        Debug.Log("[FAH Visuals] Sci-fi city visual overlays installed. " +
+            "Check placement, frame rate and window orientation. Save the scene after review.",root);
     }
 }
 #endif

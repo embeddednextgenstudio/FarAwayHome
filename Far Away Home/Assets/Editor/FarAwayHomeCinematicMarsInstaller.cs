@@ -4,17 +4,15 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Non-destructive cinematic look installer for the existing URP Mars scene.
-/// Creates a dedicated global volume; does not replace existing scene materials.
+/// Adjusts weather lighting and fog while preserving existing scene materials.
 /// </summary>
 public static class FarAwayHomeCinematicMarsInstaller
 {
     const string RootName = "FAH Cinematic Mars Look";
     const string Folder = "Assets/FarAwayHomeGenerated/CinematicMars";
-    const string ProfilePath = Folder + "/Mars Cinematic Volume.asset";
     const string BackupPath = Folder + "/Scene Lighting Backup.asset";
 
     [MenuItem("Tools/Far Away Home/World/Apply Cinematic Mars Visual Upgrade")]
@@ -81,75 +79,9 @@ public static class FarAwayHomeCinematicMarsInstaller
             EditorUtility.SetDirty(weather.Sun);
         }
 
-        VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
-        if (profile == null)
-        {
-            profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            AssetDatabase.CreateAsset(profile, ProfilePath);
-        }
-        Tonemapping tonemap = GetOrAdd<Tonemapping>(profile);
-        tonemap.mode.Override(TonemappingMode.ACES);
-        ColorAdjustments grading = GetOrAdd<ColorAdjustments>(profile);
-        grading.postExposure.Override(-.12f);
-        grading.contrast.Override(13f);
-        grading.colorFilter.Override(new Color(1f, .965f, .93f));
-        grading.saturation.Override(-13f);
-        WhiteBalance balance = GetOrAdd<WhiteBalance>(profile);
-        balance.temperature.Override(-4f);
-        balance.tint.Override(-3f);
-        Bloom bloom = GetOrAdd<Bloom>(profile);
-        bloom.threshold.Override(1.3f);
-        bloom.intensity.Override(.12f);
-        bloom.scatter.Override(.58f);
-        Vignette vignette = GetOrAdd<Vignette>(profile);
-        vignette.intensity.Override(.14f);
-        vignette.smoothness.Override(.38f);
-        // Persist every override as a subasset, not just an in-memory object.
-        foreach (VolumeComponent component in profile.components)
-        {
-            if (component == null) continue;
-            if (!AssetDatabase.Contains(component))
-                AssetDatabase.AddObjectToAsset(component, profile);
-            EditorUtility.SetDirty(component);
-        }
-        EditorUtility.SetDirty(profile);
+        EditorSceneManager.MarkSceneDirty(weather.gameObject.scene);
         AssetDatabase.SaveAssets();
-        AssetDatabase.ImportAsset(ProfilePath, ImportAssetOptions.ForceUpdate);
-        profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
-        if (profile == null || !profile.TryGet<Tonemapping>(out _) ||
-            !profile.TryGet<ColorAdjustments>(out _) ||
-            !profile.TryGet<WhiteBalance>(out _) ||
-            !profile.TryGet<Bloom>(out _) ||
-            !profile.TryGet<Vignette>(out _))
-        {
-            Debug.LogError("Cinematic Mars: volume overrides did not persist in " + ProfilePath);
-            EditorUtility.DisplayDialog("Cinematic Mars",
-                "Volume overrides failed to save. Check Console and asset permissions.", "OK");
-            return;
-        }
-
-        GameObject root = GameObject.Find(RootName);
-        if (root == null)
-        {
-            root = new GameObject(RootName);
-            Undo.RegisterCreatedObjectUndo(root, "Create Cinematic Mars volume");
-        }
-        Volume volume = root.GetComponent<Volume>();
-        if (volume == null) volume = Undo.AddComponent<Volume>(root);
-        Undo.RecordObject(volume, "Configure Cinematic Mars volume");
-        volume.isGlobal = true;
-        volume.priority = 30f;
-        volume.weight = 1f;
-        volume.sharedProfile = profile;
-        EditorUtility.SetDirty(volume);
-        EditorSceneManager.MarkSceneDirty(root.scene);
-        AssetDatabase.SaveAssets();
-        Selection.activeGameObject = root;
-        EditorUtility.DisplayDialog("Cinematic Mars",
-            "Cinematic Mars installed. Save the scene and compare in Game view. " +
-            "For URP post-processing, enable Post Processing on the active camera and renderer. " +
-            "The day/night and sandstorm systems remain active. " +
-            "Use Restore Previous Mars Visual Settings to undo.", "OK");
+        EditorUtility.DisplayDialog("Cinematic Mars", "Mars lighting updated. Save the scene and compare in Game view.", "OK");
     }
 
     [MenuItem("Tools/Far Away Home/World/Restore Previous Mars Visual Settings")]
@@ -191,15 +123,6 @@ public static class FarAwayHomeCinematicMarsInstaller
             "Original weather and atmosphere settings restored; cinematic volume removed. Save the scene.", "OK");
     }
 
-    static T GetOrAdd<T>(VolumeProfile profile) where T : VolumeComponent
-    {
-        T component;
-        if (!profile.TryGet(out component)) component = profile.Add<T>(true);
-        component.active = true;
-        if (!AssetDatabase.Contains(component))
-            AssetDatabase.AddObjectToAsset(component, profile);
-        return component;
-    }
     static void EnsureFolder()
     {
         if (!AssetDatabase.IsValidFolder("Assets/FarAwayHomeGenerated"))

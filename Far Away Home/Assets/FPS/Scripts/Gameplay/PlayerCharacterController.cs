@@ -229,6 +229,9 @@ namespace Unity.FPS.Gameplay
             UpdateCharacterHeight(true);
         }
 
+        public bool IsSwimming { get; private set; }
+        FarAwayHome.Gameplay.CommunalPool swimPool;
+        bool weaponBeforeSwimming;
         void Update()
         {
             if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
@@ -239,6 +242,24 @@ namespace Unity.FPS.Gameplay
                 m_Health.Kill();
             }
 
+            swimPool = FarAwayHome.Gameplay.CommunalPool.SwimmingAt(transform.position);
+            bool swimming = swimPool && !IsDead && m_Controller.enabled;
+            if (swimming != IsSwimming)
+            {
+                var socket=m_WeaponsManager.WeaponParentSocket;
+                if(swimming){weaponBeforeSwimming=socket&&socket.gameObject.activeSelf;if(socket)socket.gameObject.SetActive(false);}
+                else if(socket)socket.gameObject.SetActive(weaponBeforeSwimming);
+                CharacterVelocity=Vector3.zero;
+            }
+            IsSwimming=swimming;
+            if(IsSwimming)
+            {
+                HasJumpedThisFrame=false;
+                SetCrouchingState(false,false);
+                UpdateCharacterHeight(false);
+                HandleCharacterMovement();
+                return;
+            }
             HasJumpedThisFrame = false;
 
             bool wasGrounded = IsGrounded;
@@ -358,6 +379,12 @@ namespace Unity.FPS.Gameplay
 
                 // apply the vertical angle as a local rotation to the camera transform along its right axis (makes it pivot up and down)
                 PlayerCamera.transform.localEulerAngles = new Vector3(m_CameraVerticalAngle, 0, 0);
+            }
+
+            if(IsSwimming)
+            {
+                swimPool.Swim(this,m_Controller,m_InputHandler);
+                return;
             }
 
             // character movement handling

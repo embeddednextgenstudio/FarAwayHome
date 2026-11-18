@@ -24,6 +24,7 @@ namespace FarAwayHome.Gameplay
 
         bool PlayImportedRomance(int option)
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return false;
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
             if ((m_PlayerInput.transform.position - transform.position).sqrMagnitude > 9f)
             {
@@ -149,6 +150,7 @@ namespace FarAwayHome.Gameplay
 
         BoxCollider FindHomeMattress()
         {
+            if(AssignedHomeMattress)return AssignedHomeMattress;
             var bedHair = GetComponent<CompanionBedHair>();
             return bedHair && bedHair.Mattress ? bedHair.Mattress :
                 HomeInterior.transform.parent?.Find("Bedroom Furniture/Mattress")?.GetComponent<BoxCollider>();

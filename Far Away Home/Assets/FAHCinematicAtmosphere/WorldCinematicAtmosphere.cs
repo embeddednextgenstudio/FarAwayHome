@@ -13,7 +13,6 @@ namespace FarAwayHome.Gameplay
         public const string RootName = "FAH World Cinematic Atmosphere";
         const string PilotName = "FAH Cinematic Atmosphere - City Night";
 
-        enum Look { Mars, City, Residential, Industrial, Club, Ship, Research, Arcade, Shooter }
         sealed class LightZone
         {
             public GameObject root;
@@ -24,22 +23,16 @@ namespace FarAwayHome.Gameplay
         static WorldCinematicAtmosphere activeWorld;
         static readonly Color NightFog = new Color(.105f, .145f, .23f);
         static readonly Color NightAmbient = new Color(.115f, .15f, .23f);
-        readonly Dictionary<Look, VolumeProfile> profiles = new Dictionary<Look, VolumeProfile>();
         readonly List<LightZone> lightZones = new List<LightZone>();
         readonly List<Object> ownedAssets = new List<Object>();
 
         [SerializeField] bool editorPreview;
         public bool IsEditorPreview => editorPreview;
         GameObject previousPilot;
-        Volume baseVolume;
         MarsDayNightWeather weather;
         Color oldNightFog, oldNightAmbient, oldDayFog, oldDayAmbient, oldNightKeyColor;
         float oldFogDensity, oldNightKeyIntensity;
         bool oldNightKeyShadows;
-        Camera trackedCamera;
-        UniversalAdditionalCameraData cameraData;
-        bool originalPost, originalHdr, addedCameraData;
-        LayerMask originalVolumeMask;
         Material lampHousing, lampLens;
         float nextRefresh;
         int zoneBudget;
@@ -130,9 +123,6 @@ namespace FarAwayHome.Gameplay
             previousPilot = roots.FirstOrDefault(o => o.name == PilotName && o.activeSelf);
 
             bool mars = scene.path == "Assets/Main_Scene.unity";
-            Look sceneLook = mars ? Look.Mars : scene.path == "Assets/Space_Shooter_Arcade_Game.unity"
-                ? Look.Shooter : scene.path == "Assets/FPS/Scenes/MainScene.unity" ? Look.Research : Look.Arcade;
-            baseVolume = AddVolume("Scene-wide color grade", Vector3.zero, Vector3.zero, sceneLook, 39f, .85f, 0);
             if (mars)
             {
                 AddMarsDistricts(roots);
@@ -192,39 +182,19 @@ namespace FarAwayHome.Gameplay
                 {
                     string name = settlement.name;
                     bool industrial = name.StartsWith("HELIX") || name.StartsWith("REDSTONE");
-                    Look look = industrial ? Look.Industrial : name.StartsWith("ECHO") ? Look.Research :
-                        name.StartsWith("AURORA") ? Look.City : Look.Residential;
-                    Vector3 size = name.StartsWith("HELIX") || name.StartsWith("AURORA")
-                        ? new Vector3(120f, 35f, 110f) : new Vector3(75f, 26f, 75f);
-                    AddDistrict(settlement, Vector3.up * 8f, size, look, 44f, .78f, 19f);
                     AddLightZone(name + " street lights", settlement.position, industrial, false);
                 }
             }
 
             var downtown = FindRoot(roots, "City_Awat_Main_Level");
-            AddDistrict(downtown, new Vector3(-4f,22f,-5f), new Vector3(124f,58f,87f), Look.City, 44f, .82f, 21f);
             if (downtown != null)
                 AddLightZone("Awat downtown street lights", downtown.position + new Vector3(-19f,0,-22f), false, false);
 
             var home = FindRoot(roots, "FAH_ReadyMade_PlayerHome");
-            AddDistrict(home, new Vector3(-7f,4f,0f), new Vector3(60f,23f,65f), Look.Residential, 45f, .78f, 16f);
             if (home != null)
                 AddLightZone("Player home approach lights", home.position + Vector3.left * 15f, false, true);
-            AddDistrict(FindRoot(roots, "FAH PLAYABLE HABITAT - Prototype"), Vector3.up * 6, new Vector3(50,22,49),
-                Look.Residential, 45f, .74f, 13f);
 
-            foreach (var hideout in roots.Where(o => o.name.StartsWith("Building_Hideout")))
-                AddDistrict(hideout.transform, new Vector3(0,4,4), new Vector3(39,19,40), Look.Residential, 46f, .74f, 9f);
 
-            AddDistrict(FindRoot(roots, "FAH_NeonDisco_Building"), Vector3.up * 4f, new Vector3(22f,10f,20f),
-                Look.Club, 60f, .90f, 5f);
-            AddDistrict(FindRoot(roots, "FAH Giant Spaceship - Generated"), new Vector3(36,4,36), new Vector3(115,14,115),
-                Look.Ship, 55f, .82f, 7f);
-            var station = FindRoot(roots, "FAH Mission 01 - Research Station");
-            AddDistrict(station, new Vector3(0,3,24), new Vector3(23,10,72),
-                Look.Research, 56f, .86f, 7f);
-            AddDistrict(FindRoot(roots, "FAH Mars Oasis and Vegetation"), new Vector3(0,19,-4), new Vector3(192,95,228),
-                Look.Residential, 43f, .57f, 24f);
 
             var roads = FindRoot(roots, "FAH_VerticalCity_Infrastructure");
             if (roads != null)
@@ -232,7 +202,6 @@ namespace FarAwayHome.Gameplay
                 foreach (Transform road in roads)
                 {
                     if (!road.name.StartsWith("Level ") || !road.name.Contains("Road") && !road.name.Contains("Street")) continue;
-                    AddDistrict(road, Vector3.up * 4f, new Vector3(34,16,76), Look.City, 48f, .73f, 12f);
                     AddLightZone(road.name + " shoulder lights", road.position - Vector3.up * .10f, false, true);
                 }
             }
@@ -248,86 +217,6 @@ namespace FarAwayHome.Gameplay
         }
 
         static Transform FindRoot(GameObject[] roots, string name) => roots.FirstOrDefault(o => o.name == name)?.transform;
-
-        void AddDistrict(Transform anchor, Vector3 offset, Vector3 size, Look look, float priority, float weight, float blend)
-        {
-            if (anchor == null) return;
-            AddVolume(anchor.name, anchor.position + offset, size, look, priority, weight, blend);
-        }
-
-        Volume AddVolume(string name, Vector3 center, Vector3 size, Look look, float priority, float weight, float blend)
-        {
-            var holder = Child(name, transform, center);
-            bool global = size == Vector3.zero;
-            if (!global)
-            {
-                var bounds = holder.AddComponent<BoxCollider>();
-                bounds.size = size;
-                bounds.isTrigger = true;
-                bounds.excludeLayers = ~0;
-            }
-            var volume = holder.AddComponent<Volume>();
-            volume.isGlobal = global;
-            volume.priority = priority;
-            volume.weight = weight;
-            volume.blendDistance = blend;
-            volume.sharedProfile = GetProfile(look);
-            return volume;
-        }
-
-        VolumeProfile GetProfile(Look look)
-        {
-            if (profiles.TryGetValue(look, out var existing)) return existing;
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            profile.name = look + " atmosphere";
-            profiles.Add(look, profile);
-            ownedAssets.Add(profile);
-
-            float exposure = .12f, temperature = -5f, saturation = -8f, lift = .019f, bloomStrength = .13f;
-            switch (look)
-            {
-                case Look.Mars: exposure = .24f; temperature = -6f; lift = .031f; break;
-                case Look.City: exposure = .30f; temperature = -8f; lift = .042f; break;
-                case Look.Residential: exposure = .29f; temperature = 2f; lift = .036f; bloomStrength = .10f; break;
-                case Look.Industrial: exposure = .16f; temperature = -4f; saturation = -13f; lift = .039f; break;
-                case Look.Club: exposure = .04f; temperature = -2f; saturation = 1f; bloomStrength = .22f; break;
-                case Look.Ship: exposure = .17f; temperature = -3f; lift = .026f; bloomStrength = .09f; break;
-                case Look.Research: exposure = .16f; temperature = -4f; saturation = -10f; bloomStrength = .09f; break;
-                case Look.Arcade: exposure = .06f; temperature = -2f; saturation = 0f; lift = .008f; bloomStrength = .08f; break;
-                case Look.Shooter: exposure = 0f; temperature = 0f; saturation = 0f; lift = .005f; bloomStrength = .06f; break;
-            }
-
-            Add<Tonemapping>(profile).mode.Override(TonemappingMode.ACES);
-            var color = Add<ColorAdjustments>(profile);
-            color.postExposure.Override(exposure);
-            color.saturation.Override(saturation);
-            color.contrast.Override(1f);
-            color.colorFilter.Override(Color.white);
-            Add<WhiteBalance>(profile).temperature.Override(temperature);
-            var levels = Add<LiftGammaGain>(profile);
-            levels.lift.Override(new Vector4(1,1,1,lift));
-            if (look == Look.Mars || look == Look.City || look == Look.Industrial || look == Look.Residential)
-                levels.gamma.Override(new Vector4(1,1,1,.14f));
-            var bloom = Add<Bloom>(profile);
-            bloom.threshold.Override(1.49f);
-            bloom.intensity.Override(bloomStrength);
-            bloom.scatter.Override(.47f);
-            bloom.highQualityFiltering.Override(false);
-            bloom.downscale.Override(BloomDownscaleMode.Quarter);
-            bloom.maxIterations.Override(3);
-            Add<Vignette>(profile).intensity.Override(.04f);
-            Add<DepthOfField>(profile).mode.Override(DepthOfFieldMode.Off);
-            Add<FilmGrain>(profile).intensity.Override(0f);
-            Add<ChromaticAberration>(profile).intensity.Override(0f);
-            return profile;
-        }
-
-        T Add<T>(VolumeProfile profile) where T : VolumeComponent
-        {
-            var component = profile.Add<T>(false);
-            ownedAssets.Add(component);
-            return component;
-        }
 
         void AddLightZone(string name, Vector3 origin, bool industrial, bool streetLamps)
         {
@@ -441,13 +330,6 @@ namespace FarAwayHome.Gameplay
             if (editorPreview || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + .25f;
             RefreshCameraAndLights();
-
-            if (weather != null)
-            {
-                float sunHeight = Mathf.Sin((weather.TimeOfDay - 6f) * 15f * Mathf.Deg2Rad);
-                float daylight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.10f,.23f,sunHeight));
-                baseVolume.weight = Mathf.Lerp(.92f, .56f, daylight);
-            }
         }
 
         void RefreshCameraAndLights()
@@ -464,26 +346,6 @@ namespace FarAwayHome.Gameplay
                     if (main == null || camera.depth < main.depth) main = camera;
                 }
             }
-            if (main != trackedCamera)
-            {
-                RestoreCamera();
-                if (main != null && !main.TryGetComponent<UniversalAdditionalCameraData>(out cameraData))
-                {
-                    cameraData = main.gameObject.AddComponent<UniversalAdditionalCameraData>();
-                    addedCameraData = true;
-                }
-                if (cameraData != null && cameraData.renderType == CameraRenderType.Base)
-                {
-                    trackedCamera = main;
-                    originalPost = cameraData.renderPostProcessing;
-                    originalHdr = main.allowHDR;
-                    originalVolumeMask = cameraData.volumeLayerMask;
-                    cameraData.renderPostProcessing = true;
-                    cameraData.volumeLayerMask = originalVolumeMask.value | 1;
-                    main.allowHDR = true;
-                }
-            }
-
             if (lightZones.Count == 0) return;
             Vector3 position = main != null ? main.transform.position : new Vector3(100000,100000,100000);
             for (int z = 0; z < lightZones.Count; z++)
@@ -503,23 +365,6 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        void RestoreCamera()
-        {
-            if (trackedCamera != null)
-            {
-                trackedCamera.allowHDR = originalHdr;
-                if (cameraData != null)
-                {
-                    cameraData.renderPostProcessing = originalPost;
-                    cameraData.volumeLayerMask = originalVolumeMask;
-                }
-            }
-            if (addedCameraData && cameraData != null) Release(cameraData);
-            trackedCamera = null;
-            cameraData = null;
-            addedCameraData = false;
-        }
-
         public void RemoveEditorPreview()
         {
             if (!editorPreview || Application.isPlaying) return;
@@ -532,7 +377,6 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             if (!configured) return;
-            RestoreCamera();
             if (weather != null)
             {
                 weather.NightFog = oldNightFog;

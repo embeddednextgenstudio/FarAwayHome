@@ -51,6 +51,27 @@ namespace FarAwayHome.Gameplay
             MainHubVehiclePatrol.Install(session, cast);
         }
 
+        internal static void PopulateMeridian(FreeRoamSession owner, Transform parent, Vector3 origin)
+        {
+            if (!owner || !owner.Player || !owner.Player.TryGetComponent<Health>(out var target)) return;
+            var cast=Resources.Load<PenalColonyCast>("PenalColonyCast");
+            if(!cast || !cast.Guard)return;
+            var shot=owner.WeaponCatalog.Select(w=>w.Prefab?w.Prefab.ShootSfx:null).FirstOrDefault(c=>c);
+            var filter=new NavMeshQueryFilter{agentTypeID=0,areaMask=NavMesh.AllAreas};
+            foreach(int x in new[]{-180,-72,72,180})
+            foreach(int z in new[]{-72,108})
+            {
+                var a=origin+new Vector3(x+7.3f,.18f,z+12);
+                var b=a+Vector3.forward*24;
+                if(!NavMesh.SamplePosition(a,out var start,1,filter)||!NavMesh.SamplePosition(b,out var end,1,filter))continue;
+                var go=new GameObject("Meridian Police Officer");
+                go.transform.SetParent(parent,true);go.transform.position=start.position;
+                var officer=go.AddComponent<MainHubGuard>();
+                officer.Initialize(owner,target,cast,shot,start.position,end.position,true);
+                Police.Add(officer);
+            }
+        }
+
         static void SpawnPatrols(FreeRoamSession session, Health target, PenalColonyCast cast, AudioClip audio,
             (Vector3 start, Vector3 end)[] routes, bool police)
         {

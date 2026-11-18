@@ -125,7 +125,8 @@ namespace FarAwayHome.Gameplay
 
         string ActivityLabel(string[] labels, int index)
         {
-            if (index >= labels.Length) return "Switch to " + AlternateCompanion.CompanionName;
+            if (index >= ActivityCommandCount) return "Switch to " + AlternateCompanion.CompanionName;
+            index = DisplayedCommandIndex(index);
             if (m_AtHome && index == 14 && CanReachFromBehind()) return "Touch shoulder from behind";
             if (!m_AtHome || !m_UmaWardrobe) return labels[index];
             return index switch
@@ -172,7 +173,18 @@ namespace FarAwayHome.Gameplay
 
         internal bool HasCommandFocus => s_CommandOwner == null || s_CommandOwner == this;
         bool CanSwitchCompanion => AlternateCompanion != null && AlternateCompanion.isActiveAndEnabled && !AlternateCompanion.IsSeparated;
-        int ActivityCommandCount => m_AtHome ? HomeCommands.Length : FieldCommands.Length;
+        internal bool UsesStaticModel { get; set; }
+        static readonly int[] StaticHomeCommands = { 1, 4 };
+        static readonly int[] StaticFieldCommands = { 0, 3 };
+        static readonly int[] PublicHomeCommands = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 18, 19, 20, 21, 22 };
+        int ActivityCommandCount => UsesStaticModel ? StaticHomeCommands.Length :
+            !m_AtHome ? FieldCommands.Length :
+            HomeCompanionComputer.DevelopmentUnlocked ? HomeCommands.Length : PublicHomeCommands.Length;
+        int DisplayedCommandIndex(int index)
+        {
+            if (UsesStaticModel) return (m_AtHome ? StaticHomeCommands : StaticFieldCommands)[index];
+            return m_AtHome && !HomeCompanionComputer.DevelopmentUnlocked ? PublicHomeCommands[index] : index;
+        }
         int CommandCount => m_MenuPage switch
         {
             HomeMenuPage.Relationship => RelationshipOptions.Length,
@@ -242,14 +254,15 @@ namespace FarAwayHome.Gameplay
             {
                 m_AtHome = inside;
                 m_MenuOpen = false;
-                if (inside)
-                    PlayHomeActivity(SleepingStateName, HomeSleepAnchor);
-                else
+                if (inside && !UsesStaticModel)
+                    PlayHomeActivity("Home Standing Pose", HomeWaitAnchor);
+                else if (!inside)
                     EndHomeVisit();
             }
 
             if (m_WearingHomeClothes && !IsInsideHome(transform.position)) RestoreUniform();
 
+            if (UsesStaticModel) return;
             UpdateRelationshipVisit(inside);
             UpdateShower();
             UpdateGesture();
@@ -280,6 +293,7 @@ namespace FarAwayHome.Gameplay
             if (!HasCommandFocus || command < 0 || command >= CommandCount) return;
             HomeMenuPage page = m_MenuPage;
             m_MenuPage = HomeMenuPage.Commands;
+            if (page != HomeMenuPage.Commands && !HomeCompanionComputer.DevelopmentUnlocked) return;
             switch (page)
             {
                 case HomeMenuPage.Relationship: ResolveHomeVisitor(command); return;
@@ -300,6 +314,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            command = DisplayedCommandIndex(command);
             if (m_AtHome && command == 0)
             {
                 ChangeIntoSleepwear();
@@ -596,6 +611,7 @@ namespace FarAwayHome.Gameplay
 
         void ChangeIntoBaseLayer(bool skinTone = false)
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (m_UmaWardrobe)
             {
                 SetUmaOutfit(skinTone ? 4 : 3);
@@ -835,6 +851,7 @@ namespace FarAwayHome.Gameplay
 
         void StartGesture(float duration, bool touchShoulder = false, bool showTongue = false)
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position)) return;
             if (Vector3.Distance(m_PlayerInput.transform.position, transform.position) > 3f)
             {
@@ -914,6 +931,7 @@ namespace FarAwayHome.Gameplay
 
         void StartRomance()
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (!CanSpendTimeTogether()) return;
             if (!m_WearingHomeClothes)
             {

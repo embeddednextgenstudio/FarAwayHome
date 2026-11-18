@@ -379,6 +379,7 @@ namespace FarAwayHome.Gameplay
 
         void StartShowerCycle(float duration)
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position))
             {
                 ShowHomeMessage("Both of you need to be safely inside the home.");

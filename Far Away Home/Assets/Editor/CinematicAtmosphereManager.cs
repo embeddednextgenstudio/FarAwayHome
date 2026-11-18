@@ -23,8 +23,7 @@ namespace FarAwayHome.EditorTools
         public Color fillTint = new Color(.68f,.80f,1f);
         public Color lampTint = new Color(.67f,.83f,.98f);
         public Color accentTint = new Color(.68f,.38f,1f);
-        public float bloom = .14f, bloomThreshold = 1.46f, exposure = .34f, contrast = 1f, saturation = -13f;
-        public float temperature = -5f, shadowLift = .085f, hazeDensity = .012f, fillIntensity = 128f, vignette = .04f;
+        public float hazeDensity = .012f, fillIntensity = 128f;
         public int LightCount => quality == AtmosphereQuality.Low ? 2 : quality == AtmosphereQuality.Medium ? 3 : 4;
 
         public static AtmosphereSettings For(AtmospherePreset preset, AtmosphereQuality quality)
@@ -35,28 +34,26 @@ namespace FarAwayHome.EditorTools
                 case AtmospherePreset.Residential:
                     s.fillTint = new Color(.82f,.88f,1f);
                     s.lampTint = new Color(1f,.80f,.56f);
-                    s.exposure = .38f; s.bloom = .11f; s.temperature = 2f; s.hazeDensity = .008f;
+                    s.hazeDensity = .008f;
                     break;
                 case AtmospherePreset.Industrial:
                     s.fillTint = new Color(.73f,.84f,.95f);
                     s.lampTint = new Color(1f,.80f,.58f);
-                    s.exposure = .11f; s.contrast = 5f; s.hazeDensity = .021f; s.fillIntensity = 155f;
+                    s.hazeDensity = .021f; s.fillIntensity = 155f;
                     break;
                 case AtmospherePreset.NeonNightclub:
                     s.fillTint = new Color(.44f,.59f,1f);
                     s.lampTint = new Color(.39f,.83f,1f);
                     s.accentTint = new Color(1f,.25f,.73f);
-                    s.exposure = .05f; s.bloom = .22f; s.bloomThreshold = 1.38f; s.saturation = -3f;
                     s.hazeTint = new Color(.27f,.23f,.46f); s.hazeDensity = .018f;
                     s.architecturalLighting = false;
                     break;
                 case AtmospherePreset.DaylightDawn:
                     s.fillTint = new Color(1f,.88f,.76f);
-                    s.exposure = -.05f; s.saturation = -6f; s.temperature = 4f;
-                    s.bloom = .08f; s.hazeDensity = .008f; s.fillIntensity = 50f;
+                    s.hazeDensity = .008f; s.fillIntensity = 50f;
                     break;
             }
-            if (quality == AtmosphereQuality.Low) { s.bloom = 0f; s.haze = false; s.reflections = false; }
+            if (quality == AtmosphereQuality.Low) { s.haze = false; s.reflections = false; }
             return s;
         }
     }
@@ -68,7 +65,6 @@ namespace FarAwayHome.EditorTools
         Vector2 scroll;
         float renderScale = .85f, shadowDistance = 42f;
         int shadowResolution = 1024;
-        bool ambientOcclusion = true;
         string status;
 
         [MenuItem("Tools/Far Away Home/World/Cinematic Atmosphere Manager")]
@@ -115,20 +111,9 @@ namespace FarAwayHome.EditorTools
             anchor = (Transform)EditorGUILayout.ObjectField("Scene anchor", anchor, typeof(Transform), true);
             if (GUILayout.Button("Use selected scene object")) anchor = Selection.activeTransform;
             settings.positionOffset = EditorGUILayout.Vector3Field("World offset", settings.positionOffset);
-            var size = EditorGUILayout.Vector3Field("Volume size (m)", settings.area);
+            var size = EditorGUILayout.Vector3Field("Atmosphere area (m)", settings.area);
             settings.area = new Vector3(Mathf.Max(10f,size.x), Mathf.Max(4f,size.y), Mathf.Max(12f,size.z));
             EditorGUILayout.HelpBox("With no anchor selected, the preview uses the player-home exterior. One managed local preview per scene. Unity scene saving is manual.", MessageType.Info);
-
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Post-processing", EditorStyles.boldLabel);
-            settings.exposure = EditorGUILayout.Slider("Exposure (EV)", settings.exposure, -2f, 2f);
-            settings.contrast = EditorGUILayout.Slider("Contrast", settings.contrast, -20f, 20f);
-            settings.saturation = EditorGUILayout.Slider("Saturation", settings.saturation, -35f, 25f);
-            settings.temperature = EditorGUILayout.Slider("Temperature", settings.temperature, -40f, 40f);
-            settings.shadowLift = EditorGUILayout.Slider("Shadow lift", settings.shadowLift, 0f, .16f);
-            settings.bloom = EditorGUILayout.Slider("Bloom intensity", settings.bloom, 0f, .4f);
-            settings.bloomThreshold = EditorGUILayout.Slider("Bloom threshold", settings.bloomThreshold, 1f, 2.5f);
-            settings.vignette = EditorGUILayout.Slider("Vignette", settings.vignette, 0f, .18f);
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Local lighting and atmosphere", EditorStyles.boldLabel);
@@ -163,7 +148,6 @@ namespace FarAwayHome.EditorTools
             shadowDistance = EditorGUILayout.Slider("Shadow distance", shadowDistance, 0f, 130f);
             shadowResolution = EditorGUILayout.IntPopup("Main shadow resolution", shadowResolution,
                 new[] { "512", "1024", "2048", "4096" }, new[] { 512, 1024, 2048, 4096 });
-            ambientOcclusion = EditorGUILayout.Toggle("SSAO in cloned renderer", ambientOcclusion);
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
                 if (GUILayout.Button("Create URP quality copy")) Run(CreatePipelineCopy);
             if (!string.IsNullOrEmpty(status)) EditorGUILayout.HelpBox(status, MessageType.Info);
@@ -195,7 +179,6 @@ namespace FarAwayHome.EditorTools
             renderScale = new[] { .70f, .85f, 1f, 1f }[index];
             shadowDistance = new[] { 28f, 42f, 65f, 90f }[index];
             shadowResolution = new[] { 512, 1024, 2048, 4096 }[index];
-            ambientOcclusion = quality != AtmosphereQuality.Low;
         }
 
         void CreatePipelineCopy()
@@ -225,15 +208,13 @@ namespace FarAwayHome.EditorTools
                 if (!AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(renderer), rendererPath))
                     throw new InvalidOperationException("Unity could not copy a URP renderer.");
                 var copy = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+                copy.postProcessData = null;
+                EditorUtility.SetDirty(copy);
                 foreach (var feature in copy.rendererFeatures)
                 {
                     if (feature == null || feature.GetType().Name != "ScreenSpaceAmbientOcclusion" ||
                         AssetDatabase.GetAssetPath(feature) != rendererPath) continue;
-                    feature.SetActive(ambientOcclusion);
-                    var data = new SerializedObject(feature);
-                    var downsample = data.FindProperty("m_Settings.Downsample");
-                    if (downsample != null) downsample.boolValue = (int)settings.quality < (int)AtmosphereQuality.High;
-                    data.ApplyModifiedPropertiesWithoutUndo();
+                    feature.SetActive(false);
                     EditorUtility.SetDirty(feature);
                 }
                 AssetDatabase.SaveAssetIfDirty(copy);

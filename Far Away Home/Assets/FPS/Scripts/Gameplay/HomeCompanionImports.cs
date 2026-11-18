@@ -12,6 +12,7 @@ namespace FarAwayHome.Gameplay
             public string Label;
             public GameObject Model;
             public string Hair, Top, Bottom;
+            public bool DevelopmentOnly, PreviewOnly;
             public Material[] HairColors, Tops, Bottoms;
         }
 

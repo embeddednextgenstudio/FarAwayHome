@@ -121,6 +121,7 @@ namespace Unity.FPS.Gameplay
 
         void Update()
         {
+            if(m_PlayerCharacterController&&m_PlayerCharacterController.IsSwimming)return;
             if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
 
             // shoot handling

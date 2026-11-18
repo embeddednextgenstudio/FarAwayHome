@@ -74,12 +74,13 @@ namespace FarAwayHome.Gameplay
         readonly System.Collections.Generic.Dictionary<int,int> m_GuestSpots = new();
         bool m_PhoneSummon;
         int m_InvitedSlot;
-        internal const int DesignerGuestLimit = 2;
+        internal const int DesignerGuestLimit = 10;
 
         internal string SavedContact(int slot)
         {
             var design = m_Roster?.Slots[slot];
-            return design != null && design.Saved && !CompanionBedSleep.IsDesignerSlotSeparated(slot) ? design.Name : null;
+            return design != null && design.Saved && CanSummonDesign(design) &&
+                !CompanionBedSleep.IsDesignerSlotSeparated(slot) ? design.Name : null;
         }
 
         public bool InviteSavedContact(int slot, out string message)
@@ -89,7 +90,7 @@ namespace FarAwayHome.Gameplay
             if (m_HomeVisitors.TryGetValue(slot,out var visitor) && visitor)
             { message = visitor.CompanionName + " is already visiting."; return true; }
             if (m_PendingUma || VisitorCount() >= DesignerGuestLimit || !ArrivalPoint)
-            { message = "The home has two guest spots. Dismiss a visitor first."; return false; }
+            { message = "The home has ten guest rooms. Dismiss a visitor first."; return false; }
             var player = FindAnyObjectByType<PlayerInputHandler>();
             if (!player) { message = "Phone unavailable while driving."; return false; }
             m_Player = player;
@@ -163,6 +164,7 @@ namespace FarAwayHome.Gameplay
             m_Close?.Dispose();
             m_ControllerActions?.Dispose();
             foreach(var guest in m_HomeVisitors.Values) if(guest)Destroy(guest.gameObject);
+            RemovePreview();
             if (m_PreviewTexture) Destroy(m_PreviewTexture);
         }
 
@@ -173,6 +175,7 @@ namespace FarAwayHome.Gameplay
             {
                 if (!PlayerIsInside())
                     CloseTerminal();
+                else if (UpdateDevelopmentPrompt()) return;
                 else if (m_Close.WasPressedThisFrame())
                 {
                     if (m_PickerRow >= 0) m_PickerRow = -1;
@@ -219,6 +222,7 @@ namespace FarAwayHome.Gameplay
         void OpenTerminal()
         {
             if (!CanOpen()) return;
+            LoadRoster();
             m_OldLock = Cursor.lockState;
             m_OldCursor = Cursor.visible;
             s_Open = this;
@@ -237,6 +241,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!IsOpen) return;
             CancelPendingUma();
+            CloseDevelopmentPrompt();
             s_Open = null;
             s_ClosedFrame = Time.frameCount;
             Cursor.lockState = m_OldLock;
@@ -265,7 +270,7 @@ namespace FarAwayHome.Gameplay
             m_SelectedSlot = Mathf.Clamp(slot, 0, SlotCount - 1);
             var selected = m_Roster.Slots[m_SelectedSlot];
             m_Draft = selected?.Saved == true ? selected.Copy() : new HomeCompanionDesign();
-            m_Draft.Normalize(m_SelectedSlot, Models.Length);
+            NormalizeAvailableDraft();
             m_Draft.Voice = Mathf.Clamp(m_Draft.Voice, 0, m_VoiceLabels.Length - 1);
             m_Status = null;
             RefreshPreview();
@@ -273,7 +278,9 @@ namespace FarAwayHome.Gameplay
 
         void SaveCurrent()
         {
-            m_Draft.Normalize(m_SelectedSlot, Models.Length);
+            if (!CanSummonDesign(m_Draft)) { m_Status = "This companion is locked."; return; }
+            if (!SlotCanBeReplaced()) return;
+            NormalizeAvailableDraft();
             m_Draft.Voice = Mathf.Clamp(m_Draft.Voice, 0, m_VoiceLabels.Length - 1);
             m_Draft.Saved = true;
             m_Roster.Slots[m_SelectedSlot] = m_Draft.Copy();
@@ -298,6 +305,7 @@ namespace FarAwayHome.Gameplay
 
         void RefreshPreview()
         {
+            NormalizeAvailableDraft();
             if (m_Draft.Model != m_PreviewModel || !m_Preview)
             {
                 RemovePreview();
@@ -371,8 +379,10 @@ namespace FarAwayHome.Gameplay
 
         void StartSummon(HomeCompanionDesign design,int slot,bool phone)
         {
+            if (!CanSummonDesign(design)) return;
             m_PhoneSummon=phone;
             m_InvitedSlot=slot;
+            design.Outfit = Mathf.Clamp(design.Outfit, 0, DevelopmentUnlocked ? 4 : 2);
             design.Normalize(slot,Models.Length);
             var preset = Models[design.Model];
             var go = Instantiate(preset.Model, m_Staging);
@@ -407,11 +417,31 @@ namespace FarAwayHome.Gameplay
 
 
             var animator = go.GetComponent<Animator>();
+            bool staticModel = preset.Imported?.PreviewOnly == true;
             var actor = go.GetComponent<Actor>();
-            actor.AimPoint = animator.GetBoneTransform(HumanBodyBones.Chest);
+            if (staticModel)
+            {
+                animator.runtimeAnimatorController = null;
+                var aim = new GameObject("Chest target").transform;
+                aim.SetParent(go.transform, false);
+                aim.localPosition = new Vector3(0f, 1.2f, 0f);
+                actor.AimPoint = aim;
+                if (!go.GetComponent<Collider>())
+                {
+                    var capsule = go.AddComponent<CapsuleCollider>();
+                    capsule.center = Vector3.up * .85f;
+                    capsule.height = 1.7f;
+                    capsule.radius = .26f;
+                }
+            }
+            else
+            {
+                actor.AimPoint = animator.GetBoneTransform(HumanBodyBones.Chest);
+                go.AddComponent<MainHubCompanionAnimatorDriver>();
+            }
             if (m_Player.TryGetComponent(out Actor playerActor)) actor.Affiliation = playerActor.Affiliation;
-            go.AddComponent<MainHubCompanionAnimatorDriver>();
             var companion = go.AddComponent<CompanionBedSleep>();
+            companion.UsesStaticModel = staticModel;
             if (appearance != null) appearance.ConfigureWardrobe(companion);
             else companion.CopyHomeSetup(preset.Wardrobe);
             companion.CompanionName = design.Name;
@@ -422,7 +452,7 @@ namespace FarAwayHome.Gameplay
                 companion.WakeCommandSound = voice.Wake;
                 follower.HitVoiceClips = voice.Pain;
             }
-            if (preset.Wardrobe.TryGetComponent(out CompanionBedHair bedHair))
+            if (!staticModel && preset.Wardrobe.TryGetComponent(out CompanionBedHair bedHair))
             {
                 var hair = go.AddComponent<CompanionBedHair>();
                 hair.Mattress = bedHair.Mattress;
@@ -460,6 +490,8 @@ namespace FarAwayHome.Gameplay
         void SaveAndSummon()
         {
             if (m_PendingUma) return;
+            if (!CanSummonDesign(m_Draft)) { m_Status = "This companion is locked."; return; }
+            if (!SlotCanBeReplaced()) return;
             SaveCurrent();
             Summon();
         }
@@ -490,6 +522,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            HandleDevelopmentGuiShortcut();
             InitStyles();
             float scale = Mathf.Min((Screen.width - 20f) / 1040f, (Screen.height - 20f) / 594f, 1.35f);
             var oldMatrix = GUI.matrix;
@@ -511,7 +544,7 @@ namespace FarAwayHome.Gameplay
             }
 
             bool oldEnabled = GUI.enabled;
-            GUI.enabled = oldEnabled && !m_PendingUma && m_PickerRow < 0;
+            GUI.enabled = oldEnabled && !m_PendingUma && m_PickerRow < 0 && !m_ShowDevelopmentPrompt;
             DrawSlots();
             DrawSettings();
             DrawPreview();
@@ -519,6 +552,7 @@ namespace FarAwayHome.Gameplay
             DrawActions();
             GUI.enabled = oldEnabled;
             DrawPicker();
+            DrawDevelopmentPrompt();
             GUI.matrix = oldMatrix;
             GUI.depth = oldDepth;
 
@@ -530,7 +564,7 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < SlotCount; i++)
             {
                 var profile = m_Roster.Slots[i];
-                string name = profile?.Saved == true ? profile.Name : "Empty";
+                string name = profile?.Saved == true ? (IsModelAvailable(profile.Model) ? profile.Name : "Locked slot") : "Empty";
                 Color previous = GUI.backgroundColor;
                 if (i == m_SelectedSlot) GUI.backgroundColor = Accent;
                 if (GUI.Button(new Rect(23, 110 + 40 * i, 206, 36),

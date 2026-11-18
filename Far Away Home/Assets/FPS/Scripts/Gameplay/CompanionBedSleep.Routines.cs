@@ -44,11 +44,12 @@ namespace FarAwayHome.Gameplay
             if (Time.time < m_NextRoutine || !IsInsideHome(transform.position)) return;
             ScheduleHomeRoutine();
 
-            int roll = Random.Range(0, 4);
-            bool offersKiss = Time.time >= m_NextKissOffer && PlayerDistanceSquared <= 25f &&
+            bool unlocked = HomeCompanionComputer.DevelopmentUnlocked;
+            int roll = Random.Range(unlocked ? 0 : 1, 4);
+            bool offersKiss = unlocked && Time.time >= m_NextKissOffer && PlayerDistanceSquared <= 25f &&
                               Random.value < Mathf.Lerp(.10f, .26f, Affection / 100f);
             var choice = offersKiss ? HomeRoutine.Kiss : (HomeRoutine)roll;
-            if (choice == m_LastRoutine) choice = (HomeRoutine)((roll + 1) % 4);
+            if (choice == m_LastRoutine) choice = (HomeRoutine)(roll == 3 ? (unlocked ? 0 : 1) : roll + 1);
             m_LastRoutine = choice;
             switch (choice)
             {
@@ -115,6 +116,7 @@ namespace FarAwayHome.Gameplay
 
         void StartKissOffer()
         {
+            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
             if (!m_Companion) return;
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();

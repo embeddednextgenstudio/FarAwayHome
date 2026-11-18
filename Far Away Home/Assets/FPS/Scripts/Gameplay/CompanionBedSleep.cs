@@ -13,6 +13,11 @@ namespace FarAwayHome.Gameplay
     [RequireComponent(typeof(MainHubFemaleSoldierCompanion))]
     public sealed partial class CompanionBedSleep : MonoBehaviour
     {
+        internal static readonly System.Collections.Generic.HashSet<CompanionBedSleep> ActiveResidents = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetResidentRegistry() => ActiveResidents.Clear();
+
         [Header("Bed")]
         [Tooltip("Optional mattress marker; if unset, uses the nearest bed's SleepPoint child.")]
         public Transform SleepPoint;
@@ -115,6 +120,7 @@ namespace FarAwayHome.Gameplay
 
         void OnEnable()
         {
+            ActiveResidents.Add(this);
             if (GetComponent<CompanionCameraOverlay>() == null)
                 gameObject.AddComponent<CompanionCameraOverlay>();
             m_Interact?.Enable();
@@ -135,6 +141,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            ActiveResidents.Remove(this);
             RemoveHomeVisitor();
             m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();

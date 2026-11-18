@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 
 namespace FarAwayHome.EditorTools
 {
-    public sealed class HyperRealisticMaterialManager : EditorWindow
+    public sealed partial class HyperRealisticMaterialManager : EditorWindow
     {
         const string MenuRoot = "Tools/Far Away Home/Graphics/";
         const string Lit = "Universal Render Pipeline/Lit";
@@ -354,7 +354,7 @@ namespace FarAwayHome.EditorTools
             {
                 camera.enabled=false;
                 camera.allowHDR=true;
-                camera.GetUniversalAdditionalCameraData().renderPostProcessing=true;
+                camera.GetUniversalAdditionalCameraData().renderPostProcessing=false;
                 camera.nearClipPlane=.045f;
                 camera.farClipPlane=165f;
                 camera.fieldOfView=56f;

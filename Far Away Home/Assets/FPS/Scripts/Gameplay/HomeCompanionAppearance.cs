@@ -64,6 +64,7 @@ namespace FarAwayHome.Gameplay
         readonly Transform m_Template;
         readonly Transform m_Root;
         readonly CompanionBedSleep m_Wardrobe;
+        readonly Vector3 m_ImportedScale;
         readonly SkinnedMeshRenderer m_Hair;
         readonly Material[] m_HairColors;
         readonly Renderer m_Top;
@@ -83,6 +84,7 @@ namespace FarAwayHome.Gameplay
             m_Wardrobe = preset.Wardrobe;
             m_Template = m_Wardrobe.transform;
             m_Imported = preset.Imported != null && preset.Imported.Model ? preset.Imported : null;
+            m_ImportedScale = m_Imported?.DevelopmentOnly == true ? root.localScale : Vector3.one;
             if (m_Imported != null)
             {
                 var renderers = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
@@ -108,9 +110,9 @@ namespace FarAwayHome.Gameplay
             m_OriginalMaterials = m_Renderers.Select(renderer => renderer.sharedMaterials).ToArray();
 
             var animator = root.GetComponent<Animator>();
-            animator.runtimeAnimatorController = m_Template.GetComponent<Animator>().runtimeAnimatorController;
             // Asuna still uses her nightclub controller on a fresh save.
-            if (preset.Controller) animator.runtimeAnimatorController = preset.Controller;
+            animator.runtimeAnimatorController = m_Imported?.PreviewOnly == true ? null :
+                preset.Controller ? preset.Controller : m_Template.GetComponent<Animator>().runtimeAnimatorController;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             m_Glasses = new HomeCompanionGlasses(animator, glasses);
@@ -156,7 +158,7 @@ namespace FarAwayHome.Gameplay
         public void Apply(HomeCompanionDesign design, bool forPreview, Material hologram)
         {
             float scale = forPreview ? .83f : 1f;
-            m_Root.localScale = new Vector3(design.Build, design.Height, design.Build) * scale;
+            m_Root.localScale = Vector3.Scale(m_ImportedScale, new Vector3(design.Build, design.Height, design.Build)) * scale;
             for (int i = 0; i < m_Renderers.Length; i++)
                 m_Renderers[i].sharedMaterials = m_OriginalMaterials[i];
 

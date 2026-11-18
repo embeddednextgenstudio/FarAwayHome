@@ -18,6 +18,8 @@ MonoBehaviour:
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
     Bottom: Adventures_woman_Skirt
+    DevelopmentOnly: 0
+    PreviewOnly: 0
     HairColors:
     - {fileID: 2100000, guid: ac82b41b4e5b4ad4cb46ee3bf2521286, type: 2}
     - {fileID: 2100000, guid: 2847727c97f15e846bb2cb52a1c19f55, type: 2}
@@ -41,6 +43,8 @@ MonoBehaviour:
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
     Bottom: Adventures_woman_Skirt
+    DevelopmentOnly: 0
+    PreviewOnly: 0
     HairColors:
     - {fileID: 2100000, guid: 5e22aaa93fffc1d4091fae7aca1f838d, type: 2}
     - {fileID: 2100000, guid: a35b3d52c9c569944b66c8445a8dc202, type: 2}
@@ -64,6 +68,8 @@ MonoBehaviour:
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
     Bottom: Adventures_woman_Skirt
+    DevelopmentOnly: 0
+    PreviewOnly: 0
     HairColors:
     - {fileID: 2100000, guid: 685a5d7b8f56ab84db5dbfd0aa405c87, type: 2}
     - {fileID: 2100000, guid: 145ba2f2743e0f74c92c9c3bfa088b5f, type: 2}
@@ -87,6 +93,8 @@ MonoBehaviour:
     Hair: 'Rosey Hair '
     Top: Casual Camisole
     Bottom: Casual Shorts
+    DevelopmentOnly: 0
+    PreviewOnly: 0
     HairColors:
     - {fileID: 2100000, guid: bdcf418e7af099d48a55f602e02f41c1, type: 2}
     - {fileID: 2100000, guid: 0b7ea6da76ed91545ad16c8406a4ef8a, type: 2}
@@ -105,6 +113,381 @@ MonoBehaviour:
     - {fileID: 2100000, guid: b63856009175d014bbe9ff556154cc4c, type: 2}
     - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
     - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
+  - Label: Naomi
+    Model: {fileID: 5588816336961900010, guid: e5f52f7e5e3517f4cb1a597735f29321, type: 3}
+    Hair: Naomi Afro
+    Top: Casual Camisole
+    Bottom: Casual Shorts
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 2100000, guid: f8916930f7c0457479cf7131c6a555b0, type: 2}
+    - {fileID: 2100000, guid: d6f91d762500fa445b99679587e11e77, type: 2}
+    - {fileID: 2100000, guid: 5b3ec976fca766947aecb1fafb857fc2, type: 2}
+    - {fileID: 2100000, guid: d5cc71e57909b684faf5eb9df6f51170, type: 2}
+    - {fileID: 2100000, guid: 146a3798dc844154588323f22364979e, type: 2}
+    Tops:
+    - {fileID: -8648412283536238680, guid: 85fadef43cd874346a374f69557d52f8, type: 3}
+    - {fileID: 2100000, guid: 083451e5c2735dc45843b057e945144b, type: 2}
+    - {fileID: 2100000, guid: 6994e91042121ea40b95a1bc87ed957f, type: 2}
+    - {fileID: 2100000, guid: ffbe0ec9c455aac429f0c9f64ac5a5f0, type: 2}
+    - {fileID: 2100000, guid: d59a0514e17e5d94a9361fb1d11eeeab, type: 2}
+    Bottoms:
+    - {fileID: -4151064140386093267, guid: 85fadef43cd874346a374f69557d52f8, type: 3}
+    - {fileID: 2100000, guid: d1d7f3576c0469e4cb20514c357af85b, type: 2}
+    - {fileID: 2100000, guid: b63856009175d014bbe9ff556154cc4c, type: 2}
+    - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
+    - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
+  - Label: Cloudia
+    Model: {fileID: 6357330082667883563, guid: 94d5ab14af16d3c4683ad99cc89496d2, type: 3}
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 1
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Diana
+    Model: {fileID: 6208050733648240444, guid: 304c005c6fb00ab4bb14241dbcecf45a, type: 3}
+    Hair: Hair 1
+    Top: top
+    Bottom: short
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    Tops:
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    Bottoms:
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+  - Label: Freya
+    Model: {fileID: 6984178589436007362, guid: 14705a96aec649043bf9538af77eacd8, type: 3}
+    Hair: Hair
+    Top: Top
+    Bottom: Skirt
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    Tops:
+    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    Bottoms:
+    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+  - Label: Grace
+    Model: {fileID: 8593189565264287081, guid: 94940d15c19e1d4449bb719496b99dd1, type: 3}
+    Hair: CC_Base_Hair
+    Top: CC_Base_Cloth
+    Bottom: CC_Base_Cloth
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    Tops:
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    Bottoms:
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+  - Label: GrannyPBG
+    Model: {fileID: 2898749347257738590, guid: d8dc80ef66e06774e99d602736b74772, type: 3}
+    Hair: Haircut
+    Top: Spaghetti_strap_Top
+    Bottom: Low_rise_Denim_Shorts
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
+    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
+    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
+    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
+    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
+    Tops:
+    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
+    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
+    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
+    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
+    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
+    Bottoms:
+    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
+    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
+    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
+    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
+    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
+  - Label: Hani
+    Model: {fileID: 7746552126543582064, guid: 432a4c89f259b3240b27847414ce6455, type: 3}
+    Hair: hair
+    Top: cloth
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 1
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Helena
+    Model: {fileID: 9053271851533094975, guid: ae88efb627946af48ace5c124a2220f0, type: 3}
+    Hair: hair.001
+    Top: armor
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 1
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Maya
+    Model: {fileID: 2328913633994494376, guid: abdbee8febf7178498e93e2b8cdabaa6, type: 3}
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 1
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Sakura
+    Model: {fileID: 5038887810917730997, guid: 874262ff86360c94f99c930f08cd2fe6, type: 3}
+    Hair: hair1
+    Top: shirt
+    Bottom: short
+    DevelopmentOnly: 1
+    PreviewOnly: 1
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Sophia
+    Model: {fileID: 6105955678424311170, guid: e566e8872780c0943aacba98f1463908, type: 3}
+    Hair: HAIR
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
+    - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
+    - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
+    - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
+    - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Diana (Undressed)
+    Model: {fileID: 4372598475790798264, guid: 30b195cbde3c47a4f93e6bd8189879e2, type: 3}
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Freya (Undressed)
+    Model: {fileID: 8474273711801270295, guid: f6a5e406397f5d74dbe840d417f17c66, type: 3}
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Grace (Undressed)
+    Model: {fileID: 4921307859486666913, guid: fe6a797fa7e117e4daddb3d1abba18a2, type: 3}
+    Hair: CC_Base_Hair
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
+    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
+    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
+    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
+    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+  - Label: Rosey (Undressed)
+    Model: {fileID: 8446981193196798413, guid: 9439fd14385ba434699c435abe3f2528, type: 3}
+    Hair: 'Rosey Hair '
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    HairColors:
+    - {fileID: 2100000, guid: bdcf418e7af099d48a55f602e02f41c1, type: 2}
+    - {fileID: 2100000, guid: 0b7ea6da76ed91545ad16c8406a4ef8a, type: 2}
+    - {fileID: 2100000, guid: 0156f040643b7f348b2634de3abecfd5, type: 2}
+    - {fileID: 2100000, guid: 06facc108f243fb4eb828df0070f1d6d, type: 2}
+    - {fileID: 2100000, guid: 4b050622d7bd8214997cb242b65cdbdf, type: 2}
+    Tops:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    Bottoms:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
   Voices:
   - Label: Essentials A
     Sample: {fileID: 8300000, guid: 3249e5255fc99a94a9217697a51a102b, type: 3}

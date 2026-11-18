@@ -161,7 +161,7 @@ namespace FarAwayHome.Gameplay
                 Vector3 origin = new Vector3(position.x,TerrainCollider.bounds.max.y+100f,position.z);
                 if (!TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
                 { forwardSpeed = 0f; return; }
-                position.y = hit.point.y + effectiveGroundClearance;
+                position.y = DrivingSurfaceHeight(position, hit.point.y) + effectiveGroundClearance;
             }
             if (thrusters != null)
             {
@@ -179,6 +179,24 @@ namespace FarAwayHome.Gameplay
             body.MoveRotation(rotation);
             body.MovePosition(position);
             RollWheels(forwardSpeed * Time.fixedDeltaTime);
+        }
+
+        readonly RaycastHit[] m_RoadHits = new RaycastHit[16];
+
+        float DrivingSurfaceHeight(Vector3 position, float terrainHeight)
+        {
+            // Sample locally to stay on the lower level when driving under an overpass.
+            var origin = new Vector3(position.x, body.position.y - effectiveGroundClearance + 1.2f, position.z);
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, m_RoadHits, 2.6f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = m_RoadHits[i];
+                if (hit.point.y > terrainHeight && hit.normal.y > .65f &&
+                    hit.collider.TryGetComponent<CinderRoadSurface>(out _))
+                    terrainHeight = hit.point.y;
+            }
+            return terrainHeight;
         }
 
         internal void ConfigureResidentVehicle()

@@ -4,7 +4,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace FarAwayHome.EditorTools
@@ -45,18 +44,6 @@ namespace FarAwayHome.EditorTools
             var root = new GameObject(RootName);
             root.transform.position = center + settings.positionOffset;
             Undo.RegisterCreatedObjectUndo(root, "Add city night preview");
-
-            var trigger = root.AddComponent<BoxCollider>();
-            trigger.isTrigger = true;
-            trigger.size = settings.area;
-            // Exclude Layers filters physics contacts while preserving the Volume's distance query.
-            trigger.excludeLayers = ~0;
-            root.layer = 0;
-            var volume = root.AddComponent<Volume>();
-            volume.isGlobal = false;
-            volume.blendDistance = 7f;
-            volume.priority = 40f;
-            volume.sharedProfile = Profile(settings, scene.name);
 
             if (settings.haze && settings.quality != AtmosphereQuality.Low)
             {
@@ -117,63 +104,6 @@ namespace FarAwayHome.EditorTools
             view.LookAtDirect(root.transform.position + new Vector3(3f,-.8f,0f),
                 Quaternion.LookRotation(new Vector3(1f,-.08f,-.19f)), 9f);
             view.Repaint();
-        }
-
-        static VolumeProfile Profile(AtmosphereSettings settings, string sceneName)
-        {
-            string path = Generated + "/" + sceneName + " - " + settings.preset + ".asset";
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile == null)
-            {
-                profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                AssetDatabase.CreateAsset(profile, path);
-            }
-            var tone = Add<Tonemapping>(profile);
-            tone.mode.Override(TonemappingMode.ACES);
-            var grade = Add<ColorAdjustments>(profile);
-            grade.postExposure.Override(settings.exposure);
-            grade.contrast.Override(settings.contrast);
-            grade.saturation.Override(settings.saturation);
-            grade.colorFilter.Override(Color.white);
-            var white = Add<WhiteBalance>(profile);
-            white.temperature.Override(settings.temperature);
-            white.tint.Override(0f);
-            var split = Add<ShadowsMidtonesHighlights>(profile);
-            split.shadows.Override(new Vector4(.94f,.99f,1.045f,settings.shadowLift));
-            split.midtones.Override(new Vector4(.99f,1f,1.02f,0f));
-            split.highlights.Override(new Vector4(1.035f,1f,.96f,0f));
-            Add<LiftGammaGain>(profile).lift.Override(new Vector4(1f,1f,1f,settings.shadowLift * .28f));
-            var bloom = Add<Bloom>(profile);
-            bloom.threshold.Override(settings.bloomThreshold);
-            bloom.intensity.Override(settings.bloom);
-            bloom.scatter.Override(.48f);
-            bloom.highQualityFiltering.Override(settings.quality == AtmosphereQuality.Ultra);
-            bloom.downscale.Override(settings.quality < AtmosphereQuality.High ? BloomDownscaleMode.Quarter : BloomDownscaleMode.Half);
-            bloom.maxIterations.Override(settings.quality < AtmosphereQuality.High ? 3 : 4);
-            var vignette = Add<Vignette>(profile);
-            vignette.intensity.Override(settings.vignette);
-            vignette.smoothness.Override(.41f);
-            var dof = Add<DepthOfField>(profile);
-            dof.mode.Override(DepthOfFieldMode.Off);
-            Add<FilmGrain>(profile).intensity.Override(0f);
-            Add<ChromaticAberration>(profile).intensity.Override(0f);
-            foreach (var component in profile.components) EditorUtility.SetDirty(component);
-            EditorUtility.SetDirty(profile);
-            AssetDatabase.SaveAssetIfDirty(profile);
-            return profile;
-        }
-
-        static T Add<T>(VolumeProfile profile) where T : VolumeComponent
-        {
-            if (profile.TryGet<T>(out var existing))
-            {
-                Undo.RecordObject(existing, "Adjust atmosphere profile");
-                return existing;
-            }
-            var component = profile.Add<T>(false);
-            component.name = typeof(T).Name;
-            AssetDatabase.AddObjectToAsset(component, profile);
-            return component;
         }
 
         static Material GetMaterial(string name, Shader shader, Color color)

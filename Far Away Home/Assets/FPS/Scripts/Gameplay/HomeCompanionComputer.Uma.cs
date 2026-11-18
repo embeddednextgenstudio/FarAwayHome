@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
 
             var preset = new ModelPreset
             {
-                Label = "UMA female",
+                Label = "Custom human",
                 Model = m_UmaSettings.FemaleModel,
                 Wardrobe = DefaultCompanion,
                 Controller = Models[0].Controller,
