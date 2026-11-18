@@ -12,6 +12,8 @@ namespace FarAwayHome.Gameplay
         static readonly List<CommunalPool> pools=new();
         public Vector2 WaterSize=new(40,22);
         public float Surface=2.95f;
+        public LakeWaves Waves;
+        public float ViewDistance=65;
         public Transform InvitationPanel,ExitPoint;
         public AudioClip WaterSound;
         readonly List<PoolActorSwimmer> guests=new();
@@ -50,7 +52,7 @@ namespace FarAwayHome.Gameplay
             if(Time.unscaledTime>=next)
             {
                 next=Time.unscaledTime+.5f;
-                bool near=(view.transform.position-transform.position).sqrMagnitude<65*65;
+                bool near=(view.transform.position-transform.position).sqrMagnitude<ViewDistance*ViewDistance;
                 if(near&&!requestedTextures)
                 {
                     cameraData=view.GetComponent<UniversalAdditionalCameraData>();
@@ -100,7 +102,7 @@ namespace FarAwayHome.Gameplay
             Vector3 movement=actor.PlayerCamera.transform.forward*direction.z+actor.PlayerCamera.transform.right*direction.x;
             float speed=input.GetSprintInputHeld()?3.1f:2.1f;
             var desired=movement*speed;
-            float buoyancy=Mathf.Clamp((WaterY-1.38f-actor.transform.position.y)*2.5f,-1.2f,1.7f);
+            float buoyancy=Mathf.Clamp(((Waves?Waves.HeightAt(actor.transform.position):WaterY)-1.38f-actor.transform.position.y)*2.5f,-1.2f,1.7f);
             bool dive=Keyboard.current?.leftCtrlKey.isPressed==true||Gamepad.current?.buttonEast.isPressed==true;
             desired.y+=input.GetJumpInputHeld()?2.1f:dive?-2.1f:buoyancy;
             actor.CharacterVelocity=Vector3.Lerp(actor.CharacterVelocity,desired,1-Mathf.Exp(-3.7f*Time.deltaTime));

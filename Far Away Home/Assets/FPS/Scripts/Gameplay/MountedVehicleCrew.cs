@@ -25,6 +25,7 @@ namespace FarAwayHome.Gameplay
         Animator m_DriverAnimator;
         VehicleSeatPose m_PassengerPose, m_RequestedPassengerSeat;
         Vector3 m_BoardingPosition;
+        float m_BoardingRange=float.PositiveInfinity;
         float m_NextBoardingCheck, m_BoardingDeadline;
         GameObject m_PassengerWeapon;
         bool m_WeaponWasVisible;
@@ -48,8 +49,9 @@ namespace FarAwayHome.Gameplay
         internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
-            Vector3 playerPosition)
+            Vector3 playerPosition, float boardingRange=float.PositiveInfinity)
         {
+            m_BoardingRange=boardingRange;
             if (avatar && driverSeat.Seat)
             {
                 m_Driver = Object.Instantiate(avatar, driverSeat.Seat);
@@ -72,7 +74,7 @@ namespace FarAwayHome.Gameplay
             if (!passengerSeat.Seat || m_Passenger) return;
             var preferred = CompanionBedSleep.CommandOwner;
             if (preferred) m_Passenger = preferred.GetComponent<MainHubFemaleSoldierCompanion>();
-            if (!CanBoard(m_Passenger))
+            if (!CanBoard(m_Passenger) || (m_Passenger.transform.position-playerPosition).sqrMagnitude>m_BoardingRange*m_BoardingRange)
             {
                 m_Passenger = null;
                 float nearest = float.PositiveInfinity;
@@ -80,7 +82,7 @@ namespace FarAwayHome.Gameplay
                 {
                     if (!CanBoard(candidate)) continue;
                     float distance = (candidate.transform.position - playerPosition).sqrMagnitude;
-                    if (distance >= nearest) continue;
+                    if (distance >= nearest || distance>m_BoardingRange*m_BoardingRange) continue;
                     nearest = distance;
                     m_Passenger = candidate;
                 }
