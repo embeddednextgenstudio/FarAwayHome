@@ -10,6 +10,7 @@ namespace FarAwayHome.Gameplay
     public sealed class BotTrainingRange : MonoBehaviour
     {
         public GameObject TargetPrefab;
+        public WeaponController PracticeWeapon;
         public Transform Console;
         public Transform[] Lanes;
         public NavMeshData Navigation;
@@ -19,6 +20,7 @@ namespace FarAwayHome.Gameplay
         public int DestroyedBots {get;private set;}
         public float Remaining => Mathf.Max(0, ends-Time.time);
         readonly List<TrainingBotTarget> targets=new();
+        readonly List<MainHubFemaleSoldierCompanion> loaned=new();
         PlayerCharacterController player;
         NavMeshDataInstance navigationInstance;
         float ends, nextSpawn, nextPlayerSearch, resultUntil;
@@ -42,6 +44,8 @@ namespace FarAwayHome.Gameplay
         {
             if(Running||!TargetPrefab||Lanes==null||Lanes.Length==0)return;
             Hits=DestroyedBots=0;result=null;Running=true;ends=Time.time+RoundSeconds;nextSpawn=Time.time+2;SpawnMissing();
+            foreach(var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+                if(ally.isActiveAndEnabled && Vector3.Distance(ally.transform.position,transform.position)<38 && ally.BeginTrainingLoan(PracticeWeapon))loaned.Add(ally);
         }
         void SpawnMissing()
         {
@@ -69,6 +73,7 @@ namespace FarAwayHome.Gameplay
         {
             if(!Running)return;Running=false;
             foreach(var t in targets)if(t)Destroy(t.gameObject);targets.Clear();
+            foreach(var ally in loaned)if(ally)ally.EndTrainingLoan();loaned.Clear();
             result="PRACTICE COMPLETE · "+DestroyedBots+" drones · "+Hits+" hits · Player + allies";resultUntil=Time.time+15;
         }
         void OnDisable(){StopRound();if(navigationInstance.valid)navigationInstance.Remove();}
@@ -77,9 +82,9 @@ namespace FarAwayHome.Gameplay
             if(PhotoMode.IsActive||!player)return;
             var style=new GUIStyle(GUI.skin.box){fontSize=Mathf.Max(18,Mathf.RoundToInt(Screen.height/48f)),wordWrap=true};
             float w=Mathf.Min(Screen.width-32,780);
-            if(Running)GUI.Box(new Rect((Screen.width-w)/2,70,w,58),"BOT TRAINING · "+Remaining.ToString("0")+" s · "+DestroyedBots+" drones · "+Hits+" hits",style);
-            else if(result!=null&&Time.time<resultUntil)GUI.Box(new Rect((Screen.width-w)/2,70,w,58),result,style);
-            if(NearConsole)GUI.Box(new Rect((Screen.width-w)/2,Screen.height-105,w,60),"T / Y · "+(Running?"End practice":"Start 90-second bot practice")+"\nBring your armed allies · Training drones cannot shoot back",style);
+            if(Running)GUI.Box(new Rect((Screen.width-w)/2,Screen.height*.20f,w,58),"BOT TRAINING · "+Remaining.ToString("0")+" s · "+DestroyedBots+" drones · "+Hits+" hits",style);
+            else if(result!=null&&Time.time<resultUntil)GUI.Box(new Rect((Screen.width-w)/2,Screen.height*.20f,w,58),result,style);
+            if(NearConsole)GUI.Box(new Rect((Screen.width-w)/2,Screen.height-105,w,60),"T / Y · "+(Running?"End practice":"Start 90-second bot practice")+"\nNearby unarmed allies borrow blasters · Drones cannot shoot back",style);
         }
     }
 

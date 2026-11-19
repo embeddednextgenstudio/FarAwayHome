@@ -139,7 +139,10 @@ namespace FarAwayHome.Gameplay
             if (hand == null) hand = transform;
             GameObject mount = new GameObject("CompanionWeaponMount");
             mount.transform.SetParent(hand, false);
-            mount.transform.localPosition = RightHandWeaponPosition;
+            // Keep metre-sized weapons and offsets on imported rigs with scaled hand bones.
+            Vector3 handScale = hand.lossyScale;
+            mount.transform.localScale = new Vector3(1f / Mathf.Max(.0001f, Mathf.Abs(handScale.x)), 1f / Mathf.Max(.0001f, Mathf.Abs(handScale.y)), 1f / Mathf.Max(.0001f, Mathf.Abs(handScale.z)));
+            mount.transform.localPosition = hand.InverseTransformVector(hand.rotation * RightHandWeaponPosition);
             mount.transform.localRotation = Quaternion.Euler(RightHandWeaponRotation);
             m_WeaponMount = mount.transform;
 
@@ -252,6 +255,22 @@ namespace FarAwayHome.Gameplay
         {
             RestoreAgentSpeed();
             SetHomeExitMoving(false);
+        }
+
+        WeaponController m_TrainingPreviousPrefab;
+        bool m_TrainingPreviousUnarmed, m_TrainingLoan;
+        internal bool BeginTrainingLoan(WeaponController prefab)
+        {
+            if(m_CompanionWeapon || !m_WeaponMount || !prefab || m_TrainingLoan)return false;
+            m_TrainingPreviousPrefab=CompanionWeaponPrefab;m_TrainingPreviousUnarmed=AllowUnarmed;m_TrainingLoan=true;
+            CompanionWeaponPrefab=prefab;AllowUnarmed=false;EquipCompanionWeapon();return m_CompanionWeapon;
+        }
+        internal void EndTrainingLoan()
+        {
+            if(!m_TrainingLoan)return;
+            if(m_CompanionWeapon){m_CompanionWeapon.OnShootProcessed-=PlayCompanionGunshot;Destroy(m_CompanionWeapon.gameObject);m_CompanionWeapon=null;}
+            if(m_GunshotAudio){Destroy(m_GunshotAudio.gameObject);m_GunshotAudio=null;}
+            CompanionWeaponPrefab=m_TrainingPreviousPrefab;AllowUnarmed=m_TrainingPreviousUnarmed;m_TrainingLoan=false;
         }
 
         void EquipCompanionWeapon()

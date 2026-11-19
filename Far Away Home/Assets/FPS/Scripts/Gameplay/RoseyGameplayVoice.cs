@@ -28,10 +28,12 @@ namespace FarAwayHome.Gameplay
         public string Subtitle { get; private set; }
         public bool IsSpeaking => voice && voice.isPlaying;
         public bool InCombat => soldier && soldier.RecentlyFired;
-        public bool CanCall => isActiveAndEnabled && home && !home.IsSeparated && home.CanSpeakGameplay && !InCombat;
+        public bool CanCall => isActiveAndEnabled && home && !home.IsSeparated && home.CanSpeakGameplay && !home.VehicleSeated && !GetComponent<PoolActorSwimmer>() && !InCombat;
         public CompanionBedSleep Resident => home;
         static RoseyGameplayVoice speaking;
         static float nextGlobalSpeech;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSpeechState(){speaking=null;nextGlobalSpeech=0;}
         readonly Dictionary<CompanionVoiceContext, int> last = new();
         CompanionBedSleep home;
         MainHubFemaleSoldierCompanion soldier;
@@ -47,7 +49,7 @@ namespace FarAwayHome.Gameplay
         float observedSince;
         bool hadFinished;
         float finishPendingUntil;
-        public void QueueRaceFinish() { finishPendingUntil = Time.time + 12; nextLine = Time.time; observedSince = Time.time - 4; }
+        public void QueueRaceFinish() { finishPendingUntil = Time.time + 30; nextLine = Time.time; observedSince = Time.time - 4; }
 
         void Start()
         {
@@ -77,10 +79,12 @@ namespace FarAwayHome.Gameplay
             previousPosition = transform.position; lastSampleTime = Time.time;
             var terminal = FieldTerminal.Instance;
             bool blocked = PhotoMode.IsActive || Time.timeScale <= 0 || CompanionDialogue.Current ||
-                DialogueCloseUp.IsActive || (terminal && terminal.HasAnyCall) || HomeCompanionComputer.CapturesInput;
+                DialogueCloseUp.IsActive || FieldTerminal.CapturesInput || (terminal && terminal.HasAnyCall) || HomeCompanionComputer.CapturesInput;
             if (blocked || !home || !home.CanSpeakGameplay || !listener) return;
-            float distance = Vector3.Distance(listener.position, transform.position);
-            if (IncomingCallsEnabled && Time.time >= nextCall && distance > 30 && !InCombat && terminal)
+            Transform ears=listener;
+            if(!listener.gameObject.activeInHierarchy && Camera.main)ears=Camera.main.transform;
+            float distance = Vector3.Distance(ears.position, transform.position);
+            if (IncomingCallsEnabled && CanCall && Time.time >= nextCall && distance > 30 && terminal)
             {
                 // Only one actual resident queues a call. Declined calls wait several minutes.
                 if (terminal.QueueAllyIncoming(home)) nextCall = Time.time + UnityEngine.Random.Range(300, 540);
@@ -88,7 +92,8 @@ namespace FarAwayHome.Gameplay
             }
             CurrentContext = DetectContext(speed);
             if (CurrentContext != observed) { observed = CurrentContext; observedSince = Time.time; }
-            if (!ChatterEnabled || distance > 22 || Time.time < nextLine || Time.time < nextGlobalSpeech || IsSpeaking) return;
+            float audibleDistance=CurrentContext==CompanionVoiceContext.JetFinish?400:CurrentContext==CompanionVoiceContext.JetRace?120:22;
+            if (!ChatterEnabled || distance > audibleDistance || Time.time < nextLine || Time.time < nextGlobalSpeech || IsSpeaking) return;
             if (Time.time - observedSince < (CurrentContext == CompanionVoiceContext.Combat ? .4f : 3f)) return;
             if (CurrentContext == CompanionVoiceContext.PhoneOpening) return; // no idle field chatter
             if (TrySpeak(CurrentContext)) { if(CurrentContext == CompanionVoiceContext.JetFinish)finishPendingUntil=0; nextLine = Time.time + UnityEngine.Random.Range(MinimumInterval, MaximumInterval); }
@@ -107,7 +112,7 @@ namespace FarAwayHome.Gameplay
             }
             hadFinished = false;
             if (GetComponent<PoolActorSwimmer>()) return CompanionVoiceContext.Swim;
-            if ((driver && driver.IsDancing) || (animator && animator.isInitialized && animator.GetCurrentAnimatorStateInfo(0).IsName("Home Dance"))) return CompanionVoiceContext.Dance;
+            if ((driver && driver.IsDancing) || (animator && animator.isInitialized && (animator.GetCurrentAnimatorStateInfo(0).IsName("Home Dance") || animator.GetCurrentAnimatorStateInfo(0).IsName("Club Dance")))) return CompanionVoiceContext.Dance;
             if (home.IsAtHomeForVoice) return CompanionVoiceContext.Home;
             if (home.VehicleSeated) return CompanionVoiceContext.PhoneOpening;
             if (speed > 4.2f && speed < 15) return CompanionVoiceContext.Run;
@@ -132,7 +137,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!home || !home.CanSpeakGameplay || CompanionDialogue.Current || (FieldTerminal.Instance && FieldTerminal.Instance.HasAnyCall)) return false;
             if (speaking && speaking != this && speaking.IsSpeaking) return false;
-            return Play(Choose(context), false);
+            return Play(Choose(context), context==CompanionVoiceContext.JetRace||context==CompanionVoiceContext.JetFinish);
         }
 
         public bool Play(CompanionGameplayLine line, bool phone)

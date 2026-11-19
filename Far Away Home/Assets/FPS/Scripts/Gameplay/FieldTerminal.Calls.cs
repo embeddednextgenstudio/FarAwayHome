@@ -25,6 +25,7 @@ namespace FarAwayHome.Gameplay
         bool armPoseApplied;
         float exchangeUntil;
         int phoneSelection;
+        int contactSelection;
         readonly string[] phoneQuestions = { "How are you?", "Let's go swimming later.", "How about a jet ski ride?", "I'll talk to you soon." };
         public bool HasAnyCall => caller != null || contact != null;
         public bool IsAllyCallActive => callingAlly && contact != null;
@@ -97,6 +98,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateAllyCalls()
         {
+            if(callCamera && !callingAlly)EndAllyCall();
             if (callingAlly && (!callingAlly.isActiveAndEnabled || contact == null || Player.IsDead || PhotoMode.IsActive)) EndAllyCall();
             var pad = Gamepad.current;
             if (pad != null && pad.selectButton.wasPressedThisFrame && !PhotoMode.IsActive && !DialogueCloseUp.IsActive)
@@ -113,6 +115,20 @@ namespace FarAwayHome.Gameplay
                 if (pad?.dpad.up.wasPressedThisFrame == true || Keyboard.current?.upArrowKey.wasPressedThisFrame == true) phoneSelection = (phoneSelection + 3) % 4;
                 if (pad?.buttonSouth.wasPressedThisFrame == true || Keyboard.current?.enterKey.wasPressedThisFrame == true) SelectPhoneReply(phoneSelection);
                 if (pad?.buttonEast.wasPressedThisFrame == true) EndAllyCall();
+            }
+            else if(contact==null && !showSavedContacts)
+            {
+                var contacts=PhoneContacts();
+                if(contacts.Count>0)
+                {
+                    int previousSelection=contactSelection;
+                    if(pad?.dpad.down.wasPressedThisFrame==true || Keyboard.current?.downArrowKey.wasPressedThisFrame==true)contactSelection=(contactSelection+1)%contacts.Count;
+                    if(pad?.dpad.up.wasPressedThisFrame==true || Keyboard.current?.upArrowKey.wasPressedThisFrame==true)contactSelection=(contactSelection+contacts.Count-1)%contacts.Count;
+                    contactSelection=Mathf.Clamp(contactSelection,0,contacts.Count-1);
+                    if(previousSelection!=contactSelection)scroll.y=Mathf.Max(0,contactSelection*50-150);
+                    if(pad?.buttonSouth.wasPressedThisFrame==true || Keyboard.current?.enterKey.wasPressedThisFrame==true)CallAlly(contacts[contactSelection]);
+                }
+                if(pad?.buttonEast.wasPressedThisFrame==true)SetPage(Page.Closed);
             }
         }
 
@@ -152,20 +168,23 @@ namespace FarAwayHome.Gameplay
         {
             if(showSavedContacts){if(GUI.Button(new Rect(680,590,285,40),"Back to active allies",button))showSavedContacts=false;return false;}
             // Include every recruited, currently spawned ally, even when they aren't the default companion.
-            var residents = new List<CompanionBedSleep>();
-            foreach (var ally in CompanionBedSleep.ActiveResidents)
-                if (ally && ally.isActiveAndEnabled && !ally.IsSeparated) residents.Add(ally);
-            residents.Sort((a,b) => string.Compare(a.CompanionName,b.CompanionName,System.StringComparison.Ordinal));
+            var residents = PhoneContacts();
             if (residents.Count == 0) return false;
             GUI.Label(new Rect(32, 88, 900, 40), "ALLY CONTACTS · P / Controller View", title);
             scroll = GUI.BeginScrollView(new Rect(32, 145, 930, 425), scroll, new Rect(0, 0, 905, Mathf.Max(425, residents.Count * 50 + 48)));
             for (int i=0;i<residents.Count;i++)
-                if (GUI.Button(new Rect(0, i*50, 875, 44), "Call " + residents[i].CompanionName, button)) CallAlly(residents[i]);
+                if (GUI.Button(new Rect(0, i*50, 875, 44), (i==contactSelection?"› ":"")+"Call " + residents[i].CompanionName, i==contactSelection?selected:button)) CallAlly(residents[i]);
             if (CompanionComputer && GUI.Button(new Rect(0,residents.Count*50,875,44),"Saved contacts / invite an ally home",button)) showSavedContacts=true;
             GUI.EndScrollView();
             return true;
         }
         bool showSavedContacts;
+        List<CompanionBedSleep> PhoneContacts()
+        {
+            var contacts=new List<CompanionBedSleep>();
+            foreach(var ally in CompanionBedSleep.ActiveResidents)if(ally&&ally.isActiveAndEnabled&&!ally.IsSeparated)contacts.Add(ally);
+            contacts.Sort((a,b)=>string.Compare(a.CompanionName,b.CompanionName,System.StringComparison.Ordinal));return contacts;
+        }
 
         void BuildCallVisuals(CompanionBedSleep ally)
         {
@@ -190,7 +209,10 @@ namespace FarAwayHome.Gameplay
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.name = "Commlink handset";
             Destroy(go.GetComponent<Collider>()); go.transform.SetParent(parent, false); go.transform.localPosition = position;
-            go.transform.localRotation = rotation; go.transform.localScale = new Vector3(.07f, .14f, .009f);
+            go.transform.localRotation = rotation;
+            var scale=parent.lossyScale;
+            go.transform.localPosition=parent.InverseTransformVector(parent.rotation*position);
+            go.transform.localScale=new Vector3(.07f/Mathf.Max(.0001f,Mathf.Abs(scale.x)),.14f/Mathf.Max(.0001f,Mathf.Abs(scale.y)),.009f/Mathf.Max(.0001f,Mathf.Abs(scale.z)));
             var renderer = go.GetComponent<Renderer>(); var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             mat.color = new Color(.025f, .065f, .09f); renderer.material = mat;
             var cleanup = go.AddComponent<PhoneMaterialCleanup>(); cleanup.Owned = mat;

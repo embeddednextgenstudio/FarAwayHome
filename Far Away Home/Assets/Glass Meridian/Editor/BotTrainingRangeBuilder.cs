@@ -14,7 +14,7 @@ internal static class BotTrainingRangeBuilder
     {
         if(EditorApplication.isPlaying)return;
         if(GameObject.Find("Ally Bot Training Range")){Debug.Log("Training range already exists; left unchanged.");return;}
-        Vector3 origin=new Vector3(-100,-11.94f,-132);
+        Vector3 origin=new Vector3(1350,-6.15f,-240);
         var hits=Physics.RaycastAll(origin+Vector3.up*100,Vector3.down,150);
         foreach(var hit in hits.OrderBy(h=>h.distance))if(hit.normal.y>.8f && hit.point.y<origin.y+2){origin.y=hit.point.y+.04f;break;}
         var root=new GameObject("Ally Bot Training Range");Undo.RegisterCreatedObjectUndo(root,"Build ally training range");root.transform.position=origin;
@@ -30,7 +30,18 @@ internal static class BotTrainingRangeBuilder
         var panel=Box("Practice console",new Vector3(8,.8f,-15),new Vector3(1.2f,1.6f,.6f),steel);
         var title=new GameObject("Training sign");title.transform.SetParent(root.transform,false);title.transform.localPosition=new Vector3(0,4,17.45f);title.transform.localRotation=Quaternion.Euler(0,180,0);
         var label=title.AddComponent<TextMesh>();label.text="MERIDIAN · BOT TRAINING\nPLAYER + ALLIES  /  PRACTICE DRONES";label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;label.fontSize=64;label.characterSize=.055f;label.color=new Color(.95f,.65f,.2f);
-        var range=root.AddComponent<BotTrainingRange>();range.Console=panel.transform;range.TargetPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FPS/Prefabs/Enemies/Enemy_HoverBot.prefab");
+        var target=PrefabUtility.LoadPrefabContents("Assets/FPS/Prefabs/Enemies/Enemy_HoverBot.prefab");
+        GameObject targetPrefab;
+        try
+        {
+            foreach(var script in target.GetComponentsInChildren<MonoBehaviour>(true))if(!(script is Unity.FPS.Game.Health)&&!(script is Unity.FPS.Game.Actor)&&!(script is Unity.FPS.Game.Damageable))script.enabled=false;
+            foreach(var agent in target.GetComponentsInChildren<NavMeshAgent>(true))agent.enabled=false;
+            foreach(var source in target.GetComponentsInChildren<AudioSource>(true))source.playOnAwake=false;
+            targetPrefab=PrefabUtility.SaveAsPrefabAsset(target,Folder+"Training Drone.prefab");
+        }
+        finally{PrefabUtility.UnloadPrefabContents(target);}
+        var range=root.AddComponent<BotTrainingRange>();range.Console=panel.transform;range.TargetPrefab=targetPrefab;
+        range.PracticeWeapon=AssetDatabase.LoadAssetAtPath<Unity.FPS.Game.WeaponController>("Assets/FPS/Prefabs/Weapons/Weapon_Blaster 1.prefab");
         range.Lanes=new Transform[3];for(int i=0;i<3;i++){var lane=new GameObject("Drone lane "+(i+1)).transform;lane.SetParent(root.transform,false);lane.localPosition=new Vector3((i-1)*8,1.2f,8+i*2);range.Lanes[i]=lane;}
         var sources=new List<NavMeshBuildSource>();foreach(var box in root.GetComponentsInChildren<BoxCollider>())sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Box,transform=box.transform.localToWorldMatrix,size=box.size,area=0});
         var settings=NavMesh.GetSettingsByID(0);settings.overrideVoxelSize=true;settings.voxelSize=.15f;

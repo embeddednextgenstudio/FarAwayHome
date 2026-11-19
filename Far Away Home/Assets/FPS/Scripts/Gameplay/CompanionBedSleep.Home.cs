@@ -52,8 +52,8 @@ namespace FarAwayHome.Gameplay
         HomeUmaCompanion m_UmaWardrobe;
         CompanionGum m_Gum;
 
-        internal bool IsAtHomeForVoice => IsInsideHome(transform.position);
-        internal bool CanSpeakGameplay => !m_Sleeping && !IsSeparated && !m_MenuOpen && m_RomanceStarted<0 && m_GestureStarted<0 && m_ImportedRomanceEnds<0 && m_ShowerEnd<0;
+        internal bool IsAtHomeForVoice => HomeInterior && IsInsideHome(transform.position);
+        internal bool CanSpeakGameplay => (!m_Sleeping || (m_HomeActivity && !IsInHomeBed)) && !IsSeparated && !m_MenuOpen && m_RomanceStarted<0 && m_GestureStarted<0 && m_ImportedRomanceEnds<0 && m_ShowerEnd<0;
         bool m_AtHome;
         bool m_HomeActivity;
         bool m_BootsOff;
