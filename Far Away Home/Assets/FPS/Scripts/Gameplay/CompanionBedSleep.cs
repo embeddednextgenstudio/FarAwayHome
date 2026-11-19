@@ -178,6 +178,7 @@ namespace FarAwayHome.Gameplay
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
+            ResolveMenuOwner();
             if (!HasCommandFocus) return;
             UpdateHomeVisit();
             if (m_ShowerEnd > 0f)
@@ -249,6 +250,8 @@ namespace FarAwayHome.Gameplay
 
         void UpdateCommandMenu()
         {
+            if(!OwnsCommandMenu()){m_MenuOpen=false;return;}
+            if(!m_MenuOpen)DialogueCloseUp.End(this);
             if (!m_PlayerInput.CanProcessInput()) { m_MenuOpen = false; return; }
             // D-pad Up opens the menu only when closed. Once open, it navigates.
             // Q can still toggle the menu from the keyboard.
@@ -256,6 +259,7 @@ namespace FarAwayHome.Gameplay
             if (keyboardToggle)
             {
                 m_MenuOpen = !m_MenuOpen;
+                if(!m_MenuOpen)DialogueCloseUp.End(this);
                 if (m_MenuOpen) OpenPrimaryCommandMenu();
                 return;
             }
@@ -267,7 +271,7 @@ namespace FarAwayHome.Gameplay
                 }
                 return;
             }
-            if (m_CancelMenu.WasPressedThisFrame()) { m_MenuOpen = false; return; }
+            if (m_CancelMenu.WasPressedThisFrame()) { m_MenuOpen = false; DialogueCloseUp.End(this); return; }
             if (Keyboard.current != null && Keyboard.current.upArrowKey.wasPressedThisFrame)
                 m_MenuSelection = (m_MenuSelection + CommandCount - 1) % CommandCount;
             if (Keyboard.current != null && Keyboard.current.downArrowKey.wasPressedThisFrame)
@@ -300,74 +304,24 @@ namespace FarAwayHome.Gameplay
 
         void OpenCommandPage(HomeMenuPage page)
         {
+            if(CompanionDialogue.Current!=null)return;
+            s_MenuOwner=this;
+            foreach(var other in ActiveResidents)if(other&&other!=this){other.m_MenuOpen=false;DialogueCloseUp.End(other);}
+            DialogueCloseUp.Begin(this,transform);
             m_MenuPage = page;
             m_MenuOpen = true;
             m_MenuSelection = 0;
             m_NextMenuMove = Time.unscaledTime + .2f;
         }
 
-        void OnGUI()
-        {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
-            if (!HasCommandFocus) return;
-            DrawHomeFeedback();
-            if (!m_MenuOpen) return;
-            float rowHeight = m_AtHome ? 46f : 72f;
-            float scale = Mathf.Clamp((Screen.height - 20f) / (106f + CommandCount * rowHeight), 0.25f, 1.6f);
-            float width = Mathf.Min(Screen.width - 24f, 580f * scale);
-            float height = (106f + CommandCount * rowHeight) * scale;
-            Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
-            if (m_PanelStyle == null)
-            {
-                m_PanelStyle = new GUIStyle(GUI.skin.box) { fontSize = 26, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold };
-                m_TitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter };
-                m_ButtonStyle = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            }
-            m_PanelStyle.fontSize = Mathf.RoundToInt(28f * scale);
-            m_TitleStyle.fontSize = Mathf.RoundToInt(19f * scale);
-            m_ButtonStyle.fontSize = Mathf.RoundToInt(26f * scale);
-            string title = m_MenuPage switch
-            {
-                HomeMenuPage.Relationship => " · RELATIONSHIP",
-                HomeMenuPage.Massage => " · MASSAGE",
-                HomeMenuPage.RomanceAnimations => " · ROMANCE",
-                HomeMenuPage.Shower => " · SHOWER",
-                _ => " COMMANDS"
-            };
-            GUI.Box(panel, CompanionName.ToUpperInvariant() + title, m_PanelStyle);
-            string subtitle = m_MenuPage switch
-            {
-                HomeMenuPage.Relationship => "She admits she was unfaithful while you were away.",
-                HomeMenuPage.Massage => MassageStatus,
-                HomeMenuPage.Shower => $"{Mathf.CeilToInt(Mathf.Max(0f, m_ShowerEnd - Time.time))} seconds remaining  ·  Enter / A to select",
-                _ => "Q / D-pad Up: Open    |    Enter / A: Select"
-            };
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 49f * scale, width - 24f, 34f * scale), subtitle, m_TitleStyle);
-            string[] labels = m_AtHome ? HomeCommands : FieldCommands;
-            for (int i = 0; i < CommandCount; i++)
-            {
-                Rect button = new Rect(panel.x + 24f * scale, panel.y + (95f + i * rowHeight) * scale,
-                    width - 48f * scale, (rowHeight - 6f) * scale);
-                Color previous = GUI.backgroundColor;
-                if (i == m_MenuSelection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
-                string label = m_MenuPage switch
-                {
-                    HomeMenuPage.Relationship => RelationshipOptions[i],
-                    HomeMenuPage.Massage => MassageOptions[i].label,
-                    HomeMenuPage.RomanceAnimations => RomanceOptions[i].label,
-                    HomeMenuPage.Shower => ShowerOptions[i],
-                    _ => ActivityLabel(labels, i)
-                };
-                bool clicked = GUI.Button(button, (i == m_MenuSelection ? "▶  " : "     ") + label, m_ButtonStyle);
-                GUI.backgroundColor = previous;
-                if (clicked)
-                {
-                    m_MenuSelection = i;
-                    m_MenuOpen = false;
-                    RunCommand(i);
-                    break;
-                }
-            }
+        void OnGUI(){if(PhotoMode.IsActive||CompanionDialogue.Current||s_MenuOwner!=this)return;DrawHomeFeedback();if(!m_MenuOpen)return;
+            float scale=Mathf.Clamp(Screen.height/900f,.65f,1.35f);int first=(m_MenuSelection/6)*6;int rows=Mathf.Min(6,CommandCount-first);float width=Mathf.Min(Screen.width*.44f,570*scale),height=(136+rows*52)*scale;var panel=new Rect(Screen.width-width-28*scale,(Screen.height-height)*.5f,width,height);
+            m_TitleStyle??=new GUIStyle(GUI.skin.label){wordWrap=true,fontStyle=FontStyle.Bold};m_ButtonStyle??=new GUIStyle(GUI.skin.button){alignment=TextAnchor.MiddleLeft,wordWrap=true};m_TitleStyle.fontSize=Mathf.Max(17,Mathf.RoundToInt(22*scale));m_ButtonStyle.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_ButtonStyle.padding=new RectOffset(14,10,5,5);
+            Color old=GUI.color;GUI.color=new Color(.015f,.03f,.055f,.98f);GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=new Color(.2f,.8f,1);GUI.DrawTexture(new Rect(panel.x,panel.y,4*scale,panel.height),Texture2D.whiteTexture);GUI.color=old;
+            GUI.Label(new Rect(panel.x+18*scale,panel.y+12*scale,width-36*scale,40*scale),CompanionName.ToUpperInvariant(),m_TitleStyle);
+            GUI.Label(new Rect(panel.x+18*scale,panel.y+50*scale,width-36*scale,55*scale),"↑ ↓ / stick · Choose   Enter / A · Select\nEsc / B / Q · Close    "+(first+1)+"–"+(first+rows)+" / "+CommandCount,m_TitleStyle);
+            string[] labels=m_AtHome?HomeCommands:FieldCommands;
+            for(int row=0;row<rows;row++){int i=first+row;string label=m_MenuPage switch {HomeMenuPage.Relationship=>RelationshipOptions[i],HomeMenuPage.Massage=>MassageOptions[i].label,HomeMenuPage.RomanceAnimations=>RomanceOptions[i].label,HomeMenuPage.Shower=>ShowerOptions[i],_=>ActivityLabel(labels,i)};var bg=GUI.backgroundColor;if(i==m_MenuSelection)GUI.backgroundColor=new Color(.2f,.7f,1);if(GUI.Button(new Rect(panel.x+16*scale,panel.y+(122+row*52)*scale,width-32*scale,46*scale),(i==m_MenuSelection?"›  ":"   ")+label,m_ButtonStyle)){m_MenuSelection=i;m_MenuOpen=false;RunCommand(i);}GUI.backgroundColor=bg;}
         }
 
         void PlayCommandSound(AudioClip clip)

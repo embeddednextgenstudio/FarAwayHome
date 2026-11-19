@@ -10,6 +10,7 @@ namespace FarAwayHome.Gameplay
         public sealed class Character
         {
             public string Label;
+            public CompanionDialogueProfile DialogueProfile;
             public GameObject Model;
             public string Hair, Top, Bottom;
             public bool DevelopmentOnly, PreviewOnly;
@@ -47,7 +48,7 @@ namespace FarAwayHome.Gameplay
             Models = Models.Concat(m_Imports.Characters.Where(character => character != null && character.Model)
                 .Select(character => new ModelPreset
                 {
-                    Label = character.Label, Model = character.Model, Imported = character,
+                    Label = character.Label, Model = character.Model, Imported = character, DialogueProfile=character.DialogueProfile,
                     Wardrobe = DefaultCompanion, Controller = controller
                 })).ToArray();
         }

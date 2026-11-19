@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HomeCompanionImports
   Characters:
   - Label: Adventurer 1
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 2475445961790344099, guid: 1eec4203f3e0c0049ae8ce4f011a8c8c, type: 3}
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
@@ -39,6 +40,7 @@ MonoBehaviour:
     - {fileID: 2100000, guid: e68a921181683b24fb10d8d38f76f151, type: 2}
     - {fileID: 2100000, guid: 49cc65da0ef861242a228f53153d8398, type: 2}
   - Label: Adventurer 2
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 263081288785903445, guid: ce3c642bbd2baec45a5fffa205b0931a, type: 3}
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
@@ -64,6 +66,7 @@ MonoBehaviour:
     - {fileID: 2100000, guid: 021b53c731adb2844967766300def96a, type: 2}
     - {fileID: 2100000, guid: 0e83b12d23147a642a9b5b4bd6a61130, type: 2}
   - Label: Adventurer 3
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 5686465006454425594, guid: 71af9183156164446803bd2a5ca8b10c, type: 3}
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
@@ -89,6 +92,7 @@ MonoBehaviour:
     - {fileID: 2100000, guid: 31d47cbf53fde764389f3401e29ef342, type: 2}
     - {fileID: 2100000, guid: 128313cd363109a41978b7113abc4241, type: 2}
   - Label: Rosey
+    DialogueProfile: {fileID: 11400000, guid: 90163250d6f40cb4b800aa125417ef20, type: 2}
     Model: {fileID: 4477716045275092975, guid: 73e0f58d6cb65c844b9a79a7b92c402b, type: 3}
     Hair: 'Rosey Hair '
     Top: Casual Camisole
@@ -114,6 +118,7 @@ MonoBehaviour:
     - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
     - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
   - Label: Naomi
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 5588816336961900010, guid: e5f52f7e5e3517f4cb1a597735f29321, type: 3}
     Hair: Naomi Afro
     Top: Casual Camisole
@@ -139,6 +144,7 @@ MonoBehaviour:
     - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
     - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
   - Label: Cloudia
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 6357330082667883563, guid: 94d5ab14af16d3c4683ad99cc89496d2, type: 3}
     Hair: 
     Top: 
@@ -164,6 +170,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Diana
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 6208050733648240444, guid: 304c005c6fb00ab4bb14241dbcecf45a, type: 3}
     Hair: Hair 1
     Top: top
@@ -189,6 +196,7 @@ MonoBehaviour:
     - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
     - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
   - Label: Freya
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 6984178589436007362, guid: 14705a96aec649043bf9538af77eacd8, type: 3}
     Hair: Hair
     Top: Top
@@ -214,6 +222,7 @@ MonoBehaviour:
     - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
     - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
   - Label: Grace
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 8593189565264287081, guid: 94940d15c19e1d4449bb719496b99dd1, type: 3}
     Hair: CC_Base_Hair
     Top: CC_Base_Cloth
@@ -239,6 +248,7 @@ MonoBehaviour:
     - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
     - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
   - Label: GrannyPBG
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 2898749347257738590, guid: d8dc80ef66e06774e99d602736b74772, type: 3}
     Hair: Haircut
     Top: Spaghetti_strap_Top
@@ -264,6 +274,7 @@ MonoBehaviour:
     - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
     - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
   - Label: Hani
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 7746552126543582064, guid: 432a4c89f259b3240b27847414ce6455, type: 3}
     Hair: hair
     Top: cloth
@@ -289,6 +300,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Helena
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 9053271851533094975, guid: ae88efb627946af48ace5c124a2220f0, type: 3}
     Hair: hair.001
     Top: armor
@@ -314,6 +326,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Maya
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 2328913633994494376, guid: abdbee8febf7178498e93e2b8cdabaa6, type: 3}
     Hair: 
     Top: 
@@ -339,6 +352,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Sakura
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 5038887810917730997, guid: 874262ff86360c94f99c930f08cd2fe6, type: 3}
     Hair: hair1
     Top: shirt
@@ -364,6 +378,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Sophia
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 6105955678424311170, guid: e566e8872780c0943aacba98f1463908, type: 3}
     Hair: HAIR
     Top: 
@@ -389,6 +404,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Diana (Undressed)
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 4372598475790798264, guid: 30b195cbde3c47a4f93e6bd8189879e2, type: 3}
     Hair: 
     Top: 
@@ -414,6 +430,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Freya (Undressed)
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 8474273711801270295, guid: f6a5e406397f5d74dbe840d417f17c66, type: 3}
     Hair: 
     Top: 
@@ -439,6 +456,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Grace (Undressed)
+    DialogueProfile: {fileID: 0}
     Model: {fileID: 4921307859486666913, guid: fe6a797fa7e117e4daddb3d1abba18a2, type: 3}
     Hair: CC_Base_Hair
     Top: 
@@ -464,6 +482,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Rosey (Undressed)
+    DialogueProfile: {fileID: 11400000, guid: 90163250d6f40cb4b800aa125417ef20, type: 2}
     Model: {fileID: 8446981193196798413, guid: 9439fd14385ba434699c435abe3f2528, type: 3}
     Hair: 'Rosey Hair '
     Top: 

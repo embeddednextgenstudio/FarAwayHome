@@ -54,8 +54,10 @@ namespace FarAwayHome.Gameplay
             float t=(Time.time-started)*.15f+Phase;
             var local=new Vector3(Mathf.Cos(t)*Pool.WaterSize.x*.30f,Pool.Surface-.06f+Mathf.Sin(t*7)*.035f,Mathf.Sin(t)*Pool.WaterSize.y*.23f);
             var direction=Pool.transform.TransformDirection(new Vector3(-Mathf.Sin(t)*Pool.WaterSize.x*.30f,0,Mathf.Cos(t)*Pool.WaterSize.y*.23f));
-            transform.SetPositionAndRotation(Pool.transform.TransformPoint(local),
-                Quaternion.LookRotation(direction,Vector3.up)*Quaternion.Euler(90,0,0));
+            var position=Pool.transform.TransformPoint(local);
+            var rotation=Quaternion.LookRotation(direction,Vector3.up)*Quaternion.Euler(90,0,0);
+            if(Pool.Waves){position.y=Pool.Waves.HeightAt(position)-.06f;rotation=Quaternion.FromToRotation(Vector3.up,Pool.Waves.NormalAt(position))*rotation;}
+            transform.SetPositionAndRotation(position,rotation);
             float stroke=(Time.time-started)*3.2f+Phase;
             leftArm.localRotation=la*Quaternion.Euler(Mathf.Sin(stroke)*42,0,-28);
             rightArm.localRotation=ra*Quaternion.Euler(Mathf.Sin(stroke+Mathf.PI)*42,0,28);

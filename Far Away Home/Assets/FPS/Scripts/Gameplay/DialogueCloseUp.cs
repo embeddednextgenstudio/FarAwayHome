@@ -10,6 +10,7 @@ namespace FarAwayHome.Gameplay
         static DialogueCloseUp active;
         readonly RaycastHit[] hits = new RaycastHit[16];
         Camera view;
+        GameObject conversationHud;bool conversationHudWasActive;
         GameObject weaponCamera;
         bool weaponWasActive;
         Transform player;
@@ -87,6 +88,7 @@ namespace FarAwayHome.Gameplay
             shot.weaponCamera = weapons.WeaponCamera ? weapons.WeaponCamera.gameObject : null;
             shot.weaponWasActive = shot.weaponCamera && shot.weaponCamera.activeSelf;
             if (shot.weaponWasActive) shot.weaponCamera.SetActive(false);
+            shot.conversationHud=GameObject.Find("GameHUD");shot.conversationHudWasActive=shot.conversationHud&&shot.conversationHud.activeSelf;if(shot.conversationHud)shot.conversationHud.SetActive(false);
             shot.lean = 0f;
             active = shot;
             if (showTongue) shot.BindMouth(actor);
@@ -237,6 +239,7 @@ namespace FarAwayHome.Gameplay
                 position -= Vector3.up * (.17f * lean);
                 look = Vector3.Lerp(look, Vector3.Lerp(face, shoulder.position, .74f), lean);
             }
+            if(!interacting&&owner is CompanionBedSleep)look-=right*.24f;
             view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(look - position, Vector3.up));
             view.fieldOfView = interacting ? Mathf.Lerp(51f, 42f, mouthAmount) : 35f;
             UpdateMouth();
@@ -378,6 +381,7 @@ namespace FarAwayHome.Gameplay
 
         void Restore()
         {
+            if(conversationHud)conversationHud.SetActive(conversationHudWasActive);conversationHud=null;
             active = null;
             RestoreMouth();
             if (interactionHands != null) interactionHands.HideInteraction();

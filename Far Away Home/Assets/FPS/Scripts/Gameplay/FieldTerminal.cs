@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
-    public sealed class FieldTerminal : MonoBehaviour
+    public sealed partial class FieldTerminal : MonoBehaviour
     {
         [Serializable] public struct Location { public string Name; public Transform Point; }
         public PlayerCharacterController Player;
@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         void Awake()=>Instance=this;
         void OnDestroy()
         {
-            if(Instance==this)Instance=null;
+            EndAllyCall();if(Instance==this)Instance=null;
             if(ringClip)Destroy(ringClip);
             if(phoneSpeaker)Destroy(phoneSpeaker);
         }
@@ -40,14 +40,14 @@ namespace FarAwayHome.Gameplay
         public bool QueueIncoming(string name,string line)
         {
             if(string.IsNullOrWhiteSpace(name)||caller!=null||contact!=null)return false;
-            caller=name;incoming=line;nextRing=Time.unscaledTime;ringUntil=nextRing+30f;
+            pendingAlly=FindPhoneContact(name);caller=name;incoming=line;nextRing=Time.unscaledTime;ringUntil=nextRing+30f;
             return true;
         }
 
         void Update()
         {
             if(caller!=null&&Time.unscaledTime>=ringUntil)ResolveIncoming(false);
-            if(contact!=null&&Time.unscaledTime>=callEnds){contact=null;conversation=null;}
+            if(contact!=null&&Time.unscaledTime>=callEnds){EndAllyCall();contact=null;conversation=null;}
             if(callback!=null&&Time.unscaledTime>=callbackAt&&caller==null&&contact==null &&
                 Player && Player.isActiveAndEnabled && !PhotoMode.IsActive)
             {
@@ -56,7 +56,8 @@ namespace FarAwayHome.Gameplay
             bool blocked=PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
                 !Player||!Player.isActiveAndEnabled||Player.IsDead||Time.timeScale<=0f;
-            if(blocked){if(page!=Page.Closed)SetPage(Page.Closed);return;}
+            if(blocked){if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
+            UpdateAllyCalls();
             if(caller!=null&&Time.unscaledTime>=nextRing)
             {
                 nextRing=Time.unscaledTime+4f;
@@ -113,7 +114,8 @@ namespace FarAwayHome.Gameplay
         {
             if(caller==null)return;
             string resolvedCaller=caller;
-            if(answer)OpenCall(resolvedCaller,incoming);
+            var ally=pendingAlly;pendingAlly=null;
+            if(answer){if(ally)StartAllyCall(ally);else OpenCall(resolvedCaller,incoming);}
             caller=null;incoming=null;
             if(phoneSpeaker)phoneSpeaker.Stop();
             CallResolved?.Invoke(resolvedCaller,answer);
@@ -201,6 +203,7 @@ namespace FarAwayHome.Gameplay
 
         void DrawPhone()
         {
+            if(DrawAllyCall())return;
             if(caller!=null)
             {
                 GUI.Label(new Rect(30,86,900,40),caller+" is calling",title);
@@ -215,11 +218,12 @@ namespace FarAwayHome.Gameplay
                 if(GUI.Button(new Rect(32,390,215,48),"Hang up",button)){contact=null;conversation=null;}
                 return;
             }
+            if(DrawActiveContacts())return;
             if(!CompanionComputer)return;
             var companion=CompanionComputer.DefaultCompanion;
             if(companion&&!companion.IsSeparated)
                 if(GUI.Button(new Rect(32,95,635,48),"Call "+companion.CompanionName,button))
-                {OpenCall(companion.CompanionName,"I’m here. Call again whenever you need me.");CallResolved?.Invoke(companion.CompanionName,true);}
+                {CallAlly(companion);}
             scroll=GUI.BeginScrollView(new Rect(32,166,930,430),scroll,new Rect(0,0,905,HomeCompanionComputer.SlotCount*48));
             int row=0;
             for(int i=0;i<HomeCompanionComputer.SlotCount;i++)
@@ -240,6 +244,6 @@ namespace FarAwayHome.Gameplay
             if(row==0)GUI.Label(new Rect(32,175,870,100),"Save a companion at the home terminal to add them to your contacts.",body);
         }
 
-        void OnDisable()=>SetPage(Page.Closed);
+        void OnDisable(){EndAllyCall();pendingAlly=null;caller=incoming=null;SetPage(Page.Closed);}
     }
 }

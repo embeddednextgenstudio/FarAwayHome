@@ -249,7 +249,7 @@ namespace Unity.FPS.Gameplay
                 var socket=m_WeaponsManager.WeaponParentSocket;
                 if(swimming){weaponBeforeSwimming=socket&&socket.gameObject.activeSelf;if(socket)socket.gameObject.SetActive(false);}
                 else if(socket)socket.gameObject.SetActive(weaponBeforeSwimming);
-                CharacterVelocity=Vector3.zero;
+                CharacterVelocity=m_LatestImpactSpeed=Vector3.zero;
             }
             IsSwimming=swimming;
             if(IsSwimming)

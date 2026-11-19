@@ -12,6 +12,7 @@ namespace FarAwayHome.Gameplay
         static readonly List<CommunalPool> pools=new();
         public Vector2 WaterSize=new(40,22);
         public float Surface=2.95f;
+        public float MinimumY=-.5f;
         public LakeWaves Waves;
         public float ViewDistance=65;
         public Transform InvitationPanel,ExitPoint;
@@ -30,8 +31,9 @@ namespace FarAwayHome.Gameplay
             {
                 if(!pool||!pool.isActiveAndEnabled)continue;
                 var p=pool.transform.InverseTransformPoint(position);
+                float level=pool.Waves?pool.transform.InverseTransformPoint(new Vector3(position.x,pool.Waves.HeightAt(position),position.z)).y:pool.Surface;
                 if(Mathf.Abs(p.x)<pool.WaterSize.x*.5f-.20f&&
-                   Mathf.Abs(p.z)<pool.WaterSize.y*.5f-.20f&&p.y<pool.Surface-.65f&&p.y>-.5f)
+                   Mathf.Abs(p.z)<pool.WaterSize.y*.5f-.20f&&p.y<level-.65f&&p.y>pool.MinimumY)
                     return pool;
             }
             return null;
@@ -84,7 +86,7 @@ namespace FarAwayHome.Gameplay
             foreach(var ally in CompanionBedSleep.ActiveResidents.ToArray())
             {
                 if(!ally||ally.GetComponent<PoolActorSwimmer>()||ally.VehicleSeated||ally.IsSeparated)continue;
-                if((ally.transform.position-transform.position).sqrMagnitude>80*80)continue;
+                if((ally.transform.position-(InvitationPanel?InvitationPanel.position:transform.position)).sqrMagnitude>80*80)continue;
                 var swimmer=ally.gameObject.AddComponent<PoolActorSwimmer>();
                 swimmer.Pool=this;swimmer.Phase=.47f+guests.Count*.70f;
                 swimmer.BeginCompanion(ally);guests.Add(swimmer);count++;

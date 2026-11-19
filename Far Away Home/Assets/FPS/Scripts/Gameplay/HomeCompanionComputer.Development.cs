@@ -23,7 +23,7 @@ namespace FarAwayHome.Gameplay
             if (Models == null || index < 0 || index >= Models.Length) return false;
             var imported = Models[index].Imported;
             return DevelopmentUnlocked || imported == null ||
-                (!imported.DevelopmentOnly && imported.Label != "Rosey");
+                !imported.DevelopmentOnly;
         }
 
         bool CanSummonDesign(HomeCompanionDesign design) => design != null &&

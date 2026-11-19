@@ -1,0 +1,4868 @@
+{
+  "voiceId": "8c42882f467d4f15890e7c8ceea5b295",
+  "language": "en",
+  "model": "server-selected",
+  "settings": {
+    "encoding": "pcm",
+    "sampleRate": 44100,
+    "channels": 1,
+    "bitDepth": 16
+  },
+  "lines": [
+    {
+      "id": "rosey_gameplay_001",
+      "category": "Dance",
+      "text": "There it is. That's a good beat.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=78427e20766c4385b5789caba4301d4d.pcm",
+      "duration": 2.4815873015873016,
+      "words": [
+        {
+          "text": "There",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "it",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "is",
+          "start_time": 0.64,
+          "end_time": 0.725
+        },
+        {
+          "text": "That's",
+          "start_time": 1.365,
+          "end_time": 1.621
+        },
+        {
+          "text": "a",
+          "start_time": 1.664,
+          "end_time": 1.7067
+        },
+        {
+          "text": "good",
+          "start_time": 1.749,
+          "end_time": 1.792
+        },
+        {
+          "text": "beat",
+          "start_time": 1.877,
+          "end_time": 2.048
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_002",
+      "category": "Dance",
+      "text": "Come on, you've got time for one dance.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b9ff1cae37dc48d7a6c647ec4d4ee012.pcm",
+      "duration": 2.864716553287982,
+      "words": [
+        {
+          "text": "Come",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "on",
+          "start_time": 0.469,
+          "end_time": 0.597
+        },
+        {
+          "text": "you've",
+          "start_time": 0.981,
+          "end_time": 1.1947
+        },
+        {
+          "text": "got",
+          "start_time": 1.237,
+          "end_time": 1.3227
+        },
+        {
+          "text": "time",
+          "start_time": 1.408,
+          "end_time": 1.5787
+        },
+        {
+          "text": "for",
+          "start_time": 1.621,
+          "end_time": 1.749
+        },
+        {
+          "text": "one",
+          "start_time": 1.792,
+          "end_time": 2.048
+        },
+        {
+          "text": "dance",
+          "start_time": 2.176,
+          "end_time": 2.347
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_003",
+      "category": "Dance",
+      "text": "I needed this. Just music and a little room to move.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=374eceac6e6a483892355a77f86c00ef.pcm",
+      "duration": 4.0141043083900225,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "needed",
+          "start_time": 0.469,
+          "end_time": 0.768
+        },
+        {
+          "text": "this",
+          "start_time": 0.896,
+          "end_time": 1.067
+        },
+        {
+          "text": "Just",
+          "start_time": 1.707,
+          "end_time": 1.8347
+        },
+        {
+          "text": "music",
+          "start_time": 1.92,
+          "end_time": 2.176
+        },
+        {
+          "text": "and",
+          "start_time": 2.517,
+          "end_time": 2.603
+        },
+        {
+          "text": "a",
+          "start_time": 2.645,
+          "end_time": 2.688
+        },
+        {
+          "text": "little",
+          "start_time": 2.731,
+          "end_time": 2.8587
+        },
+        {
+          "text": "room",
+          "start_time": 2.944,
+          "end_time": 3.157
+        },
+        {
+          "text": "to",
+          "start_time": 3.243,
+          "end_time": 3.328
+        },
+        {
+          "text": "move",
+          "start_time": 3.371,
+          "end_time": 3.541
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_004",
+      "category": "Dance",
+      "text": "Don't worry about the steps. Feel the rhythm.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=1070f48eb0704af9a8a1be1753a2c903.pcm",
+      "duration": 2.8332426303854876,
+      "words": [
+        {
+          "text": "Don't",
+          "start_time": 0.299,
+          "end_time": 0.5547
+        },
+        {
+          "text": "worry",
+          "start_time": 0.597,
+          "end_time": 0.6827
+        },
+        {
+          "text": "about",
+          "start_time": 0.768,
+          "end_time": 0.896
+        },
+        {
+          "text": "the",
+          "start_time": 0.939,
+          "end_time": 1.024
+        },
+        {
+          "text": "steps",
+          "start_time": 1.067,
+          "end_time": 1.28
+        },
+        {
+          "text": "Feel",
+          "start_time": 1.792,
+          "end_time": 2.176
+        },
+        {
+          "text": "the",
+          "start_time": 2.304,
+          "end_time": 2.389
+        },
+        {
+          "text": "rhythm",
+          "start_time": 2.432,
+          "end_time": 2.688
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_005",
+      "category": "Dance",
+      "text": "You're getting better at this.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=030674c4892d4d13bd20c3a89938d063.pcm",
+      "duration": 1.8430385487528345,
+      "words": [
+        {
+          "text": "You're",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "getting",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "better",
+          "start_time": 0.768,
+          "end_time": 0.9387
+        },
+        {
+          "text": "at",
+          "start_time": 1.067,
+          "end_time": 1.152
+        },
+        {
+          "text": "this",
+          "start_time": 1.195,
+          "end_time": 1.365
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_006",
+      "category": "Dance",
+      "text": "I could stay here for another song.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=fb56e78b0c6f4b6eb40e200369dbfef4.pcm",
+      "duration": 2.277596371882086,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "could",
+          "start_time": 0.469,
+          "end_time": 0.5547
+        },
+        {
+          "text": "stay",
+          "start_time": 0.597,
+          "end_time": 0.8107
+        },
+        {
+          "text": "here",
+          "start_time": 0.853,
+          "end_time": 0.981
+        },
+        {
+          "text": "for",
+          "start_time": 1.067,
+          "end_time": 1.237
+        },
+        {
+          "text": "another",
+          "start_time": 1.28,
+          "end_time": 1.365
+        },
+        {
+          "text": "song",
+          "start_time": 1.493,
+          "end_time": 1.707
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_007",
+      "category": "Dance",
+      "text": "Now this is my kind of night out.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=20fb424597044fba8bfc44896138e031.pcm",
+      "duration": 2.81827664399093,
+      "words": [
+        {
+          "text": "Now",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "this",
+          "start_time": 0.469,
+          "end_time": 0.8107
+        },
+        {
+          "text": "is",
+          "start_time": 1.024,
+          "end_time": 1.237
+        },
+        {
+          "text": "my",
+          "start_time": 1.323,
+          "end_time": 1.664
+        },
+        {
+          "text": "kind",
+          "start_time": 1.792,
+          "end_time": 1.963
+        },
+        {
+          "text": "of",
+          "start_time": 2.048,
+          "end_time": 2.0907
+        },
+        {
+          "text": "night",
+          "start_time": 2.176,
+          "end_time": 2.304
+        },
+        {
+          "text": "out",
+          "start_time": 2.347,
+          "end_time": 2.475
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_008",
+      "category": "Dance",
+      "text": "Save me a little space on the dance floor.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=d625bab3d404433a8daece39020b7d2f.pcm",
+      "duration": 2.226167800453515,
+      "words": [
+        {
+          "text": "Save",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "me",
+          "start_time": 0.555,
+          "end_time": 0.64
+        },
+        {
+          "text": "a",
+          "start_time": 0.683,
+          "end_time": 0.725
+        },
+        {
+          "text": "little",
+          "start_time": 0.768,
+          "end_time": 0.8107
+        },
+        {
+          "text": "space",
+          "start_time": 0.939,
+          "end_time": 1.152
+        },
+        {
+          "text": "on",
+          "start_time": 1.237,
+          "end_time": 1.3227
+        },
+        {
+          "text": "the",
+          "start_time": 1.365,
+          "end_time": 1.4507
+        },
+        {
+          "text": "dance",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "floor",
+          "start_time": 1.707,
+          "end_time": 1.92
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_009",
+      "category": "Dance",
+      "text": "That bass goes right through the floor.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=68bb68d7be5844cd92b5086fe82db3b8.pcm",
+      "duration": 2.43514739229025,
+      "words": [
+        {
+          "text": "That",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "bass",
+          "start_time": 0.512,
+          "end_time": 0.725
+        },
+        {
+          "text": "goes",
+          "start_time": 0.896,
+          "end_time": 1.0667
+        },
+        {
+          "text": "right",
+          "start_time": 1.195,
+          "end_time": 1.493
+        },
+        {
+          "text": "through",
+          "start_time": 1.579,
+          "end_time": 1.707
+        },
+        {
+          "text": "the",
+          "start_time": 1.749,
+          "end_time": 1.8347
+        },
+        {
+          "text": "floor",
+          "start_time": 1.877,
+          "end_time": 2.091
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_010",
+      "category": "Dance",
+      "text": "If you catch me smiling, blame the music.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b7ed759fa0194df585ca790b474e5696.pcm",
+      "duration": 2.899546485260771,
+      "words": [
+        {
+          "text": "If",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "you",
+          "start_time": 0.469,
+          "end_time": 0.512
+        },
+        {
+          "text": "catch",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "me",
+          "start_time": 0.811,
+          "end_time": 0.9387
+        },
+        {
+          "text": "smiling",
+          "start_time": 0.981,
+          "end_time": 1.237
+        },
+        {
+          "text": "blame",
+          "start_time": 1.792,
+          "end_time": 2.005
+        },
+        {
+          "text": "the",
+          "start_time": 2.091,
+          "end_time": 2.176
+        },
+        {
+          "text": "music",
+          "start_time": 2.219,
+          "end_time": 2.347
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_011",
+      "category": "Combat",
+      "text": "I'm firing. Keep your head down!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=6c3bcf17b8e6472486a869f56aeabcc9.pcm",
+      "duration": 2.516417233560091,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.256,
+          "end_time": 0.384
+        },
+        {
+          "text": "firing",
+          "start_time": 0.427,
+          "end_time": 0.811
+        },
+        {
+          "text": "Keep",
+          "start_time": 1.451,
+          "end_time": 1.664
+        },
+        {
+          "text": "your",
+          "start_time": 1.707,
+          "end_time": 1.792
+        },
+        {
+          "text": "head",
+          "start_time": 1.835,
+          "end_time": 1.92
+        },
+        {
+          "text": "down",
+          "start_time": 1.963,
+          "end_time": 2.176
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_012",
+      "category": "Combat",
+      "text": "Stay behind cover. I'll keep the pressure on.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=93cfa5944c344236be2ad9dbe7eff2a2.pcm",
+      "duration": 2.81827664399093,
+      "words": [
+        {
+          "text": "Stay",
+          "start_time": 0.256,
+          "end_time": 0.5547
+        },
+        {
+          "text": "behind",
+          "start_time": 0.597,
+          "end_time": 0.6827
+        },
+        {
+          "text": "cover",
+          "start_time": 0.853,
+          "end_time": 1.024
+        },
+        {
+          "text": "I'll",
+          "start_time": 1.579,
+          "end_time": 1.7067
+        },
+        {
+          "text": "keep",
+          "start_time": 1.749,
+          "end_time": 1.877
+        },
+        {
+          "text": "the",
+          "start_time": 1.92,
+          "end_time": 2.005
+        },
+        {
+          "text": "pressure",
+          "start_time": 2.048,
+          "end_time": 2.2187
+        },
+        {
+          "text": "on",
+          "start_time": 2.389,
+          "end_time": 2.517
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_013",
+      "category": "Combat",
+      "text": "Watch that corner!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=ff76df4eec2e408ea55d0ab04aaacf69.pcm",
+      "duration": 1.398684807256236,
+      "words": [
+        {
+          "text": "Watch",
+          "start_time": 0.256,
+          "end_time": 0.555
+        },
+        {
+          "text": "that",
+          "start_time": 0.64,
+          "end_time": 0.768
+        },
+        {
+          "text": "corner",
+          "start_time": 0.811,
+          "end_time": 1.024
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_014",
+      "category": "Combat",
+      "text": "I've got a clear shot.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=55961d0d7cf74ffeb6d12896e2390873.pcm",
+      "duration": 1.5864625850340135,
+      "words": [
+        {
+          "text": "I've",
+          "start_time": 0.256,
+          "end_time": 0.427
+        },
+        {
+          "text": "got",
+          "start_time": 0.469,
+          "end_time": 0.597
+        },
+        {
+          "text": "a",
+          "start_time": 0.64,
+          "end_time": 0.683
+        },
+        {
+          "text": "clear",
+          "start_time": 0.725,
+          "end_time": 0.896
+        },
+        {
+          "text": "shot",
+          "start_time": 0.981,
+          "end_time": 1.195
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_015",
+      "category": "Combat",
+      "text": "Moving up. Stay with me!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=9f7676c42fb44954884fa3ed9c0273c1.pcm",
+      "duration": 1.9251473922902493,
+      "words": [
+        {
+          "text": "Moving",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "up",
+          "start_time": 0.597,
+          "end_time": 0.768
+        },
+        {
+          "text": "Stay",
+          "start_time": 1.195,
+          "end_time": 1.408
+        },
+        {
+          "text": "with",
+          "start_time": 1.451,
+          "end_time": 1.536
+        },
+        {
+          "text": "me",
+          "start_time": 1.621,
+          "end_time": 1.749
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_016",
+      "category": "Combat",
+      "text": "Let's get out of the open.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=28937e1fe1364ae3af6998ce5591f573.pcm",
+      "duration": 1.3678458049886622,
+      "words": [
+        {
+          "text": "Let's",
+          "start_time": 0.299,
+          "end_time": 0.555
+        },
+        {
+          "text": "get",
+          "start_time": 0.597,
+          "end_time": 0.683
+        },
+        {
+          "text": "out",
+          "start_time": 0.725,
+          "end_time": 0.811
+        },
+        {
+          "text": "of",
+          "start_time": 0.853,
+          "end_time": 0.896
+        },
+        {
+          "text": "the",
+          "start_time": 0.939,
+          "end_time": 0.981
+        },
+        {
+          "text": "open",
+          "start_time": 1.024,
+          "end_time": 1.109
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_017",
+      "category": "Combat",
+      "text": "Don't rush it. Make the next shot count.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=16ae79848e5b409eab83ca6528e7fba9.pcm",
+      "duration": 3.0388662131519277,
+      "words": [
+        {
+          "text": "Don't",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "rush",
+          "start_time": 0.555,
+          "end_time": 0.6827
+        },
+        {
+          "text": "it",
+          "start_time": 0.811,
+          "end_time": 0.939
+        },
+        {
+          "text": "Make",
+          "start_time": 1.365,
+          "end_time": 1.664
+        },
+        {
+          "text": "the",
+          "start_time": 1.707,
+          "end_time": 1.792
+        },
+        {
+          "text": "next",
+          "start_time": 1.835,
+          "end_time": 2.005
+        },
+        {
+          "text": "shot",
+          "start_time": 2.091,
+          "end_time": 2.304
+        },
+        {
+          "text": "count",
+          "start_time": 2.389,
+          "end_time": 2.603
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_018",
+      "category": "Combat",
+      "text": "I'm watching your flank.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=616b87ff790a4861a30c44410a1acf09.pcm",
+      "duration": 1.4819501133786848,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.213,
+          "end_time": 0.469
+        },
+        {
+          "text": "watching",
+          "start_time": 0.512,
+          "end_time": 0.683
+        },
+        {
+          "text": "your",
+          "start_time": 0.853,
+          "end_time": 0.939
+        },
+        {
+          "text": "flank",
+          "start_time": 0.981,
+          "end_time": 1.195
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_019",
+      "category": "Combat",
+      "text": "Find cover. We can handle this.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=88ca787ed3514b6184aecc9943bfb7ea.pcm",
+      "duration": 2.43514739229025,
+      "words": [
+        {
+          "text": "Find",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "cover",
+          "start_time": 0.64,
+          "end_time": 0.811
+        },
+        {
+          "text": "We",
+          "start_time": 1.28,
+          "end_time": 1.451
+        },
+        {
+          "text": "can",
+          "start_time": 1.493,
+          "end_time": 1.536
+        },
+        {
+          "text": "handle",
+          "start_time": 1.579,
+          "end_time": 1.749
+        },
+        {
+          "text": "this",
+          "start_time": 1.877,
+          "end_time": 2.048
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_020",
+      "category": "Combat",
+      "text": "Keep moving between cover. I'm with you.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=d3507fbfe006423ea1c6b34f29c40b82.pcm",
+      "duration": 2.6905668934240365,
+      "words": [
+        {
+          "text": "Keep",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "moving",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "between",
+          "start_time": 0.853,
+          "end_time": 0.9387
+        },
+        {
+          "text": "cover",
+          "start_time": 1.152,
+          "end_time": 1.365
+        },
+        {
+          "text": "I'm",
+          "start_time": 1.835,
+          "end_time": 2.133
+        },
+        {
+          "text": "with",
+          "start_time": 2.176,
+          "end_time": 2.2187
+        },
+        {
+          "text": "you",
+          "start_time": 2.261,
+          "end_time": 2.389
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_021",
+      "category": "Walk",
+      "text": "It's nice to take our time for once.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=cd5dd8b87fb64417a51a76ac91615401.pcm",
+      "duration": 2.407437641723356,
+      "words": [
+        {
+          "text": "It's",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "nice",
+          "start_time": 0.555,
+          "end_time": 0.6827
+        },
+        {
+          "text": "to",
+          "start_time": 0.768,
+          "end_time": 0.853
+        },
+        {
+          "text": "take",
+          "start_time": 0.896,
+          "end_time": 1.024
+        },
+        {
+          "text": "our",
+          "start_time": 1.067,
+          "end_time": 1.152
+        },
+        {
+          "text": "time",
+          "start_time": 1.195,
+          "end_time": 1.408
+        },
+        {
+          "text": "for",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "once",
+          "start_time": 1.664,
+          "end_time": 1.792
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_022",
+      "category": "Walk",
+      "text": "Which way do you feel like going?",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b55d9592866f4ebf80e55e56de8818a3.pcm",
+      "duration": 1.9894784580498865,
+      "words": [
+        {
+          "text": "Which",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "way",
+          "start_time": 0.555,
+          "end_time": 0.683
+        },
+        {
+          "text": "do",
+          "start_time": 0.725,
+          "end_time": 0.768
+        },
+        {
+          "text": "you",
+          "start_time": 0.811,
+          "end_time": 0.853
+        },
+        {
+          "text": "feel",
+          "start_time": 0.896,
+          "end_time": 1.024
+        },
+        {
+          "text": "like",
+          "start_time": 1.067,
+          "end_time": 1.1947
+        },
+        {
+          "text": "going",
+          "start_time": 1.237,
+          "end_time": 1.408
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_023",
+      "category": "Walk",
+      "text": "I like seeing the city from down here.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=9e1ad70e600f4a08a12941ef6c4a0bf3.pcm",
+      "duration": 2.4538775510204083,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "like",
+          "start_time": 0.469,
+          "end_time": 0.64
+        },
+        {
+          "text": "seeing",
+          "start_time": 0.683,
+          "end_time": 0.896
+        },
+        {
+          "text": "the",
+          "start_time": 0.981,
+          "end_time": 1.0667
+        },
+        {
+          "text": "city",
+          "start_time": 1.109,
+          "end_time": 1.237
+        },
+        {
+          "text": "from",
+          "start_time": 1.365,
+          "end_time": 1.493
+        },
+        {
+          "text": "down",
+          "start_time": 1.579,
+          "end_time": 1.7067
+        },
+        {
+          "text": "here",
+          "start_time": 1.835,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_024",
+      "category": "Walk",
+      "text": "There's always something different on these streets.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=23a3659be95842058566cfee08b35169.pcm",
+      "duration": 2.864716553287982,
+      "words": [
+        {
+          "text": "There's",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "always",
+          "start_time": 0.555,
+          "end_time": 0.896
+        },
+        {
+          "text": "something",
+          "start_time": 1.109,
+          "end_time": 1.3227
+        },
+        {
+          "text": "different",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "on",
+          "start_time": 1.835,
+          "end_time": 1.877
+        },
+        {
+          "text": "these",
+          "start_time": 1.92,
+          "end_time": 2.048
+        },
+        {
+          "text": "streets",
+          "start_time": 2.133,
+          "end_time": 2.389
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_025",
+      "category": "Walk",
+      "text": "I'm right beside you.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=d851d8e103cd43a1b5766d2b3e12444a.pcm",
+      "duration": 1.5526530612244898,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.213,
+          "end_time": 0.512
+        },
+        {
+          "text": "right",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "beside",
+          "start_time": 0.811,
+          "end_time": 1.109
+        },
+        {
+          "text": "you",
+          "start_time": 1.195,
+          "end_time": 1.365
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_026",
+      "category": "Walk",
+      "text": "No hurry. Let's see where this leads.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=37f42589d3234c1496bff9db191f9360.pcm",
+      "duration": 2.6905668934240365,
+      "words": [
+        {
+          "text": "No",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "hurry",
+          "start_time": 0.555,
+          "end_time": 0.768
+        },
+        {
+          "text": "Let's",
+          "start_time": 1.195,
+          "end_time": 1.5787
+        },
+        {
+          "text": "see",
+          "start_time": 1.621,
+          "end_time": 1.7067
+        },
+        {
+          "text": "where",
+          "start_time": 1.749,
+          "end_time": 1.835
+        },
+        {
+          "text": "this",
+          "start_time": 1.877,
+          "end_time": 1.9627
+        },
+        {
+          "text": "leads",
+          "start_time": 2.048,
+          "end_time": 2.261
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_027",
+      "category": "Walk",
+      "text": "We should explore a side street sometime.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=3719065ec2fd46bb8050ada1103a48b7.pcm",
+      "duration": 2.516417233560091,
+      "words": [
+        {
+          "text": "We",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "should",
+          "start_time": 0.469,
+          "end_time": 0.5547
+        },
+        {
+          "text": "explore",
+          "start_time": 0.64,
+          "end_time": 0.981
+        },
+        {
+          "text": "a",
+          "start_time": 1.067,
+          "end_time": 1.109
+        },
+        {
+          "text": "side",
+          "start_time": 1.152,
+          "end_time": 1.3227
+        },
+        {
+          "text": "street",
+          "start_time": 1.451,
+          "end_time": 1.664
+        },
+        {
+          "text": "sometime",
+          "start_time": 1.707,
+          "end_time": 2.091
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_028",
+      "category": "Walk",
+      "text": "A walk is a pretty good way to clear your head.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=bb89fc82b221416ba003012f130a6f6f.pcm",
+      "duration": 2.4815873015873016,
+      "words": [
+        {
+          "text": "A",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "walk",
+          "start_time": 0.469,
+          "end_time": 0.64
+        },
+        {
+          "text": "is",
+          "start_time": 0.811,
+          "end_time": 0.853
+        },
+        {
+          "text": "a",
+          "start_time": 0.896,
+          "end_time": 0.981
+        },
+        {
+          "text": "pretty",
+          "start_time": 1.024,
+          "end_time": 1.237
+        },
+        {
+          "text": "good",
+          "start_time": 1.323,
+          "end_time": 1.408
+        },
+        {
+          "text": "way",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "to",
+          "start_time": 1.664,
+          "end_time": 1.749
+        },
+        {
+          "text": "clear",
+          "start_time": 1.792,
+          "end_time": 1.92
+        },
+        {
+          "text": "your",
+          "start_time": 2.005,
+          "end_time": 2.0907
+        },
+        {
+          "text": "head",
+          "start_time": 2.133,
+          "end_time": 2.304
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_029",
+      "category": "Walk",
+      "text": "You notice more when you slow down.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=ab139bfa2ea2405b80e83d55b155d0ab.pcm",
+      "duration": 2.226167800453515,
+      "words": [
+        {
+          "text": "You",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "notice",
+          "start_time": 0.469,
+          "end_time": 0.597
+        },
+        {
+          "text": "more",
+          "start_time": 0.811,
+          "end_time": 1.024
+        },
+        {
+          "text": "when",
+          "start_time": 1.152,
+          "end_time": 1.237
+        },
+        {
+          "text": "you",
+          "start_time": 1.28,
+          "end_time": 1.365
+        },
+        {
+          "text": "slow",
+          "start_time": 1.408,
+          "end_time": 1.621
+        },
+        {
+          "text": "down",
+          "start_time": 1.664,
+          "end_time": 1.835
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_030",
+      "category": "Walk",
+      "text": "Lead the way. I'm enjoying this.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b2e8bb2d1fea499b82ed8b589ee05062.pcm",
+      "duration": 2.3887074829931976,
+      "words": [
+        {
+          "text": "Lead",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "the",
+          "start_time": 0.555,
+          "end_time": 0.64
+        },
+        {
+          "text": "way",
+          "start_time": 0.683,
+          "end_time": 0.768
+        },
+        {
+          "text": "I'm",
+          "start_time": 1.195,
+          "end_time": 1.408
+        },
+        {
+          "text": "enjoying",
+          "start_time": 1.451,
+          "end_time": 1.7067
+        },
+        {
+          "text": "this",
+          "start_time": 1.792,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_031",
+      "category": "Run",
+      "text": "All right, picking up the pace!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=c19195ba3c2045ce99f2427164944cb3.pcm",
+      "duration": 2.1797278911564626,
+      "words": [
+        {
+          "text": "All",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "right",
+          "start_time": 0.469,
+          "end_time": 0.555
+        },
+        {
+          "text": "picking",
+          "start_time": 0.981,
+          "end_time": 1.152
+        },
+        {
+          "text": "up",
+          "start_time": 1.323,
+          "end_time": 1.408
+        },
+        {
+          "text": "the",
+          "start_time": 1.451,
+          "end_time": 1.536
+        },
+        {
+          "text": "pace",
+          "start_time": 1.536,
+          "end_time": 1.749
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_032",
+      "category": "Run",
+      "text": "I'm keeping up. Don't worry about me.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=8c34bdf2382a4175b4aa9b9fae17f06b.pcm",
+      "duration": 2.4815873015873016,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "keeping",
+          "start_time": 0.512,
+          "end_time": 0.64
+        },
+        {
+          "text": "up",
+          "start_time": 0.725,
+          "end_time": 0.896
+        },
+        {
+          "text": "Don't",
+          "start_time": 1.28,
+          "end_time": 1.536
+        },
+        {
+          "text": "worry",
+          "start_time": 1.579,
+          "end_time": 1.664
+        },
+        {
+          "text": "about",
+          "start_time": 1.749,
+          "end_time": 1.92
+        },
+        {
+          "text": "me",
+          "start_time": 1.963,
+          "end_time": 2.091
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_033",
+      "category": "Run",
+      "text": "We've got room. Let's keep moving.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=35cd9b14bb184a9789df0f510f8dd851.pcm",
+      "duration": 2.516417233560091,
+      "words": [
+        {
+          "text": "We've",
+          "start_time": 0.256,
+          "end_time": 0.5547
+        },
+        {
+          "text": "got",
+          "start_time": 0.597,
+          "end_time": 0.64
+        },
+        {
+          "text": "room",
+          "start_time": 0.683,
+          "end_time": 0.896
+        },
+        {
+          "text": "Let's",
+          "start_time": 1.408,
+          "end_time": 1.7067
+        },
+        {
+          "text": "keep",
+          "start_time": 1.749,
+          "end_time": 1.877
+        },
+        {
+          "text": "moving",
+          "start_time": 1.92,
+          "end_time": 2.048
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_034",
+      "category": "Run",
+      "text": "You certainly know how to make a walk interesting.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=118d5fb955744cbc9675f1189eb58353.pcm",
+      "duration": 2.7441269841269844,
+      "words": [
+        {
+          "text": "You",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "certainly",
+          "start_time": 0.469,
+          "end_time": 0.768
+        },
+        {
+          "text": "know",
+          "start_time": 0.981,
+          "end_time": 1.109
+        },
+        {
+          "text": "how",
+          "start_time": 1.152,
+          "end_time": 1.237
+        },
+        {
+          "text": "to",
+          "start_time": 1.28,
+          "end_time": 1.3227
+        },
+        {
+          "text": "make",
+          "start_time": 1.365,
+          "end_time": 1.4507
+        },
+        {
+          "text": "a",
+          "start_time": 1.493,
+          "end_time": 1.5787
+        },
+        {
+          "text": "walk",
+          "start_time": 1.621,
+          "end_time": 1.749
+        },
+        {
+          "text": "interesting",
+          "start_time": 1.877,
+          "end_time": 2.261
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_035",
+      "category": "Run",
+      "text": "Save a little energy for the way back.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=82195e9caf694192a87795b62210bb89.pcm",
+      "duration": 2.226167800453515,
+      "words": [
+        {
+          "text": "Save",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "a",
+          "start_time": 0.597,
+          "end_time": 0.64
+        },
+        {
+          "text": "little",
+          "start_time": 0.683,
+          "end_time": 0.725
+        },
+        {
+          "text": "energy",
+          "start_time": 0.853,
+          "end_time": 1.024
+        },
+        {
+          "text": "for",
+          "start_time": 1.237,
+          "end_time": 1.365
+        },
+        {
+          "text": "the",
+          "start_time": 1.408,
+          "end_time": 1.4507
+        },
+        {
+          "text": "way",
+          "start_time": 1.493,
+          "end_time": 1.5787
+        },
+        {
+          "text": "back",
+          "start_time": 1.621,
+          "end_time": 1.792
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_036",
+      "category": "Run",
+      "text": "Still with you!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=aecec34ac1ab4b849e6263ce2f42c217.pcm",
+      "duration": 1.135986394557823,
+      "words": [
+        {
+          "text": "Still",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "with",
+          "start_time": 0.555,
+          "end_time": 0.683
+        },
+        {
+          "text": "you",
+          "start_time": 0.725,
+          "end_time": 0.853
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_037",
+      "category": "Run",
+      "text": "Let's find a clear path through here.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a585e3a0f8ac4b8bb337d29ed3cca03a.pcm",
+      "duration": 2.272607709750567,
+      "words": [
+        {
+          "text": "Let's",
+          "start_time": 0.213,
+          "end_time": 0.5547
+        },
+        {
+          "text": "find",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "a",
+          "start_time": 0.768,
+          "end_time": 0.8107
+        },
+        {
+          "text": "clear",
+          "start_time": 0.853,
+          "end_time": 1.109
+        },
+        {
+          "text": "path",
+          "start_time": 1.195,
+          "end_time": 1.4507
+        },
+        {
+          "text": "through",
+          "start_time": 1.579,
+          "end_time": 1.749
+        },
+        {
+          "text": "here",
+          "start_time": 1.749,
+          "end_time": 1.877
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_038",
+      "category": "Run",
+      "text": "I could use a breather after this.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=e944f77c8428497da4583a7303ca4f5d.pcm",
+      "duration": 2.01718820861678,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.299,
+          "end_time": 0.384
+        },
+        {
+          "text": "could",
+          "start_time": 0.427,
+          "end_time": 0.512
+        },
+        {
+          "text": "use",
+          "start_time": 0.555,
+          "end_time": 0.6827
+        },
+        {
+          "text": "a",
+          "start_time": 0.725,
+          "end_time": 0.8107
+        },
+        {
+          "text": "breather",
+          "start_time": 0.853,
+          "end_time": 1.024
+        },
+        {
+          "text": "after",
+          "start_time": 1.152,
+          "end_time": 1.237
+        },
+        {
+          "text": "this",
+          "start_time": 1.408,
+          "end_time": 1.536
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_039",
+      "category": "Run",
+      "text": "Keep going. I've got you in sight.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=f66ff6f94f674151a2f7a2dd421a114b.pcm",
+      "duration": 2.3887074829931976,
+      "words": [
+        {
+          "text": "Keep",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "going",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "I've",
+          "start_time": 1.152,
+          "end_time": 1.365
+        },
+        {
+          "text": "got",
+          "start_time": 1.408,
+          "end_time": 1.493
+        },
+        {
+          "text": "you",
+          "start_time": 1.536,
+          "end_time": 1.621
+        },
+        {
+          "text": "in",
+          "start_time": 1.664,
+          "end_time": 1.749
+        },
+        {
+          "text": "sight",
+          "start_time": 1.792,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_040",
+      "category": "Run",
+      "text": "That should count as today's exercise.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=c33d097a26914c52b609964385f01742.pcm",
+      "duration": 2.516417233560091,
+      "words": [
+        {
+          "text": "That",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "should",
+          "start_time": 0.512,
+          "end_time": 0.64
+        },
+        {
+          "text": "count",
+          "start_time": 0.725,
+          "end_time": 0.9387
+        },
+        {
+          "text": "as",
+          "start_time": 1.024,
+          "end_time": 1.109
+        },
+        {
+          "text": "today's",
+          "start_time": 1.195,
+          "end_time": 1.493
+        },
+        {
+          "text": "exercise",
+          "start_time": 1.536,
+          "end_time": 1.792
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_041",
+      "category": "Swim",
+      "text": "Oh, the water feels good.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=5ffe7fc7998d471d85982d4dff992df5.pcm",
+      "duration": 1.9485034013605442,
+      "words": [
+        {
+          "text": "Oh",
+          "start_time": 0.213,
+          "end_time": 0.469
+        },
+        {
+          "text": "the",
+          "start_time": 0.768,
+          "end_time": 0.896
+        },
+        {
+          "text": "water",
+          "start_time": 0.939,
+          "end_time": 1.067
+        },
+        {
+          "text": "feels",
+          "start_time": 1.195,
+          "end_time": 1.323
+        },
+        {
+          "text": "good",
+          "start_time": 1.451,
+          "end_time": 1.621
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_042",
+      "category": "Swim",
+      "text": "I'm going to swim a little farther out.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a850a727f6aa4c678ff86551f1e95f53.pcm",
+      "duration": 2.3887074829931976,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "going",
+          "start_time": 0.469,
+          "end_time": 0.597
+        },
+        {
+          "text": "to",
+          "start_time": 0.64,
+          "end_time": 0.725
+        },
+        {
+          "text": "swim",
+          "start_time": 0.768,
+          "end_time": 1.024
+        },
+        {
+          "text": "a",
+          "start_time": 1.109,
+          "end_time": 1.152
+        },
+        {
+          "text": "little",
+          "start_time": 1.195,
+          "end_time": 1.28
+        },
+        {
+          "text": "farther",
+          "start_time": 1.365,
+          "end_time": 1.621
+        },
+        {
+          "text": "out",
+          "start_time": 1.749,
+          "end_time": 1.877
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_043",
+      "category": "Swim",
+      "text": "Take your time. There's no race this time.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=53665a16e8704b1199bc6471e029bf0b.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "Take",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "your",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "time",
+          "start_time": 0.64,
+          "end_time": 0.853
+        },
+        {
+          "text": "There's",
+          "start_time": 1.195,
+          "end_time": 1.365
+        },
+        {
+          "text": "no",
+          "start_time": 1.408,
+          "end_time": 1.5787
+        },
+        {
+          "text": "race",
+          "start_time": 1.707,
+          "end_time": 1.8347
+        },
+        {
+          "text": "this",
+          "start_time": 2.005,
+          "end_time": 2.133
+        },
+        {
+          "text": "time",
+          "start_time": 2.176,
+          "end_time": 2.389
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_044",
+      "category": "Swim",
+      "text": "Come swim beside me.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=7660893ad0a343d09bde4c0cb78529de.pcm",
+      "duration": 1.383718820861678,
+      "words": [
+        {
+          "text": "Come",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "swim",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "beside",
+          "start_time": 0.768,
+          "end_time": 1.024
+        },
+        {
+          "text": "me",
+          "start_time": 1.152,
+          "end_time": 1.237
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_045",
+      "category": "Swim",
+      "text": "I could get used to afternoons like this.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=5e8283d8cf5d4f889dcac7c182d5be14.pcm",
+      "duration": 2.43514739229025,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.213,
+          "end_time": 0.4267
+        },
+        {
+          "text": "could",
+          "start_time": 0.469,
+          "end_time": 0.597
+        },
+        {
+          "text": "get",
+          "start_time": 0.64,
+          "end_time": 0.725
+        },
+        {
+          "text": "used",
+          "start_time": 0.768,
+          "end_time": 0.896
+        },
+        {
+          "text": "to",
+          "start_time": 0.981,
+          "end_time": 1.0667
+        },
+        {
+          "text": "afternoons",
+          "start_time": 1.109,
+          "end_time": 1.493
+        },
+        {
+          "text": "like",
+          "start_time": 1.621,
+          "end_time": 1.749
+        },
+        {
+          "text": "this",
+          "start_time": 1.792,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_046",
+      "category": "Swim",
+      "text": "Let's stay where we can get back easily.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=4256629e481847c39334bedad8eb07db.pcm",
+      "duration": 2.226167800453515,
+      "words": [
+        {
+          "text": "Let's",
+          "start_time": 0.213,
+          "end_time": 0.597
+        },
+        {
+          "text": "stay",
+          "start_time": 0.64,
+          "end_time": 0.768
+        },
+        {
+          "text": "where",
+          "start_time": 0.811,
+          "end_time": 0.939
+        },
+        {
+          "text": "we",
+          "start_time": 0.981,
+          "end_time": 1.024
+        },
+        {
+          "text": "can",
+          "start_time": 1.067,
+          "end_time": 1.152
+        },
+        {
+          "text": "get",
+          "start_time": 1.195,
+          "end_time": 1.28
+        },
+        {
+          "text": "back",
+          "start_time": 1.323,
+          "end_time": 1.493
+        },
+        {
+          "text": "easily",
+          "start_time": 1.579,
+          "end_time": 1.749
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_047",
+      "category": "Swim",
+      "text": "A few more lengths, then a rest.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=246802c480d9456ca5b318aee13e3850.pcm",
+      "duration": 2.353877551020408,
+      "words": [
+        {
+          "text": "A",
+          "start_time": 0.213,
+          "end_time": 0.341
+        },
+        {
+          "text": "few",
+          "start_time": 0.384,
+          "end_time": 0.5547
+        },
+        {
+          "text": "more",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "lengths",
+          "start_time": 0.768,
+          "end_time": 1.152
+        },
+        {
+          "text": "then",
+          "start_time": 1.579,
+          "end_time": 1.7067
+        },
+        {
+          "text": "a",
+          "start_time": 1.749,
+          "end_time": 1.8347
+        },
+        {
+          "text": "rest",
+          "start_time": 1.835,
+          "end_time": 2.005
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_048",
+      "category": "Swim",
+      "text": "You look more relaxed already.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=08543b5c797e45ff91f0191636fec9f5.pcm",
+      "duration": 1.8430385487528345,
+      "words": [
+        {
+          "text": "You",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "look",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "more",
+          "start_time": 0.64,
+          "end_time": 0.768
+        },
+        {
+          "text": "relaxed",
+          "start_time": 0.811,
+          "end_time": 1.237
+        },
+        {
+          "text": "already",
+          "start_time": 1.323,
+          "end_time": 1.536
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_049",
+      "category": "Swim",
+      "text": "Listen to that water. Better than city noise.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=f558c93f13ea40ee97a795d26ad02214.pcm",
+      "duration": 3.120136054421769,
+      "words": [
+        {
+          "text": "Listen",
+          "start_time": 0.256,
+          "end_time": 0.5547
+        },
+        {
+          "text": "to",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "that",
+          "start_time": 0.768,
+          "end_time": 0.853
+        },
+        {
+          "text": "water",
+          "start_time": 0.896,
+          "end_time": 1.109
+        },
+        {
+          "text": "Better",
+          "start_time": 1.621,
+          "end_time": 1.877
+        },
+        {
+          "text": "than",
+          "start_time": 1.92,
+          "end_time": 2.048
+        },
+        {
+          "text": "city",
+          "start_time": 2.091,
+          "end_time": 2.261
+        },
+        {
+          "text": "noise",
+          "start_time": 2.389,
+          "end_time": 2.56
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_050",
+      "category": "Swim",
+      "text": "I think I'll float here for a moment.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=d6bea300b6bb4864b10d90d4884b78af.pcm",
+      "duration": 2.144897959183673,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "think",
+          "start_time": 0.469,
+          "end_time": 0.5547
+        },
+        {
+          "text": "I'll",
+          "start_time": 0.597,
+          "end_time": 0.768
+        },
+        {
+          "text": "float",
+          "start_time": 0.811,
+          "end_time": 0.981
+        },
+        {
+          "text": "here",
+          "start_time": 1.067,
+          "end_time": 1.1947
+        },
+        {
+          "text": "for",
+          "start_time": 1.237,
+          "end_time": 1.365
+        },
+        {
+          "text": "a",
+          "start_time": 1.408,
+          "end_time": 1.4507
+        },
+        {
+          "text": "moment",
+          "start_time": 1.493,
+          "end_time": 1.621
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_051",
+      "category": "JetSki",
+      "text": "Ready when you are. Let's take her out.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a1cf98e7b7e84d82abaab0448a2a2c48.pcm",
+      "duration": 2.81827664399093,
+      "words": [
+        {
+          "text": "Ready",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "when",
+          "start_time": 0.597,
+          "end_time": 0.6827
+        },
+        {
+          "text": "you",
+          "start_time": 0.725,
+          "end_time": 0.8107
+        },
+        {
+          "text": "are",
+          "start_time": 0.853,
+          "end_time": 0.981
+        },
+        {
+          "text": "Let's",
+          "start_time": 1.493,
+          "end_time": 1.8347
+        },
+        {
+          "text": "take",
+          "start_time": 1.877,
+          "end_time": 2.005
+        },
+        {
+          "text": "her",
+          "start_time": 2.048,
+          "end_time": 2.176
+        },
+        {
+          "text": "out",
+          "start_time": 2.219,
+          "end_time": 2.347
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_052",
+      "category": "JetSki",
+      "text": "Easy leaving the dock. We've got plenty of lake.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=878ed5914cb14abab9506199f2386132.pcm",
+      "duration": 3.120136054421769,
+      "words": [
+        {
+          "text": "Easy",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "leaving",
+          "start_time": 0.597,
+          "end_time": 0.768
+        },
+        {
+          "text": "the",
+          "start_time": 0.896,
+          "end_time": 0.9387
+        },
+        {
+          "text": "dock",
+          "start_time": 0.981,
+          "end_time": 1.152
+        },
+        {
+          "text": "We've",
+          "start_time": 1.749,
+          "end_time": 1.877
+        },
+        {
+          "text": "got",
+          "start_time": 1.92,
+          "end_time": 2.048
+        },
+        {
+          "text": "plenty",
+          "start_time": 2.091,
+          "end_time": 2.389
+        },
+        {
+          "text": "of",
+          "start_time": 2.475,
+          "end_time": 2.517
+        },
+        {
+          "text": "lake",
+          "start_time": 2.603,
+          "end_time": 2.731
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_053",
+      "category": "JetSki",
+      "text": "Now that's a view worth coming out for.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=13362ebb479646e28bc292595dae9345.pcm",
+      "duration": 2.6092970521541954,
+      "words": [
+        {
+          "text": "Now",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "that's",
+          "start_time": 0.683,
+          "end_time": 1.109
+        },
+        {
+          "text": "a",
+          "start_time": 1.152,
+          "end_time": 1.237
+        },
+        {
+          "text": "view",
+          "start_time": 1.28,
+          "end_time": 1.4507
+        },
+        {
+          "text": "worth",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "coming",
+          "start_time": 1.749,
+          "end_time": 1.877
+        },
+        {
+          "text": "out",
+          "start_time": 2.005,
+          "end_time": 2.0907
+        },
+        {
+          "text": "for",
+          "start_time": 2.176,
+          "end_time": 2.304
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_054",
+      "category": "JetSki",
+      "text": "Here comes a wave. Hold on!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=cd70c991eea644c1a4c5f16d84d3f54b.pcm",
+      "duration": 1.968639455782313,
+      "words": [
+        {
+          "text": "Here",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "comes",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "a",
+          "start_time": 0.683,
+          "end_time": 0.768
+        },
+        {
+          "text": "wave",
+          "start_time": 0.811,
+          "end_time": 0.939
+        },
+        {
+          "text": "Hold",
+          "start_time": 1.408,
+          "end_time": 1.579
+        },
+        {
+          "text": "on",
+          "start_time": 1.621,
+          "end_time": 1.749
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_055",
+      "category": "JetSki",
+      "text": "Nice and smooth. I like your style.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=60a4b4d48b724ab3866a412bbc331347.pcm",
+      "duration": 2.6905668934240365,
+      "words": [
+        {
+          "text": "Nice",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "and",
+          "start_time": 0.555,
+          "end_time": 0.64
+        },
+        {
+          "text": "smooth",
+          "start_time": 0.683,
+          "end_time": 0.981
+        },
+        {
+          "text": "I",
+          "start_time": 1.621,
+          "end_time": 1.749
+        },
+        {
+          "text": "like",
+          "start_time": 1.792,
+          "end_time": 1.92
+        },
+        {
+          "text": "your",
+          "start_time": 1.963,
+          "end_time": 2.048
+        },
+        {
+          "text": "style",
+          "start_time": 2.091,
+          "end_time": 2.347
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_056",
+      "category": "JetRace",
+      "text": "All right, race time. Let's make it a good one!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=26a630b36c5a4c85abcbb1c31bccdb29.pcm",
+      "duration": 2.899546485260771,
+      "words": [
+        {
+          "text": "All",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "right",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "race",
+          "start_time": 0.853,
+          "end_time": 1.0667
+        },
+        {
+          "text": "time",
+          "start_time": 1.195,
+          "end_time": 1.365
+        },
+        {
+          "text": "Let's",
+          "start_time": 1.664,
+          "end_time": 1.92
+        },
+        {
+          "text": "make",
+          "start_time": 1.963,
+          "end_time": 2.048
+        },
+        {
+          "text": "it",
+          "start_time": 2.091,
+          "end_time": 2.133
+        },
+        {
+          "text": "a",
+          "start_time": 2.176,
+          "end_time": 2.2187
+        },
+        {
+          "text": "good",
+          "start_time": 2.261,
+          "end_time": 2.3467
+        },
+        {
+          "text": "one",
+          "start_time": 2.389,
+          "end_time": 2.56
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_057",
+      "category": "JetRace",
+      "text": "Keep an eye on the next gate.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=0f65f02ff2794350941f6363f086d62e.pcm",
+      "duration": 1.6933560090702948,
+      "words": [
+        {
+          "text": "Keep",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "an",
+          "start_time": 0.555,
+          "end_time": 0.597
+        },
+        {
+          "text": "eye",
+          "start_time": 0.64,
+          "end_time": 0.768
+        },
+        {
+          "text": "on",
+          "start_time": 0.811,
+          "end_time": 0.853
+        },
+        {
+          "text": "the",
+          "start_time": 0.896,
+          "end_time": 0.939
+        },
+        {
+          "text": "next",
+          "start_time": 0.981,
+          "end_time": 1.067
+        },
+        {
+          "text": "gate",
+          "start_time": 1.237,
+          "end_time": 1.408
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_058",
+      "category": "JetRace",
+      "text": "Smooth through the turns. Speed will follow.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=c56b3386f8c64cbabe08f4f9a1ea7fed.pcm",
+      "duration": 3.3291156462585034,
+      "words": [
+        {
+          "text": "Smooth",
+          "start_time": 0.256,
+          "end_time": 0.768
+        },
+        {
+          "text": "through",
+          "start_time": 0.896,
+          "end_time": 1.0667
+        },
+        {
+          "text": "the",
+          "start_time": 1.109,
+          "end_time": 1.1947
+        },
+        {
+          "text": "turns",
+          "start_time": 1.237,
+          "end_time": 1.408
+        },
+        {
+          "text": "Speed",
+          "start_time": 2.005,
+          "end_time": 2.432
+        },
+        {
+          "text": "will",
+          "start_time": 2.475,
+          "end_time": 2.6027
+        },
+        {
+          "text": "follow",
+          "start_time": 2.645,
+          "end_time": 2.816
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_059",
+      "category": "JetRace",
+      "text": "We've got room to accelerate here.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=4545b73a2bbf4422a474521c4cf34367.pcm",
+      "duration": 2.1797278911564626,
+      "words": [
+        {
+          "text": "We've",
+          "start_time": 0.299,
+          "end_time": 0.5547
+        },
+        {
+          "text": "got",
+          "start_time": 0.597,
+          "end_time": 0.6827
+        },
+        {
+          "text": "room",
+          "start_time": 0.725,
+          "end_time": 0.896
+        },
+        {
+          "text": "to",
+          "start_time": 0.981,
+          "end_time": 1.0667
+        },
+        {
+          "text": "accelerate",
+          "start_time": 1.109,
+          "end_time": 1.621
+        },
+        {
+          "text": "here",
+          "start_time": 1.664,
+          "end_time": 1.792
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_060",
+      "category": "JetRace",
+      "text": "Don't forget to enjoy the ride!",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=47bd0628be0445979a6a023a6816bd2e.pcm",
+      "duration": 2.052018140589569,
+      "words": [
+        {
+          "text": "Don't",
+          "start_time": 0.299,
+          "end_time": 0.5547
+        },
+        {
+          "text": "forget",
+          "start_time": 0.597,
+          "end_time": 0.6827
+        },
+        {
+          "text": "to",
+          "start_time": 0.811,
+          "end_time": 0.896
+        },
+        {
+          "text": "enjoy",
+          "start_time": 0.981,
+          "end_time": 1.1947
+        },
+        {
+          "text": "the",
+          "start_time": 1.237,
+          "end_time": 1.3227
+        },
+        {
+          "text": "ride",
+          "start_time": 1.365,
+          "end_time": 1.536
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_061",
+      "category": "JetFinish",
+      "text": "Across the line! That was a good ride.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=530522d1d22842b082f7aaffa9c54858.pcm",
+      "duration": 2.9459863945578233,
+      "words": [
+        {
+          "text": "Across",
+          "start_time": 0.213,
+          "end_time": 0.768
+        },
+        {
+          "text": "the",
+          "start_time": 0.853,
+          "end_time": 1.024
+        },
+        {
+          "text": "line",
+          "start_time": 1.067,
+          "end_time": 1.237
+        },
+        {
+          "text": "That",
+          "start_time": 1.749,
+          "end_time": 1.92
+        },
+        {
+          "text": "was",
+          "start_time": 1.963,
+          "end_time": 2.005
+        },
+        {
+          "text": "a",
+          "start_time": 2.048,
+          "end_time": 2.133
+        },
+        {
+          "text": "good",
+          "start_time": 2.176,
+          "end_time": 2.304
+        },
+        {
+          "text": "ride",
+          "start_time": 2.347,
+          "end_time": 2.56
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_062",
+      "category": "JetFinish",
+      "text": "Race finished. Let's ease off and catch our breath.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a69066b2677c4f41a57d5ff6a86e9bab.pcm",
+      "duration": 3.5497052154195012,
+      "words": [
+        {
+          "text": "Race",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "finished",
+          "start_time": 0.597,
+          "end_time": 0.811
+        },
+        {
+          "text": "Let's",
+          "start_time": 1.408,
+          "end_time": 1.7067
+        },
+        {
+          "text": "ease",
+          "start_time": 1.749,
+          "end_time": 1.92
+        },
+        {
+          "text": "off",
+          "start_time": 1.963,
+          "end_time": 2.176
+        },
+        {
+          "text": "and",
+          "start_time": 2.347,
+          "end_time": 2.432
+        },
+        {
+          "text": "catch",
+          "start_time": 2.475,
+          "end_time": 2.688
+        },
+        {
+          "text": "our",
+          "start_time": 2.731,
+          "end_time": 2.8587
+        },
+        {
+          "text": "breath",
+          "start_time": 2.901,
+          "end_time": 3.115
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_063",
+      "category": "JetFinish",
+      "text": "Now that was fun. I'd go again.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a4d94bbe0bf549d78938e7771cd90a91.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "Now",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "that",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "was",
+          "start_time": 0.811,
+          "end_time": 0.896
+        },
+        {
+          "text": "fun",
+          "start_time": 0.981,
+          "end_time": 1.152
+        },
+        {
+          "text": "I'd",
+          "start_time": 1.408,
+          "end_time": 2.005
+        },
+        {
+          "text": "go",
+          "start_time": 2.048,
+          "end_time": 2.133
+        },
+        {
+          "text": "again",
+          "start_time": 2.219,
+          "end_time": 2.347
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_064",
+      "category": "JetFinish",
+      "text": "Back to a gentler pace. My hands need a rest.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=ac4600fb9d4a4f9791b5ed1338eb5ff5.pcm",
+      "duration": 3.5497052154195012,
+      "words": [
+        {
+          "text": "Back",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "to",
+          "start_time": 0.555,
+          "end_time": 0.64
+        },
+        {
+          "text": "a",
+          "start_time": 0.683,
+          "end_time": 0.768
+        },
+        {
+          "text": "gentler",
+          "start_time": 0.811,
+          "end_time": 1.0667
+        },
+        {
+          "text": "pace",
+          "start_time": 1.109,
+          "end_time": 1.323
+        },
+        {
+          "text": "My",
+          "start_time": 2.133,
+          "end_time": 2.3467
+        },
+        {
+          "text": "hands",
+          "start_time": 2.389,
+          "end_time": 2.517
+        },
+        {
+          "text": "need",
+          "start_time": 2.688,
+          "end_time": 2.816
+        },
+        {
+          "text": "a",
+          "start_time": 2.859,
+          "end_time": 2.901
+        },
+        {
+          "text": "rest",
+          "start_time": 2.944,
+          "end_time": 3.115
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_065",
+      "category": "JetFinish",
+      "text": "One race down. Plenty of lake left to enjoy.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=98f2ee94cb7841d7bcf0efcca4e729d2.pcm",
+      "duration": 3.3755555555555556,
+      "words": [
+        {
+          "text": "One",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "race",
+          "start_time": 0.512,
+          "end_time": 0.6827
+        },
+        {
+          "text": "down",
+          "start_time": 0.768,
+          "end_time": 0.981
+        },
+        {
+          "text": "Plenty",
+          "start_time": 1.579,
+          "end_time": 1.8347
+        },
+        {
+          "text": "of",
+          "start_time": 1.92,
+          "end_time": 2.005
+        },
+        {
+          "text": "lake",
+          "start_time": 2.048,
+          "end_time": 2.176
+        },
+        {
+          "text": "left",
+          "start_time": 2.261,
+          "end_time": 2.389
+        },
+        {
+          "text": "to",
+          "start_time": 2.517,
+          "end_time": 2.56
+        },
+        {
+          "text": "enjoy",
+          "start_time": 2.645,
+          "end_time": 2.944
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_066",
+      "category": "Home",
+      "text": "It's good to be home.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=06b3a1c098c5426baed0c5d12041e55d.pcm",
+      "duration": 1.3731065759637189,
+      "words": [
+        {
+          "text": "It's",
+          "start_time": 0.213,
+          "end_time": 0.512
+        },
+        {
+          "text": "good",
+          "start_time": 0.555,
+          "end_time": 0.683
+        },
+        {
+          "text": "to",
+          "start_time": 0.725,
+          "end_time": 0.811
+        },
+        {
+          "text": "be",
+          "start_time": 0.853,
+          "end_time": 0.896
+        },
+        {
+          "text": "home",
+          "start_time": 0.939,
+          "end_time": 1.109
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_067",
+      "category": "Home",
+      "text": "I'm glad we've got somewhere quiet to come back to.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=959ca3a75960424daa66f59faf9ebfb8.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "glad",
+          "start_time": 0.512,
+          "end_time": 0.725
+        },
+        {
+          "text": "we've",
+          "start_time": 0.768,
+          "end_time": 0.9387
+        },
+        {
+          "text": "got",
+          "start_time": 0.981,
+          "end_time": 1.0667
+        },
+        {
+          "text": "somewhere",
+          "start_time": 1.109,
+          "end_time": 1.28
+        },
+        {
+          "text": "quiet",
+          "start_time": 1.451,
+          "end_time": 1.7067
+        },
+        {
+          "text": "to",
+          "start_time": 1.877,
+          "end_time": 1.92
+        },
+        {
+          "text": "come",
+          "start_time": 1.963,
+          "end_time": 2.0907
+        },
+        {
+          "text": "back",
+          "start_time": 2.133,
+          "end_time": 2.304
+        },
+        {
+          "text": "to",
+          "start_time": 2.389,
+          "end_time": 2.517
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_068",
+      "category": "Home",
+      "text": "I might put some music on later.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=5aa1712315e34ab8b6e6c708c725be44.pcm",
+      "duration": 2.11718820861678,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.256,
+          "end_time": 0.384
+        },
+        {
+          "text": "might",
+          "start_time": 0.427,
+          "end_time": 0.5547
+        },
+        {
+          "text": "put",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "some",
+          "start_time": 0.768,
+          "end_time": 0.896
+        },
+        {
+          "text": "music",
+          "start_time": 0.939,
+          "end_time": 1.109
+        },
+        {
+          "text": "on",
+          "start_time": 1.28,
+          "end_time": 1.408
+        },
+        {
+          "text": "later",
+          "start_time": 1.493,
+          "end_time": 1.621
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_069",
+      "category": "Home",
+      "text": "Have you eaten anything lately?",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b4093ae0ecb646db978b9808028a6b47.pcm",
+      "duration": 1.7965986394557822,
+      "words": [
+        {
+          "text": "Have",
+          "start_time": 0.256,
+          "end_time": 0.4267
+        },
+        {
+          "text": "you",
+          "start_time": 0.469,
+          "end_time": 0.5547
+        },
+        {
+          "text": "eaten",
+          "start_time": 0.597,
+          "end_time": 0.853
+        },
+        {
+          "text": "anything",
+          "start_time": 0.896,
+          "end_time": 1.0667
+        },
+        {
+          "text": "lately",
+          "start_time": 1.28,
+          "end_time": 1.451
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_070",
+      "category": "Home",
+      "text": "No plans for a moment. That feels nice.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=167eae41893c4fc79ee524e67e928b4f.pcm",
+      "duration": 3.068798185941043,
+      "words": [
+        {
+          "text": "No",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "plans",
+          "start_time": 0.469,
+          "end_time": 0.6827
+        },
+        {
+          "text": "for",
+          "start_time": 0.853,
+          "end_time": 0.981
+        },
+        {
+          "text": "a",
+          "start_time": 1.024,
+          "end_time": 1.0667
+        },
+        {
+          "text": "moment",
+          "start_time": 1.109,
+          "end_time": 1.237
+        },
+        {
+          "text": "That",
+          "start_time": 2.048,
+          "end_time": 2.2187
+        },
+        {
+          "text": "feels",
+          "start_time": 2.261,
+          "end_time": 2.389
+        },
+        {
+          "text": "nice",
+          "start_time": 2.517,
+          "end_time": 2.688
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_071",
+      "category": "Home",
+      "text": "I was just thinking about going for a swim later.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=52fb6a5ae490468dadfe4f6b5991053f.pcm",
+      "duration": 2.8370068027210884,
+      "words": [
+        {
+          "text": "I",
+          "start_time": 0.256,
+          "end_time": 0.384
+        },
+        {
+          "text": "was",
+          "start_time": 0.427,
+          "end_time": 0.512
+        },
+        {
+          "text": "just",
+          "start_time": 0.555,
+          "end_time": 0.6827
+        },
+        {
+          "text": "thinking",
+          "start_time": 0.725,
+          "end_time": 0.896
+        },
+        {
+          "text": "about",
+          "start_time": 1.152,
+          "end_time": 1.28
+        },
+        {
+          "text": "going",
+          "start_time": 1.323,
+          "end_time": 1.493
+        },
+        {
+          "text": "for",
+          "start_time": 1.579,
+          "end_time": 1.749
+        },
+        {
+          "text": "a",
+          "start_time": 1.792,
+          "end_time": 1.8347
+        },
+        {
+          "text": "swim",
+          "start_time": 1.877,
+          "end_time": 2.0907
+        },
+        {
+          "text": "later",
+          "start_time": 2.176,
+          "end_time": 2.304
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_072",
+      "category": "Home",
+      "text": "We should have a game of pool sometime.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=08ddb028ca3b4876a62f9b3960149afb.pcm",
+      "duration": 2.3588662131519276,
+      "words": [
+        {
+          "text": "We",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "should",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "have",
+          "start_time": 0.64,
+          "end_time": 0.725
+        },
+        {
+          "text": "a",
+          "start_time": 0.768,
+          "end_time": 0.853
+        },
+        {
+          "text": "game",
+          "start_time": 0.896,
+          "end_time": 1.0667
+        },
+        {
+          "text": "of",
+          "start_time": 1.109,
+          "end_time": 1.152
+        },
+        {
+          "text": "pool",
+          "start_time": 1.237,
+          "end_time": 1.4507
+        },
+        {
+          "text": "sometime",
+          "start_time": 1.579,
+          "end_time": 2.005
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_073",
+      "category": "Home",
+      "text": "A quiet evening sounds pretty good to me.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=e6698fe81a9e49e2b901c9d1e92fdb6e.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "A",
+          "start_time": 0.213,
+          "end_time": 0.4267
+        },
+        {
+          "text": "quiet",
+          "start_time": 0.469,
+          "end_time": 0.6827
+        },
+        {
+          "text": "evening",
+          "start_time": 0.853,
+          "end_time": 0.981
+        },
+        {
+          "text": "sounds",
+          "start_time": 1.237,
+          "end_time": 1.493
+        },
+        {
+          "text": "pretty",
+          "start_time": 1.664,
+          "end_time": 1.877
+        },
+        {
+          "text": "good",
+          "start_time": 1.963,
+          "end_time": 2.0907
+        },
+        {
+          "text": "to",
+          "start_time": 2.176,
+          "end_time": 2.261
+        },
+        {
+          "text": "me",
+          "start_time": 2.304,
+          "end_time": 2.389
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_074",
+      "category": "Home",
+      "text": "I'm happy just spending a little time here.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=81326050dfb0491bbfa5388d6f1a3138.pcm",
+      "duration": 2.3887074829931976,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "happy",
+          "start_time": 0.469,
+          "end_time": 0.6827
+        },
+        {
+          "text": "just",
+          "start_time": 0.811,
+          "end_time": 0.9387
+        },
+        {
+          "text": "spending",
+          "start_time": 0.981,
+          "end_time": 1.152
+        },
+        {
+          "text": "a",
+          "start_time": 1.28,
+          "end_time": 1.323
+        },
+        {
+          "text": "little",
+          "start_time": 1.365,
+          "end_time": 1.4507
+        },
+        {
+          "text": "time",
+          "start_time": 1.579,
+          "end_time": 1.749
+        },
+        {
+          "text": "here",
+          "start_time": 1.835,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_075",
+      "category": "Home",
+      "text": "Let me know if you're heading out.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b043778ed9eb4458888a529d5e83acf9.pcm",
+      "duration": 1.7153287981859409,
+      "words": [
+        {
+          "text": "Let",
+          "start_time": 0.213,
+          "end_time": 0.512
+        },
+        {
+          "text": "me",
+          "start_time": 0.555,
+          "end_time": 0.597
+        },
+        {
+          "text": "know",
+          "start_time": 0.64,
+          "end_time": 0.768
+        },
+        {
+          "text": "if",
+          "start_time": 0.811,
+          "end_time": 0.853
+        },
+        {
+          "text": "you're",
+          "start_time": 0.896,
+          "end_time": 1.024
+        },
+        {
+          "text": "heading",
+          "start_time": 1.067,
+          "end_time": 1.1947
+        },
+        {
+          "text": "out",
+          "start_time": 1.237,
+          "end_time": 1.408
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_076",
+      "category": "Home",
+      "text": "Maybe we could all have dinner together later.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=49bae51701a448489ff4d33684314c1e.pcm",
+      "duration": 2.307437641723356,
+      "words": [
+        {
+          "text": "Maybe",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "we",
+          "start_time": 0.597,
+          "end_time": 0.64
+        },
+        {
+          "text": "could",
+          "start_time": 0.683,
+          "end_time": 0.768
+        },
+        {
+          "text": "all",
+          "start_time": 0.811,
+          "end_time": 0.896
+        },
+        {
+          "text": "have",
+          "start_time": 0.939,
+          "end_time": 1.0667
+        },
+        {
+          "text": "dinner",
+          "start_time": 1.109,
+          "end_time": 1.237
+        },
+        {
+          "text": "together",
+          "start_time": 1.365,
+          "end_time": 1.621
+        },
+        {
+          "text": "later",
+          "start_time": 1.749,
+          "end_time": 1.92
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_077",
+      "category": "Home",
+      "text": "I'm taking a little break. You should try it.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=4f28dcd2644140ba854f25826d7eebe6.pcm",
+      "duration": 2.7370068027210888,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.213,
+          "end_time": 0.341
+        },
+        {
+          "text": "taking",
+          "start_time": 0.384,
+          "end_time": 0.5547
+        },
+        {
+          "text": "a",
+          "start_time": 0.64,
+          "end_time": 0.6827
+        },
+        {
+          "text": "little",
+          "start_time": 0.725,
+          "end_time": 0.853
+        },
+        {
+          "text": "break",
+          "start_time": 0.939,
+          "end_time": 1.109
+        },
+        {
+          "text": "You",
+          "start_time": 1.707,
+          "end_time": 1.792
+        },
+        {
+          "text": "should",
+          "start_time": 1.835,
+          "end_time": 1.92
+        },
+        {
+          "text": "try",
+          "start_time": 1.963,
+          "end_time": 2.176
+        },
+        {
+          "text": "it",
+          "start_time": 2.261,
+          "end_time": 2.347
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_078",
+      "category": "Home",
+      "text": "This place is starting to feel familiar.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=043cf0ea9f3941f9b88cd0cd44d3af3e.pcm",
+      "duration": 2.516417233560091,
+      "words": [
+        {
+          "text": "This",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "place",
+          "start_time": 0.555,
+          "end_time": 0.768
+        },
+        {
+          "text": "is",
+          "start_time": 0.896,
+          "end_time": 0.9387
+        },
+        {
+          "text": "starting",
+          "start_time": 0.981,
+          "end_time": 1.237
+        },
+        {
+          "text": "to",
+          "start_time": 1.365,
+          "end_time": 1.408
+        },
+        {
+          "text": "feel",
+          "start_time": 1.451,
+          "end_time": 1.621
+        },
+        {
+          "text": "familiar",
+          "start_time": 1.664,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_079",
+      "category": "Home",
+      "text": "There's no rush to get back out there.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=57305be4f4ce4a8b93e823b2f399cb9a.pcm",
+      "duration": 2.3887074829931976,
+      "words": [
+        {
+          "text": "There's",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "no",
+          "start_time": 0.555,
+          "end_time": 0.6827
+        },
+        {
+          "text": "rush",
+          "start_time": 0.725,
+          "end_time": 1.024
+        },
+        {
+          "text": "to",
+          "start_time": 1.195,
+          "end_time": 1.3227
+        },
+        {
+          "text": "get",
+          "start_time": 1.365,
+          "end_time": 1.4507
+        },
+        {
+          "text": "back",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "out",
+          "start_time": 1.707,
+          "end_time": 1.792
+        },
+        {
+          "text": "there",
+          "start_time": 1.92,
+          "end_time": 2.048
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_080",
+      "category": "Home",
+      "text": "If you need me, I'm around.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=46486336706b44699eb5c90193ba82ba.pcm",
+      "duration": 2.1415646258503402,
+      "words": [
+        {
+          "text": "If",
+          "start_time": 0.256,
+          "end_time": 0.427
+        },
+        {
+          "text": "you",
+          "start_time": 0.469,
+          "end_time": 0.555
+        },
+        {
+          "text": "need",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "me",
+          "start_time": 0.811,
+          "end_time": 0.939
+        },
+        {
+          "text": "I'm",
+          "start_time": 1.237,
+          "end_time": 1.451
+        },
+        {
+          "text": "around",
+          "start_time": 1.493,
+          "end_time": 1.664
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_081",
+      "category": "PhoneOpening",
+      "text": "Hey, it's Rosey. Have you got a moment to talk?",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=f6283109ecb74ce48d8f6576525090f3.pcm",
+      "duration": 3.456825396825397,
+      "words": [
+        {
+          "text": "Hey",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "it's",
+          "start_time": 0.811,
+          "end_time": 1.0667
+        },
+        {
+          "text": "Rosey",
+          "start_time": 1.109,
+          "end_time": 1.408
+        },
+        {
+          "text": "Have",
+          "start_time": 1.92,
+          "end_time": 2.048
+        },
+        {
+          "text": "you",
+          "start_time": 2.091,
+          "end_time": 2.133
+        },
+        {
+          "text": "got",
+          "start_time": 2.176,
+          "end_time": 2.261
+        },
+        {
+          "text": "a",
+          "start_time": 2.304,
+          "end_time": 2.3467
+        },
+        {
+          "text": "moment",
+          "start_time": 2.389,
+          "end_time": 2.4747
+        },
+        {
+          "text": "to",
+          "start_time": 2.603,
+          "end_time": 2.688
+        },
+        {
+          "text": "talk",
+          "start_time": 2.731,
+          "end_time": 2.944
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_082",
+      "category": "PhoneOpening",
+      "text": "Hi. I thought I'd call and see how you're doing.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=fc32877df21446018f3cdcefa9281b57.pcm",
+      "duration": 3.1388662131519274,
+      "words": [
+        {
+          "text": "Hi",
+          "start_time": 0.299,
+          "end_time": 0.555
+        },
+        {
+          "text": "I",
+          "start_time": 0.853,
+          "end_time": 1.109
+        },
+        {
+          "text": "thought",
+          "start_time": 1.152,
+          "end_time": 1.3227
+        },
+        {
+          "text": "I'd",
+          "start_time": 1.365,
+          "end_time": 1.536
+        },
+        {
+          "text": "call",
+          "start_time": 1.579,
+          "end_time": 1.7067
+        },
+        {
+          "text": "and",
+          "start_time": 1.792,
+          "end_time": 1.877
+        },
+        {
+          "text": "see",
+          "start_time": 1.92,
+          "end_time": 2.0907
+        },
+        {
+          "text": "how",
+          "start_time": 2.133,
+          "end_time": 2.219
+        },
+        {
+          "text": "you're",
+          "start_time": 2.261,
+          "end_time": 2.389
+        },
+        {
+          "text": "doing",
+          "start_time": 2.389,
+          "end_time": 2.517
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_083",
+      "category": "PhoneOpening",
+      "text": "Hey, just checking in. Is now a good time?",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=0607a71f597a4d1fa36a32bf5baad5a5.pcm",
+      "duration": 2.899546485260771,
+      "words": [
+        {
+          "text": "Hey",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "just",
+          "start_time": 0.811,
+          "end_time": 0.9387
+        },
+        {
+          "text": "checking",
+          "start_time": 0.981,
+          "end_time": 1.152
+        },
+        {
+          "text": "in",
+          "start_time": 1.28,
+          "end_time": 1.451
+        },
+        {
+          "text": "Is",
+          "start_time": 1.749,
+          "end_time": 1.877
+        },
+        {
+          "text": "now",
+          "start_time": 1.92,
+          "end_time": 2.0907
+        },
+        {
+          "text": "a",
+          "start_time": 2.133,
+          "end_time": 2.176
+        },
+        {
+          "text": "good",
+          "start_time": 2.219,
+          "end_time": 2.304
+        },
+        {
+          "text": "time",
+          "start_time": 2.347,
+          "end_time": 2.517
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_084",
+      "category": "PhoneOpening",
+      "text": "It's me. Nothing urgent. I just felt like hearing from you.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b7502823cb404ea2b1b7b2f911e67050.pcm",
+      "duration": 3.9676643990929708,
+      "words": [
+        {
+          "text": "It's",
+          "start_time": 0.213,
+          "end_time": 0.512
+        },
+        {
+          "text": "me",
+          "start_time": 0.555,
+          "end_time": 0.683
+        },
+        {
+          "text": "Nothing",
+          "start_time": 1.28,
+          "end_time": 1.4507
+        },
+        {
+          "text": "urgent",
+          "start_time": 1.621,
+          "end_time": 1.963
+        },
+        {
+          "text": "I",
+          "start_time": 2.304,
+          "end_time": 2.56
+        },
+        {
+          "text": "just",
+          "start_time": 2.603,
+          "end_time": 2.645
+        },
+        {
+          "text": "felt",
+          "start_time": 2.731,
+          "end_time": 2.8587
+        },
+        {
+          "text": "like",
+          "start_time": 2.901,
+          "end_time": 2.9867
+        },
+        {
+          "text": "hearing",
+          "start_time": 3.029,
+          "end_time": 3.2427
+        },
+        {
+          "text": "from",
+          "start_time": 3.371,
+          "end_time": 3.541
+        },
+        {
+          "text": "you",
+          "start_time": 3.584,
+          "end_time": 3.712
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_085",
+      "category": "PhoneReply",
+      "text": "I'm doing well. It's nice to hear from you.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=b00b228cb77245d2b773257a6ee64cfd.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "doing",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "well",
+          "start_time": 0.768,
+          "end_time": 0.939
+        },
+        {
+          "text": "It's",
+          "start_time": 1.365,
+          "end_time": 1.621
+        },
+        {
+          "text": "nice",
+          "start_time": 1.664,
+          "end_time": 1.792
+        },
+        {
+          "text": "to",
+          "start_time": 1.877,
+          "end_time": 1.9627
+        },
+        {
+          "text": "hear",
+          "start_time": 2.005,
+          "end_time": 2.0907
+        },
+        {
+          "text": "from",
+          "start_time": 2.133,
+          "end_time": 2.261
+        },
+        {
+          "text": "you",
+          "start_time": 2.304,
+          "end_time": 2.475
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_086",
+      "category": "PhoneReply",
+      "text": "A quiet moment at last. How's your day going?",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=399049fd815a4841bc9de92161624e1e.pcm",
+      "duration": 3.58453514739229,
+      "words": [
+        {
+          "text": "A",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "quiet",
+          "start_time": 0.469,
+          "end_time": 0.768
+        },
+        {
+          "text": "moment",
+          "start_time": 0.981,
+          "end_time": 1.1947
+        },
+        {
+          "text": "at",
+          "start_time": 1.365,
+          "end_time": 1.4507
+        },
+        {
+          "text": "last",
+          "start_time": 1.493,
+          "end_time": 1.707
+        },
+        {
+          "text": "How's",
+          "start_time": 2.432,
+          "end_time": 2.688
+        },
+        {
+          "text": "your",
+          "start_time": 2.731,
+          "end_time": 2.773
+        },
+        {
+          "text": "day",
+          "start_time": 2.816,
+          "end_time": 2.901
+        },
+        {
+          "text": "going",
+          "start_time": 2.944,
+          "end_time": 3.115
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_087",
+      "category": "PhoneReply",
+      "text": "I'm all right. I was wondering what you were up to.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=2ef1fd6bc555430aa194fb32dc848637.pcm",
+      "duration": 3.0736961451247167,
+      "words": [
+        {
+          "text": "I'm",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "all",
+          "start_time": 0.512,
+          "end_time": 0.5547
+        },
+        {
+          "text": "right",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "I",
+          "start_time": 1.323,
+          "end_time": 1.579
+        },
+        {
+          "text": "was",
+          "start_time": 1.621,
+          "end_time": 1.664
+        },
+        {
+          "text": "wondering",
+          "start_time": 1.707,
+          "end_time": 1.9627
+        },
+        {
+          "text": "what",
+          "start_time": 2.048,
+          "end_time": 2.133
+        },
+        {
+          "text": "you",
+          "start_time": 2.176,
+          "end_time": 2.261
+        },
+        {
+          "text": "were",
+          "start_time": 2.304,
+          "end_time": 2.389
+        },
+        {
+          "text": "up",
+          "start_time": 2.432,
+          "end_time": 2.4747
+        },
+        {
+          "text": "to",
+          "start_time": 2.56,
+          "end_time": 2.688
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_088",
+      "category": "PhoneReply",
+      "text": "Better now that we're talking. What about you?",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=8e70d549a0004bf0bb68223a658da748.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "Better",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "now",
+          "start_time": 0.597,
+          "end_time": 0.725
+        },
+        {
+          "text": "that",
+          "start_time": 0.768,
+          "end_time": 0.811
+        },
+        {
+          "text": "we're",
+          "start_time": 0.853,
+          "end_time": 0.981
+        },
+        {
+          "text": "talking",
+          "start_time": 1.024,
+          "end_time": 1.195
+        },
+        {
+          "text": "What",
+          "start_time": 1.749,
+          "end_time": 2.0907
+        },
+        {
+          "text": "about",
+          "start_time": 2.133,
+          "end_time": 2.261
+        },
+        {
+          "text": "you",
+          "start_time": 2.304,
+          "end_time": 2.475
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_089",
+      "category": "PhoneReply",
+      "text": "A swim sounds lovely. Come find me when you're ready.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=d923709f7f7f48c1bd6314193c98a4af.pcm",
+      "duration": 3.2942857142857145,
+      "words": [
+        {
+          "text": "A",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "swim",
+          "start_time": 0.469,
+          "end_time": 0.6827
+        },
+        {
+          "text": "sounds",
+          "start_time": 0.768,
+          "end_time": 0.9387
+        },
+        {
+          "text": "lovely",
+          "start_time": 1.067,
+          "end_time": 1.237
+        },
+        {
+          "text": "Come",
+          "start_time": 1.92,
+          "end_time": 2.0907
+        },
+        {
+          "text": "find",
+          "start_time": 2.133,
+          "end_time": 2.304
+        },
+        {
+          "text": "me",
+          "start_time": 2.347,
+          "end_time": 2.4747
+        },
+        {
+          "text": "when",
+          "start_time": 2.517,
+          "end_time": 2.603
+        },
+        {
+          "text": "you're",
+          "start_time": 2.645,
+          "end_time": 2.773
+        },
+        {
+          "text": "ready",
+          "start_time": 2.773,
+          "end_time": 2.859
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_090",
+      "category": "PhoneReply",
+      "text": "I'd enjoy that. We can head to the water together.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=22cb62f0b14546dcbd3774f8a76b374e.pcm",
+      "duration": 3.0388662131519277,
+      "words": [
+        {
+          "text": "I'd",
+          "start_time": 0.213,
+          "end_time": 0.469
+        },
+        {
+          "text": "enjoy",
+          "start_time": 0.555,
+          "end_time": 0.768
+        },
+        {
+          "text": "that",
+          "start_time": 0.853,
+          "end_time": 0.981
+        },
+        {
+          "text": "We",
+          "start_time": 1.451,
+          "end_time": 1.579
+        },
+        {
+          "text": "can",
+          "start_time": 1.621,
+          "end_time": 1.664
+        },
+        {
+          "text": "head",
+          "start_time": 1.707,
+          "end_time": 1.8347
+        },
+        {
+          "text": "to",
+          "start_time": 1.877,
+          "end_time": 1.963
+        },
+        {
+          "text": "the",
+          "start_time": 2.005,
+          "end_time": 2.048
+        },
+        {
+          "text": "water",
+          "start_time": 2.091,
+          "end_time": 2.2187
+        },
+        {
+          "text": "together",
+          "start_time": 2.304,
+          "end_time": 2.56
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_091",
+      "category": "PhoneReply",
+      "text": "Yes, let's make time for a swim later.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=7906ee426d884ab48becebfb186fa67b.pcm",
+      "duration": 2.81827664399093,
+      "words": [
+        {
+          "text": "Yes",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "let's",
+          "start_time": 0.939,
+          "end_time": 1.195
+        },
+        {
+          "text": "make",
+          "start_time": 1.237,
+          "end_time": 1.3227
+        },
+        {
+          "text": "time",
+          "start_time": 1.408,
+          "end_time": 1.5787
+        },
+        {
+          "text": "for",
+          "start_time": 1.664,
+          "end_time": 1.792
+        },
+        {
+          "text": "a",
+          "start_time": 1.835,
+          "end_time": 1.877
+        },
+        {
+          "text": "swim",
+          "start_time": 1.92,
+          "end_time": 2.133
+        },
+        {
+          "text": "later",
+          "start_time": 2.219,
+          "end_time": 2.389
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_092",
+      "category": "PhoneReply",
+      "text": "Good idea. A little time by the water would be nice.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=276ddee759c4486bb2de0c8d2183985b.pcm",
+      "duration": 3.20140589569161,
+      "words": [
+        {
+          "text": "Good",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "idea",
+          "start_time": 0.469,
+          "end_time": 0.597
+        },
+        {
+          "text": "A",
+          "start_time": 1.109,
+          "end_time": 1.451
+        },
+        {
+          "text": "little",
+          "start_time": 1.493,
+          "end_time": 1.5787
+        },
+        {
+          "text": "time",
+          "start_time": 1.707,
+          "end_time": 1.92
+        },
+        {
+          "text": "by",
+          "start_time": 1.963,
+          "end_time": 2.048
+        },
+        {
+          "text": "the",
+          "start_time": 2.091,
+          "end_time": 2.176
+        },
+        {
+          "text": "water",
+          "start_time": 2.219,
+          "end_time": 2.3467
+        },
+        {
+          "text": "would",
+          "start_time": 2.475,
+          "end_time": 2.56
+        },
+        {
+          "text": "be",
+          "start_time": 2.603,
+          "end_time": 2.688
+        },
+        {
+          "text": "nice",
+          "start_time": 2.731,
+          "end_time": 2.859
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_093",
+      "category": "PhoneReply",
+      "text": "A jet ski ride? Now you're speaking my language.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a3be7011aaa1411aa239cf2b26c2e897.pcm",
+      "duration": 3.0388662131519277,
+      "words": [
+        {
+          "text": "A",
+          "start_time": 0.299,
+          "end_time": 0.384
+        },
+        {
+          "text": "jet",
+          "start_time": 0.427,
+          "end_time": 0.597
+        },
+        {
+          "text": "ski",
+          "start_time": 0.64,
+          "end_time": 0.853
+        },
+        {
+          "text": "ride",
+          "start_time": 0.896,
+          "end_time": 1.067
+        },
+        {
+          "text": "Now",
+          "start_time": 1.536,
+          "end_time": 1.707
+        },
+        {
+          "text": "you're",
+          "start_time": 1.749,
+          "end_time": 1.877
+        },
+        {
+          "text": "speaking",
+          "start_time": 1.92,
+          "end_time": 2.048
+        },
+        {
+          "text": "my",
+          "start_time": 2.219,
+          "end_time": 2.304
+        },
+        {
+          "text": "language",
+          "start_time": 2.347,
+          "end_time": 2.56
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_094",
+      "category": "PhoneReply",
+      "text": "I'd like that. Meet me first and we'll head to the lake.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=1b9a399689454be0b228253e2912e000.pcm",
+      "duration": 3.421995464852608,
+      "words": [
+        {
+          "text": "I'd",
+          "start_time": 0.213,
+          "end_time": 0.469
+        },
+        {
+          "text": "like",
+          "start_time": 0.512,
+          "end_time": 0.597
+        },
+        {
+          "text": "that",
+          "start_time": 0.683,
+          "end_time": 0.853
+        },
+        {
+          "text": "Meet",
+          "start_time": 1.493,
+          "end_time": 1.621
+        },
+        {
+          "text": "me",
+          "start_time": 1.664,
+          "end_time": 1.749
+        },
+        {
+          "text": "first",
+          "start_time": 1.792,
+          "end_time": 1.9627
+        },
+        {
+          "text": "and",
+          "start_time": 2.219,
+          "end_time": 2.304
+        },
+        {
+          "text": "we'll",
+          "start_time": 2.347,
+          "end_time": 2.4747
+        },
+        {
+          "text": "head",
+          "start_time": 2.517,
+          "end_time": 2.6027
+        },
+        {
+          "text": "to",
+          "start_time": 2.645,
+          "end_time": 2.731
+        },
+        {
+          "text": "the",
+          "start_time": 2.773,
+          "end_time": 2.816
+        },
+        {
+          "text": "lake",
+          "start_time": 2.859,
+          "end_time": 2.987
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_095",
+      "category": "PhoneReply",
+      "text": "Count me in. Let's make a day of it.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=67563d9d03a24583bbeec7951144b47e.pcm",
+      "duration": 2.516417233560091,
+      "words": [
+        {
+          "text": "Count",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "me",
+          "start_time": 0.555,
+          "end_time": 0.64
+        },
+        {
+          "text": "in",
+          "start_time": 0.683,
+          "end_time": 0.768
+        },
+        {
+          "text": "Let's",
+          "start_time": 1.195,
+          "end_time": 1.5787
+        },
+        {
+          "text": "make",
+          "start_time": 1.621,
+          "end_time": 1.749
+        },
+        {
+          "text": "a",
+          "start_time": 1.792,
+          "end_time": 1.8347
+        },
+        {
+          "text": "day",
+          "start_time": 1.877,
+          "end_time": 2.005
+        },
+        {
+          "text": "of",
+          "start_time": 2.048,
+          "end_time": 2.0907
+        },
+        {
+          "text": "it",
+          "start_time": 2.133,
+          "end_time": 2.261
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_096",
+      "category": "PhoneReply",
+      "text": "That sounds fun. We can decide about racing when we get there.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=2216c05197754abb811ab4099b6c355d.pcm",
+      "duration": 4.0141043083900225,
+      "words": [
+        {
+          "text": "That",
+          "start_time": 0.299,
+          "end_time": 0.512
+        },
+        {
+          "text": "sounds",
+          "start_time": 0.555,
+          "end_time": 0.725
+        },
+        {
+          "text": "fun",
+          "start_time": 0.853,
+          "end_time": 1.024
+        },
+        {
+          "text": "We",
+          "start_time": 1.707,
+          "end_time": 2.176
+        },
+        {
+          "text": "can",
+          "start_time": 2.219,
+          "end_time": 2.304
+        },
+        {
+          "text": "decide",
+          "start_time": 2.347,
+          "end_time": 2.4747
+        },
+        {
+          "text": "about",
+          "start_time": 2.603,
+          "end_time": 2.773
+        },
+        {
+          "text": "racing",
+          "start_time": 2.816,
+          "end_time": 3.072
+        },
+        {
+          "text": "when",
+          "start_time": 3.157,
+          "end_time": 3.243
+        },
+        {
+          "text": "we",
+          "start_time": 3.285,
+          "end_time": 3.328
+        },
+        {
+          "text": "get",
+          "start_time": 3.371,
+          "end_time": 3.4987
+        },
+        {
+          "text": "there",
+          "start_time": 3.541,
+          "end_time": 3.712
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_097",
+      "category": "PhoneReply",
+      "text": "All right. Take care of yourself. Talk soon.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=a68a908e728b4e538ae40466432d57c5.pcm",
+      "duration": 3.120136054421769,
+      "words": [
+        {
+          "text": "All",
+          "start_time": 0.213,
+          "end_time": 0.384
+        },
+        {
+          "text": "right",
+          "start_time": 0.427,
+          "end_time": 0.512
+        },
+        {
+          "text": "Take",
+          "start_time": 0.981,
+          "end_time": 1.1947
+        },
+        {
+          "text": "care",
+          "start_time": 1.237,
+          "end_time": 1.365
+        },
+        {
+          "text": "of",
+          "start_time": 1.408,
+          "end_time": 1.4507
+        },
+        {
+          "text": "yourself",
+          "start_time": 1.493,
+          "end_time": 1.664
+        },
+        {
+          "text": "Talk",
+          "start_time": 2.261,
+          "end_time": 2.4747
+        },
+        {
+          "text": "soon",
+          "start_time": 2.56,
+          "end_time": 2.731
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_098",
+      "category": "PhoneReply",
+      "text": "I'll let you get back to it. It was good hearing from you.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=2b6ac9eaae244d5ba981677281cad1e5.pcm",
+      "duration": 3.2478458049886623,
+      "words": [
+        {
+          "text": "I'll",
+          "start_time": 0.299,
+          "end_time": 0.4267
+        },
+        {
+          "text": "let",
+          "start_time": 0.469,
+          "end_time": 0.555
+        },
+        {
+          "text": "you",
+          "start_time": 0.597,
+          "end_time": 0.64
+        },
+        {
+          "text": "get",
+          "start_time": 0.683,
+          "end_time": 0.768
+        },
+        {
+          "text": "back",
+          "start_time": 0.811,
+          "end_time": 0.9387
+        },
+        {
+          "text": "to",
+          "start_time": 1.024,
+          "end_time": 1.109
+        },
+        {
+          "text": "it",
+          "start_time": 1.152,
+          "end_time": 1.237
+        },
+        {
+          "text": "It",
+          "start_time": 1.835,
+          "end_time": 1.92
+        },
+        {
+          "text": "was",
+          "start_time": 1.963,
+          "end_time": 2.048
+        },
+        {
+          "text": "good",
+          "start_time": 2.133,
+          "end_time": 2.261
+        },
+        {
+          "text": "hearing",
+          "start_time": 2.304,
+          "end_time": 2.4747
+        },
+        {
+          "text": "from",
+          "start_time": 2.603,
+          "end_time": 2.773
+        },
+        {
+          "text": "you",
+          "start_time": 2.816,
+          "end_time": 2.944
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_099",
+      "category": "PhoneReply",
+      "text": "See you soon. Give me another call whenever you like.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=6a4e117932f74025a6ee90370f50d706.pcm",
+      "duration": 2.9459863945578233,
+      "words": [
+        {
+          "text": "See",
+          "start_time": 0.256,
+          "end_time": 0.469
+        },
+        {
+          "text": "you",
+          "start_time": 0.512,
+          "end_time": 0.5547
+        },
+        {
+          "text": "soon",
+          "start_time": 0.597,
+          "end_time": 0.768
+        },
+        {
+          "text": "Give",
+          "start_time": 1.067,
+          "end_time": 1.237
+        },
+        {
+          "text": "me",
+          "start_time": 1.28,
+          "end_time": 1.365
+        },
+        {
+          "text": "another",
+          "start_time": 1.408,
+          "end_time": 1.493
+        },
+        {
+          "text": "call",
+          "start_time": 1.621,
+          "end_time": 1.8347
+        },
+        {
+          "text": "whenever",
+          "start_time": 1.92,
+          "end_time": 2.133
+        },
+        {
+          "text": "you",
+          "start_time": 2.219,
+          "end_time": 2.304
+        },
+        {
+          "text": "like",
+          "start_time": 2.347,
+          "end_time": 2.475
+        }
+      ]
+    },
+    {
+      "id": "rosey_gameplay_100",
+      "category": "PhoneReply",
+      "text": "Goodbye for now. I'm glad you picked up.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=acbe7e8e64ac4c638d2466df90714141.pcm",
+      "duration": 2.6441269841269843,
+      "words": [
+        {
+          "text": "Goodbye",
+          "start_time": 0.299,
+          "end_time": 0.597
+        },
+        {
+          "text": "for",
+          "start_time": 0.64,
+          "end_time": 0.768
+        },
+        {
+          "text": "now",
+          "start_time": 0.811,
+          "end_time": 0.939
+        },
+        {
+          "text": "I'm",
+          "start_time": 1.365,
+          "end_time": 1.536
+        },
+        {
+          "text": "glad",
+          "start_time": 1.579,
+          "end_time": 1.749
+        },
+        {
+          "text": "you",
+          "start_time": 1.792,
+          "end_time": 1.92
+        },
+        {
+          "text": "picked",
+          "start_time": 1.963,
+          "end_time": 2.048
+        },
+        {
+          "text": "up",
+          "start_time": 2.133,
+          "end_time": 2.304
+        }
+      ]
+    }
+  ]
+}

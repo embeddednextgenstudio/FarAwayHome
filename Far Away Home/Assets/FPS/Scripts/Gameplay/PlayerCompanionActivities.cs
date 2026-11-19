@@ -303,7 +303,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (PhotoMode.IsActive || !view || !view.isActiveAndEnabled) return;
+            if (PhotoMode.IsActive || DialogueCloseUp.IsActive || HomePoolGame.IsAnyActive || !view || !view.isActiveAndEnabled) return;
             if (current == Activity.None && !string.IsNullOrEmpty(prompt))
                 GUI.Box(new Rect((Screen.width-630f)*.5f, Screen.height-88f,630f,30f), prompt);
             else if (current != Activity.None)

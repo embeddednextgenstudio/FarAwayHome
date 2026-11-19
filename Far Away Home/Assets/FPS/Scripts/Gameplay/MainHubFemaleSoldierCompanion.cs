@@ -87,6 +87,7 @@ namespace FarAwayHome.Gameplay
         internal void RestoreStamina(float amount) => Stamina = Mathf.Clamp(Stamina + amount, 0f, 100f);
 
         internal GameObject VisibleWeapon => m_CompanionWeapon != null ? m_CompanionWeapon.gameObject : null;
+        internal bool RecentlyFired => Time.time - m_LastSuccessfulShotTime < 2f;
         internal bool CanDance => isActiveAndEnabled && m_Health.CurrentHealth > 0f && !m_CurrentTarget;
 
         void Awake()

@@ -18,6 +18,7 @@ namespace FarAwayHome.Gameplay
         public sealed class ModelPreset
         {
             public string Label;
+            public CompanionDialogueProfile DialogueProfile;
             public GameObject Model;
             public CompanionBedSleep Wardrobe;
             public SkinnedMeshRenderer Hair;
@@ -445,6 +446,7 @@ namespace FarAwayHome.Gameplay
             if (appearance != null) appearance.ConfigureWardrobe(companion);
             else companion.CopyHomeSetup(preset.Wardrobe);
             companion.CompanionName = design.Name;
+            if(preset.DialogueProfile)go.GetComponent<CompanionDialogue>()?.ApplyProfile(preset.DialogueProfile);
             companion.SetAffectionSlot(m_InvitedSlot);
             var voice = VoiceAt(design.Voice);
             if (voice != null)

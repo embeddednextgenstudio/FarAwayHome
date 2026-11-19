@@ -26,6 +26,10 @@ namespace FarAwayHome.Gameplay
             public DialogueChoice[] Choices = { new DialogueChoice() };
         }
 
+        [Header("Shared character dialogue / voice asset")]
+        public CompanionDialogueProfile Profile;
+        public void ApplyProfile(CompanionDialogueProfile profile){if(!profile||profile.Topics==null)return;Profile=profile;Topics=profile.Topics;if(Application.isPlaying && profile.GameplayLines!=null && profile.GameplayLines.Length>0 && !GetComponent<RoseyGameplayVoice>())gameObject.AddComponent<RoseyGameplayVoice>();}
+
         [Header("Conversations — edit text and drag MP3 clips into voice slots")]
         public DialogueTopic[] Topics =
         {
@@ -79,6 +83,10 @@ namespace FarAwayHome.Gameplay
         [Range(0f, 1f)] public float VoiceVolume = 0.9f;
         [Min(1f)] public float SubtitleSeconds = 5f;
 
+        CursorLockMode savedCursor;bool savedCursorVisible;int openedFrame;
+        public static CompanionDialogue Current {get;private set;}
+        MainHubFemaleSoldierCompanion conversationFollower;bool followerEnabled;UnityEngine.AI.NavMeshAgent conversationAgent;bool agentWasStopped;
+        public string SpeakerName=>GetComponent<CompanionBedSleep>()?.CompanionName??gameObject.name;
         public bool IsOpen { get; private set; }
         CompanionAudioLipSync m_LipSync;
         Coroutine m_ReplyRoutine;
@@ -92,6 +100,7 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            if(Profile)ApplyProfile(Profile);
             if (VoiceSource == null)
             {
                 VoiceSource = GetComponent<AudioSource>();
@@ -123,9 +132,14 @@ namespace FarAwayHome.Gameplay
 
         public void Open()
         {
+            if(IsOpen)return;
             if (Topics == null || Topics.Length == 0) return;
-            IsOpen = true;
-            DialogueCloseUp.Begin(this, transform);
+            if(Current&&Current!=this)Current.Close();
+            GetComponent<CompanionBedSleep>()?.DismissCommandMenu();
+            if(!DialogueCloseUp.Begin(this, transform))return;
+            Current=this;IsOpen=true;openedFrame=Time.frameCount;savedCursor=Cursor.lockState;savedCursorVisible=Cursor.visible;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            conversationFollower=GetComponent<MainHubFemaleSoldierCompanion>();followerEnabled=conversationFollower&&conversationFollower.enabled;if(conversationFollower)conversationFollower.enabled=false;
+            conversationAgent=GetComponent<UnityEngine.AI.NavMeshAgent>();if(conversationAgent&&conversationAgent.enabled&&conversationAgent.isOnNavMesh){agentWasStopped=conversationAgent.isStopped;conversationAgent.isStopped=true;}
             m_Topic = -1;
             m_Selection = 0;
             m_Subtitle = "What would you like to talk about?";
@@ -134,7 +148,8 @@ namespace FarAwayHome.Gameplay
 
         public void Close()
         {
-            IsOpen = false;
+            if(IsOpen){Cursor.lockState=savedCursor;Cursor.visible=savedCursorVisible;if(conversationAgent&&conversationAgent.enabled&&conversationAgent.isOnNavMesh)conversationAgent.isStopped=agentWasStopped;if(conversationFollower)conversationFollower.enabled=followerEnabled;}
+            IsOpen = false;if(Current==this)Current=null;
             DialogueCloseUp.End(this);
             m_Topic = -1;
             m_Subtitle = null;
@@ -145,7 +160,9 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!IsOpen) return;
+            if (!IsOpen||Current!=this) return;
+            if(!DialogueCloseUp.IsActive){Close();return;}
+            if(openedFrame==Time.frameCount)return;
             if (m_Back.WasPressedThisFrame())
             {
                 if (m_Topic >= 0) { if (m_ReplyRoutine != null) { StopCoroutine(m_ReplyRoutine); m_ReplyRoutine = null; } if (PlayerVoiceSource != null) PlayerVoiceSource.Stop(); m_Topic = -1; m_Selection = 0; ShowLine("What else would you like to ask?", null); }
@@ -162,8 +179,11 @@ namespace FarAwayHome.Gameplay
                 if (y > 0.65f) { m_Selection = (m_Selection + count - 1) % count; m_NextMove = Time.unscaledTime + 0.25f; }
                 if (y < -0.65f) { m_Selection = (m_Selection + 1) % count; m_NextMove = Time.unscaledTime + 0.25f; }
             }
-            if (m_Accept.WasPressedThisFrame()) Select(m_Selection);
+            if (m_Accept.WasPressedThisFrame()&&m_ReplyRoutine==null) Select(m_Selection);
         }
+
+        public void SelectOption(int index){if(IsOpen)Select(index);}
+        public string CurrentSubtitle=>m_Subtitle;
 
         void Select(int index)
         {
@@ -201,7 +221,7 @@ namespace FarAwayHome.Gameplay
                 // Give unvoiced player lines a brief moment on screen before the reply.
                 yield return new WaitForSecondsRealtime(1.5f);
             }
-            ShowLine("COMPANION: " + choice.CompanionReply, choice.CompanionVoice);
+            ShowLine(SpeakerName.ToUpperInvariant()+": " + choice.CompanionReply, choice.CompanionVoice);
             m_ReplyRoutine = null;
         }
 
@@ -215,54 +235,19 @@ namespace FarAwayHome.Gameplay
                 m_LipSync.StopVoice();
                 if (clip)
                 {
+                    if(clip.loadState!=AudioDataLoadState.Loaded)clip.LoadAudioData();
                     VoiceSource.PlayOneShot(clip, VoiceVolume);
                     m_LipSync.NotifyVoiceStarted(VoiceSource, clip);
                 }
             }
         }
 
-        void OnGUI()
-        {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
-            if (!IsOpen) return;
-            float scale = Mathf.Clamp(Screen.height / 690f, .78f, 1.65f);
-            float width = Mathf.Min(Screen.width - 20f, 760f * scale);
-            float rowHeight = 59f * scale;
-            int count = m_Topic < 0 ? Topics.Length : (Topics[m_Topic].Choices == null ? 0 : Topics[m_Topic].Choices.Length);
-            float height = Mathf.Min(Screen.height - 20f, 165f * scale + count * rowHeight);
-            Rect panel = new Rect((Screen.width - width) * 0.5f, Screen.height - height - 20f * scale, width, height);
-            if (m_Box == null)
-            {
-                m_Box = new GUIStyle(GUI.skin.box) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = true };
-                m_Button = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = true };
-                m_Label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
-            }
-            m_Box.fontSize = Mathf.Max(22,Mathf.RoundToInt(30f * scale));
-            m_Button.fontSize = Mathf.Max(17,Mathf.RoundToInt(21f * scale));
-            m_Button.padding = new RectOffset(15,10,4,4);
-            m_Label.fontSize = Mathf.Max(16,Mathf.RoundToInt(20f * scale));
-            Color tint=GUI.color;
-            GUI.color=new Color(.019f,.048f,.080f,.97f);
-            GUI.DrawTexture(panel,Texture2D.whiteTexture);
-            GUI.color=new Color(.25f,.81f,1f);
-            GUI.DrawTexture(new Rect(panel.x,panel.y,5f*scale,panel.height),Texture2D.whiteTexture);
-            GUI.color=tint;
-            GUI.Label(new Rect(panel.x+20f,panel.y+7f,width-40f,43f*scale),m_Topic < 0 ? "Talk to companion" : Topics[m_Topic].Title,m_Box);
-            string subtitle = Time.unscaledTime <= m_SubtitleUntil ? m_Subtitle : "";
-            GUI.Label(new Rect(panel.x + 16f, panel.y + 42f * scale, width - 32f, 70f * scale), subtitle, m_Label);
-            float y = panel.y + 118f * scale;
-            for (int i = 0; i < count; i++)
-            {
-                string label = m_Topic < 0 ? Topics[i]?.Title : Topics[m_Topic].Choices[i]?.PlayerLine;
-                Color previous = GUI.backgroundColor;
-                if (i == m_Selection) GUI.backgroundColor = new Color(0.35f, 0.8f, 1f);
-                if (GUI.Button(new Rect(panel.x + 15f, y + i * rowHeight, width - 30f, rowHeight - 5f),
-                    (i == m_Selection ? "›  " : "    ") + label, m_Button))
-                { m_Selection = i; Select(i); }
-                GUI.backgroundColor = previous;
-            }
-            GUI.Label(new Rect(panel.x + 15f, panel.yMax - 30f * scale, width - 30f, 27f * scale),
-                "Enter / A: Select     Esc / B: Back", m_Label);
+        void OnGUI(){if(PhotoMode.IsActive||!IsOpen||Current!=this)return;float scale=Mathf.Clamp(Screen.height/900f,.65f,1.35f);int count=m_Topic<0?Topics.Length:Topics[m_Topic].Choices?.Length??0;int first=m_Selection/6*6,rows=Mathf.Min(6,count-first);float width=Mathf.Min(Screen.width-36*scale,1020*scale),height=(136+rows*44)*scale;var panel=new Rect((Screen.width-width)*.5f,Screen.height-height-18*scale,width,height);
+            m_Label??=new GUIStyle(GUI.skin.label){wordWrap=true};m_Button??=new GUIStyle(GUI.skin.button){alignment=TextAnchor.MiddleLeft,wordWrap=true,padding=new RectOffset(14,10,4,4)};m_Box??=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold};m_Label.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_Button.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_Box.fontSize=Mathf.Max(19,Mathf.RoundToInt(24*scale));Color old=GUI.color;GUI.color=new Color(.012f,.027f,.048f,.97f);GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=new Color(.2f,.8f,1);GUI.DrawTexture(new Rect(panel.x,panel.y,4*scale,panel.height),Texture2D.whiteTexture);GUI.color=old;
+            if(count>6){int pages=(count+5)/6;float top=panel.y+7*scale;if(GUI.Button(new Rect(panel.xMax-162*scale,top,42*scale,30*scale),"‹",m_Button))m_Selection=first>=6?first-6:((count-1)/6)*6;if(GUI.Button(new Rect(panel.xMax-50*scale,top,34*scale,30*scale),"›",m_Button))m_Selection=first+6<count?first+6:0;GUI.Label(new Rect(panel.xMax-112*scale,top,60*scale,30*scale),((first/6)+1)+" / "+pages,m_Label);}
+            GUI.Label(new Rect(panel.x+18*scale,panel.y+7*scale,width-(count>6?190:36)*scale,32*scale),SpeakerName.ToUpperInvariant(),m_Box);GUI.Label(new Rect(panel.x+18*scale,panel.y+40*scale,width-36*scale,62*scale),m_Subtitle??"",m_Label);
+            for(int row=0;row<rows;row++){int i=first+row;string label=m_Topic<0?Topics[i]?.Title:Topics[m_Topic].Choices[i]?.PlayerLine;var bg=GUI.backgroundColor;if(i==m_Selection)GUI.backgroundColor=new Color(.2f,.7f,1);bool enabled=GUI.enabled;GUI.enabled=m_ReplyRoutine==null;if(GUI.Button(new Rect(panel.x+16*scale,panel.y+(108+row*44)*scale,width-32*scale,39*scale),(i==m_Selection?"›  ":"   ")+label,m_Button)){m_Selection=i;Select(i);}GUI.enabled=enabled;GUI.backgroundColor=bg;}
+            GUI.Label(new Rect(panel.x+18*scale,panel.yMax-26*scale,width-36*scale,25*scale),"↑ ↓ / stick · Choose     Enter / A · Select     Esc / B · Back / goodbye",m_Label);
         }
     }
 }

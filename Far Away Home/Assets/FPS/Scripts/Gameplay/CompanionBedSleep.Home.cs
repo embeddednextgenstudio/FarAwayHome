@@ -52,6 +52,8 @@ namespace FarAwayHome.Gameplay
         HomeUmaCompanion m_UmaWardrobe;
         CompanionGum m_Gum;
 
+        internal bool IsAtHomeForVoice => IsInsideHome(transform.position);
+        internal bool CanSpeakGameplay => !m_Sleeping && !IsSeparated && !m_MenuOpen && m_RomanceStarted<0 && m_GestureStarted<0 && m_ImportedRomanceEnds<0 && m_ShowerEnd<0;
         bool m_AtHome;
         bool m_HomeActivity;
         bool m_BootsOff;
@@ -291,6 +293,7 @@ namespace FarAwayHome.Gameplay
         void RunCommand(int command)
         {
             if (!HasCommandFocus || command < 0 || command >= CommandCount) return;
+            DialogueCloseUp.End(this);
             HomeMenuPage page = m_MenuPage;
             m_MenuPage = HomeMenuPage.Commands;
             if (page != HomeMenuPage.Commands && !HomeCompanionComputer.DevelopmentUnlocked) return;

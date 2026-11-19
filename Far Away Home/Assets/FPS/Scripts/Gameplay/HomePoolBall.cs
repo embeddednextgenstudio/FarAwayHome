@@ -1,0 +1,2 @@
+using UnityEngine;
+namespace FarAwayHome.Gameplay {public sealed class HomePoolBall:MonoBehaviour {public HomePoolGame Game;public int Id;void OnCollisionEnter(Collision collision){if(!Game)return;var ball=collision.collider.GetComponent<HomePoolBall>();Game.Contact(Id,ball?ball.Id:collision.collider.sharedMaterial&&collision.collider.sharedMaterial.name.StartsWith("Pool cushion")?-1:-2,collision.relativeVelocity.magnitude);}}}

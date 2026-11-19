@@ -85,7 +85,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!m_Initialized) Initialize();
             if (m_Camera == null) return;
-            m_ShowFeed = ShowCamera && !PhotoMode.IsActive && (m_Home == null ||
+            m_ShowFeed = ShowCamera && !PhotoMode.IsActive && !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive && (m_Home == null ||
                 (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus && !m_Home.VehicleSeated));
             double now = Time.unscaledTimeAsDouble;
             m_Camera.enabled = m_ShowFeed && now >= m_NextCapture;

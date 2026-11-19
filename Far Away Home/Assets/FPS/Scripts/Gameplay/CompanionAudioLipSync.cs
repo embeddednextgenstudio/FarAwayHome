@@ -29,6 +29,17 @@ namespace FarAwayHome.Gameplay
         public string MouthBlendShapeName = "";
         [Range(0f, 100f)] public float MaxBlendShapeWeight = 75f;
 
+        public float MouthAmount => m_Amount;
+        public float LiveAudioLevel => m_LiveAudioLevel;
+        public bool HasMouthRig => Jaw || MouthRenderer && m_ShapeIndex >= 0;
+        sealed class LipBone
+        {
+            public Transform Bone;
+            public Vector3 Direction, LastOffset, LastResult;
+            public bool Applied;
+        }
+        LipBone[] m_FacialLips;
+        bool m_RoseyRig;
         readonly float[] m_Samples = new float[256];
         int m_ShapeIndex = -1;
         float m_Amount;
@@ -77,7 +88,23 @@ namespace FarAwayHome.Gameplay
 
         void BindRig()
         {
-            if (!Jaw) Jaw = FindChild(transform, "jaw") ?? FindChild(transform, "Mandible");
+            if (!Jaw) Jaw = FindChild(transform, "lowerJaw") ?? FindChild(transform, "jaw") ?? FindChild(transform, "Mandible");
+            if (Jaw && Jaw.name == "lowerJaw" && !m_RoseyRig)
+            {
+                m_RoseyRig = true;
+                JawLocalAxis = Jaw.InverseTransformDirection(transform.right);
+                m_FacialLips = new[]
+                {
+                    FacialLip("lipLowerMiddle", new Vector3(0,-.006f,.0005f)),
+                    FacialLip("lipLowerInner.L", new Vector3(-.0005f,-.0045f,.0005f)),
+                    FacialLip("lipLowerInner.R", new Vector3(.0005f,-.0045f,.0005f)),
+                    FacialLip("lipLowerOuter.L", new Vector3(-.0007f,-.0025f,0)),
+                    FacialLip("lipLowerOuter.R", new Vector3(.0007f,-.0025f,0)),
+                    FacialLip("lipUpperMiddle", new Vector3(0,.001f,0)),
+                    FacialLip("lipCorner.L", new Vector3(-.001f,-.0006f,0)),
+                    FacialLip("lipCorner.R", new Vector3(.001f,-.0006f,0))
+                };
+            }
             if (!Jaw)
             {
                 var animator = GetComponentInChildren<Animator>();
@@ -85,6 +112,39 @@ namespace FarAwayHome.Gameplay
                     Jaw = animator.GetBoneTransform(HumanBodyBones.Jaw);
             }
             if (m_ShapeIndex < 0) FindBlendShape();
+        }
+
+        LipBone FacialLip(string name, Vector3 direction)
+        {
+            return new LipBone { Bone = FindChild(transform, name), Direction = direction };
+        }
+
+        void UpdateFacialLips(float amount)
+        {
+            if (m_FacialLips == null) return;
+            foreach (var lip in m_FacialLips)
+            {
+                if (!lip.Bone || !lip.Bone.parent) continue;
+                Vector3 baseline = lip.Bone.localPosition;
+                if (lip.Applied && (baseline-lip.LastResult).sqrMagnitude < .0000000001f)
+                    baseline -= lip.LastOffset;
+                Vector3 world = transform.TransformDirection(lip.Direction) * Mathf.Abs(transform.lossyScale.y) * amount;
+                lip.LastOffset = lip.Bone.parent.InverseTransformVector(world);
+                lip.LastResult = baseline + lip.LastOffset;
+                lip.Bone.localPosition = lip.LastResult;
+                lip.Applied = true;
+            }
+        }
+
+        void RestoreFacialLips()
+        {
+            if (m_FacialLips == null) return;
+            foreach (var lip in m_FacialLips)
+            {
+                if (lip.Bone && lip.Applied && (lip.Bone.localPosition-lip.LastResult).sqrMagnitude < .0000000001f)
+                    lip.Bone.localPosition -= lip.LastOffset;
+                lip.Applied = false;
+            }
         }
 
         void FindBlendShape()
@@ -171,8 +231,9 @@ namespace FarAwayHome.Gameplay
                     }
                 }
             }
-            m_Amount = Mathf.MoveTowards(m_Amount, m_GumMouth ?? target, SmoothingSpeed * Time.unscaledDeltaTime);
+            m_Amount = Mathf.MoveTowards(m_Amount, voiceActive ? target : m_GumMouth ?? 0f, SmoothingSpeed * Time.unscaledDeltaTime);
             m_LiveMouthAmount = m_Amount;
+            UpdateFacialLips(m_Amount);
 
             if (MouthRenderer != null && m_ShapeIndex >= 0)
             {
@@ -196,6 +257,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            RestoreFacialLips();
             if (MouthRenderer != null && m_ShapeIndex >= 0)
                 MouthRenderer.SetBlendShapeWeight(m_ShapeIndex, m_OriginalShapeWeight);
             if (Jaw != null && m_HasAppliedJaw && Quaternion.Angle(Jaw.localRotation, m_LastJawResult) < .05f)

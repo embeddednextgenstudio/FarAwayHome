@@ -13,7 +13,7 @@ static void Build(){
 if(EditorApplication.isPlaying||UnityEngine.SceneManagement.SceneManager.GetActiveScene().path!="Assets/Main_Scene.unity"||GameObject.Find("Lake Helix Recreation"))return;
 var root=new GameObject("Lake Helix Recreation");Undo.RegisterCreatedObjectUndo(root,"Create Lake Helix");root.transform.position=new Vector3(1450,-5.84f,0);
 var lake=root.AddComponent<LakeWaves>();var race=root.AddComponent<LakeRaceCourse>();race.Lake=lake;
-var swim=root.AddComponent<CommunalPool>();swim.Surface=0;swim.WaterSize=new Vector2(210,150);swim.Waves=lake;swim.ViewDistance=250;
+var swim=root.AddComponent<CommunalPool>();swim.Surface=0;swim.MinimumY=-5;swim.WaterSize=new Vector2(210,150);swim.Waves=lake;swim.ViewDistance=250;
 var regolith=Resources.FindObjectsOfTypeAll<Transform>().First(t=>t.name=="East Meridional Plateau");var mf=regolith.GetComponent<MeshFilter>();
 var original=mf.sharedMesh;var terrain=Object.Instantiate(original);terrain.name="Plateau with Lake Helix shore";
 var tv=terrain.vertices;
@@ -37,9 +37,11 @@ var water=new Material(Shader.Find("Far Away Home/Lake Waves"));AssetDatabase.Cr
 var surface=new GameObject("Wind-driven lake waves");surface.transform.SetParent(root.transform,false);surface.AddComponent<MeshFilter>().sharedMesh=waterMesh;var wr=surface.AddComponent<MeshRenderer>();wr.sharedMaterial=water;wr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
 Box("Connected lake boardwalk",new Vector3(-109,.33f,0),new Vector3(42,.54f,6),steel);
 Box("Boardwalk approach step",new Vector3(-132,.10f,0),new Vector3(4,.2f,6),steel);
+Box("Boardwalk middle step",new Vector3(-131,.20f,0),new Vector3(2,.40f,6),steel);
 Box("Dock waiting platform",new Vector3(-123,.32f,-5),new Vector3(10,.56f,8),steel);
 for(int i=0;i<5;i++)Box("Pier mooring bollard",new Vector3(-124+i*8,.85f,-2.7f),new Vector3(.24f,.5f,.24f),neon);
 var dock=new GameObject("Lake dock return").transform;dock.SetParent(root.transform,false);dock.localPosition=new Vector3(-123,.65f,-4);race.Dock=dock;swim.ExitPoint=dock;
+var swimPanel=Box("Lake swim invitation",new Vector3(-122,1.05f,-6),new Vector3(.7f,1,.25f),steel);swim.InvitationPanel=swimPanel.transform;Label("E / X · INVITE COMPANIONS TO SWIM",new Vector3(-122,2,-6.2f),.65f);
 Label("LAKE HELIX\nJET SKI RACING / SWIMMING",new Vector3(-123,3.4f,-8.6f),1.7f);
 Label("E / A · RIDE     R / X · RACE\n3 LAPS · NUMBERED BUOY GATES",new Vector3(-95,2.3f,-3.1f),1);
 race.Gates=new Transform[8];
@@ -69,7 +71,7 @@ var sound=go.AddComponent<AudioSource>();sound.clip=engine;sound.loop=true;sound
 var sprayGo=new GameObject("Stern spray");sprayGo.transform.SetParent(go.transform,false);sprayGo.transform.localPosition=new Vector3(0,.05f,-1.3f);sprayGo.transform.localRotation=Quaternion.Euler(-12,180,0);var ps=sprayGo.AddComponent<ParticleSystem>();var main=ps.main;main.startLifetime=.65f;main.startSpeed=4;main.startSize=.055f;main.startColor=new Color(.8f,.95f,1,.5f);main.simulationSpace=ParticleSystemSimulationSpace.World;main.maxParticles=90;main.gravityModifier=.35f;var em=ps.emission;em.rateOverTime=0;var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=18;shape.radius=.1f;ps.GetComponent<ParticleSystemRenderer>().sharedMaterial=AssetDatabase.GetBuiltinExtraResource<Material>("Default-Particle.mat");ski.Spray=ps;
 race.Racers[i]=ski;
 }
-var boundary=Object.FindAnyObjectByType<MarsDangerBoundary>();if(boundary){Undo.RecordObject(boundary,"Extend lake perimeter");boundary.WorldMaxXZ=new Vector2(1615,boundary.WorldMaxXZ.y);var east=boundary.GetComponentsInChildren<BoxCollider>().First(c=>c.name=="East invisible wall");Undo.RecordObject(east.transform,"Open lake access");east.transform.position=new Vector3(1417,east.transform.position.y,410);east.transform.localScale=new Vector3(8,584.6f,570);
+var boundary=Object.FindAnyObjectByType<MarsDangerBoundary>();if(boundary){Undo.RecordObject(boundary,"Extend lake perimeter");boundary.WorldMaxXZ=new Vector2(1615,boundary.WorldMaxXZ.y);var east=boundary.GetComponentsInChildren<BoxCollider>().First(c=>c.name=="East invisible wall");Undo.RecordObject(east.transform,"Open lake access");east.transform.position=new Vector3(1417,east.transform.position.y,410);east.transform.localScale=Vector3.one;east.size=new Vector3(8,584.6f,570);
 void Wall(string n,Vector3 p,Vector3 size){var g=new GameObject(n);g.transform.SetParent(boundary.transform,true);g.transform.position=p;var c=g.AddComponent<BoxCollider>();c.size=size;}
 Wall("East wall south of lake",new Vector3(1417,103.81f,-412),new Vector3(8,584.6f,574));
 Wall("Lake outer east boundary",new Vector3(1615,103.81f,0),new Vector3(8,584.6f,250));

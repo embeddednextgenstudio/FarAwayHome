@@ -16,6 +16,8 @@ namespace FarAwayHome.Gameplay
         public AudioSource Engine;
         public ParticleSystem Spray;
         bool aiSeated;
+        internal bool Carries(Transform actor) => m_Crew.Passenger == actor;
+        internal void FinishVoice(){if(m_Crew.Passenger)m_Crew.Passenger.GetComponent<RoseyGameplayVoice>()?.QueueRaceFinish();}
         public bool HasCompanion=>m_Crew.Passenger!=null;
         public GameObject MountedPlayerAvatar;
         public VehicleSeatPose DriverSeat, PassengerSeat;
@@ -173,10 +175,11 @@ namespace FarAwayHome.Gameplay
         {
             if (AIRacer || PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            float uiScale=Mathf.Clamp(Screen.height/900f,.7f,1.8f);m_PromptStyle.fontSize=Mathf.RoundToInt(20*uiScale);
             string hint = IsDriving
                 ? "R / X · Race or cancel    Space / B · Brake    E / A · Return to dock"
                 : "E / A · Ride jet ski";
-            GUI.Box(new Rect((Screen.width - 560f) * .5f, Screen.height - 70f, 560f, 31f), hint, m_PromptStyle);
+            GUI.Box(new Rect((Screen.width - 760f*uiScale) * .5f, Screen.height - 74f*uiScale, 760f*uiScale, 40f*uiScale), hint, m_PromptStyle);
         }
     }
 }

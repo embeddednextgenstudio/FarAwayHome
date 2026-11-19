@@ -30803,6 +30803,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4054863174845363879}
   - component: {fileID: 6150900284418975927}
+  - component: {fileID: 1070272585992028175}
+  - component: {fileID: 4693185040410934707}
   m_Layer: 0
   m_Name: Rosey Undressed
   m_TagString: Untagged
@@ -30856,6 +30858,97 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1070272585992028175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8446981193196798413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15e1932c0729d874686327d797bfd0db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogue
+  Profile: {fileID: 11400000, guid: 90163250d6f40cb4b800aa125417ef20, type: 2}
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 8300000, guid: 6284ac457d7afc34da93235ecbf3daec, type: 3}
+    OpeningLine: It's been a long day. How are you holding up?
+    Choices:
+    - PlayerLine: Are you alright?
+      PlayerVoice: {fileID: 8300000, guid: 02415b4dcec455745961a1318051d9a7, type: 3}
+      CompanionReply: I'm tired, but I'm still with you.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: We can rest soon.
+      PlayerVoice: {fileID: 8300000, guid: 49ee28e1bd9ebc346aa62419bf422ec7, type: 3}
+      CompanionReply: I'd appreciate that. Just say when.
+      CompanionVoice: {fileID: 8300000, guid: 4d87f6957152cbf419108e5a95af1080, type: 3}
+  - Title: Is this place safe?
+    OpeningVoice: {fileID: 8300000, guid: f58e9fa1a97fc0a459c0801819d3859a, type: 3}
+    OpeningLine: I haven't seen anything move, but we should stay alert.
+    Choices:
+    - PlayerLine: Keep watching.
+      PlayerVoice: {fileID: 8300000, guid: 682fc9963a9ce54488f5efde8598435b, type: 3}
+      CompanionReply: Understood. I'll keep my eyes open.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: I think we're safe.
+      PlayerVoice: {fileID: 8300000, guid: 62bd1e4b5f491f24c9ce28e6cec42f45, type: 3}
+      CompanionReply: I hope you're right.
+      CompanionVoice: {fileID: 0}
+  - Title: About taking a rest
+    OpeningVoice: {fileID: 8300000, guid: 1532d4ee289a9c2459208662fd20d509, type: 3}
+    OpeningLine: That bed looks a lot more comfortable than the floor.
+    Choices:
+    - PlayerLine: Get some sleep soon.
+      PlayerVoice: {fileID: 8300000, guid: 81741051be57f954b98e500e8a0d52cc, type: 3}
+      CompanionReply: Thanks. I could use a break.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: Not yet. Stay ready.
+      PlayerVoice: {fileID: 8300000, guid: 5657ef7eb53deab45a7f3674d53a8b07, type: 3}
+      CompanionReply: Got it. I'm ready when you are.
+      CompanionVoice: {fileID: 0}
+  - Title: Our mission
+    OpeningVoice: {fileID: 8300000, guid: d7af9f678ddce4d46b72413e4b4e51b4, type: 3}
+    OpeningLine: We've come this far. We can't give up now.
+    Choices:
+    - PlayerLine: We'll finish this together.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Together. You can count on me.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: Any advice?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Keep moving, watch your corners, and don't waste your ammunition.
+      CompanionVoice: {fileID: 8300000, guid: 3c5a51afd12b99f459f9c9cc844c6a91, type: 3}
+  VoiceSource: {fileID: 0}
+  PlayerVoiceSource: {fileID: 0}
+  ReplyDelaySeconds: 0.2
+  VoiceVolume: 0.9
+  SubtitleSeconds: 5
+--- !u!114 &4693185040410934707
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8446981193196798413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4702365e68ca1854ead725a9dfa61759, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionAudioLipSync
+  VoiceSource: {fileID: 0}
+  AudioSensitivity: 5.5
+  MinimumAudibleLevel: 0.008
+  SmoothingSpeed: 16
+  Jaw: {fileID: 878420943572279743}
+  JawLocalAxis: {x: 0.99999994, y: 0.000000016031931, z: -0.00000003066501}
+  MaxJawDegrees: 8
+  MouthRenderer: {fileID: 0}
+  MouthBlendShapeName: 
+  MaxBlendShapeWeight: 75
+  m_LiveAudioLevel: 0
+  m_LiveMouthAmount: 0
 --- !u!1 &8450870521795276783
 GameObject:
   m_ObjectHideFlags: 0

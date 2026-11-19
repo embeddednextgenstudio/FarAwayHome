@@ -70,6 +70,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal bool IsDancing => m_ClubDance != null;
         void UpdateClubDance(Vector3 position, float measuredSpeed)
         {
             bool canDance = m_ClubDanceProfile && m_ClubFloor && m_ClubFloor.enabled &&

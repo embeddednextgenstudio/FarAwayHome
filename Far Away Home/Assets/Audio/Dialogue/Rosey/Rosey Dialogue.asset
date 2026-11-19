@@ -1,0 +1,876 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Rosey Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 8300000, guid: 6284ac457d7afc34da93235ecbf3daec, type: 3}
+    OpeningLine: It's been a long day. How are you holding up?
+    Choices:
+    - PlayerLine: Are you alright?
+      PlayerVoice: {fileID: 8300000, guid: 02415b4dcec455745961a1318051d9a7, type: 3}
+      CompanionReply: I'm tired, but I'm still with you.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: We can rest soon.
+      PlayerVoice: {fileID: 8300000, guid: 49ee28e1bd9ebc346aa62419bf422ec7, type: 3}
+      CompanionReply: I'd appreciate that. Just say when.
+      CompanionVoice: {fileID: 8300000, guid: 4d87f6957152cbf419108e5a95af1080, type: 3}
+  - Title: Is this place safe?
+    OpeningVoice: {fileID: 8300000, guid: f58e9fa1a97fc0a459c0801819d3859a, type: 3}
+    OpeningLine: I haven't seen anything move, but we should stay alert.
+    Choices:
+    - PlayerLine: Keep watching.
+      PlayerVoice: {fileID: 8300000, guid: 682fc9963a9ce54488f5efde8598435b, type: 3}
+      CompanionReply: Understood. I'll keep my eyes open.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: I think we're safe.
+      PlayerVoice: {fileID: 8300000, guid: 62bd1e4b5f491f24c9ce28e6cec42f45, type: 3}
+      CompanionReply: I hope you're right.
+      CompanionVoice: {fileID: 0}
+  - Title: About taking a rest
+    OpeningVoice: {fileID: 8300000, guid: 1532d4ee289a9c2459208662fd20d509, type: 3}
+    OpeningLine: That bed looks a lot more comfortable than the floor.
+    Choices:
+    - PlayerLine: Get some sleep soon.
+      PlayerVoice: {fileID: 8300000, guid: 81741051be57f954b98e500e8a0d52cc, type: 3}
+      CompanionReply: Thanks. I could use a break.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: Not yet. Stay ready.
+      PlayerVoice: {fileID: 8300000, guid: 5657ef7eb53deab45a7f3674d53a8b07, type: 3}
+      CompanionReply: Got it. I'm ready when you are.
+      CompanionVoice: {fileID: 0}
+  - Title: Our mission
+    OpeningVoice: {fileID: 8300000, guid: d7af9f678ddce4d46b72413e4b4e51b4, type: 3}
+    OpeningLine: We've come this far. We can't give up now.
+    Choices:
+    - PlayerLine: We'll finish this together.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Together. You can count on me.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: Any advice?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Keep moving, watch your corners, and don't waste your ammunition.
+      CompanionVoice: {fileID: 8300000, guid: 3c5a51afd12b99f459f9c9cc844c6a91, type: 3}
+  - Title: Ready for a jet ski race?
+    OpeningVoice: {fileID: 8300000, guid: 91d03557ed64deb4ebc91342fcfaea58, type: 3}
+    OpeningLine: "It\u2019s good to see you. Ready for a jet ski race? Last one across the finish line buys dinner."
+    Choices:
+    - PlayerLine: You're on.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'll meet you at Lake Helix.
+      CompanionVoice: {fileID: 0}
+    - PlayerLine: Maybe later.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Take your time. I'll be here.
+      CompanionVoice: {fileID: 0}
+  - Title: A moment together
+    OpeningVoice: {fileID: 8300000, guid: f865fc91629293c449be86a253a6886d, type: 3}
+    OpeningLine: It's good to have you back. What do you feel like doing today?
+    Choices:
+    - PlayerLine: How are you today?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Better now that you're here. A little fresh air and good company would make this a fine day.
+      CompanionVoice: {fileID: 8300000, guid: 9a5aba4aaa9f88f43af95dc1743dac89, type: 3}
+    - PlayerLine: Did you miss me?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I noticed the quiet when you were gone. I prefer it when we can share the day.
+      CompanionVoice: {fileID: 8300000, guid: 3efdbeed9fb0cca4ea95490bf1292dc6, type: 3}
+    - PlayerLine: Let's take our time.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: That sounds perfect. We don't have to turn every moment into a race.
+      CompanionVoice: {fileID: 8300000, guid: fe79b19260049ec4e9d7c28295b1d198, type: 3}
+    - PlayerLine: What would you like to do?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Let's choose somewhere we haven't visited recently and see where the afternoon takes us.
+      CompanionVoice: {fileID: 8300000, guid: 08342ee2e23875f4fa087d7421d84945, type: 3}
+    - PlayerLine: Are you comfortable here?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'm settling in. Having familiar faces around makes this place feel much more like home.
+      CompanionVoice: {fileID: 8300000, guid: f082be21c53b4114880a1940f6cb2837, type: 3}
+    - PlayerLine: Would you like some company?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Always. Even a simple walk feels different when we take it together.
+      CompanionVoice: {fileID: 8300000, guid: b810119cae6762b42afa33e6da01d44e, type: 3}
+    - PlayerLine: You seem thoughtful.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I was wondering how many little things we walk past without really looking at them.
+      CompanionVoice: {fileID: 8300000, guid: 951800da04e018b4ab97c5ad3767ba4f, type: 3}
+    - PlayerLine: Let's make today a good one.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'm with you. We can start small and leave room for a pleasant surprise.
+      CompanionVoice: {fileID: 8300000, guid: 395fdbf3cad87574ca07b4cf7c3395b6, type: 3}
+    - PlayerLine: I'm glad you're here.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'm glad too. You don't need a special reason to tell me that.
+      CompanionVoice: {fileID: 8300000, guid: 5332e91417df0e14da665982d66665e4, type: 3}
+  - Title: Life at home
+    OpeningVoice: {fileID: 8300000, guid: 1bac975c14adac94eaca0cca8626bec8, type: 3}
+    OpeningLine: Home feels best when there's room to relax and something warm waiting in the kitchen.
+    Choices:
+    - PlayerLine: Would you like to rest?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A short rest would be lovely. Let's give ourselves a little time to recover.
+      CompanionVoice: {fileID: 8300000, guid: cdf71cd4372f65e4184c21d21c34803c, type: 3}
+    - PlayerLine: How is your room?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Comfortable, and it's nice having a space of my own. Thank you for making room for me.
+      CompanionVoice: {fileID: 8300000, guid: 66a8d4e8137db3b488752fca2e452748, type: 3}
+    - PlayerLine: Let's sit in the living room.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Good idea. I'd like to sit down and hear how your day has been.
+      CompanionVoice: {fileID: 8300000, guid: 08ec17da40e6010479a133a07f6bd849, type: 3}
+    - PlayerLine: Shall we cook something?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Let's see what we have. A simple meal together sounds better than another hurried snack.
+      CompanionVoice: {fileID: 8300000, guid: 4b16fcd265b2f1840a1b5d55a4df7ec2, type: 3}
+    - PlayerLine: Do you like the bigger home?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I do. We can spend time together without feeling like everyone is standing in the same doorway.
+      CompanionVoice: {fileID: 8300000, guid: bf70c9a5f249c0043bec34e178513ba4, type: 3}
+    - PlayerLine: What makes a place feel like home?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Being able to relax, being listened to, and knowing the people around you want you there.
+      CompanionVoice: {fileID: 8300000, guid: b054a4df920fb424fae33c64e766077e, type: 3}
+    - PlayerLine: Would you like a quiet evening?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. We could stay in, share a meal, and let the rest of the city carry on without us.
+      CompanionVoice: {fileID: 8300000, guid: 4713954109a92bc4a946d8042bd6afef, type: 3}
+    - PlayerLine: Let's invite everyone to dinner.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: That would be nice. A shared table gives everyone a chance to feel included.
+      CompanionVoice: {fileID: 8300000, guid: 1655b59b7dea0074aac7eff245758257, type: 3}
+    - PlayerLine: Ready to head out again?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Almost. Give me a moment, and then we can decide where we're going.
+      CompanionVoice: {fileID: 8300000, guid: 1bf045fb3d154a44f8b99bd0cc2d3479, type: 3}
+  - Title: Exploring Mars
+    OpeningVoice: {fileID: 8300000, guid: 09bee53ce8b3d9547b49e033b23f4d70, type: 3}
+    OpeningLine: There is more to this world than the next street. I'd like to see a little more of it with you.
+    Choices:
+    - PlayerLine: Where should we go?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Let's find a route we haven't taken before, but keep a familiar way back in mind.
+      CompanionVoice: {fileID: 8300000, guid: bf665eaed82fe91459ba7a0331085486, type: 3}
+    - PlayerLine: What do you think of Mars?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It's harsh, strange, and beautiful in its own way. I'm still learning how to feel at home here.
+      CompanionVoice: {fileID: 8300000, guid: 9608329d491c8494884372ec8ed0dfcb, type: 3}
+    - PlayerLine: Let's look at the landscape.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Look at how the light catches those ridges. Sometimes it pays to stop moving for a moment.
+      CompanionVoice: {fileID: 8300000, guid: a05d5083647b2324aae1ea3eb1ae3a36, type: 3}
+    - PlayerLine: Would you rather walk or ride?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Let's ride if we're going far. We can leave time for a walk when we get there.
+      CompanionVoice: {fileID: 8300000, guid: 84ee2e5f098cc7c41ab9afff8359c07c, type: 3}
+    - PlayerLine: Should we explore that alley?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: We can take a look. Stay aware of the exits, and let's not rush around blind corners.
+      CompanionVoice: {fileID: 8300000, guid: 8cedc2f73eecf09498d18865a3b6d223, type: 3}
+    - PlayerLine: Do you ever get lost?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Of course. I try to notice landmarks before I need them, which helps more than pretending I know everything.
+      CompanionVoice: {fileID: 8300000, guid: 9dbe82845ce94aa4eb84b0446ed3b148, type: 3}
+    - PlayerLine: Let's visit the second city.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd like that. Glass Meridian has plenty of places we can explore at our own pace.
+      CompanionVoice: {fileID: 8300000, guid: bec8be44628d0cd44ac42c63c59d1ecc, type: 3}
+    - PlayerLine: Should we turn back?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: If you're getting tired, turning back is sensible. The place will still be there another day.
+      CompanionVoice: {fileID: 8300000, guid: 57eea670c66ce414c95e1831bb16e1e9, type: 3}
+    - PlayerLine: Let's watch the sky.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: All right. For a few minutes, we can forget about getting anywhere.
+      CompanionVoice: {fileID: 8300000, guid: 23a9ae3776541d44aba23c23f1018bab, type: 3}
+  - Title: Staying safe
+    OpeningVoice: {fileID: 8300000, guid: 43041b4e4b17c4c40b2039be5a7eb3f1, type: 3}
+    OpeningLine: I'd rather have a calm day than a dramatic one. Let's pay attention without looking for trouble.
+    Choices:
+    - PlayerLine: Is this area safe?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It looks quiet from here, but quiet isn't a guarantee. Keep an eye on the street ahead.
+      CompanionVoice: {fileID: 8300000, guid: cd1fac1b51e3dfc4a9132e6d5a88b6c9, type: 3}
+    - PlayerLine: What should we watch for?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Blocked exits, sudden movement, and people who seem more interested in us than in where they're going.
+      CompanionVoice: {fileID: 8300000, guid: e1cd72c55a467484e8fb84bf789fa806, type: 3}
+    - PlayerLine: Should we confront those officers?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd rather give them space unless we have a real reason to get involved.
+      CompanionVoice: {fileID: 8300000, guid: 9afc1c734f054e441b6d1145c6c36d38, type: 3}
+    - PlayerLine: What if someone starts shooting?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Find solid cover first. We can work out the rest once we're out of the open.
+      CompanionVoice: {fileID: 8300000, guid: ef80e79348ce9774985c731978f099bb, type: 3}
+    - PlayerLine: Are you hurt?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Check on yourself as well. We should stop and recover if either of us needs a break.
+      CompanionVoice: {fileID: 8300000, guid: c1aa041aa3d25bf4a8b2bd01142fb32d, type: 3}
+    - PlayerLine: Let's avoid a fight.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Agreed. Walking away from a pointless fight is a good decision, not a failure.
+      CompanionVoice: {fileID: 8300000, guid: 407c6619b5a6d3947a333d39a7cb7090, type: 3}
+    - PlayerLine: Do you have any advice?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Keep your route clear, make your shots count, and don't let panic make your decisions.
+      CompanionVoice: {fileID: 8300000, guid: 07c3393757acdc64fa3985a5f7b96d8d, type: 3}
+    - PlayerLine: Should we split up?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd prefer to stay close here. It's easier to look after each other that way.
+      CompanionVoice: {fileID: 8300000, guid: 67840222b4427144a8235f55482ab50d, type: 3}
+    - PlayerLine: We made it out safely.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: We did. Let's take a breath before deciding what comes next.
+      CompanionVoice: {fileID: 8300000, guid: b550693a6d3686549a3fd8db2b9b3c37, type: 3}
+  - Title: Swimming together
+    OpeningVoice: {fileID: 8300000, guid: 5e25e07a5ecf85d46854a17936c3dafa, type: 3}
+    OpeningLine: The water looks inviting. Shall we take a break and go for a swim?
+    Choices:
+    - PlayerLine: Let's use the backyard pool.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: That sounds lovely. We can stay close to home and still make the afternoon feel different.
+      CompanionVoice: {fileID: 8300000, guid: c1441321891f9544c9e2b1224617262e, type: 3}
+    - PlayerLine: Would you like to swim in the lake?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes, as long as we pay attention to the waves and keep the shore in sight.
+      CompanionVoice: {fileID: 8300000, guid: b7714f8be1b313445bca7ad25f42d3c5, type: 3}
+    - PlayerLine: The waves are getting stronger.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Let's give each other a little more space and head back if it stops feeling comfortable.
+      CompanionVoice: {fileID: 8300000, guid: 359310e6944a7864bb6edf6ee289e540, type: 3}
+    - PlayerLine: Shall we invite the others?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Of course. There's no reason a relaxing afternoon has to be just the two of us.
+      CompanionVoice: {fileID: 8300000, guid: b50e2ddb483700a4b9c35717ffe8ad6b, type: 3}
+    - PlayerLine: Do you want to race me?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A short swim, then. Let's agree where we're finishing before either of us gets carried away.
+      CompanionVoice: {fileID: 8300000, guid: 554b708c989731e4795f15a5e8c35f88, type: 3}
+    - PlayerLine: Let's float for a while.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd like that. Just a little quiet, the water, and nothing urgent to do.
+      CompanionVoice: {fileID: 8300000, guid: 5cfc6d8e894cded4297575aded085a5e, type: 3}
+    - PlayerLine: Ready to get out?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. Let's make our way to the steps instead of trying to climb over the edge.
+      CompanionVoice: {fileID: 8300000, guid: a3e9d1bcce9ec6f428b624d41ab7d1f1, type: 3}
+    - PlayerLine: Would you like a break on the deck?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Definitely. A few minutes to warm up and catch our breath would be nice.
+      CompanionVoice: {fileID: 8300000, guid: b5b4a70e71c5aa44aa782a7447a4e9f2, type: 3}
+    - PlayerLine: Did you enjoy that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I did. We should remember that a good day doesn't always need a big plan.
+      CompanionVoice: {fileID: 8300000, guid: 681d87d96d9d5f34ba7a9d3edb0146c5, type: 3}
+  - Title: Jet ski racing
+    OpeningVoice: {fileID: 8300000, guid: 6625d5e790e8b8545a8335fec88ba78d, type: 3}
+    OpeningLine: I'm ready for a race if you are. Let's keep it friendly and give each other room on the water.
+    Choices:
+    - PlayerLine: Are you feeling competitive?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A little. I'll congratulate you if you win, but I'm still going to make you work for it.
+      CompanionVoice: {fileID: 8300000, guid: 97fe8a98bba36534993589326485a01e, type: 3}
+    - PlayerLine: Any racing advice?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Look through the turn, ease off before the tight part, and accelerate when you have a clear line.
+      CompanionVoice: {fileID: 8300000, guid: 172bbb513ee5c6e468550966f5bb00e5, type: 3}
+    - PlayerLine: Which way is the course?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Follow the numbered buoy gates in order. Cutting across the lake won't help you finish a proper lap.
+      CompanionVoice: {fileID: 8300000, guid: 5630efe7750b08841afcf72e530e0749, type: 3}
+    - PlayerLine: Let's have a practice run.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Good idea. We can learn the turns before we start worrying about who's faster.
+      CompanionVoice: {fileID: 8300000, guid: 69fa3959064044240932cd21e6e87964, type: 3}
+    - PlayerLine: What do you think of the jet skis?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: They're lively on the waves. A smooth turn feels much better than fighting the steering.
+      CompanionVoice: {fileID: 8300000, guid: 1305d2dde272eda45a70a54b79f32b55, type: 3}
+    - PlayerLine: I won that one.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: You did. Enjoy the victory while it lasts, because I'd like another chance.
+      CompanionVoice: {fileID: 8300000, guid: 8ed95f9bbc160794c9585c90daeb9f94, type: 3}
+    - PlayerLine: You beat me.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I enjoyed that one. Don't look so surprised; I was trying to win.
+      CompanionVoice: {fileID: 8300000, guid: 2c073a185a09dc042be37b0daea8c3f1, type: 3}
+    - PlayerLine: Another race?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'm up for it. Let's take a moment to get ready, then line up again.
+      CompanionVoice: {fileID: 8300000, guid: 03dd88aa5d21fed41b4f750171486606, type: 3}
+    - PlayerLine: Let's stop racing for now.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: All right. We can head back to the dock and let the water settle behind us.
+      CompanionVoice: {fileID: 8300000, guid: 706fe04d4511a154f9e52858abe01cf4, type: 3}
+  - Title: A game of pool
+    OpeningVoice: {fileID: 8300000, guid: f3b724aa24fff1a4abba191ebc0b7bd2, type: 3}
+    OpeningLine: A game of pool sounds good. Take your time lining up the break; I'll be watching.
+    Choices:
+    - PlayerLine: Would you like to play pool?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. A friendly game at home is exactly the kind of challenge I can get behind.
+      CompanionVoice: {fileID: 8300000, guid: bfa40597dd4b9e24bbcd6fadd332c3bf, type: 3}
+    - PlayerLine: Any advice for my shot?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Decide where you want the cue ball to finish, not just which ball you want to pocket.
+      CompanionVoice: {fileID: 8300000, guid: ea1ae5241d60dc14f862a9813584e4b1, type: 3}
+    - PlayerLine: That shot looks difficult.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It does. Sometimes a simple, careful shot is better than an impressive miss.
+      CompanionVoice: {fileID: 8300000, guid: 0597c7258cae91f4ca267a112a9525d0, type: 3}
+    - PlayerLine: I scratched the cue ball.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It happens. Take a breath and concentrate on the next turn instead of the last mistake.
+      CompanionVoice: {fileID: 8300000, guid: 75806baaf4d11344aa39d5a0af3cb4e1, type: 3}
+    - PlayerLine: That was a good shot.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Thank you. I'll try to look modest, but I was rather pleased with that one.
+      CompanionVoice: {fileID: 8300000, guid: 463f14c2153642540aa51b7f7f30987b, type: 3}
+    - PlayerLine: You're taking this seriously.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Only seriously enough to make it fun. I'm still happy we're spending time together.
+      CompanionVoice: {fileID: 8300000, guid: 189c2b7da344c084693e0aec47d0a166, type: 3}
+    - PlayerLine: I think I can make this.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Then commit to it. A smooth stroke is better than changing your mind halfway through.
+      CompanionVoice: {fileID: 8300000, guid: bc5bca19a06995449b17947fd8c453ec, type: 3}
+    - PlayerLine: How about a rematch?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Absolutely. One game is hardly enough to settle who's been practicing.
+      CompanionVoice: {fileID: 8300000, guid: 7843210dcb15ff6429aaff198b851dcd, type: 3}
+    - PlayerLine: Let's leave the table for now.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: All right. We can put the cues away and find something else to enjoy.
+      CompanionVoice: {fileID: 8300000, guid: 30a31408af9a4a843b74b348749efad9, type: 3}
+  - Title: City nights
+    OpeningVoice: {fileID: 8300000, guid: 98acb3e2492299c4abffd0ed15e957d7, type: 3}
+    OpeningLine: The city feels different after dark. Shall we go somewhere with a little music and a little life?
+    Choices:
+    - PlayerLine: Would you like to go dancing?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I would. We can forget about being in a hurry and enjoy the music for a while.
+      CompanionVoice: {fileID: 8300000, guid: 8e6e49528769551458bfda2aa08e49b8, type: 3}
+    - PlayerLine: Which club should we visit?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: We could try Ion Veil, or take a look at Red Shift and see which atmosphere suits us.
+      CompanionVoice: {fileID: 8300000, guid: 68614b8683f6dec4d9326039303bf38b, type: 3}
+    - PlayerLine: Those holograms are enormous.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: They're hard to miss. At least we won't have much trouble finding the entrance.
+      CompanionVoice: {fileID: 8300000, guid: b6cdec75314232c41a9647966d936d89, type: 3}
+    - PlayerLine: Let's find somewhere quieter.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Good idea. A quieter corner would make it easier to hear each other.
+      CompanionVoice: {fileID: 8300000, guid: 06315bbfcd886144999351096405937e, type: 3}
+    - PlayerLine: Do you like this music?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I like having something with a steady rhythm. It makes it easier to stop overthinking and just move.
+      CompanionVoice: {fileID: 8300000, guid: 0b6ddd83428baa04082d854102a2071c, type: 3}
+    - PlayerLine: Shall we walk through the city?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. We can take the well-lit streets and see what catches our attention.
+      CompanionVoice: {fileID: 8300000, guid: 0e61ae11b101e8e429165d7c3e446bb1, type: 3}
+    - PlayerLine: Would you like a group photo?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd love one. Let's get everyone together and leave enough room for all of us.
+      CompanionVoice: {fileID: 8300000, guid: e3d7586875104564496c401711d4856c, type: 3}
+    - PlayerLine: Let's play something at the arcade.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: You're on. I make no promises about staying calm if I lose at the last moment.
+      CompanionVoice: {fileID: 8300000, guid: dabf9e045cab5b54f8d55f5a6e6134a4, type: 3}
+    - PlayerLine: Ready to go home?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. A good night out feels even better when there's a comfortable place to return to.
+      CompanionVoice: {fileID: 8300000, guid: 4f427a0cd26186a448ca6b27ef36ee37, type: 3}
+  - Title: Dinner and a day out
+    OpeningVoice: {fileID: 8300000, guid: 89989d54908730e44a5f27e8eb501c1c, type: 3}
+    OpeningLine: 'We could make an evening of it: something to eat, a little conversation, and no need to rush.'
+    Choices:
+    - PlayerLine: Would you like dinner together?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. Let's choose somewhere we can sit comfortably and actually enjoy the meal.
+      CompanionVoice: {fileID: 8300000, guid: c1a2d9efcd278694bac6382d7518217f, type: 3}
+    - PlayerLine: What would you like to eat?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Something warm and filling would suit me. I'm more interested in enjoying dinner with you than making it complicated.
+      CompanionVoice: {fileID: 8300000, guid: 67a5129ce9182644f8f4c79c4eced02c, type: 3}
+    - PlayerLine: Shall we go to the cinema?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd like that. We can see what's showing and choose something we both feel like watching.
+      CompanionVoice: {fileID: 8300000, guid: 03226727686613b40a66cfa20b7690c6, type: 3}
+    - PlayerLine: Would you watch a horror movie?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Maybe. Just don't pretend you weren't startled if you jump at the same scene I do.
+      CompanionVoice: {fileID: 8300000, guid: b5be10ffc4949474a939b5508631b56e, type: 3}
+    - PlayerLine: What about a dinosaur movie?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: That sounds fun. I'd rather watch a dinosaur cause trouble on a screen than meet an angry one outside.
+      CompanionVoice: {fileID: 8300000, guid: 0a37a5d839f00154184f561c50a0284d, type: 3}
+    - PlayerLine: Would you like to go bowling?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Yes. Let's see whether either of us can manage a decent first throw.
+      CompanionVoice: {fileID: 8300000, guid: 9cb33fcf95cdbb14db2a5e809bb63f61, type: 3}
+    - PlayerLine: How about a game of tennis?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'm willing to try. A little exercise would make a nice change from sitting down.
+      CompanionVoice: {fileID: 8300000, guid: 123827c9126e3e24daf88c6e9b62f53b, type: 3}
+    - PlayerLine: Do we need an expensive evening?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Not at all. I'd rather enjoy a simple evening together than worry about making it impressive.
+      CompanionVoice: {fileID: 8300000, guid: 7b97b7b49a6bf6b4d9ba168a1d3555f6, type: 3}
+    - PlayerLine: Did you have a good time?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I did. The best part was having time to talk without feeling we had to be somewhere else.
+      CompanionVoice: {fileID: 8300000, guid: 9196956f35bd00a41bca50345d570ab1, type: 3}
+  - Title: Trust and tomorrow
+    OpeningVoice: {fileID: 8300000, guid: 9bea301e600507b459f83165a301fdb9, type: 3}
+    OpeningLine: You can tell me what's on your mind. We don't have to solve everything before we talk about it.
+    Choices:
+    - PlayerLine: Can I count on you?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'll do my best to be someone you can rely on. Trust means showing up, not just saying the right words.
+      CompanionVoice: {fileID: 8300000, guid: 8051573da05ffd945b5c98528b9c3ebb, type: 3}
+    - PlayerLine: What do you need from me?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Honesty, a little patience, and the chance to make my own choices. Those things matter to me.
+      CompanionVoice: {fileID: 8300000, guid: b6c97e2eb54ec1446a31db15912324e7, type: 3}
+    - PlayerLine: I made a mistake.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Then let's be honest about it and work out what can be put right. Nobody gets every decision right.
+      CompanionVoice: {fileID: 8300000, guid: dba503559cdbc2b4d8ae26d3db0c048d, type: 3}
+    - PlayerLine: You don't have to agree with me.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I know. I'd rather tell you what I really think than agree just to make things easier.
+      CompanionVoice: {fileID: 8300000, guid: 3934106af14b4314d9da6d56402a453e, type: 3}
+    - PlayerLine: I'm worried about the future.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I understand. Let's take care of what we can today instead of carrying every possible tomorrow at once.
+      CompanionVoice: {fileID: 8300000, guid: d218be7925f513f428a4032269bcf708, type: 3}
+    - PlayerLine: What should we do tomorrow?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Let's leave ourselves a little freedom. We can choose a direction after a good night's rest.
+      CompanionVoice: {fileID: 8300000, guid: af1c8050fcd156e4599428936075c112, type: 3}
+    - PlayerLine: Thank you for being here.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: You're welcome. I'm glad we can look after each other without making a ceremony of it.
+      CompanionVoice: {fileID: 8300000, guid: 7b27f39bb8e0b064b92fa57bd025f1e8, type: 3}
+    - PlayerLine: Let's build a good life here.
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd like that. A good life is made from all the ordinary days we choose to share.
+      CompanionVoice: {fileID: 8300000, guid: 1ce5aa149bb1fe849951281ee8e2e895, type: 3}
+    - PlayerLine: Anything else you want to say?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Just that I'm happy to be here with you. We can let that be enough for tonight.
+      CompanionVoice: {fileID: 8300000, guid: 3e106f2a4051ab040a5c25c6591b6edd, type: 3}
+  GameplayLines:
+  - Id: rosey_gameplay_001
+    Context: 0
+    Text: There it is. That's a good beat.
+    Clip: {fileID: 8300000, guid: 38c6dc1a48fc02b42a2e52bb00f4f15d, type: 3}
+  - Id: rosey_gameplay_002
+    Context: 0
+    Text: Come on, you've got time for one dance.
+    Clip: {fileID: 8300000, guid: 7effd43fade6a8c45b96681f70ea16dd, type: 3}
+  - Id: rosey_gameplay_003
+    Context: 0
+    Text: I needed this. Just music and a little room to move.
+    Clip: {fileID: 8300000, guid: 9d38fd813ea673f4988917d8a62ae9be, type: 3}
+  - Id: rosey_gameplay_004
+    Context: 0
+    Text: Don't worry about the steps. Feel the rhythm.
+    Clip: {fileID: 8300000, guid: fd0c209784ac59844bfe180260b77d73, type: 3}
+  - Id: rosey_gameplay_005
+    Context: 0
+    Text: You're getting better at this.
+    Clip: {fileID: 8300000, guid: 9223325ff8334804799468ab699728a0, type: 3}
+  - Id: rosey_gameplay_006
+    Context: 0
+    Text: I could stay here for another song.
+    Clip: {fileID: 8300000, guid: 87abd9df4d2d7524fa11a85d6aad1d3c, type: 3}
+  - Id: rosey_gameplay_007
+    Context: 0
+    Text: Now this is my kind of night out.
+    Clip: {fileID: 8300000, guid: 109819d18f9246b418c1e50569381f55, type: 3}
+  - Id: rosey_gameplay_008
+    Context: 0
+    Text: Save me a little space on the dance floor.
+    Clip: {fileID: 8300000, guid: 89dded99fff57a2458d8bb6a338f1a1b, type: 3}
+  - Id: rosey_gameplay_009
+    Context: 0
+    Text: That bass goes right through the floor.
+    Clip: {fileID: 8300000, guid: 0c9a51f6596448145ac43734eb70809b, type: 3}
+  - Id: rosey_gameplay_010
+    Context: 0
+    Text: If you catch me smiling, blame the music.
+    Clip: {fileID: 8300000, guid: c18d9aa04afd5d5478ae419acab7eac1, type: 3}
+  - Id: rosey_gameplay_011
+    Context: 1
+    Text: I'm firing. Keep your head down!
+    Clip: {fileID: 8300000, guid: 2f5a0e07da3bb0948b0a6fc3487673fe, type: 3}
+  - Id: rosey_gameplay_012
+    Context: 1
+    Text: Stay behind cover. I'll keep the pressure on.
+    Clip: {fileID: 8300000, guid: e769b88f75d8da348b8a804a37d51260, type: 3}
+  - Id: rosey_gameplay_013
+    Context: 1
+    Text: Watch that corner!
+    Clip: {fileID: 8300000, guid: f510f109eff53ca469fc0c16ec49631e, type: 3}
+  - Id: rosey_gameplay_014
+    Context: 1
+    Text: I've got a clear shot.
+    Clip: {fileID: 8300000, guid: 7acda797cd3603947ac7424f55631dbc, type: 3}
+  - Id: rosey_gameplay_015
+    Context: 1
+    Text: Moving up. Stay with me!
+    Clip: {fileID: 8300000, guid: 86514480fbb96fd409ee10c0e7f413e9, type: 3}
+  - Id: rosey_gameplay_016
+    Context: 1
+    Text: Let's get out of the open.
+    Clip: {fileID: 8300000, guid: 75416603df876394f84a7effb408ccd1, type: 3}
+  - Id: rosey_gameplay_017
+    Context: 1
+    Text: Don't rush it. Make the next shot count.
+    Clip: {fileID: 8300000, guid: c60c48edb33514140acf1e968b13de5f, type: 3}
+  - Id: rosey_gameplay_018
+    Context: 1
+    Text: I'm watching your flank.
+    Clip: {fileID: 8300000, guid: 1e23d82039e233f4da7d6607f60bf438, type: 3}
+  - Id: rosey_gameplay_019
+    Context: 1
+    Text: Find cover. We can handle this.
+    Clip: {fileID: 8300000, guid: b2a2f04d77420a84d91e7ecd58aade14, type: 3}
+  - Id: rosey_gameplay_020
+    Context: 1
+    Text: Keep moving between cover. I'm with you.
+    Clip: {fileID: 8300000, guid: 0ad011bd853ba2d4e9a04156ad6f844a, type: 3}
+  - Id: rosey_gameplay_021
+    Context: 2
+    Text: It's nice to take our time for once.
+    Clip: {fileID: 8300000, guid: fbe52148c6564ed45a4f9ce8a9613b72, type: 3}
+  - Id: rosey_gameplay_022
+    Context: 2
+    Text: Which way do you feel like going?
+    Clip: {fileID: 8300000, guid: 3919f4852c7e91f4ab1843408aa70994, type: 3}
+  - Id: rosey_gameplay_023
+    Context: 2
+    Text: I like seeing the city from down here.
+    Clip: {fileID: 8300000, guid: 2804ae2f45571c64188a905fd47b76a5, type: 3}
+  - Id: rosey_gameplay_024
+    Context: 2
+    Text: There's always something different on these streets.
+    Clip: {fileID: 8300000, guid: ed5468634af1e05459b8c4aea63b1a1c, type: 3}
+  - Id: rosey_gameplay_025
+    Context: 2
+    Text: I'm right beside you.
+    Clip: {fileID: 8300000, guid: 198853f78c1b8bf45b3457b7b2edf9d9, type: 3}
+  - Id: rosey_gameplay_026
+    Context: 2
+    Text: No hurry. Let's see where this leads.
+    Clip: {fileID: 8300000, guid: 69698f231a6b0384eb8391a5878dc286, type: 3}
+  - Id: rosey_gameplay_027
+    Context: 2
+    Text: We should explore a side street sometime.
+    Clip: {fileID: 8300000, guid: b87fc50388b5a4441ac4e8caa2d3ca32, type: 3}
+  - Id: rosey_gameplay_028
+    Context: 2
+    Text: A walk is a pretty good way to clear your head.
+    Clip: {fileID: 8300000, guid: 9869f54a22c26ef4e80fd5a492b48329, type: 3}
+  - Id: rosey_gameplay_029
+    Context: 2
+    Text: You notice more when you slow down.
+    Clip: {fileID: 8300000, guid: 2be7501b02d1b1f4a867f64a56f1eb14, type: 3}
+  - Id: rosey_gameplay_030
+    Context: 2
+    Text: Lead the way. I'm enjoying this.
+    Clip: {fileID: 8300000, guid: 32fff9eb3870f154f981ab799c9456c3, type: 3}
+  - Id: rosey_gameplay_031
+    Context: 3
+    Text: All right, picking up the pace!
+    Clip: {fileID: 8300000, guid: bbb89230bb5020a4da9a4396feb3038b, type: 3}
+  - Id: rosey_gameplay_032
+    Context: 3
+    Text: I'm keeping up. Don't worry about me.
+    Clip: {fileID: 8300000, guid: 2f6c6af4136c1cb4490de38eaf9714a6, type: 3}
+  - Id: rosey_gameplay_033
+    Context: 3
+    Text: We've got room. Let's keep moving.
+    Clip: {fileID: 8300000, guid: 47a3d9e180ec1884eac74a55a35d77fb, type: 3}
+  - Id: rosey_gameplay_034
+    Context: 3
+    Text: You certainly know how to make a walk interesting.
+    Clip: {fileID: 8300000, guid: b5be6b1d483e9dd439bf8bad6cbe8afb, type: 3}
+  - Id: rosey_gameplay_035
+    Context: 3
+    Text: Save a little energy for the way back.
+    Clip: {fileID: 8300000, guid: 77f4fca019ae9e748ac2be6aa98f72b4, type: 3}
+  - Id: rosey_gameplay_036
+    Context: 3
+    Text: Still with you!
+    Clip: {fileID: 8300000, guid: 6596702c9f7d0304babb60f07d4448a8, type: 3}
+  - Id: rosey_gameplay_037
+    Context: 3
+    Text: Let's find a clear path through here.
+    Clip: {fileID: 8300000, guid: 6ecfe3173e367b94ab61a5d753976ff6, type: 3}
+  - Id: rosey_gameplay_038
+    Context: 3
+    Text: I could use a breather after this.
+    Clip: {fileID: 8300000, guid: 0826a4c222be4ba498e8f3305ffb0510, type: 3}
+  - Id: rosey_gameplay_039
+    Context: 3
+    Text: Keep going. I've got you in sight.
+    Clip: {fileID: 8300000, guid: e78a10368213368409f9834d6dda916d, type: 3}
+  - Id: rosey_gameplay_040
+    Context: 3
+    Text: That should count as today's exercise.
+    Clip: {fileID: 8300000, guid: 78760b5b3b3e50e4cbfa8402924fa756, type: 3}
+  - Id: rosey_gameplay_041
+    Context: 4
+    Text: Oh, the water feels good.
+    Clip: {fileID: 8300000, guid: 3efa1dab632a61b40bbe011b8465f68a, type: 3}
+  - Id: rosey_gameplay_042
+    Context: 4
+    Text: I'm going to swim a little farther out.
+    Clip: {fileID: 8300000, guid: 47f3aed0c0109bd4c9240f393c241030, type: 3}
+  - Id: rosey_gameplay_043
+    Context: 4
+    Text: Take your time. There's no race this time.
+    Clip: {fileID: 8300000, guid: bf05373e87cbe0842aff78266a8ddef6, type: 3}
+  - Id: rosey_gameplay_044
+    Context: 4
+    Text: Come swim beside me.
+    Clip: {fileID: 8300000, guid: 3fd70a93fb3ebd341a9a6d0e913845ea, type: 3}
+  - Id: rosey_gameplay_045
+    Context: 4
+    Text: I could get used to afternoons like this.
+    Clip: {fileID: 8300000, guid: ee32c9b972f4943459cfb7aff9d8fb8f, type: 3}
+  - Id: rosey_gameplay_046
+    Context: 4
+    Text: Let's stay where we can get back easily.
+    Clip: {fileID: 8300000, guid: 71d46f92b95c0f0478a728af784f39c1, type: 3}
+  - Id: rosey_gameplay_047
+    Context: 4
+    Text: A few more lengths, then a rest.
+    Clip: {fileID: 8300000, guid: f3888a84b63e078499eb9a3dbb160ea2, type: 3}
+  - Id: rosey_gameplay_048
+    Context: 4
+    Text: You look more relaxed already.
+    Clip: {fileID: 8300000, guid: 27b2e84baa2afb2469d4ec8b538d67e0, type: 3}
+  - Id: rosey_gameplay_049
+    Context: 4
+    Text: Listen to that water. Better than city noise.
+    Clip: {fileID: 8300000, guid: 2011094fd5ce54a4db7c62a4707bc183, type: 3}
+  - Id: rosey_gameplay_050
+    Context: 4
+    Text: I think I'll float here for a moment.
+    Clip: {fileID: 8300000, guid: 3d0ccc2d379496944a3664ea4d4e06e3, type: 3}
+  - Id: rosey_gameplay_051
+    Context: 5
+    Text: Ready when you are. Let's take her out.
+    Clip: {fileID: 8300000, guid: 4d37d52f59b77fc498eaa4118cd7604e, type: 3}
+  - Id: rosey_gameplay_052
+    Context: 5
+    Text: Easy leaving the dock. We've got plenty of lake.
+    Clip: {fileID: 8300000, guid: eaf36ffc5abd6c64bb64d5a706e5d59b, type: 3}
+  - Id: rosey_gameplay_053
+    Context: 5
+    Text: Now that's a view worth coming out for.
+    Clip: {fileID: 8300000, guid: 7b19c6727fa97d740bf0a6594bbf25e5, type: 3}
+  - Id: rosey_gameplay_054
+    Context: 5
+    Text: Here comes a wave. Hold on!
+    Clip: {fileID: 8300000, guid: c6d7cebf47ca7b248afd39297c63ace6, type: 3}
+  - Id: rosey_gameplay_055
+    Context: 5
+    Text: Nice and smooth. I like your style.
+    Clip: {fileID: 8300000, guid: 9b693fe88568897489eb9f2a49311b71, type: 3}
+  - Id: rosey_gameplay_056
+    Context: 6
+    Text: All right, race time. Let's make it a good one!
+    Clip: {fileID: 8300000, guid: 9c158dccc10f60647813d4a6dd396160, type: 3}
+  - Id: rosey_gameplay_057
+    Context: 6
+    Text: Keep an eye on the next gate.
+    Clip: {fileID: 8300000, guid: c23cc20bbfd5d504cb0a6402bb033fa1, type: 3}
+  - Id: rosey_gameplay_058
+    Context: 6
+    Text: Smooth through the turns. Speed will follow.
+    Clip: {fileID: 8300000, guid: 8ac3375c94bac6342bf593b7199122b0, type: 3}
+  - Id: rosey_gameplay_059
+    Context: 6
+    Text: We've got room to accelerate here.
+    Clip: {fileID: 8300000, guid: fa563d2d622e9654db50cbda72581723, type: 3}
+  - Id: rosey_gameplay_060
+    Context: 6
+    Text: Don't forget to enjoy the ride!
+    Clip: {fileID: 8300000, guid: 7a775c6e10662174996d48f29e016119, type: 3}
+  - Id: rosey_gameplay_061
+    Context: 7
+    Text: Across the line! That was a good ride.
+    Clip: {fileID: 8300000, guid: 7f3ecf412efa8c7439a5d0bee9623526, type: 3}
+  - Id: rosey_gameplay_062
+    Context: 7
+    Text: Race finished. Let's ease off and catch our breath.
+    Clip: {fileID: 8300000, guid: 0c683a0639800284bb02523584ce8784, type: 3}
+  - Id: rosey_gameplay_063
+    Context: 7
+    Text: Now that was fun. I'd go again.
+    Clip: {fileID: 8300000, guid: 7c101cbc2d43b0c40a31f05ff5a44b93, type: 3}
+  - Id: rosey_gameplay_064
+    Context: 7
+    Text: Back to a gentler pace. My hands need a rest.
+    Clip: {fileID: 8300000, guid: 571879405a5cae7428755d69e5da7956, type: 3}
+  - Id: rosey_gameplay_065
+    Context: 7
+    Text: One race down. Plenty of lake left to enjoy.
+    Clip: {fileID: 8300000, guid: 21b8a4f1c1ef4ad4abcedf8081056c04, type: 3}
+  - Id: rosey_gameplay_066
+    Context: 8
+    Text: It's good to be home.
+    Clip: {fileID: 8300000, guid: 5f440e8ec675ec548a9daff41e7cc33c, type: 3}
+  - Id: rosey_gameplay_067
+    Context: 8
+    Text: I'm glad we've got somewhere quiet to come back to.
+    Clip: {fileID: 8300000, guid: a3cc9ec36e8a8a14db6bd46cddb75bdd, type: 3}
+  - Id: rosey_gameplay_068
+    Context: 8
+    Text: I might put some music on later.
+    Clip: {fileID: 8300000, guid: 46c5a48f8212a5444bfadd04487c1f50, type: 3}
+  - Id: rosey_gameplay_069
+    Context: 8
+    Text: Have you eaten anything lately?
+    Clip: {fileID: 8300000, guid: d53e187fb5d840346ab5728615a64ba3, type: 3}
+  - Id: rosey_gameplay_070
+    Context: 8
+    Text: No plans for a moment. That feels nice.
+    Clip: {fileID: 8300000, guid: c262016b3013a274f97f8ae84ff1ec1c, type: 3}
+  - Id: rosey_gameplay_071
+    Context: 8
+    Text: I was just thinking about going for a swim later.
+    Clip: {fileID: 8300000, guid: 8178c68ae7f02d94993142e9a472d632, type: 3}
+  - Id: rosey_gameplay_072
+    Context: 8
+    Text: We should have a game of pool sometime.
+    Clip: {fileID: 8300000, guid: 9ac90b0f6c60a1e4ea7b75e29bcf21fb, type: 3}
+  - Id: rosey_gameplay_073
+    Context: 8
+    Text: A quiet evening sounds pretty good to me.
+    Clip: {fileID: 8300000, guid: 31adaf0fa060cd945aa3363975741f86, type: 3}
+  - Id: rosey_gameplay_074
+    Context: 8
+    Text: I'm happy just spending a little time here.
+    Clip: {fileID: 8300000, guid: 1c847ecabc004264d87081e43c728c48, type: 3}
+  - Id: rosey_gameplay_075
+    Context: 8
+    Text: Let me know if you're heading out.
+    Clip: {fileID: 8300000, guid: d0283f3cf74a95a49bb9dc8cb7bbfae2, type: 3}
+  - Id: rosey_gameplay_076
+    Context: 8
+    Text: Maybe we could all have dinner together later.
+    Clip: {fileID: 8300000, guid: 9cda2ea9e9427f941bd41582b0564020, type: 3}
+  - Id: rosey_gameplay_077
+    Context: 8
+    Text: I'm taking a little break. You should try it.
+    Clip: {fileID: 8300000, guid: 247032f159a739146b5ea3185926f683, type: 3}
+  - Id: rosey_gameplay_078
+    Context: 8
+    Text: This place is starting to feel familiar.
+    Clip: {fileID: 8300000, guid: 98f25cb02812a484582adcf4ca5731ae, type: 3}
+  - Id: rosey_gameplay_079
+    Context: 8
+    Text: There's no rush to get back out there.
+    Clip: {fileID: 8300000, guid: 3b75415c6f71a4a42a050f6fa7ac7d19, type: 3}
+  - Id: rosey_gameplay_080
+    Context: 8
+    Text: If you need me, I'm around.
+    Clip: {fileID: 8300000, guid: 3def1dc08e9b8914cb206f9426305581, type: 3}
+  - Id: rosey_gameplay_081
+    Context: 9
+    Text: Hey, it's Rosey. Have you got a moment to talk?
+    Clip: {fileID: 8300000, guid: c515bb4b8cfa1d4478d1cc9474c6d908, type: 3}
+  - Id: rosey_gameplay_082
+    Context: 9
+    Text: Hi. I thought I'd call and see how you're doing.
+    Clip: {fileID: 8300000, guid: 1e08984d6a8808b438a5a892e9b2d83e, type: 3}
+  - Id: rosey_gameplay_083
+    Context: 9
+    Text: Hey, just checking in. Is now a good time?
+    Clip: {fileID: 8300000, guid: 5663f1161cf0673488a45c09680d7e46, type: 3}
+  - Id: rosey_gameplay_084
+    Context: 9
+    Text: It's me. Nothing urgent. I just felt like hearing from you.
+    Clip: {fileID: 8300000, guid: f6ff0be5176ca4541891340f6827f3e8, type: 3}
+  - Id: rosey_gameplay_085
+    Context: 10
+    Text: I'm doing well. It's nice to hear from you.
+    Clip: {fileID: 8300000, guid: d29923889616810409b376a5a6211afb, type: 3}
+  - Id: rosey_gameplay_086
+    Context: 10
+    Text: A quiet moment at last. How's your day going?
+    Clip: {fileID: 8300000, guid: 7cc18c7451a8cf942a231d9c7b4fb9e9, type: 3}
+  - Id: rosey_gameplay_087
+    Context: 10
+    Text: I'm all right. I was wondering what you were up to.
+    Clip: {fileID: 8300000, guid: 97c160c6868a9d34a96503ed536d199e, type: 3}
+  - Id: rosey_gameplay_088
+    Context: 10
+    Text: Better now that we're talking. What about you?
+    Clip: {fileID: 8300000, guid: 671e3965363e21e40bd0eb3ccc534b7f, type: 3}
+  - Id: rosey_gameplay_089
+    Context: 10
+    Text: A swim sounds lovely. Come find me when you're ready.
+    Clip: {fileID: 8300000, guid: cbfe96e98bfb4254695ee8ed76e1ef9f, type: 3}
+  - Id: rosey_gameplay_090
+    Context: 10
+    Text: I'd enjoy that. We can head to the water together.
+    Clip: {fileID: 8300000, guid: 51e98ff8a27f98644bcce0aef49523cc, type: 3}
+  - Id: rosey_gameplay_091
+    Context: 10
+    Text: Yes, let's make time for a swim later.
+    Clip: {fileID: 8300000, guid: 419bf9a4f6a08e94287d7786d2a8e778, type: 3}
+  - Id: rosey_gameplay_092
+    Context: 10
+    Text: Good idea. A little time by the water would be nice.
+    Clip: {fileID: 8300000, guid: cf06dfd26348f8442be6cfb5d05bc92a, type: 3}
+  - Id: rosey_gameplay_093
+    Context: 10
+    Text: A jet ski ride? Now you're speaking my language.
+    Clip: {fileID: 8300000, guid: a1a7f5166360fa148889b94c87d19915, type: 3}
+  - Id: rosey_gameplay_094
+    Context: 10
+    Text: I'd like that. Meet me first and we'll head to the lake.
+    Clip: {fileID: 8300000, guid: c83f3dd1e5724c64c84abecb8f28d816, type: 3}
+  - Id: rosey_gameplay_095
+    Context: 10
+    Text: Count me in. Let's make a day of it.
+    Clip: {fileID: 8300000, guid: 6cca66250053f7a4880805245bc96c99, type: 3}
+  - Id: rosey_gameplay_096
+    Context: 10
+    Text: That sounds fun. We can decide about racing when we get there.
+    Clip: {fileID: 8300000, guid: 02e358aab36009e40ad1966ea7883ffa, type: 3}
+  - Id: rosey_gameplay_097
+    Context: 10
+    Text: All right. Take care of yourself. Talk soon.
+    Clip: {fileID: 8300000, guid: f441416b6eae3c1448628242e2e6baf6, type: 3}
+  - Id: rosey_gameplay_098
+    Context: 10
+    Text: I'll let you get back to it. It was good hearing from you.
+    Clip: {fileID: 8300000, guid: 780f978f8622cd34ab95e1142265783b, type: 3}
+  - Id: rosey_gameplay_099
+    Context: 10
+    Text: See you soon. Give me another call whenever you like.
+    Clip: {fileID: 8300000, guid: 2529eb06181726645995498f7c53ce5b, type: 3}
+  - Id: rosey_gameplay_100
+    Context: 10
+    Text: Goodbye for now. I'm glad you picked up.
+    Clip: {fileID: 8300000, guid: f7b11aed6f2621441ab3823a01c689a9, type: 3}
