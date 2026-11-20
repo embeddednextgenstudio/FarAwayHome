@@ -16,6 +16,8 @@ namespace FarAwayHome.Gameplay
         public AudioSource Engine;
         public ParticleSystem Spray;
         bool aiSeated;
+        internal bool CinematicControl;
+        internal CompanionBedSleep InvitedRider;
         internal bool Carries(Transform actor) => m_Crew.Passenger == actor;
         internal void FinishVoice(){if(m_Crew.Passenger)m_Crew.Passenger.GetComponent<RoseyGameplayVoice>()?.QueueRaceFinish();}
         public bool HasCompanion=>m_Crew.Passenger!=null;
@@ -58,7 +60,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if(AIRacer)return;
+            if(AIRacer || CinematicControl || LakeRaceIntroduction.IsActive)return;
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
@@ -118,10 +120,10 @@ namespace FarAwayHome.Gameplay
             if (m_Listener) m_Listener.enabled = true;
         }
 
-        public void SeatAI(){if(aiSeated)return;m_Crew.Board(null,default,DriverSeat,Course.Dock.position,80);if(!m_Crew.Passenger&&FallbackRider)m_Crew.Board(FallbackRider,DriverSeat,default,Course.Dock.position);aiSeated=true;}
+        public void SeatAI(){if(aiSeated)return;m_Crew.Board(null,default,DriverSeat,Course.Dock.position,80,InvitedRider?InvitedRider.GetComponent<MainHubFemaleSoldierCompanion>():null);if(!m_Crew.Passenger&&FallbackRider)m_Crew.Board(FallbackRider,DriverSeat,default,Course.Dock.position);aiSeated=true;}
         public void ResetRacer(Vector3 point,Quaternion rotation){m_Speed=m_Throttle=m_Steer=0;NextGate=1;Laps=0;FinishedAt=-1;m_Body.position=point;m_Body.rotation=rotation;transform.SetPositionAndRotation(point,rotation);}
         public void ReleaseAI(){m_Crew.Exit(transform,Course.Dock.position);aiSeated=false;}
-        void FixedUpdate(){if(!Lake)return;float dt=Time.fixedDeltaTime;
+        void FixedUpdate(){if(!Lake || CinematicControl)return;float dt=Time.fixedDeltaTime;
             if(AIRacer){if(Course&&Course.Racing&&FinishedAt<0){var d=Course.Gates[NextGate].position-transform.position;d.y=0;float angle=Vector3.SignedAngle(transform.forward,d,Vector3.up);m_Steer=Mathf.Clamp(angle/32,-1,1);m_Throttle=Mathf.Lerp(.55f,.91f,1-Mathf.Clamp01(Mathf.Abs(angle)/80));}else{m_Steer=0;m_Throttle=0;}}
             bool moving=IsDriving||(AIRacer&&Course&&Course.Racing&&FinishedAt<0);
             float target=moving&&!m_Braking?m_Throttle*TopSpeed*(m_Throttle<0?.26f:1):0;if(Course&&Course.CountingDown)target=0;
@@ -173,7 +175,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (AIRacer || PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
+            if (LakeRaceIntroduction.IsActive || AIRacer || PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             float uiScale=Mathf.Clamp(Screen.height/900f,.7f,1.8f);m_PromptStyle.fontSize=Mathf.RoundToInt(20*uiScale);
             string hint = IsDriving

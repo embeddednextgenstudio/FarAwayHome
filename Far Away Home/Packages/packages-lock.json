@@ -92,7 +92,7 @@
     },
     "com.unity.editorcoroutines": {
       "version": "6.6.0",
-      "depth": 1,
+      "depth": 0,
       "source": "builtin",
       "dependencies": {}
     },
@@ -160,7 +160,7 @@
     },
     "com.unity.nuget.newtonsoft-json": {
       "version": "3.2.2",
-      "depth": 1,
+      "depth": 0,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"
@@ -223,6 +223,12 @@
       "dependencies": {
         "com.unity.render-pipelines.core": "17.6.0"
       }
+    },
+    "com.unity.scripting.python": {
+      "version": "file:com.unity.scripting.python",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
     },
     "com.unity.searcher": {
       "version": "4.9.5",

@@ -15,6 +15,8 @@ public sealed class FAHDiscoAutomaticDoor : MonoBehaviour
         if (leftPanel) leftClosed = leftPanel.localPosition;
         if (rightPanel) rightClosed = rightPanel.localPosition;
     }
+    float nextVisitorCheck;
+    bool visitorNearby;
     void Update()
     {
         if (!leftPanel || !rightPanel) return;
@@ -23,6 +25,8 @@ public sealed class FAHDiscoAutomaticDoor : MonoBehaviour
         if (camera && Vector3.Distance(camera.transform.position, transform.position) < openDistance)
             nearby = true;
         if (!nearby) nearby = FarAwayHome.LivingWorld.FAHLivingWorldAgent.HasDoorVisitor(transform.position, openDistance);
+        if (Time.time >= nextVisitorCheck) { nextVisitorCheck = Time.time + .2f; visitorNearby = FarAwayHome.Gameplay.FAHDoorVisitors.IsNearby(transform.position, openDistance); }
+        nearby |= visitorNearby;
         if (nearby) holdUntil = Time.time + holdSeconds;
         bool open = Time.time < holdUntil;
         float step = slideSpeed * Time.deltaTime;

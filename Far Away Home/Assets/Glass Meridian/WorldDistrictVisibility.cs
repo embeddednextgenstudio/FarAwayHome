@@ -63,6 +63,12 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if(!renderer.enabled||!seen.Add(renderer))continue;
+                // Cells are fixed in world space: moving vehicles and actors must not
+                // inherit visibility from the cell where they started the session.
+                if(renderer.GetComponentInParent<Rigidbody>() ||
+                    renderer.GetComponentInParent<CharacterController>() ||
+                    renderer.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() ||
+                    renderer.GetComponentInParent<Animator>())continue;
                 if(renderer.bounds.size.x>64||renderer.bounds.size.z>64)continue;
                 bool skyline=renderer.bounds.size.y>12 ||
                     renderer.name=="Batched facade detail" ||

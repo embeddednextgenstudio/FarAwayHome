@@ -346,7 +346,9 @@ namespace FarAwayHome.Gameplay
                     else GiveOutfit(CasualTop, CasualPants, "She changes into casual clothes.");
                     break;
                 case 10: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
-                case 11: StartGesture(2.1f); break;
+                case 11:
+                    if (!StartCinematicRoseyKiss()) StartGesture(2.1f);
+                    break;
                 case 12: StartGesture(4.1f, showTongue: true); break;
                 case 13: StartGesture(2.3f, touchShoulder: true); break;
                 case 14: ChangeIntoBaseLayer(); break;
@@ -866,6 +868,17 @@ namespace FarAwayHome.Gameplay
             if (PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: fromBehind))
                 BeginGesture(duration, touchShoulder, showTongue, fromBehind);
         }
+
+        bool StartCinematicRoseyKiss()
+        {
+            if (!RoseyKissCutscene.IsRosey(this) || !CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
+            EndGesture();
+            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: !IsInHomeBed && !IsInSeatedPose)) return false;
+            m_MenuOpen = false;
+            return RoseyKissCutscene.TryBegin(this);
+        }
+
+        internal void CompleteCinematicKiss() => RecordPartnerAttention();
 
         bool CanReachFromBehind()
         {

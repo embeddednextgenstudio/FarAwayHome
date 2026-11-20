@@ -63,6 +63,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) return;
             if (Time.time < nextPoll) return;
             nextPoll = Time.time + .4f;
             if (!Dialogue || !Dialogue.Profile || Dialogue.Profile.GameplayLines == null) return;

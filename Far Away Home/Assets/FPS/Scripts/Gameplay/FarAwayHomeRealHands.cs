@@ -49,6 +49,11 @@ namespace FarAwayHome.Gameplay
         public bool OrientWrists = true;
         public Vector3 RightWristEuler;
         public Vector3 LeftWristEuler;
+        [Header("Player grip orientation in weapon space")]
+        public Vector3 RightFingerDirection = new Vector3(-1f, .50f, .28f);
+        public Vector3 RightPalmDirection = Vector3.forward;
+        public Vector3 LeftFingerDirection = new Vector3(.75f, .67f, .25f);
+        public Vector3 LeftPalmDirection = Vector3.up;
         [Range(0f, 1f)] public float WristOrientationStrength = .65f;
         [Header("Finger curl")]
         public bool CurlFingers = true;
@@ -306,9 +311,9 @@ namespace FarAwayHome.Gameplay
                 if (PlayerWeaponOnly)
                 {
                     AimHand(rightWrist, rightMiddle, rightPalmNormal,
-                        weapon.TransformDirection(new Vector3(-1f, .50f, .28f)), weapon.forward);
+                        weapon.TransformDirection(RightFingerDirection), weapon.TransformDirection(RightPalmDirection));
                     AimHand(leftWrist, leftMiddle, leftPalmNormal,
-                        weapon.TransformDirection(new Vector3(.75f, .67f, .25f)), weapon.up, 1f - scanBlend);
+                        weapon.TransformDirection(LeftFingerDirection), weapon.TransformDirection(LeftPalmDirection), 1f - scanBlend);
                 }
                 else if (OrientWrists)
                 {

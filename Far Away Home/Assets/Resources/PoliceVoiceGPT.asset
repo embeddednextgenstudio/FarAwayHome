@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a7481a1aa13ff145acd13a0262bffca, type: 3}
+  m_Name: PoliceVoiceGPT
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.PoliceVoiceProfile
+  Lines:
+  - Id: police_patrol_01
+    Context: 0
+    Text: Keep the walkway clear, please.
+    Clip: {fileID: 8300000, guid: 0c04b5f737845124b8e8f2ca6c4b85e5, type: 3}
+  - Id: police_patrol_02
+    Context: 0
+    Text: Routine patrol. Carry on.
+    Clip: {fileID: 8300000, guid: 8e243eb0737ee7e4abf90cb6fef32b26, type: 3}
+  - Id: police_patrol_03
+    Context: 0
+    Text: Security patrol. Keep moving.
+    Clip: {fileID: 8300000, guid: be87798e2853fd24e9b82d3b2aefb03c, type: 3}
+  - Id: police_warning_01
+    Context: 1
+    Text: Hold your fire! Stand down.
+    Clip: {fileID: 8300000, guid: b872618c5b98cf1488de65de82bb71f1, type: 3}
+  - Id: police_warning_02
+    Context: 1
+    Text: Shots fired! Keep back.
+    Clip: {fileID: 8300000, guid: 2879acb5463917148ac379b3c362a203, type: 3}
+  - Id: police_warning_03
+    Context: 1
+    Text: Weapon fire detected. Responding.
+    Clip: {fileID: 8300000, guid: db52fe679aa858245a7d43dd7ac90d98, type: 3}
+  - Id: police_engage_01
+    Context: 2
+    Text: Suspect in sight.
+    Clip: {fileID: 8300000, guid: 7406114b1ad8a0347938c006eb4ce9e5, type: 3}
+  - Id: police_engage_02
+    Context: 2
+    Text: Unit engaging. Stay behind cover.
+    Clip: {fileID: 8300000, guid: a45d509294dbaac42bb630f86ff54fc9, type: 3}
+  - Id: police_engage_03
+    Context: 2
+    Text: Armed suspect spotted.
+    Clip: {fileID: 8300000, guid: db8de9b6908431d439cf86310a75f6bb, type: 3}
+  - Id: police_clear_01
+    Context: 3
+    Text: Contact lost. Resuming patrol.
+    Clip: {fileID: 8300000, guid: 9a5789535748480458e0f4358c0c2098, type: 3}
+  - Id: police_clear_02
+    Context: 3
+    Text: Area clear. Returning to patrol.
+    Clip: {fileID: 8300000, guid: 647d695a12ef8e5469fe4480feb692da, type: 3}
+  - Id: police_clear_03
+    Context: 3
+    Text: No visual. Standing down.
+    Clip: {fileID: 8300000, guid: 46cdc4d6455a8a44c99250d734fc6c31, type: 3}
+  Volume: 0.72

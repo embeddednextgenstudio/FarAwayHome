@@ -17,6 +17,17 @@ namespace FarAwayHome.Gameplay
         internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step)
         {
             if (!animator || !stand || !stride) return;
+            if (animator.isHuman && (!stand.isHumanMotion || !stride.isHumanMotion))
+            {
+                var fallback = Resources.Load<CityLocomotionProfile>("CityLocomotion");
+                if (fallback)
+                {
+                    if (!stand.isHumanMotion) stand = fallback.Idle;
+                    if (!stride.isHumanMotion) stride = fallback.Run ? fallback.Run : fallback.Walk;
+                }
+                // Generic bone-position curves cannot be retargeted to another human skeleton.
+                if (!stand || !stride || !stand.isHumanMotion || !stride.isHumanMotion) return;
+            }
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;

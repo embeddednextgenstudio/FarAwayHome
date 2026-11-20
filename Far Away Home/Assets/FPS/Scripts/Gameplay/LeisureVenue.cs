@@ -15,6 +15,17 @@ namespace FarAwayHome.Gameplay
         public static bool IsActive { get; private set; }
         internal bool InUse => active;
 
+        CinemaMovieScreen movie;
+        void Awake()
+        {
+            if (Activity == Kind.Cinema)
+            {
+                movie = GetComponent<CinemaMovieScreen>();
+                if (!movie) movie = gameObject.AddComponent<CinemaMovieScreen>();
+                movie.Configure(this);
+            }
+        }
+
         VenueSports worldSport;
         readonly MountedVehicleCrew crew = new();
         readonly Vector2[] balls = new Vector2[10];
@@ -89,6 +100,7 @@ namespace FarAwayHome.Gameplay
             GetComponentInParent<VenuePatrons>()?.BeginVisit();
             if((Activity==Kind.Bowling||Activity==Kind.Tennis) && TryGetComponent(out worldSport))
                 worldSport.OpenSport(Activity,crew.Passenger,PlayerSeat.Seat,AllySeat.Seat);
+            if (movie) movie.BeginScreening();
             start=Time.unscaledTime;
             aim=0f; force=.65f; target=.15f; progress=0f; round=1;
             playerScore=allyScore=0;
@@ -110,13 +122,14 @@ namespace FarAwayHome.Gameplay
             crew.UpdateSeating();
             if(worldSport)worldSport.MoveRackets(crew.Driver,crew.Passenger?crew.Passenger.gameObject:null);
             view.transform.SetPositionAndRotation(CameraPoint.position,
-                Quaternion.LookRotation(Focus.position-CameraPoint.position,Vector3.up));
+                Quaternion.LookRotation((movie && movie.HasScreen ? movie.ScreenCenter : Focus.position)-CameraPoint.position,Vector3.up));
         }
 
         internal void End()
         {
             if(!active)return;
             IsActive=active=false;
+            if(movie) movie.EndScreening();
             if(worldSport)worldSport.End();
             worldSport=null;
             if(Activity==Kind.Dinner&&Time.unscaledTime-start>=8f)
@@ -243,7 +256,7 @@ namespace FarAwayHome.Gameplay
             if(!Sports)
             {
                 string caption=Activity==Kind.Dinner?"Dinner together · ESC / B to leave":
-                    "Cinema · No film scheduled · ESC / B to leave";
+                    (movie ? movie.Caption : "Cinema · No film scheduled") + " · ESC / B to leave";
                 GUI.Box(new Rect((Screen.width-390f)*.5f,Screen.height-95f,390f,34f),caption);
                 return;
             }

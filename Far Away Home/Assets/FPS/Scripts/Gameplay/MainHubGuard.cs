@@ -34,6 +34,8 @@ namespace FarAwayHome.Gameplay
         GameObject model;
         CapsuleCollider body;
         AudioSource speaker;
+        PoliceOfficerVoice voice;
+        bool voiceWasHostile;
         AudioClip shot;
         Light flash;
         Vector3 post, turnaround;
@@ -99,6 +101,7 @@ namespace FarAwayHome.Gameplay
             Vector3 start, Vector3 end, bool isPolice)
         {
             police = isPolice;
+            if(police)voice=gameObject.AddComponent<PoliceOfficerVoice>();
             session = owner;
             player = owner.Player;
             playerHealth = targetHealth;
@@ -164,6 +167,12 @@ namespace FarAwayHome.Gameplay
             Vector3 toward = target - eye;
             bool tracking = now < lastSeen;
             bool hostile = !police || now < retaliateUntil;
+            if(police && voice)
+            {
+                if(voiceWasHostile && !hostile)voice.TrySpeak(PoliceVoiceContext.Clear,true);
+                if(!hostile)voice.Patrol(player.transform.position);
+                voiceWasHostile=hostile;
+            }
             float range = tracking ? 22f : player.IsCrouching ? 7f : 16f;
             bool visible = hostile && !player.IsDead && distance < range &&
                 (tracking || Vector3.Dot(transform.forward, toward.normalized) > .55f) &&
@@ -182,6 +191,7 @@ namespace FarAwayHome.Gameplay
                 if (!spotted)
                 {
                     spotted = true;
+                    if(police && voice)voice.TrySpeak(PoliceVoiceContext.Engage);
                     nextShot = Mathf.Max(nextShot, now + .35f);
                     session.Notify(police ? "Police returning fire · Break line of sight" : "Spotted by a guard · Break line of sight");
                 }
@@ -215,6 +225,7 @@ namespace FarAwayHome.Gameplay
             if (retaliateUntil <= Time.time)
             {
                 suspicion = .85f;
+                if(voice)voice.TrySpeak(PoliceVoiceContext.Warning,true);
                 nextShot = Time.time + .45f;
             }
             retaliateUntil = Time.time + 20f;
@@ -241,6 +252,7 @@ namespace FarAwayHome.Gameplay
 
         void Fire(float now)
         {
+            if(police && voice)voice.TrySpeak(PoliceVoiceContext.Engage);
             nextShot = now + .76f;
             flash.enabled = true;
             if (shot) speaker.PlayOneShot(shot, .62f);
@@ -282,6 +294,7 @@ namespace FarAwayHome.Gameplay
 
         void Defeated()
         {
+            if(voice)voice.enabled=false;
             respawnAt = Time.time + 60f;
             motion.enabled = false;
             agent.enabled = false;
@@ -292,6 +305,7 @@ namespace FarAwayHome.Gameplay
 
         void Respawn()
         {
+            if(voice)voice.enabled=true;
             transform.position = post;
             agent.enabled = true;
             if (agent.isOnNavMesh) agent.SetDestination(turnaround);

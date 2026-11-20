@@ -110,6 +110,7 @@ GameObject:
   - component: {fileID: 5588307995744664109}
   - component: {fileID: 5056557231131716076}
   - component: {fileID: 7809392792129376877}
+  - component: {fileID: 3200873159335143484}
   m_Layer: 0
   m_Name: Weapon_NovaSidearm
   m_TagString: Untagged
@@ -386,6 +387,64 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &3200873159335143484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060234278482237354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5e4e5b863ec0b249bcbae2021e47a8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FarAwayHomeRealHands
+  CharacterPrefab: {fileID: 6542752722435576618, guid: b3e4b7ddffd500f40b065aebcfe9c9a5, type: 3}
+  WeaponVisual: {fileID: 2294346576731868387}
+  EnableRealHands: 1
+  InteractionOnly: 0
+  PlayerWeaponOnly: 1
+  WeaponShoulderAnchor: {x: -0.12, y: -0.25, z: -0.25}
+  OverrideSuitMaterials: 1
+  SuitMaterialOverride: {fileID: 0}
+  SuitColor: {r: 0.19, g: 0.26, b: 0.33, a: 1}
+  PreserveOriginalTextures: 1
+  RigPosition: {x: 0, y: -1.12, z: 0.22}
+  RigRotation: {x: 0, y: 180, z: 0}
+  RigScale: 0.85
+  LeftUpperArmEuler: {x: -48, y: -12, z: -45}
+  RightUpperArmEuler: {x: -48, y: 12, z: 45}
+  LeftForearmEuler: {x: -38, y: 0, z: -12}
+  RightForearmEuler: {x: -38, y: 0, z: 12}
+  MinimumArmWeight: 0.45
+  LeftScanRaise: 34
+  UseGripTargets: 1
+  RightHandGrip: {x: -0.065, y: -0.08, z: 0.195}
+  LeftHandGrip: {x: -0.2, y: -0.07, z: 0.235}
+  GripIterations: 16
+  GripStrength: 1
+  ShowGripTargets: 0
+  RightElbowHint: {x: 0.48, y: -0.48, z: -0.2}
+  LeftElbowHint: {x: -0.48, y: -0.48, z: -0.2}
+  ElbowHintStrength: 0.7
+  OrientWrists: 1
+  RightWristEuler: {x: 0, y: 0, z: 0}
+  LeftWristEuler: {x: 0, y: 0, z: 0}
+  RightFingerDirection: {x: -0.5, y: 0.75, z: 0.15}
+  RightPalmDirection: {x: 0, y: 0, z: 1}
+  LeftFingerDirection: {x: 0.5, y: 0.7, z: 0.1}
+  LeftPalmDirection: {x: 0, y: 0, z: -1}
+  WristOrientationStrength: 0.65
+  CurlFingers: 1
+  FingerCurlDegrees: -40
+  FingerCurlAxis: {x: 1, y: 0, z: 0}
+  IndexFingerCurl: 0.8
+  MiddleFingerCurl: 1.1
+  RingFingerCurl: 1.2
+  LittleFingerCurl: 1.25
+  ThumbCurlDegrees: -20
+  ThumbCurlAxis: {x: 0, y: 0, z: 1}
+  GripBlendSpeed: 0.2
 --- !u!1 &1333039897089681113
 GameObject:
   m_ObjectHideFlags: 0
@@ -1338,7 +1397,7 @@ Transform:
   m_GameObject: {fileID: 8991852790376100313}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.124, z: 0.456}
+  m_LocalPosition: {x: -0.12, y: 0.063, z: 0.435}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1494,6 +1553,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8455270613747015080, guid: 21c8bd050f24da54285f8a3987ee6253, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1523,6 +1586,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
       propertyPath: m_Layer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6694346691460421829, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
@@ -1595,6 +1662,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6694346691460421829, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
       propertyPath: m_RootOrder
       value: 0
@@ -1663,6 +1734,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
       propertyPath: m_Layer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6694346691460421829, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
@@ -1810,6 +1885,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
       propertyPath: m_Layer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5781806936358044080, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6694346691460421829, guid: fa498bfcbbc9707458a2c75334b150c8, type: 3}

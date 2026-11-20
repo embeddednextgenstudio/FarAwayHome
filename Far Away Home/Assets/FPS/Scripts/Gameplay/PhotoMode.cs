@@ -81,6 +81,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (LakeRaceIntroduction.IsActive) return;
             if (s_Mounted ? s_Mounted != this : !m_Player) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;

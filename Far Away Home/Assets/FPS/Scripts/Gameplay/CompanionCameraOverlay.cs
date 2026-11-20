@@ -105,6 +105,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive || CinemaMovieScreen.IsScreening)) return;
             if (Event.current.type != EventType.Repaint || PhotoMode.IsActive) return;
             if (m_Camera == null || !m_ShowFeed || m_Texture == null) return;
             // Cap existing serialized instances too: old scenes may still contain 0.28.

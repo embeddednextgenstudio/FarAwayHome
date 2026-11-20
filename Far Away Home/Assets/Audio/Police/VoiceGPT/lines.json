@@ -1,0 +1,14 @@
+[
+ {"id":"police_patrol_01","context":"Patrol","text":"Keep the walkway clear, please."},
+ {"id":"police_patrol_02","context":"Patrol","text":"Routine patrol. Carry on."},
+ {"id":"police_patrol_03","context":"Patrol","text":"Security patrol. Keep moving."},
+ {"id":"police_warning_01","context":"Warning","text":"Hold your fire! Stand down."},
+ {"id":"police_warning_02","context":"Warning","text":"Shots fired! Keep back."},
+ {"id":"police_warning_03","context":"Warning","text":"Weapon fire detected. Responding."},
+ {"id":"police_engage_01","context":"Engage","text":"Suspect in sight."},
+ {"id":"police_engage_02","context":"Engage","text":"Unit engaging. Stay behind cover."},
+ {"id":"police_engage_03","context":"Engage","text":"Armed suspect spotted."},
+ {"id":"police_clear_01","context":"Clear","text":"Contact lost. Resuming patrol."},
+ {"id":"police_clear_02","context":"Clear","text":"Area clear. Returning to patrol."},
+ {"id":"police_clear_03","context":"Clear","text":"No visual. Standing down."}
+]

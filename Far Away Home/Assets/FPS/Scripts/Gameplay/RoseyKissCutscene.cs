@@ -1,0 +1,317 @@
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Animations;
+using UnityEngine.InputSystem;
+using UnityEngine.Playables;
+using Unity.FPS.Gameplay;
+using System.Collections.Generic;
+
+namespace FarAwayHome.Gameplay
+{
+    // Fully clothed, non-explicit two-character home vignette.
+    [DefaultExecutionOrder(250)]
+    public sealed class RoseyKissCutscene : MonoBehaviour
+    {
+        public static bool IsActive => active;
+        static RoseyKissCutscene active;
+        RoseyKissSceneProfile profile;
+        CompanionBedSleep owner;
+        PlayerCharacterController player;
+        MainHubFemaleSoldierCompanion follower;
+        NavMeshAgent agent;
+        Camera view;
+        GameObject male, female, weapons;
+        Animator maleAnimator, femaleAnimator;
+        PlayableGraph graph;
+        AnimationClipPlayable kiss;
+        AnimationMixerPlayable femaleMixer;
+        Renderer[] hidden;
+        bool[] hiddenStates;
+        bool movementEnabled, followerEnabled, agentEnabled, weaponEnabled, ready;
+        Vector3 cameraPosition, center;
+        Quaternion cameraRotation, facing;
+        float cameraFov, elapsed, loadingTime;
+        Transform maleHead, femaleHead;
+        Quaternion maleHeadRest, femaleHeadRest;
+        CompanionRinseMotion.Limb leftArm, rightArm, femaleLeftArm, femaleRightArm;
+        readonly RaycastHit[] hits = new RaycastHit[24];
+        Canvas[] hud;
+        bool[] hudStates;
+        readonly List<(MainHubFemaleSoldierCompanion follower, bool followEnabled, NavMeshAgent agent, bool agentEnabled)> bystanders = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => active = null;
+
+        internal static bool IsRosey(CompanionBedSleep ally)
+        {
+            if (!ally) return false;
+            var dialogue = ally.GetComponent<CompanionDialogue>();
+            string identity = ally.name + " " + ally.CompanionName + " " +
+                (dialogue && dialogue.Profile ? dialogue.Profile.name : "");
+            return identity.IndexOf("Rosey", System.StringComparison.OrdinalIgnoreCase) >= 0 &&
+                identity.IndexOf("Undressed", System.StringComparison.OrdinalIgnoreCase) < 0;
+        }
+
+        public static bool TryBegin(CompanionBedSleep ally)
+        {
+            if (IsActive || !IsRosey(ally) || PhotoMode.CapturesInput || LeisureVenue.IsActive ||
+                PlayerCompanionActivities.IsActive || HomeArcade.IsActive || HomePoolGame.IsAnyActive) return false;
+            var config = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
+            var player = FindAnyObjectByType<PlayerCharacterController>();
+            if (!config || !config.DressedRosey || !config.DressedPlayer || !config.Idle || !config.Kiss ||
+                !player || !player.PlayerCamera || player.IsDead || player.IsSwimming ||
+                (player.transform.position - ally.transform.position).sqrMagnitude > 16f) return false;
+            var go = new GameObject("Rosey · third-person kiss vignette");
+            var scene = go.AddComponent<RoseyKissCutscene>();
+            active = scene;
+            scene.profile = config; scene.owner = ally; scene.player = player;
+            scene.Open();
+            return true;
+        }
+
+        void Open()
+        {
+            view = player.PlayerCamera;
+            cameraPosition = view.transform.localPosition;
+            cameraRotation = view.transform.localRotation; cameraFov = view.fieldOfView;
+            movementEnabled = player.enabled; player.enabled = false;
+            hud = FindObjectsByType<Canvas>(); hudStates = new bool[hud.Length];
+            for (int i = 0; i < hud.Length; i++)
+            {
+                hudStates[i] = hud[i].enabled;
+                if (hud[i].renderMode != RenderMode.WorldSpace) hud[i].enabled = false;
+            }
+            var manager = player.GetComponent<PlayerWeaponsManager>();
+            weapons = manager && manager.WeaponCamera ? manager.WeaponCamera.gameObject : null;
+            weaponEnabled = weapons && weapons.activeSelf;
+            if (weapons) weapons.SetActive(false);
+            follower = owner.GetComponent<MainHubFemaleSoldierCompanion>();
+            followerEnabled = follower && follower.enabled;
+            if (follower) follower.enabled = false;
+            agent = owner.GetComponent<NavMeshAgent>(); agentEnabled = agent && agent.enabled;
+            if (agent) agent.enabled = false;
+            var hiddenList = new List<Renderer>(owner.GetComponentsInChildren<Renderer>(true));
+            foreach (var other in FindObjectsByType<CompanionBedSleep>())
+            {
+                if (other == owner || (other.transform.position-owner.transform.position).sqrMagnitude > 36f) continue;
+                hiddenList.AddRange(other.GetComponentsInChildren<Renderer>(true));
+                var follow = other.GetComponent<MainHubFemaleSoldierCompanion>();
+                var nav = other.GetComponent<NavMeshAgent>();
+                bystanders.Add((follow, follow && follow.enabled, nav, nav && nav.enabled));
+                if (follow) follow.enabled = false;
+                if (nav) nav.enabled = false;
+            }
+            hidden = hiddenList.ToArray();
+            hiddenStates = new bool[hidden.Length];
+            for (int i = 0; i < hidden.Length; i++) { hiddenStates[i] = hidden[i].enabled; hidden[i].enabled = false; }
+            center = owner.transform.position;
+            float floorDistance = float.PositiveInfinity;
+            foreach (var hit in Physics.RaycastAll(center + Vector3.up * 1.5f, Vector3.down, 4f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.normal.y < .65f || hit.collider.GetComponentInParent<CompanionBedSleep>() ||
+                    hit.transform.IsChildOf(player.transform) || hit.distance >= floorDistance) continue;
+                floorDistance = hit.distance; center.y = hit.point.y + .01f;
+            }
+            facing = Quaternion.Euler(0, owner.transform.eulerAngles.y, 0);
+            female = Instantiate(profile.DressedRosey, center, facing);
+            male = Instantiate(profile.DressedPlayer, center + facing * Vector3.forward * 1.05f,
+                facing * Quaternion.Euler(0, 180, 0));
+            female.name = "Dressed Rosey — cinematic"; male.name = "Maximus — cinematic";
+            Sanitize(female); Sanitize(male);
+            PhotoMode.BeginMounted(view, player);
+        }
+
+        static void Sanitize(GameObject model)
+        {
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            foreach (var a in model.GetComponentsInChildren<AudioSource>(true)) { a.Stop(); a.enabled = false; }
+            foreach (var b in model.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                string ns = b ? b.GetType().Namespace : null;
+                if (ns != null && (ns.StartsWith("FarAwayHome") || ns.StartsWith("Unity.FPS"))) b.enabled = false;
+            }
+        }
+
+        bool Bind()
+        {
+            maleAnimator = male.GetComponentInChildren<Animator>();
+            femaleAnimator = female.GetComponentInChildren<Animator>();
+            if (!Valid(maleAnimator) || !Valid(femaleAnimator)) return false;
+            graph = PlayableGraph.Create("Rosey clothed kiss vignette");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            maleAnimator.runtimeAnimatorController = null; femaleAnimator.runtimeAnimatorController = null;
+            maleAnimator.applyRootMotion = femaleAnimator.applyRootMotion = false;
+            maleAnimator.cullingMode = femaleAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var maleIdle = AnimationClipPlayable.Create(graph, profile.Idle);
+            var femaleIdle = AnimationClipPlayable.Create(graph, profile.Idle);
+            kiss = AnimationClipPlayable.Create(graph, profile.Kiss);
+            femaleMixer = AnimationMixerPlayable.Create(graph, 2);
+            graph.Connect(femaleIdle, 0, femaleMixer, 0); graph.Connect(kiss, 0, femaleMixer, 1);
+            femaleMixer.SetInputWeight(0, 1); femaleMixer.SetInputWeight(1, 0);
+            AnimationPlayableOutput.Create(graph, "Maximus", maleAnimator).SetSourcePlayable(maleIdle);
+            AnimationPlayableOutput.Create(graph, "Rosey", femaleAnimator).SetSourcePlayable(femaleMixer);
+            graph.Play(); graph.Evaluate(0);
+            MountedVehicleCrew.ConfigurePlayerVisual(male);
+            maleHead = maleAnimator.GetBoneTransform(HumanBodyBones.Head);
+            femaleHead = femaleAnimator.GetBoneTransform(HumanBodyBones.Head);
+            if (!maleHead || !femaleHead) return false;
+            leftArm = new CompanionRinseMotion.Limb(maleAnimator, HumanBodyBones.LeftUpperArm,
+                HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            rightArm = new CompanionRinseMotion.Limb(maleAnimator, HumanBodyBones.RightUpperArm,
+                HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+            femaleLeftArm = new CompanionRinseMotion.Limb(femaleAnimator, HumanBodyBones.LeftUpperArm,
+                HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            femaleRightArm = new CompanionRinseMotion.Limb(femaleAnimator, HumanBodyBones.RightUpperArm,
+                HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+            float maleHeight = maleHead.position.y - FeetY(maleAnimator);
+            float femaleHeight = femaleHead.position.y - FeetY(femaleAnimator);
+            if (maleHeight > .8f && femaleHeight > .8f)
+                male.transform.localScale *= Mathf.Clamp((femaleHeight + .015f) / maleHeight, .75f, 1.20f);
+            ready = true; return true;
+        }
+
+        static bool Valid(Animator a) => a && a.avatar && a.avatar.isValid && a.isHuman;
+
+        void Update()
+        {
+            if (!owner || !player || player.IsDead || Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+                Gamepad.current?.buttonEast.wasPressedThisFrame == true) { Finish(); return; }
+            if (!ready)
+            {
+                loadingTime += Time.unscaledDeltaTime;
+                if (!Bind() && loadingTime > 10f) Finish();
+                return;
+            }
+            if (PhotoMode.CapturesInput || Time.timeScale <= 0) return;
+            elapsed += Time.deltaTime;
+            if (elapsed >= profile.Duration) { owner.CompleteCinematicKiss(); Finish(); return; }
+            float blend = Embrace(elapsed);
+            float clipTime = elapsed < 16f ? Mathf.Clamp(elapsed - 5f, 0f, 7f) : Mathf.Clamp(elapsed - 17f, 0f, 7f);
+            kiss.SetTime(clipTime);
+            // The imported solo gesture bows too far for a paired kiss. Keep its
+            // small facial/body motion while the paired shoulder contacts own the embrace.
+            femaleMixer.SetInputWeight(0, 1f - blend * .08f); femaleMixer.SetInputWeight(1, blend * .08f);
+            graph.Evaluate(Time.deltaTime);
+        }
+
+        static float Embrace(float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 6, t)) *
+            (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(25, 29, t)));
+
+        void LateUpdate()
+        {
+            if (!ready || !owner || !view || PhotoMode.IsActive || Time.timeScale <= 0) return;
+            float embrace = Embrace(elapsed);
+            female.transform.SetPositionAndRotation(center, facing);
+            male.transform.SetPositionAndRotation(center + facing * Vector3.forward * Mathf.Lerp(1.05f, .50f, embrace),
+                facing * Quaternion.Euler(0, 180, 0));
+            GroundFeet(femaleAnimator, female.transform); GroundFeet(maleAnimator, male.transform);
+            // Align the faces horizontally while preserving floor contact and avoiding face penetration.
+            Vector3 separation = Vector3.ProjectOnPlane(maleHead.position - femaleHead.position, Vector3.up);
+            float desired = Mathf.Lerp(.85f, .23f, embrace);
+            if (separation.sqrMagnitude > .001f)
+                male.transform.position += separation.normalized * (desired - separation.magnitude);
+            maleHeadRest = maleHead.localRotation; femaleHeadRest = femaleHead.localRotation;
+            maleHead.rotation = Quaternion.AngleAxis(-8f * embrace, male.transform.forward) * maleHead.rotation;
+            femaleHead.rotation = Quaternion.AngleAxis(-8f * embrace, female.transform.forward) * femaleHead.rotation;
+            var left = femaleAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var right = femaleAnimator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            leftArm.Restore(); rightArm.Restore();
+            if (left && right && embrace > .01f)
+            {
+                leftArm.Reach(Vector3.Lerp(leftArm.End.Bone.position, ShoulderPoint(left, femaleAnimator), embrace),
+                    -male.transform.right + Vector3.down, true, ShoulderGrip(maleAnimator,leftArm.End.Bone,true,left,femaleAnimator));
+                rightArm.Reach(Vector3.Lerp(rightArm.End.Bone.position, ShoulderPoint(right, femaleAnimator), embrace),
+                    male.transform.right + Vector3.down, true, ShoulderGrip(maleAnimator,rightArm.End.Bone,false,right,femaleAnimator));
+            }
+            femaleLeftArm.Restore(); femaleRightArm.Restore();
+            var maleLeft = maleAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var maleRight = maleAnimator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            if (maleLeft && maleRight && embrace > .01f)
+            {
+                femaleLeftArm.Reach(Vector3.Lerp(femaleLeftArm.End.Bone.position, ShoulderPoint(maleLeft,maleAnimator), embrace),
+                    -female.transform.right + Vector3.down, true, ShoulderGrip(femaleAnimator,femaleLeftArm.End.Bone,true,maleLeft,maleAnimator));
+                femaleRightArm.Reach(Vector3.Lerp(femaleRightArm.End.Bone.position, ShoulderPoint(maleRight,maleAnimator), embrace),
+                    female.transform.right + Vector3.down, true, ShoulderGrip(femaleAnimator,femaleRightArm.End.Bone,false,maleRight,maleAnimator));
+            }
+            Vector3 focus = (maleHead.position + femaleHead.position) * .5f - Vector3.up * .25f;
+            float yaw = Mathf.Lerp(-8f, 12f, elapsed / profile.Duration);
+            Vector3 offset = facing * Quaternion.Euler(0, yaw, 0) * new Vector3(2.1f, .35f, .4f);
+            Vector3 camera = ClearCamera(focus, offset);
+            view.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(focus - camera));
+            view.fieldOfView = 48f;
+        }
+
+        static readonly float[] CameraAngles = { 0, 180, 45, -45, 135, -135, 90, -90 };
+        Vector3 ClearCamera(Vector3 focus, Vector3 preferred)
+        {
+            float best = 0;
+            Vector3 position = focus + preferred;
+            foreach (float angle in CameraAngles)
+            {
+                var offset = Quaternion.Euler(0,angle,0)*preferred;
+                float distance = offset.magnitude;
+                int count = Physics.SphereCastNonAlloc(focus,.16f,offset.normalized,hits,distance,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                for (int i=0;i<count;i++)
+                    if (!hits[i].collider.GetComponentInParent<CompanionBedSleep>() &&
+                        !hits[i].transform.IsChildOf(player.transform) &&
+                        !hits[i].transform.IsChildOf(male.transform) && !hits[i].transform.IsChildOf(female.transform))
+                        distance=Mathf.Min(distance,Mathf.Max(.65f,hits[i].distance-.15f));
+                if(distance>best){best=distance;position=focus+offset.normalized*distance;}
+                if(distance>=preferred.magnitude-.01f)break;
+            }
+            return position;
+        }
+
+        void GroundFeet(Animator a, Transform model)
+        {
+            var l = a.GetBoneTransform(HumanBodyBones.LeftFoot); var r = a.GetBoneTransform(HumanBodyBones.RightFoot);
+            if (l && r) model.position += Vector3.up * (center.y + .08f - Mathf.Min(l.position.y, r.position.y));
+        }
+
+        static float FeetY(Animator a) => Mathf.Min(a.GetBoneTransform(HumanBodyBones.LeftFoot).position.y,
+            a.GetBoneTransform(HumanBodyBones.RightFoot).position.y);
+        static Vector3 ShoulderPoint(Transform shoulder, Animator partner)
+        {
+            var outward = Vector3.ProjectOnPlane(shoulder.position-partner.GetBoneTransform(HumanBodyBones.Spine).position,Vector3.up).normalized;
+            return shoulder.position + outward*.09f + Vector3.up*.12f;
+        }
+        static Quaternion? ShoulderGrip(Animator wearer,Transform hand,bool left,Transform shoulder,Animator partner)
+        {
+            var inward=Vector3.ProjectOnPlane(partner.GetBoneTransform(HumanBodyBones.Spine).position-shoulder.position,Vector3.up).normalized;
+            return MountedVehicleCrew.HandOrientation(wearer,hand,left,Vector3.down,inward);
+        }
+
+        public void Finish()
+        {
+            if (active != this) return;
+            active = null;
+            PhotoMode.EndMounted(view);
+            if (graph.IsValid()) graph.Destroy();
+            if (hidden != null) for (int i = 0; i < hidden.Length; i++) if (hidden[i]) hidden[i].enabled = hiddenStates[i];
+            if (agent) agent.enabled = agentEnabled;
+            if (follower) follower.enabled = followerEnabled;
+            foreach (var state in bystanders)
+            {
+                if (state.agent) state.agent.enabled = state.agentEnabled;
+                if (state.follower) state.follower.enabled = state.followEnabled;
+            }
+            bystanders.Clear();
+            if (weapons) weapons.SetActive(weaponEnabled);
+            if (view) { view.transform.SetLocalPositionAndRotation(cameraPosition, cameraRotation); view.fieldOfView = cameraFov; }
+            if (player) player.enabled = movementEnabled;
+            if (hud != null) for (int i = 0; i < hud.Length; i++) if (hud[i]) hud[i].enabled = hudStates[i];
+            if (male) Destroy(male); if (female) Destroy(female);
+            Destroy(gameObject);
+        }
+
+        void OnDisable() => Finish();
+        void OnGUI()
+        {
+            if (PhotoMode.IsActive) return;
+            GUI.Box(new Rect((Screen.width - 360) * .5f, Screen.height - 58, 360, 30),
+                ready ? "Rosey · Esc / B to skip" : "Preparing Rosey cutscene…");
+        }
+    }
+}

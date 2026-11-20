@@ -1,0 +1,24 @@
+{
+  "service": "HeyGen",
+  "voiceId": "8c42882f467d4f15890e7c8ceea5b295",
+  "voice": "Rosey",
+  "text": "Come on, let's go jet skiing! You're on! Keep up, you two!",
+  "duration": 4.060544217687075,
+  "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/8c42882f467d4f15890e7c8ceea5b295/id=52461d0c15c24103b127392297b683d9.wav",
+  "phraseCuts": [
+    [
+      0.28,
+      1.94
+    ],
+    [
+      2.04,
+      2.71
+    ],
+    [
+      2.81,
+      4.06
+    ]
+  ],
+  "speed": 1,
+  "pitch": 1
+}

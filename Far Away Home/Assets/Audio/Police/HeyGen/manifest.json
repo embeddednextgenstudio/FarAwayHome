@@ -1,0 +1,384 @@
+{
+  "voiceId": "991e44c70203403aabd0119611fae7c6",
+  "voiceName": "Trevin - Direct & Inspiring",
+  "service": "HeyGen Voice",
+  "model": "server-selected",
+  "format": {
+    "encoding": "pcm",
+    "sampleRate": 44100,
+    "channels": 1,
+    "bitDepth": 16
+  },
+  "lines": [
+    {
+      "id": "police_patrol_01",
+      "context": "Patrol",
+      "text": "Keep the walkway clear, please.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=96dc034f727a4fb4a76f4e484668d5a4.pcm",
+      "duration": 2.353877551020408,
+      "words": [
+        {
+          "text": "Keep",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "the",
+          "start_time": 0.555,
+          "end_time": 0.64
+        },
+        {
+          "text": "walkway",
+          "start_time": 0.683,
+          "end_time": 1.024
+        },
+        {
+          "text": "clear",
+          "start_time": 1.067,
+          "end_time": 1.323
+        },
+        {
+          "text": "please",
+          "start_time": 1.664,
+          "end_time": 1.92
+        }
+      ]
+    },
+    {
+      "id": "police_patrol_02",
+      "context": "Patrol",
+      "text": "Routine patrol. Carry on.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=866ec04cdf644f16ac340c858a2d23c3.pcm",
+      "duration": 2.1382766439909298,
+      "words": [
+        {
+          "text": "Routine",
+          "start_time": 0.299,
+          "end_time": 0.64
+        },
+        {
+          "text": "patrol",
+          "start_time": 0.725,
+          "end_time": 1.024
+        },
+        {
+          "text": "Carry",
+          "start_time": 1.493,
+          "end_time": 1.792
+        },
+        {
+          "text": "on",
+          "start_time": 1.835,
+          "end_time": 1.963
+        }
+      ]
+    },
+    {
+      "id": "police_patrol_03",
+      "context": "Patrol",
+      "text": "Security patrol. Keep moving.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=e68fad052d9042c4ac922ec1d8b7c2eb.pcm",
+      "duration": 2.0235374149659866,
+      "words": [
+        {
+          "text": "Security",
+          "start_time": 0.299,
+          "end_time": 0.64
+        },
+        {
+          "text": "patrol",
+          "start_time": 0.725,
+          "end_time": 1.024
+        },
+        {
+          "text": "Keep",
+          "start_time": 1.408,
+          "end_time": 1.579
+        },
+        {
+          "text": "moving",
+          "start_time": 1.621,
+          "end_time": 1.749
+        }
+      ]
+    },
+    {
+      "id": "police_warning_01",
+      "context": "Warning",
+      "text": "Hold your fire! Stand down.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=0a6d94d78bb241b28d89ad1f718b2baf.pcm",
+      "duration": 1.9692063492063492,
+      "words": [
+        {
+          "text": "Hold",
+          "start_time": 0.341,
+          "end_time": 0.512
+        },
+        {
+          "text": "your",
+          "start_time": 0.555,
+          "end_time": 0.597
+        },
+        {
+          "text": "fire",
+          "start_time": 0.64,
+          "end_time": 0.896
+        },
+        {
+          "text": "Stand",
+          "start_time": 1.195,
+          "end_time": 1.451
+        },
+        {
+          "text": "down",
+          "start_time": 1.536,
+          "end_time": 1.707
+        }
+      ]
+    },
+    {
+      "id": "police_warning_02",
+      "context": "Warning",
+      "text": "Shots fired! Keep back.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=939676aca317459cab13c31aee7c3933.pcm",
+      "duration": 1.9586167800453516,
+      "words": [
+        {
+          "text": "Shots",
+          "start_time": 0.256,
+          "end_time": 0.597
+        },
+        {
+          "text": "fired",
+          "start_time": 0.683,
+          "end_time": 0.981
+        },
+        {
+          "text": "Keep",
+          "start_time": 1.237,
+          "end_time": 1.493
+        },
+        {
+          "text": "back",
+          "start_time": 1.536,
+          "end_time": 1.707
+        }
+      ]
+    },
+    {
+      "id": "police_warning_03",
+      "context": "Warning",
+      "text": "Weapon fire detected. Responding.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=092dbb31af8d422bac1a262e2e169878.pcm",
+      "duration": 2.7718367346938777,
+      "words": [
+        {
+          "text": "Weapon",
+          "start_time": 0.299,
+          "end_time": 0.597
+        },
+        {
+          "text": "fire",
+          "start_time": 0.683,
+          "end_time": 0.853
+        },
+        {
+          "text": "detected",
+          "start_time": 0.981,
+          "end_time": 1.28
+        },
+        {
+          "text": "Responding",
+          "start_time": 1.963,
+          "end_time": 2.432
+        }
+      ]
+    },
+    {
+      "id": "police_engage_01",
+      "context": "Engage",
+      "text": "Suspect in sight.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=9501ee446f7d4ff19451b642b731c9ac.pcm",
+      "duration": 2.0189795918367346,
+      "words": [
+        {
+          "text": "Suspect",
+          "start_time": 0.299,
+          "end_time": 0.768
+        },
+        {
+          "text": "in",
+          "start_time": 0.981,
+          "end_time": 1.237
+        },
+        {
+          "text": "sight",
+          "start_time": 1.28,
+          "end_time": 1.493
+        }
+      ]
+    },
+    {
+      "id": "police_engage_02",
+      "context": "Engage",
+      "text": "Unit engaging. Stay behind cover.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=27a4f6c139074b8f83c6014c1ae536de.pcm",
+      "duration": 2.6905668934240365,
+      "words": [
+        {
+          "text": "Unit",
+          "start_time": 0.256,
+          "end_time": 0.512
+        },
+        {
+          "text": "engaging",
+          "start_time": 0.64,
+          "end_time": 0.896
+        },
+        {
+          "text": "Stay",
+          "start_time": 1.493,
+          "end_time": 1.792
+        },
+        {
+          "text": "behind",
+          "start_time": 1.835,
+          "end_time": 1.92
+        },
+        {
+          "text": "cover",
+          "start_time": 2.133,
+          "end_time": 2.304
+        }
+      ]
+    },
+    {
+      "id": "police_engage_03",
+      "context": "Engage",
+      "text": "Armed suspect spotted.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=cb156bd7aa41470e9b91277a478fa5f2.pcm",
+      "duration": 1.8719501133786849,
+      "words": [
+        {
+          "text": "Armed",
+          "start_time": 0.341,
+          "end_time": 0.555
+        },
+        {
+          "text": "suspect",
+          "start_time": 0.683,
+          "end_time": 1.109
+        },
+        {
+          "text": "spotted",
+          "start_time": 1.28,
+          "end_time": 1.621
+        }
+      ]
+    },
+    {
+      "id": "police_clear_01",
+      "context": "Clear",
+      "text": "Contact lost. Resuming patrol.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=6f9bd8d33025438e9c9c61a9962c6cc1.pcm",
+      "duration": 2.81827664399093,
+      "words": [
+        {
+          "text": "Contact",
+          "start_time": 0.256,
+          "end_time": 0.768
+        },
+        {
+          "text": "lost",
+          "start_time": 0.896,
+          "end_time": 1.109
+        },
+        {
+          "text": "Resuming",
+          "start_time": 1.579,
+          "end_time": 2.0907
+        },
+        {
+          "text": "patrol",
+          "start_time": 2.133,
+          "end_time": 2.517
+        }
+      ]
+    },
+    {
+      "id": "police_clear_02",
+      "context": "Clear",
+      "text": "Area clear. Returning to patrol.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=1c3bf435607c4e7393873d536114ce21.pcm",
+      "duration": 2.6905668934240365,
+      "words": [
+        {
+          "text": "Area",
+          "start_time": 0.299,
+          "end_time": 0.5547
+        },
+        {
+          "text": "clear",
+          "start_time": 0.64,
+          "end_time": 0.853
+        },
+        {
+          "text": "Returning",
+          "start_time": 1.408,
+          "end_time": 1.749
+        },
+        {
+          "text": "to",
+          "start_time": 1.877,
+          "end_time": 1.9627
+        },
+        {
+          "text": "patrol",
+          "start_time": 2.005,
+          "end_time": 2.304
+        }
+      ]
+    },
+    {
+      "id": "police_clear_03",
+      "context": "Clear",
+      "text": "No visual. Standing down.",
+      "status": "generated",
+      "audioUrl": "https://resource2.heygen.ai/text_to_speech/10887ed3975e43078956613219d8e8be/991e44c70203403aabd0119611fae7c6/id=91bc6e5a11c846179b8ff2a19c65e71c.pcm",
+      "duration": 1.9921995464852609,
+      "words": [
+        {
+          "text": "No",
+          "start_time": 0.299,
+          "end_time": 0.469
+        },
+        {
+          "text": "visual",
+          "start_time": 0.512,
+          "end_time": 0.768
+        },
+        {
+          "text": "Standing",
+          "start_time": 1.237,
+          "end_time": 1.493
+        },
+        {
+          "text": "down",
+          "start_time": 1.579,
+          "end_time": 1.749
+        }
+      ]
+    }
+  ]
+}

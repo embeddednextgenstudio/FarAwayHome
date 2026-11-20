@@ -13,7 +13,8 @@ namespace FarAwayHome.Gameplay
             ("Blow a kiss", "Home Blow A Kiss"),
             ("Kiss 1", "Home Imported Kiss"),
             ("Kiss 2", "Home Alternate Kiss"),
-            ("Lie down on bed", LyingDownState)
+            ("Lie down on bed", LyingDownState),
+            ("Cinematic kiss (dressed, 30s)", "Dressed cinematic kiss")
         };
 
         HomeMenuPage m_MenuPage;
@@ -25,6 +26,7 @@ namespace FarAwayHome.Gameplay
         bool PlayImportedRomance(int option)
         {
             if (!HomeCompanionComputer.DevelopmentUnlocked) return false;
+            if (option == 4) return StartCinematicRoseyKiss();
             if (!CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
             if ((m_PlayerInput.transform.position - transform.position).sqrMagnitude > 9f)
             {

@@ -49,7 +49,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (PhotoMode.CapturesInput || LeisureVenue.IsActive || HomeArcade.IsActive) return;
+            if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) || PhotoMode.CapturesInput || LeisureVenue.IsActive || HomeArcade.IsActive) return;
             var k = Keyboard.current;
             var pad = Gamepad.current;
             bool dance = (k != null && k.jKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame);
@@ -303,7 +303,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (PhotoMode.IsActive || DialogueCloseUp.IsActive || HomePoolGame.IsAnyActive || !view || !view.isActiveAndEnabled) return;
+            if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) || PhotoMode.IsActive || DialogueCloseUp.IsActive || HomePoolGame.IsAnyActive || !view || !view.isActiveAndEnabled) return;
             if (current == Activity.None && !string.IsNullOrEmpty(prompt))
                 GUI.Box(new Rect((Screen.width-630f)*.5f, Screen.height-88f,630f,30f), prompt);
             else if (current != Activity.None)

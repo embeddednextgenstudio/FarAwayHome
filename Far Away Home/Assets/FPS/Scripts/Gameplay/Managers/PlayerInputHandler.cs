@@ -79,6 +79,8 @@ namespace Unity.FPS.Gameplay
         }
 
         public bool ActivityCapturesInput => FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
+            || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
+            || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
             || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
             || FarAwayHome.Gameplay.LeisureVenue.IsActive || FarAwayHome.Gameplay.HomeArcade.IsActive;

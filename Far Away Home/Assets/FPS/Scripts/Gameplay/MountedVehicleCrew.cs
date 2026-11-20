@@ -27,6 +27,7 @@ namespace FarAwayHome.Gameplay
         Vector3 m_BoardingPosition;
         float m_BoardingRange=float.PositiveInfinity;
         float m_NextBoardingCheck, m_BoardingDeadline;
+        MainHubFemaleSoldierCompanion m_InvitedPassenger;
         GameObject m_PassengerWeapon;
         bool m_WeaponWasVisible;
         Transform m_PassengerSeat;
@@ -49,9 +50,10 @@ namespace FarAwayHome.Gameplay
         internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
-            Vector3 playerPosition, float boardingRange=float.PositiveInfinity)
+            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null)
         {
             m_BoardingRange=boardingRange;
+            m_InvitedPassenger=invitedPassenger;
             if (avatar && driverSeat.Seat)
             {
                 m_Driver = Object.Instantiate(avatar, driverSeat.Seat);
@@ -73,8 +75,9 @@ namespace FarAwayHome.Gameplay
         {
             if (!passengerSeat.Seat || m_Passenger) return;
             var preferred = CompanionBedSleep.CommandOwner;
-            if (preferred) m_Passenger = preferred.GetComponent<MainHubFemaleSoldierCompanion>();
-            if (!CanBoard(m_Passenger) || (m_Passenger.transform.position-playerPosition).sqrMagnitude>m_BoardingRange*m_BoardingRange)
+            if (m_InvitedPassenger) m_Passenger=m_InvitedPassenger;
+            else if (preferred) m_Passenger = preferred.GetComponent<MainHubFemaleSoldierCompanion>();
+            if (!CanBoard(m_Passenger, m_InvitedPassenger != null) || (m_Passenger.transform.position-playerPosition).sqrMagnitude>m_BoardingRange*m_BoardingRange)
             {
                 m_Passenger = null;
                 float nearest = float.PositiveInfinity;
@@ -201,12 +204,12 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        static bool CanBoard(MainHubFemaleSoldierCompanion companion)
+        static bool CanBoard(MainHubFemaleSoldierCompanion companion, bool invited=false)
         {
             if (!companion || !companion.gameObject.activeInHierarchy) return false;
             if (!companion.TryGetComponent<Health>(out var health) || health.CurrentHealth <= 0f) return false;
             if (companion.TryGetComponent<CompanionBedSleep>(out var home) &&
-                (!home.isActiveAndEnabled || !home.HasCommandFocus || home.IsSeparated || home.VehicleSeated)) return false;
+                (!home.isActiveAndEnabled || (!invited && !home.HasCommandFocus) || home.IsSeparated || home.VehicleSeated)) return false;
             if (!companion.enabled && !home) return false;
             var animator = companion.GetComponentInChildren<Animator>();
             return animator && animator.isHuman && animator.avatar && animator.avatar.isValid;
@@ -259,7 +262,7 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
-        static Quaternion? HandOrientation(Animator animator, Transform hand, bool left, Vector3 fingers, Vector3 palm)
+        internal static Quaternion? HandOrientation(Animator animator, Transform hand, bool left, Vector3 fingers, Vector3 palm)
         {
             if (!hand) return null;
             Transform middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);

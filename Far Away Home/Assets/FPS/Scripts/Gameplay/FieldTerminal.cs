@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         void Awake()=>Instance=this;
         void OnDestroy()
         {
-            EndAllyCall();if(Instance==this)Instance=null;
+            DisposeMessages();EndAllyCall();if(Instance==this)Instance=null;
             if(ringClip)Destroy(ringClip);
             if(phoneSpeaker)Destroy(phoneSpeaker);
         }
@@ -53,10 +53,11 @@ namespace FarAwayHome.Gameplay
             {
                 if(QueueIncoming(callback,"I will be at your place. Come find me when you are ready."))callback=null;
             }
-            bool blocked=PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
+            bool blocked=RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
                 !Player||!Player.isActiveAndEnabled||Player.IsDead||Time.timeScale<=0f;
-            if(blocked){if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
+            if(blocked){SuspendMessagePortrait();if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
+            TickMessages();
             UpdateAllyCalls();
             if(caller!=null&&Time.unscaledTime>=nextRing)
             {
@@ -65,8 +66,8 @@ namespace FarAwayHome.Gameplay
             }
             var k=Keyboard.current;
             if(k==null)return;
-            if(k.mKey.wasPressedThisFrame)SetPage(page==Page.Map?Page.Closed:Page.Map);
-            if(k.pKey.wasPressedThisFrame)SetPage(page==Page.Phone?Page.Closed:Page.Phone);
+            if(!(page==Page.Phone&&typingMessage)&&k.mKey.wasPressedThisFrame)SetPage(page==Page.Map?Page.Closed:Page.Map);
+            if(!(page==Page.Phone&&typingMessage)&&k.pKey.wasPressedThisFrame)SetPage(page==Page.Phone?Page.Closed:Page.Phone);
             if(k.escapeKey.wasPressedThisFrame&&page!=Page.Closed)SetPage(Page.Closed);
         }
 
@@ -160,7 +161,7 @@ namespace FarAwayHome.Gameplay
             Rect panel=new(0f,0f,1000f,650f);
             Color previousColor=GUI.color;GUI.color=new Color(.025f,.055f,.089f,.97f);
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
-            GUI.Label(new Rect(30f,20f,790f,53f),page==Page.Map?"MARS · DISTRICT MAP":"COMMLINK · CALLS",title);
+            GUI.Label(new Rect(30f,20f,790f,53f),page==Page.Map?"MARS · DISTRICT MAP":"COMMLINK · MESSAGES",title);
             if(GUI.Button(new Rect(850f,26f,120f,38f),"Close",button))SetPage(Page.Closed);
             else if(page==Page.Map)DrawMap();else if(page==Page.Phone)DrawPhone();
             GUI.matrix=previous;
@@ -218,6 +219,8 @@ namespace FarAwayHome.Gameplay
                 if(GUI.Button(new Rect(32,390,215,48),"Hang up",button)){contact=null;conversation=null;}
                 return;
             }
+            if(!DrawLegacyPhone){DrawMessenger();return;}
+            if(GUI.Button(new Rect(30,610,250,32),"Back to messages",button)){DrawLegacyPhone=false;showSavedContacts=false;return;}
             if(DrawActiveContacts())return;
             if(!CompanionComputer)return;
             var companion=CompanionComputer.DefaultCompanion;
@@ -244,6 +247,6 @@ namespace FarAwayHome.Gameplay
             if(row==0)GUI.Label(new Rect(32,175,870,100),"Save a companion at the home terminal to add them to your contacts.",body);
         }
 
-        void OnDisable(){EndAllyCall();pendingAlly=null;caller=incoming=null;SetPage(Page.Closed);}
+        void OnDisable(){SuspendMessagePortrait();SaveMessages();EndAllyCall();pendingAlly=null;caller=incoming=null;SetPage(Page.Closed);}
     }
 }

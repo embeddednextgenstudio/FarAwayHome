@@ -24,6 +24,8 @@ public sealed class FAHModularSlidingDoor : MonoBehaviour
 
     public void RequestOpen() => openUntil = Time.time + Mathf.Max(.1f, holdTime);
 
+    float nextVisitorCheck;
+    bool visitorNearby;
     void Update()
     {
         if (!leftPanel || !rightPanel) return;
@@ -31,6 +33,8 @@ public sealed class FAHModularSlidingDoor : MonoBehaviour
         if (cam && Vector3.Distance(cam.transform.position, transform.position +
             transform.up * 1.4f) < triggerDistance)
             RequestOpen();
+        if (Time.time >= nextVisitorCheck) { nextVisitorCheck = Time.time + .2f; visitorNearby = FarAwayHome.Gameplay.FAHDoorVisitors.IsNearby(transform.position, triggerDistance); }
+        if (visitorNearby) RequestOpen();
         bool opening = Time.time < openUntil;
         if (opening != wasOpen)
         {

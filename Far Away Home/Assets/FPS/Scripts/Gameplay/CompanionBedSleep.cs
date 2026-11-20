@@ -174,7 +174,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (VehicleSeated) return;
+            if (VehicleSeated || RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) return;
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;

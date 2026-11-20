@@ -116,6 +116,7 @@ namespace FarAwayHome.Gameplay
                 if (pad?.buttonSouth.wasPressedThisFrame == true || Keyboard.current?.enterKey.wasPressedThisFrame == true) SelectPhoneReply(phoneSelection);
                 if (pad?.buttonEast.wasPressedThisFrame == true) EndAllyCall();
             }
+            else if(contact==null && !DrawLegacyPhone){MessageInput();}
             else if(contact==null && !showSavedContacts)
             {
                 var contacts=PhoneContacts();
