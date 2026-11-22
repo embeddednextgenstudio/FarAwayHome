@@ -4,8 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Adds a small, always-available scene switcher to every loaded game scene.
-/// Add new scene names to AvailableScenes as the arcade grows.
+/// Provides scene navigation inside the standalone legacy arcade scenes.
 /// </summary>
 public sealed class SceneNavigationMenu : MonoBehaviour
 {
@@ -44,14 +43,24 @@ public sealed class SceneNavigationMenu : MonoBehaviour
 
     private static void EnsureMenuExists()
     {
+        if (!IsStandaloneArcade(SceneManager.GetActiveScene().name)) return;
         if (FindObjectOfType<SceneNavigationMenu>() != null) return;
 
         GameObject menuObject = new GameObject("Global Scene Navigation");
         menuObject.AddComponent<SceneNavigationMenu>();
     }
 
+    private static bool IsStandaloneArcade(string sceneName) =>
+        sceneName == "Arcade_Mini_Game" || sceneName == "Space_Shooter_Arcade_Game" ||
+        sceneName == "Arcade_Level";
+
     private void Awake()
     {
+        if (!IsStandaloneArcade(gameObject.scene.name))
+        {
+            enabled = false;
+            return;
+        }
         BuildInterface();
     }
 

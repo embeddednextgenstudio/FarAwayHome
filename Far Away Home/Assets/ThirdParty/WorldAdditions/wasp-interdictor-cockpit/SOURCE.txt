@@ -1,0 +1,4 @@
+Spacefighter Cockpit (Wasp Interdictor) | Comrade1280 | https://skfb.ly/NsXn | CC BY 4.0
+License: https://creativecommons.org/licenses/by/4.0/
+Archive SHA-256: 7B1BCD574060FAAD398E7677314E7EFBF5192C1E2866F810053B1105CCC3895C
+Adaptations: Unity import, materials and in-game camera integration.

@@ -50,10 +50,12 @@ namespace FarAwayHome.Gameplay
             if(lake)
             {
                 var p=lake.transform.position;
-                Add("Helix beach scenery","lets-go-to-the-beach-beach-themed-diorama",p+new Vector3(-153,.04f,32),Quaternion.Euler(0,40,0));
+                Add("Helix resort loungers and changing cabin", "lets-go-to-the-beach-beach-themed-diorama",
+                    Ground(p + new Vector3(-115, 0f, -25), p.y), Quaternion.identity);
+                Add("Helix green sea turtle", "polyfork-sea-turtle",
+                    Ground(p + new Vector3(-103, 0f, -33), p.y), Quaternion.Euler(0f, 75f, 0f));
                 Add("Helix phoenix","phoenix-bird",p+new Vector3(-135,9,25),Quaternion.identity);
                 Add("Helix cliff","peak-cliff-mountain-rock",p+new Vector3(-185,-.2f,75),Quaternion.Euler(0,15,0));
-                Add("Helix sand patch","sand-at-sunset-beach",p+new Vector3(-149,.02f,11),Quaternion.Euler(0,30,0));
             }
             foreach(var range in FindObjectsByType<BotTrainingRange>())if(range.Console)
                 Add("Range monitor "+range.GetEntityId(),"monitoring-station",Ground(range.Console.position+range.Console.right*2.7f,range.transform.position.y),range.Console.rotation);
@@ -63,7 +65,6 @@ namespace FarAwayHome.Gameplay
             {
                 var arrival=computer.ArrivalPoint;string key="Residence "+computer.GetEntityId();
                 Add(key+" Slingshot","2018-polaris-slingshot-grand-touring-le",Ground(arrival.position+arrival.right*8-arrival.forward*5,arrival.position.y),arrival.rotation);
-                Add(key+" hovercar","free-cyberpunk-hovercar",Ground(arrival.position+arrival.right*13-arrival.forward*5,arrival.position.y)+Vector3.up*.2f,arrival.rotation);
             }
         }
         static Vector3 Ground(Vector3 point,float fallback)
@@ -76,7 +77,7 @@ namespace FarAwayHome.Gameplay
         {
             if(Time.unscaledTime<next)return;next=Time.unscaledTime+.5f;
             if(!catalog)catalog=Resources.Load<WorldAdditionCatalog>("WorldAdditions/Catalog");if(!catalog)return;
-            if(scans++<20)Discover();if(!view)view=Camera.main;if(!view)return;
+            if(scans++<20)Discover();view=Camera.main;if(!view)return;
             foreach(var pair in pending.Where(p=>p.Value.isDone).ToArray()){loaded[pair.Key]=pair.Value.asset as GameObject;pending.Remove(pair.Key);}
             foreach(var slot in slots)
             {

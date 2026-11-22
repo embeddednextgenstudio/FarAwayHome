@@ -1,0 +1,3 @@
+Planet Mars - NASA Mars Landing 2021 (CC0 Public Domain).
+MarsSurface.png is the diffuse map from the supplied archive.
+The globe mesh reuses the existing WorldAdditions/invasion-mars prefab.

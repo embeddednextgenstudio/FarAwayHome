@@ -31,3 +31,12 @@ MonoBehaviour:
   - Slug: homecoming-station-interiors
     Resource: WorldAdditions/homecoming-station-interiors
     FurnishingsResource: 
+  - Slug: free-cyberpunk-hovercar
+    Resource: WorldAdditions/free-cyberpunk-hovercar
+    FurnishingsResource: 
+  - Slug: lets-go-to-the-beach-beach-themed-diorama
+    Resource: WorldAdditions/lets-go-to-the-beach-beach-themed-diorama
+    FurnishingsResource: 
+  - Slug: polyfork-sea-turtle
+    Resource: WorldAdditions/polyfork-sea-turtle
+    FurnishingsResource: 

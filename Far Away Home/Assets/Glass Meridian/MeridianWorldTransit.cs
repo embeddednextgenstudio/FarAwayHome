@@ -14,37 +14,53 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     PlayerCharacterController player;
     PlayerInputHandler input;
     string prompt;
+    FarAwayHome.Gameplay.FreeRoamSession session;
+    bool OpeningInProgress => session && session.OpeningInProgress;
     float nextSectorCheck;
     float nextUse;
 
+    bool CanUseTransit => actor && actor.enabled && actor.gameObject.activeInHierarchy;
+
     void Start()
     {
-        player = FindAnyObjectByType<PlayerCharacterController>();
+        BindPlayer();
+        session = FindAnyObjectByType<FarAwayHome.Gameplay.FreeRoamSession>();
+        UpdateSector();
+    }
+
+    void BindPlayer()
+    {
+        player = FindAnyObjectByType<PlayerCharacterController>(FindObjectsInactive.Include);
         if (player)
         {
             actor = player.GetComponent<CharacterController>();
             input = player.GetComponent<PlayerInputHandler>();
         }
-        UpdateSector();
     }
 
     void Update()
     {
         prompt = null;
+        if (!player || !actor) BindPlayer();
         if (!player || !actor) return;
         if (Time.unscaledTime >= nextSectorCheck)
         {
             nextSectorCheck = Time.unscaledTime + .35f;
             UpdateSector();
         }
-        if (!actor.enabled || player.IsDead || !input || !input.CanProcessInput() ||
+        if (!CanUseTransit || player.IsDead || !input || !input.CanProcessInput() ||
             Time.timeScale <= 0 || Time.unscaledTime < nextUse) return;
         var cam = player.PlayerCamera;
         if (!cam || !Physics.Raycast(cam.transform.position, cam.transform.forward,
             out var hit, 3.2f, ~0, QueryTriggerInteraction.Ignore)) return;
         bool toCity = hit.transform == HubPanel;
         if (!toCity && hit.transform != MeridianPanel) return;
-        prompt = toCity ? "Take shuttle to Glass Meridian" : "Return to the original city";
+        if (!toCity && OpeningInProgress)
+        {
+            prompt = "Finish Homecoming in Glass Meridian first";
+            return;
+        }
+        prompt = toCity ? "Take shuttle to Glass Meridian" : "Take shuttle to the Colony Hub";
         if (Keyboard.current?.eKey.wasPressedThisFrame == true ||
             Gamepad.current?.buttonWest.wasPressedThisFrame == true) Travel(toCity);
     }
@@ -52,7 +68,7 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     public bool Travel(bool toCity)
     {
         var arrival = toCity ? MeridianArrival : HubArrival;
-        if (!actor || !actor.enabled || !arrival || !City) return false;
+        if (!CanUseTransit || !arrival || !City || (!toCity && OpeningInProgress)) return false;
         if (toCity && !City.activeSelf) City.SetActive(true);
         var position = arrival.position;
         var center = position + actor.center;
@@ -72,7 +88,17 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     void UpdateSector()
     {
         if (!City || !actor) return;
-        var offset = actor.transform.position - City.transform.position;
+        var subject = actor.transform;
+        if (!actor.gameObject.activeInHierarchy)
+        {
+            // Mounted vehicles suspend the on-foot actor at its boarding position.
+            var view = Camera.main;
+            if (!view) return;
+            var orbit = view.GetComponent<FarAwayHome.Gameplay.MarsRoverOrbitCamera>();
+            subject = orbit && orbit.Target ? orbit.Target : view.transform;
+        }
+
+        var offset = subject.position - City.transform.position;
         offset.y = 0;
         bool near = offset.sqrMagnitude <= ActivateDistance*ActivateDistance;
         if(City.activeSelf != near) City.SetActive(near);

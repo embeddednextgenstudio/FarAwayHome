@@ -80,6 +80,7 @@ namespace Unity.FPS.Gameplay
 
         public bool ActivityCapturesInput => FarAwayHome.Gameplay.WorldHackPanel.CapturesInput || FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
             || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
+            || FarAwayHome.Gameplay.MarsInvasion.CapturesInput
             || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
             || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive

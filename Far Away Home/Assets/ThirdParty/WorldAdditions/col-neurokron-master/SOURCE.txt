@@ -1,0 +1,6 @@
+COL Neurokron Master [CONCEPTUAL SKETCH]
+Eryxian
+https://skfb.ly/pHNHM
+CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0/
+Supplied archive SHA-256: 93E84D4542F90FFAF7CC5D4DADEAAAC6701285408E17978B6B77E289069C51B5
+Adaptations: FBX and Unity conversion, mesh reduction, texture resizing, materials, scale. Adapted visual assets are under CC BY-SA 4.0.

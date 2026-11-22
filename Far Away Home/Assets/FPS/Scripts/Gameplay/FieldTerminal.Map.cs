@@ -1,0 +1,353 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+
+namespace FarAwayHome.Gameplay
+{
+    public sealed partial class FieldTerminal
+    {
+        const float AtlasMinX = -460f, AtlasMinZ = -660f, AtlasWidth = 2160f, AtlasHeight = 1350f;
+        static readonly Vector2 AtlasCenter = new(620f, 15f);
+        static readonly Color MapInk = new(.33f, .76f, .92f);
+        static readonly Color RouteInk = new(.26f, .96f, .73f);
+        static readonly Color MissionInk = new(1f, .75f, .26f);
+        Texture2D atlas;
+        HomecomingMission mappedMission;
+        MarsInvasion mappedInvasion;
+        float nextInvasionSearch;
+        float nextMissionSearch;
+        Vector2 mapCenter = AtlasCenter;
+        float mapZoom = 1.22f;
+        Vector3? destination;
+        string destinationName;
+        bool trackMission, trackIncursion;
+        float routeRefresh;
+        bool routed;
+        Vector3[] routePoints;
+        NavMeshPath navRoute;
+        int controllerRow;
+
+        bool UsingMountedView => Player && !Player.gameObject.activeInHierarchy && Camera.main &&
+            !Player.IsDead && !PhotoMode.CapturesInput && !MarsInvasion.CapturesInput;
+
+        Vector3 NavigationPosition
+        {
+            get
+            {
+                if (!UsingMountedView) return Player.transform.position;
+                var view = Camera.main;
+                var orbit = view.GetComponent<MarsRoverOrbitCamera>();
+                return orbit && orbit.Target ? orbit.Target.position : view.transform.position;
+            }
+        }
+
+        internal void UpdateMountedMap()
+        {
+            if (!UsingMountedView)
+            {
+                if (Player && !Player.gameObject.activeInHierarchy && page == Page.Map) SetPage(Page.Closed);
+                return;
+            }
+            if (!ownsPause && Time.timeScale <= 0f) return;
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            if (keyboard?.mKey.wasPressedThisFrame == true || pad?.selectButton.wasPressedThisFrame == true)
+                SetPage(page == Page.Map ? Page.Closed : Page.Map);
+            else if (page == Page.Map && (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true))
+                SetPage(Page.Closed);
+        }
+
+        internal void DrawMountedMap()
+        {
+            if (!UsingMountedView) return;
+            if (page == Page.Map || page == Page.Closed) DrawTerminal();
+        }
+
+        void OpenMap()
+        {
+            atlas ??= Resources.Load<Texture2D>("WorldAdditions/terrain-atlas");
+            routeRefresh = 0;
+            controllerRow = 0;
+        }
+
+        Transform MissionTarget(out string title, out string objective)
+        {
+            title = null;
+            objective = null;
+            if (!mappedInvasion && Time.unscaledTime >= nextInvasionSearch)
+            {
+                nextInvasionSearch = Time.unscaledTime + 1f;
+                mappedInvasion = FindAnyObjectByType<MarsInvasion>();
+            }
+            var invasion = mappedInvasion;
+            if (invasion && invasion.CurrentObjective(out var anchor, out objective))
+            {
+                title = "Glass Meridian invasion";
+                return anchor;
+            }
+            if (Time.unscaledTime >= nextMissionSearch)
+            {
+                nextMissionSearch = Time.unscaledTime + 1f;
+                mappedMission = FindAnyObjectByType<HomecomingMission>();
+            }
+            if (!mappedMission || !mappedMission.isActiveAndEnabled || mappedMission.Finished) return null;
+            title = "Mission 01 · Homecoming";
+            objective = mappedMission.Objective();
+            return mappedMission.Target();
+        }
+
+        void PointTo(Vector3 point, string label)
+        {
+            trackMission = false;
+            trackIncursion = false;
+            destination = point;
+            destinationName = label;
+            routeRefresh = 0;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+        }
+
+        void TrackActiveMission()
+        {
+            trackMission = true;
+            trackIncursion = false;
+            destination = null;
+            routeRefresh = 0;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+        }
+
+        void TrackActiveIncursion()
+        {
+            trackIncursion = true;
+            trackMission = false;
+            destination = null;
+            routeRefresh = 0;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+        }
+
+        bool RouteTarget(out Vector3 target, out string text)
+        {
+            var objective = MissionTarget(out _, out var label);
+            if (trackIncursion)
+            {
+                if (mappedInvasion && mappedInvasion.TryGetIncursion(out var incursion, out text))
+                {
+                    target = incursion.position;
+                    return true;
+                }
+                trackIncursion = false;
+            }
+            if ((trackMission || !destination.HasValue) && objective)
+            {
+                target = objective.position;
+                text = label;
+                return true;
+            }
+
+            target = destination.GetValueOrDefault();
+            text = destinationName;
+            return destination.HasValue;
+        }
+
+        void UpdateRoute(Vector3 origin, Vector3 target)
+        {
+            if (routePoints != null && Time.unscaledTime < routeRefresh) return;
+            routeRefresh = Time.unscaledTime + 1f;
+            navRoute ??= new NavMeshPath();
+            routed = NavMesh.SamplePosition(origin, out var from, 7f, NavMesh.AllAreas) &&
+                NavMesh.SamplePosition(target, out var to, 7f, NavMesh.AllAreas) &&
+                NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, navRoute) &&
+                navRoute.status == NavMeshPathStatus.PathComplete && navRoute.corners.Length > 1;
+            routePoints = routed ? navRoute.corners : new[] { origin, target };
+        }
+
+        void DrawNavigation()
+        {
+            if (!RouteTarget(out var target, out var label)) return;
+            var view = Camera.main;
+            if (!view) return;
+            var origin = NavigationPosition;
+            UpdateRoute(origin, target);
+            var delta = target - origin;
+            if (delta.sqrMagnitude < 9f && destination.HasValue && !trackMission)
+            {
+                destination = null;
+                routePoints = null;
+                return;
+            }
+            Vector3 next = target;
+            if (routed)
+            {
+                for (int i = 1; i < routePoints.Length; i++)
+                    if ((routePoints[i] - origin).sqrMagnitude > 16f) { next = routePoints[i]; break; }
+            }
+            var relative = Quaternion.Euler(0, -view.transform.eulerAngles.y, 0) * (next - origin);
+            string arrow = relative.z < -.35f * Mathf.Abs(relative.x) ? "↓" :
+                Mathf.Abs(relative.x) > .45f * relative.z ? (relative.x < 0 ? "←" : "→") : "↑";
+            GUI.Box(new Rect(22f, Screen.height - 118f, Mathf.Min(450f, Screen.width - 44f), 48f),
+                $"{arrow}  {label}  ·  {delta.magnitude:0} m  ·  M", button);
+        }
+
+        void DrawAtlas()
+        {
+            var chart = new Rect(0f, 0f, 706f, 510f);
+            var viewport = new Rect(20f, 90f, chart.width, chart.height);
+            float meters = AtlasWidth / mapZoom;
+            float factor = chart.width / meters;
+            var ev = Event.current;
+
+            if (viewport.Contains(ev.mousePosition) && ev.type == EventType.ScrollWheel)
+            {
+                var atInput = (ev.mousePosition - viewport.center) / factor;
+                var before = mapCenter + new Vector2(atInput.x, -atInput.y);
+                mapZoom = Mathf.Clamp(mapZoom * Mathf.Exp(-ev.delta.y * .15f), .75f, 15f);
+                float afterFactor = chart.width / (AtlasWidth / mapZoom);
+                mapCenter = before - new Vector2(ev.mousePosition.x - viewport.center.x, viewport.center.y - ev.mousePosition.y) / afterFactor;
+                ev.Use();
+            }
+            if (viewport.Contains(ev.mousePosition) && ev.type == EventType.MouseDrag && ev.button == 0)
+            {
+                mapCenter -= new Vector2(ev.delta.x, -ev.delta.y) / factor;
+                ev.Use();
+            }
+            mapCenter.x = Mathf.Clamp(mapCenter.x, AtlasMinX, AtlasMinX + AtlasWidth);
+            mapCenter.y = Mathf.Clamp(mapCenter.y, AtlasMinZ, AtlasMinZ + AtlasHeight);
+
+            var missionAnchor = MissionTarget(out var missionTitle, out var objective);
+            Transform incursion = null;
+            if (mappedInvasion) mappedInvasion.TryGetIncursion(out incursion, out _);
+            Vector3 position = NavigationPosition;
+            GUI.BeginGroup(viewport);
+            FillMap(chart, new Color(.055f, .076f, .094f));
+            Vector2 At(Vector3 p) => chart.center + new Vector2(p.x - mapCenter.x, mapCenter.y - p.z) * factor;
+            if (atlas)
+            {
+                var upper = At(new Vector3(AtlasMinX, 0f, AtlasMinZ + AtlasHeight));
+                GUI.DrawTexture(new Rect(upper.x, upper.y, AtlasWidth * factor, AtlasHeight * factor), atlas);
+            }
+
+            if (RouteTarget(out var goal, out _))
+            {
+                UpdateRoute(position, goal);
+                for (int i = 1; i < routePoints.Length; i++) DrawRouteLine(At(routePoints[i - 1]), At(routePoints[i]), routed);
+                Pin(At(goal), "WAYPOINT", RouteInk, false);
+            }
+
+            if (Locations != null)
+            {
+                for (int i = 0; i < Locations.Length; i++)
+                {
+                    var place = Locations[i];
+                    if (place.Point && Pin(At(place.Point.position), mapZoom >= 2f ? place.Name : null, MapInk, true))
+                        PointTo(place.Point.position, place.Name);
+                }
+            }
+            if (missionAnchor && Pin(At(missionAnchor.position), "OBJECTIVE", MissionInk, true)) TrackActiveMission();
+            if (incursion && Pin(At(incursion.position), "INCURSION", MissionInk, true)) TrackActiveIncursion();
+            Pin(At(position), "YOU", Color.white, false);
+            GUI.Label(new Rect(12, 8, 44, 30), "N ↑", selected);
+            if (chart.Contains(ev.mousePosition) && ev.type == EventType.MouseDown && ev.button == 1)
+            {
+                var offset = (ev.mousePosition - chart.center) / factor;
+                var point = new Vector3(mapCenter.x + offset.x, position.y, mapCenter.y - offset.y);
+                if (Physics.Raycast(point + Vector3.up * 170f, Vector3.down, out var floor, 320f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    point.y = floor.point.y;
+                PointTo(point, "Custom waypoint");
+                ev.Use();
+            }
+            GUI.EndGroup();
+
+            var list = new Rect(744f, 90f, 237f, 510f);
+            FillMap(list, new Color(.045f, .082f, .112f));
+            float row = 0;
+            var pad = Gamepad.current;
+            int missionCount = (missionAnchor ? 1 : 0) + (incursion ? 1 : 0);
+            int count = (Locations?.Length ?? 0) + missionCount;
+            if (pad != null && count > 0 && ev.type == EventType.Repaint)
+            {
+                controllerRow = Mathf.Clamp(controllerRow, 0, count - 1);
+                if (pad.dpad.down.wasPressedThisFrame) controllerRow = (controllerRow + 1) % count;
+                if (pad.dpad.up.wasPressedThisFrame) controllerRow = (controllerRow + count - 1) % count;
+                if (pad.buttonSouth.wasPressedThisFrame)
+                {
+                    int item = controllerRow - missionCount;
+                    if (item < 0)
+                    {
+                        if (missionAnchor && controllerRow == 0) TrackActiveMission();
+                        else TrackActiveIncursion();
+                    }
+                    else if (Locations[item].Point) PointTo(Locations[item].Point.position, Locations[item].Name);
+                }
+            }
+            scroll = GUI.BeginScrollView(list, scroll, new Rect(0, 0, 217f, Mathf.Max(507f, 214 + (Locations?.Length ?? 0) * 38)));
+            GUI.Label(new Rect(10, row, 200, 36), "MISSIONS", selected);
+            row += 37;
+            if (missionAnchor)
+            {
+                if (GUI.Button(new Rect(9, row, 201, 36), missionTitle, controllerRow == 0 ? selected : button))
+                    TrackActiveMission();
+                row += 37;
+                GUI.Label(new Rect(9, row, 201, 55), objective, body);
+                row += 59;
+            }
+            else if (!incursion)
+            {
+                GUI.Label(new Rect(9, row, 201, 36), "No active mission", body);
+                row += 36;
+            }
+            if (incursion)
+            {
+                if (GUI.Button(new Rect(9, row, 201, 36), "Earth incursion", controllerRow == (missionAnchor ? 1 : 0) ? selected : button))
+                    TrackActiveIncursion();
+                row += 39;
+            }
+            GUI.Label(new Rect(10, row, 200, 36), "LOCATIONS", selected);
+            row += 37;
+            if (Locations != null)
+                for (int i = 0; i < Locations.Length; i++)
+                {
+                    var place = Locations[i];
+                    if (place.Point && GUI.Button(new Rect(9, row, 201, 34), place.Name,
+                        controllerRow == i + missionCount ? selected : button))
+                        PointTo(place.Point.position, place.Name);
+                    row += 38;
+                }
+            GUI.EndScrollView();
+            GUI.Label(new Rect(22, 612, 510, 30),
+                $"Drag to pan · Scroll to zoom · Right-click to mark   {(routePoints != null && !routed ? "·  Direct bearing" : "")}", body);
+            if (GUI.Button(new Rect(544, 608, 177, 32), "Center on player", button))
+                { mapCenter = new Vector2(position.x, position.z); mapZoom = 5f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
+            if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))
+                { destination = null; trackMission = false; trackIncursion = false; routePoints = null; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
+        }
+
+        bool Pin(Vector2 point, string label, Color color, bool clickable)
+        {
+            FillMap(new Rect(point.x - 4, point.y - 4, 8, 8), color);
+            if (label != null) GUI.Label(new Rect(point.x + 8, point.y - 12, 195, 26), label, selected);
+            return clickable && GUI.Button(new Rect(point.x - 8, point.y - 8, label == null ? 16 : Mathf.Min(160, 18 + label.Length * 7), 21),
+                GUIContent.none, GUIStyle.none);
+        }
+
+        static void FillMap(Rect rect, Color color)
+        {
+            var old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        static void DrawRouteLine(Vector2 start, Vector2 end, bool actual)
+        {
+            var delta = end - start;
+            var previous = GUI.matrix;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, start);
+            float length = delta.magnitude;
+            if (actual) FillMap(new Rect(start.x, start.y - 1.4f, length, 3f), RouteInk);
+            else for (float i = 0; i < length; i += 12f)
+                FillMap(new Rect(start.x + i, start.y - 1f, Mathf.Min(6f, length - i), 2f), RouteInk);
+            GUI.matrix = previous;
+        }
+    }
+}

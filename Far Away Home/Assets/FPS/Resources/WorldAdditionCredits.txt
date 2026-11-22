@@ -29,3 +29,13 @@ Modern Night Building (Game-ready) — Ishxxn — https://skfb.ly/pNGUK — CC B
 Polaris terms supplied by owner: worldwide use in all types of media, commercially or not, and derivative works, under basic restrictions.
 Adaptations: Unity/Blender conversion, materials, scale, collision and runtime integration where deployed.
 Hovercar adaptations retain CC BY-SA 4.0. Original source archive hash and import inventory retained in project review data.
+Sea turtle — Polyfork — https://polyfork.dev/asset/sea-turtle-base — CC BY 4.0. Adaptations: Unity material conversion, scale and shoreline placement.
+
+Luminaris Starship | iggy-design | https://skfb.ly/QPX8 | CC BY 4.0
+Sci Fi Fighter Jet | Artifacts Hub 3d | https://sketchfab.com/3d-models/sci-fi-fighter-jet-fc8fd0644f234c29a47f7dbb76c0d7eb | CC BY 4.0
+Void Voyager | Sci-Fi Dropship | Military VTOL | UNREAL JOELAB | https://skfb.ly/pLPsE | CC BY 4.0
+Cyborg | minhdaow | https://skfb.ly/6sv7O | CC BY 4.0
+Invasion asset adaptations include Unity import, texture and material conversion, model scale, and encounter integration.
+COL Neurokron Master [CONCEPTUAL SKETCH] | Eryxian | https://skfb.ly/pHNHM | CC BY-SA 4.0. Adapted visual assets remain CC BY-SA 4.0.
+Spacefighter Cockpit (Wasp Interdictor) | Comrade1280 | https://skfb.ly/NsXn | CC BY 4.0
+Inside Galaxy Skybox HDRI 360 panorama | Aliaksandr.melas | https://skfb.ly/oKvV8 | CC BY 4.0

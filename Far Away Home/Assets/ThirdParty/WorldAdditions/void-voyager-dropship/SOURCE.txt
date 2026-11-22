@@ -1,0 +1,6 @@
+Void Voyager |Sci-Fi Dropship | Military VTOL
+UNREAL JOELAB
+https://skfb.ly/pLPsE
+CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/
+Supplied archive SHA-256: 5C6E1C8B84BE38C48480D16C99F466D3C12F61F812A1363AA91668ADADD2C6D4
+Adaptations: model import or conversion, Unity materials, scale, and encounter integration.

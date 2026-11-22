@@ -1,0 +1,11 @@
+Far Away Home temporary invasion dialogue
+
+Active May dialogue (janet_*.mp3): user-supplied HeyGen recordings, Janet (Warm & Approachable).
+Legacy May dialogue (may_*.wav): Piper en_US-lessac-low, v1.0.0
+https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_US/lessac/low
+Active cyborg dialogue (norman_*.mp3): user-supplied HeyGen recordings, Norman (Serious).
+Legacy cyborg dialogue (cyborg_*.wav): Piper en_US-ryan-low, v1.0.0
+https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_US/ryan/low
+
+Replace WAV files in this folder in place, keeping the filenames and Unity .meta files.
+English subtitle copy and trigger timing are in MarsInvasion.Voice.cs and the related mission scripts.

@@ -1,0 +1,6 @@
+Cyborg
+minhdaow
+https://skfb.ly/6sv7O
+CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/
+Supplied archive SHA-256: 9AE68A248376FB8F533D05FEAC4AD5AD9F8BC4E7D59555096D9EA2E7C230E591
+Adaptations: model import or conversion, Unity materials, scale, and encounter integration.

@@ -93,7 +93,7 @@ namespace FarAwayHome.Gameplay.Social
             if(Time.time>=nextDiscover){nextDiscover=Time.time+5;DiscoverPeople();}
             if(Time.time>=nextTick){nextTick=Time.time+.5f;TickSchedules();}
             if(Time.time>=nextSocial){nextSocial=Time.time+9;if(EnableAutonomousSocial)TickSocial();}
-            TickInterface();
+            if (!MarsInvasion.CapturesInput) TickInterface();
         }
         public static string FemaleId(string name)=>"woman:"+(name??"resident").Trim().ToLowerInvariant();
         void DiscoverPeople()

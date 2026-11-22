@@ -1,0 +1,303 @@
+using UnityEngine;
+
+namespace FarAwayHome.Gameplay
+{
+    public static class HomecomingPrologue
+    {
+        public static int Length => MarsInvasion.Prologue.Length;
+        public static bool Draw(ref GUIStyle style, int characterCount)
+        {
+            float w = Screen.width, h = Screen.height;
+            GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.blackTexture);
+            style ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            style.fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(w / 42f, h / 25f), 12f, 29f));
+            GUI.Label(new Rect(w * .15f, h * .1f, w * .7f, h * .74f), MarsInvasion.Prologue.Substring(0, Mathf.Clamp(characterCount, 0, Length)), style);
+            return GUI.Button(new Rect(w * .33f, h * .88f, w * .34f, 34f), characterCount < Length ? "Enter / A  ·  Reveal text" : "Enter / A  ·  Continue");
+        }
+    }
+
+    internal sealed partial class MarsInvasion
+    {
+        const int OrbitalLayer = 2;
+        GameObject orbit, carrier, globe;
+        Transform orbitalPods;
+        Transform[] landingPods;
+        Vector3[] touchdown;
+        bool[] impactPlayed;
+        float lastImpact = -10f;
+        Material podHull, podHeat, starMaterial;
+        int streetMask;
+        CameraClearFlags streetClear;
+        Color streetBackground;
+        float streetFar, streetFov;
+        bool orbitalView, podsLanded;
+
+        AudioClip shipEngine, carrierEngine, shipCannon, shipExplosion;
+
+        void LoadEnemyAudio()
+        {
+            var sounds = Resources.Load<GameObject>("WorldAdditions/invasion-audio");
+            var ships = Resources.Load<GameObject>("WorldAdditions/spaceship-audio");
+            if (ships)
+            {
+                AudioClip Clip(string cue) => ships.transform.Find(cue)?.GetComponent<AudioSource>()?.clip;
+                shipEngine = Clip("Interceptor");
+                carrierEngine = Clip("Carrier");
+                shipCannon = Clip("Cannon");
+                shipExplosion = Clip("Explosion");
+            }
+            if (!sounds) return;
+            commanderShot = sounds.transform.Find("Turret_Attack")?.GetComponent<AudioSource>()?.clip;
+            soldierShot = sounds.transform.Find("Hoverbot_Attack")?.GetComponent<AudioSource>()?.clip;
+            commanderDeath = sounds.transform.Find("Turret_Death")?.GetComponent<AudioSource>()?.clip;
+            soldierDeath = sounds.transform.Find("Hoverbot_Death")?.GetComponent<AudioSource>()?.clip;
+        }
+
+        static void AddShipEngine(Transform ship, AudioClip clip, float volume, float spatialBlend = 1f)
+        {
+            if (!ship || !clip) return;
+            var audio = ship.gameObject.AddComponent<AudioSource>();
+            audio.clip = clip;
+            audio.playOnAwake = false;
+            audio.loop = true;
+            audio.volume = volume;
+            audio.spatialBlend = spatialBlend;
+            audio.minDistance = 12f;
+            audio.maxDistance = 115f;
+            audio.dopplerLevel = 0f;
+            audio.Play();
+        }
+
+        void PlayEnemySound(AudioClip clip, Vector3 position, float volume, float pitch, float spatialBlend = 1f)
+        {
+            if (!clip) return;
+            var source = new GameObject("Invasion audio");
+            source.transform.position = position;
+            var audio = source.AddComponent<AudioSource>();
+            audio.spatialBlend = spatialBlend;
+            audio.minDistance = 5f;
+            audio.maxDistance = 75f;
+            audio.pitch = pitch;
+            audio.PlayOneShot(clip, volume);
+            Destroy(source, clip.length / pitch + .2f);
+        }
+
+        void PrepareLanding()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader)
+            {
+                podHull = new Material(shader) { color = new Color(.13f, .18f, .22f) };
+                podHull.SetFloat("_Metallic", .8f);
+                podHull.SetFloat("_Smoothness", .49f);
+                podHeat = new Material(shader) { color = new Color(.7f, .17f, .055f) };
+                podHeat.EnableKeyword("_EMISSION");
+                podHeat.SetColor("_EmissionColor", new Color(1.4f, .2f, .04f));
+            }
+
+            landingPods = new Transform[3];
+            touchdown = new Vector3[landingPods.Length];
+            impactPlayed = new bool[landingPods.Length];
+            for (int i = 0; i < landingPods.Length; i++)
+            {
+                landingPods[i] = MakePod(group.transform, 1f);
+                touchdown[i] = Ground(raidCenter + new Vector3(8f + (i == 1 ? 3.7f : 0f), 0, (i - 1) * 5f));
+                landingPods[i].gameObject.SetActive(false);
+            }
+
+            var globeAsset = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
+            var shipAsset = Resources.Load<GameObject>("WorldAdditions/invasion-luminaris");
+            if (!shipAsset) shipAsset = Resources.Load<GameObject>("WorldAdditions/invasion-orbital-carrier");
+            if (!cinema || !globeAsset || !shipAsset) return;
+            orbit = new GameObject("Orbital approach");
+            orbit.transform.SetParent(group.transform, false);
+            orbit.transform.position = Vector3.up * 2400f;
+            globe = Instantiate(globeAsset, orbit.transform, false);
+            globe.transform.localPosition = new Vector3(14, -6, 95);
+            globe.transform.localScale = Vector3.one * .105f;
+            carrier = Instantiate(shipAsset, orbit.transform, false);
+            carrier.transform.localScale = Vector3.one;
+            AddShipEngine(carrier.transform, carrierEngine, .23f);
+            carrier.transform.localRotation = Quaternion.Euler(9f, 33f, -13f);
+            orbitalPods = new GameObject("Pod release").transform;
+            orbitalPods.SetParent(carrier.transform, false);
+            for (int i = 0; i < 3; i++)
+            {
+                var pod = MakePod(orbitalPods, .48f);
+                pod.localPosition = new Vector3((i - 1) * 2.3f, -1, -2f + i);
+                pod.localRotation = Quaternion.Euler(34, 0, 12);
+            }
+            AddStarField(orbit.transform, 185f);
+            foreach (var child in orbit.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = OrbitalLayer;
+            var key = new GameObject("Orbital lighting").AddComponent<Light>();
+            key.transform.SetParent(orbit.transform, false);
+            key.type = LightType.Directional;
+            key.cullingMask = 1 << OrbitalLayer;
+            key.color = new Color(1f, .83f, .7f);
+            key.intensity = 2.1f;
+            key.transform.localRotation = Quaternion.Euler(27f, -34f, 0f);
+            streetMask = cinema.cullingMask;
+            streetClear = cinema.clearFlags;
+            streetBackground = cinema.backgroundColor;
+            streetFar = cinema.farClipPlane;
+            streetFov = cinema.fieldOfView;
+            cinema.cullingMask = 1 << OrbitalLayer;
+            cinema.clearFlags = CameraClearFlags.SolidColor;
+            cinema.backgroundColor = new Color(.007f, .01f, .025f);
+            cinema.farClipPlane = 250f;
+            ApplySpaceSky();
+            orbitalView = true;
+        }
+
+        void AddStarField(Transform parent, float radius)
+        {
+            if (!starMaterial)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Unlit");
+                if (!shader) return;
+                starMaterial = new Material(shader) { color = new Color(.88f, .92f, 1f) };
+                starMaterial.SetFloat("_Cull", 0);
+            }
+            const int count = 360;
+            var vertices = new Vector3[count * 4];
+            var indices = new int[count * 6];
+            var random = new System.Random(7812);
+            for (int i = 0; i < count; i++)
+            {
+                float y = (float)random.NextDouble() * 2f - 1f;
+                float azimuth = (float)random.NextDouble() * 2f * Mathf.PI;
+                float flat = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y));
+                var unit = new Vector3(Mathf.Cos(azimuth) * flat, y, Mathf.Sin(azimuth) * flat);
+                var point = unit * radius;
+                float size = radius * Mathf.Lerp(.0008f, .002f, (float)random.NextDouble());
+                var right = Vector3.Cross(Vector3.up, unit).normalized * size;
+                var upward = Vector3.Cross(unit, right).normalized * size;
+                int v = i * 4;
+                vertices[v] = point - right - upward;
+                vertices[v + 1] = point + right - upward;
+                vertices[v + 2] = point + right + upward;
+                vertices[v + 3] = point - right + upward;
+                int index = i * 6;
+                indices[index] = v;
+                indices[index + 1] = v + 1;
+                indices[index + 2] = v + 2;
+                indices[index + 3] = v;
+                indices[index + 4] = v + 2;
+                indices[index + 5] = v + 3;
+            }
+            var stars = new GameObject("Orbital star field");
+            stars.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = "Orbital star field", vertices = vertices, triangles = indices };
+            mesh.RecalculateBounds();
+            stars.AddComponent<MeshFilter>().sharedMesh = mesh;
+            stars.AddComponent<MeshRenderer>().sharedMaterial = starMaterial;
+            if (radius < 300f) openingStars = mesh;
+            else fightStars = mesh;
+        }
+
+        Mesh openingStars, fightStars;
+
+        Transform MakePod(Transform parent, float scale)
+        {
+            var root = new GameObject("Earth assault pod").transform;
+            root.SetParent(parent, false);
+            root.localScale = Vector3.one * scale;
+            Part(PrimitiveType.Capsule, new Vector3(0, 2.8f, 0), new Vector3(3.1f, 2.85f, 3.25f), podHull);
+            Part(PrimitiveType.Cylinder, new Vector3(0, .76f, 0), new Vector3(3.48f, .34f, 3.48f), podHeat);
+            Part(PrimitiveType.Cube, new Vector3(0, 1.94f, -1.5f), new Vector3(1.2f, 2.72f, .32f), podHeat);
+            for (int i = 0; i < 4; i++)
+            {
+                var arm = Quaternion.Euler(0, i * 90f, 0);
+                var foot = Part(PrimitiveType.Cube, arm * new Vector3(0, .38f, 1.82f), new Vector3(.75f, .7f, 1.22f), podHull);
+                foot.localRotation = arm;
+            }
+            return root;
+
+            Transform Part(PrimitiveType type, Vector3 position, Vector3 size, Material material)
+            {
+                var part = GameObject.CreatePrimitive(type);
+                part.transform.SetParent(root, false);
+                part.transform.localPosition = position;
+                part.transform.localScale = size;
+                part.GetComponent<Collider>().enabled = false;
+                if (material) part.GetComponent<Renderer>().sharedMaterial = material;
+                return part.transform;
+            }
+        }
+
+        void ShowOrbit(float time)
+        {
+            if (!orbitalView || !cinema) return;
+            float t = Mathf.Clamp01(time / 5f);
+            carrier.transform.localPosition = Vector3.Lerp(new Vector3(-12, 5, 10), new Vector3(0, 1, 50), t);
+            globe.transform.localRotation = Quaternion.Euler(9f, 110f + time * 1.5f, 11f);
+            for (int i = 0; i < orbitalPods.childCount; i++)
+            {
+                var p = orbitalPods.GetChild(i);
+                float drop = Mathf.Max(0, time - 2.2f - i * .28f);
+                p.localPosition = new Vector3((i - 1) * (2.3f + drop), -1 - 2f * drop, -2 + i + 9f * drop);
+            }
+            cinema.transform.SetPositionAndRotation(orbit.transform.position + new Vector3(-3, 2.8f, 0),
+                Quaternion.Euler(0f, 5f, 0f));
+        }
+
+        void EndOrbitalShot()
+        {
+            if (!orbitalView) return;
+            orbitalView = false;
+            if (cinema)
+            {
+                cinema.cullingMask = streetMask;
+                cinema.clearFlags = streetClear;
+                cinema.backgroundColor = streetBackground;
+                cinema.farClipPlane = streetFar;
+                cinema.fieldOfView = streetFov;
+                RestoreStreetSky();
+            }
+            if (orbit) Destroy(orbit);
+            if (openingStars) { Destroy(openingStars); openingStars = null; }
+            if (fightStars) { Destroy(fightStars); fightStars = null; }
+        }
+
+        Vector3 ImpactShake()
+        {
+            float elapsed = Time.unscaledTime - lastImpact;
+            if (elapsed >= .46f) return Vector3.zero;
+            float intensity = .35f * Mathf.Pow(1f - elapsed / .46f, 2);
+            return new Vector3(Mathf.Sin(elapsed * 109f), Mathf.Cos(elapsed * 146f), 0) * intensity;
+        }
+
+        void PodImpact(Vector3 at)
+        {
+            lastImpact = Time.unscaledTime;
+            PlayEnemySound(commanderDeath, at, 1.2f, .57f);
+            var flare = new GameObject("Pod impact flare").AddComponent<Light>();
+            flare.transform.position = at + Vector3.up;
+            flare.range = 16;
+            flare.color = new Color(1f, .23f, .045f);
+            flare.intensity = 13f;
+            Destroy(flare.gameObject, .16f);
+        }
+
+        void LandPods(bool instantly, float time = 0)
+        {
+            if (landingPods == null || podsLanded) return;
+            bool allLanded = true;
+            for (int i = 0; i < landingPods.Length; i++)
+            {
+                float progress = instantly ? 1f : Mathf.Clamp01((time - i * .37f) / 2.75f);
+                var pod = landingPods[i];
+                pod.gameObject.SetActive(true);
+                pod.SetPositionAndRotation(touchdown[i] + new Vector3(5f, 43f, 0f) * Mathf.Pow(1f - progress, 1.6f),
+                    Quaternion.Euler(0f, -90f, Mathf.Lerp(-18f, 0f, progress)));
+                if (progress >= 1f && !impactPlayed[i])
+                {
+                    impactPlayed[i] = true;
+                    if (!instantly) PodImpact(touchdown[i]);
+                }
+                allLanded &= progress >= 1f;
+            }
+            podsLanded = allLanded;
+        }
+    }
+}

@@ -23,10 +23,19 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     public VideoClip FlythroughVideo;
     VideoPlayer m_Video;
     Texture2D m_White;
+    Texture2D m_EndlessFloor;
     GUIStyle m_Title, m_Subtitle, m_Prompt, m_Small;
     float m_Elapsed;
     bool m_Menu;
+    bool m_ModeSelection;
     bool m_Loading;
+    bool m_Homecoming;
+    bool m_Prologue;
+    float m_PrologueAt;
+    int m_PrologueCharacters;
+    GUIStyle m_OpeningCopy;
+    AudioSource m_PrologueVoice;
+    float m_PrologueRevealSeconds;
 
     void Awake()
     {
@@ -35,7 +44,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_White.Apply();
         m_White.hideFlags = HideFlags.DontSave;
         m_Elapsed = 0f;
-        if (FlythroughVideo != null)
+        m_EndlessFloor = Resources.Load<Texture2D>("IntroMenu/EndlessFloor");
+        if (!m_EndlessFloor && FlythroughVideo != null)
         {
             m_Video = gameObject.AddComponent<VideoPlayer>();
             m_Video.playOnAwake = false;
@@ -59,15 +69,46 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (m_Elapsed >= introEnd) m_Menu = true;
         var keyboard = Keyboard.current;
         var pad = Gamepad.current;
+        if (m_ModeSelection && !m_Loading && !m_Prologue)
+        {
+            if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
+            {
+                m_ModeSelection = false;
+                return;
+            }
+            if (keyboard?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
+                { if (m_Homecoming) InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); m_Homecoming = false; }
+            if (keyboard?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
+                { if (!m_Homecoming) InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); m_Homecoming = true; }
+        }
         bool confirm = (keyboard != null && (keyboard.enterKey.wasPressedThisFrame ||
             keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) ||
             (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
+        if (m_Prologue)
+        {
+            float progress = Mathf.Clamp01((Time.unscaledTime - m_PrologueAt) / m_PrologueRevealSeconds);
+            int shown = Mathf.FloorToInt(progress * HomecomingPrologue.Length);
+            if (shown > m_PrologueCharacters)
+            {
+                m_PrologueCharacters = shown;
+                InterfaceAudio.TypeTick(m_PrologueVoice && m_PrologueVoice.isPlaying ? .045f : .16f);
+            }
+            if (confirm && Time.unscaledTime > m_PrologueAt + .4f) AdvancePrologue();
+            return;
+        }
         if (!confirm) return;
         if (!m_Menu)
         {
             if (AllowSkip) { m_Elapsed = introEnd; m_Menu = true; }
         }
-        else StartGame();
+        else if (m_ModeSelection) StartGame();
+        else OpenModeSelection();
+    }
+
+    void OpenModeSelection()
+    {
+        m_ModeSelection = true;
+        InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
     }
 
     void StartGame()
@@ -78,12 +119,57 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             Debug.LogError("Far Away Home intro: scene '" + StartScene + "' is not in Build Settings.");
             return;
         }
-        PenalColonyCampaign.Selected = false;
-        m_Loading = true;
-        StartCoroutine(LoadFreeRoam());
+        if (m_Homecoming)
+        {
+            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+            m_Prologue = true;
+            m_PrologueAt = Time.unscaledTime;
+            StartPrologueNarration();
+            return;
+        }
+        LoadSelectedMode();
     }
 
-    IEnumerator LoadFreeRoam()
+    void StartPrologueNarration()
+    {
+        m_PrologueCharacters = 0;
+        var clip = Resources.Load<AudioClip>("InvasionDialogue/homecoming_prologue");
+        m_PrologueRevealSeconds = clip ? Mathf.Max(1f, clip.length) : HomecomingPrologue.Length / 38f;
+        if (!clip) return;
+        if (!m_PrologueVoice)
+        {
+            m_PrologueVoice = gameObject.AddComponent<AudioSource>();
+            m_PrologueVoice.playOnAwake = false;
+            m_PrologueVoice.spatialBlend = 0f;
+            m_PrologueVoice.volume = .9f;
+        }
+        m_PrologueVoice.clip = clip;
+        m_PrologueVoice.Play();
+    }
+
+    void AdvancePrologue()
+    {
+        if (m_PrologueCharacters < HomecomingPrologue.Length)
+        {
+            m_PrologueCharacters = HomecomingPrologue.Length;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+            return;
+        }
+        LoadSelectedMode();
+    }
+
+    void LoadSelectedMode()
+    {
+        InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+        m_Prologue = false;
+        if (m_PrologueVoice) m_PrologueVoice.Stop();
+        PenalColonyCampaign.Selected = false;
+        FreeRoamSession.RequestHomecoming(m_Homecoming);
+        m_Loading = true;
+        StartCoroutine(LoadGame());
+    }
+
+    IEnumerator LoadGame()
     {
         // Give the menu a frame to display loading feedback before the scene activates.
         yield return null;
@@ -147,21 +233,32 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         EnsureStyles();
         float w = Screen.width, h = Screen.height;
+        if (m_Prologue)
+        {
+            if (HomecomingPrologue.Draw(ref m_OpeningCopy, m_PrologueCharacters)) AdvancePrologue();
+            return;
+        }
         Fill(new Rect(0, 0, w, h), new Color(.006f, .018f, .044f));
-        if (m_Video != null && m_Video.texture != null)
+        float logoEnd = FirstLogoSeconds + SecondLogoSeconds;
+        if (m_EndlessFloor && m_Elapsed >= logoEnd)
+        {
+            DrawCorridor(w, h, m_Elapsed - logoEnd);
+        }
+        else if (m_Video != null && m_Video.texture != null)
         {
             GUI.DrawTexture(new Rect(0, 0, w, h), m_Video.texture, ScaleMode.ScaleAndCrop);
             Fill(new Rect(0, 0, w, h), new Color(0f, .015f, .04f, .44f));
         }
         // Subtle deterministic star field and cyan horizon; no shaders, assets or particles required.
-        for (int i = 0; i < 85; i++)
+        for (int i = 0; (!m_EndlessFloor || m_Elapsed < logoEnd) && i < 85; i++)
         {
             float x = Mathf.Repeat(i * 191.17f + 37f, w);
             float y = Mathf.Repeat(i * 83.31f + 17f, h);
             float a = .15f + .32f * (.5f + .5f * Mathf.Sin(Time.unscaledTime * .7f + i));
             Fill(new Rect(x, y, i % 9 == 0 ? 2f : 1f, i % 9 == 0 ? 2f : 1f), new Color(.5f, .85f, 1f, a));
         }
-        Fill(new Rect(0, h * .81f, w, 1f), new Color(.12f, .62f, .95f, .4f));
+        if (!m_EndlessFloor || m_Elapsed < logoEnd)
+            Fill(new Rect(0, h * .81f, w, 1f), new Color(.12f, .62f, .95f, .4f));
         float t = m_Elapsed;
         if (t < FirstLogoSeconds)
         {
@@ -184,16 +281,49 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         GUI.color = old;
         if (!m_Menu) return;
 
-        float pulse = .7f + .3f * Mathf.Sin(Time.unscaledTime * 2.7f);
-        Fill(new Rect(w * .34f, h * .64f, w * .32f, h * .085f), new Color(.02f, .19f, .29f, .78f));
-        Fill(new Rect(w * .34f, h * .64f, w * .32f, 2f), new Color(.2f, .9f, 1f, pulse));
-        GUI.color = new Color(1f, 1f, 1f, pulse);
-        var start = new Rect(w * .34f, h * .64f, w * .32f, h * .085f);
         if (m_Loading)
-            GUI.Label(start, "LOADING MARS", m_Prompt);
-        else if (GUI.Button(start, "FREE ROAM", m_Prompt)) StartGame();
-        GUI.color = Color.white;
-        if (!m_Loading)
-            GUI.Label(new Rect(w * .1f, h * .83f, w * .8f, h * .06f), "ENTER / SPACE / CONTROLLER A  ·  FREE ROAM", m_Small);
+        {
+            GUI.Label(new Rect(w * .24f, h * .64f, w * .52f, h * .085f), "LOADING MARS", m_Prompt);
+            return;
+        }
+
+        m_Prompt.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .024f, 14f, 26f));
+        if (!m_ModeSelection)
+        {
+            var start = new Rect(w * .35f, h * .64f, w * .30f, h * .085f);
+            Fill(start, new Color(.02f, .20f, .30f, .92f));
+            Fill(new Rect(start.x, start.y, start.width, 2f), new Color(.2f, .9f, 1f));
+            if (GUI.Button(start, "PRESS START", m_Prompt)) OpenModeSelection();
+            GUI.Label(new Rect(w * .08f, h * .83f, w * .84f, h * .06f), "ENTER / A / START", m_Small);
+            return;
+        }
+
+        DrawMode(new Rect(w * .17f, h * .64f, w * .31f, h * .085f), "FREE ROAM", false);
+        DrawMode(new Rect(w * .52f, h * .64f, w * .31f, h * .085f), "MISSION 01 · HOMECOMING", true);
+        GUI.Label(new Rect(w * .08f, h * .83f, w * .84f, h * .06f),
+            "← / → OR D-PAD TO SELECT   ·   ENTER / SPACE / A TO START", m_Small);
+    }
+
+    void DrawCorridor(float width, float height, float elapsed)
+    {
+        float zoom = 1f + .045f * (.5f - .5f * Mathf.Cos(elapsed * .16f));
+        float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .75f));
+        var previous = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, fade);
+        GUI.DrawTexture(new Rect(width * (1f - zoom) * .5f, height * (1f - zoom) * .5f,
+            width * zoom, height * zoom), m_EndlessFloor, ScaleMode.ScaleAndCrop);
+        GUI.color = previous;
+        Fill(new Rect(0, 0, width, height), new Color(.006f, .015f, .042f, .40f));
+        Fill(new Rect(0, height * .58f, width, height * .42f), new Color(.004f, .01f, .027f, .30f));
+    }
+
+    void DrawMode(Rect rect, string label, bool homecoming)
+    {
+        bool selected = m_Homecoming == homecoming;
+        Fill(rect, selected ? new Color(.02f, .26f, .38f, .92f) : new Color(.02f, .13f, .22f, .82f));
+        if (selected) Fill(new Rect(rect.x, rect.y, rect.width, 2f), new Color(.2f, .9f, 1f));
+        if (!GUI.Button(rect, label, m_Prompt)) return;
+        m_Homecoming = homecoming;
+        StartGame();
     }
 }

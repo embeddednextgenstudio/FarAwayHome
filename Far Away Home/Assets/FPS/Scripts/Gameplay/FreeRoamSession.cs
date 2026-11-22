@@ -37,12 +37,19 @@ namespace FarAwayHome.Gameplay
         public string SaveKey = DefaultSaveKey;
         internal int CampaignCheckpoint { get; set; }
         internal PenalColonyCampaign Campaign { get; set; }
+        public bool OpeningInProgress => homecomingRun && TryGetComponent<MarsInvasion>(out var invasion) && invasion.OpeningActive;
         readonly Dictionary<string, Pickup> pickups = new();
         readonly Dictionary<MainHubFemaleSoldierCompanion,float> recoveryTimes = new();
         readonly Dictionary<string,Transform> vehicles = new();
         PlayerWeaponsManager weapons;
         Health health;
-        bool ready, resetting, confirmReset, saveReadOnly;
+        bool ready, resetting, confirmReset, saveReadOnly, homecomingRun;
+        static bool homecomingRequested;
+
+        public static void RequestHomecoming(bool selected) => homecomingRequested = selected;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ClearLaunchRequest() => homecomingRequested = false;
         float nextSave, nextAllyCheck, returnAt = -1f, messageUntil;
         string message;
 
@@ -59,20 +66,61 @@ namespace FarAwayHome.Gameplay
             foreach (var car in FindObjectsByType<FAHPhoenixGTController>()) AddVehicle(car.transform);
             foreach (var bike in FindObjectsByType<FAHHoverbike>()) AddVehicle(bike.transform);
             foreach (var rover in FindObjectsByType<MarsTwoSeatRover>()) AddVehicle(rover.transform);
-            RestoreSaved();
-            if (!Campaign && gameObject.scene.name == "Main_Scene")
+            if (gameObject.scene.name == "Main_Scene")
             {
-                foreach (var mission in FindObjectsByType<HomecomingMission>())
-                    if (mission.gameObject.scene == gameObject.scene) mission.enabled = false;
-                foreach (var waypoint in FindObjectsByType<HomecomingWaypointHUD>())
-                    if (waypoint.gameObject.scene == gameObject.scene) waypoint.enabled = false;
-                MainHubGuard.Populate(this);
+                homecomingRun = homecomingRequested && !Campaign;
+                homecomingRequested = false;
             }
+
+            if (homecomingRun)
+            {
+                saveReadOnly = true;
+                StartHomecoming();
+            }
+            else
+            {
+                RestoreSaved();
+                if (!Campaign && gameObject.scene.name == "Main_Scene")
+                {
+                    foreach (var mission in FindObjectsByType<HomecomingMission>())
+                        if (mission.gameObject.scene == gameObject.scene) mission.enabled = false;
+                    foreach (var waypoint in FindObjectsByType<HomecomingWaypointHUD>())
+                        if (waypoint.gameObject.scene == gameObject.scene) waypoint.enabled = false;
+                    MainHubGuard.Populate(this);
+                    MarsInvasion.Install(this);
+                }
+            }
+            if (gameObject.scene.name == "Main_Scene") MarsScore.Install(this);
             ready = true;
             nextSave = Time.unscaledTime + 8f;
         }
 
-        void AddVehicle(Transform vehicle) => vehicles[SceneKey(vehicle)] = vehicle;
+        void StartHomecoming()
+        {
+            foreach (var mission in FindObjectsByType<HomecomingMission>(FindObjectsInactive.Include))
+            {
+                if (mission.gameObject.scene != gameObject.scene) continue;
+                if (!MarsInvasion.Install(this, mission, ActivateMission)) ActivateMission();
+                return;
+
+                void ActivateMission()
+                {
+                    if (!mission) return;
+                    mission.Player = Player.transform;
+                    mission.gameObject.SetActive(true);
+                    mission.enabled = true;
+                    if (mission.TryGetComponent<HomecomingWaypointHUD>(out var waypoint))
+                        waypoint.enabled = true;
+                }
+            }
+            Debug.LogError("Homecoming was selected, but the scene has no Homecoming mission.", this);
+        }
+
+        void AddVehicle(Transform vehicle)
+        {
+            string key = vehicle.name == CityVehicleShuttle.PlayerCraftName ? CityVehicleShuttle.PlayerCraftName : SceneKey(vehicle);
+            vehicles[key] = vehicle;
+        }
 
         static string SceneKey(Transform item)
         {
@@ -85,6 +133,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!ready || resetting) return;
+            if (FieldTerminal.Instance) FieldTerminal.Instance.UpdateMountedMap();
             float now = Time.unscaledTime;
             if (returnAt >= 0f && now >= returnAt) RecoverPlayer();
             if (now >= nextAllyCheck)
@@ -103,7 +152,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!ready || resetting || returnAt >= 0f) return;
             returnAt = Time.unscaledTime + 1.4f;
-            Notify("Recovering at the clinic…");
+            Notify(OpeningInProgress ? "Recovering at the Glass Meridian checkpoint…" : "Recovering at the clinic…");
             Save();
         }
 
@@ -116,7 +165,12 @@ namespace FarAwayHome.Gameplay
             Player.GetComponent<PlayerCompanionActivities>()?.EndForRecovery();
             foreach(var arcade in FindObjectsByType<HomeArcade>()) arcade.End();
             foreach(var venue in FindObjectsByType<LeisureVenue>()) venue.End();
-            if(Campaign && Campaign.InPrison) Campaign.ResetAtCheckpoint();
+            var checkpoint = Vector3.zero;
+            var facing = Quaternion.identity;
+            bool returnedToMeridian = homecomingRun && TryGetComponent<MarsInvasion>(out var invasion) &&
+                invasion.TryGetOpeningCheckpoint(out checkpoint, out facing);
+            if (Campaign && Campaign.InPrison) Campaign.ResetAtCheckpoint();
+            else if (returnedToMeridian) MovePlayer(checkpoint, facing);
             else MovePlayer(ClinicBed.position,ClinicBed.rotation);
             Player.RestoreFreeRoamVitals(health.MaxHealth,Player.MaxStamina,Player.MaxStamina);
             if (weapons)
@@ -127,7 +181,7 @@ namespace FarAwayHome.Gameplay
             }
             var economy=GetComponent<FreeRoamEconomy>();
             if(economy) economy.Data.hunger=Mathf.Max(50f,economy.Data.hunger);
-            Notify("You woke up at the clinic.");
+            Notify(returnedToMeridian ? "Recovered at the Glass Meridian checkpoint." : "You woke up at the clinic.");
             Save();
         }
 
@@ -163,6 +217,13 @@ namespace FarAwayHome.Gameplay
             if (controller) controller.enabled = false;
             Player.transform.SetPositionAndRotation(position,rotation);
             if (controller) controller.enabled = wasEnabled;
+        }
+
+        internal void TravelOnMars(Vector3 arrival)
+        {
+            MovePlayer(arrival, Player.transform.rotation);
+            Player.CharacterVelocity = Vector3.zero;
+            Physics.SyncTransforms();
         }
 
         public void SaveNow() => Save();
@@ -260,6 +321,18 @@ namespace FarAwayHome.Gameplay
                 saved.recovery?maximum:saved.stamina,maximum);
             if(saved.jetpack && Player.TryGetComponent<Jetpack>(out var jetpack) && !jetpack.IsJetpackUnlocked) jetpack.TryUnlock();
 
+            if (weapons && saved.economy?.inventory != null)
+            {
+                for (int slot = 0; slot < 9; slot++)
+                {
+                    var starting = weapons.GetWeaponAtSlotIndex(slot);
+                    if (!starting) continue;
+                    var entry = Array.Find(WeaponCatalog, x => x.Prefab && x.Prefab.gameObject == starting.SourcePrefab);
+                    if (!string.IsNullOrEmpty(entry.Id) && saved.economy.inventory.Exists(x => x.Item == entry.Id) &&
+                        !saved.weapons.Exists(x => x.id == entry.Id)) weapons.RemoveWeapon(starting);
+                }
+            }
+
             WeaponController equipped=null;
             for(int i=0;i<saved.weapons.Count && weapons;i++)
             {
@@ -299,10 +372,12 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if(PhotoMode.IsActive) return;
+            if (PhotoMode.IsActive) return;
+            if (FieldTerminal.Instance) FieldTerminal.Instance.DrawMountedMap();
+            if (FieldTerminal.CapturesInput) return;
             if(Time.unscaledTime<messageUntil)
                 GUI.Box(new Rect((Screen.width-400f)*.5f,Screen.height-100f,400f,36f),message);
-            if(!ready || resetting || Campaign || Time.timeScale>0f || Cursor.lockState==CursorLockMode.Locked)
+            if(!ready || resetting || Campaign || homecomingRun || Time.timeScale>0f || Cursor.lockState==CursorLockMode.Locked)
             {
                 confirmReset=false;
                 return;

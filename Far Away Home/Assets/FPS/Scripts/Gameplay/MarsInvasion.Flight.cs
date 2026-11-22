@@ -1,0 +1,546 @@
+using System.Collections.Generic;
+using Unity.FPS.Game;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FarAwayHome.Gameplay
+{
+    internal sealed partial class MarsInvasion
+    {
+        const float FighterHull = 230f, CommanderHull = 560f;
+        const float FlightRadius = 290f;
+        const float FlightCeiling = 140f;
+        const float LaunchDuration = 4.2f;
+        const float ReturnHaze = .72f;
+        const float RunwayYaw = 90f;
+        const float LandingDuration = 5.05f;
+        float commanderDepartureAt;
+        Transform leadJet, mayJet, enemyJet, escapeCommander;
+        GameObject humanFighterPrefab, earthFighterPrefab;
+        Material flightBeam;
+        readonly List<FlightBolt> bolts = new();
+        readonly Vector3[] pads = new Vector3[3];
+        float ownHull, enemyHull, ownFire, enemyFire, wingFire, lastDamage, flightTime;
+        float turnYaw, turnPitch, velocity, stumbleUntil, nextEnemyBurst;
+        int burstRemaining;
+        bool fighterDestroyed;
+        class FlightBolt
+        {
+            internal LineRenderer Line;
+            internal Vector3 Position, Direction;
+            internal float Speed, Damage, Expires;
+            internal bool Friendly, PlayerShot;
+        }
+
+        void PreparePursuit()
+        {
+            EndMayCombatMotion();
+            humanFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
+            if (!humanFighterPrefab) humanFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
+            earthFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-earth-gunship");
+            if (!earthFighterPrefab) earthFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-earth-fighter");
+            if (!humanFighterPrefab || !earthFighterPrefab)
+            {
+                Debug.LogWarning("Fighter assets missing. Proceeding to the ground debrief.");
+                SetPhase(Phase.Debrief);
+                return;
+            }
+            pads[0] = Ground(new Vector3(1030f, -5.96f, -74.5f));
+            pads[1] = Ground(new Vector3(1045f, -5.96f, -70.5f));
+            pads[2] = Ground(new Vector3(1066f, -5.96f, -72f));
+            leadJet = Fighter(humanFighterPrefab, group.transform, "Maxim's interceptor");
+            mayJet = Fighter(humanFighterPrefab, group.transform, "May's interceptor");
+            enemyJet = Fighter(earthFighterPrefab, group.transform, "Commander escape fighter");
+            AddShipEngine(leadJet, shipEngine, .14f, .55f);
+            AddShipEngine(mayJet, shipEngine, .11f);
+            AddShipEngine(enemyJet, carrierEngine, .17f);
+            PoseStreetFighters(0f);
+            PoseCommanderDeparture(0f);
+            commanderDepartureAt = Time.unscaledTime;
+            SetPhase(Phase.Runway);
+        }
+
+        static Transform Fighter(GameObject asset, Transform parent, string label)
+        {
+            var fighter = Instantiate(asset, parent, false);
+            fighter.name = label;
+            return fighter.transform;
+        }
+
+        void TickRunway(float elapsed)
+        {
+            if (!leadJet || !enemyJet) { SetPhase(Phase.Debrief); return; }
+            float departure = CommanderDeparture();
+            PoseCommanderDeparture(departure);
+            if (escapeCommander)
+            {
+                escapeCommander.position = Vector3.MoveTowards(escapeCommander.position, pads[2], 6.5f * Time.deltaTime);
+                Face(escapeCommander, pads[2]);
+                escapeCommander.GetComponent<InvasionCombatMotion>()?.Step(InvasionCombatMotion.Pose.Walk);
+                if (departure > .2f) escapeCommander.gameObject.SetActive(false);
+            }
+            if (FieldTerminal.CapturesInput || !NearLaunch()) return;
+            bool board = Keyboard.current?.eKey.wasPressedThisFrame == true ||
+                Gamepad.current?.buttonWest.wasPressedThisFrame == true;
+            if (!board) return;
+            if (escapeCommander) escapeCommander.gameObject.SetActive(false);
+            TakeCamera();
+            SetPhase(Phase.Launching);
+            TrackStreetFighters(0f, false);
+        }
+
+        bool NearLaunch() => leadJet &&
+            (player.transform.position - leadJet.position).sqrMagnitude <= 33f;
+
+        void TickLaunch(float elapsed)
+        {
+            float lift = Mathf.Clamp01(elapsed / LaunchDuration);
+            if (may && lift < .3f) may.position = Vector3.MoveTowards(may.position, pads[1] + Vector3.forward * 1.7f, 4f * Time.deltaTime);
+            PoseStreetFighters(lift);
+            PoseCommanderDeparture(CommanderDeparture());
+            TrackStreetFighters(lift, false);
+            if (lift >= 1f) BeginDogfight();
+        }
+
+        static Vector3 RunwayOffset(float lift, float drift)
+        {
+            // Keep each aircraft over its pad until it has cleared the rooftops.
+            float climb = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .87f, lift));
+            float advance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.68f, 1f, lift));
+            return new Vector3(advance * drift, climb * 76f, 0f);
+        }
+
+        void PoseStreetFighters(float lift)
+        {
+            Pose(leadJet, pads[0], lift, 38f);
+            Pose(mayJet, pads[1], Mathf.Clamp01((lift - .07f) / .93f), 38f);
+
+            static void Pose(Transform fighter, Vector3 pad, float t, float drift)
+            {
+                float pitch = Mathf.SmoothStep(0f, -17f, Mathf.InverseLerp(.68f, 1f, t));
+                fighter.SetPositionAndRotation(pad + RunwayOffset(t, drift), Quaternion.Euler(pitch, RunwayYaw, 0f));
+            }
+        }
+
+        float CommanderDeparture() => Mathf.Clamp01((Time.unscaledTime - commanderDepartureAt - 1.35f) / 4.5f);
+
+        void PoseCommanderDeparture(float progress)
+        {
+            if (!enemyJet) return;
+            var climb = RunwayOffset(progress, 49f);
+            enemyJet.SetPositionAndRotation(pads[2] + climb,
+                Quaternion.Euler(-19f * Mathf.InverseLerp(.68f, 1f, progress), RunwayYaw, 0f));
+        }
+
+        void TrackStreetFighters(float altitude, bool returning)
+        {
+            var focus = Vector3.Lerp(leadJet.position, mayJet.position, .38f) + Vector3.up * 1.45f;
+            float highCamera = Mathf.InverseLerp(.44f, 1f, altitude);
+            var offset = new Vector3(returning ? -20f : -22f, 4.4f + highCamera * 8f, -2.4f - highCamera * 6f);
+            if (cinema) cinema.fieldOfView = Mathf.Lerp(61f, 55f, highCamera);
+            SetStreetFlightCamera(focus, offset);
+        }
+
+        void SetStreetFlightCamera(Vector3 focal, Vector3 offset)
+        {
+            if (cinema) cinema.transform.SetPositionAndRotation(focal + offset, Quaternion.LookRotation(-offset));
+        }
+
+        void BeginDogfight()
+        {
+            orbit = new GameObject("High orbit dogfight");
+            orbit.transform.SetParent(group.transform, false);
+            orbit.transform.position = new Vector3(battleStart.x, 2850f, battleStart.z);
+            var globeAsset = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
+            if (globeAsset)
+            {
+                var planet = Instantiate(globeAsset, orbit.transform, false);
+                planet.transform.localPosition = Quaternion.Euler(0f, RunwayYaw, 0f) * new Vector3(72, -244, 360);
+                planet.transform.localScale = Vector3.one * .48f;
+                planet.transform.localRotation = Quaternion.Euler(13, 135, 17);
+            }
+            leadJet.SetParent(orbit.transform, true);
+            mayJet.SetParent(orbit.transform, true);
+            enemyJet.SetParent(orbit.transform, true);
+            AddStarField(orbit.transform, 680f);
+            SetRenderLayer(orbit.transform, OrbitalLayer);
+            var light = new GameObject("Sunlight above Mars").AddComponent<Light>();
+            light.transform.SetParent(orbit.transform, false);
+            light.type = LightType.Directional;
+            light.intensity = 2.6f;
+            light.cullingMask = 1 << OrbitalLayer;
+            light.transform.localRotation = Quaternion.Euler(32, -43, 0);
+            streetMask = cinema.cullingMask;
+            streetClear = cinema.clearFlags;
+            streetBackground = cinema.backgroundColor;
+            streetFar = cinema.farClipPlane;
+            streetFov = cinema.fieldOfView;
+            orbitalView = true;
+            cinema.cullingMask = 1 << OrbitalLayer;
+            cinema.clearFlags = CameraClearFlags.SolidColor;
+            cinema.backgroundColor = new Color(.004f, .007f, .018f);
+            cinema.farClipPlane = 1000f;
+            ApplySpaceSky();
+            FitInterceptorView();
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            ResetDogfight();
+            SetPhase(Phase.Dogfight);
+        }
+
+        void ResetDogfight()
+        {
+            ClearBolts();
+            ownHull = FighterHull;
+            enemyHull = CommanderHull;
+            flightTime = turnPitch = 0f;
+            turnYaw = RunwayYaw;
+            velocity = 37f;
+            ownFire = enemyFire = wingFire = lastDamage = nextEnemyBurst = 0f;
+            burstRemaining = 0;
+            fighterDestroyed = false;
+            pursuitLinePlayed = false;
+            finalThreatPlayed = false;
+            var arrivalHeading = Quaternion.Euler(0f, RunwayYaw, 0f);
+            leadJet.localPosition = arrivalHeading * new Vector3(0f, 10f, -85f);
+            leadJet.localRotation = arrivalHeading;
+            mayJet.localPosition = arrivalHeading * new Vector3(-21f, 15f, -90f);
+            mayJet.localRotation = arrivalHeading;
+            enemyJet.localPosition = arrivalHeading * new Vector3(5f, 11.5f, 14f);
+            enemyVelocity = Vector3.zero;
+            hitFlashUntil = 0f;
+            enemyJet.localRotation = arrivalHeading * Quaternion.Euler(8f, 7f, 0f);
+            leadJet.gameObject.SetActive(true);
+            enemyJet.gameObject.SetActive(true);
+            SetFlightCamera(arrivalHeading);
+        }
+
+        void TickDogfight()
+        {
+            var keys = Keyboard.current;
+            var pad = Gamepad.current;
+            if (fighterDestroyed)
+            {
+                if (Time.unscaledTime >= stumbleUntil &&
+                    (keys?.rKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)) ResetDogfight();
+                return;
+            }
+            if (keys?.vKey.wasPressedThisFrame == true || pad?.rightStickButton.wasPressedThisFrame == true)
+                SetCockpitMode(!cockpitView);
+            float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
+            flightTime += dt;
+            var steer = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
+            if (keys != null)
+            {
+                steer.x += (keys.dKey.isPressed || keys.rightArrowKey.isPressed ? 1 : 0) -
+                    (keys.aKey.isPressed || keys.leftArrowKey.isPressed ? 1 : 0);
+                steer.y += (keys.wKey.isPressed || keys.upArrowKey.isPressed ? 1 : 0) -
+                    (keys.sKey.isPressed || keys.downArrowKey.isPressed ? 1 : 0);
+            }
+            var mouse = Mouse.current;
+            var m = mouse != null ? Vector2.ClampMagnitude(mouse.delta.ReadValue(), 120f) : Vector2.zero;
+            turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
+            turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
+
+            bool boost = keys?.leftShiftKey.isPressed == true || pad?.leftShoulder.isPressed == true;
+            bool brake = keys?.leftCtrlKey.isPressed == true || pad?.leftTrigger.ReadValue() > .4f;
+            velocity = Mathf.MoveTowards(velocity, boost ? 85f : brake ? 23f : 41f, 67f * dt);
+            var heading = Quaternion.Euler(turnPitch, turnYaw, 0);
+            Vector3 travel = leadJet.localPosition + heading * Vector3.forward * velocity * dt;
+            if (travel.magnitude > FlightRadius || Mathf.Abs(travel.y) > FlightCeiling)
+            {
+                var home = Quaternion.LookRotation(-leadJet.localPosition.normalized);
+                heading = Quaternion.RotateTowards(heading, home, 145f * dt);
+                turnYaw = heading.eulerAngles.y;
+                turnPitch = Mathf.DeltaAngle(0, heading.eulerAngles.x);
+                travel = leadJet.localPosition + heading * Vector3.forward * velocity * dt;
+                travel = Vector3.ClampMagnitude(travel, FlightRadius);
+                travel.y = Mathf.Clamp(travel.y, -FlightCeiling, FlightCeiling);
+            }
+            leadJet.localPosition = travel;
+            leadJet.rotation = heading * Quaternion.Euler(0f, 0f, Mathf.Clamp(-steer.x * 16f - m.x * .08f, -24, 24));
+
+            SetFlightCamera(heading);
+            float t = flightTime;
+            if (!pursuitLinePlayed && t > .85f && Time.unscaledTime >= subtitleUntil)
+            {
+                pursuitLinePlayed = true;
+                Speak("norman_give_up", "Commander", "You have no chance. Give up.");
+            }
+            else if (!finalThreatPlayed && enemyHull < CommanderHull * .5f && Time.unscaledTime >= subtitleUntil)
+            {
+                finalThreatPlayed = true;
+                Speak("norman_final", "Commander", "I'll kill you all.");
+            }
+            bool shoot = mouse?.leftButton.isPressed == true || keys?.spaceKey.isPressed == true || pad?.rightTrigger.ReadValue() > .35f;
+            if (shoot && t >= ownFire)
+            {
+                ownFire = t + .24f;
+                var launch = leadJet.position + leadJet.forward * 4.9f + leadJet.up * .66f;
+                FireBolt(launch, PlayerAim(launch), true, BoltSpeed, 34f, playerShot: true);
+            }
+
+            MoveCommander(dt);
+            FlyWingman(dt);
+            TickBolts(dt);
+
+            if (enemyHull <= 0f)
+            {
+                ExplodeFighter(enemyJet, true);
+                enemyJet.gameObject.SetActive(false);
+                ClearBolts();
+                SetPhase(Phase.Victory);
+                return;
+            }
+            if (ownHull <= 0f)
+            {
+                ExplodeFighter(leadJet, false);
+                leadJet.gameObject.SetActive(false);
+                fighterDestroyed = true;
+                stumbleUntil = Time.unscaledTime + .8f;
+                ClearBolts();
+                return;
+            }
+            if (t > lastDamage + 5.5f && ownHull < FighterHull * .55f)
+                ownHull = Mathf.Min(FighterHull * .55f, ownHull + 10f * dt);
+        }
+
+        void SetFlightCamera(Quaternion heading)
+        {
+            if (cockpitView && waspCockpit)
+            {
+                cinema.transform.SetPositionAndRotation(waspCockpit.transform.position, leadJet.rotation);
+                return;
+            }
+            var cameraPoint = leadJet.position - (heading * Vector3.forward) * 16f + Vector3.up * 6.3f;
+            var view = Quaternion.LookRotation(leadJet.position + heading * Vector3.forward * 42f - cameraPoint);
+            cinema.transform.SetPositionAndRotation(cameraPoint, view);
+        }
+
+        void MoveCommander(float dt)
+        {
+            bool enraged = enemyHull < CommanderHull * .5f;
+            var here = enemyJet.localPosition;
+            var target = leadJet.localPosition;
+            var toPlayer = target - here;
+            var away = -toPlayer.normalized;
+            var weave = Vector3.Cross(Vector3.up, away) * Mathf.Sin(flightTime * (enraged ? 1.65f : .9f));
+            var chase = toPlayer.magnitude > 96f ? toPlayer.normalized + weave * .55f :
+                toPlayer.magnitude > 44f ? toPlayer.normalized + weave * 1.15f : away + weave;
+            if (here.magnitude > 205f) chase = -here.normalized + chase * .17f;
+            chase.y += Mathf.Sin(flightTime * 1.25f) * (enraged ? .42f : .25f);
+            var face = Quaternion.LookRotation(chase.normalized);
+            enemyJet.rotation = Quaternion.RotateTowards(enemyJet.rotation, face, (enraged ? 117f : 79f) * dt);
+            enemyJet.localPosition = Vector3.ClampMagnitude(here + enemyJet.forward * (enraged ? 49f : 36f) * dt, 246f);
+            enemyVelocity = dt > .0001f ? (enemyJet.localPosition - here) / dt : Vector3.zero;
+
+            float t = flightTime;
+            if (t >= enemyFire && toPlayer.magnitude < 163f && Vector3.Angle(enemyJet.forward, toPlayer) < 55f)
+            {
+                burstRemaining = enraged ? 3 : 2;
+                nextEnemyBurst = t + .33f;
+                enemyFire = t + (enraged ? 1.85f : 2.55f);
+            }
+            if (burstRemaining > 0 && t >= nextEnemyBurst)
+            {
+                burstRemaining--;
+                nextEnemyBurst = t + .25f;
+                var aim = leadJet.position + leadJet.forward * velocity * Mathf.Min(.36f, toPlayer.magnitude / 170f);
+                var origin = enemyJet.position + enemyJet.forward * 4f;
+                FireBolt(origin, (aim - origin).normalized, false, 168f, enraged ? 55f : 43f);
+            }
+        }
+
+        void FlyWingman(float dt)
+        {
+            var offset = leadJet.position - leadJet.right * 27f - leadJet.forward * 12f + Vector3.up * 6f;
+            mayJet.position = Vector3.MoveTowards(mayJet.position, offset, 91f * dt);
+            var target = EnemyFlightCenter - mayJet.position;
+            mayJet.rotation = Quaternion.RotateTowards(mayJet.rotation, Quaternion.LookRotation(target.normalized), 122f * dt);
+            if (flightTime < wingFire || target.magnitude > 155f || enemyHull <= CommanderHull * .40f) return;
+            wingFire = flightTime + 1.36f;
+            var launch = mayJet.position + mayJet.forward * 4f;
+            var aim = target.normalized + enemyJet.forward * .12f;
+            FireBolt(launch, aim.normalized, true, 170f, 6f);
+        }
+
+        void FireBolt(Vector3 position, Vector3 direction, bool friendly, float speed, float damage, bool playerShot = false)
+        {
+            PlayEnemySound(shipCannon, position, playerShot ? .23f : .14f, friendly ? 1.15f : .84f, playerShot ? .15f : 1f);
+            var pulse = new GameObject(friendly ? "Interceptor cannon pulse" : "Earth fighter cannon pulse");
+            pulse.layer = OrbitalLayer;
+            pulse.transform.SetParent(orbit.transform, false);
+            var line = pulse.AddComponent<LineRenderer>();
+            if (!flightBeam)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (shader) flightBeam = new Material(shader);
+            }
+            if (flightBeam) line.sharedMaterial = flightBeam;
+            line.startColor = line.endColor = friendly ? new Color(.3f, .89f, 1f) : new Color(1f, .25f, .05f);
+            line.startWidth = friendly ? .25f : .41f;
+            line.endWidth = .09f;
+            line.positionCount = 2;
+            line.SetPosition(0, position);
+            line.SetPosition(1, position);
+            bolts.Add(new FlightBolt { Line = line, Position = position, Direction = direction, Speed = speed,
+                Expires = flightTime + 1.65f, Friendly = friendly, PlayerShot = playerShot, Damage = damage });
+            PlayEnemySound(friendly ? soldierShot : commanderShot, position, .54f, friendly ? 1.27f : .8f);
+        }
+
+        void TickBolts(float dt)
+        {
+            for (int i = bolts.Count - 1; i >= 0; i--)
+            {
+                var bolt = bolts[i];
+                var next = bolt.Position + bolt.Direction * bolt.Speed * dt;
+                bool hit = bolt.Friendly ? EnemyHullHit(bolt.Position, next) :
+                    SegmentHits(bolt.Position, next, leadJet.position + Vector3.up, 6.1f);
+                if (hit)
+                {
+                    if (bolt.Friendly)
+                    {
+                        enemyHull -= bolt.Damage;
+                        if (bolt.PlayerShot) hitFlashUntil = Time.unscaledTime + .21f;
+                    }
+                    else { ownHull -= bolt.Damage; lastDamage = flightTime; }
+                }
+                if (hit || flightTime >= bolt.Expires)
+                {
+                    if (bolt.Line) Destroy(bolt.Line.gameObject);
+                    bolts.RemoveAt(i);
+                }
+                else
+                {
+                    bolt.Position = next;
+                    bolt.Line.SetPosition(0, next);
+                    bolt.Line.SetPosition(1, next - bolt.Direction * 5.5f);
+                }
+            }
+        }
+
+        internal static bool SegmentHits(Vector3 from, Vector3 to, Vector3 target, float radius)
+        {
+            var span = to - from;
+            float dot = span.sqrMagnitude > .0001f ? Mathf.Clamp01(Vector3.Dot(target - from, span) / span.sqrMagnitude) : 0f;
+            return (from + span * dot - target).sqrMagnitude <= radius * radius;
+        }
+
+        void ClearBolts()
+        {
+            foreach (var bolt in bolts) if (bolt.Line) Destroy(bolt.Line.gameObject);
+            bolts.Clear();
+        }
+
+        void ExplodeFighter(Transform target, bool boss)
+        {
+            PlayEnemySound(shipExplosion ? shipExplosion : boss ? commanderDeath : soldierDeath,
+                target.position, .64f, boss ? .84f : 1f, .45f);
+            var effect = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
+            if (!effect) return;
+            var instance = Instantiate(effect, target.position, Quaternion.identity, orbit.transform);
+            instance.transform.localScale = Vector3.one * 2.9f;
+            foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = OrbitalLayer;
+            foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>()) if (!ps.isPlaying) ps.Play(false);
+            Destroy(instance, 4f);
+        }
+
+        void BeginReturn()
+        {
+            SetCockpitMode(false);
+            leadJet.SetParent(group.transform, true);
+            mayJet.SetParent(group.transform, true);
+            SetRenderLayer(leadJet, group.layer);
+            SetRenderLayer(mayJet, group.layer);
+            if (enemyJet) enemyJet.gameObject.SetActive(false);
+            enemyJet = null;
+            EndOrbitalShot();
+
+            PoseStreetFighters(1f);
+            TrackStreetFighters(1f, true);
+            SetPhase(Phase.Landing);
+        }
+
+        void TickReturn(float elapsed)
+        {
+            float travel = 1f - Mathf.Clamp01(elapsed / LandingDuration);
+            PoseStreetFighters(travel);
+            TrackStreetFighters(travel, true);
+            if (elapsed < LandingDuration + .55f) return;
+
+            if (may) may.SetPositionAndRotation(Ground(new Vector3(1032.5f, -5.83f, -64f)),
+                Quaternion.Euler(0f, -90f, 0f));
+            MovePlayer(battleStart, Quaternion.Euler(0f, RunwayYaw, 0f));
+            ReleaseCamera();
+            SetPhase(Phase.Debrief);
+        }
+
+        static void SetRenderLayer(Transform root, int layer)
+        {
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                child.gameObject.layer = layer;
+        }
+
+        void DrawAtmosphereTransition()
+        {
+            float elapsed = Time.unscaledTime - since;
+            float opacity = phase switch
+            {
+                Phase.Launching => Mathf.InverseLerp(LaunchDuration - ReturnHaze, LaunchDuration, elapsed),
+                Phase.Dogfight or Phase.Landing => 1f - Mathf.InverseLerp(0f, ReturnHaze, elapsed),
+                Phase.Victory => Mathf.InverseLerp(2.7f - ReturnHaze, 2.7f, elapsed),
+                _ => 0f
+            };
+            if (opacity <= 0f) return;
+            var savedColor = GUI.color;
+            GUI.color = new Color(.83f, .60f, .49f, Mathf.SmoothStep(0f, 1f, opacity));
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = savedColor;
+        }
+
+        bool DrawDogfight()
+        {
+            if (phase != Phase.Dogfight) return false;
+            float w = Screen.width, h = Screen.height;
+            caption ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleCenter, fontSize = 18 };
+            if (fighterDestroyed)
+            {
+                GUI.Box(new Rect(w * .29f, h * .35f, w * .42f, 125f),
+                    "INTERCEPTOR LOST\nR / A  ·  Retry from orbit", caption);
+                return true;
+            }
+            GUI.Box(new Rect(w * .26f, 38, w * .48f, 61), "EARTH COMMANDER  ·  " + Mathf.CeilToInt(enemyHull / CommanderHull * 100f) + "% HULL", caption);
+            GUI.Box(new Rect(22, h - 136, 210, 48), "INTERCEPTOR  ·  " + Mathf.CeilToInt(ownHull / FighterHull * 100f) + "%", caption);
+            GUI.Box(new Rect(w * .14f, h - 75, w * .72f, 50),
+                "Mouse / right stick / WASD · Steer   |   Click / Space / RT · Fire   |   Shift / LB · Boost   |   V / right-stick click · View", caption);
+            if (cinema && enemyJet) DrawFlightReticle(w, h);
+            if (cinema && enemyJet)
+            {
+                var screen = cinema.WorldToScreenPoint(EnemyFlightCenter);
+                var local = cinema.transform.InverseTransformPoint(EnemyFlightCenter);
+                bool visible = screen.z > 0f && screen.x > 44f && screen.x < w - 44f &&
+                    screen.y > 90f && screen.y < h - 109f;
+                float x = Mathf.Clamp(screen.x, 62f, w - 62f);
+                float y = Mathf.Clamp(h - screen.y, 109f, h - 90f);
+                string arrow = "";
+                if (!visible)
+                {
+                    if (local.z <= 0f || Mathf.Abs(local.x) >= Mathf.Abs(local.y))
+                    {
+                        x = local.x < 0f ? 62f : w - 62f;
+                        arrow = local.x < 0f ? "◀ " : "▶ ";
+                        if (local.z <= 0f) y = h * .48f;
+                    }
+                    else
+                    {
+                        y = local.y > 0f ? 109f : h - 90f;
+                        arrow = local.y > 0f ? "▲ " : "▼ ";
+                    }
+                }
+                GUI.Box(new Rect(x - 55, y - 23, 110, 39),
+                    $"{arrow}{Vector3.Distance(leadJet.position, EnemyFlightCenter):0} m", caption);
+            }
+            return true;
+        }
+    }
+}

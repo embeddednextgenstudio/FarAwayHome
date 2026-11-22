@@ -1,0 +1,4 @@
+Sea turtle — Polyfork
+https://polyfork.dev/asset/sea-turtle-base
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Adaptations: Unity import, material conversion and Helix shoreline placement.

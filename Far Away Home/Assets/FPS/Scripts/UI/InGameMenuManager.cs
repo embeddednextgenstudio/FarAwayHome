@@ -140,6 +140,7 @@ namespace Unity.FPS.UI
                 AudioUtility.SetMasterVolume(m_VolumeBeforePause * VolumeWhenMenuOpen);
 
                 EventSystem.current.SetSelectedGameObject(null);
+                InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
             }
             else
             {
@@ -147,6 +148,7 @@ namespace Unity.FPS.UI
                 Cursor.visible = false;
                 Time.timeScale = 1f;
                 AudioUtility.SetMasterVolume(m_VolumeBeforePause);
+                InterfaceAudio.Play(InterfaceAudio.Cue.Close);
             }
 
         }

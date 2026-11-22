@@ -1,0 +1,4 @@
+Inside Galaxy Skybox HDRI 360 panorama | Aliaksandr.melas | https://skfb.ly/oKvV8 | CC BY 4.0
+License: https://creativecommons.org/licenses/by/4.0/
+Archive SHA-256: B5EA7A01E3773BB7EC36B74DB22567361100AC8FED05DB4B9A4C4D6747EE3D53
+Adaptations: Unity import, materials and in-game camera integration.

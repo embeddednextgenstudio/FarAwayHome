@@ -7,6 +7,7 @@ namespace FarAwayHome.Gameplay
     [RequireComponent(typeof(Rigidbody))]
     public sealed class FAHHoverbike : MonoBehaviour
     {
+        public string VehicleLabel = "hoverbike";
         public GameObject MountedPlayerAvatar;
         public VehicleSeatPose DriverSeat, PassengerSeat;
         public Transform LeaningFrame;
@@ -189,7 +190,7 @@ namespace FarAwayHome.Gameplay
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             string hint = IsDriving
                 ? "Right mouse / right stick · Orbit    Space / B · Brake    E / A · Dismount"
-                : "E / A · Ride hoverbike";
+                : $"E / A · Ride {VehicleLabel}";
             GUI.Box(new Rect((Screen.width - 560f) * .5f, Screen.height - 70f, 560f, 31f), hint, m_PromptStyle);
         }
     }

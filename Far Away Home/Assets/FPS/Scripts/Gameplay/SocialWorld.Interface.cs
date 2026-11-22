@@ -87,7 +87,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void OnGUI()
         {
-            if(!Player||PhotoMode.IsActive)return;
+            if(!Player||PhotoMode.IsActive||MarsInvasion.CapturesInput)return;
             EnsureStyles();var matrix=GUI.matrix;
             float scale=Mathf.Clamp(Screen.height/900f,.7f,2);GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
             float w=Screen.width/scale,h=Screen.height/scale;

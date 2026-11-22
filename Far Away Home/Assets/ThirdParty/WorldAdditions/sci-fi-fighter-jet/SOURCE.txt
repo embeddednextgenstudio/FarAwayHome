@@ -1,0 +1,6 @@
+Sci Fi Fighter Jet
+Artifacts Hub 3d
+https://sketchfab.com/3d-models/sci-fi-fighter-jet-fc8fd0644f234c29a47f7dbb76c0d7eb
+CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/
+Supplied archive SHA-256: 2436689E20974ABD1E4962479089979A1BA00E29F46A3A2E60F263DD44D01115
+Adaptations: model import or conversion, Unity materials, scale, and encounter integration.

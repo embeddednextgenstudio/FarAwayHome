@@ -21,28 +21,11 @@ namespace FarAwayHome.Gameplay
             if (Mission == null) Mission = GetComponent<HomecomingMission>();
         }
 
-        Transform GetTarget()
-        {
-            if (Mission == null) return null;
-            switch (Mission.CurrentStage)
-            {
-                case HomecomingMission.Stage.Briefing:
-                case HomecomingMission.Stage.Debrief: return Mission.Companion;
-                case HomecomingMission.Stage.Prepare: return Mission.PreparationPoint;
-                case HomecomingMission.Stage.Deploy:
-                    return Mission.IsDeployed ? Mission.StationPoint : Mission.AirlockPoint;
-                case HomecomingMission.Stage.ClearStation: return Mission.StationPoint;
-                case HomecomingMission.Stage.RetrieveCore: return Mission.DataCorePoint;
-                case HomecomingMission.Stage.ReturnHome: return Mission.ReturnPoint;
-                default: return null;
-            }
-        }
-
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (PhotoMode.IsActive || FieldTerminal.CapturesInput || MarsInvasion.CapturesInput) return;
             if (!ShowWaypoint || Mission == null || Mission.Finished) return;
-            Transform target = GetTarget();
+            Transform target = Mission.Target();
             if (target == null) return;
             if (Mission.Player == null)
             {
@@ -86,7 +69,7 @@ namespace FarAwayHome.Gameplay
             if (!onScreen)
             {
                 Vector2 fromCenter = new Vector2(x - Screen.width * .5f, y - Screen.height * .5f);
-                symbol = fromCenter.x < 0f ? "◀" : "▶";
+                symbol = Mathf.Abs(fromCenter.x) > Mathf.Abs(fromCenter.y) ? (fromCenter.x < 0f ? "◀" : "▶") : (fromCenter.y < 0f ? "▲" : "▼");
             }
             if (onScreen && !ShowWorldMarker) return;
             GUI.Box(new Rect(x - 32f, y - 30f, 64f, 48f), symbol, markerStyle);

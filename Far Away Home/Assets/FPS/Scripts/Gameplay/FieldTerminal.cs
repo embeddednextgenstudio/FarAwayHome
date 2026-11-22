@@ -15,12 +15,13 @@ namespace FarAwayHome.Gameplay
         public static bool CapturesInput { get; private set; }
         public static FieldTerminal Instance { get; private set; }
         public event Action<string,bool> CallResolved;
-        enum Page { Closed, Map, Phone }
+        enum Page { Closed, Map, Phone, Inventory }
         Page page;
-        int waypoint=-1;
+
         Vector2 scroll;
         CursorLockMode previousLock;
-        bool previousCursor;
+        bool previousCursor, ownsPause;
+        float previousTimeScale;
         string caller, incoming, conversation, contact, callback;
         float callbackAt;
         float ringUntil, callEnds, nextRing;
@@ -32,6 +33,11 @@ namespace FarAwayHome.Gameplay
         void Awake()=>Instance=this;
         void OnDestroy()
         {
+            DisposeMarsGlobe();
+            RestoreMapClock();
+            if (Instance == this) CapturesInput = false;
+            if (lockerMaterial) Destroy(lockerMaterial);
+            if (lockerTrim) Destroy(lockerTrim);
             DisposeMessages();EndAllyCall();if(Instance==this)Instance=null;
             if(ringClip)Destroy(ringClip);
             if(phoneSpeaker)Destroy(phoneSpeaker);
@@ -53,10 +59,13 @@ namespace FarAwayHome.Gameplay
             {
                 if(QueueIncoming(callback,"I will be at your place. Come find me when you are ready."))callback=null;
             }
-            bool blocked=Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
+            bool blocked=Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||MarsInvasion.CapturesInput||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
-                !Player||!Player.isActiveAndEnabled||Player.IsDead||Time.timeScale<=0f;
+                !Player||!Player.isActiveAndEnabled||Player.IsDead||(!ownsPause && Time.timeScale<=0f);
             if(blocked){SuspendMessagePortrait();if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
+            DiscoverMarsOutposts();
+            UpdateMarsTravel();
+            ScanHomeStorage();
             TickMessages();
             UpdateAllyCalls();
             if(caller!=null&&Time.unscaledTime>=nextRing)
@@ -65,7 +74,17 @@ namespace FarAwayHome.Gameplay
                 PlayRing();
             }
             var k=Keyboard.current;
+            var pad=Gamepad.current;
+            if (pad?.selectButton.wasPressedThisFrame == true && page != Page.Phone && page != Page.Inventory)
+                SetPage(page==Page.Map ? Page.Closed : Page.Map);
+            if (pad?.buttonEast.wasPressedThisFrame == true && page!=Page.Closed) SetPage(Page.Closed);
             if(k==null)return;
+            if (!(page == Page.Phone && typingMessage) && k.iKey.wasPressedThisFrame)
+            {
+                inventoryPane = 0;
+                inventoryMessage = null;
+                SetPage(page == Page.Inventory ? Page.Closed : Page.Inventory);
+            }
             if(!(page==Page.Phone&&typingMessage)&&k.mKey.wasPressedThisFrame)SetPage(page==Page.Map?Page.Closed:Page.Map);
             if(!(page==Page.Phone&&typingMessage)&&k.pKey.wasPressedThisFrame)SetPage(page==Page.Phone?Page.Closed:Page.Phone);
             if(k.escapeKey.wasPressedThisFrame&&page!=Page.Closed)SetPage(Page.Closed);
@@ -108,7 +127,27 @@ namespace FarAwayHome.Gameplay
             {
                 Cursor.lockState=previousLock;Cursor.visible=previousCursor;
             }
+            if (page == Page.Map && next != Page.Map) globeOpen = false;
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
+            if (page == Page.Map || page == Page.Inventory)
+            {
+                if (!ownsPause)
+                {
+                    previousTimeScale = Time.timeScale;
+                    ownsPause = true;
+                    Time.timeScale = 0f;
+                }
+            }
+            else RestoreMapClock();
+            if (page == Page.Map) OpenMap();
+            InterfaceAudio.Play(page == Page.Closed ? InterfaceAudio.Cue.Close : InterfaceAudio.Cue.Navigate);
+        }
+
+        void RestoreMapClock()
+        {
+            if (!ownsPause) return;
+            ownsPause = false;
+            Time.timeScale = previousTimeScale;
         }
 
         void ResolveIncoming(bool answer)
@@ -141,65 +180,38 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if(PhotoMode.IsActive||!Player||!Player.isActiveAndEnabled)return;
-            if(page==Page.Closed && (Event.current.type != EventType.Repaint ||
-                (caller==null && waypoint<0))) return;
+            if(PhotoMode.IsActive||MarsInvasion.CapturesInput||!Player||!Player.isActiveAndEnabled)return;
+            DrawTerminal();
+        }
+
+        void DrawTerminal()
+        {
+            if(page==Page.Closed && Event.current.type != EventType.Repaint) return;
             Styles();
             if(page==Page.Closed)
             {
                 if(caller!=null)GUI.Box(new Rect(Screen.width-380f,86f,353f,55f),caller+" is calling · P",selected);
-                if(Locations!=null&&waypoint>=0&&waypoint<Locations.Length&&Locations[waypoint].Point)
-                {
-                    var p=Locations[waypoint];
-                    GUI.Box(new Rect(18f,Screen.height-72f,360f,43f),$"{p.Name}  ·  {Vector3.Distance(Player.transform.position,p.Point.position):0} m  ·  M",button);
-                }
+                DrawNavigation();
+                if (Player.gameObject.activeInHierarchy && NearbyLocker() != null)
+                    GUI.Box(new Rect(22f, Screen.height-169f, 260f, 42f), "I  ·  Home inventory locker", button);
                 return;
             }
-            float scale=Mathf.Min(Screen.width/1060f,Screen.height/720f,1.25f);
+            float scale=page == Page.Map ? Mathf.Min(Screen.width/1015f,Screen.height/662f) : Mathf.Min(Screen.width/1060f,Screen.height/720f,1.25f);
             Matrix4x4 previous=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1000f*scale)*.5f,(Screen.height-650f*scale)*.5f,0f),Quaternion.identity,Vector3.one*scale);
             Rect panel=new(0f,0f,1000f,650f);
             Color previousColor=GUI.color;GUI.color=new Color(.025f,.055f,.089f,.97f);
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
-            GUI.Label(new Rect(30f,20f,790f,53f),page==Page.Map?"MARS · DISTRICT MAP":"COMMLINK · MESSAGES",title);
+            GUI.Label(new Rect(30f,20f,540f,53f),page==Page.Map?(globeOpen ? "MARS · PLANETARY TRAVEL" : "MARS · DISTRICT MAP"):page==Page.Inventory?"INVENTORY":"COMMLINK · MESSAGES",title);
+            if (page == Page.Map && Player.isActiveAndEnabled && GUI.Button(new Rect(523,26,160,38),
+                globeOpen ? "District map (G)" : "Mars globe (G)", globeOpen ? selected : button)) ToggleGlobe();
+            if (Player.gameObject.activeInHierarchy && page == Page.Map && GUI.Button(new Rect(693,26,147,38),"Inventory (I)",button)) SetPage(Page.Inventory);
+            else if (page == Page.Inventory && GUI.Button(new Rect(693,26,147,38),"Map (M)",button)) SetPage(Page.Map);
             if(GUI.Button(new Rect(850f,26f,120f,38f),"Close",button))SetPage(Page.Closed);
-            else if(page==Page.Map)DrawMap();else if(page==Page.Phone)DrawPhone();
+            else if (page == Page.Map) { if (globeOpen) DrawMarsGlobe(); else DrawAtlas(); }
+            else if (page == Page.Phone) DrawPhone();
+            else if (page == Page.Inventory) DrawInventory();
             GUI.matrix=previous;
-        }
-
-        void DrawMap()
-        {
-            if(Locations==null)return;
-            var map=new Rect(29f,92f,604f,510f);
-            var old=GUI.color;
-            GUI.color=new Color(.064f,.12f,.17f);
-            GUI.DrawTexture(map,Texture2D.whiteTexture);
-            GUI.color=new Color(.12f,.24f,.31f);
-            for(int i=1;i<10;i++)
-            {
-                GUI.DrawTexture(new Rect(map.x+i*map.width/10f,map.y,1f,map.height),Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(map.x,map.y+i*map.height/10f,map.width,1f),Texture2D.whiteTexture);
-            }
-            GUI.color=old;
-            Vector3 low=Player.transform.position,high=low;
-            foreach(var x in Locations)if(x.Point){low=Vector3.Min(low,x.Point.position);high=Vector3.Max(high,x.Point.position);}
-            Vector2 Plot(Vector3 p)=>new(Mathf.Lerp(map.x+30,map.xMax-30,Mathf.InverseLerp(low.x-20,high.x+20,p.x)),
-                Mathf.Lerp(map.yMax-28,map.y+28,Mathf.InverseLerp(low.z-20,high.z+20,p.z)));
-            Vector2 you=Plot(Player.transform.position);
-            GUI.Label(new Rect(you.x-31,you.y+7,62,25),"YOU",selected);
-            GUI.color=cyan;GUI.DrawTexture(new Rect(you.x-4,you.y-4,8,8),Texture2D.whiteTexture);GUI.color=old;
-            GUI.Label(new Rect(map.x+10,map.y+10,100,25),"N ↑",body);
-            scroll=GUI.BeginScrollView(new Rect(649f,92f,320f,510f),scroll,new Rect(0f,0f,299f,Mathf.Max(495f,Locations.Length*41f+43f)));
-            for(int i=0;i<Locations.Length;i++)
-                if(GUI.Button(new Rect(0f,41f*i,293f,36f),Locations[i].Name,waypoint==i?selected:button))waypoint=i;
-            if(GUI.Button(new Rect(0f,41f*Locations.Length,293f,36f),"Clear waypoint",button))waypoint=-1;
-            GUI.EndScrollView();
-            for(int i=0;i<Locations.Length;i++)
-            {
-                if(!Locations[i].Point)continue;
-                var p=Plot(Locations[i].Point.position);
-                if(GUI.Button(new Rect(p.x-15,p.y-15,31,30),(i+1).ToString(),waypoint==i?selected:GUI.skin.button))waypoint=i;
-            }
         }
 
         void DrawPhone()

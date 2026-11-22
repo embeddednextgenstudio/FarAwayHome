@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
             public int credits=60, jobs, playerOutfit, allyOutfit;
             public float hunger=100f, solar=2f;
             public bool ownPlayerJacket, ownAllyClothes;
+            public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
         }
 

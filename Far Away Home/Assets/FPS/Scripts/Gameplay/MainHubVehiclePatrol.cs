@@ -22,8 +22,8 @@ namespace FarAwayHome.Gameplay
         internal static void Install(FreeRoamSession session, PenalColonyCast cast)
         {
             var guards = session.transform.Find("Free Roam Guard Patrols").GetComponentsInChildren<MainHubGuard>();
-            var car = FindAnyObjectByType<FAHPhoenixGTController>();
-            var bike = FindAnyObjectByType<FAHHoverbike>();
+            var car = GameObject.Find("FAH PHOENIX GT - Playable")?.GetComponent<FAHPhoenixGTController>();
+            var bike = GameObject.Find(CityVehicleShuttle.ColonyBikeName)?.GetComponent<FAHHoverbike>();
             foreach (var officer in guards)
             {
                 if (car && officer.PatrolStart.x < -90f)

@@ -1,0 +1,6 @@
+Luminaris Starship
+iggy-design
+https://skfb.ly/QPX8
+CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/
+Supplied archive SHA-256: 7CD999D3943310B947CA5A1011FB2ED162CD38777BF22A269BEB0231A75EF55A
+Adaptations: model import or conversion, Unity materials, scale, and encounter integration.

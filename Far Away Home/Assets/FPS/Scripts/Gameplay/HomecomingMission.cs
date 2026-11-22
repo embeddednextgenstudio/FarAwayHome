@@ -41,6 +41,21 @@ namespace FarAwayHome.Gameplay
         GUIStyle promptStyle;
         bool deployed;
         bool companionBriefed;
+        bool meridianRecovery;
+
+        internal void ConfigureMeridianRecovery(Transform may, Transform commandPost, Transform crashSite,
+            Transform flightRecorder, int hostileCount)
+        {
+            meridianRecovery = true;
+            Companion = may;
+            ReturnPoint = commandPost;
+            StationPoint = crashSite;
+            DataCorePoint = flightRecorder;
+            HostilesRequired = hostileCount;
+            HostilesDefeated = 0;
+            HasDataCore = false;
+            CurrentStage = Stage.ClearStation;
+        }
 
         void Awake()
         {
@@ -54,7 +69,16 @@ namespace FarAwayHome.Gameplay
 
         public void ReportHostileDefeated()
         {
-            if (CurrentStage == Stage.Complete) return;
+            if (!meridianRecovery && CurrentStage != Stage.Complete) CountDefeatedHostile();
+        }
+
+        internal void ReportMeridianHostileDefeated()
+        {
+            if (meridianRecovery && CurrentStage == Stage.ClearStation) CountDefeatedHostile();
+        }
+
+        void CountDefeatedHostile()
+        {
             HostilesDefeated++;
             if (CurrentStage == Stage.ClearStation && HostilesDefeated >= HostilesRequired)
                 Advance(Stage.RetrieveCore);
@@ -73,7 +97,7 @@ namespace FarAwayHome.Gameplay
             HasDataCore = false;
             companionBriefed = false;
             deployed = false;
-            Advance(Stage.Briefing);
+            Advance(meridianRecovery ? Stage.ClearStation : Stage.Briefing);
         }
 
         void Update()
@@ -83,7 +107,7 @@ namespace FarAwayHome.Gameplay
                 PlayerInputHandler playerInput = FindAnyObjectByType<PlayerInputHandler>();
                 if (playerInput != null) Player = playerInput.transform;
             }
-            if (Player == null) return;
+            if (Player == null || FieldTerminal.CapturesInput || MarsInvasion.CapturesInput) return;
             if (CurrentStage == Stage.ClearStation && HostilesDefeated >= HostilesRequired)
                 Advance(Stage.RetrieveCore);
             if (CurrentStage == Stage.Deploy && deployed && StationPoint != null &&
@@ -112,14 +136,14 @@ namespace FarAwayHome.Gameplay
                     if (Near(DataCorePoint))
                     {
                         HasDataCore = true;
-                        Advance(Stage.ReturnHome);
+                        Advance(meridianRecovery ? Stage.Debrief : Stage.ReturnHome);
                     }
                     break;
                 case Stage.ReturnHome:
                     if (HasDataCore && Near(ReturnPoint)) Advance(Stage.Debrief);
                     break;
                 case Stage.Debrief:
-                    if (Near(Companion)) Advance(Stage.Complete);
+                    if (Near(meridianRecovery ? ReturnPoint : Companion)) Advance(Stage.Complete);
                     break;
             }
         }
@@ -142,27 +166,39 @@ namespace FarAwayHome.Gameplay
             Debug.Log("[Homecoming] " + stage, this);
         }
 
-        string Objective()
+        internal string Objective()
         {
+            if (meridianRecovery)
+            {
+                return CurrentStage switch
+                {
+                    Stage.ClearStation => $"Clear the pod crash site ({HostilesDefeated}/{HostilesRequired})",
+                    Stage.RetrieveCore => "Recover the flight recorder",
+                    Stage.Debrief => "Bring the flight recorder to May",
+                    Stage.Complete => "HOMECOMING COMPLETE",
+                    _ => "Secure the crash site"
+                };
+            }
             switch (CurrentStage)
             {
-                case Stage.Briefing: return "Talk to your companion";
+                case Stage.Briefing: return "Meet May for the briefing";
                 case Stage.Prepare: return "Prepare at the equipment station";
                 case Stage.Deploy: return deployed ? "Travel to the research station" : "Use the airlock to deploy";
                 case Stage.ClearStation: return "Defeat hostile robots (" + HostilesDefeated + "/" + HostilesRequired + ")";
                 case Stage.RetrieveCore: return "Retrieve the research data core";
                 case Stage.ReturnHome: return "Return to the spaceship";
-                case Stage.Debrief: return "Talk to your companion to finish";
+                case Stage.Debrief: return "Return to May to debrief";
                 default: return "MISSION COMPLETE - HOMECOMING";
             }
         }
 
-        Transform Target()
+        internal Transform Target()
         {
             switch (CurrentStage)
             {
                 case Stage.Briefing:
-                case Stage.Debrief: return Companion;
+                case Stage.Debrief: return meridianRecovery ? ReturnPoint : Companion;
+                case Stage.ClearStation: return StationPoint;
                 case Stage.Prepare: return PreparationPoint;
                 case Stage.Deploy: return deployed ? StationPoint : AirlockPoint;
                 case Stage.RetrieveCore: return DataCorePoint;
@@ -173,7 +209,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (PhotoMode.IsActive || FieldTerminal.CapturesInput || MarsInvasion.CapturesInput) return;
             if (!ShowObjectiveHUD) return;
             if (hudStyle == null)
             {
@@ -183,8 +219,10 @@ namespace FarAwayHome.Gameplay
             float width = Mathf.Min(480f, Screen.width - 24f);
             float x = Mathf.Max(12f, Screen.width - width - 12f);
             GUI.Box(new Rect(x, 75f, width, 54f), "HOMECOMING  |  " + Objective(), hudStyle);
-            if (CurrentStage != Stage.Complete && Near(Target()))
-                GUI.Label(new Rect((Screen.width - 380f) * .5f, Screen.height - 110f, 380f, 40f), "E / Xbox X - Interact", promptStyle);
+            if (CurrentStage == Stage.Complete || CurrentStage == Stage.ClearStation || !Near(Target())) return;
+            string action = meridianRecovery && CurrentStage == Stage.RetrieveCore ? "Take the flight recorder" :
+                meridianRecovery && CurrentStage == Stage.Debrief ? "Hand the recorder to May" : "Interact";
+            GUI.Label(new Rect((Screen.width - 480f) * .5f, Screen.height - 110f, 480f, 40f), "E / Xbox X · " + action, promptStyle);
         }
     }
 }

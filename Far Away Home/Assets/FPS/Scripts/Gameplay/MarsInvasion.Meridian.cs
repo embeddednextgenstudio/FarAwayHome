@@ -1,0 +1,180 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FarAwayHome.Gameplay
+{
+    internal sealed partial class MarsInvasion
+    {
+        static readonly Vector3 MeridianPost = new(1032f, -5.83f, -64f);
+        static readonly Vector3 MeridianWreck = new(1051f, -5.83f, -65f);
+        Transform recorder;
+        GameObject meridianSector;
+        GameObject recorderVisual;
+        Material recorderMaterial;
+        bool cityRecoveryConfigured;
+
+        internal bool OpeningActive => mission && phase != Phase.Patrol;
+
+        internal bool TryGetOpeningCheckpoint(out Vector3 position, out Quaternion rotation)
+        {
+            position = battleStart;
+            rotation = Quaternion.Euler(0f, 90f, 0f);
+            return OpeningActive && battleStart != Vector3.zero;
+        }
+
+        void BeginMeridianRecovery()
+        {
+            if (cityRecoveryConfigured || !mission || !may) return;
+            cityRecoveryConfigured = true;
+            if (!group)
+            {
+                group = new GameObject("Glass Meridian opening recovery");
+                group.transform.SetParent(transform, false);
+            }
+
+            var city = FindCity();
+            if (city) city.SetActive(true);
+            Physics.SyncTransforms();
+
+            if (battleStart == Vector3.zero) battleStart = Ground(Opening);
+            mayAI = may.GetComponent<MainHubFemaleSoldierCompanion>();
+            mayAnimator = may.GetComponent<MainHubCompanionAnimatorDriver>();
+            mayAgent = may.GetComponent<NavMeshAgent>();
+            if (mayAgent) mayAgent.enabled = false;
+            if (mayAI) mayAI.enabled = false;
+            may.SetPositionAndRotation(Ground(MeridianPost), Quaternion.Euler(0, 90, 0));
+            mayAnimator?.SetShooting(false);
+
+            raidCenter = Ground(MeridianWreck);
+            var wreckPoint = Marker("Downed pod cordon", raidCenter);
+            var aidPoint = Marker("May's emergency command post", Ground(MeridianPost));
+            var post = Resources.Load<GameObject>("WorldAdditions/meridian-emergency-command-post");
+            if (post)
+            {
+                var postPosition = Ground(new Vector3(1028f, -5.83f, -62f));
+                Instantiate(post, postPosition, Quaternion.Euler(0f, 180f, 0f), city ? city.transform : transform);
+            }
+            recorder = Marker("Cyborg flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
+            MakeRecorder(recorder);
+            recorderVisual.SetActive(false);
+
+            attackers = new[]
+            {
+                SpawnEnemy("Earth holdout · guard", soldierModel, Ground(new Vector3(1046f, -5.96f, -68f)), 110f, 1.65f),
+                SpawnEnemy("Earth holdout · assault cyborg", commanderModel, raidCenter, 190f, 2.5f),
+                SpawnEnemy("Earth holdout · sentry", soldierModel, Ground(new Vector3(1039f, -5.96f, -62f)), 110f, 1.65f)
+            };
+            foreach (var hostile in attackers)
+                hostile.Health.OnDie += mission.ReportMeridianHostileDefeated;
+            mission.ConfigureMeridianRecovery(may, aidPoint, wreckPoint, recorder, attackers.Length);
+            mission.StageChanged += OnMeridianStageChanged;
+            SetPhase(Phase.Recovery);
+            Announce("Homecoming · Clear the crash site and recover the flight recorder");
+        }
+
+        GameObject FindCity()
+        {
+            if (meridianSector) return meridianSector;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+                foreach (var candidate in root.GetComponentsInChildren<Transform>(true))
+                    if (candidate.name == "Glass Meridian World Sector")
+                    {
+                        meridianSector = candidate.gameObject;
+                        return meridianSector;
+                    }
+            return null;
+        }
+
+        Transform Marker(string label, Vector3 at)
+        {
+            var point = new GameObject(label).transform;
+            point.SetParent(group.transform, false);
+            point.position = at;
+            return point;
+        }
+
+        void MakeRecorder(Transform anchor)
+        {
+            var item = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            item.name = "Flight recorder";
+            item.transform.SetParent(anchor, false);
+            item.transform.localPosition = new Vector3(0f, .27f, 0f);
+            item.transform.localRotation = Quaternion.Euler(0, 18f, -7f);
+            item.transform.localScale = new Vector3(.52f, .25f, .35f);
+            item.GetComponent<Collider>().enabled = false;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader)
+            {
+                recorderMaterial = new Material(shader) { color = new Color(.13f, .63f, .79f) };
+                recorderMaterial.EnableKeyword("_EMISSION");
+                recorderMaterial.SetColor("_EmissionColor", new Color(.12f, .71f, 1.1f));
+                item.GetComponent<Renderer>().sharedMaterial = recorderMaterial;
+            }
+            recorderVisual = item;
+        }
+
+        void TickMeridianRecovery()
+        {
+            if (!mission || !player || player.IsDead || mission.CurrentStage != HomecomingMission.Stage.ClearStation) return;
+            BeginMayCombatMotion();
+            TickMayFootwork();
+            Support(may, true);
+            TickAttackers(may);
+        }
+
+        void OnMeridianStageChanged(HomecomingMission.Stage stage)
+        {
+            if (stage == HomecomingMission.Stage.RetrieveCore)
+            {
+                EndMayCombatMotion();
+                if (recorderVisual) recorderVisual.SetActive(true);
+                TakeCamera();
+                SetPhase(Phase.RecorderReveal);
+                TickRecorderReveal(0f, false);
+            }
+            else if (stage == HomecomingMission.Stage.Debrief)
+            {
+                if (recorderVisual) recorderVisual.SetActive(false);
+            }
+            else if (stage == HomecomingMission.Stage.Complete)
+            {
+                mission.StageChanged -= OnMeridianStageChanged;
+                RestoreMayInMeridian();
+                SetPhase(Phase.Patrol);
+                nextRaid = Time.time + 95f;
+                if (group) Destroy(group);
+                group = null;
+            }
+        }
+
+        void RestoreMayInMeridian()
+        {
+            if (!may || !mayAgent || !mayAgentEnabled) return;
+            var filter = new NavMeshQueryFilter { agentTypeID = mayAgent.agentTypeID, areaMask = mayAgent.areaMask };
+            if (!NavMesh.SamplePosition(may.position, out var ground, 2.2f, filter)) return;
+            may.position = ground.position;
+            mayAgent.enabled = true;
+            if (mayAI && mayAgent.isOnNavMesh) mayAI.enabled = mayAIEnabled;
+        }
+
+        void TickRecorderReveal(float elapsed, bool skip)
+        {
+            if (cinema && recorder)
+            {
+                var focus = recorder.position + Vector3.up * .5f;
+                float dolly = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / 4.25f));
+                var offset = Vector3.Lerp(new Vector3(-6.1f, 2.25f, -2.2f), new Vector3(-2.5f, 1.45f, -1.6f), dolly);
+                SetStreetFlightCamera(focus, offset);
+            }
+            if (elapsed < 4.25f && (!skip || elapsed < .9f)) return;
+            ReleaseCamera();
+            SetPhase(Phase.Recovery);
+        }
+
+        void ReleaseCityRecovery()
+        {
+            if (mission) mission.StageChanged -= OnMeridianStageChanged;
+            if (recorderMaterial) Destroy(recorderMaterial);
+        }
+    }
+}
