@@ -12,8 +12,11 @@ namespace FarAwayHome.Gameplay
             public string Label;
             public CompanionDialogueProfile DialogueProfile;
             public GameObject Model;
+            public string ResourceName;
             public string Hair, Top, Bottom;
             public bool DevelopmentOnly, PreviewOnly;
+            public bool Stationary, Seated;
+            public bool HologramOnly;
             public Material[] HairColors, Tops, Bottoms;
         }
 
@@ -27,6 +30,8 @@ namespace FarAwayHome.Gameplay
 
         public Character[] Characters;
         public Voice[] Voices;
+        public static bool IsCharacterAvailable(Character character,bool developmentUnlocked) =>
+            character==null||developmentUnlocked||!character.DevelopmentOnly;
     }
 
     public sealed partial class HomeCompanionComputer
@@ -45,13 +50,16 @@ namespace FarAwayHome.Gameplay
             if (m_Imports.Characters == null) return;
 
             RuntimeAnimatorController controller = Models[0].Controller;
-            Models = Models.Concat(m_Imports.Characters.Where(character => character != null && character.Model)
+            Models = Models.Concat(m_Imports.Characters.Where(character => character != null && (character.Model || !string.IsNullOrEmpty(character.ResourceName)))
                 .Select(character => new ModelPreset
                 {
                     Label = character.Label, Model = character.Model, Imported = character, DialogueProfile=character.DialogueProfile,
                     Wardrobe = DefaultCompanion, Controller = controller
                 })).ToArray();
         }
+
+        static GameObject ImportedModel(ModelPreset preset) => preset.Model ? preset.Model :
+            string.IsNullOrEmpty(preset.Imported?.ResourceName) ? null : Resources.Load<GameObject>(preset.Imported.ResourceName);
 
         HomeCompanionImports.Voice VoiceAt(int index)
         {
@@ -89,5 +97,3 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
-
-

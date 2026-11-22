@@ -1,0 +1,6 @@
+Simple Sci-Fi Wall Panel
+Mizuchi Sensei
+https://skfb.ly/6VoHM
+CC BY 4.0
+Archive SHA256: 1e0bab1e2146899bf5139a69e0b6fee7a1a96661868e6893b278ee157436ff29
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

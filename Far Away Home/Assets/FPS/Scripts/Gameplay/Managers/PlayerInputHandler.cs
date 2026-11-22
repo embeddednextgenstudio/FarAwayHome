@@ -74,11 +74,11 @@ namespace Unity.FPS.Gameplay
 
         public bool CanProcessInput()
         {
-            return Cursor.lockState == CursorLockMode.Locked && !FarAwayHome.Gameplay.HomePoolGame.IsAnyActive && !m_GameFlowManager.GameIsEnding &&
+            return Cursor.lockState == CursorLockMode.Locked && !FarAwayHome.Gameplay.WorldHackPanel.CapturesInput && !FarAwayHome.Gameplay.Social.SocialWorld.CapturesInput && !FarAwayHome.Gameplay.HomePoolGame.IsAnyActive && !m_GameFlowManager.GameIsEnding &&
                    !FarAwayHome.Gameplay.FieldTerminal.CapturesInput && !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
         }
 
-        public bool ActivityCapturesInput => FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
+        public bool ActivityCapturesInput => FarAwayHome.Gameplay.WorldHackPanel.CapturesInput || FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
             || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
             || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
@@ -277,3 +277,4 @@ namespace Unity.FPS.Gameplay
         }
     }
 }
+

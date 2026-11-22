@@ -1,0 +1,87 @@
+{
+  "slug": "modern-night-building-game-ready",
+  "title": "Modern Night Building (Game-ready)",
+  "author": "Ishxxn",
+  "url": "https://skfb.ly/pNGUK",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "a83e8dcf9f1b4c7b566080942f689862339b36c6e5c006147734bf5a3102ede1",
+  "models": [
+    "source/NightBuilding_v1_1.fbx"
+  ],
+  "name": "modern-night-building-game-ready",
+  "materials": [
+    {
+      "name": "Condenser Unit",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    },
+    {
+      "name": "Dark",
+      "color": [
+        0.0014481457183137536,
+        0.001072775456123054,
+        0.0007641694974154234,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    },
+    {
+      "name": "Building Side",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/bldg_side1_v2_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "emission": "Textures/bldg_side1_v2_jpg.png",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0,
+      "metallic": 0.0,
+      "roughness": 0.55,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 52,
+  "bones": 0,
+  "actions": []
+}

@@ -1,0 +1,191 @@
+{
+  "name": "miranda",
+  "label": "Miranda",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/p8Snw",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "miranda\\source\\Miranda-rar-unpacked\\Miranda.Fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "52bb5b7c64045171505b53080f02c1fae9de9d904b36c7711bd5f41c763b79a0",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay",
+  "development": false,
+  "variant": "Native",
+  "stationary": false,
+  "seated": false,
+  "triangles": 43636,
+  "bones": 108,
+  "materials": [
+    {
+      "name": "obj_default_1",
+      "color": [
+        1.0,
+        0.6666666865348816,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/obj_default_1_Diffuse.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_6",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_6_Diffuse.png",
+      "normal": "Textures/obj_default_6_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_7",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_7_Diffuse.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_9",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_9_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/obj_default_9_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_2_Diffuse.png",
+      "normal": "Textures/obj_default_2_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_8",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_8_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/obj_default_8_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_0",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_0_Diffuse.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_10",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_10_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/obj_default_10_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_5",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_5_Diffuse.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_3",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_3_Diffuse.png",
+      "normal": "Textures/obj_default_3_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default_4",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_4_Diffuse.png",
+      "normal": "Textures/obj_default_4_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    },
+    {
+      "name": "obj_default",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_Diffuse.png",
+      "normal": "Textures/obj_default_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6837722063064575
+    }
+  ],
+  "nativeWeightsPreserved": true
+}

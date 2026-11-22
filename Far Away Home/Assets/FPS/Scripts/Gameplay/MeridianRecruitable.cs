@@ -13,17 +13,25 @@ namespace FarAwayHome.Gameplay
         public RuntimeAnimatorController CompanionController;
         public string ResidentId;
         public bool Female=true;
+        public enum RecruitmentRole { Civilian, Performer, EventAudience, OnDuty }
+        public RecruitmentRole Role;
+        string response;
+        float responseUntil;
         bool prompt;
         bool recruited;
+        bool restoring;
         void Start()
         {
-            if(PlayerPrefs.GetInt("FarAwayHome.Recruit."+ResidentId,0)==1)Recruit();
+            // Preserve old save flags, but event roles stay at their venue and
+            // excess legacy contacts remain civilians instead of spawning an unlimited squad.
+            if(PlayerPrefs.GetInt("FarAwayHome.Recruit."+ResidentId,0)==1){restoring=true;try{Recruit();}finally{restoring=false;}}
         }
 
         void Update()
         {
             if(!Female||recruited)return;
-            if(Time.timeScale<=0||HomeCompanionComputer.CapturesInput||PhotoMode.CapturesInput)
+            if(Time.timeScale<=0||HomeCompanionComputer.CapturesInput||PhotoMode.CapturesInput||
+                FieldTerminal.CapturesInput||Social.SocialWorld.CapturesInput)
             {
                 prompt=false;return;
             }
@@ -44,6 +52,14 @@ namespace FarAwayHome.Gameplay
         public CompanionBedSleep Recruit()
         {
             if(recruited||!Female||!HomeTemplate||!CompanionController)return null;
+            if(!CompanionRecruitmentRules.CanJoin(this,restoring,out var refusal))
+            {
+                if(!restoring){response=ResidentId+": "+refusal;responseUntil=Time.unscaledTime+6;Social.SocialWorld.Instance?.Subtitle(response,6);}
+                return null;
+            }
+            var social=Social.SocialWorld.Instance;
+            if(!restoring&&social&&social.HasBoundary(Social.SocialWorld.FemaleId(ResidentId)))
+            {social.Subtitle(ResidentId+": I need some space. Please respect my decision.",5);return null;}
             var source=GetComponentInChildren<Animator>();
             var player=FindAnyObjectByType<PlayerCharacterController>();
             if(!source||!source.avatar||!source.avatar.isHuman||!player)return null;
@@ -51,8 +67,12 @@ namespace FarAwayHome.Gameplay
             staging.SetActive(false);
             var go=Instantiate(source.gameObject,staging.transform,false);
             go.name="Resident ally "+ResidentId;
+            var identity=go.GetComponent<Social.SocialIdentity>();if(!identity)identity=go.AddComponent<Social.SocialIdentity>();
+            identity.Id=Social.SocialWorld.FemaleId(ResidentId);identity.DisplayName=ResidentId;identity.Female=true;
             var animator=go.GetComponent<Animator>();
             animator.runtimeAnimatorController=CompanionController;animator.applyRootMotion=false;animator.fireEvents=false;
+            // A source may currently be dancing or exercising. Do not clone that
+            // evaluated pose into the companion's initial locomotion state.
             var agent=go.GetComponent<NavMeshAgent>();
             if(!agent)agent=go.AddComponent<NavMeshAgent>();
             agent.enabled=false;agent.radius=.28f;agent.height=1.8f;agent.speed=3.8f;agent.acceleration=12;
@@ -75,6 +95,8 @@ namespace FarAwayHome.Gameplay
             go.transform.SetParent(null,true);
             go.transform.SetPositionAndRotation(transform.position,transform.rotation);
             go.SetActive(true);
+            animator.Rebind();animator.Update(0);
+            var origin=go.AddComponent<RecruitedCompanionOrigin>();origin.Source=this;
             if(NavMesh.SamplePosition(go.transform.position,out var point,1f,NavMesh.AllAreas))
             {
                 go.transform.position=point.position;agent.enabled=true;
@@ -85,10 +107,20 @@ namespace FarAwayHome.Gameplay
             return home;
         }
 
+        public void ReturnToCivilianLife()
+        {
+            recruited=false;prompt=false;
+            PlayerPrefs.SetInt("FarAwayHome.Recruit."+ResidentId,0);PlayerPrefs.Save();
+            gameObject.SetActive(true);
+        }
+
         void OnGUI()
         {
+            if(response!=null&&Time.unscaledTime<responseUntil&&!PhotoMode.CapturesInput)
+                GUI.Box(new Rect((Screen.width-650)*.5f,Screen.height*.76f,650,56),response);
             if(prompt&&!recruited&&Female)GUI.Box(new Rect((Screen.width-360)*.5f,Screen.height*.68f,360,32),
-                "E / X    Invite "+ResidentId+" to join you");
+                CompanionRecruitmentRules.IsEventRole(this)?"E / X    Ask "+ResidentId+" · attending the show":
+                "E / X    Ask "+ResidentId+" to join · G to talk");
         }
     }
 }

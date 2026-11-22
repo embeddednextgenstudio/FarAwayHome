@@ -1,0 +1,1 @@
+2026-11-22: Native original mesh and skin weights retained. Valid humanoid, bounded rendered skin and measured walk/run motion across six shared clips; idle previews reviewed. Avatar reference pose fitted. Live navigation/phone/activity collision tests pending.

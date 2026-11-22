@@ -88,7 +88,8 @@ namespace FarAwayHome.Gameplay
 
         void BindRig()
         {
-            if (!Jaw) Jaw = FindChild(transform, "lowerJaw") ?? FindChild(transform, "jaw") ?? FindChild(transform, "Mandible");
+            if (!Jaw) Jaw = FindChild(transform, "lowerJaw") ?? FindChild(transform, "jaw") ?? FindChild(transform, "Mandible") ?? FindChild(transform, "CC_Base_JawRoot");
+            if(Jaw&&Jaw.name=="CC_Base_JawRoot")JawLocalAxis=Jaw.InverseTransformDirection(transform.right);
             if (Jaw && Jaw.name == "lowerJaw" && !m_RoseyRig)
             {
                 m_RoseyRig = true;

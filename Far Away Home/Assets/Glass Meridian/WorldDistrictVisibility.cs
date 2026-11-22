@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -24,17 +25,20 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         public bool InitiallyEnabled;
     }
     readonly List<Cell> cells=new();
+    readonly Dictionary<(Vector3Int,bool),Cell> dictionary=new();
+    readonly HashSet<Renderer> seen=new();
+    readonly HashSet<Light> knownLights=new();
     readonly List<LocalLight> lights=new();
     Camera view;
     float next;
     float nextLightScan;
-    void OnEnable(){RenderPipelineManager.beginCameraRendering+=BeforeCamera;}
+    void OnEnable(){RenderPipelineManager.beginCameraRendering+=BeforeCamera;FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated+=RegisterBatch;}
     void BeforeCamera(ScriptableRenderContext context, Camera camera)
     {
-        if(!Application.isPlaying)return;
+        if(!Application.isPlaying||!camera||camera.name=="WeaponCamera")return;
         if(Time.unscaledTime>=nextLightScan){nextLightScan=Time.unscaledTime+3;
             foreach(var lamp in Object.FindObjectsByType<Light>(FindObjectsInactive.Include)){
-                if(lamp.type==LightType.Directional||lights.Exists(e=>e.Light==lamp))continue;
+                if(lamp.type==LightType.Directional||!knownLights.Add(lamp))continue;
                 lights.Add(new LocalLight{Light=lamp,InitiallyEnabled=lamp.enabled});
             }
         }
@@ -55,21 +59,33 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     readonly List<LocalLight> nearbyLights=new();
     void Start()
     {
-        var dictionary=new Dictionary<(Vector3Int,bool),Cell>();
-        var seen=new HashSet<Renderer>();
         foreach(var root in Environments)
         {
             if(!root)continue;
             foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if(!renderer.enabled||!seen.Add(renderer))continue;
+                RegisterRenderer(renderer);
+            }
+            foreach(var lamp in root.GetComponentsInChildren<Light>(true))
+                if(lamp.type!=LightType.Directional&&knownLights.Add(lamp))
+                    lights.Add(new LocalLight{Light=lamp,InitiallyEnabled=lamp.enabled});
+        }
+    }
+    void RegisterBatch(MeshRenderer renderer)
+    {
+        if(Environments==null)return;
+        foreach(var root in Environments)if(root&&renderer.transform.IsChildOf(root.transform)){RegisterRenderer(renderer);return;}
+    }
+    void RegisterRenderer(MeshRenderer renderer)
+    {
+                if(!renderer.enabled||!seen.Add(renderer))return;
                 // Cells are fixed in world space: moving vehicles and actors must not
                 // inherit visibility from the cell where they started the session.
                 if(renderer.GetComponentInParent<Rigidbody>() ||
                     renderer.GetComponentInParent<CharacterController>() ||
                     renderer.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() ||
-                    renderer.GetComponentInParent<Animator>())continue;
-                if(renderer.bounds.size.x>64||renderer.bounds.size.z>64)continue;
+                    renderer.GetComponentInParent<Animator>())return;
+                if(renderer.bounds.size.x>64||renderer.bounds.size.z>64)return;
                 bool skyline=renderer.bounds.size.y>12 ||
                     renderer.name=="Batched facade detail" ||
                     renderer.transform.parent&&renderer.transform.parent.name=="Batched facade";
@@ -80,11 +96,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                     dictionary[(coord,skyline)]=cell;cells.Add(cell);
                 }
                 cell.Renderers.Add(renderer);
-            }
-            foreach(var lamp in root.GetComponentsInChildren<Light>(true))
-                if(lamp.type!=LightType.Directional)
-                    lights.Add(new LocalLight{Light=lamp,InitiallyEnabled=lamp.enabled});
-        }
+                renderer.forceRenderingOff=cell.Hidden;
     }
     void Update()
     {
@@ -103,7 +115,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             if(hidden==cell.Hidden)continue;
             cell.Hidden=hidden;
             foreach(var renderer in cell.Renderers)
-                if(renderer)renderer.forceRenderingOff=hidden;
+                if(renderer&&renderer.enabled)renderer.forceRenderingOff=hidden;
         }
         nearbyLights.Clear();
         foreach(var entry in lights)
@@ -121,6 +133,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     void OnDisable()
     {
         RenderPipelineManager.beginCameraRendering-=BeforeCamera;
+        FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated-=RegisterBatch;
         foreach(var cell in cells)foreach(var renderer in cell.Renderers)
             if(renderer)renderer.forceRenderingOff=false;
         foreach(var entry in lights)if(entry.Light)entry.Light.enabled=entry.InitiallyEnabled;

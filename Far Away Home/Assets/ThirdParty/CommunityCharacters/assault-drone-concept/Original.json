@@ -1,0 +1,37 @@
+{
+  "name": "assault-drone-concept",
+  "label": "Assault drone",
+  "variant": "Original",
+  "development": true,
+  "seated": false,
+  "stationary": false,
+  "materials": [
+    {
+      "name": "Attack_Drone_M_1",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "Attack_Drone_M_2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    }
+  ],
+  "triangles": 24896
+}

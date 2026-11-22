@@ -1,0 +1,24 @@
+{
+  "name": "girl-sexy",
+  "label": "Mei",
+  "variant": "Original",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_b00e689e-8047-4b00-a0ed-93d6ab222d6f",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Image_1.png",
+      "normal": "Textures/Image_2.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 93841
+}

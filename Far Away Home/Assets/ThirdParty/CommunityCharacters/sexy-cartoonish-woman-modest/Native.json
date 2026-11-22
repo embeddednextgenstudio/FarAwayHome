@@ -1,0 +1,361 @@
+{
+  "name": "sexy-cartoonish-woman",
+  "label": "Amelia",
+  "author": "patromes",
+  "url": "https://skfb.ly/pvZOp",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "sexy-cartoonish-woman\\source\\fbx_Motion.fbx"
+  ],
+  "developmentOnly": true,
+  "sha256": "9cdaee3d6985851905626d480dad30af7381aa3057bc0324ce7fa7aa28776482",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay",
+  "development": false,
+  "variant": "Native",
+  "stationary": false,
+  "seated": false,
+  "triangles": 167503,
+  "bones": 113,
+  "materials": [
+    {
+      "name": "Std_Eye_R",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Eye_R_Diffuse.png",
+      "normal": "Textures/Std_Eye_R_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Tearline_L",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Tearline_L_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/Std_Tearline_R_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.8999999761581421
+    },
+    {
+      "name": "_Side_swept_Blowout2_Transparency",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/_Side_swept_Blowout2_Transparency_Diffuse.png",
+      "normal": "Textures/_Side_swept_Blowout2_Transparency_Normal.png",
+      "alpha": "Textures/_Side_swept_Blowout2_Transparency_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.7354248762130737
+    },
+    {
+      "name": "_Side_Tied_Straight2_Transparency",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/_Side_Tied_Straight2_Transparency_Diffuse.png",
+      "normal": "Textures/_Side_Tied_Straight2_Transparency_Normal.png",
+      "alpha": "Textures/_Side_Tied_Straight2_Transparency_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.800000011920929
+    },
+    {
+      "name": "Std_Upper_Teeth",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Upper_Teeth_Diffuse.png",
+      "normal": "Textures/Std_Upper_Teeth_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "Std_Tongue",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Tongue_Diffuse.png",
+      "normal": "Textures/Std_Tongue_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "Std_Eye_L",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Eye_L_Diffuse.png",
+      "normal": "Textures/Std_Eye_L_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Skin_Leg",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Skin_Leg_Diffuse.png",
+      "normal": "Textures/Std_Skin_Leg_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Eye_Occlusion_R",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Eye_Occlusion_R_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/Std_Eye_Occlusion_R_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.8999999761581421
+    },
+    {
+      "name": "Std_Cornea_R",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Cornea_R_Diffuse.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6683375239372253
+    },
+    {
+      "name": "Std_Tearline_R",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Tearline_R_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/Std_Tearline_R_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.8999999761581421
+    },
+    {
+      "name": "_Side_swept_Bob2_Transparency",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/_Side_swept_Bob2_Transparency_Diffuse.png",
+      "normal": "Textures/_Side_swept_Bob2_Transparency_Normal.png",
+      "alpha": "Textures/_Side_swept_Bob2_Transparency_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.800000011920929
+    },
+    {
+      "name": "Std_Skin_Head",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Skin_Head_Diffuse.png",
+      "normal": "Textures/Std_Skin_Head_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Lower_Teeth",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Lower_Teeth_Diffuse.png",
+      "normal": "Textures/Std_Lower_Teeth_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "Std_Skin_Arm",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Skin_Arm_Diffuse.png",
+      "normal": "Textures/Std_Skin_Arm_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Nails",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Nails_Diffuse.png",
+      "normal": "Textures/Std_Nails_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Eyelash",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Eyelash_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/Std_Eyelash_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "Std_Cornea_L",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Cornea_L_Diffuse.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.6683375239372253
+    },
+    {
+      "name": "pubic_hair",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Std_Eye_Occlusion_L",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Eye_Occlusion_L_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/Std_Eye_Occlusion_R_Opacity.png",
+      "alphaFromBase": false,
+      "roughness": 0.8999999761581421
+    },
+    {
+      "name": "Std_Skin_Body",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/Std_Skin_Body_Diffuse.png",
+      "normal": "Textures/Std_Skin_Body_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Colony_Jacket",
+      "color": [
+        0.17,
+        0.025,
+        0.07,
+        1
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.87
+    },
+    {
+      "name": "Colony_Trousers",
+      "color": [
+        0.025,
+        0.035,
+        0.055,
+        1
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.87
+    },
+    {
+      "name": "Colony_Boots",
+      "color": [
+        0.045,
+        0.043,
+        0.065,
+        1
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.87
+    }
+  ],
+  "nativeWeightsPreserved": true,
+  "wardrobeSource": "sexy-cartoonish-woman",
+  "wardrobe": "Opaque weighted jacket, long sleeves, high collar, full trousers"
+}

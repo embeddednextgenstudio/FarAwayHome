@@ -1,0 +1,1 @@
+2026-11-22: Original-mesh axis/scale and humanoid arm-reference corrections; six visible-skin pose checks passed. Live activity verification pending.

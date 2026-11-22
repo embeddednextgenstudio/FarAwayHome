@@ -14,7 +14,7 @@ namespace FarAwayHome.Gameplay
             ("Kiss 1", "Home Imported Kiss"),
             ("Kiss 2", "Home Alternate Kiss"),
             ("Lie down on bed", LyingDownState),
-            ("Cinematic kiss (dressed, 30s)", "Dressed cinematic kiss")
+            ("Cinematic kiss (30s)", "Dressed cinematic kiss")
         };
 
         HomeMenuPage m_MenuPage;

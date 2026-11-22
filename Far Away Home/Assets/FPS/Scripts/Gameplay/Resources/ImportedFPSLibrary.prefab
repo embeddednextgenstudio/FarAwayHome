@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8257784171502202383
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7310602508516089291}
+  - component: {fileID: 3521411317598575597}
+  m_Layer: 0
+  m_Name: ImportedFPSLibrary
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7310602508516089291
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8257784171502202383}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3521411317598575597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8257784171502202383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2f700b3e6896cc4eb9dddd6927d2f8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.ImportedFPSLibrary
+  Model: {fileID: 6437808221395184601, guid: 3a4f9336eef86c545875b11f3acc6da2, type: 3}
+  Idle: {fileID: -3100369314251171874, guid: dddb1b676058ceb42873db81506cf36f, type: 3}
+  Fire: {fileID: -4579541417933013020, guid: dddb1b676058ceb42873db81506cf36f, type: 3}
+  Reload: {fileID: 229770723416056496, guid: dddb1b676058ceb42873db81506cf36f, type: 3}
+  Draw: {fileID: 1893393626920919930, guid: dddb1b676058ceb42873db81506cf36f, type: 3}
+  Holster: {fileID: 713077640948215040, guid: dddb1b676058ceb42873db81506cf36f, type: 3}

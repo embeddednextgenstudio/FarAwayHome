@@ -1,0 +1,6 @@
+SciFi Soldier Character Low-poly
+Polly Hermiston
+https://skfb.ly/pwIPZ
+CC BY 4.0
+Archive SHA256: 3e2b37ee0b7ed610eac0ca43927b38f45be22e08ddbc79c48283fb2477025816
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

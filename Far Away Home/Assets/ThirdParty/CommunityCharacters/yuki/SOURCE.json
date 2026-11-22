@@ -1,0 +1,14 @@
+{
+  "name": "yuki",
+  "label": "Valentina",
+  "author": "patromes",
+  "url": "https://skfb.ly/p8xRR",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "yuki\\source\\Yuki.blend"
+  ],
+  "developmentOnly": true,
+  "sha256": "c31c8479292c054debef3fcb6493a1b7d945f1cf6b051f53a732f2e2ae64e522",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay"
+}

@@ -1,0 +1,6 @@
+Planet Mars - NASA Mars Landing 2021
+NASA (owner-supplied description)
+
+CC0 Public Domain
+Archive SHA256: 978ae58688e1820ef73e796b1324ca6e425940c3c1e4cefb020f6007c41fce28
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

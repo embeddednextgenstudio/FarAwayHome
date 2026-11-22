@@ -1,0 +1,24 @@
+{
+  "name": "woman-seated-v13",
+  "label": "Seated visitor V13",
+  "variant": "Original",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "modddif_material_0",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/modddif_image_0_png.png",
+      "normal": "Textures/modddif_image_1_png.png",
+      "alpha": "Textures/modddif_image_0_png_001.png",
+      "roughness": 1.0
+    }
+  ],
+  "triangles": 64999
+}

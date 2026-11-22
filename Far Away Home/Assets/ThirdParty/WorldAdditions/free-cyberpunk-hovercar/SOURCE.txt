@@ -1,0 +1,6 @@
+(FREE) Cyberpunk Hovercar
+Lionsharp Studios
+https://skfb.ly/6WyrM
+CC BY-SA 4.0
+Archive SHA256: cd6891b63f2a8257cde498fc1588f7291fcff1f6032f1d225875e8f64b37a4eb
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

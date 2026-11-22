@@ -22,11 +22,14 @@ namespace FarAwayHome.Gameplay
         {
             if (Models == null || index < 0 || index >= Models.Length) return false;
             var imported = Models[index].Imported;
-            return DevelopmentUnlocked || imported == null ||
-                !imported.DevelopmentOnly;
+            return HomeCompanionImports.IsCharacterAvailable(imported,DevelopmentUnlocked);
         }
 
-        bool CanSummonDesign(HomeCompanionDesign design) => design != null &&
+        bool IsHologramDesign(HomeCompanionDesign design) =>
+            design != null && Models != null && design.Model >= 0 && design.Model < Models.Length &&
+            Models[design.Model].Imported?.HologramOnly == true;
+
+        bool CanSummonDesign(HomeCompanionDesign design) => design != null && !IsHologramDesign(design) &&
             IsModelAvailable(design.Model) && (Models[design.Model].Imported?.PreviewOnly != true || DevelopmentUnlocked);
 
         void NormalizeAvailableDraft()
@@ -35,14 +38,6 @@ namespace FarAwayHome.Gameplay
             if (!IsModelAvailable(m_Draft.Model))
                 m_Draft.Model = Array.FindIndex(Models, preset => string.IsNullOrEmpty(preset.Imported?.Label));
             if (!DevelopmentUnlocked) m_Draft.Outfit = Mathf.Min(m_Draft.Outfit, 2);
-        }
-
-        bool SlotCanBeReplaced()
-        {
-            var saved = m_Roster.Slots[m_SelectedSlot];
-            if (saved?.Saved != true || IsModelAvailable(saved.Model)) return true;
-            m_Status = "This slot contains a locked companion. Choose another slot.";
-            return false;
         }
 
         bool UpdateDevelopmentPrompt()
@@ -112,7 +107,7 @@ namespace FarAwayHome.Gameplay
             m_DevelopmentInput = "";
         }
 
-        static bool TryDevelopmentCode(string input)
+        public static bool TryDevelopmentCode(string input)
         {
             if (!string.Equals(input?.Trim(), DevelopmentCode, StringComparison.OrdinalIgnoreCase)) return false;
             DevelopmentUnlocked = true;
@@ -152,4 +147,3 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
-

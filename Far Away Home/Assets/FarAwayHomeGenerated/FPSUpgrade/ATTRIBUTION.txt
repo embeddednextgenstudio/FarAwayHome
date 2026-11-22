@@ -1,0 +1,8 @@
+"fps arms" (https://skfb.ly/6R6yX) by DJMaesen is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+
+"M4 - FPS Weapon Animations Pack (v.1)" (https://skfb.ly/pNQJN) by BarcodeGames is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+
+Adaptations: Unity URP materials, camera alignment and animation integration.
+
+Music clips: Claudia by anabology
+https://claudia.gallery/use/

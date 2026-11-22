@@ -1,0 +1,63 @@
+{
+  "slug": "phoenix-bird",
+  "title": "phoenix bird",
+  "author": "NORBERTO-3D",
+  "url": "https://skfb.ly/6vLBp",
+  "license": "CC BY 4.0",
+  "archiveSha256": "2ca11bf5f1bc64c66d9b74171ca40740de8c754aac14b612b386ed6ac5769066",
+  "models": [
+    "source/fly.fbx"
+  ],
+  "name": "phoenix-bird",
+  "materials": [
+    {
+      "name": "MatI_Ride_FengHuang_01a",
+      "color": [
+        0.5879999995231628,
+        0.5879999995231628,
+        0.5879999995231628,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.858578622341156,
+      "opacity": 1
+    },
+    {
+      "name": "MatI_Ride_FengHuang_01b",
+      "color": [
+        0.5879999995231628,
+        0.5879999995231628,
+        0.5879999995231628,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.858578622341156,
+      "opacity": 1
+    }
+  ],
+  "triangles": 4063,
+  "bones": 88,
+  "actions": [
+    "Armature|Take 001|BaseLayer"
+  ]
+}

@@ -1,0 +1,6 @@
+Silver Soldier (Animated)
+Jungle Jim
+
+CC BY 4.0
+Archive SHA256: 5f79aee4c22a4f3c6485082a14041aeb596d22f39e18684ac6d96ed3d2221a60
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

@@ -1,0 +1,2162 @@
+{
+  "name": "living-room",
+  "materials": [
+    {
+      "name": "Artwork - Heavy Splat",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Dark_Smudges_on_White_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Black Plastic",
+      "color": [
+        0.04954927787184715,
+        0.04954927787184715,
+        0.04954927787184715,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Black Wall",
+      "color": [
+        0.010022824630141258,
+        0.010022824630141258,
+        0.010022824630141258,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Blankey",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/plaid_texture_png.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Colors",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover_colors_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Competition",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/crushing_the_competition_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Compositing",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover_mastering_compositing_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Cycles",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/introduction_to_cycles_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Fear",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/fighting_the_fear_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Frozen",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/frozen_in_time_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Interior",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover_interior_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Japanese",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover_japanese_architecture_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Lighting",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover_lighting_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Manual",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/firing_on_all_cylinders_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_Paradise",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover_paradise_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_SpaceTravel",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/plausible_space_travel_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCover_StayingTrue",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/staying_true_to_yourself_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookCoverArchitecture",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/book_cover3_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookEdge",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Book_Edge4_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "BookInlet",
+      "color": [
+        0.04894425719976425,
+        0.09591387212276459,
+        0.02486145868897438,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Ceiling",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/concrete_tile_DIFFUSE_jpg.png",
+      "normal": "Textures/concrete_tile_NORMAL_jpg.png",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Cushion_Grey",
+      "color": [
+        0.04031458497047424,
+        0.04031458497047424,
+        0.04031458497047424,
+        1.0
+      ],
+      "base": "Textures/fabric.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Cushion_Orange",
+      "color": [
+        0.800000011920929,
+        0.3280594050884247,
+        0.09489722549915314,
+        1.0
+      ],
+      "base": "Textures/fabric.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Cushion_White",
+      "color": [
+        0.800000011920929,
+        0.3280594050884247,
+        0.09489722549915314,
+        1.0
+      ],
+      "base": "Textures/fabric.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Cylinder",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "decoration_globe_chrome",
+      "color": [
+        0.4868963956832886,
+        0.47211164236068726,
+        0.44532760977745056,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "decoration_globe_globe",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/globe_texture_jpg_002.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "GCT Glass",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.65
+    },
+    {
+      "name": "GCT Wood",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/GCT_wood_color_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Glass",
+      "color": [
+        0.5,
+        0.800000011920929,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.65
+    },
+    {
+      "name": "grass_decoration_ceramic_001",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "grass_decoration_dirt_001",
+      "color": [
+        0.04932274669408798,
+        0.03712496533989906,
+        0.011761452071368694,
+        1.0
+      ],
+      "base": "Textures/grass_decoration_dirt_001_color_png.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Indoor Wall",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "LeatherBook",
+      "color": [
+        0.009055433794856071,
+        0.0013390869135037065,
+        0.0010507741244509816,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Marble",
+      "color": [
+        0.8999999761581421,
+        0.800000011920929,
+        0.699999988079071,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "Material.002",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/triple_sofa_leather_001.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.003",
+      "color": [
+        0.0495462529361248,
+        0.0495462529361248,
+        0.0495462529361248,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.004",
+      "color": [
+        0.35054653882980347,
+        0.35054653882980347,
+        0.35054653882980347,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.005",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/grass_decoration_grass_001_color.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.006",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/WoodFine0003_H_dark_jpg_001.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.007",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.008",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/WoodFine0003_H_dark_jpg_000.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.009",
+      "color": [
+        0.1523250937461853,
+        0.1523250937461853,
+        0.1523250937461853,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Material.010",
+      "color": [
+        0.029099447652697563,
+        0.029099447652697563,
+        0.029099447652697563,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Metal Table Legs",
+      "color": [
+        0.3423837423324585,
+        0.3423837423324585,
+        0.3423837423324585,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Page",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/page1_png.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Page2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/page2_png.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Plastic",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "PVC",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "rug_furry_brown_furryfat",
+      "color": [
+        0.0871698260307312,
+        0.06258083134889603,
+        0.05112864077091217,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "rug_furry_brown_furthin",
+      "color": [
+        0.6104956269264221,
+        0.5028864741325378,
+        0.4019778370857239,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "rug_furry_brown_undermat",
+      "color": [
+        0.1574343740940094,
+        0.11018956452608109,
+        0.09006812423467636,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Stripy Edge",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/untitled.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Swiss Cheese LeafA",
+      "color": [
+        0.01053491048514843,
+        0.014367775991559029,
+        0.002458958886563778,
+        1.0
+      ],
+      "base": "Textures/Swiss_LeafA_color_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Swiss Cheese LeafB",
+      "color": [
+        0.01053491048514843,
+        0.014367775991559029,
+        0.002458958886563778,
+        1.0
+      ],
+      "base": "Textures/Swiss_LeafB_color_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Swiss Cheese LeafC",
+      "color": [
+        0.01053491048514843,
+        0.014367775991559029,
+        0.002458958886563778,
+        1.0
+      ],
+      "base": "Textures/Swiss_LeafD_color_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Swiss Cheese Plant Dirt",
+      "color": [
+        0.04932274669408798,
+        0.03712496533989906,
+        0.011761452071368694,
+        1.0
+      ],
+      "base": "Textures/Potted_Dirt_Color_png.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Swiss Cheese Plant Pot",
+      "color": [
+        0.32967498898506165,
+        0.3637831509113312,
+        0.4919137954711914,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Swiss Cheese Plant Stalk",
+      "color": [
+        0.19433914124965668,
+        0.13886204361915588,
+        0.03638504818081856,
+        1.0
+      ],
+      "base": "Textures/Swiss_Stalk_color_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Translucent Blinds",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "triple_sofa_fabric",
+      "color": [
+        0.6866515278816223,
+        0.6762768030166626,
+        0.645152747631073,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "WhiteWall",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.0
+    },
+    {
+      "name": "Wood Floor",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/WoodFlooringLight_jpg.png",
+      "normal": "Textures/WoodFlooringLight_NRM_jpg.png",
+      "alpha": "",
+      "roughness": 0.0
+    }
+  ],
+  "objects": [
+    {
+      "name": "Cylinder.004",
+      "triangles": 222,
+      "dimensions": [
+        0.023900022730231285,
+        1.720571517944336,
+        0.42660507559776306
+      ]
+    },
+    {
+      "name": "Cylinder.003",
+      "triangles": 222,
+      "dimensions": [
+        0.023900022730231285,
+        1.720571517944336,
+        0.3607211709022522
+      ]
+    },
+    {
+      "name": "Cylinder.002",
+      "triangles": 222,
+      "dimensions": [
+        0.023900022730231285,
+        0.8271368741989136,
+        0.18203693628311157
+      ]
+    },
+    {
+      "name": "Cylinder.001",
+      "triangles": 0,
+      "dimensions": [
+        0.0,
+        0.8200492858886719,
+        1.6052370543917505e-09
+      ]
+    },
+    {
+      "name": "Cylinder",
+      "triangles": 222,
+      "dimensions": [
+        0.023900022730231285,
+        0.8271368741989136,
+        0.13012723624706268
+      ]
+    },
+    {
+      "name": "Plane.057",
+      "triangles": 450,
+      "dimensions": [
+        0.28999996185302734,
+        0.2199999839067459,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.056",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.055",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.053",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.052",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.051",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.050",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.049",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.048",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.047",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.046",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.045",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.044",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.043",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.042",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.041",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.040",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.039",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.038",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "BezierCurve.001",
+      "triangles": 1884,
+      "dimensions": [
+        0.47455886006355286,
+        0.05711623281240463,
+        0.2900001108646393
+      ]
+    },
+    {
+      "name": "Plane.037",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.036",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.035",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.034",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.033",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.032",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.031",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.030",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.029",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.028",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.027",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.026",
+      "triangles": 450,
+      "dimensions": [
+        0.28999996185302734,
+        0.2199999988079071,
+        0.02499999664723873
+      ]
+    },
+    {
+      "name": "Plane.025",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.024",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.023",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.022",
+      "triangles": 450,
+      "dimensions": [
+        0.28999996185302734,
+        0.2199999839067459,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.021",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.020",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.019",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.018",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Cube.007",
+      "triangles": 20480,
+      "dimensions": [
+        0.45472216606140137,
+        0.457602858543396,
+        0.18807846307754517
+      ]
+    },
+    {
+      "name": "Cube.006",
+      "triangles": 19456,
+      "dimensions": [
+        0.45814260840415955,
+        0.4593394100666046,
+        0.18871189653873444
+      ]
+    },
+    {
+      "name": "Cube.003",
+      "triangles": 176,
+      "dimensions": [
+        7.056878089904785,
+        7.18533992767334,
+        0.06823649257421494
+      ]
+    },
+    {
+      "name": "Window.002",
+      "triangles": 744,
+      "dimensions": [
+        5.265803813934326,
+        0.2800000011920929,
+        2.75
+      ]
+    },
+    {
+      "name": "Cube.002",
+      "triangles": 2,
+      "dimensions": [
+        6.986654281616211,
+        7.052635192871094,
+        0.0
+      ]
+    },
+    {
+      "name": "Cube.001",
+      "triangles": 2,
+      "dimensions": [
+        6.986656188964844,
+        7.05263614654541,
+        0.0
+      ]
+    },
+    {
+      "name": "Cube",
+      "triangles": 62,
+      "dimensions": [
+        7.234893798828125,
+        7.186331748962402,
+        2.740000009536743
+      ]
+    },
+    {
+      "name": "triple_sofa_base",
+      "triangles": 592,
+      "dimensions": [
+        4.167854309082031,
+        1.1885043382644653,
+        0.3987310230731964
+      ]
+    },
+    {
+      "name": "triple_sofa_back",
+      "triangles": 292,
+      "dimensions": [
+        4.161552429199219,
+        0.2731529474258423,
+        0.7372348308563232
+      ]
+    },
+    {
+      "name": "triple_sofa_backcushions",
+      "triangles": 4304,
+      "dimensions": [
+        3.7502875328063965,
+        0.25497421622276306,
+        0.478345662355423
+      ]
+    },
+    {
+      "name": "triple_sofa_chaise",
+      "triangles": 1220,
+      "dimensions": [
+        0.9475384950637817,
+        2.0616016387939453,
+        0.25578922033309937
+      ]
+    },
+    {
+      "name": "triple_sofa_chaisebase",
+      "triangles": 408,
+      "dimensions": [
+        0.9600490927696228,
+        2.3260390758514404,
+        0.11654800176620483
+      ]
+    },
+    {
+      "name": "triple_sofa_chorddetail",
+      "triangles": 720,
+      "dimensions": [
+        4.166920185089111,
+        0.9820126295089722,
+        0.3995305895805359
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.000",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.001",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.002",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.003",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.004",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.005",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.006",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.007",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.008",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.009",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.010",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.011",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.012",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_foot.013",
+      "triangles": 2292,
+      "dimensions": [
+        0.16580116748809814,
+        0.10131664574146271,
+        0.05350435525178909
+      ]
+    },
+    {
+      "name": "triple_sofa_pillows",
+      "triangles": 896,
+      "dimensions": [
+        4.2039794921875,
+        0.9705061316490173,
+        0.13879936933517456
+      ]
+    },
+    {
+      "name": "triple_sofa_seats",
+      "triangles": 992,
+      "dimensions": [
+        2.7997381687164307,
+        0.9250680804252625,
+        0.2473023384809494
+      ]
+    },
+    {
+      "name": "triple_sofa_sides",
+      "triangles": 724,
+      "dimensions": [
+        4.171622276306152,
+        1.2379258871078491,
+        0.7360728979110718
+      ]
+    },
+    {
+      "name": "Plane.001",
+      "triangles": 26880,
+      "dimensions": [
+        0.19193598628044128,
+        1.4029309749603271,
+        0.33062735199928284
+      ]
+    },
+    {
+      "name": "Plane",
+      "triangles": 26880,
+      "dimensions": [
+        0.9817313551902771,
+        1.5236748456954956,
+        0.9334398508071899
+      ]
+    },
+    {
+      "name": "rug_furry_brown",
+      "triangles": 34816,
+      "dimensions": [
+        1.9998929500579834,
+        1.9999418258666992,
+        0.026053037494421005
+      ]
+    },
+    {
+      "name": "GlassTop",
+      "triangles": 1788,
+      "dimensions": [
+        0.9324576258659363,
+        0.9324575662612915,
+        0.015918049961328506
+      ]
+    },
+    {
+      "name": "WoodSupport.002",
+      "triangles": 704,
+      "dimensions": [
+        0.6843006014823914,
+        0.02951090596616268,
+        0.35623303055763245
+      ]
+    },
+    {
+      "name": "WoodSupport.001",
+      "triangles": 704,
+      "dimensions": [
+        0.029510848224163055,
+        0.6843006014823914,
+        0.35623303055763245
+      ]
+    },
+    {
+      "name": "Cube.004",
+      "triangles": 19456,
+      "dimensions": [
+        0.45814260840415955,
+        0.4593394100666046,
+        0.18871191143989563
+      ]
+    },
+    {
+      "name": "Cube.000",
+      "triangles": 20480,
+      "dimensions": [
+        0.45472216606140137,
+        0.457602858543396,
+        0.18807846307754517
+      ]
+    },
+    {
+      "name": "Cube.055",
+      "triangles": 128,
+      "dimensions": [
+        0.33280691504478455,
+        0.27672871947288513,
+        0.2702210247516632
+      ]
+    },
+    {
+      "name": "Cube.054",
+      "triangles": 12,
+      "dimensions": [
+        0.2880000174045563,
+        0.2879999876022339,
+        0.023040004074573517
+      ]
+    },
+    {
+      "name": "Cube.058",
+      "triangles": 128,
+      "dimensions": [
+        0.3822447657585144,
+        0.35724499821662903,
+        0.3502126634120941
+      ]
+    },
+    {
+      "name": "Cube.052",
+      "triangles": 12,
+      "dimensions": [
+        0.35999998450279236,
+        0.35999998450279236,
+        0.028800006955862045
+      ]
+    },
+    {
+      "name": "decoration_globe_base",
+      "triangles": 448,
+      "dimensions": [
+        0.26844075322151184,
+        0.26844075322151184,
+        0.10411251336336136
+      ]
+    },
+    {
+      "name": "decoration_globe_arch.000",
+      "triangles": 64,
+      "dimensions": [
+        0.560441255569458,
+        0.023460881784558296,
+        0.2894153892993927
+      ]
+    },
+    {
+      "name": "decoration_globe_pin",
+      "triangles": 526,
+      "dimensions": [
+        0.5646716952323914,
+        0.010885965079069138,
+        0.01088597159832716
+      ]
+    },
+    {
+      "name": "decoration_globe_arch.001",
+      "triangles": 64,
+      "dimensions": [
+        0.530447244644165,
+        0.021782558411359787,
+        0.5304474830627441
+      ]
+    },
+    {
+      "name": "decoration_globe_pinpoles",
+      "triangles": 60,
+      "dimensions": [
+        0.01097989734262228,
+        0.01097989734262228,
+        0.5357028841972351
+      ]
+    },
+    {
+      "name": "decoration_globe_globe",
+      "triangles": 1344,
+      "dimensions": [
+        0.4993494749069214,
+        0.4993493854999542,
+        0.5030451416969299
+      ]
+    },
+    {
+      "name": "grass_decoration_vase",
+      "triangles": 90,
+      "dimensions": [
+        0.09652767330408096,
+        0.09652749449014664,
+        0.04826401546597481
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001",
+      "triangles": 78,
+      "dimensions": [
+        0.0015131788095459342,
+        0.04480905458331108,
+        0.004069304093718529
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001.001",
+      "triangles": 70,
+      "dimensions": [
+        0.004571417812258005,
+        0.04237736389040947,
+        0.0006885286420583725
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001.002",
+      "triangles": 70,
+      "dimensions": [
+        0.001541950274258852,
+        0.042406436055898666,
+        0.0016121652442961931
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001.003",
+      "triangles": 70,
+      "dimensions": [
+        0.002182086231186986,
+        0.041537389159202576,
+        0.004593926481902599
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001.004",
+      "triangles": 70,
+      "dimensions": [
+        0.0019361656159162521,
+        0.04141783341765404,
+        0.004232793115079403
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001.005",
+      "triangles": 86,
+      "dimensions": [
+        0.0020265390630811453,
+        0.0369536466896534,
+        0.011733046732842922
+      ]
+    },
+    {
+      "name": "grass_decoration_blade_001.006",
+      "triangles": 86,
+      "dimensions": [
+        0.0014259280869737267,
+        0.03038339875638485,
+        0.0029290332458913326
+      ]
+    },
+    {
+      "name": "grass_decoration_dirt",
+      "triangles": 288,
+      "dimensions": [
+        0.09399012476205826,
+        0.09398994594812393,
+        0.0009170878329314291
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.018",
+      "triangles": 9180,
+      "dimensions": [
+        0.27112916111946106,
+        0.248022198677063,
+        0.12667737901210785
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.017",
+      "triangles": 9170,
+      "dimensions": [
+        0.3240741789340973,
+        0.26006758213043213,
+        0.2653641104698181
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.011",
+      "triangles": 7966,
+      "dimensions": [
+        0.3666999340057373,
+        0.12158332765102386,
+        0.35980552434921265
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.010",
+      "triangles": 7954,
+      "dimensions": [
+        0.3431491255760193,
+        0.32051998376846313,
+        0.20699770748615265
+      ]
+    },
+    {
+      "name": "Swiss Cheese Plant Stalk",
+      "triangles": 454,
+      "dimensions": [
+        0.15433377027511597,
+        0.056009553372859955,
+        1.4984502792358398
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.009",
+      "triangles": 7954,
+      "dimensions": [
+        0.2879868745803833,
+        0.29041004180908203,
+        0.21137215197086334
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafA.006",
+      "triangles": 9252,
+      "dimensions": [
+        0.2003539651632309,
+        0.2568461298942566,
+        0.325150728225708
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.016",
+      "triangles": 8090,
+      "dimensions": [
+        0.4312422275543213,
+        0.2300502210855484,
+        0.2025153636932373
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.015",
+      "triangles": 8102,
+      "dimensions": [
+        0.3279367685317993,
+        0.3665139973163605,
+        0.15631477534770966
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.008",
+      "triangles": 7966,
+      "dimensions": [
+        0.34972473978996277,
+        0.3049665093421936,
+        0.17312398552894592
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.014",
+      "triangles": 8090,
+      "dimensions": [
+        0.3452083170413971,
+        0.3002111315727234,
+        0.33216592669487
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.013",
+      "triangles": 9204,
+      "dimensions": [
+        0.2840488851070404,
+        0.23010842502117157,
+        0.3937220573425293
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.012",
+      "triangles": 9182,
+      "dimensions": [
+        0.4227016866207123,
+        0.31750670075416565,
+        0.31634482741355896
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.011",
+      "triangles": 9180,
+      "dimensions": [
+        0.3455684781074524,
+        0.31990957260131836,
+        0.17803870141506195
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.010",
+      "triangles": 8102,
+      "dimensions": [
+        0.3485338091850281,
+        0.22900334000587463,
+        0.19480550289154053
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.007",
+      "triangles": 7966,
+      "dimensions": [
+        0.3972059488296509,
+        0.3648760914802551,
+        0.19455711543560028
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafA.005",
+      "triangles": 9276,
+      "dimensions": [
+        0.5118705034255981,
+        0.39946478605270386,
+        0.1604187786579132
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.006",
+      "triangles": 7966,
+      "dimensions": [
+        0.34774789214134216,
+        0.3021836578845978,
+        0.1593247354030609
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.009",
+      "triangles": 9228,
+      "dimensions": [
+        0.3389579653739929,
+        0.23616424202919006,
+        0.16913898289203644
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.005",
+      "triangles": 7966,
+      "dimensions": [
+        0.3398027718067169,
+        0.30574339628219604,
+        0.12858088314533234
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.004",
+      "triangles": 7966,
+      "dimensions": [
+        0.33143752813339233,
+        0.2976009249687195,
+        0.15868493914604187
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.003",
+      "triangles": 7966,
+      "dimensions": [
+        0.38826656341552734,
+        0.3486824929714203,
+        0.18592238426208496
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafA.004",
+      "triangles": 9288,
+      "dimensions": [
+        0.4308585822582245,
+        0.3107386529445648,
+        0.270985871553421
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.008",
+      "triangles": 9230,
+      "dimensions": [
+        0.38395944237709045,
+        0.23743297159671783,
+        0.2218671441078186
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.007",
+      "triangles": 8126,
+      "dimensions": [
+        0.364788681268692,
+        0.20033428072929382,
+        0.17838534712791443
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafD.002",
+      "triangles": 8014,
+      "dimensions": [
+        0.32241106033325195,
+        0.19003978371620178,
+        0.1537066102027893
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.006",
+      "triangles": 9228,
+      "dimensions": [
+        0.29607540369033813,
+        0.244432732462883,
+        0.22295993566513062
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafA.003",
+      "triangles": 9288,
+      "dimensions": [
+        0.3984988033771515,
+        0.23210492730140686,
+        0.24536284804344177
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.000",
+      "triangles": 9192,
+      "dimensions": [
+        0.28263968229293823,
+        0.24276308715343475,
+        0.13669395446777344
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafA.002",
+      "triangles": 9324,
+      "dimensions": [
+        0.28824588656425476,
+        0.1671435832977295,
+        0.29691728949546814
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.005",
+      "triangles": 8138,
+      "dimensions": [
+        0.3934088945388794,
+        0.19657056033611298,
+        0.1706697940826416
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.004",
+      "triangles": 9230,
+      "dimensions": [
+        0.42632877826690674,
+        0.27107635140419006,
+        0.2337552309036255
+      ]
+    },
+    {
+      "name": "Swiss Cheese LeafB.002",
+      "triangles": 9240,
+      "dimensions": [
+        0.39425021409988403,
+        0.2384897917509079,
+        0.16073499619960785
+      ]
+    },
+    {
+      "name": "Swiss Cheese Plant Pot",
+      "triangles": 1822,
+      "dimensions": [
+        0.43553900718688965,
+        0.43553900718688965,
+        0.28507083654403687
+      ]
+    },
+    {
+      "name": "Swiss Cheese Plant Dirt",
+      "triangles": 480,
+      "dimensions": [
+        0.3834545314311981,
+        0.38221246004104614,
+        0.026307325810194016
+      ]
+    },
+    {
+      "name": "Plane.004",
+      "triangles": 116,
+      "dimensions": [
+        1.441916823387146,
+        0.3763440251350403,
+        1.7667810916900635
+      ]
+    },
+    {
+      "name": "Plane.015",
+      "triangles": 42,
+      "dimensions": [
+        0.28096193075180054,
+        0.21233484148979187,
+        0.021047398447990417
+      ]
+    },
+    {
+      "name": "Plane.008",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.02499999850988388
+      ]
+    },
+    {
+      "name": "Plane.005",
+      "triangles": 450,
+      "dimensions": [
+        0.28999996185302734,
+        0.2199999839067459,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Plane.007",
+      "triangles": 450,
+      "dimensions": [
+        0.28999999165534973,
+        0.2199999988079071,
+        0.05199999734759331
+      ]
+    },
+    {
+      "name": "Canvas - Heavy Splat",
+      "triangles": 10,
+      "dimensions": [
+        0.5595065355300903,
+        0.04986312612891197,
+        0.7903632521629333
+      ]
+    },
+    {
+      "name": "Cylinder.018",
+      "triangles": 120,
+      "dimensions": [
+        0.00862892996519804,
+        0.00862893182784319,
+        0.5298390984535217
+      ]
+    },
+    {
+      "name": "Cylinder.019",
+      "triangles": 140,
+      "dimensions": [
+        0.09507857263088226,
+        0.09654532372951508,
+        0.020454829558730125
+      ]
+    },
+    {
+      "name": "Cylinder.017",
+      "triangles": 120,
+      "dimensions": [
+        0.00862892996519804,
+        0.00862893182784319,
+        0.5298390984535217
+      ]
+    },
+    {
+      "name": "Cube.008",
+      "triangles": 12,
+      "dimensions": [
+        0.02206941321492195,
+        1.351415753364563,
+        0.02206941321492195
+      ]
+    }
+  ]
+}

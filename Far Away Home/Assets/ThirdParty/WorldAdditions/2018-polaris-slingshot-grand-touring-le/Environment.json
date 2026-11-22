@@ -1,0 +1,2195 @@
+{
+  "slug": "2018-polaris-slingshot-grand-touring-le",
+  "title": "2018 Polaris Slingshot Grand Touring LE",
+  "author": "",
+  "url": "",
+  "license": "Free Standard (owner-supplied terms)",
+  "archiveSha256": "d4bf7a125dd85205a7c37ed9f49f42e4e93659ac96de209325b7c0b5c92d54ba",
+  "models": [
+    "source/Slingshot_Grand_Touring_LE_2018.glb"
+  ],
+  "name": "2018-polaris-slingshot-grand-touring-le",
+  "materials": [
+    {
+      "name": "rear_susp_misc_steel [9315371] | Native PBR R2",
+      "color": [
+        0.05112205073237419,
+        0.0477757528424263,
+        0.0477757528424263,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "Reflectors [9153594] | Native PBR R2",
+      "color": [
+        0.6120656132698059,
+        0.03994717076420784,
+        0.0008046585135161877,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.07999999821186066,
+      "opacity": 1.0
+    },
+    {
+      "name": "dash_plastic [9179099] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGrey [10076642] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "cab_back_chrome [9215865] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "underside_plastic [9145114] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGreySides [10558248] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "IndyRed [10559059] | Native PBR R2",
+      "color": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "GlossBlack [10120347] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.23999999463558197,
+      "opacity": 1.0
+    },
+    {
+      "name": "RimNOAccent [10560600] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "instruments_plastic [9197596] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "front_susp_brakes_steel [9390067] | Native PBR R2",
+      "color": [
+        0.05112205073237419,
+        0.0477757528424263,
+        0.0477757528424263,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGrey [10558235] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_susp_wheels_steel [9305601] | Native PBR R2",
+      "color": [
+        0.05112205073237419,
+        0.0477757528424263,
+        0.0477757528424263,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "IndyRed [10560378] | Native PBR R2",
+      "color": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "SlingshadeGlass [10658261] | Native PBR R2",
+      "color": [
+        0.07382776588201523,
+        0.07382776588201523,
+        0.07382776588201523,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.07999999821186066,
+      "opacity": 1.0
+    },
+    {
+      "name": "cab_back_plastic [9215821] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "cab_front_accent [9215844] | Native PBR R2",
+      "color": [
+        0.15105804800987244,
+        0.15105804800987244,
+        0.15105804800987244,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "back_plastic [9243210] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "engine_front [9361726] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "Quilted_Seat_RED [10575046] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5199999809265137,
+      "opacity": 1.0
+    },
+    {
+      "name": "ghost_decals Copy [10578031] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.41999998688697815,
+      "opacity": 1
+    },
+    {
+      "name": "slingshot_bolts [9631936] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "Gas_Cap_paint [9242772] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.23999999463558197,
+      "opacity": 1.0
+    },
+    {
+      "name": "s_shocks_rear_body [9318256] | Native PBR R2",
+      "color": [
+        0.014310519210994244,
+        0.013473397120833397,
+        0.013473397120833397,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "Rim_air [9537549] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "grill_bottom_plastic [9133692] | Native PBR R2",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "hoop_bolts [9320736] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_lights_glass [9259272] | Native PBR R2",
+      "color": [
+        0.160443514585495,
+        0.1801442950963974,
+        0.20471012592315674,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.07999999821186066,
+      "opacity": 1.0
+    },
+    {
+      "name": "Decal [9217243] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.3799999952316284,
+      "opacity": 1
+    },
+    {
+      "name": "belt_guard_bolts [9287185] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "front_susp_brakes_rubber [9390072] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "badge_black [10604584] | Native PBR R2",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "Plastic Copy [10656740] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "fender_bolts [9662765] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "Speakers [9438740] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "cowling_closeout_USA [9133823] | Native PBR R2",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "cab_start_button [9215785] | Native PBR R2",
+      "color": [
+        0.33922332525253296,
+        5.692176637239754e-05,
+        5.692176637239754e-05,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "front_susp_steering [9392092] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "chassis_bottom [9331251] | Native PBR R2",
+      "color": [
+        0.0016869152896106243,
+        0.0016869152896106243,
+        0.0016869152896106243,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "IndyRed Front [10560473] | Native PBR R2",
+      "color": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "2881829-599.exterior_white [9614158] | Native PBR R2",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.23999999463558197,
+      "opacity": 1.0
+    },
+    {
+      "name": "fenders_plastic [9141729] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "chassis_cooling [9339330] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "s_shocks_front_body [9421931] | Native PBR R2",
+      "color": [
+        0.014310519210994244,
+        0.013473397120833397,
+        0.013473397120833397,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "lightholder_plastic [9153598] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "instruments_decal_Limited [10921812] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.3799999952316284,
+      "opacity": 1
+    },
+    {
+      "name": "s_shock_rear_steel [9318253] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "logo_plastic [9132134] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "headlights_plastic [9160198] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_susp_wheels_bolts [9305600] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "ride_plastic [9180078] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.23999999463558197,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_lights_chrome [9259273] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_lights_glass_inner [9486226] | Native PBR R2",
+      "color": [
+        0.48776519298553467,
+        0.48776519298553467,
+        0.48776519298553467,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.07999999821186066,
+      "opacity": 1.0
+    },
+    {
+      "name": "wheel_wells_plastic [9136159] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "back_sides_plastic [9242771] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "IndyRed Rear [10560469] | Native PBR R2",
+      "color": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "front_susp_steel [9419512] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "engine [9354825] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "Ride_Screen [9180057] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.3799999952316284,
+      "opacity": 1.0
+    },
+    {
+      "name": "IndyRed Front [10560474] | Native PBR R2",
+      "color": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "logo_decal [9132240] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1
+    },
+    {
+      "name": "Inactive native geometry | Native PBR R2",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1
+    },
+    {
+      "name": "CloudGrey [10558243] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "TitaniumGrey_Front [9970138] | Native PBR R2",
+      "color": [
+        0.19751642644405365,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "instruments_speed [9197591] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.3799999952316284,
+      "opacity": 1.0
+    },
+    {
+      "name": "BLKPlastic [10107646] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "IndyRed Rear [10560463] | Native PBR R2",
+      "color": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_susp_misc_belt [9315367] | Native PBR R2",
+      "color": [
+        0.0008046585135161877,
+        0.0008046585135161877,
+        0.0008046585135161877,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_susp_body_bolts [9305946] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "lightholder_chrome [9153599] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGrey [10558465] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "BrakeDisk [9315372] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "BrakeDisk [9390071] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.2800000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "slingshot_misc [9632161] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.699999988079071,
+      "opacity": 1.0
+    },
+    {
+      "name": "headlights_chrome [9160195] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "hood_plastic [9133540] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "standard_chrome [9272306] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "Tire [9326196] | Native PBR R2",
+      "color": [
+        0.018912984058260918,
+        0.017936432734131813,
+        0.017936432734131813,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.7599999904632568,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGrey [10558477] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "fender_black [9662717] | Native PBR R2",
+      "color": [
+        0.014310519210994244,
+        0.013473397120833397,
+        0.013473397120833397,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "cab_front_plastic [9215794] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "back_sides_paint Copy [10028658] | Native PBR R2",
+      "color": [
+        0.0003671362646855414,
+        0.0003671362646855414,
+        0.0003671362646855414,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.44999998807907104,
+      "opacity": 1.0
+    },
+    {
+      "name": "chassis [9352802] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "front_susp_bolts [9419510] | Native PBR R2",
+      "color": [
+        0.1904628723859787,
+        0.1904628723859787,
+        0.1904628723859787,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "Rim [9537548] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "Speaker_decal [9438722] | Native PBR R2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.3799999952316284,
+      "opacity": 1
+    },
+    {
+      "name": "CloudGrey [10558427] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "cab_front_chrome [9215864] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "Chrome_Mirror [9131950] | Native PBR R2",
+      "color": [
+        0.3136212229728699,
+        0.3136212229728699,
+        0.3136212229728699,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.09000000357627869,
+      "opacity": 1.0
+    },
+    {
+      "name": "Glass [9131775] | Native PBR R2",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.03500000014901161,
+      "opacity": 1.0
+    },
+    {
+      "name": "rear_lights_plastic [9259351] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "chassis_plates [9342473] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.4000000059604645,
+      "opacity": 1.0
+    },
+    {
+      "name": "mirror_plastic [9333365] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "sides_plastic [9219191] | Native PBR R2",
+      "color": [
+        0.00017512397607788444,
+        0.00017512397607788444,
+        0.00017512397607788444,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "instruments_chrome [9197594] | Native PBR R2",
+      "color": [
+        0.15105804800987244,
+        0.15105804800987244,
+        0.15105804800987244,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.3400000035762787,
+      "opacity": 1.0
+    },
+    {
+      "name": "standard_plastic [9272309] | Native PBR R2",
+      "color": [
+        0.025371277704834938,
+        0.025371277704834938,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.550000011920929,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGrey [10558462] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    },
+    {
+      "name": "CloudGrey [10558384] | Native PBR R2",
+      "color": [
+        0.017936432734131813,
+        0.022012995555996895,
+        0.025371277704834938,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0
+    }
+  ],
+  "triangles": 149864,
+  "bones": 0,
+  "actions": []
+}

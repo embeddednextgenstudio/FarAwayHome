@@ -1,0 +1,37 @@
+{
+  "name": "busty-lady",
+  "label": "Anne",
+  "variant": "Resort",
+  "development": false,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_9380a3ab-6b1b-4cf2-9432-172d7895f42b",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Red_Dress_Girl_basecolor_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "Far Away Home resort fabric",
+      "color": [
+        0.02500000037252903,
+        0.10000000149011612,
+        0.12999999523162842,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.800000011920929
+    }
+  ],
+  "triangles": 67879
+}

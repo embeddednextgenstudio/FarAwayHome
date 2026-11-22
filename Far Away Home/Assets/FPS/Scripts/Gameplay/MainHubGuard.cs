@@ -9,6 +9,9 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class MainHubGuard : MonoBehaviour
     {
+        internal event System.Action WeaponFired;
+        internal bool WeaponVisible => !riding && respawnAt <= 0f;
+        internal Vector3 WeaponDirection => spotted && player ? (player.PlayerCamera.transform.position - (transform.position + Vector3.up * 1.31f)).normalized : transform.forward;
         static readonly (Vector3 start, Vector3 end)[] Patrols =
         {
             (new(-99f, -12.08f, -131.17f), new(-92f, -12.08f, -131.17f)),
@@ -43,6 +46,20 @@ namespace FarAwayHome.Gameplay
         float retaliateUntil;
         float suspicion, nextShot, lastSeen, respawnAt, nextCheck, distance = float.PositiveInfinity;
 
+        internal static bool ReportTheft(Vector3 point)
+        {
+            bool witnessed=false;
+            foreach(var officer in Police)
+            {
+                if(!officer||!officer.isActiveAndEnabled||officer.riding)continue;
+                Vector3 eye=officer.transform.position+Vector3.up*1.5f,delta=point+Vector3.up*.8f-eye;
+                if(delta.sqrMagnitude>24*24||Vector3.Dot(officer.transform.forward,delta.normalized)<.1f)continue;
+                if(Physics.Linecast(eye,point+Vector3.up*.8f,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&
+                    (hit.point-point).sqrMagnitude>1.5f&&!hit.collider.GetComponentInParent<PlayerCharacterController>())continue;
+                officer.retaliateUntil=Mathf.Max(officer.retaliateUntil,Time.time+45);witnessed=true;
+            }
+            return witnessed;
+        }
         internal static void Populate(FreeRoamSession session)
         {
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
@@ -254,6 +271,7 @@ namespace FarAwayHome.Gameplay
         {
             if(police && voice)voice.TrySpeak(PoliceVoiceContext.Engage);
             nextShot = now + .76f;
+            WeaponFired?.Invoke();
             flash.enabled = true;
             if (shot) speaker.PlayOneShot(shot, .62f);
             playerHealth.TakeDamage(8f, gameObject);
@@ -327,4 +345,5 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
+
 

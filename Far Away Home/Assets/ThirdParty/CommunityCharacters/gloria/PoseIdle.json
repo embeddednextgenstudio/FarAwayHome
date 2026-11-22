@@ -1,0 +1,24 @@
+{
+  "name": "gloria",
+  "label": "Gloria",
+  "variant": "PoseIdle",
+  "development": true,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_2f2f7464-8048-4043-b375-ea286d9a2c8c",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/dgloria_basecolor_jpg.png",
+      "normal": "Textures/dgloria_normal_jpg.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 64999
+}

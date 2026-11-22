@@ -1,0 +1,241 @@
+{
+  "slug": "free-cyberpunk-hovercar",
+  "title": "(FREE) Cyberpunk Hovercar",
+  "author": "Lionsharp Studios",
+  "url": "https://skfb.ly/6WyrM",
+  "license": "CC BY-SA 4.0",
+  "archiveSha256": "cd6891b63f2a8257cde498fc1588f7291fcff1f6032f1d225875e8f64b37a4eb",
+  "models": [
+    "source/cdp-test-7.blend"
+  ],
+  "name": "free-cyberpunk-hovercar",
+  "materials": [
+    {
+      "name": "Material",
+      "color": [
+        0.011012764647603035,
+        0.02261403575539589,
+        0.028668325394392014,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "paint",
+      "color": [
+        0.03260137885808945,
+        0.10950089246034622,
+        0.14896167814731598,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "thruster",
+      "color": [
+        0.003221070859581232,
+        0.5770387053489685,
+        0.8000000715255737,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "cdp_body",
+      "color": [
+        0.7317687273025513,
+        0.7317687273025513,
+        0.7317687273025513,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "white light",
+      "color": [
+        0.7946772575378418,
+        0.7946772575378418,
+        0.7946772575378418,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "cdp_plastic",
+      "color": [
+        0.6421173810958862,
+        0.6421173810958862,
+        0.6421173810958862,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "cdp_metal",
+      "color": [
+        0.695436418056488,
+        0.695436418056488,
+        0.695436418056488,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    },
+    {
+      "name": "gloss",
+      "color": [
+        0.026591408997774124,
+        0.026591408997774124,
+        0.026591408997774124,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "opacity": 1.0
+    }
+  ],
+  "triangles": 60115,
+  "bones": 0,
+  "actions": [
+    "car.007Action",
+    "car.014Action",
+    "carAction",
+    "Cube.011Action",
+    "Cylinder.001Action.001",
+    "Cylinder.003Action",
+    "Cylinder.005Action",
+    "Cylinder.006Action.001",
+    "Cylinder.009Action",
+    "Cylinder.010Action",
+    "Cylinder.011Action",
+    "Cylinder.012Action.001",
+    "Cylinder.013Action",
+    "Cylinder.013Action.001",
+    "Cylinder.014Action",
+    "Cylinder.015Action",
+    "Cylinder.019Action",
+    "Cylinder.021Action",
+    "Cylinder.022Action.003",
+    "Cylinder.024Action",
+    "Cylinder.025Action",
+    "Cylinder.026Action",
+    "Cylinder.027Action",
+    "Cylinder.028Action",
+    "CylinderAction.002",
+    "Key.001Action",
+    "Key.001Action.005",
+    "Key.002Action",
+    "Key.002Action.005",
+    "Key.003Action",
+    "Key.005Action",
+    "Plane.000Action",
+    "Plane.002Action",
+    "Plane.005Action",
+    "Plane.007Action",
+    "Plane.008Action",
+    "Plane.009Action.001",
+    "Plane.010Action",
+    "Plane.011Action",
+    "Plane.012Action",
+    "Plane.013Action",
+    "Plane.014Action",
+    "Plane.015Action",
+    "Plane.016Action",
+    "Plane.017Action",
+    "Plane.018Action",
+    "Plane.019Action"
+  ]
+}

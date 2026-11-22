@@ -1,0 +1,37 @@
+{
+  "name": "heidi",
+  "label": "Heidi",
+  "variant": "Resort",
+  "development": false,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_node_dc846902-28d2-49bd-bb4f-175f916474a5_material.001",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Heidi_basecolor_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.8999999761581421
+    },
+    {
+      "name": "Far Away Home resort fabric",
+      "color": [
+        0.02500000037252903,
+        0.10000000149011612,
+        0.12999999523162842,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.800000011920929
+    }
+  ],
+  "triangles": 67880
+}

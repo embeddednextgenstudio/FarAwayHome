@@ -127,7 +127,7 @@ namespace FarAwayHome.Gameplay
             var lines = Dialogue && Dialogue.Profile ? Dialogue.Profile.GameplayLines : null;
             if (lines == null) return null;
             var choices = new List<CompanionGameplayLine>();
-            foreach (var line in lines) if (line != null && line.Context == context && line.Clip) choices.Add(line);
+            foreach (var line in lines) if (line != null && line.Context == context && (line.Clip || !string.IsNullOrWhiteSpace(line.Text))) choices.Add(line);
             int n = Mathf.Min(choices.Count - start, count); if (n <= 0) return null;
             int pick = UnityEngine.Random.Range(start, start + n);
             if (last.TryGetValue(context, out int prior) && pick == prior && n > 1) pick = start + (pick - start + 1) % n;
@@ -143,13 +143,17 @@ namespace FarAwayHome.Gameplay
 
         public bool Play(CompanionGameplayLine line, bool phone)
         {
-            if (line == null || !line.Clip || !voice) return false;
+            if (line == null || !voice || string.IsNullOrWhiteSpace(line.Text)) return false;
             if (!phone && (voice.isPlaying || (speaking && speaking != this && speaking.IsSpeaking))) return false;
             voice.Stop(); voice.spatialBlend = phone ? 0 : .85f; voice.minDistance = 3; voice.maxDistance = 25;
-            if (line.Clip.loadState != AudioDataLoadState.Loaded) line.Clip.LoadAudioData();
-            voice.PlayOneShot(line.Clip, .85f); lip?.NotifyVoiceStarted(voice, line.Clip);
-            Subtitle = line.Text; subtitleUntil = Time.unscaledTime + Mathf.Max(3, line.Clip.length);
-            speaking = this; nextGlobalSpeech = Time.time + Mathf.Max(12, line.Clip.length + 4);
+            float duration = line.Clip ? line.Clip.length : Mathf.Clamp(line.Text.Length / 16f, 3f, 7f);
+            if(line.Clip)
+            {
+                if (line.Clip.loadState != AudioDataLoadState.Loaded) line.Clip.LoadAudioData();
+                voice.PlayOneShot(line.Clip, .85f); lip?.NotifyVoiceStarted(voice, line.Clip);
+            }
+            Subtitle = line.Text; subtitleUntil = Time.unscaledTime + Mathf.Max(3, duration);
+            speaking = this; nextGlobalSpeech = Time.time + Mathf.Max(12, duration + 4);
             return true;
         }
 

@@ -1,0 +1,5 @@
+{
+  "name": "FarAwayHome.Social.Convai",
+  "references": ["fps.Gameplay", "Convai.Runtime", "Convai.Domain", "Convai.Shared.Unity"],
+  "autoReferenced": true
+}

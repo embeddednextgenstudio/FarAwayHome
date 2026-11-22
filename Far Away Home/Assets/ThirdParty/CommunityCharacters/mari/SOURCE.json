@@ -1,0 +1,14 @@
+{
+  "name": "mari",
+  "label": "Mari",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/pyznG",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "mari\\source\\Mari.fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "b9d9bbf1b8e72b76c250c7f28af9e4eacaa478a7e59f83c3e417f7297f94d5f8",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay"
+}

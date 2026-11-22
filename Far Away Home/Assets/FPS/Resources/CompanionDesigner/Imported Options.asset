@@ -14,13 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HomeCompanionImports
   Characters:
   - Label: Adventurer 1
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: 85944e025549b6045ba02ee72b287d0f, type: 2}
     Model: {fileID: 2475445961790344099, guid: 1eec4203f3e0c0049ae8ce4f011a8c8c, type: 3}
+    ResourceName: 
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
     Bottom: Adventures_woman_Skirt
     DevelopmentOnly: 0
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 2100000, guid: ac82b41b4e5b4ad4cb46ee3bf2521286, type: 2}
     - {fileID: 2100000, guid: 2847727c97f15e846bb2cb52a1c19f55, type: 2}
@@ -40,13 +44,17 @@ MonoBehaviour:
     - {fileID: 2100000, guid: e68a921181683b24fb10d8d38f76f151, type: 2}
     - {fileID: 2100000, guid: 49cc65da0ef861242a228f53153d8398, type: 2}
   - Label: Adventurer 2
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: a98e4f0339d3227499f0ca5900543583, type: 2}
     Model: {fileID: 263081288785903445, guid: ce3c642bbd2baec45a5fffa205b0931a, type: 3}
+    ResourceName: 
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
     Bottom: Adventures_woman_Skirt
     DevelopmentOnly: 0
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 2100000, guid: 5e22aaa93fffc1d4091fae7aca1f838d, type: 2}
     - {fileID: 2100000, guid: a35b3d52c9c569944b66c8445a8dc202, type: 2}
@@ -66,13 +74,17 @@ MonoBehaviour:
     - {fileID: 2100000, guid: 021b53c731adb2844967766300def96a, type: 2}
     - {fileID: 2100000, guid: 0e83b12d23147a642a9b5b4bd6a61130, type: 2}
   - Label: Adventurer 3
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: 6ae2180ad9e5be049bd9ad3e81920754, type: 2}
     Model: {fileID: 5686465006454425594, guid: 71af9183156164446803bd2a5ca8b10c, type: 3}
+    ResourceName: 
     Hair: Adventures_woman_Hair
     Top: Adventures_woman_Jacket
     Bottom: Adventures_woman_Skirt
     DevelopmentOnly: 0
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 2100000, guid: 685a5d7b8f56ab84db5dbfd0aa405c87, type: 2}
     - {fileID: 2100000, guid: 145ba2f2743e0f74c92c9c3bfa088b5f, type: 2}
@@ -94,11 +106,15 @@ MonoBehaviour:
   - Label: Rosey
     DialogueProfile: {fileID: 11400000, guid: 90163250d6f40cb4b800aa125417ef20, type: 2}
     Model: {fileID: 4477716045275092975, guid: 73e0f58d6cb65c844b9a79a7b92c402b, type: 3}
+    ResourceName: 
     Hair: 'Rosey Hair '
     Top: Casual Camisole
     Bottom: Casual Shorts
     DevelopmentOnly: 0
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 2100000, guid: bdcf418e7af099d48a55f602e02f41c1, type: 2}
     - {fileID: 2100000, guid: 0b7ea6da76ed91545ad16c8406a4ef8a, type: 2}
@@ -118,13 +134,17 @@ MonoBehaviour:
     - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
     - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
   - Label: Naomi
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: ff960c81f4f1aee40aeb838bb3f04903, type: 2}
     Model: {fileID: 5588816336961900010, guid: e5f52f7e5e3517f4cb1a597735f29321, type: 3}
+    ResourceName: 
     Hair: Naomi Afro
     Top: Casual Camisole
     Bottom: Casual Shorts
     DevelopmentOnly: 0
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 2100000, guid: f8916930f7c0457479cf7131c6a555b0, type: 2}
     - {fileID: 2100000, guid: d6f91d762500fa445b99679587e11e77, type: 2}
@@ -143,196 +163,218 @@ MonoBehaviour:
     - {fileID: 2100000, guid: b63856009175d014bbe9ff556154cc4c, type: 2}
     - {fileID: 2100000, guid: d88c40cd3e8d89c4493333c4a1c426c1, type: 2}
     - {fileID: 2100000, guid: c8a82396766ad3b42a7589c250d027dd, type: 2}
-  - Label: Cloudia
-    DialogueProfile: {fileID: 0}
-    Model: {fileID: 6357330082667883563, guid: 94d5ab14af16d3c4683ad99cc89496d2, type: 3}
+  - Label: "Cloudia \xB7 fixed hologram"
+    DialogueProfile: {fileID: 11400000, guid: 158a8a3238ed8344385fe090f8871492, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/legacy-cloudia_Original
     Hair: 
     Top: 
     Bottom: 
-    DevelopmentOnly: 1
-    PreviewOnly: 1
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
     HairColors:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-    Tops:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    Bottoms:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
+    Tops: []
+    Bottoms: []
   - Label: Diana
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: ed30f3cc64a890e46a1343bbc27e81d5, type: 2}
     Model: {fileID: 6208050733648240444, guid: 304c005c6fb00ab4bb14241dbcecf45a, type: 3}
+    ResourceName: 
     Hair: Hair 1
     Top: top
     Bottom: short
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
-    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 4153471326663220889, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2100000, guid: 3b05c974aa104c344989c60d106655d8, type: 2}
+    - {fileID: 2100000, guid: ffeba806c0ed7934cb42a567eda4f9f4, type: 2}
+    - {fileID: 2100000, guid: 4a70c51d3b5e5a04bab08137e825ee8a, type: 2}
+    - {fileID: 2100000, guid: 8d2abb7a7570c7947be6a517bdb16074, type: 2}
+    - {fileID: 2100000, guid: d57673f9b88dee441b1b31f8e8b16780, type: 2}
     Tops:
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
     Bottoms:
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
-    - {fileID: 2205315443048223355, guid: 0804ca52b942ffb4bb303184b8131205, type: 3}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
+    - {fileID: 2100000, guid: f655c916c9087a34e8326c88b74082d9, type: 2}
   - Label: Freya
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: 4567969e48023ab4497e33ebc70d0ccf, type: 2}
     Model: {fileID: 6984178589436007362, guid: 14705a96aec649043bf9538af77eacd8, type: 3}
+    ResourceName: 
     Hair: Hair
     Top: Top
     Bottom: Skirt
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
-    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -4288583467269203127, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: 2100000, guid: 71780cefd9562ae42b3f1bc56036a7eb, type: 2}
+    - {fileID: 2100000, guid: 6faed2fb64db0914bb4f5d3276d28c68, type: 2}
+    - {fileID: 2100000, guid: cc7b1c81b74902b4387599bf97f1b9d2, type: 2}
+    - {fileID: 2100000, guid: 68dd8131d022c3048998dab13d95c3c5, type: 2}
+    - {fileID: 2100000, guid: aaf9814d046557f49805f348f7d4f09e, type: 2}
     Tops:
-    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -1293887620268828351, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
+    - {fileID: 2100000, guid: 67ef071768c91dd4b8aaa54f96175f7b, type: 2}
+    - {fileID: 2100000, guid: 67ef071768c91dd4b8aaa54f96175f7b, type: 2}
+    - {fileID: 2100000, guid: 67ef071768c91dd4b8aaa54f96175f7b, type: 2}
+    - {fileID: 2100000, guid: 67ef071768c91dd4b8aaa54f96175f7b, type: 2}
+    - {fileID: 2100000, guid: 67ef071768c91dd4b8aaa54f96175f7b, type: 2}
     Bottoms:
-    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-    - {fileID: -140102249556894325, guid: 88d02a3a2723f514faa7df08f5fae604, type: 3}
-  - Label: Grace
-    DialogueProfile: {fileID: 0}
-    Model: {fileID: 8593189565264287081, guid: 94940d15c19e1d4449bb719496b99dd1, type: 3}
+    - {fileID: 2100000, guid: 50a5de2c7c951e246ad605c8c12c3bc0, type: 2}
+    - {fileID: 2100000, guid: 50a5de2c7c951e246ad605c8c12c3bc0, type: 2}
+    - {fileID: 2100000, guid: 50a5de2c7c951e246ad605c8c12c3bc0, type: 2}
+    - {fileID: 2100000, guid: 50a5de2c7c951e246ad605c8c12c3bc0, type: 2}
+    - {fileID: 2100000, guid: 50a5de2c7c951e246ad605c8c12c3bc0, type: 2}
+  - Label: "Grace \xB7 animated"
+    DialogueProfile: {fileID: 11400000, guid: 7e3e142c3fa6ca64486985849cbb3288, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/legacy-grace-repair_Original
     Hair: CC_Base_Hair
     Top: CC_Base_Cloth
     Bottom: CC_Base_Cloth
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
-    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 5897785463406926930, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 2100000, guid: a3eab3c51a0f95841af33c790ae50b73, type: 2}
+    - {fileID: 2100000, guid: 0b7e5bcacff5080429d73526b4620597, type: 2}
+    - {fileID: 2100000, guid: 33c9e7996db16c248ae8b58e90199915, type: 2}
+    - {fileID: 2100000, guid: d0495e33bc6fc0e4482fb24aa75fa751, type: 2}
+    - {fileID: 2100000, guid: 0cec12d34ff96de4b8de662b1cd345e1, type: 2}
     Tops:
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
     Bottoms:
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
-    - {fileID: 8616349025495260111, guid: 8e905dbc59fdd204bac4b5707230ddff, type: 3}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
+    - {fileID: 2100000, guid: a65b95e76f6e6304aa376e770be74083, type: 2}
   - Label: GrannyPBG
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: 8d9fb2340dc897e43941639c51d36706, type: 2}
     Model: {fileID: 2898749347257738590, guid: d8dc80ef66e06774e99d602736b74772, type: 3}
+    ResourceName: 
     Hair: Haircut
     Top: Spaghetti_strap_Top
     Bottom: Low_rise_Denim_Shorts
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
-    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
-    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
-    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
-    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
-    - {fileID: 2100000, guid: 8e684aeca51bf454683f972121f778b6, type: 2}
+    - {fileID: 2100000, guid: f122847160f3a5047b9cf2df8da9b71b, type: 2}
+    - {fileID: 2100000, guid: a6c900d7b3de398468e0d95231c03d70, type: 2}
+    - {fileID: 2100000, guid: 6ae4d45644bf017478bff41de918ff92, type: 2}
+    - {fileID: 2100000, guid: 10a044c03acbed843a7c79573457d244, type: 2}
+    - {fileID: 2100000, guid: 5c2ffe8682a81c14580591c00cef9a57, type: 2}
     Tops:
-    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
-    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
-    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
-    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
-    - {fileID: 2100000, guid: 0d0365d4a32a57746954fb40bb7ecaf0, type: 2}
+    - {fileID: 2100000, guid: f6ddaf6ecdf2c8e41ab23de7538dd226, type: 2}
+    - {fileID: 2100000, guid: f6ddaf6ecdf2c8e41ab23de7538dd226, type: 2}
+    - {fileID: 2100000, guid: f6ddaf6ecdf2c8e41ab23de7538dd226, type: 2}
+    - {fileID: 2100000, guid: f6ddaf6ecdf2c8e41ab23de7538dd226, type: 2}
+    - {fileID: 2100000, guid: f6ddaf6ecdf2c8e41ab23de7538dd226, type: 2}
     Bottoms:
-    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
-    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
-    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
-    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
-    - {fileID: 2100000, guid: c204e615e160c4b4a85af15de7a4fd9c, type: 2}
-  - Label: Hani
-    DialogueProfile: {fileID: 0}
-    Model: {fileID: 7746552126543582064, guid: 432a4c89f259b3240b27847414ce6455, type: 3}
+    - {fileID: 2100000, guid: 8e8bc7eff933a7f4191cd1109255d6af, type: 2}
+    - {fileID: 2100000, guid: 8e8bc7eff933a7f4191cd1109255d6af, type: 2}
+    - {fileID: 2100000, guid: 8e8bc7eff933a7f4191cd1109255d6af, type: 2}
+    - {fileID: 2100000, guid: 8e8bc7eff933a7f4191cd1109255d6af, type: 2}
+    - {fileID: 2100000, guid: 8e8bc7eff933a7f4191cd1109255d6af, type: 2}
+  - Label: "Hani \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 11400000, guid: b8b9feb8998a1024199876c2aef72989, type: 2}
+    Model: {fileID: 3743187050556430779, guid: 4b44b9f4cc91f3a4fb4b819e091baea9, type: 3}
+    ResourceName: 
     Hair: hair
     Top: cloth
     Bottom: 
     DevelopmentOnly: 1
-    PreviewOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
     HairColors:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
+    - {fileID: 2100000, guid: 7bc51ecbab1e92448b3bf3af510b38c8, type: 2}
+    - {fileID: 2100000, guid: 78f4ac93c1c19114f8feaefb2c39b31c, type: 2}
+    - {fileID: 2100000, guid: 79889b17fa7c173499be75199208fa3b, type: 2}
+    - {fileID: 2100000, guid: 6296ccde0d4a3db479bada8927ca859b, type: 2}
+    - {fileID: 2100000, guid: d928f814f13d6e1498f7aa1e24fe8961, type: 2}
     Tops:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
+    - {fileID: 2100000, guid: 1a8ff1d798d0d0042a963bafa6da47a6, type: 2}
+    - {fileID: 2100000, guid: 1a8ff1d798d0d0042a963bafa6da47a6, type: 2}
+    - {fileID: 2100000, guid: 1a8ff1d798d0d0042a963bafa6da47a6, type: 2}
+    - {fileID: 2100000, guid: 1a8ff1d798d0d0042a963bafa6da47a6, type: 2}
+    - {fileID: 2100000, guid: 1a8ff1d798d0d0042a963bafa6da47a6, type: 2}
     Bottoms:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-  - Label: Helena
-    DialogueProfile: {fileID: 0}
-    Model: {fileID: 9053271851533094975, guid: ae88efb627946af48ace5c124a2220f0, type: 3}
+  - Label: "Helena \xB7 fixed hologram"
+    DialogueProfile: {fileID: 11400000, guid: a4a163c26372a0244996eaabfd2a6b7f, type: 2}
+    Model: {fileID: 3599976044769353597, guid: a43c36da55ca77a47865c69a74b4da0d, type: 3}
+    ResourceName: 
     Hair: hair.001
     Top: armor
     Bottom: 
-    DevelopmentOnly: 1
-    PreviewOnly: 1
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
     HairColors:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
+    - {fileID: 2100000, guid: 7197d656e04447f479329c3430998f58, type: 2}
+    - {fileID: 2100000, guid: e30615e6c3ac1aa45b3e4c3ef55d72eb, type: 2}
+    - {fileID: 2100000, guid: 58c72fcbfa0a2544daddc76a4781eaad, type: 2}
+    - {fileID: 2100000, guid: d29eb3a40972b664b8c31f2de73f5413, type: 2}
+    - {fileID: 2100000, guid: d6c8fdb16db03a94bacf7e14c76c833c, type: 2}
     Tops:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
+    - {fileID: 2100000, guid: af9c96740cefbc24baad7de72f1ab5ec, type: 2}
+    - {fileID: 2100000, guid: af9c96740cefbc24baad7de72f1ab5ec, type: 2}
+    - {fileID: 2100000, guid: af9c96740cefbc24baad7de72f1ab5ec, type: 2}
+    - {fileID: 2100000, guid: af9c96740cefbc24baad7de72f1ab5ec, type: 2}
+    - {fileID: 2100000, guid: af9c96740cefbc24baad7de72f1ab5ec, type: 2}
     Bottoms:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-  - Label: Maya
-    DialogueProfile: {fileID: 0}
+  - Label: "Maya \xB7 fixed hologram"
+    DialogueProfile: {fileID: 11400000, guid: ff31771ed03cbe14f8dd946329d68fe1, type: 2}
     Model: {fileID: 2328913633994494376, guid: abdbee8febf7178498e93e2b8cdabaa6, type: 3}
+    ResourceName: 
     Hair: 
     Top: 
     Bottom: 
-    DevelopmentOnly: 1
+    DevelopmentOnly: 0
     PreviewOnly: 1
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 1
     HairColors:
     - {fileID: 0}
     - {fileID: 0}
@@ -351,14 +393,18 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-  - Label: Sakura
-    DialogueProfile: {fileID: 0}
+  - Label: "Sakura \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 97de3f40534ae724ba4e7f24ce01fe71, type: 2}
     Model: {fileID: 5038887810917730997, guid: 874262ff86360c94f99c930f08cd2fe6, type: 3}
+    ResourceName: 
     Hair: hair1
     Top: shirt
     Bottom: short
     DevelopmentOnly: 1
     PreviewOnly: 1
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 1
     HairColors:
     - {fileID: 0}
     - {fileID: 0}
@@ -378,13 +424,17 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Sophia
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: 196d22b412ead7048953302f4681810b, type: 2}
     Model: {fileID: 6105955678424311170, guid: e566e8872780c0943aacba98f1463908, type: 3}
+    ResourceName: 
     Hair: HAIR
     Top: 
     Bottom: 
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
     - {fileID: -5736492813782916578, guid: b30229d12b3732240b77bdd5f8e2ee7f, type: 3}
@@ -404,13 +454,17 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Diana (Undressed)
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: ed30f3cc64a890e46a1343bbc27e81d5, type: 2}
     Model: {fileID: 4372598475790798264, guid: 30b195cbde3c47a4f93e6bd8189879e2, type: 3}
+    ResourceName: 
     Hair: 
     Top: 
     Bottom: 
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 0}
     - {fileID: 0}
@@ -430,13 +484,17 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
   - Label: Freya (Undressed)
-    DialogueProfile: {fileID: 0}
+    DialogueProfile: {fileID: 11400000, guid: 4567969e48023ab4497e33ebc70d0ccf, type: 2}
     Model: {fileID: 8474273711801270295, guid: f6a5e406397f5d74dbe840d417f17c66, type: 3}
+    ResourceName: 
     Hair: 
     Top: 
     Bottom: 
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 0}
     - {fileID: 0}
@@ -455,20 +513,24 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-  - Label: Grace (Undressed)
-    DialogueProfile: {fileID: 0}
-    Model: {fileID: 4921307859486666913, guid: fe6a797fa7e117e4daddb3d1abba18a2, type: 3}
+  - Label: "Grace (Undressed) \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 7e3e142c3fa6ca64486985849cbb3288, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/legacy-grace-undressed-repair_Original
     Hair: CC_Base_Hair
     Top: 
     Bottom: 
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
-    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
-    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
-    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
-    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
-    - {fileID: 5897785463406926930, guid: aba75da36a6f04246956bf5dae84a139, type: 3}
+    - {fileID: 2100000, guid: b7a33d0c5e2611d40b7e2441e2164fbb, type: 2}
+    - {fileID: 2100000, guid: 50d429ac5598f4a4d9114d1e6a08a474, type: 2}
+    - {fileID: 2100000, guid: 6107c06e487a0d34fb5af7a54e81a9d4, type: 2}
+    - {fileID: 2100000, guid: 56121de28c4b3e44ab29d4a1084247aa, type: 2}
+    - {fileID: 2100000, guid: da315a8ca2ec754488fde09f491c680f, type: 2}
     Tops:
     - {fileID: 0}
     - {fileID: 0}
@@ -484,11 +546,15 @@ MonoBehaviour:
   - Label: Rosey (Undressed)
     DialogueProfile: {fileID: 11400000, guid: 90163250d6f40cb4b800aa125417ef20, type: 2}
     Model: {fileID: 8446981193196798413, guid: 9439fd14385ba434699c435abe3f2528, type: 3}
+    ResourceName: 
     Hair: 'Rosey Hair '
     Top: 
     Bottom: 
     DevelopmentOnly: 1
     PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
     HairColors:
     - {fileID: 2100000, guid: bdcf418e7af099d48a55f602e02f41c1, type: 2}
     - {fileID: 2100000, guid: 0b7ea6da76ed91545ad16c8406a4ef8a, type: 2}
@@ -507,6 +573,876 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
+  - Label: Walking study
+    DialogueProfile: {fileID: 11400000, guid: e72fdbc6c7e340b46b81606c05841596, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/naked-woman-walk_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Gloria
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/gloria_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Miss Blue Eyes \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/miss-blue-eyes_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Seated visitor V13 \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/woman-seated-v13_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Nora
+    DialogueProfile: {fileID: 11400000, guid: 55fdbedbe95ebcd429ef7a898d403ddd, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/nora_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Dani \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/dani_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Heidi
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/heidi_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Bikini visitor \xB7 animated"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/stylized-women-full-body-t-pose_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Ariel \xB7 animated (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/base-female-character_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Rose
+    DialogueProfile: {fileID: 11400000, guid: c1f4db2ef8989aa4c889e4d567210f32, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/nude-undressing-female-2_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Kate
+    DialogueProfile: {fileID: 11400000, guid: 34a3497fdc50d16409f879fb4730643b, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/catwoman_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Lisbeth \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/squatting-blondie_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Claudia \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/sexy-gangsta-girl-1_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Abena
+    DialogueProfile: {fileID: 11400000, guid: 38b28ed6f6e7c3449aa7b50bdc79f7d7, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/nude-rasta-girl_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Anne
+    DialogueProfile: {fileID: 11400000, guid: b768fee8a47b5b84fb6fdefbabd99027, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/busty-lady_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Johannah
+    DialogueProfile: {fileID: 11400000, guid: a05a8e07c48363c4988bd3f98ce76e33, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/nude-white-shirt-girl_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Zara \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/naked-queen_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Tiffany \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/tifa-sexy_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Lisa \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/lisa_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Zizi \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/zelda-sexy-30_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Daphne \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/daphne-sexy_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Patty \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/sexy-woman-in-a-bycicle_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Sarah \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/woman-sexy3_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Asila \xB7 animated (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/asila-insbach_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Cyber \xB7 animated (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/cyberpunk-bounty-hunter-with-perfect-body_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Abeni \xB7 animated (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/afrique-ipopapatima-animated_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Adriana \xB7 animated (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/adriana-ilma-animated_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Ivy \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 6e6c5e6e770f615459d0fafd843a5733, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/alice-ivy-animated-by-jungle-jim_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Hana Li \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/chun-li-sexyy_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Chica
+    DialogueProfile: {fileID: 11400000, guid: 0ee911241a959f342a580d797a60e790, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/chica-sexy-playa-en-bikini_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Hani \xB7 distipulo \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/girl_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Mei \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/girl-sexy_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Marilyn \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/sexy-vintage-girl_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Lissy \xB7 streetwear (dev)"
+    DialogueProfile: {fileID: 11400000, guid: d981cc4b9b2803443a61807b5cf539dd, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/big-tits_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Daphne \xB7 alternate"
+    DialogueProfile: {fileID: 11400000, guid: e0ae084386c4a67458b8f6bb51907486, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/daphne-sexy-pklv9_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Blue \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/blonde-sexy_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 1
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Meli
+    DialogueProfile: {fileID: 11400000, guid: 52dffa0a934ac4d45910f79b1a09d3a1, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/meli_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Maxime \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: c2a099298db9bc642a4d56b822d0be02, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/realistic-nude-female_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Cloudia alternate \xB7 fixed hologram (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 158a8a3238ed8344385fe090f8871492, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/legacy-cloudia_PosedOriginal
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Alina \xB7 animated"
+    DialogueProfile: {fileID: 11400000, guid: 30ebbc76ae1c58e46b569c18c819417d, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/alina-ip-realistic-asian-woman-animated_Original
+    Hair: TMDesign_Casual_Hair_55194_Shape
+    Top: Spaghetti_strap_Top
+    Bottom: Denim_shorts
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Isabella \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 96ee7733ac6e50c45b3e479644d4f139, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/topless-sexy-girl-with-heels_Original
+    Hair: 
+    Top: 
+    Bottom: Underwear_Bottoms
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Camila \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: a515b93ded698e2428633ccd1690e077, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/chubby-hot-cute-mother_Original
+    Hair: Side_swept_Bob
+    Top: 
+    Bottom: Underwear_Bottoms
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Dahlia \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 3a58b095ccef7804e88da6d80b1d657a, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/dahlia_Original
+    Hair: 
+    Top: 
+    Bottom: Underwear_Bottoms
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Valentina \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 7d56df68d2fd8384682c2cfd98d4cd1b, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/yuki_Original
+    Hair: RL_G6_Hair
+    Top: 
+    Bottom: DancingWorld_C2_Pants_B
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Mari \xB7 animated"
+    DialogueProfile: {fileID: 11400000, guid: f6a5eec4f94a06d4d8644716e67f58ce, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/mari_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Miranda \xB7 animated"
+    DialogueProfile: {fileID: 11400000, guid: eaedbada85cfc83438601818e0f85e7f, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/miranda_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Amelia \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: 603ab0ad85367af4dbccdc6b9ec98ed7, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/sexy-cartoonish-woman_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Lissy
+    DialogueProfile: {fileID: 11400000, guid: d981cc4b9b2803443a61807b5cf539dd, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/big-tits_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Amelia \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: 603ab0ad85367af4dbccdc6b9ec98ed7, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/sexy-cartoonish-woman_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Valerie \xB7 animated (dev)"
+    DialogueProfile: {fileID: 11400000, guid: ed5eaf4b5148b7d41a51bd290c9d5545, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/valerie-sitting-relax_Original
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 1
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Valerie \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: ed5eaf4b5148b7d41a51bd290c9d5545, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/valerie-sitting-relax_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Maxime \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: c2a099298db9bc642a4d56b822d0be02, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/realistic-nude-female_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Ivy \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: 6e6c5e6e770f615459d0fafd843a5733, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/alice-ivy-animated-by-jungle-jim_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Isabella \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: 96ee7733ac6e50c45b3e479644d4f139, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/topless-sexy-girl-with-heels_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Camila \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: a515b93ded698e2428633ccd1690e077, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/chubby-hot-cute-mother_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Dahlia \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: 3a58b095ccef7804e88da6d80b1d657a, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/dahlia_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Valentina \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: 7d56df68d2fd8384682c2cfd98d4cd1b, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/yuki_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: "Alleyana \xB7 streetwear"
+    DialogueProfile: {fileID: 11400000, guid: e0f342ce94beac54ca2713b809a6655a, type: 2}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/alleyana_Original_Clothed
+    Hair: 
+    Top: 
+    Bottom: 
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
   Voices:
   - Label: Essentials A
     Sample: {fileID: 8300000, guid: 3249e5255fc99a94a9217697a51a102b, type: 3}

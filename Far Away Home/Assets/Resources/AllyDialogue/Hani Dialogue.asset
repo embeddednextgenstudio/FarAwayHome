@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Hani Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I've got an idea for that old radio.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Nothing dangerous. Probably just a better aerial.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I like finding another use for something everyone threw away.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Half my good ideas start with a box of spare parts.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Follow the interesting noise, unless it's an alarm.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Actually, check where it leads before following my advice.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: I wish I could patch this bass through the speakers at home.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Eyes up. I'll keep them busy while you move.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: Hang on, is that an electronics stall? Just one quick look.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: Yes, I'm running. No, I don't think this counts as a shortcut.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: No gadgets, no screens. I'm trying to enjoy that for a minute.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: I promise not to modify the engine while we're on it.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I found a little extra speed. It's called not braking yet.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: That was brilliant. I want to see the replay.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: The radio works. Now we just need to agree on a station.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hey! I was about to call you. Excellent timing.
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: Good. I made something work without having to hit it.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Sure. Give me a moment to put the tools away.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: Yes! I'll bring enthusiasm and absolutely no useful strategy.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Talk later. Send me a message if you find anything interesting.
+    Clip: {fileID: 0}

@@ -1,0 +1,6 @@
+2018 Polaris Slingshot Grand Touring LE
+
+
+Free Standard (owner-supplied terms)
+Archive SHA256: d4bf7a125dd85205a7c37ed9f49f42e4e93659ac96de209325b7c0b5c92d54ba
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

@@ -1,0 +1,93 @@
+{
+  "name": "mari",
+  "label": "Mari",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/pyznG",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "mari\\source\\Mari.fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "b9d9bbf1b8e72b76c250c7f28af9e4eacaa478a7e59f83c3e417f7297f94d5f8",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay",
+  "development": false,
+  "variant": "Native",
+  "stationary": false,
+  "seated": false,
+  "triangles": 14889,
+  "bones": 101,
+  "materials": [
+    {
+      "name": "_0_mesh1_0_1_16_16_006",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/_0_mesh1_0_1_16_16_006_Diffuse.png",
+      "normal": "Textures/_0_mesh1_0_1_16_16_006_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.0
+    },
+    {
+      "name": "_0_mesh2_0_1_16_16",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/_0_mesh2_0_1_16_16_Diffuse.png",
+      "normal": "Textures/_0_mesh2_0_1_16_16_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.0
+    },
+    {
+      "name": "_0_mesh0_0_1_16_16_007",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/_0_mesh0_0_1_16_16_007_Diffuse.png",
+      "normal": "Textures/_0_mesh0_0_1_16_16_007_Normal.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.0
+    },
+    {
+      "name": "eyelashes",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/eyelashes_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/eyelashes_Diffuse_001.png",
+      "alphaFromBase": false,
+      "roughness": 0.0
+    },
+    {
+      "name": "hair",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/hair_Diffuse.png",
+      "normal": "Textures/hair_Normal.png",
+      "alpha": "Textures/hair_Diffuse_001.png",
+      "alphaFromBase": false,
+      "roughness": 0.0
+    }
+  ],
+  "nativeWeightsPreserved": true
+}

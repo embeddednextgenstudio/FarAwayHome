@@ -1,0 +1,327 @@
+{
+  "slug": "animated-dance-floor-neon-lights",
+  "title": "Animated Dance Floor neon lights",
+  "author": "WwWuengy",
+  "url": "https://skfb.ly/oFQvv",
+  "license": "CC BY 4.0",
+  "archiveSha256": "3283913687016c4ffd28ac4af4800910c39a01e621c8f5573be4aa6b6e67ae68",
+  "models": [
+    "source/dancefloor.glb"
+  ],
+  "name": "animated-dance-floor-neon-lights",
+  "materials": [
+    {
+      "name": "Purple",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        0.0,
+        1.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "Green",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "pattern-purple",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "none-color",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 0.0
+    },
+    {
+      "name": "Red",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "glass",
+      "color": [
+        0.17886359989643097,
+        0.17886359989643097,
+        0.17886359989643097,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.10000000149011612,
+      "opacity": 0.20000000298023224
+    },
+    {
+      "name": "pattern-cyan",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "Yellow",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.9911013841629028,
+        1.0,
+        0.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "base",
+      "color": [
+        0.013410485349595547,
+        0.013410485349595547,
+        0.013410485349595547,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 0.30000001192092896,
+      "opacity": 1.0
+    },
+    {
+      "name": "Cyan",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.9559727311134338,
+        1.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "white",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "Blue-img",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    },
+    {
+      "name": "wall-emit",
+      "color": [
+        0.013410485349595547,
+        0.013410485349595547,
+        0.013410485349595547,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 1.0,
+      "roughness": 1.0,
+      "opacity": 1.0
+    },
+    {
+      "name": "Blue",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissionStrength": 2.0,
+      "metallic": 1.0,
+      "roughness": 0.20000000298023224,
+      "opacity": 1
+    }
+  ],
+  "triangles": 27730,
+  "bones": 0,
+  "actions": [
+    "Animation"
+  ]
+}

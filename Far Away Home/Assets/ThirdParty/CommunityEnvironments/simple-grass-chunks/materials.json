@@ -1,0 +1,183 @@
+{
+  "name": "simple-grass-chunks",
+  "materials": [
+    {
+      "name": "FPColor ID 0",
+      "color": [
+        0.2862745225429535,
+        0.4745098352432251,
+        0.6941176652908325,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "FPColor ID 0.001",
+      "color": [
+        0.20784315466880798,
+        0.9254902601242065,
+        0.6392157077789307,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "FPColor ID 1",
+      "color": [
+        0.7137255072593689,
+        0.3686274588108063,
+        0.2980392277240753,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "FPColor ID 2",
+      "color": [
+        0.6196078658103943,
+        0.572549045085907,
+        0.4901961088180542,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "ground_close_04",
+      "color": [
+        0.5882353186607361,
+        0.5882353186607361,
+        0.5882353186607361,
+        1.0
+      ],
+      "base": "Textures/ground_close_04.png",
+      "normal": "Textures/ground_close_04_001.png",
+      "alpha": "",
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "rostlinka12_2k",
+      "color": [
+        0.5879999995231628,
+        0.5879999995231628,
+        0.5879999995231628,
+        1.0
+      ],
+      "base": "Textures/rostlinka12_2k_difuse.png",
+      "normal": "",
+      "alpha": "Textures/rostlinka12_2k_alfa.png",
+      "roughness": 0.858578622341156
+    },
+    {
+      "name": "rostlinka_07_ground",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "Textures/rostlinka_07_ground_alfa.png",
+      "roughness": 0.8964735269546509
+    },
+    {
+      "name": "rostlinka_07c",
+      "color": [
+        0.5879999995231628,
+        0.5879999995231628,
+        0.5879999995231628,
+        1.0
+      ],
+      "base": "Textures/rostlinka_07c.png",
+      "normal": "Textures/rostlinka_07c_001.png",
+      "alpha": "Textures/Map__3.png",
+      "roughness": 0.8964735269546509
+    }
+  ],
+  "objects": [
+    {
+      "name": "rostlinka_07c",
+      "triangles": 37,
+      "dimensions": [
+        6.659584999084473,
+        8.099092483520508,
+        13.429569244384766
+      ]
+    },
+    {
+      "name": "rostlinka_07_ground",
+      "triangles": 52188,
+      "dimensions": [
+        14.462482452392578,
+        14.462482452392578,
+        1.7488510608673096
+      ]
+    },
+    {
+      "name": "ground_close_04",
+      "triangles": 2681,
+      "dimensions": [
+        65.28022003173828,
+        65.65325927734375,
+        2.5683839321136475
+      ]
+    },
+    {
+      "name": "rostlinka_7c_scater",
+      "triangles": 4551,
+      "dimensions": [
+        61.68436813354492,
+        60.58921813964844,
+        17.75044059753418
+      ]
+    },
+    {
+      "name": "r12_b",
+      "triangles": 12,
+      "dimensions": [
+        1.5152572393417358,
+        2.2336485385894775,
+        1.8327805995941162
+      ]
+    },
+    {
+      "name": "r12_a",
+      "triangles": 12,
+      "dimensions": [
+        1.9734927415847778,
+        2.286543130874634,
+        1.9234915971755981
+      ]
+    },
+    {
+      "name": "r12_c",
+      "triangles": 7,
+      "dimensions": [
+        1.1320968866348267,
+        1.2636553049087524,
+        0.9884276986122131
+      ]
+    },
+    {
+      "name": "Forest001",
+      "triangles": 18478,
+      "dimensions": [
+        64.50977325439453,
+        65.44306182861328,
+        5.654186248779297
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "slug": "monitoring-station",
+  "title": "Monitoring Station",
+  "author": "PolyPhantom",
+  "url": "",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "971924384709ecbb607bba1a55d1dcf5bf028df75c872af949ba5d964be9d19b",
+  "models": [
+    "source/Stol2.obj"
+  ],
+  "name": "monitoring-station",
+  "materials": [
+    {
+      "name": "hologram_glass",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 1.0,
+      "opacity": 1,
+      "alphaFromBase": false
+    },
+    {
+      "name": "table",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.699999988079071,
+      "roughness": 0.44999998807907104,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 2678,
+  "bones": 0,
+  "actions": []
+}

@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1625255497378340759
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4079052038783121387}
+  - component: {fileID: 6260615503006958029}
+  m_Layer: 0
+  m_Name: HelixBeachConcert
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4079052038783121387
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625255497378340759}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6260615503006958029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625255497378340759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0b865c7fd0f00241bda4f48895aa170, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.BeachConcert
+  Songs:
+  - {fileID: 8300000, guid: 0acfcd3ce3d4b4e4093d17cc1ae2eb80, type: 3}
+  - {fileID: 8300000, guid: 79a80d0fc88058e48a14782691ecc60a, type: 3}
+  SingerModel: {fileID: 4477716045275092975, guid: 73e0f58d6cb65c844b9a79a7b92c402b, type: 3}
+  AudienceModel: {fileID: 5588816336961900010, guid: e5f52f7e5e3517f4cb1a597735f29321, type: 3}
+  MaleAudienceModel: {fileID: 0}
+  SingerDances: {fileID: 11400000, guid: 384f82b95fea2d7489d44e3e1a60b922, type: 2}
+  CrowdDances: {fileID: 11400000, guid: 903bc77d73b954347ba745ad85998142, type: 2}
+  AudienceCount: 10
+  ActivationDistance: 100

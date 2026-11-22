@@ -115,10 +115,38 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5001416183638713806, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: af9c96740cefbc24baad7de72f1ab5ec, type: 2}
+    - target: {fileID: 588782448979707494, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c89ed930988a8f84a9e1ebb845a8b9c2, type: 2}
+    - target: {fileID: 741101879638701695, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 135daea562b2bd341b87f74b169a0973, type: 2}
     - target: {fileID: 919132149155446097, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
       propertyPath: m_Name
       value: Helena
       objectReference: {fileID: 0}
+    - target: {fileID: 6026486488648108182, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0a3475d5ba097134a8ddc18cb515d362, type: 2}
+    - target: {fileID: 8449996119470504636, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 89baf7ef941ea5e4285f58e1e07371cb, type: 2}
+    - target: {fileID: 8524016968335759235, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f92cca18ea3324845baecf94a009e4aa, type: 2}
+    - target: {fileID: 9018766063561771433, guid: 0deb80e6c101a7247960475bc286e852, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e54b51a333f580e43b1164b2b5721caf, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

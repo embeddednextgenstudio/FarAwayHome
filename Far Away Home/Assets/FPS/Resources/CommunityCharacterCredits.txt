@@ -1,0 +1,176 @@
+COMMUNITY CHARACTER ASSETS
+Names below are in-game aliases; source titles and authors are retained.
+All entries below are licensed CC BY 4.0 unless explicitly marked otherwise.
+License: https://creativecommons.org/licenses/by/4.0/
+Adaptations: format conversion, mesh optimization, material conversion, pose normalization and optional clothing/breathing meshes. Original source files retained in development staging.
+
+Walking study: Naked Woman Walk — kakap649 — https://skfb.ly/p6PBq
+Gloria — jamray747 — https://skfb.ly/pNLtx
+Miss Blue Eyes — EXOTIKA — https://skfb.ly/pNu96
+Lisa — jamray747 — https://skfb.ly/pNp7x
+Seated visitor V13: Woman Seated V13 — ART & MODELING — https://skfb.ly/pN6WT
+Nora — jamray747 — https://skfb.ly/pOSQT
+Dani — jamray747 — https://skfb.ly/pONuF
+Heidi — jamray747 — https://skfb.ly/pPTME
+Bikini visitor: Stylized Women Full Body - T pose — lawlietrecluze — https://skfb.ly/pNwUC
+Ariel: Base Female Character — BlackProject — https://skfb.ly/6SJ9M
+Rose: Nude Undressing Female 2 — EXOTIKA — https://skfb.ly/pOnIF
+Kate: Catwoman — EXOTIKA — https://skfb.ly/pN7Ly
+Lisbeth: Squatting Blondie — EXOTIKA — https://skfb.ly/pNuzr
+Claudia: Sexy Gangsta Girl 1 — EXOTIKA — https://skfb.ly/pOpTn
+Abena: Nude Rasta Girl — EXOTIKA — https://skfb.ly/pNuqF
+Anne: Busty Lady — EXOTIKA — https://skfb.ly/pN7PY
+Johannah: Nude White Shirt Girl — EXOTIKA — https://skfb.ly/pNM7F
+Zara: Naked Queen — Steelman14a — https://skfb.ly/6zDHN
+Tiffany: Tifa Sexy — Mr Burns — https://skfb.ly/pMVYr
+Zizi: Zelda Sexy 3.0 — Mr Burns — https://skfb.ly/pPDRU
+Daphne: Daphne Sexy — Mr Burns — https://skfb.ly/pPKnE
+Daphne alternate source: Daphne Sexy — Mr Burns — https://skfb.ly/pKLv9
+Blue: Blonde sexy — Mr Burns — https://skfb.ly/pP9MN
+Meli — jamray747 — https://skfb.ly/pNAnr
+Patty: Sexy woman in a bycicle — Mr Burns — https://skfb.ly/pPStr
+Sarah: Woman Sexy3 — lindsay6565 — https://skfb.ly/pPTF9
+Abeni: Afrique Ipopapatima (animated) — Jungle Jim — https://skfb.ly/pyYZW
+Adriana: Adriana Ilma (animated) — Jungle Jim — https://skfb.ly/pPLCS
+Asila: Asila Insbach — Jungle Jim — https://skfb.ly/pvIUn
+Cyber: Cyberpunk Bounty Hunter with Perfect body — 1DollarHoes — https://skfb.ly/oTTLY
+Ivy: Alice Ivy (animated) by Jungle Jim — Jungle Jim — https://skfb.ly/pG6SE
+Marilyn: Sexy Vintage Girl — distipulo — https://skfb.ly/pPVR6
+Chica: Chica Sexy Playa en bikini — distipulo — https://skfb.ly/pKTNR
+Mei: Girl_sexy — distipulo — https://skfb.ly/pLrGZ
+Hani (separate imported model): Girl — distipulo — https://skfb.ly/pNxFU
+EXOTIKA visitor: Big Tits — EXOTIKA — https://skfb.ly/pMVxZ
+
+Maxime: Realistic Female — Biviyt — https://skfb.ly/ow99X
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Any distributed adaptation of this model remains under CC BY-SA 4.0. Imported with its source humanoid rig and registered for gameplay. Adaptations include skeleton mapping and animation retargeting.
+
+Assault Drone Concept — Free Standard license description supplied by project owner; author/source URL not supplied. Prepared asset, not deployed in gameplay.
+Licensing metadata above was supplied by the project owner; it does not independently verify third-party character rights.
+
+Hana Li: Chun Li Sexyy — Mr Burns — https://skfb.ly/pOHIT
+CC BY-ND 4.0: https://creativecommons.org/licenses/by-nd/4.0/
+Separate private playtest source. Do not include an adapted version in a release without resolving distribution permissions. Original archive retained unchanged.
+
+Rigging adaptations: source humanoid mapping and gameplay animation retargeting for seven models; weighted pose skeletons and breathing/head idle animation for 31 static scans. Original source credits and license terms remain applicable.
+
+
+Reporter Woman by Yudi.Anggara
+https://skfb.ly/oFIBr
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Archive staged; gameplay rig pending.
+
+Zeni — GIRL CARTOON CYBER BY Oscar Creativo, by OSCAR CREATIVO
+https://skfb.ly/oDERE
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Archive staged; gameplay validation pending.
+
+
+Facial animation reference: Facial animation of a sexy girl, by patromes
+https://skfb.ly/prKsE
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Used as facial-rig/animation reference; no character replacement.
+
+
+Isabella — Topless sexy girl with Heels, by patromes
+https://skfb.ly/prPUO
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Supplied original model; development-only variant. Staged pending gameplay validation.
+
+
+Camila — Chubby hot cute Mother, by patromes
+https://skfb.ly/prMNJ
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original character preserved. Supplied unclothed version restricted to development mode; staged pending gameplay validation.
+
+
+Dahlia — by patromes
+Source URL not supplied.
+Creative Commons Attribution 4.0 (owner-supplied licensing)
+https://creativecommons.org/licenses/by/4.0/
+Original character preserved; supplied version staged for development-only integration, pending gameplay validation.
+
+
+Amelia — Sexy Cartoonish Woman, by patromes
+https://skfb.ly/pvZOp
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original character preserved; supplied unclothed version staged for development-only integration, pending gameplay validation.
+
+
+Sanuri, by patromes
+https://skfb.ly/p8XwI
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original character preserved; supplied unclothed version staged for development-only integration. Optimization and gameplay validation pending.
+
+
+Luna — SEXY HAIRY GIRL, by Mr Burns
+https://skfb.ly/pKTPy
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original character preserved; development-only source staged. Unrigged mesh; optimization, rigging and gameplay validation pending.
+
+
+Valentina — Yuki, by patromes
+https://skfb.ly/p8xRR
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original character preserved; supplied version staged for development-only integration. Gameplay animation validation pending.
+
+
+Alina — Alina Ip, realistic Asian woman (Animated), by Jungle Jim
+https://skfb.ly/pqHPO
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original clothed character and native rig preserved; staged for normal/dev integration pending gameplay validation.
+
+
+Arianna — Arianna Iglesias, by Jungle Jim
+https://skfb.ly/p6Kun
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original clothed character and native rig preserved; staged for normal/dev integration. Optimization and gameplay validation pending.
+
+
+Valby_nano_body_suit, by Vasian-Digital3D
+https://skfb.ly/pNI8W
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original source staged; gameplay validation pending.
+
+
+Miranda, by Vasian-Digital3D
+https://skfb.ly/p8Snw
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original source staged; gameplay validation pending.
+
+
+Mari, by Vasian-Digital3D
+https://skfb.ly/pyznG
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original source staged; gameplay validation pending.
+
+
+Alleyana, by Vasian-Digital3D
+https://skfb.ly/ptVyu
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original source staged; gameplay validation pending.
+
+
+Valerie — Valerie sitting-relax, by Vasian-Digital3D
+https://skfb.ly/pt6LW
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Original source staged; gameplay validation pending.
+
+
+"Makima bathtub" (https://skfb.ly/psQ8s) by Vasian-Digital3D is licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).

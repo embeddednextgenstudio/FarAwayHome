@@ -1,0 +1,14 @@
+{
+  "name": "valerie-sitting-relax",
+  "label": "Valerie",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/pt6LW",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "valerie-sitting-relax\\source\\Valerie sitting1.fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "c0dfe0b7039dbfe4d402673589510729a05ff7f71b1109175aada43404cc1611",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay"
+}

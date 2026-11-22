@@ -1,0 +1,24 @@
+{
+  "name": "girl",
+  "label": "Hani",
+  "variant": "PoseIdle",
+  "development": true,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_95dfda0d-08bf-4ccd-8649-ff3c8c54046f",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Color_95dfda0d-08bf-4ccd-8649-ff3c8c54046f.png",
+      "normal": "Textures/NormalGL_95dfda0d-08bf-4ccd-8649-ff3c8c54046f.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 92410
+}

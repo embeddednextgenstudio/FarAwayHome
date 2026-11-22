@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Grace Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I was thinking about what to make for dinner.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Something simple, if everyone stops offering different suggestions.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I like a busy table. It means people came home.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: The washing up is less charming, but I accept the trade.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Don't skip a meal just because the city is distracting.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: There's always another street. Take a moment to look after yourself.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: This song could rescue even my coordination.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: I'll watch this side. Get somewhere they can't see you.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: Let's take the long way if we're not in a hurry.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: I should have stretched before agreeing to chase you.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: A swim before dinner sounds like an excellent arrangement.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: If you soak me now, you're drying the towels later.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I can hear you behind me. You'll have to do better.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: Well raced. Now I'm definitely hungry.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I left a little space at the table, just in case.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hello, you. Have you had a chance to eat?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm good. Trying a new recipe, with mixed results so far.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Lovely idea. Let me finish what I'm doing and we'll go.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: Yes, but dinner afterward. Racing is hungry work.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Take care. I'll save the conversation for when you're here.
+    Clip: {fileID: 0}

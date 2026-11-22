@@ -1,0 +1,6 @@
+Umanose(Horseback) Sea Cave
+STUDIO DUCKBILL
+https://skfb.ly/osG8x
+CC BY-NC 4.0
+Archive SHA256: 9de109fb04417dfa44be0d4670ea8c29fca348820d91ce715681995737f45e7a
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

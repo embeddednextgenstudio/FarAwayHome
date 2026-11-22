@@ -133,28 +133,25 @@ namespace FarAwayHome.Gameplay
 
         void CheckAllies(float now)
         {
-            int offset = 0;
             foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
             {
-                if (!ally.TryGetComponent<CompanionBedSleep>(out var activity) || !activity.HasCommandFocus ||
+                if (!ally.TryGetComponent<CompanionBedSleep>(out var activity) ||
                     !activity.isActiveAndEnabled || activity.IsSeparated || activity.VehicleSeated ||
                     !ally.TryGetComponent<Health>(out var vitals)) continue;
                 if (vitals.CurrentHealth > 0f) { recoveryTimes.Remove(ally); continue; }
                 if (!recoveryTimes.TryGetValue(ally,out float due))
                 {
-                    recoveryTimes[ally] = now + 2.5f;
+                    recoveryTimes[ally] = now + 12f;
+                    Notify(activity.CompanionName + " is injured and needs time to recover.");
                     continue;
                 }
                 if (now < due) continue;
                 recoveryTimes.Remove(ally);
-                activity.WakeUp();
-                var agent = ally.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                if (agent) agent.enabled = false;
-                Vector3 position = ClinicBed.TransformPoint(new Vector3(2.1f+offset++ * 1.3f,0f,1.1f));
-                ally.transform.SetPositionAndRotation(position,ClinicBed.rotation);
-                vitals.Restore(vitals.MaxHealth);
-                ally.RestoreStamina(100f);
-                Notify(activity.CompanionName + " recovered at the clinic.");
+                // Recovery must not silently warp a visible companion across the world.
+                // Preserve their position, navigation attachment and current activity.
+                vitals.Restore(Mathf.Max(1f,vitals.MaxHealth*.35f));
+                ally.RestoreStamina(35f);
+                Notify(activity.CompanionName + " has recovered enough to continue.");
                 Save();
             }
         }
@@ -169,9 +166,16 @@ namespace FarAwayHome.Gameplay
         }
 
         public void SaveNow() => Save();
+#if UNITY_EDITOR
+        public void SuspendAutosaveForVerification() => saveReadOnly=true;
+#endif
 
         void Save()
         {
+#if UNITY_EDITOR
+            // Verification must block initialization/exit saves before the first editor update.
+            if (UnityEditor.SessionState.GetBool("FAH.CompanionRepair.Verification", false)) return;
+#endif
             if (!ready || resetting || saveReadOnly || !Player) return;
             var snapshot = Capture();
             PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(snapshot));

@@ -1,0 +1,6 @@
+Modern Night Building (Game-ready)
+Ishxxn
+https://skfb.ly/pNGUK
+CC BY 4.0
+Archive SHA256: a83e8dcf9f1b4c7b566080942f689862339b36c6e5c006147734bf5a3102ede1
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

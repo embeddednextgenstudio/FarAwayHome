@@ -1,0 +1,66 @@
+{
+  "name": "Daphne \u00b7 alternate",
+  "label": "Daphne \u00b7 alternate",
+  "variant": "Humanoid",
+  "development": false,
+  "seated": false,
+  "stationary": false,
+  "materials": [
+    {
+      "name": "tripo_material_42d2c480-9cae-4600-a623-1e489ce82943",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Image_1.png",
+      "normal": "Textures/Image_2.png",
+      "alpha": "",
+      "roughness": 0.65
+    },
+    {
+      "name": "Hoodie_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/Hoodie_turquoise_D.png",
+      "normal": "Textures/Hoodie_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "sportwear_pants_granit",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/sportwear_pants_granit_D.png",
+      "normal": "Textures/sportwear_pants_granit_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "tshirt_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/tshirt_turquoise_D.png",
+      "normal": "Textures/tshirt_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    }
+  ],
+  "triangles": 64999
+}

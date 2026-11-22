@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Adventurer 2 Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I'm trying to decide whether today needs a run or a lazy afternoon.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Apparently both is an acceptable answer.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I enjoy a challenge when everyone gets to laugh afterward.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Winning is nice. Having somebody to race is better.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Take a break before your legs start choosing for you.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: There's no prize for being too tired to enjoy arriving.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: This absolutely counts as exercise. I'm keeping score.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Keep your cover. We'll get through this together.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: A relaxed walk? I can do relaxed. Watch me.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: Now you're speaking my language. Let's pick up the pace.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: I said a swim, not a competition. Unless you want one.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: I've been looking forward to this since we left home.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: That's my turn. Let's see you catch the next one.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: Good effort! I was worried you'd make that too easy.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I'm claiming the comfortable chair for five minutes. That's all.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hey! Please tell me you're calling with something fun.
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm good. Resting, despite what you may have heard.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Definitely. We can decide about racing once we're in.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: I thought you'd never ask. I'll meet you by the water.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: See you soon. No need to race the whole way here.
+    Clip: {fileID: 0}

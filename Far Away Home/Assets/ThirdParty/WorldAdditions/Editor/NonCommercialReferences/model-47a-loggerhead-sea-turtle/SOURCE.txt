@@ -1,0 +1,6 @@
+Model 47A - Loggerhead Sea Turtle
+DigitalLife3D
+https://skfb.ly/6QStY
+CC BY-NC 4.0
+Archive SHA256: 60268fe1f15ecb9211c11e64a44358a7b5c32ffad3017ae1f03a0c09798ec02e
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

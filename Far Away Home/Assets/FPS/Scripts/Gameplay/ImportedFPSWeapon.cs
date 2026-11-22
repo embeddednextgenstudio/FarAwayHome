@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
+
+namespace FarAwayHome.Gameplay
+{
+    [DefaultExecutionOrder(12000)]
+    public sealed class ImportedFPSWeapon : MonoBehaviour
+    {
+        ImportedFPSLibrary library;
+        WeaponController weapon;
+        GameObject model;
+        Animator animator;
+        Transform root, main, right, left;
+        readonly List<Renderer> hidden = new();
+        PlayableGraph graph;
+        AnimationClipPlayable motion;
+        AnimationClip current;
+        bool cooling, wasVisible;
+        float motionEnd;
+        bool playerWeapon;
+        PlayerWeaponsManager manager;
+        bool holstering;
+        ImportedFPSWorldGun world;
+        public GameObject ImportedModel => model ? model : world ? world.ImportedModel : null;
+        public string CurrentMotion => world ? world.CurrentMotion : current ? current.name : "None";
+
+        public void Initialize(ImportedFPSLibrary source, WeaponController target)
+        {
+            library=source; weapon=target; root=weapon.WeaponRoot.transform;
+            playerWeapon=weapon.Owner.GetComponent<PlayerWeaponsManager>();
+            manager=weapon.Owner.GetComponent<PlayerWeaponsManager>();
+            // Stop competing prototype hands/sway before creating the matched animated rig.
+            foreach(var b in weapon.GetComponentsInChildren<MonoBehaviour>(true))
+                if(b && (b.GetType().Name=="FarAwayHomeRealHands" || b.GetType().Name=="FarAwayHomeWeaponVisor" ||
+                    b.GetType().Name=="FAHOwnSciFiGunAnimation")) b.enabled=false;
+            foreach(var r in root.GetComponentsInChildren<Renderer>(true))
+                if(r.enabled) { hidden.Add(r); r.enabled=false; }
+            if(!playerWeapon)
+            {
+                world=gameObject.AddComponent<ImportedFPSWorldGun>();
+                world.Initialize(source,weapon.Owner,weapon.Owner.GetComponentInChildren<Animator>(),weapon,null);
+                return;
+            }
+            model=Instantiate(source.Model,root);
+            ImportedFPSLibrary.RemoveAuthoringCameras(model);
+            model.name="BarcodeGames · animated M4";
+            model.transform.localPosition=playerWeapon ? new Vector3(.06f,-1.54f,.18f) : new Vector3(-.06f,-1.45f,-.12f);
+            model.transform.localRotation=Quaternion.identity;
+            model.transform.localScale=Vector3.one;
+            foreach(var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.layer=root.gameObject.layer;
+                if(t.name=="Main_j")main=t;
+                if(t.name=="RightHand")right=t;
+                if(t.name=="LeftHand")left=t;
+                if(t.name=="Mag2")foreach(var r in t.GetComponentsInChildren<Renderer>())r.enabled=playerWeapon;
+            }
+            if(!playerWeapon) foreach(var r in model.GetComponentsInChildren<SkinnedMeshRenderer>())r.enabled=false;
+            animator=model.GetComponent<Animator>();
+            if(!animator)animator=model.AddComponent<Animator>();
+            animator.applyRootMotion=false;animator.fireEvents=false;
+            animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
+            // Keep existing muzzle object and projectile logic; move it to the new barrel tip.
+            if(main && weapon.WeaponMuzzle)
+            {
+                weapon.WeaponMuzzle.SetParent(main,false);
+                weapon.WeaponMuzzle.localPosition=new Vector3(0,-.015f,.51f);
+                weapon.WeaponMuzzle.localRotation=Quaternion.identity;
+            }
+            weapon.OnShootProcessed+=Shot;
+            Play(source.Idle,true);
+        }
+        void Play(AnimationClip clip,bool loop)
+        {
+            if(!clip || !animator)return;
+            if(graph.IsValid())graph.Destroy();
+            graph=PlayableGraph.Create("Imported M4 "+GetEntityId());
+            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            motion=AnimationClipPlayable.Create(graph,clip);
+            motion.SetApplyFootIK(false);motion.SetApplyPlayableIK(false);
+            var output=AnimationPlayableOutput.Create(graph,"Weapon rig",animator);
+            output.SetSourcePlayable(motion);graph.Play();graph.Evaluate(0);
+            current=clip;motionEnd=loop?float.PositiveInfinity:Time.time+clip.length;
+        }
+        void Shot(){ if(weapon && !weapon.IsReloading)Play(library.Fire,false); }
+        void Update()
+        {
+            if(!weapon || !model)return;
+            bool visible=root.gameObject.activeInHierarchy;
+            if(visible&&!wasVisible)Play(library.Draw,false);
+            wasVisible=visible;
+            if(!visible)return;
+            bool down=manager && manager.CurrentSwitchState==PlayerWeaponsManager.WeaponSwitchState.PutDownPrevious && manager.GetActiveWeapon()==weapon;
+            if(down&&!holstering)Play(library.Holster,false);
+            holstering=down;
+            bool reload=weapon.IsCooling||weapon.IsReloading;
+            if(reload&&!cooling&&!down)Play(library.Reload,false);
+            cooling=reload;
+            if(Time.time>=motionEnd&&!down)Play(library.Idle,true);
+        }
+        void LateUpdate()
+        {
+            // Prototype scripts can spawn their hands in Start after this installer runs.
+            foreach(var r in hidden)if(r)r.enabled=false;
+        }
+        void OnDisable(){if(graph.IsValid())graph.Stop();}
+        void OnEnable(){if(graph.IsValid())graph.Play();}
+        void OnDestroy(){if(weapon)weapon.OnShootProcessed-=Shot;if(graph.IsValid())graph.Destroy();}
+    }
+}

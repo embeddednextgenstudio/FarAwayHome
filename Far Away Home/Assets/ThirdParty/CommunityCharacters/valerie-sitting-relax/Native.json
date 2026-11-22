@@ -1,0 +1,107 @@
+{
+  "name": "valerie-sitting-relax",
+  "label": "Valerie",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/pt6LW",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "valerie-sitting-relax\\source\\Valerie sitting1.fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "c0dfe0b7039dbfe4d402673589510729a05ff7f71b1109175aada43404cc1611",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay",
+  "development": true,
+  "variant": "Native",
+  "stationary": false,
+  "seated": false,
+  "triangles": 116550,
+  "bones": 100,
+  "materials": [
+    {
+      "name": "head",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/obj_default_Diffuse_002.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "res_brow",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/obj_default_Diffuse_0004.png",
+      "normal": "",
+      "alpha": "Textures/obj_default_Diffuse_0004_001.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "obj_default",
+      "color": [
+        0.32549020648002625,
+        0.1725490242242813,
+        0.1411764770746231,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "Body_ALBMSC",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Image.png",
+      "normal": "",
+      "alpha": "Textures/Image_005.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "eyes",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "Textures/obj_default_Diffuse.png",
+      "normal": "",
+      "alpha": "Textures/obj_default_Diffuse_001.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "hair",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Image_003.png",
+      "normal": "",
+      "alpha": "Textures/Image_006.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    }
+  ],
+  "nativeWeightsPreserved": true
+}

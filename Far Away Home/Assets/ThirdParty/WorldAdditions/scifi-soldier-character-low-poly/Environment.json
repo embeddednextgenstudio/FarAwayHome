@@ -1,0 +1,83 @@
+{
+  "slug": "scifi-soldier-character-low-poly",
+  "title": "SciFi Soldier Character Low-poly",
+  "author": "Polly Hermiston",
+  "url": "https://skfb.ly/pwIPZ",
+  "license": "CC BY 4.0",
+  "archiveSha256": "3e2b37ee0b7ed610eac0ca43927b38f45be22e08ddbc79c48283fb2477025816",
+  "models": [
+    "source/SciFi Soldier Character Low-poly-unpacked/SciFi Soldier Character Low-poly 3D model/SciFi Soldier Character Low-poly 3D model.blend"
+  ],
+  "name": "scifi-soldier-character-low-poly",
+  "materials": [
+    {
+      "name": "AssaultRifle",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 1.0,
+      "roughness": 0.5527864098548889,
+      "opacity": 1.0
+    },
+    {
+      "name": "Armor",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 1.0,
+      "roughness": 0.5527864098548889,
+      "opacity": 1.0
+    },
+    {
+      "name": "Body",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 1.0,
+      "roughness": 0.5527864098548889,
+      "opacity": 1.0
+    }
+  ],
+  "triangles": 33792,
+  "bones": 0,
+  "actions": []
+}

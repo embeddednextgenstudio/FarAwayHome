@@ -1,0 +1,24 @@
+{
+  "name": "lisa",
+  "label": "Lisa",
+  "variant": "Original",
+  "development": true,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_08cc22d1-debc-4a4b-882c-2ead288f6f44",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/67fc4fe2-71dc-4e00-a36f-6fbadcff32a6_basecolor_jpg.png",
+      "normal": "Textures/67fc4fe2-71dc-4e00-a36f-6fbadcff32a6_normal_jpg.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 64999
+}

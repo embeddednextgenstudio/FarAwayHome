@@ -53,7 +53,7 @@ namespace FarAwayHome.Gameplay
             {
                 if(QueueIncoming(callback,"I will be at your place. Come find me when you are ready."))callback=null;
             }
-            bool blocked=RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
+            bool blocked=Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
                 !Player||!Player.isActiveAndEnabled||Player.IsDead||Time.timeScale<=0f;
             if(blocked){SuspendMessagePortrait();if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
@@ -250,3 +250,4 @@ namespace FarAwayHome.Gameplay
         void OnDisable(){SuspendMessagePortrait();SaveMessages();EndAllyCall();pendingAlly=null;caller=incoming=null;SetPage(Page.Closed);}
     }
 }
+

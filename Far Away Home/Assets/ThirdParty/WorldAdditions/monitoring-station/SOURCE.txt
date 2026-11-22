@@ -1,0 +1,6 @@
+Monitoring Station
+PolyPhantom
+
+CC BY 4.0
+Archive SHA256: 971924384709ecbb607bba1a55d1dcf5bf028df75c872af949ba5d964be9d19b
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

@@ -1,0 +1,14 @@
+{
+  "name": "miranda",
+  "label": "Miranda",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/p8Snw",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "miranda\\source\\Miranda-rar-unpacked\\Miranda.Fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "52bb5b7c64045171505b53080f02c1fae9de9d904b36c7711bd5f41c763b79a0",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay"
+}

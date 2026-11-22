@@ -1,4 +1,6 @@
 using UnityEngine;
+using System.Collections.Generic;
+using UnityEngine.Rendering.Universal;
 
 namespace FarAwayHome.Gameplay
 {
@@ -34,17 +36,44 @@ namespace FarAwayHome.Gameplay
         GUIStyle m_LabelStyle;
         bool m_Initialized, m_ShowFeed;
         double m_NextCapture;
-        const double CaptureInterval = 1.0 / 15.0;
+        const double CaptureInterval = 1.0 / 10.0;
+        static readonly List<CompanionCameraOverlay> active = new();
+        static CompanionCameraOverlay selected;
+        static double nextSelection;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetFeeds() { active.Clear(); selected = null; nextSelection = 0; }
+
+        static void SelectFeed()
+        {
+            if (Time.unscaledTimeAsDouble < nextSelection && selected && selected.isActiveAndEnabled && selected.ShowCamera) return;
+            nextSelection = Time.unscaledTimeAsDouble + .5;
+            selected = null;
+            var view = Camera.main;
+            float closest = float.PositiveInfinity;
+            foreach (var candidate in active)
+            {
+                if (!candidate || !candidate.isActiveAndEnabled || !candidate.ShowCamera) continue;
+                var home = candidate.m_Home;
+                if (home && (!home.isActiveAndEnabled || home.VehicleSeated || home.IsSeparated)) continue;
+                if (home && home == CompanionBedSleep.CommandOwner) { selected = candidate; break; }
+                float distance = view ? (view.transform.position-candidate.transform.position).sqrMagnitude : 0;
+                if (distance >= closest) continue;
+                closest = distance; selected = candidate;
+            }
+        }
 
         void OnEnable()
         {
             m_Home = GetComponent<CompanionBedSleep>();
-            Initialize();
+            if (!active.Contains(this)) active.Add(this);
+            nextSelection = 0;
         }
 
         void Initialize()
         {
             if (m_Initialized) return;
+            TextureWidth = Mathf.Clamp(TextureWidth, 256, 512);
+            TextureHeight = TextureWidth * 9 / 16;
             m_Texture = new RenderTexture(TextureWidth, TextureHeight, 16, RenderTextureFormat.ARGB32)
             {
                 name = "Female Companion Ally Cam",
@@ -57,6 +86,10 @@ namespace FarAwayHome.Gameplay
             m_CameraObject.transform.position = DesiredPosition();
             m_CameraObject.transform.rotation = DesiredRotation(m_CameraObject.transform.position);
             m_Camera = m_CameraObject.AddComponent<Camera>();
+            m_Camera.enabled = false;
+            var data = m_Camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = false; data.renderShadows = false;
+            data.requiresColorTexture = false; data.requiresDepthTexture = false;
             m_Camera.targetTexture = m_Texture;
             m_Camera.fieldOfView = FieldOfView;
             m_Camera.cullingMask = VisibleLayers;
@@ -83,10 +116,19 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            SelectFeed();
+            m_ShowFeed = selected == this && ShowCamera && !PhotoMode.CapturesInput &&
+                !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&
+                !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive &&
+                !RoseyKissCutscene.IsActive && !LakeRaceIntroduction.IsActive && !CinemaMovieScreen.IsScreening;
+            if (!m_ShowFeed)
+            {
+                if (m_Camera) m_Camera.enabled = false;
+                m_NextCapture = 0;
+                return;
+            }
             if (!m_Initialized) Initialize();
-            if (m_Camera == null) return;
-            m_ShowFeed = ShowCamera && !PhotoMode.IsActive && !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive && (m_Home == null ||
-                (m_Home.isActiveAndEnabled && m_Home.HasCommandFocus && !m_Home.VehicleSeated));
+            if (!m_Camera) return;
             double now = Time.unscaledTimeAsDouble;
             m_Camera.enabled = m_ShowFeed && now >= m_NextCapture;
             if (!m_ShowFeed)
@@ -135,7 +177,7 @@ namespace FarAwayHome.Gameplay
             GUI.color = previous;
         }
 
-        void OnDisable() { Cleanup(); }
+        void OnDisable() { active.Remove(this); if (selected == this) selected = null; nextSelection = 0; Cleanup(); }
         void OnDestroy() { Cleanup(); }
 
         void Cleanup()

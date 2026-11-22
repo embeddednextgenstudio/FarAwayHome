@@ -72,6 +72,7 @@ namespace FarAwayHome.Gameplay
         float m_ChargeStartedAt;
         float m_LastSuccessfulShotTime = float.NegativeInfinity;
         bool m_UsingFallbackMovement;
+        float m_NextNavmeshAttachAttempt, m_NextFollowPath;
         Vector3 m_FallbackDestination;
         [Header("Follow movement smoothing")]
         [Min(0.1f)] public float FollowStopBuffer = 0.85f;
@@ -441,8 +442,9 @@ namespace FarAwayHome.Gameplay
                 }
             }
 
+            var navigationFilter=new NavMeshQueryFilter{agentTypeID=m_Agent?m_Agent.agentTypeID:0,areaMask=m_Agent?m_Agent.areaMask:NavMesh.AllAreas};
             bool hasNavMeshDestination = NavMesh.SamplePosition(
-                desired, out NavMeshHit destinationHit, exitingHome ? .65f : 4f, NavMesh.AllAreas);
+                desired, out NavMeshHit destinationHit, exitingHome ? .65f : 4f, navigationFilter);
             Vector3 destination = hasNavMeshDestination ? destinationHit.position : desired;
 
             if (m_Agent == null)
@@ -452,32 +454,25 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            // Reattach after fallback movement whenever we reach a nearby baked NavMesh.
-            if (!m_Agent.enabled)
+            // Enable only on a point baked for this agent type. A sampled point can
+            // be nearby while the current transform is still outside the mesh.
+            if(m_Agent.enabled&&!m_Agent.isOnNavMesh)m_Agent.enabled=false;
+            if(!m_Agent.enabled&&Time.time>=m_NextNavmeshAttachAttempt)
             {
-                if (NavMesh.SamplePosition(transform.position, out NavMeshHit currentHit, 2f, NavMesh.AllAreas))
+                m_NextNavmeshAttachAttempt=Time.time+.75f;
+                if(NavMesh.SamplePosition(transform.position,out NavMeshHit attach,1.5f,navigationFilter)&&
+                    Mathf.Abs(attach.position.y-transform.position.y)<=FallbackMaxGroundStep)
                 {
-                    m_Agent.enabled = true;
-                    if (!m_Agent.Warp(currentHit.position))
-                        m_Agent.enabled = false;
-                }
-            }
-
-            if (m_Agent.enabled && !m_Agent.isOnNavMesh)
-            {
-                if (NavMesh.SamplePosition(transform.position, out NavMeshHit currentHit, 3f, NavMesh.AllAreas))
-                {
-                    if (!m_Agent.Warp(currentHit.position))
-                        m_Agent.enabled = false;
-                }
-                else
-                {
-                    m_Agent.enabled = false;
+                    Vector3 previous=transform.position;transform.position=attach.position;
+                    m_Agent.enabled=true;
+                    if(!m_Agent.isOnNavMesh){m_Agent.enabled=false;transform.position=previous;}
                 }
             }
 
             if (m_Agent.enabled && m_Agent.isOnNavMesh && hasNavMeshDestination)
             {
+                if(Time.time<m_NextFollowPath&&m_Agent.hasPath&&m_Agent.pathStatus==NavMeshPathStatus.PathComplete&&(m_Agent.destination-destination).sqrMagnitude<1f)return;
+                m_NextFollowPath=Time.time+.2f;
                 bool calculated = m_Agent.CalculatePath(destination, m_FollowPath);
                 if (calculated && m_FollowPath.status == NavMeshPathStatus.PathComplete)
                 {

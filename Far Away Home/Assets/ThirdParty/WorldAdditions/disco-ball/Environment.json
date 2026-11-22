@@ -1,0 +1,41 @@
+{
+  "slug": "disco-ball",
+  "title": "Disco Ball",
+  "author": "MozillaHubs",
+  "url": "https://skfb.ly/6C9ET",
+  "license": "CC BY 4.0",
+  "archiveSha256": "157d4da111a511f16d9ab985f20dbed652fc390299361b1b99b0fbe2e9aa59ff",
+  "models": [
+    "source/DiscoBall.fbx"
+  ],
+  "name": "disco-ball",
+  "materials": [
+    {
+      "name": "lambert1",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.5527864098548889,
+      "opacity": 1.0
+    }
+  ],
+  "triangles": 192,
+  "bones": 0,
+  "actions": [
+    "DiscoBall|Take 001|BaseLayer"
+  ]
+}

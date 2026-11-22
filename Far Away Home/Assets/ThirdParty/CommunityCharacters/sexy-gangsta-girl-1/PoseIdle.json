@@ -1,0 +1,24 @@
+{
+  "name": "sexy-gangsta-girl-1",
+  "label": "Claudia",
+  "variant": "PoseIdle",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_3c2b071c-86a5-4223-b105-3320f56a8aec",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Nude_Gangsta_Girl_2_basecolor_jpg.png",
+      "normal": "Textures/Nude_Gangsta_Girl_2_normal_jpg.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 65000
+}

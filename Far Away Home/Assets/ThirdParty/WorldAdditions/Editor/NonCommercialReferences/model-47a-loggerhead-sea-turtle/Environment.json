@@ -1,0 +1,66 @@
+{
+  "slug": "model-47a-loggerhead-sea-turtle",
+  "title": "Model 47A - Loggerhead Sea Turtle",
+  "author": "DigitalLife3D",
+  "url": "https://skfb.ly/6QStY",
+  "license": "CC BY-NC 4.0",
+  "editorOnly": true,
+  "archiveSha256": "60268fe1f15ecb9211c11e64a44358a7b5c32ffad3017ae1f03a0c09798ec02e",
+  "models": [
+    "source/Loggerhead 18.fbx"
+  ],
+  "name": "model-47a-loggerhead-sea-turtle",
+  "materials": [
+    {
+      "name": "body",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.55,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    },
+    {
+      "name": "eyes.outer",
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.0,
+      "opacity": 0.31515151262283325,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 12496,
+  "bones": 29,
+  "actions": [
+    "loggerhead.armature|loggerhead.armature|loggerhead.armature|loggerhead.arma_69576f3"
+  ]
+}

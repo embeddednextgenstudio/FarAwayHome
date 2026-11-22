@@ -127,6 +127,7 @@ namespace FarAwayHome.Gameplay
 
         string ActivityLabel(string[] labels, int index)
         {
+            if (index == DismissCommandIndex) return "Dismiss ally · free active slot";
             if (index >= ActivityCommandCount) return "Switch to " + AlternateCompanion.CompanionName;
             index = DisplayedCommandIndex(index);
             if (m_AtHome && index == 14 && CanReachFromBehind()) return "Touch shoulder from behind";
@@ -193,7 +194,7 @@ namespace FarAwayHome.Gameplay
             HomeMenuPage.Massage => MassageOptions.Length,
             HomeMenuPage.RomanceAnimations => RomanceOptions.Length,
             HomeMenuPage.Shower => ShowerOptions.Length,
-            _ => ActivityCommandCount + (CanSwitchCompanion ? 1 : 0)
+            _ => ActivityCommandCount + (CanSwitchCompanion ? 1 : 0) + 1
         };
 
         internal void SelectForCommands()
@@ -205,7 +206,7 @@ namespace FarAwayHome.Gameplay
                 previous.PauseForAlternate();
             s_CommandOwner = this;
 
-            if (m_Companion != null) m_Companion.enabled = true;
+            if (m_Companion != null) m_Companion.enabled = !UsesStaticModel;
             if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                 m_Agent.isStopped = false;
         }
@@ -304,6 +305,7 @@ namespace FarAwayHome.Gameplay
                 case HomeMenuPage.RomanceAnimations: PlayImportedRomance(command); return;
                 case HomeMenuPage.Shower: RunShowerCommand(command); return;
             }
+            if(command==DismissCommandIndex){DismissFromGroup();return;}
             InterruptHomeRoutine();
             if (m_ShowerEnd > 0f)
             {
@@ -871,7 +873,7 @@ namespace FarAwayHome.Gameplay
 
         bool StartCinematicRoseyKiss()
         {
-            if (!RoseyKissCutscene.IsRosey(this) || !CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
+            if (!RoseyKissCutscene.CanUseCompanion(this) || !CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
             EndGesture();
             if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: !IsInHomeBed && !IsInSeatedPose)) return false;
             m_MenuOpen = false;

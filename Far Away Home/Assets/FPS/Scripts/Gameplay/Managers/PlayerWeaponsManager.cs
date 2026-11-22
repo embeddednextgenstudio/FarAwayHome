@@ -73,6 +73,7 @@ namespace Unity.FPS.Gameplay
         public LayerMask FpsWeaponLayer;
 
         public bool IsAiming { get; private set; }
+        public WeaponSwitchState CurrentSwitchState => m_WeaponSwitchState;
         public bool IsPointingAtEnemy { get; private set; }
         public int ActiveWeaponIndex { get; private set; }
 
@@ -564,3 +565,4 @@ namespace Unity.FPS.Gameplay
         }
     }
 }
+

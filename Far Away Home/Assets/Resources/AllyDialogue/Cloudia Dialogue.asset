@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Cloudia Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 8300000, guid: c65df24346bf2d94b90db3688e275fab, type: 3}
+    OpeningLine: I've been checking the little planters around the district.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Even one healthy leaf makes a concrete room feel different.
+      CompanionVoice: {fileID: 8300000, guid: aced842db260eca49a9281c4c51f5b37, type: 3}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 8300000, guid: ba2b2df5bf326e04581dcda12dd706cf, type: 3}
+    OpeningLine: I like growing things that people assume won't survive here.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Patience helps. So does remembering to check the soil.
+      CompanionVoice: {fileID: 8300000, guid: 1f684ee339aba3c43b41f3f6698ad4a5, type: 3}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 8300000, guid: 7228c8049a4f9894191254e9b8fdce38, type: 3}
+    OpeningLine: Try the quieter streets when you need a moment to breathe.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: You don't have to turn every walk into an errand.
+      CompanionVoice: {fileID: 8300000, guid: a942fe61c0d40104c9daa70dcd063b36, type: 3}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: I might be off the beat. The plants have never complained.
+    Clip: {fileID: 8300000, guid: c6d9bf496eea96c40b9ba64d91b89ad4, type: 3}
+  - Id: combat
+    Context: 1
+    Text: Stay low. I'll cover you while you get clear.
+    Clip: {fileID: 8300000, guid: b5141a0deb116c14c8e9ca88d066f736, type: 3}
+  - Id: walk
+    Context: 2
+    Text: Let's walk this way. I want to see how those planters are doing.
+    Clip: {fileID: 8300000, guid: f1aae2e1d4516194eabdea5f3dbf0d9e, type: 3}
+  - Id: run
+    Context: 3
+    Text: Give me a moment; I'm trying to keep up without dropping anything.
+    Clip: {fileID: 8300000, guid: f8668ef762d8a994f9ceda1cfd97bae1, type: 3}
+  - Id: swim
+    Context: 4
+    Text: This is much nicer than watering things with a measuring cup.
+    Clip: {fileID: 8300000, guid: 52b0016b7910ada4fb11f4c2b900167e, type: 3}
+  - Id: jetski
+    Context: 5
+    Text: Easy on the throttle. I'd like to arrive with my hair mostly dry.
+    Clip: {fileID: 8300000, guid: 5ed820662b950ab4691fc2fe0733c4c2, type: 3}
+  - Id: jetrace
+    Context: 6
+    Text: You've got the lead for now. I'm saving something for the straight.
+    Clip: {fileID: 8300000, guid: 374d97fb9f548ca4582b28abd69d87fe, type: 3}
+  - Id: jetfinish
+    Context: 7
+    Text: That was fun. Next time we race for the best picnic spot.
+    Clip: {fileID: 8300000, guid: ef4e9d69084b27c42a85e73c1ce229d4, type: 3}
+  - Id: home
+    Context: 8
+    Text: If that pot keeps leaning, I'll move it closer to the window.
+    Clip: {fileID: 8300000, guid: e5efc0c9eca2c8442bd861797e56bd51, type: 3}
+  - Id: phone_open
+    Context: 9
+    Text: Hello! Have you got a quiet moment?
+    Clip: {fileID: 8300000, guid: 7a9bc74832fed8044a0f9c1ef0eeb77f, type: 3}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm all right. A small new leaf improved my whole morning.
+    Clip: {fileID: 8300000, guid: d479afae3e23e6340ab3a34ec977052f, type: 3}
+  - Id: phone_swim
+    Context: 10
+    Text: Yes, let's swim. We can take a proper break afterward.
+    Clip: {fileID: 8300000, guid: d0fd752a9015ade4d8d6e79d13555b76, type: 3}
+  - Id: phone_race
+    Context: 10
+    Text: I'll join you. Just don't turn the start into a wall of spray.
+    Clip: {fileID: 8300000, guid: 606f20ce6a83206439c069363cee5388, type: 3}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Speak soon. And drink some water before you forget.
+    Clip: {fileID: 8300000, guid: 4d193be67e0c06e418dfaf2e180286ef, type: 3}

@@ -1,0 +1,24 @@
+{
+  "name": "sexy-vintage-girl",
+  "label": "Marilyn",
+  "variant": "Original",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_23c85001-e7f5-4db3-8fd0-7bb7340e3515",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Color_23c85001-e7f5-4db3-8fd0-7bb7340e3515.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 65000
+}

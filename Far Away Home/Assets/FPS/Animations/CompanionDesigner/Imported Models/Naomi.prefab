@@ -13964,7 +13964,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 0
+  m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: d539d6bc0701ff448bb59fee438f4cf8, type: 2}
   m_Bones:
@@ -13972,8 +13972,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 2284432884070054050}
   m_AABB:
-    m_Center: {x: -0.000034805795, y: 0.00004136248, z: 0.018024936}
-    m_Extent: {x: 0.0014262563, y: 0.0013695322, z: 0.0011101114}
+    m_Center: {x: -0.0034805834, y: 0.0041362047, z: 1.8024929}
+    m_Extent: {x: 0.2106547, y: 0.20498222, z: 0.17904016}
   m_DirtyAABB: 0
 --- !u!1 &3693189362890030974
 GameObject:

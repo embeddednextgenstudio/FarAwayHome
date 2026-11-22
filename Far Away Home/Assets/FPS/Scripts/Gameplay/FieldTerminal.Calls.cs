@@ -79,14 +79,23 @@ namespace FarAwayHome.Gameplay
         {
             if (line == null) return;
             callVoice.Play(line, true); conversation = callingAlly.CompanionName + ": " + line.Text;
-            exchangeUntil = Time.unscaledTime + line.Clip.length + .25f;
-            callEnds = Time.unscaledTime + Mathf.Max(45, line.Clip.length + 15);
+            float length = line.Clip ? line.Clip.length : Mathf.Clamp(line.Text.Length / 16f, 3, 7);
+            exchangeUntil = Time.unscaledTime + length + .25f;
+            callEnds = Time.unscaledTime + Mathf.Max(45, length + 15);
         }
 
         public void SelectPhoneReply(int choice)
         {
             if (!IsAllyCallActive || choice < 0 || choice >= 4 || Time.unscaledTime < exchangeUntil) return;
-            if (callVoice) SpeakPhone(callVoice.Choose(CompanionVoiceContext.PhoneReply, choice * 4, 4));
+            if (callVoice)
+            {
+                var ids=new[]{"phone_mood","phone_swim","phone_race","phone_goodbye"};
+                CompanionGameplayLine reply=null;
+                var profile=callVoice.Dialogue?callVoice.Dialogue.Profile:null;
+                if(profile&&profile.GameplayLines!=null)foreach(var candidate in profile.GameplayLines)
+                    if(candidate!=null&&candidate.Id==ids[choice]){reply=candidate;break;}
+                SpeakPhone(reply??callVoice.Choose(CompanionVoiceContext.PhoneReply, choice * 4, 4));
+            }
             else
             {
                 conversation = "YOU: " + phoneQuestions[choice] + "\n" + callingAlly.CompanionName + ": " +

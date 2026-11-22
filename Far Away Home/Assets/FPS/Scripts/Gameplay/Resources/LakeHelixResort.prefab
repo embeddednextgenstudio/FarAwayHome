@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7267962682219135746
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4044073249841514748}
+  - component: {fileID: 4414998963309826323}
+  m_Layer: 0
+  m_Name: LakeHelixResort
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4044073249841514748
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7267962682219135746}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4414998963309826323
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7267962682219135746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76ab1b18e26e9374c85e79b0600c474e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.LakeResortWorld
+  Fish:
+  - {fileID: 919132149155446097, guid: ae5b1327dfc09d540adb998b8e66c155, type: 3}
+  - {fileID: 919132149155446097, guid: 3ee9caf0087e42f4d911ad223fcea5f8, type: 3}
+  - {fileID: 919132149155446097, guid: 2dd2cb6cd3bc62741b9ae2371306192b, type: 3}
+  Dolphin: {fileID: 919132149155446097, guid: f26b3045db72eb24b8db21f98bd60956, type: 3}
+  PlayerAvatar: {fileID: 9081747047359035228, guid: 0bf0a6f640d1c654d865e06c1b87d157, type: 3}
+  FemalePatron: {fileID: 5588816336961900010, guid: e5f52f7e5e3517f4cb1a597735f29321, type: 3}
+  FishSwim:
+  - {fileID: -4086864642940237741, guid: ae5b1327dfc09d540adb998b8e66c155, type: 3}
+  - {fileID: -4219534751575347666, guid: 3ee9caf0087e42f4d911ad223fcea5f8, type: 3}
+  - {fileID: -4086864642940237741, guid: 2dd2cb6cd3bc62741b9ae2371306192b, type: 3}
+  DolphinSwim: {fileID: -4086864642940237741, guid: f26b3045db72eb24b8db21f98bd60956, type: 3}
+  WallMaterial: {fileID: 2100000, guid: 21052f56899faeb48b236cb43ba6128f, type: 2}
+  FloorMaterial: {fileID: 2100000, guid: b443c692a255e7a4ca6cf271d83ce53f, type: 2}

@@ -1,0 +1,64 @@
+{
+  "slug": "cyberpunk-noodle-kiosk-environment-prop",
+  "title": "Cyberpunk Noodle Kiosk \u2013 Environment Prop",
+  "author": "Marina Belov",
+  "url": "https://skfb.ly/pxwpC",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "1544b95fb9cfcffec45ddd280252ae79d3723e1fbe9f56d796073043b726c6c1",
+  "models": [
+    "source/SM_Kiosk.fbx"
+  ],
+  "name": "cyberpunk-noodle-kiosk-environment-prop",
+  "materials": [
+    {
+      "name": "M_UniqueAssets",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.5527864098548889,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    },
+    {
+      "name": "M_TrimSheet",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.5527864098548889,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 207473,
+  "bones": 0,
+  "actions": []
+}

@@ -1,0 +1,14 @@
+COMMUNITY ENVIRONMENT ASSETS
+
+"Living room" (https://skfb.ly/6pZ7o) by BlenderItUp is licensed under Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+
+"interior (15) minimalist panoramic viem" (https://skfb.ly/pN8UL) by dasy444 is licensed under Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+
+"Simple grass chunks" (https://skfb.ly/6zz9G) by 3dhdscan is licensed under Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).
+
+Additional supplied assets: Sci-Fi Map Baked [4k]; The interior (14) is spacious.; Loft 16 interior.
+License description supplied by project owner: Free Standard; worldwide commercial and noncommercial use in media and derivative works, under basic restrictions.
+
+Adaptations for Far Away Home: Blender static-mesh conversion, selected furniture simplification, texture sizing, Unity URP material reconstruction, collision setup and original in-game placement. Original source archives are retained separately in the project's Library/EnvironmentAssetReview staging folder.
+
+Source author/store records for the three Free Standard assets were not supplied; the license description above is recorded as supplied, not as an independent license verification.

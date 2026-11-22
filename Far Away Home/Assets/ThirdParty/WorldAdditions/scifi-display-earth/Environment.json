@@ -1,0 +1,41 @@
+{
+  "slug": "scifi-display-earth",
+  "title": "Scifi display - earth",
+  "author": "Sousinho",
+  "url": "https://skfb.ly/oNXP9",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "90110bac9e36df7a7a36377957534420495dc4cde40aaaf7f72e01414c6f48da",
+  "models": [
+    "source/SM_Scifi_display_earth.fbx"
+  ],
+  "name": "scifi-display-earth",
+  "materials": [
+    {
+      "name": "T_bed_display",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0,
+      "roughness": 0.55,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 776,
+  "bones": 0,
+  "actions": []
+}

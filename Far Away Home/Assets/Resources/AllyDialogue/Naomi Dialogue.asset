@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Naomi Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 8300000, guid: e52a8654b2483c540b9ec83e6d57a4e0, type: 3}
+    OpeningLine: The city changes every time I look at it. That's what keeps me here.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: I'd rather find one good view than rush through ten streets.
+      CompanionVoice: {fileID: 8300000, guid: bb331b6b9059c2247a96c546d889be66, type: 3}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 8300000, guid: 02621f3810788714dab6e5b15d49f9a5, type: 3}
+    OpeningLine: I take pictures of ordinary days. Someone ought to remember them.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A kitchen window can tell you more than a monument.
+      CompanionVoice: {fileID: 8300000, guid: 77f0d98c6f2e40e47a6785d7dee8814d, type: 3}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 8300000, guid: bf2c4f8d870b8aa4785f2d390e7c0661, type: 3}
+    OpeningLine: Look up once in a while. There's a whole city above the signs.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Just keep an eye on the crossing while you're admiring it.
+      CompanionVoice: {fileID: 8300000, guid: b61d156851d344840877caa7c0dc87b4, type: 3}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: This beat deserves a better dance than mine, but here goes.
+    Clip: {fileID: 8300000, guid: 7de64c3fab3f7584da98b587c8612039, type: 3}
+  - Id: combat
+    Context: 1
+    Text: I see them. Get behind cover; I'll watch your side.
+    Clip: {fileID: 8300000, guid: bc409282f9d7c1e45a1560cf8ec5e36b, type: 3}
+  - Id: walk
+    Context: 2
+    Text: Slow down a little. The light along this street is beautiful.
+    Clip: {fileID: 8300000, guid: 1032b0e59b85ed44ab06f331d25d86eb, type: 3}
+  - Id: run
+    Context: 3
+    Text: All right, race you to the next corner. No shortcuts.
+    Clip: {fileID: 8300000, guid: 7bfefb092344c394883b6b0bc62c0aef, type: 3}
+  - Id: swim
+    Context: 4
+    Text: I love how quiet everything gets below the surface.
+    Clip: {fileID: 8300000, guid: 03437b9a94c3d1243ab82b4e95f2b3d9, type: 3}
+  - Id: jetski
+    Context: 5
+    Text: Don't spray the camera bag. Everything else can get wet.
+    Clip: {fileID: 8300000, guid: beb0fdd5bdb81d349830f90b9302054e, type: 3}
+  - Id: jetrace
+    Context: 6
+    Text: I'm taking the outside turn. Catch me if you can.
+    Clip: {fileID: 8300000, guid: 0b9891758daa9514d8ae3aacd4c8f0de, type: 3}
+  - Id: jetfinish
+    Context: 7
+    Text: That finish would have made a perfect picture.
+    Clip: {fileID: 8300000, guid: d814175a0d6443a40a73c91264f0dddc, type: 3}
+  - Id: home
+    Context: 8
+    Text: I found a place for that photo, beside the kitchen door.
+    Clip: {fileID: 8300000, guid: cbc84f48deb4ac9458c6df82f1b92936, type: 3}
+  - Id: phone_open
+    Context: 9
+    Text: Hey, it's me. Find anything worth stopping for?
+    Clip: {fileID: 8300000, guid: 66427ff5dd8f51b4cae2e9df7dd64536, type: 3}
+  - Id: phone_mood
+    Context: 10
+    Text: Doing well. I finally sorted those pictures from yesterday.
+    Clip: {fileID: 8300000, guid: 19afb910f5fd65f409b21ec0d6a913cd, type: 3}
+  - Id: phone_swim
+    Context: 10
+    Text: A swim sounds lovely. I'll bring a dry towel this time.
+    Clip: {fileID: 8300000, guid: b28858ae959950b46b2744e238ff64cd, type: 3}
+  - Id: phone_race
+    Context: 10
+    Text: Absolutely. Let's see whether your turns have improved.
+    Clip: {fileID: 8300000, guid: 54680c23c5cb75546bb131e8d45416ef, type: 3}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Talk soon. Leave a little room for an unexpected detour.
+    Clip: {fileID: 8300000, guid: 5debb45aface4e24891fb8050d07f38e, type: 3}

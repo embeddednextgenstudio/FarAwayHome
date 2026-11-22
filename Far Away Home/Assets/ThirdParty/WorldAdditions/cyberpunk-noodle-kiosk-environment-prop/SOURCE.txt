@@ -1,0 +1,6 @@
+Cyberpunk Noodle Kiosk – Environment Prop
+Marina Belov
+https://skfb.ly/pxwpC
+CC BY 4.0
+Archive SHA256: 1544b95fb9cfcffec45ddd280252ae79d3723e1fbe9f56d796073043b726c6c1
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

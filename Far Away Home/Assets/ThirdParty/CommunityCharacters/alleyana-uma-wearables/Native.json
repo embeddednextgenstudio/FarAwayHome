@@ -1,0 +1,179 @@
+{
+  "name": "alleyana",
+  "label": "Alleyana",
+  "author": "Vasian-Digital3D",
+  "url": "https://skfb.ly/ptVyu",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "alleyana\\source\\Alleyana.fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "ce77b47131b8508ac2ddd2c53ba4469527217c4ce7f98c97b4cf966b8011ad3e",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay",
+  "development": false,
+  "variant": "Native",
+  "stationary": false,
+  "seated": false,
+  "triangles": 48291,
+  "bones": 112,
+  "materials": [
+    {
+      "name": "mn_vonr_00_face_mi",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image_009.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.65
+    },
+    {
+      "name": "mn_vonr_00_upper_mi",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image.png",
+      "normal": "",
+      "alpha": "Textures/Image_014.png",
+      "alphaFromBase": false,
+      "roughness": 0.65
+    },
+    {
+      "name": "mn_vonr_00_body_mi",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image_006.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.65
+    },
+    {
+      "name": "mn_vonr_00_hair_trn_mi",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image_012.png",
+      "normal": "",
+      "alpha": "Textures/Image_018.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "mn_vonr_00_upper1_mi",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image_003.png",
+      "normal": "",
+      "alpha": "Textures/Image_015.png",
+      "alphaFromBase": false,
+      "roughness": 0.65
+    },
+    {
+      "name": "mn_vonr_00_hair_msk_mi",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image_012.png",
+      "normal": "",
+      "alpha": "Textures/Image_017.png",
+      "alphaFromBase": false,
+      "roughness": 0.5527864098548889
+    },
+    {
+      "name": "mn_vonr_00_upper_mi_a",
+      "color": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "base": "Textures/Image.png",
+      "normal": "",
+      "alpha": "Textures/Image_016.png",
+      "alphaFromBase": false,
+      "roughness": 0.65
+    },
+    {
+      "name": "Hoodie_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/Hoodie_turquoise_D.png",
+      "normal": "Textures/Hoodie_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "sportwear_pants_granit",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/sportwear_pants_granit_D.png",
+      "normal": "Textures/sportwear_pants_granit_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "tshirt_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/tshirt_turquoise_D.png",
+      "normal": "Textures/tshirt_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "shoes_tall_white",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/shoes_tall_white_D.png",
+      "normal": "",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    }
+  ],
+  "nativeWeightsPreserved": true,
+  "wardrobeSource": "alleyana",
+  "wardrobe": "Authored UMA hoodie and granit sports trousers, fitted and weighted to native rig in Blender"
+}

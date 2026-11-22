@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Sophia Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I was wondering who designed these buildings for the people inside them.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Some corners feel welcoming. Others seem determined to hurry you along.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I like spaces where people naturally stop to talk.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A good room gives you a reason to stay.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Look for the pedestrian entrance before following the vehicle ramp.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It's remarkable how often that saves a long walk.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: A dance floor is a good test of whether a room works.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Stay out of the open. I'll watch the approach.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: That little courtyard makes this whole block feel friendlier.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: Let's keep the next stretch steady. I'd like to arrive breathing.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: A pool is a much better shared space than another empty corridor.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: We should see how the city looks from the water.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I'm choosing the wider turn. Let's see whether it pays off.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: Well done. I think the dock deserves some more comfortable seats.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: If we move that chair a little, everyone can see each other.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hello. Have you got a moment to spare?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm quite well. I've been rearranging things in my head again.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: I'd enjoy that. A little space and water sounds perfect.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: All right. I'll meet you where the skis are moored.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: See you later. We can finish this conversation at home.
+    Clip: {fileID: 0}

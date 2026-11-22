@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "skillName": "convai-unity-sdk",
+  "skillVersion": "1.1.0",
+  "sdkVersion": "4.6.1",
+  "installedContentHash": "sha256:bfd1c813285185b605ddc721862a16b4b15545d5491cb13cd766e172529ed858",
+  "files": {
+    "SKILL.md": "sha256:18ae1ebd8a7102140352ef53d6207d92f6f6a0fb6d009c0ce5b3c3346f57b192",
+    "agents/openai.yaml": "sha256:44ff8c5420770001e8032db5dd450fb0447a84247abc8e468212cdaecd7b0c5d",
+    "references/chatgpt-codex.md": "sha256:ca1e72399de04f4de945ffef8667883eab3d2215cdfbbf8beb2aabd3816b038d",
+    "references/custom-actions.md": "sha256:3e0a56c94c9285379e8d6baba242d2d87f7569c1add83bf25c3049f020ca057d",
+    "references/dynamic-context-and-scene-objects.md": "sha256:420aee45801161d7b8302d43d3749f3097131de3a5f7e29e45090807936ca886",
+    "references/multiple-characters.md": "sha256:e0e0c0577969a92f6a096fe9fd27c8cddd84404c47a22e8e4fa02e0574db66fa",
+    "references/narrative.md": "sha256:d33302b81020827613139da59223a2d05d4d0b08e3db4c014e6cc94a4fc3f484",
+    "references/quickstart.md": "sha256:cd7af065317ed2f678ac36487d1cd26c129bb30f38c2994a3195ae8c043634a5",
+    "references/runtime-debugging.md": "sha256:9ae73ede5f3dced5df66996a495820d9641b8c54e476657e35ce5bea6efbee45",
+    "references/workflows.md": "sha256:9aff43eba5dbe0b899cfe4ad3de6caa91eaae21d0a5583faa984e7dc22ce8aa1",
+    "resources/foundation-tools.md": "sha256:851d725178d151779210f9b390baa98c00c40e4f6d0ad901aab414b09b5a0b87",
+    "skill-manifest.json": "sha256:86ad5714550849249bd16e6e0e31fa3aef2ac01150830ebc0136abb2a71f189c"
+  }
+}

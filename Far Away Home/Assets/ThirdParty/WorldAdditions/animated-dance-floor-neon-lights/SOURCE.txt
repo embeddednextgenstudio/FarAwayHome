@@ -1,0 +1,6 @@
+Animated Dance Floor neon lights
+WwWuengy
+https://skfb.ly/oFQvv
+CC BY 4.0
+Archive SHA256: 3283913687016c4ffd28ac4af4800910c39a01e621c8f5573be4aa6b6e67ae68
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

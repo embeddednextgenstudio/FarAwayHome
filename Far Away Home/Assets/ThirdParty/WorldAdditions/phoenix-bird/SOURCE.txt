@@ -1,0 +1,6 @@
+phoenix bird
+NORBERTO-3D
+https://skfb.ly/6vLBp
+CC BY 4.0
+Archive SHA256: 2ca11bf5f1bc64c66d9b74171ca40740de8c754aac14b612b386ed6ac5769066
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

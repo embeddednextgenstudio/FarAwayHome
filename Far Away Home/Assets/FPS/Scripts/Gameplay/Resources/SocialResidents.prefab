@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3356977932303900874
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6208067087736203438}
+  - component: {fileID: 9208082237551250369}
+  - component: {fileID: 4826114564316383049}
+  m_Layer: 0
+  m_Name: SocialResidents
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6208067087736203438
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3356977932303900874}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9208082237551250369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3356977932303900874}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93412503e934a0848b8bea727bb77b8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.Social.SocialWorld
+  NaturalVoices:
+  - Id: elias
+    Greeting: {fileID: 8300000, guid: 9e1f2cd2215677a41b1c07b44c902f9b, type: 3}
+  - Id: mateo
+    Greeting: {fileID: 8300000, guid: 2733c8ba6e287d9449630b8f1a232556, type: 3}
+  - Id: noah
+    Greeting: {fileID: 8300000, guid: f01b239ac558f6b4eb931665db3f9150, type: 3}
+  - Id: idris
+    Greeting: {fileID: 8300000, guid: 977440b2f366db746b256c4513cfa7b9, type: 3}
+  - Id: theo
+    Greeting: {fileID: 8300000, guid: d4437459521183c4aa30fa1b6a0ddae3, type: 3}
+  - Id: gabriel
+    Greeting: {fileID: 8300000, guid: 5d8059eb48c45b64fb566ad4712cb9a4, type: 3}
+  - Id: rafiq
+    Greeting: {fileID: 8300000, guid: 345f4964402ee974f9b8ec3af783b323, type: 3}
+  - Id: julian
+    Greeting: {fileID: 8300000, guid: fd8d13b83ebb2bb468585c7d92bee6e8, type: 3}
+  MaleModel: {fileID: 9081747047359035228, guid: 0bf0a6f640d1c654d865e06c1b87d157, type: 3}
+  Locomotion: {fileID: 11400000, guid: c017e9d71d7fd904eae0b4e3fedf2481, type: 2}
+  EliasGreeting: {fileID: 0}
+  SaveKey: FarAwayHome.SocialResidents.v1
+  HoursPerRealSecond: 0.02
+  EnableAutonomousSocial: 1
+--- !u!114 &4826114564316383049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3356977932303900874}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13f3539e6ba14d640aee87b246619841, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FarAwayHome.Social.Convai::FarAwayHome.Social.Convai.SocialConvaiPrototype
+  EliasCharacterId: 

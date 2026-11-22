@@ -1,0 +1,24 @@
+{
+  "name": "nude-white-shirt-girl",
+  "label": "Johannah",
+  "variant": "Original",
+  "development": true,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_0df5f48e-27f2-46e6-85b1-1d1b94a91203",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Nude_White_Shirt_Girl_basecolor_jpg.png",
+      "normal": "Textures/Nude_White_Shirt_Girl_normal_jpg.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 64998
+}

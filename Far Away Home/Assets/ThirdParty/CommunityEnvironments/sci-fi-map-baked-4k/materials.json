@@ -1,0 +1,29 @@
+{
+  "name": "sci-fi-map-baked-4k",
+  "materials": [
+    {
+      "name": "Material",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Untitled.png",
+      "normal": "",
+      "alpha": "Textures/Untitled.png",
+      "roughness": 0.5
+    }
+  ],
+  "objects": [
+    {
+      "name": "Object_5.001",
+      "triangles": 55136,
+      "dimensions": [
+        228.2967529296875,
+        365.7607116699219,
+        62.11635971069336
+      ]
+    }
+  ]
+}

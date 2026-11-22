@@ -1,0 +1,6 @@
+Cyberpunk Apartment
+Jiaxing
+https://skfb.ly/oz7SP
+CC BY 4.0
+Archive SHA256: 06adcf15d575aa70e7ee0351fa0cb0fc333f3b090927eb1d99530a651a6b070f
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

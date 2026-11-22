@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace FarAwayHome.Gameplay
 {
-    // Fully clothed, non-explicit two-character home vignette.
+    // Non-explicit two-character home vignette using the selected companion visual.
     [DefaultExecutionOrder(250)]
     public sealed class RoseyKissCutscene : MonoBehaviour
     {
@@ -52,20 +52,29 @@ namespace FarAwayHome.Gameplay
                 identity.IndexOf("Undressed", System.StringComparison.OrdinalIgnoreCase) < 0;
         }
 
+        internal static bool CanUseCompanion(CompanionBedSleep ally)
+        {
+            if(!ally||ally.UsesStaticModel||ally.GetComponent<PoseAwareResident>())return false;
+            var animator=ally.GetComponent<Animator>();
+            if(!Valid(animator))return false;
+            foreach(var bone in new[]{HumanBodyBones.Head,HumanBodyBones.Spine,HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand,HumanBodyBones.LeftFoot,HumanBodyBones.RightFoot})
+                if(!animator.GetBoneTransform(bone))return false;
+            return ally.GetComponentInChildren<SkinnedMeshRenderer>()!=null;
+        }
         public static bool TryBegin(CompanionBedSleep ally)
         {
-            if (IsActive || !IsRosey(ally) || PhotoMode.CapturesInput || LeisureVenue.IsActive ||
+            if (IsActive || !CanUseCompanion(ally) || PhotoMode.CapturesInput || LeisureVenue.IsActive ||
                 PlayerCompanionActivities.IsActive || HomeArcade.IsActive || HomePoolGame.IsAnyActive) return false;
             var config = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
             var player = FindAnyObjectByType<PlayerCharacterController>();
-            if (!config || !config.DressedRosey || !config.DressedPlayer || !config.Idle || !config.Kiss ||
+            if (!config || !config.DressedPlayer || !config.Idle || !config.Kiss ||
                 !player || !player.PlayerCamera || player.IsDead || player.IsSwimming ||
                 (player.transform.position - ally.transform.position).sqrMagnitude > 16f) return false;
-            var go = new GameObject("Rosey · third-person kiss vignette");
+            var go = new GameObject("Companion · third-person kiss vignette");
             var scene = go.AddComponent<RoseyKissCutscene>();
             active = scene;
             scene.profile = config; scene.owner = ally; scene.player = player;
-            scene.Open();
+            try { scene.Open(); } catch(System.Exception error) { Debug.LogException(error); scene.Finish(); return false; }
             return true;
         }
 
@@ -90,6 +99,7 @@ namespace FarAwayHome.Gameplay
             if (follower) follower.enabled = false;
             agent = owner.GetComponent<NavMeshAgent>(); agentEnabled = agent && agent.enabled;
             if (agent) agent.enabled = false;
+            female = CompanionCinematicVisual.Create(owner.gameObject);
             var hiddenList = new List<Renderer>(owner.GetComponentsInChildren<Renderer>(true));
             foreach (var other in FindObjectsByType<CompanionBedSleep>())
             {
@@ -114,10 +124,10 @@ namespace FarAwayHome.Gameplay
                 floorDistance = hit.distance; center.y = hit.point.y + .01f;
             }
             facing = Quaternion.Euler(0, owner.transform.eulerAngles.y, 0);
-            female = Instantiate(profile.DressedRosey, center, facing);
+            female.transform.SetPositionAndRotation(center, facing);
             male = Instantiate(profile.DressedPlayer, center + facing * Vector3.forward * 1.05f,
                 facing * Quaternion.Euler(0, 180, 0));
-            female.name = "Dressed Rosey — cinematic"; male.name = "Maximus — cinematic";
+            female.name = owner.CompanionName + " — cinematic"; male.name = "Maximus — cinematic";
             Sanitize(female); Sanitize(male);
             PhotoMode.BeginMounted(view, player);
         }
@@ -138,7 +148,7 @@ namespace FarAwayHome.Gameplay
             maleAnimator = male.GetComponentInChildren<Animator>();
             femaleAnimator = female.GetComponentInChildren<Animator>();
             if (!Valid(maleAnimator) || !Valid(femaleAnimator)) return false;
-            graph = PlayableGraph.Create("Rosey clothed kiss vignette");
+            graph = PlayableGraph.Create("Companion kiss vignette");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             maleAnimator.runtimeAnimatorController = null; femaleAnimator.runtimeAnimatorController = null;
             maleAnimator.applyRootMotion = femaleAnimator.applyRootMotion = false;
@@ -311,7 +321,7 @@ namespace FarAwayHome.Gameplay
         {
             if (PhotoMode.IsActive) return;
             GUI.Box(new Rect((Screen.width - 360) * .5f, Screen.height - 58, 360, 30),
-                ready ? "Rosey · Esc / B to skip" : "Preparing Rosey cutscene…");
+                ready ? (owner ? owner.CompanionName : "Companion") + " · Esc / B to skip" : "Preparing companion cutscene…");
         }
     }
 }

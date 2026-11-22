@@ -1,0 +1,31 @@
+WORLD ADDITIONS — source attribution supplied by the project owner.
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+
+2018 Polaris Slingshot Grand Touring LE — author not supplied — source URL not supplied — Free Standard (owner-supplied terms)
+phoenix bird — NORBERTO-3D — https://skfb.ly/6vLBp — CC BY 4.0
+(FREE) Cyberpunk Hovercar — Lionsharp Studios — https://skfb.ly/6WyrM — CC BY-SA 4.0
+Biped robot enemy — Just8 — https://skfb.ly/oyuVW — CC BY 4.0
+SciFi Soldier Character Low-poly — Polly Hermiston — https://skfb.ly/pwIPZ — CC BY 4.0
+Silver Soldier (Animated) — Jungle Jim — source URL not supplied — CC BY 4.0
+Let's go to the beach! - Beach themed diorama — Jef Belmans — https://skfb.ly/ouZW8 — CC BY 4.0
+Monitoring Station — PolyPhantom — source URL not supplied — CC BY 4.0
+Disco Flux — Tycho Magnetic Anomaly — https://skfb.ly/oJzII — CC BY 4.0
+Disco Ball — MozillaHubs — https://skfb.ly/6C9ET — CC BY 4.0
+Animated Dance Floor neon lights — WwWuengy — https://skfb.ly/oFQvv — CC BY 4.0
+Neon Bedroom — dylanheyes — https://skfb.ly/oG8Ns — CC BY 4.0
+Cyberpunk Apartment — Jiaxing — https://skfb.ly/oz7SP — CC BY 4.0
+Model 47A - Loggerhead Sea Turtle — DigitalLife3D — https://skfb.ly/6QStY — CC BY-NC 4.0
+Umanose(Horseback) Sea Cave — STUDIO DUCKBILL — https://skfb.ly/osG8x — CC BY-NC 4.0
+Peak, cliff, mountain, rock — Metazeon — https://skfb.ly/pPoE8 — CC BY 4.0
+Sand at Sunset Beach — Terrie Simmons-Ehrhardt — https://skfb.ly/ooHot — CC BY 4.0
+Planet Mars - NASA Mars Landing 2021 — NASA (owner-supplied description) — source URL not supplied — CC0 Public Domain
+SciFi-ish Bed — Hentoony — https://skfb.ly/6WPxL — CC BY 4.0
+Cyberpunk Noodle Kiosk – Environment Prop — Marina Belov — https://skfb.ly/pxwpC — CC BY 4.0
+Scifi display - earth — Sousinho — https://skfb.ly/oNXP9 — CC BY 4.0
+Simple Sci-Fi Wall Panel — Mizuchi Sensei — https://skfb.ly/6VoHM — CC BY 4.0
+Modern Night Building (Game-ready) — Ishxxn — https://skfb.ly/pNGUK — CC BY 4.0
+
+Polaris terms supplied by owner: worldwide use in all types of media, commercially or not, and derivative works, under basic restrictions.
+Adaptations: Unity/Blender conversion, materials, scale, collision and runtime integration where deployed.
+Hovercar adaptations retain CC BY-SA 4.0. Original source archive hash and import inventory retained in project review data.

@@ -1,0 +1,41 @@
+{
+  "slug": "peak-cliff-mountain-rock",
+  "title": "Peak, cliff, mountain, rock",
+  "author": "Metazeon",
+  "url": "https://skfb.ly/pPoE8",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "aced3d47cc67d0bd605e610fd915b7ef18604cf95e2c8b98f79ea1191f4705f5",
+  "models": [
+    "source/20260124_006_OUTPUT_LOD04-unpacked/20260124_006_OUTPUT_LOD04/20260124_006_RC_LOD0.obj"
+  ],
+  "name": "peak-cliff-mountain-rock",
+  "materials": [
+    {
+      "name": "20260124_006_RC_LOD0_u0_v0",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 1.0,
+      "roughness": 1.0,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 239999,
+  "bones": 0,
+  "actions": []
+}

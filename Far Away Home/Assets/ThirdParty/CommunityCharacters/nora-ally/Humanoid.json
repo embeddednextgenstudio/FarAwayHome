@@ -1,0 +1,66 @@
+{
+  "name": "Nora",
+  "label": "Nora",
+  "variant": "Humanoid",
+  "development": false,
+  "seated": false,
+  "stationary": false,
+  "materials": [
+    {
+      "name": "tripo_material_22781f34-62d6-4fde-ad59-1c58fed66cf2",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Nora_basecolor_jpg.png",
+      "normal": "Textures/Nora_normal_png.png",
+      "alpha": "",
+      "roughness": 0.65
+    },
+    {
+      "name": "Hoodie_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/Hoodie_turquoise_D.png",
+      "normal": "Textures/Hoodie_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "sportwear_pants_granit",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/sportwear_pants_granit_D.png",
+      "normal": "Textures/sportwear_pants_granit_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "tshirt_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/tshirt_turquoise_D.png",
+      "normal": "Textures/tshirt_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    }
+  ],
+  "triangles": 64999
+}

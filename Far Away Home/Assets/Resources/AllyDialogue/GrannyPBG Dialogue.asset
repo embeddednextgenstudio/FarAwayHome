@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: GrannyPBG Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I've had better mornings. I've had much worse ones too.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A cup of tea and some decent company usually help.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Experience mostly teaches you which mistakes aren't worth repeating.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: That doesn't stop me finding a few new ones.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Watch your footing before you spend all your time watching the skyline.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: And don't mistake a bright sign for a good idea.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: Don't look so surprised. I knew music before you found it.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Keep your head down. I'll tell you when it's clear.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: A good walk beats sitting about inventing things to worry over.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: I'm coming. Nobody said this was an athletic examination.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: That's better. The water takes the complaint out of my knees.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: You drive yours. I'll worry about mine.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: Don't slow down on my account. I intend to beat you properly.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: Good race. Now somebody find us somewhere comfortable to sit.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I've straightened the cushions. Let's see how long that lasts.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hello, dear. Is this a social call or a rescue?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm perfectly well. You can stop checking every five minutes.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: A gentle swim, yes. Splashing is a separate negotiation.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: I'll race you. Try not to look too shocked if I win.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Off you go. And remember where you left your keys.
+    Clip: {fileID: 0}

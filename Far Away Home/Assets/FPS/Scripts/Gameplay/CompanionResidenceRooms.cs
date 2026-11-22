@@ -70,6 +70,9 @@ namespace FarAwayHome.Gameplay
                 var room=Bedrooms[index];
                 ally.SetResidence(Interior,room.Wait,room.Sleep,room.Activity);
                 ally.AssignedHomeMattress=room.Mattress;
+                var fixedPose=ally.GetComponent<PoseAwareResident>();
+                if(!fixedPose&&ally.UsesStaticModel)fixedPose=ally.gameObject.AddComponent<PoseAwareResident>();
+                if(fixedPose){fixedPose.PlaceOnBed(room.Mattress);ally.SetGuestSpot(ally.transform.position,ally.transform.rotation,false);}
                 string label=ally.CompanionName+"  /  "+(index+1).ToString("00");
                 if(room.Nameplate&&room.Nameplate.text!=label)room.Nameplate.text=label;
                 if(!nextSocial.ContainsKey(ally))nextSocial[ally]=Time.time+25+index*8;

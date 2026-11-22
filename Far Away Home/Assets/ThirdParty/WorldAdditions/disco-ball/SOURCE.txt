@@ -1,0 +1,6 @@
+Disco Ball
+MozillaHubs
+https://skfb.ly/6C9ET
+CC BY 4.0
+Archive SHA256: 157d4da111a511f16d9ab985f20dbed652fc390299361b1b99b0fbe2e9aa59ff
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

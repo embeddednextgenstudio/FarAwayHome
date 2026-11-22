@@ -1,0 +1,9 @@
+{
+  "name": "alice-ivy-animated-by-jungle-jim",
+  "label": "Ivy",
+  "models": [
+    "alice-ivy-animated-by-jungle-jim\\source\\Alice Ivy.fbx"
+  ],
+  "developmentOnly": true,
+  "status": "Original-mesh repair; preserve existing catalog entry and voice profile"
+}

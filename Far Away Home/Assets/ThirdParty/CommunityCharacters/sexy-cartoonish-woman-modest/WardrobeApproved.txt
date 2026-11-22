@@ -1,0 +1,1 @@
+Refit2: reviewed both angles of idle, walk, run, dance, sit and sleep. Valid native humanoid; garment geometry checked.

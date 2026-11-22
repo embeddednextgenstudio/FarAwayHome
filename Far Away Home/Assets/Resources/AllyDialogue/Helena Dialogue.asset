@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Helena Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I've been looking at the edge of the city.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: There's plenty left to discover without pretending we know it all.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I enjoy places where the route isn't obvious.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: But I do prefer knowing how to get back.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: If we try an unfamiliar path, we'll check the way out first.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Curiosity works better with a little preparation.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: I'll try a dance. You can try not to laugh.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Hold that cover. I'll check our other side.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: There's another way through here. Let's see where it joins up.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: Pick a point ahead. It's easier when the distance has a name.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: That feels good after a long day on my feet.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: I want a look at the far shore when we're finished.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I'm keeping this line. There's room if you want to pass.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: We made it. Let's catch our breath before the next adventure.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I like hearing everyone in the next room. Quiet can wait.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hello. Are you somewhere you can talk?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm doing well. Thinking about where to head next.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Yes. A little time in the water would suit me.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: I'll meet you at the dock. We can explore after the race.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Take your time getting back. Just get back safely.
+    Clip: {fileID: 0}

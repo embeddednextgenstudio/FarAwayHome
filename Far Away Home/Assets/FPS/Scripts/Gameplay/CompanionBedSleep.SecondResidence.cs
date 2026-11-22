@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
 
         internal void TryVisitCommonRoom(Transform spot)
         {
-            if(!spot||!m_AtHome||m_MenuOpen||IsInHomeBed||m_ShowerEnd>=0||m_GestureStarted>=0||m_RomanceStarted>=0||m_ImportedRomanceEnds>=0)return;
+            if(UsesStaticModel||GetComponent<PoseAwareResident>()||!spot||!m_AtHome||m_MenuOpen||IsInHomeBed||m_ShowerEnd>=0||m_GestureStarted>=0||m_RomanceStarted>=0||m_ImportedRomanceEnds>=0)return;
             if(PlayHomeActivity("Home Standing Pose",spot))m_RoutineEnds=Time.time+UnityEngine.Random.Range(15f,25f);
         }
 

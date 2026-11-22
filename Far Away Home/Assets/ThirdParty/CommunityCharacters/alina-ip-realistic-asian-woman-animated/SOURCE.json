@@ -1,0 +1,14 @@
+{
+  "name": "alina-ip-realistic-asian-woman-animated",
+  "label": "Alina",
+  "author": "Jungle Jim",
+  "url": "https://skfb.ly/pqHPO",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "models": [
+    "alina-ip-realistic-asian-woman-animated\\source\\Alina Ip.fbx"
+  ],
+  "developmentOnly": false,
+  "sha256": "e606a5b6e454d02bf54efd7ab59ee7323f38a9deab4cf2e4de98850fd225f669",
+  "status": "Staged for original-mesh rig inspection; not registered in gameplay"
+}

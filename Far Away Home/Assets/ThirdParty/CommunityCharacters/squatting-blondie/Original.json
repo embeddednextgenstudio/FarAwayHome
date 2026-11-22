@@ -1,0 +1,24 @@
+{
+  "name": "squatting-blondie",
+  "label": "Lisbeth",
+  "variant": "Original",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_b81284fd-6757-4dda-9412-7393c940076b",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Squatting_Blondie_basecolor_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    }
+  ],
+  "triangles": 64999
+}

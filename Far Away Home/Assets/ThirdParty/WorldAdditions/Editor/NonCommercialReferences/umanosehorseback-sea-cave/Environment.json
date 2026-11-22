@@ -1,0 +1,64 @@
+{
+  "slug": "umanosehorseback-sea-cave",
+  "title": "Umanose(Horseback) Sea Cave",
+  "author": "STUDIO DUCKBILL",
+  "url": "https://skfb.ly/osG8x",
+  "license": "CC BY-NC 4.0",
+  "editorOnly": true,
+  "archiveSha256": "9de109fb04417dfa44be0d4670ea8c29fca348820d91ce715681995737f45e7a",
+  "models": [
+    "source/umanose_domon.glb"
+  ],
+  "name": "umanosehorseback-sea-cave",
+  "materials": [
+    {
+      "name": "default_tex0",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 1.0,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    },
+    {
+      "name": "default_tex1",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 1.0,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 240000,
+  "bones": 0,
+  "actions": []
+}

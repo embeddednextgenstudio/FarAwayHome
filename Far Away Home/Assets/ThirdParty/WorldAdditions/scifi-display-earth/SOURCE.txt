@@ -1,0 +1,6 @@
+Scifi display - earth
+Sousinho
+https://skfb.ly/oNXP9
+CC BY 4.0
+Archive SHA256: 90110bac9e36df7a7a36377957534420495dc4cde40aaaf7f72e01414c6f48da
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

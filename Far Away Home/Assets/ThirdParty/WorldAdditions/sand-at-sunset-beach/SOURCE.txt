@@ -1,0 +1,6 @@
+Sand at Sunset Beach
+Terrie Simmons-Ehrhardt
+https://skfb.ly/ooHot
+CC BY 4.0
+Archive SHA256: cb18c5997be66720143eddd993527f373a4f024a1dcff39c773528d6245f9f3c
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

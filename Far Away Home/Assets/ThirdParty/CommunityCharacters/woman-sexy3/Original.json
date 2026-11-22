@@ -1,0 +1,24 @@
+{
+  "name": "woman-sexy3",
+  "label": "Sarah",
+  "variant": "Original",
+  "development": true,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_9487154c-4aac-4472-9552-2a25bf4caffe.001",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Color_9487154c-4aac-4472-9552-2a25bf4caffe.png",
+      "normal": "Textures/NormalGL_9487154c-4aac-4472-9552-2a25bf4caffe.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 65000
+}

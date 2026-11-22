@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
             public int credits=60, jobs, playerOutfit, allyOutfit;
             public float hunger=100f, solar=2f;
             public bool ownPlayerJacket, ownAllyClothes;
+            public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
         }
 
         public Light[] HomeLights;
@@ -80,6 +81,19 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
+        public bool IsPanelUnlocked(string id)=>Data.unlockedPanels?.Contains(id)==true;
+        public bool IsCacheLooted(string id)=>Data.lootedCaches?.Contains(id)==true;
+        public void UnlockPanel(string id)
+        {
+            if(string.IsNullOrWhiteSpace(id)||IsPanelUnlocked(id))return;
+            Data.unlockedPanels??=new();Data.unlockedPanels.Add(id);Commit();
+        }
+        public bool TryLootCache(string id,int credits)
+        {
+            if(string.IsNullOrWhiteSpace(id)||!IsPanelUnlocked(id)||IsCacheLooted(id))return false;
+            Data.lootedCaches??=new();Data.lootedCaches.Add(id);
+            Data.credits+=Mathf.Clamp(credits,0,10000);Commit();return true;
+        }
         public void Commit()=>GetComponent<FreeRoamSession>()?.SaveNow();
     }
 }

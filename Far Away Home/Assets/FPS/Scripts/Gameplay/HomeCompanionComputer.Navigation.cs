@@ -108,7 +108,7 @@ namespace FarAwayHome.Gameplay
             m_PickerModels = row == 1 ? Enumerable.Range(0, Models.Length).Where(IsModelAvailable).ToArray() : null;
             m_PickerOptions = row switch
             {
-                1 => m_PickerModels.Select(index => Models[index].Imported?.PreviewOnly == true ?
+                1 => m_PickerModels.Select(index => Models[index].Imported?.PreviewOnly == true || Models[index].Imported?.Stationary == true ?
                     Models[index].Label + " · Fixed pose" : Models[index].Label).ToArray(),
                 2 => HairColors,
                 5 => (IsUmaDraft ? m_UmaSettings.Outfits.Select(outfit => outfit.Label) : Outfits)
@@ -134,7 +134,12 @@ namespace FarAwayHome.Gameplay
             m_PickerRow = -1;
             switch (row)
             {
-                case 1: m_Draft.Model = m_PickerModels[index]; break;
+                case 1:
+                    m_Draft.Model = m_PickerModels[index];
+                    var imported=Models[m_Draft.Model].Imported;
+                    if(imported!=null&&(string.IsNullOrWhiteSpace(m_Draft.Name)||m_Draft.Name.StartsWith("Companion ")))
+                        m_Draft.Name=imported.Label.Split('·')[0].Trim();
+                    break;
                 case 2: m_Draft.HairColor = index; break;
                 case 5: m_Draft.Outfit = index; break;
                 case 11: ApplyUmaPreset(index); return;
@@ -204,5 +209,3 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
-
-

@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Maya Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I was watching the sky before you arrived.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It's strange how a crowded city can still make room for it.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I like knowing there's more beyond the lights.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: It helps when everyday problems start to feel enormous.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Find somewhere quiet to stand before you decide the whole city is noise.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Sometimes a better view is only one corner away.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: I was only listening. All right, one dance.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Stay with me. We'll think about everything else once we're clear.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: The shadows are changing. We must have been out longer than I thought.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: I'm keeping up. I just wasn't expecting a sudden race.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: The sky looks different when you can lean back and float.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: I want to be out here when the evening light changes.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: Don't distract me with the scenery. I'm trying to win.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: That was worth leaving the shore for.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: Would you mind dimming that lamp later? The window has a lovely view.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hey. I hope I'm not interrupting anything important.
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm well. It's been one of those pleasantly ordinary days.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: I'd like that. We can float for a while without a plan.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: Yes. Let's race before we get distracted talking on the dock.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: I'll see you soon. Look up if you get a quiet moment.
+    Clip: {fileID: 0}

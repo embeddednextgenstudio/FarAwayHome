@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Sakura Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I've been listening to the sounds outside the window.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: The traffic has a rhythm, once you stop fighting it.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I collect little sounds. Rain on a roof, a door closing.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Nothing impressive. Just things I don't want to forget.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Try a quieter street if your head feels full.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: You can hear yourself think without all those speakers competing.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: There it is. That's the part of the song I was waiting for.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Keep moving. I'll call out anything behind you.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: Those footsteps echo beautifully here. Sorry, I'm listening again.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: I can hear you laughing. Save some breath for running.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: Listen to that. Almost nothing, for once.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: That engine has a nice note when it settles.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I'll talk after this turn. I'm concentrating.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: I think the best sound was everyone laughing at the finish.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I can turn the music down. We don't have to fill every silence.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hi. Can you hear me clearly?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm good. Found a song I think you'd like.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Yes, please. I could use some quiet water.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: Let's do it. I'll try not to sing over the engine.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Talk soon. I'll send you the name of that song.
+    Clip: {fileID: 0}

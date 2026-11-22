@@ -1,0 +1,6 @@
+Neon Bedroom
+dylanheyes
+https://skfb.ly/oG8Ns
+CC BY 4.0
+Archive SHA256: 32d122b4150788c835d257047885751652284a121b3c9f981e675946decb3a4c
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

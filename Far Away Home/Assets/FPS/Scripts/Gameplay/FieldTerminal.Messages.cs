@@ -11,7 +11,7 @@ namespace FarAwayHome.Gameplay
         const string MessageSaveKey="FarAwayHome.Messenger.v1";
         [Serializable] public sealed class PhoneMessage
         {
-            public string text;public bool outgoing;public int emoji=-1,playerReaction=-1,allyReaction=-1;
+            public string text,photo,destination;public bool outgoing;public int emoji=-1,playerReaction=-1,allyReaction=-1;
             public bool invitation,handled;public long timestamp;
         }
         [Serializable] public sealed class PhoneThread {public string key,name;public List<PhoneMessage> messages=new();}
@@ -40,6 +40,7 @@ namespace FarAwayHome.Gameplay
             try{messages=JsonUtility.FromJson<PhoneArchive>(PlayerPrefs.GetString(MessageSaveKey,""));}catch(ArgumentException){}
             messages??=new PhoneArchive();messages.threads??=new List<PhoneThread>();
             foreach(var thread in messages.threads)thread.messages??=new List<PhoneMessage>();
+            PruneChatPhotos();
             nextCasual=Time.unscaledTime+UnityEngine.Random.Range(100,180);
         }
         void SaveMessages(){if(messages!=null){PlayerPrefs.SetString(MessageSaveKey,JsonUtility.ToJson(messages));PlayerPrefs.Save();}}
@@ -63,7 +64,7 @@ namespace FarAwayHome.Gameplay
         PhoneMessage AddMessage(PhoneThread t,bool outgoing,string text,int emoji=-1,bool invitation=false)
         {
             var m=new PhoneMessage{text=text,outgoing=outgoing,emoji=emoji,invitation=invitation,timestamp=DateTimeOffset.UtcNow.ToUnixTimeSeconds()};
-            t.messages.Add(m);while(t.messages.Count>60)t.messages.RemoveAt(0);
+            t.messages.Add(m);while(t.messages.Count>60){DeleteChatPhoto(t.messages[0]);t.messages.RemoveAt(0);}
             if(t==openThread)chatScroll.y=100000;SaveMessages();return m;
         }
         public void SendAllyMessage(string text,int emoji=-1)
@@ -84,13 +85,15 @@ namespace FarAwayHome.Gameplay
         {
             if(openThread==null||index<0||index>=openThread.messages.Count)return false;
             var m=openThread.messages[index];if(!m.invitation||m.handled||!chatAlly)return false;
-            if(!MoveForInvitation(chatAlly,true))return false;
+            if(!string.IsNullOrEmpty(m.destination)){if(!TravelToActivity(chatAlly,m.destination))return false;}
+            else if(!MoveForInvitation(chatAlly,true))return false;
             m.handled=true;SaveMessages();SetPage(Page.Closed);return true;
         }
         void TickMessages()
         {
             LoadMessages();
             TickPortraits();
+            if(Time.unscaledTime>=nextPhotoPrune){nextPhotoPrune=Time.unscaledTime+300;PruneChatPhotos();}
             if(pendingThread!=null&&Time.unscaledTime>=replyAt)
             {
                 var t=pendingThread;pendingThread=null;var ally=FindPhoneContact(pendingName);
@@ -100,13 +103,24 @@ namespace FarAwayHome.Gameplay
                 if(pendingIntent>=10)AddMessage(t,false,"",pendingIntent==12?2:pendingIntent==11?1:0);
                 else if(pendingIntent==1)AddMessage(t,false,MoveForInvitation(ally,false)?"I'm here. What shall we do?":messageStatus);
                 else if(pendingIntent==2)AddMessage(t,false,"Come over when you're ready. Shall I send you my location?",-1,true);
-                else AddMessage(t,false,pendingIntent==3?"A swim sounds great. Meet me and we'll head to the pool.":pendingIntent==4?"You're on! Let's meet at the lake dock.":"I'm doing well. It's good to hear from you.",pendingIntent==0?0:-1);
+                else AddMessage(t,false,CharacterMessage(ally,pendingIntent),pendingIntent==0?0:-1);
                 SaveMessages();
             }
             if(Time.unscaledTime<nextCasual||HasAnyCall||PhotoMode.IsActive)return;
             nextCasual=Time.unscaledTime+UnityEngine.Random.Range(150,240);var contacts=PhoneContacts();if(contacts.Count==0)return;
             var resident=contacts[UnityEngine.Random.Range(0,contacts.Count)];var thread=ThreadFor(resident);
-            AddMessage(thread,false,"Got a moment? Come say hello when you're free.",5,true);
+            if(UnityEngine.Random.value<.35f&&CanSendPhoto(resident)&&CaptureChatPhoto(thread,resident,false))return;
+            int activity=UnityEngine.Random.Range(0,4);var place=ActivityLocation(activity);
+            var invite=AddMessage(thread,false,place.HasValue?"Want to meet at "+place.Value.Name+"?":"Got a moment? Come say hello when you're free.",5,true);
+            if(place.HasValue){invite.destination=place.Value.Name;SaveMessages();}
+        }
+        string CharacterMessage(CompanionBedSleep ally,int intent)
+        {
+            var dialogue=ally.GetComponent<CompanionDialogue>();var profile=dialogue?dialogue.Profile:null;
+            string id=intent==3?"phone_swim":intent==4?"phone_race":"phone_mood";
+            if(profile&&profile.GameplayLines!=null)foreach(var line in profile.GameplayLines)
+                if(line!=null&&line.Id==id&&!string.IsNullOrWhiteSpace(line.Text))return line.Text;
+            return intent==3?"A swim sounds great. Meet me and we'll head to the pool.":intent==4?"You're on! Let's meet at the lake dock.":"I'm doing well. It's good to hear from you.";
         }
         bool MoveForInvitation(CompanionBedSleep ally,bool playerVisits)
         {
@@ -146,8 +160,8 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
-                replySelection=(replySelection+(down?1:up?10:0))%11;
-                if(accept){if(replySelection<5)SendAllyMessage(quickMessages[replySelection]);else SendAllyMessage("",replySelection-5);}
+                replySelection=(replySelection+(down?1:up?16:0))%17;
+                if(accept){if(replySelection<5)SendAllyMessage(quickMessages[replySelection]);else if(replySelection<11)SendAllyMessage("",replySelection-5);else if(replySelection<15)SendActivityInvitation(replySelection-11);else if(replySelection==15)SendChatPhoto(true);else ClearThreadPhotos();}
                 if(p?.buttonWest.wasPressedThisFrame==true&&chatAlly)CallAlly(chatAlly);
                 if(p?.buttonNorth.wasPressedThisFrame==true&&openThread.messages.Count>0)ReactToAllyMessage(openThread.messages.Count-1,replySelection>=5?replySelection-5:0);
             }
@@ -182,7 +196,7 @@ namespace FarAwayHome.Gameplay
         }
         void DisposeMessages()
         {
-            SaveMessages();if(portraitCamera)Destroy(portraitCamera.gameObject);
+            SaveMessages();DisposeChatPhotos();if(portraitCamera)Destroy(portraitCamera.gameObject);
             if(portraitTarget){portraitTarget.Release();Destroy(portraitTarget);}
             foreach(var photo in portraits.Values)if(photo)Destroy(photo);portraits.Clear();
         }
@@ -193,7 +207,11 @@ namespace FarAwayHome.Gameplay
         void DrawMessenger()
         {
             LoadMessages();var list=PhoneContacts();
-            GUI.Label(new Rect(30,83,280,32),"CHATS",selected);
+            GUI.Label(new Rect(30,83,135,32),"CHATS",selected);
+            if(Social.SocialWorld.Instance&&GUI.Button(new Rect(166,83,134,32),"Neighbors · F6",button))
+            {
+                SetPage(Page.Closed);Social.SocialWorld.Instance.OpenDirectory();return;
+            }
             contactScroll=GUI.BeginScrollView(new Rect(30,123,270,460),contactScroll,new Rect(0,0,248,Mathf.Max(455,list.Count*57)));
             for(int i=0;i<list.Count;i++)
             {
@@ -208,12 +226,12 @@ namespace FarAwayHome.Gameplay
             if(openThread==null){GUI.Label(new Rect(325,150,600,120),"Select an ally to message.\nP / View: phone · D-pad: select · A: open",body);return;}
             GUI.Label(new Rect(320,85,450,40),openThread.name,title);
             if(GUI.Button(new Rect(798,86,164,37),"Call · X",button)&&chatAlly)CallAlly(chatAlly);
-            float height=0;foreach(var m in openThread.messages)height+=m.invitation&&!m.handled?126:90;
+            float height=0;foreach(var m in openThread.messages)height+=ValidPhotoId(m.photo)?270:m.invitation&&!m.handled?126:90;
             chatScroll=GUI.BeginScrollView(new Rect(316,133,650,304),chatScroll,new Rect(0,0,625,Mathf.Max(300,height)));
             float top=0;
             for(int i=0;i<openThread.messages.Count;i++)
             {
-                var m=openThread.messages[i];float x=m.outgoing?110:4;float h=m.invitation&&!m.handled?118:82;
+                var m=openThread.messages[i];float x=m.outgoing?110:4;float h=ValidPhotoId(m.photo)?262:m.invitation&&!m.handled?118:82;
                 var old=GUI.color;GUI.color=m.outgoing?new Color(.08f,.3f,.29f):new Color(.12f,.18f,.24f);GUI.DrawTexture(new Rect(x,top,500,h-4),Texture2D.whiteTexture);GUI.color=old;
                 if(m.emoji>=0)GUI.DrawTexture(new Rect(x+12,top+5,38,38),PhoneEmojiIcons.Get(m.emoji));
                 GUI.Label(new Rect(x+(m.emoji>=0?58:10),top+3,m.emoji>=0?420:477,49),m.text,body);
@@ -226,14 +244,16 @@ namespace FarAwayHome.Gameplay
                     if(GUI.Button(new Rect(x+10,top+82,270,30),"Accept invitation & travel",button))AcceptAllyInvitation(i);
                     if(GUI.Button(new Rect(x+290,top+82,195,30),"Maybe later",button)){m.handled=true;SaveMessages();}
                 }
+                if(ValidPhotoId(m.photo)&&top+h>=chatScroll.y&&top<=chatScroll.y+304){var image=ChatPhoto(m.photo);if(image)GUI.DrawTexture(new Rect(x+10,top+82,480,174),image,ScaleMode.ScaleToFit);else GUI.Label(new Rect(x+10,top+90,480,50),"Photo expired or unavailable",body);}
                 top+=h+8;
             }
             GUI.EndScrollView();
             for(int i=0;i<5;i++)if(GUI.Button(new Rect(320+(i%3)*215,445+(i/3)*37,208,33),quickMessages[i],replySelection==i?selected:button))SendAllyMessage(quickMessages[i]);
+            DrawPhotoActions();DrawActivityInvites();
             for(int e=0;e<6;e++)
             {
                 var previous=GUI.color;if(replySelection==e+5)GUI.color=cyan;
-                if(GUI.Button(new Rect(320+e*54,524,49,43),new GUIContent(PhoneEmojiIcons.Get(e),PhoneEmojiIcons.Names[e])))SendAllyMessage("",e);
+                if(GUI.Button(new Rect(320+e*54,557,49,21),new GUIContent(PhoneEmojiIcons.Get(e),PhoneEmojiIcons.Names[e])))SendAllyMessage("",e);
                 GUI.color=previous;
             }
             GUI.SetNextControlName("Commlink compose");compose=GUI.TextField(new Rect(320,579,489,34),compose,240,button);

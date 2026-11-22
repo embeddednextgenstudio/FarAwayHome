@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Adventurer 3 Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I was looking at the repairs this place could use.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: The list gets shorter when I stop looking and actually begin.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I like leaving a place a little better than I found it.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Sometimes that means fixing a door. Sometimes it means making tea.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Give yourself room to change your mind on the road.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: That's useful for plans as well as corners.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: I can build a shelf. Dancing is less predictable.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: I'll hold this side. Move when you've got a clear opening.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: That railing needs attention. Let's not lean on it.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: I'm coming. I wasn't built with a sprint button.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: Nothing to fix out here. I could get used to that.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: I checked the seat before we left. Habit, not criticism.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I'm still in this. One good turn can change the order.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: Good race. Everything held together, which is always a bonus.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I'll finish this little job, then I'm putting the tools away.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hello. Everything all right where you are?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm well. Finally finished something I kept putting off.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Yes. Let me wash my hands and I'll join you.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: Sounds good. A little noise that isn't a power tool.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: Talk soon. And leave that loose fitting for me to check.
+    Clip: {fileID: 0}

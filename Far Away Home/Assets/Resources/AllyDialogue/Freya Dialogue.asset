@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Freya Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I miss the feeling just before a ship lifts off.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Still, this place has a few things worth staying grounded for.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I used to judge a good day by a smooth landing.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: Now I'll settle for getting everyone home in one piece.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Take a look at the road ahead before committing to the ramp.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: The exciting part should be the view, not the landing.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: Come on, there's room for one more terrible dancer.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Move on my signal. I'll keep their attention over here.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: I don't mind walking. You notice what you miss from a cockpit.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: If we're running, let's at least agree where we're going.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: Floating without an engine still feels like cheating.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: Now this is a cockpit I can get behind.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: I'm lining up the turn. Don't follow too closely.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: That was a landing worth celebrating. Even without a runway.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I'll put the kettle on. Debriefing works better with a drink.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Hey! Tell me you've got a plan that involves going outside.
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: Good. A little restless, but that's normal for me.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Count me in. We can leave the lap times out of it.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: You're asking the right person. I'll meet you by the skis.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: See you soon. Try to keep all the wheels attached.
+    Clip: {fileID: 0}

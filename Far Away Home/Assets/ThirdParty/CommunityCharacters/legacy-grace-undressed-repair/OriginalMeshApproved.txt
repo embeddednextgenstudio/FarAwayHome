@@ -1,0 +1,1 @@
+2026-11-22: Original native mesh normalized; humanoid reference pose corrected. Six visible-skin motion samples passed. Dev-only retained.

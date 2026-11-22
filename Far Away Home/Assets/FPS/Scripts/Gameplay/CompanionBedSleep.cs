@@ -315,11 +315,12 @@ namespace FarAwayHome.Gameplay
         }
 
         void OnGUI(){if(PhotoMode.IsActive||CompanionDialogue.Current||s_MenuOwner!=this)return;DrawHomeFeedback();if(!m_MenuOpen)return;
-            float scale=Mathf.Clamp(Screen.height/900f,.65f,1.35f);int first=(m_MenuSelection/6)*6;int rows=Mathf.Min(6,CommandCount-first);float width=Mathf.Min(Screen.width*.44f,570*scale),height=(136+rows*52)*scale;var panel=new Rect(Screen.width-width-28*scale,(Screen.height-height)*.5f,width,height);
+            float scale=Mathf.Clamp(Screen.height/900f,.65f,1.35f);int first=(m_MenuSelection/6)*6;int rows=Mathf.Min(6,CommandCount-first);float width=Mathf.Min(Screen.width*.44f,570*scale),height=(188+rows*52)*scale;var panel=new Rect(Screen.width-width-28*scale,(Screen.height-height)*.5f,width,height);
             m_TitleStyle??=new GUIStyle(GUI.skin.label){wordWrap=true,fontStyle=FontStyle.Bold};m_ButtonStyle??=new GUIStyle(GUI.skin.button){alignment=TextAnchor.MiddleLeft,wordWrap=true};m_TitleStyle.fontSize=Mathf.Max(17,Mathf.RoundToInt(22*scale));m_ButtonStyle.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_ButtonStyle.padding=new RectOffset(14,10,5,5);
             Color old=GUI.color;GUI.color=new Color(.015f,.03f,.055f,.98f);GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=new Color(.2f,.8f,1);GUI.DrawTexture(new Rect(panel.x,panel.y,4*scale,panel.height),Texture2D.whiteTexture);GUI.color=old;
             GUI.Label(new Rect(panel.x+18*scale,panel.y+12*scale,width-36*scale,40*scale),CompanionName.ToUpperInvariant(),m_TitleStyle);
             GUI.Label(new Rect(panel.x+18*scale,panel.y+50*scale,width-36*scale,55*scale),"↑ ↓ / stick · Choose   Enter / A · Select\nEsc / B / Q · Close    "+(first+1)+"–"+(first+rows)+" / "+CommandCount,m_TitleStyle);
+            if(m_MenuPage==HomeMenuPage.Commands&&GUI.Button(new Rect(panel.x+16*scale,panel.yMax-54*scale,width-32*scale,40*scale),"Dismiss ally · free active slot",m_ButtonStyle)){m_MenuOpen=false;DismissFromGroup();return;}
             string[] labels=m_AtHome?HomeCommands:FieldCommands;
             for(int row=0;row<rows;row++){int i=first+row;string label=m_MenuPage switch {HomeMenuPage.Relationship=>RelationshipOptions[i],HomeMenuPage.Massage=>MassageOptions[i].label,HomeMenuPage.RomanceAnimations=>RomanceOptions[i].label,HomeMenuPage.Shower=>ShowerOptions[i],_=>ActivityLabel(labels,i)};var bg=GUI.backgroundColor;if(i==m_MenuSelection)GUI.backgroundColor=new Color(.2f,.7f,1);if(GUI.Button(new Rect(panel.x+16*scale,panel.y+(122+row*52)*scale,width-32*scale,46*scale),(i==m_MenuSelection?"›  ":"   ")+label,m_ButtonStyle)){m_MenuSelection=i;m_MenuOpen=false;RunCommand(i);}GUI.backgroundColor=bg;}
         }
@@ -332,6 +333,8 @@ namespace FarAwayHome.Gameplay
 
         public void CommandFollow()
         {
+            if(!FarAwayHome.Gameplay.CompanionRecruitmentRules.CanFollow(this,out var refusal))
+            {ShowHomeMessage(refusal);return;}
             PlayCommandSound(FollowCommandSound);
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
@@ -372,15 +375,15 @@ namespace FarAwayHome.Gameplay
         bool EnemiesNearby(Vector3 position)
         {
             if (m_Actor == null) return false;
-            Actor[] actors = FindObjectsByType<Actor>(FindObjectsSortMode.None);
+            var actors = ActiveSafetyActors();
             foreach (Actor actor in actors)
             {
-                if (actor == null || actor == m_Actor || actor.Affiliation == m_Actor.Affiliation)
+                if (actor == null || !actor.gameObject.activeInHierarchy || actor == m_Actor || actor.Affiliation == m_Actor.Affiliation)
+                    continue;
+                if (EnemySafetyRadius < 0f || (actor.transform.position-position).sqrMagnitude > EnemySafetyRadius*EnemySafetyRadius)
                     continue;
                 Health health = actor.GetComponent<Health>();
-                if (health != null && health.CurrentHealth > 0f &&
-                    Vector3.Distance(actor.transform.position, position) <= EnemySafetyRadius)
-                    return true;
+                if (health != null && health.CurrentHealth > 0f) return true;
             }
             return false;
         }
@@ -506,7 +509,12 @@ namespace FarAwayHome.Gameplay
                 for (int layer = 1; layer < m_Animator.layerCount && layer < m_AnimatorLayerWeights.Length; layer++)
                     m_Animator.SetLayerWeight(layer, m_AnimatorLayerWeights[layer]);
             int locomotionHash = Animator.StringToHash(WakeLocomotionStateName);
-            if (!string.IsNullOrEmpty(WakeLocomotionStateName) && m_Animator.HasState(0, locomotionHash))
+            if (!m_Animator.isActiveAndEnabled || !m_Animator.runtimeAnimatorController || UsesStaticModel)
+            {
+                // OnDisable also ends home poses. An inactive/generic animator cannot
+                // report controller states; resume normally on its next activation.
+            }
+            else if (!string.IsNullOrEmpty(WakeLocomotionStateName) && m_Animator.HasState(0, locomotionHash))
             {
                 m_Animator.Play(locomotionHash, 0, 0f);
                 m_Animator.Update(0f);

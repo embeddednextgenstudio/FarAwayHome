@@ -1,0 +1,41 @@
+{
+  "slug": "planet-mars-nasa-mars-landing-2021",
+  "title": "Planet Mars - NASA Mars Landing 2021",
+  "author": "NASA (owner-supplied description)",
+  "url": "",
+  "license": "CC0 Public Domain",
+  "editorOnly": false,
+  "archiveSha256": "978ae58688e1820ef73e796b1324ca6e425940c3c1e4cefb020f6007c41fce28",
+  "models": [
+    "source/Mars_1_6792.glb"
+  ],
+  "name": "planet-mars-nasa-mars-landing-2021",
+  "materials": [
+    {
+      "name": "Default OBJ.005",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.8999999761581421,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 3072,
+  "bones": 0,
+  "actions": []
+}

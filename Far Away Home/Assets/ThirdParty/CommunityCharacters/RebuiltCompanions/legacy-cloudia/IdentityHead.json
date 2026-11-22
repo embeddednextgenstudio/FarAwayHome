@@ -1,0 +1,13 @@
+{
+  "slug": "legacy-cloudia",
+  "name": "Cloudia",
+  "sourceMaterials": "Assets/FarAwayHomeGenerated/Companion Imports/Cloudia.prefab",
+  "headHeight": 0.23682096600532532,
+  "eyeHeight": 0.22218365967273712,
+  "skinTone": [
+    0.66,
+    0.43,
+    0.33
+  ],
+  "repaired": false
+}

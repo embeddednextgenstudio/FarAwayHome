@@ -1,0 +1,24 @@
+{
+  "name": "miss-blue-eyes",
+  "label": "Miss Blue Eyes",
+  "variant": "PoseIdle",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_98984b22-a6e9-424c-8902-ad3b6960d38d",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Miss_Blue_Eyes_basecolor_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    }
+  ],
+  "triangles": 64999
+}

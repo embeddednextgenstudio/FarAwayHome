@@ -1,0 +1,111 @@
+{
+  "slug": "silver-soldier-animated",
+  "title": "Silver Soldier (Animated)",
+  "author": "Jungle Jim",
+  "url": "",
+  "license": "CC BY 4.0",
+  "archiveSha256": "5f79aee4c22a4f3c6485082a14041aeb596d22f39e18684ac6d96ed3d2221a60",
+  "models": [
+    "source/Silver Soldier pose.fbx"
+  ],
+  "name": "silver-soldier-animated",
+  "materials": [
+    {
+      "name": "Material_002.001",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.0,
+      "opacity": 1.0
+    },
+    {
+      "name": "texture_pbr_v128_002_Merged0_LOD0_Bake",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.0,
+      "opacity": 1
+    },
+    {
+      "name": "Arm_left_gameasset_Mat_1",
+      "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.9292893409729004,
+      "opacity": 1.0
+    },
+    {
+      "name": "Material_002",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 0.0,
+      "metallic": 0.0,
+      "roughness": 0.0,
+      "opacity": 1.0
+    }
+  ],
+  "triangles": 254589,
+  "bones": 110,
+  "actions": [
+    "Armature|FBXExportClip_0",
+    "Camera|FBXExportClip_0",
+    "Key|FBXExportClip_0",
+    "Preview_Camera|FBXExportClip_0",
+    "Sci_fi_outfit_2_assembled|FBXExportClip_0"
+  ]
+}

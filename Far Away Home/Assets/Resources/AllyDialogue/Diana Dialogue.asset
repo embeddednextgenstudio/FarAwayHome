@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa97c3fda017484f8926de971052f66, type: 3}
+  m_Name: Diana Dialogue
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CompanionDialogueProfile
+  Topics:
+  - Title: How are you feeling?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Nothing urgent. I'm checking what needs fixing before it breaks.
+    Choices:
+    - PlayerLine: Want to tell me more?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: A loose fitting today is a long walk home tomorrow.
+      CompanionVoice: {fileID: 0}
+  - Title: Tell me about yourself.
+    OpeningVoice: {fileID: 0}
+    OpeningLine: I like machines that tell you exactly what's wrong with them.
+    Choices:
+    - PlayerLine: What do you enjoy about that?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: People are harder to diagnose. I try asking first.
+      CompanionVoice: {fileID: 0}
+  - Title: Any advice?
+    OpeningVoice: {fileID: 0}
+    OpeningLine: Choose a route with room to turn around. That's useful advice anywhere.
+    Choices:
+    - PlayerLine: Anything else I should remember?
+      PlayerVoice: {fileID: 0}
+      CompanionReply: And leave yourself an exit before you need one.
+      CompanionVoice: {fileID: 0}
+  GameplayLines:
+  - Id: dance
+    Context: 0
+    Text: I can follow a rhythm. Improvising is another matter.
+    Clip: {fileID: 0}
+  - Id: combat
+    Context: 1
+    Text: Short bursts. I'll cover the gap while you change position.
+    Clip: {fileID: 0}
+  - Id: walk
+    Context: 2
+    Text: That engine note is uneven. Remind me to check it later.
+    Clip: {fileID: 0}
+  - Id: run
+    Context: 3
+    Text: Keep a steady pace. Sprinting everywhere just spends your energy early.
+    Clip: {fileID: 0}
+  - Id: swim
+    Context: 4
+    Text: The water feels good. I'm leaving the repair list on shore.
+    Clip: {fileID: 0}
+  - Id: jetski
+    Context: 5
+    Text: Let the engine settle before you open the throttle.
+    Clip: {fileID: 0}
+  - Id: jetrace
+    Context: 6
+    Text: Smooth turns win time. I'm testing that theory right now.
+    Clip: {fileID: 0}
+  - Id: jetfinish
+    Context: 7
+    Text: A clean finish. We should check the skis before another run.
+    Clip: {fileID: 0}
+  - Id: home
+    Context: 8
+    Text: I fixed the cupboard hinge. It should stop arguing with you now.
+    Clip: {fileID: 0}
+  - Id: phone_open
+    Context: 9
+    Text: Diana here. Is everything working at your end?
+    Clip: {fileID: 0}
+  - Id: phone_mood
+    Context: 10
+    Text: I'm fine. For once, the tools are where I left them.
+    Clip: {fileID: 0}
+  - Id: phone_swim
+    Context: 10
+    Text: Yes. A break would improve my judgment more than another coffee.
+    Clip: {fileID: 0}
+  - Id: phone_race
+    Context: 10
+    Text: I'll come. We should check the fuel before we launch.
+    Clip: {fileID: 0}
+  - Id: phone_goodbye
+    Context: 10
+    Text: All right. Call me if something starts making a new noise.
+    Clip: {fileID: 0}

@@ -1,0 +1,24 @@
+{
+  "name": "chica-sexy-playa-en-bikini",
+  "label": "Chica",
+  "variant": "PoseIdle",
+  "development": true,
+  "seated": true,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_735bd382-51a7-4e4d-8089-4ce2f66b0377",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Image_1.png",
+      "normal": "Textures/Image_2.png",
+      "alpha": "",
+      "roughness": 0.65
+    }
+  ],
+  "triangles": 65000
+}

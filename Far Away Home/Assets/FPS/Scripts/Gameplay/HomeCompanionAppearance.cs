@@ -83,7 +83,7 @@ namespace FarAwayHome.Gameplay
             m_Root = root;
             m_Wardrobe = preset.Wardrobe;
             m_Template = m_Wardrobe.transform;
-            m_Imported = preset.Imported != null && preset.Imported.Model ? preset.Imported : null;
+            m_Imported = preset.Imported != null && (preset.Imported.Model || !string.IsNullOrEmpty(preset.Imported.ResourceName)) ? preset.Imported : null;
             m_ImportedScale = m_Imported?.DevelopmentOnly == true ? root.localScale : Vector3.one;
             if (m_Imported != null)
             {
@@ -106,12 +106,16 @@ namespace FarAwayHome.Gameplay
                 m_LowerBody = CopySkin(m_Wardrobe.BaseLayerLowerBody);
             }
             m_Renderers = root.GetComponentsInChildren<Renderer>(true);
+            foreach(var renderer in m_Renderers)
+                if((renderer.name.IndexOf("EyeOcclusion",StringComparison.OrdinalIgnoreCase)>=0 || renderer.name.IndexOf("TearLine",StringComparison.OrdinalIgnoreCase)>=0) &&
+                    renderer.sharedMaterials.All(material=>!material || material.HasProperty("_BaseMap") && !material.GetTexture("_BaseMap")))
+                    renderer.forceRenderingOff=true;
 
             m_OriginalMaterials = m_Renderers.Select(renderer => renderer.sharedMaterials).ToArray();
 
             var animator = root.GetComponent<Animator>();
             // Asuna still uses her nightclub controller on a fresh save.
-            animator.runtimeAnimatorController = m_Imported?.PreviewOnly == true ? null :
+            animator.runtimeAnimatorController = m_Imported?.PreviewOnly == true || m_Imported?.Stationary == true ? null :
                 preset.Controller ? preset.Controller : m_Template.GetComponent<Animator>().runtimeAnimatorController;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -182,12 +186,13 @@ namespace FarAwayHome.Gameplay
                 renderer.sharedMaterials = Enumerable.Repeat(hologram, renderer.sharedMaterials.Length).ToArray();
         }
 
+        static Material MaterialAt(Material[] materials,int index)=>materials!=null&&index>=0&&index<materials.Length?materials[index]:null;
         void ApplyOutfit(int outfit)
         {
             if (m_Imported != null)
             {
-                if (m_Top && m_Imported.Tops[outfit]) m_Top.sharedMaterial = m_Imported.Tops[outfit];
-                if (m_Pants && m_Imported.Bottoms[outfit]) m_Pants.sharedMaterial = m_Imported.Bottoms[outfit];
+                if (m_Top && MaterialAt(m_Imported.Tops,outfit)) m_Top.sharedMaterial = MaterialAt(m_Imported.Tops,outfit);
+                if (m_Pants && MaterialAt(m_Imported.Bottoms,outfit)) m_Pants.sharedMaterial = MaterialAt(m_Imported.Bottoms,outfit);
                 return;
             }
             bool baseLayer = outfit >= 3 && m_LowerBody != null;
@@ -233,14 +238,14 @@ namespace FarAwayHome.Gameplay
             if (m_Imported != null)
             {
                 companion.ConfigureImportedPose(m_Hair);
-                companion.CasualTop = m_Imported.Tops[1];
-                companion.CasualPants = m_Imported.Bottoms[1];
-                companion.SleepwearTop = m_Imported.Tops[2];
-                companion.SleepwearPants = m_Imported.Bottoms[2];
-                companion.BaseLayerTop = m_Imported.Tops[3];
-                companion.BaseLayerPants = m_Imported.Bottoms[3];
-                companion.SkinToneBaseLayerTop = m_Imported.Tops[4];
-                companion.SkinToneBaseLayerPants = m_Imported.Bottoms[4];
+                companion.CasualTop = MaterialAt(m_Imported.Tops,1);
+                companion.CasualPants = MaterialAt(m_Imported.Bottoms,1);
+                companion.SleepwearTop = MaterialAt(m_Imported.Tops,2);
+                companion.SleepwearPants = MaterialAt(m_Imported.Bottoms,2);
+                companion.BaseLayerTop = MaterialAt(m_Imported.Tops,3);
+                companion.BaseLayerPants = MaterialAt(m_Imported.Bottoms,3);
+                companion.SkinToneBaseLayerTop = MaterialAt(m_Imported.Tops,4);
+                companion.SkinToneBaseLayerPants = MaterialAt(m_Imported.Bottoms,4);
                 return;
             }
             companion.CasualTop = m_Wardrobe.CasualTop;
@@ -253,5 +258,3 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
-
-

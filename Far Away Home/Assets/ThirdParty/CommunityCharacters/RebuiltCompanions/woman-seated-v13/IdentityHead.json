@@ -1,0 +1,13 @@
+{
+  "slug": "woman-seated-v13",
+  "name": "Seated visitor V13",
+  "sourceMaterials": "Assets/ThirdParty/CommunityCharacters/woman-seated-v13/PoseIdle.prefab",
+  "headHeight": 0.3808000087738037,
+  "eyeHeight": 0.1500800006389618,
+  "skinTone": [
+    0.66,
+    0.43,
+    0.33
+  ],
+  "repaired": false
+}

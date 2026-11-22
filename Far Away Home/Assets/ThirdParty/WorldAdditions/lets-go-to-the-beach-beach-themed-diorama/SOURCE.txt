@@ -1,0 +1,6 @@
+Let's go to the beach! - Beach themed diorama
+Jef Belmans
+https://skfb.ly/ouZW8
+CC BY 4.0
+Archive SHA256: a3343f4362908ca2d8d8e394b087687e35712703439dd055a006d82300e503fc
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

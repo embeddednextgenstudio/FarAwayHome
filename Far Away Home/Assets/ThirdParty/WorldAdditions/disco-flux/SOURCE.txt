@@ -1,0 +1,6 @@
+Disco Flux
+Tycho Magnetic Anomaly
+https://skfb.ly/oJzII
+CC BY 4.0
+Archive SHA256: 5f59453e83cdb34708587ab701cbaeb6e7a1e9a142b442ca5de3454adcba7974
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

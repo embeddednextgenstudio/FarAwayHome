@@ -1,0 +1,6 @@
+Peak, cliff, mountain, rock
+Metazeon
+https://skfb.ly/pPoE8
+CC BY 4.0
+Archive SHA256: aced3d47cc67d0bd605e610fd915b7ef18604cf95e2c8b98f79ea1191f4705f5
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

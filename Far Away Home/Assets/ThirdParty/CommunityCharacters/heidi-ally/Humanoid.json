@@ -1,0 +1,66 @@
+{
+  "name": "Heidi",
+  "label": "Heidi",
+  "variant": "Humanoid",
+  "development": false,
+  "seated": false,
+  "stationary": false,
+  "materials": [
+    {
+      "name": "tripo_node_dc846902-28d2-49bd-bb4f-175f916474a5_material.001",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Heidi_basecolor_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.8999999761581421
+    },
+    {
+      "name": "Hoodie_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/Hoodie_turquoise_D.png",
+      "normal": "Textures/Hoodie_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "sportwear_pants_granit",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/sportwear_pants_granit_D.png",
+      "normal": "Textures/sportwear_pants_granit_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    },
+    {
+      "name": "tshirt_turquoise",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "base": "Textures/tshirt_turquoise_D.png",
+      "normal": "Textures/tshirt_turquoise_NM.png",
+      "alpha": "",
+      "alphaFromBase": false,
+      "roughness": 0.8
+    }
+  ],
+  "triangles": 65000
+}

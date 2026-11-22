@@ -85,7 +85,7 @@ namespace FarAwayHome.Gameplay
             int count=0;
             foreach(var ally in CompanionBedSleep.ActiveResidents.ToArray())
             {
-                if(!ally||ally.GetComponent<PoolActorSwimmer>()||ally.VehicleSeated||ally.IsSeparated)continue;
+                if(!ally||ally.GetComponent<PoseAwareResident>()||ally.GetComponent<PoolActorSwimmer>()||ally.VehicleSeated||ally.IsSeparated)continue;
                 if((ally.transform.position-(InvitationPanel?InvitationPanel.position:transform.position)).sqrMagnitude>80*80)continue;
                 var swimmer=ally.gameObject.AddComponent<PoolActorSwimmer>();
                 swimmer.Pool=this;swimmer.Phase=.47f+guests.Count*.70f;

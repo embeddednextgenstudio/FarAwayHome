@@ -1,3 +1,4 @@
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,11 +8,26 @@ using UnityEngine.SceneManagement;
 namespace FarAwayHome.Gameplay
 {
     // The architecture tool builds stationary, non-colliding facade detail from individual cubes.
-    internal sealed class CityFacadeBatches : MonoBehaviour
+    public sealed class CityFacadeBatches : MonoBehaviour
     {
         const float CellSize = 24f;
+        public static event System.Action<MeshRenderer> BatchCreated;
+        public static void NotifyStaticBatchCreated(MeshRenderer renderer)=>BatchCreated?.Invoke(renderer);
         const string FacadeRoot = "FAH_SciFi_ArchitectureV2";
         readonly List<Mesh> meshes = new();
+#if UNITY_EDITOR
+        readonly List<(MeshRenderer combined,MeshRenderer[] originals)> comparisonGroups=new();
+        public void SetComparisonMode(bool combined)
+        {
+            foreach(var group in comparisonGroups)
+            {
+                if(!group.combined)continue;
+                bool hidden=group.combined.forceRenderingOff;
+                group.combined.enabled=combined;
+                foreach(var original in group.originals)if(original){original.enabled=!combined;if(!combined)original.forceRenderingOff=hidden;}
+            }
+        }
+#endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register()
@@ -53,7 +69,7 @@ namespace FarAwayHome.Gameplay
                 ReflectionProbeUsage reflectionProbes), List<MeshRenderer>>();
             foreach (var renderer in side.GetComponentsInChildren<MeshRenderer>())
             {
-                if (!renderer.enabled || renderer.forceRenderingOff || renderer.HasPropertyBlock() ||
+                if (!renderer.enabled || renderer.HasPropertyBlock() ||
                     renderer.probeAnchor || (renderer.lightmapIndex >= 0 && renderer.lightmapIndex < 65534) ||
                     !renderer.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
                     !filter.sharedMesh.isReadable || filter.sharedMesh.subMeshCount != 1) continue;
@@ -98,7 +114,13 @@ namespace FarAwayHome.Gameplay
                 renderer.receiveShadows = key.receiveShadows;
                 renderer.lightProbeUsage = key.lightProbes;
                 renderer.reflectionProbeUsage = key.reflectionProbes;
-                foreach (var original in pieces) original.enabled = false;
+                bool allHidden=true;
+                foreach (var original in pieces){allHidden &= original.forceRenderingOff;original.enabled=false;}
+                renderer.forceRenderingOff=allHidden;
+#if UNITY_EDITOR
+                comparisonGroups.Add((renderer,pieces.ToArray()));
+#endif
+                BatchCreated?.Invoke(renderer);
             }
         }
 
@@ -109,4 +131,3 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
-

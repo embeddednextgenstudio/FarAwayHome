@@ -25,6 +25,7 @@ namespace FarAwayHome.Gameplay
         Renderer m_ShieldRenderer;
         Material m_ShieldMaterial;
 
+        public bool ShowStatusHUD=true;
         public bool IsShieldActive => m_IsActive;
         public float RechargeRemaining => Mathf.Max(0f, m_ReadyAt - Time.time);
 
@@ -182,6 +183,7 @@ namespace FarAwayHome.Gameplay
 
             if (m_IsActive)
                 DrawFirstPersonShieldOverlay();
+            if(!ShowStatusHUD)return;
 
             if (m_HudStyle == null)
             {

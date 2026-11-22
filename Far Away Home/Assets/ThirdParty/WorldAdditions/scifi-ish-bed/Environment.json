@@ -1,0 +1,17 @@
+{
+  "slug": "scifi-ish-bed",
+  "title": "SciFi-ish Bed",
+  "author": "Hentoony",
+  "url": "https://skfb.ly/6WPxL",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "c71fa5d0f27a3f68850f2d4c91c9645c12707506060e23e8870f586eb97bb51d",
+  "models": [
+    "source/bed.fbx"
+  ],
+  "name": "scifi-ish-bed",
+  "materials": [],
+  "triangles": 3408,
+  "bones": 0,
+  "actions": []
+}

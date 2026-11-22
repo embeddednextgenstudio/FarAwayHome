@@ -1,0 +1,6 @@
+SciFi-ish Bed
+Hentoony
+https://skfb.ly/6WPxL
+CC BY 4.0
+Archive SHA256: c71fa5d0f27a3f68850f2d4c91c9645c12707506060e23e8870f586eb97bb51d
+Adaptations: format conversion, 2K texture limit, optional polygon reduction. Original source remains in the supplied archive.

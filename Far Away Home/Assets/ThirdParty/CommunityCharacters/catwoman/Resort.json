@@ -1,0 +1,37 @@
+{
+  "name": "catwoman",
+  "label": "Kate",
+  "variant": "Resort",
+  "development": false,
+  "seated": false,
+  "stationary": true,
+  "materials": [
+    {
+      "name": "tripo_material_84dc964f-2e8b-4273-9086-b128dfefb354",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "Textures/Catwoman_basecolor_jpg.png",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.5
+    },
+    {
+      "name": "Far Away Home resort fabric",
+      "color": [
+        0.02500000037252903,
+        0.10000000149011612,
+        0.12999999523162842,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "roughness": 0.800000011920929
+    }
+  ],
+  "triangles": 67879
+}

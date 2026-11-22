@@ -23,6 +23,7 @@ namespace FarAwayHome.Gameplay
 
         CompanionMassageArea m_MassageArea;
         string m_AffectionSlot;
+        internal string SocialPersistentId => m_AffectionSlot ?? gameObject.scene.name + "." + gameObject.name;
         string AffectionKey => "FarAwayHome.Affection." + (m_AffectionSlot ?? gameObject.scene.name + "." + gameObject.name);
         int Affection => Mathf.Clamp(PlayerPrefs.GetInt(AffectionKey), 0, 100);
         string MassageStatus => $"Ally stamina {Mathf.CeilToInt(m_Companion ? m_Companion.Stamina : 0f)}/100    ·    Affection {Affection}/100";
@@ -57,3 +58,4 @@ namespace FarAwayHome.Gameplay
         }
     }
 }
+

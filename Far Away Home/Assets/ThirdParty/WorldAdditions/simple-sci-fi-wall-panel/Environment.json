@@ -1,0 +1,64 @@
+{
+  "slug": "simple-sci-fi-wall-panel",
+  "title": "Simple Sci-Fi Wall Panel",
+  "author": "Mizuchi Sensei",
+  "url": "https://skfb.ly/6VoHM",
+  "license": "CC BY 4.0",
+  "editorOnly": false,
+  "archiveSha256": "1e0bab1e2146899bf5139a69e0b6fee7a1a96661868e6893b278ee157436ff29",
+  "models": [
+    "source/WallPanel-unpacked/WallPanel.fbx"
+  ],
+  "name": "simple-sci-fi-wall-panel",
+  "materials": [
+    {
+      "name": "EveeMaterial",
+      "color": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.55,
+      "opacity": 1,
+      "alphaFromBase": false
+    },
+    {
+      "name": "Bolts",
+      "color": [
+        0.07657986134290695,
+        0.07657986134290695,
+        0.07657986134290695,
+        1.0
+      ],
+      "base": "",
+      "normal": "",
+      "alpha": "",
+      "emission": "",
+      "emissionColor": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emissionStrength": 1.0,
+      "metallic": 0.0,
+      "roughness": 0.18333333730697632,
+      "opacity": 1.0,
+      "alphaFromBase": false
+    }
+  ],
+  "triangles": 884,
+  "bones": 0,
+  "actions": []
+}
