@@ -10,7 +10,9 @@ public static class FAHEnemyCombatInstaller
     const string Menu = "Tools/Far Away Home/Combat/Install DOOM-Inspired Enemy Reactions";
 
     [MenuItem(Menu)]
-    static void Install()
+    static void Install() => InstallPrefabs();
+
+    public static void InstallPrefabs()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
@@ -33,6 +35,7 @@ public static class FAHEnemyCombatInstaller
                 EnemyController enemy = editable.GetComponentInChildren<EnemyController>(true);
                 if (enemy == null) { Debug.LogWarning("No EnemyController in " + path); continue; }
                 FAHEnemyCombatReactions reactions = enemy.GetComponent<FAHEnemyCombatReactions>();
+                if (reactions && enemy.GetComponent<FAHProceduralCombatFX>()) continue;
                 if (reactions == null) reactions = enemy.gameObject.AddComponent<FAHEnemyCombatReactions>();
                 reactions.Kind = FAHEnemyCombatReactions.EnemyKind.Robot;
                 FAHProceduralCombatFX fx = enemy.GetComponent<FAHProceduralCombatFX>();
@@ -46,8 +49,7 @@ public static class FAHEnemyCombatInstaller
             finally { PrefabUtility.UnloadPrefabContents(editable); }
         }
         Debug.Log("FAH: Installed combat reaction components on " + installed + " FPS enemy prefabs.");
-        EditorUtility.DisplayDialog("Enemy reactions installed",
-            "Updated " + installed + " enemy prefabs. Procedural flinches, sparks and robot wreckage now work without animation clips. Optional custom animation clips and humanoid ragdolls can still be assigned.", "OK");
+
     }
 
     [MenuItem("Tools/Far Away Home/Combat/Add Reactions To Selected Enemy")]

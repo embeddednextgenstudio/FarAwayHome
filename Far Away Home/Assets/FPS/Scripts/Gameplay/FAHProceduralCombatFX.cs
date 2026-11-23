@@ -17,6 +17,12 @@ namespace FarAwayHome.Gameplay
         public float StaggerTiltDegrees = 18f;
         public float WreckLifetime = 10f;
         public int MaxDebrisPieces = 8;
+        [Range(0,1)] public float ParticleIntensity = 1f;
+        [Range(0,1)] public float MotionIntensity = 1f;
+        static readonly ParticleSystem[] bursts = new ParticleSystem[12];
+        static readonly GameObject[] debris = new GameObject[36];
+        static int burstIndex, debrisIndex;
+        static Material sparkMaterial;
         public Color SparkColor = new Color(0.12f, 0.85f, 1f);
 
         Health health;
@@ -24,18 +30,23 @@ namespace FarAwayHome.Gameplay
         float hitTime = -10f, staggerTime = -10f;
         Vector3 impact = Vector3.back;
         bool dead;
+        float impactWeight;
+        FAHEnemyCombatReactions reactions;
 
         void Awake()
         {
             health = GetComponent<Health>();
+            reactions = GetComponent<FAHEnemyCombatReactions>();
             if (VisualPivot == null)
             {
+                int largest = 0;
                 foreach (Transform child in transform)
                 {
-                    if (child.GetComponentInChildren<Renderer>() != null &&
-                        child.GetComponent<Health>() == null &&
-                        child.GetComponent<UnityEngine.AI.NavMeshAgent>() == null)
-                    { VisualPivot = child; break; }
+                    if (child.GetComponent<Health>() || child.GetComponent<UnityEngine.AI.NavMeshAgent>()) continue;
+                    int vertices=0;
+                    foreach(var mesh in child.GetComponentsInChildren<MeshFilter>())
+                        if(mesh.sharedMesh) vertices += mesh.sharedMesh.vertexCount;
+                    if(vertices>largest) { largest=vertices; VisualPivot=child; }
                 }
             }
             if (VisualPivot != null) restRotation = VisualPivot.localRotation;
@@ -59,11 +70,11 @@ namespace FarAwayHome.Gameplay
             float hit = Mathf.Clamp01(1f - (Time.time - hitTime) / .32f);
             float stagger = Mathf.Clamp01(1f - (Time.time - staggerTime) / 1.3f);
             float wave = Mathf.Sin(Mathf.Clamp01((Time.time - hitTime) / .32f) * Mathf.PI);
-            float tilt = wave * hit * HitTiltDegrees + stagger * StaggerTiltDegrees;
+            float tilt = wave * hit * HitTiltDegrees * impactWeight + stagger * StaggerTiltDegrees + (reactions ? reactions.ExecutionPose * 55f : 0f);
             Vector3 localImpact = transform.InverseTransformDirection(impact);
             Quaternion reaction = Quaternion.Euler(-localImpact.z * tilt, 0f, localImpact.x * tilt);
             VisualPivot.localRotation = Quaternion.Slerp(VisualPivot.localRotation,
-                restRotation * reaction, Mathf.Clamp01(Time.deltaTime * 20f));
+                restRotation * Quaternion.Slerp(Quaternion.identity,reaction,MotionIntensity), Mathf.Clamp01(Time.deltaTime * 20f));
         }
 
         void Damaged(float amount, GameObject source)
@@ -74,6 +85,7 @@ namespace FarAwayHome.Gameplay
                 Vector3 dir = transform.position - source.transform.position;
                 if (dir.sqrMagnitude > .001f) impact = dir.normalized;
             }
+            impactWeight = Mathf.Clamp(.6f + amount / Mathf.Max(1f,health.MaxHealth) * 4f,.6f,2.4f);
             hitTime = Time.time;
             if (health.CurrentHealth > 0 && health.GetRatio() <= .25f) staggerTime = Time.time;
             Burst(transform.position + Vector3.up, IsRobot ? SparkColor : new Color(.95f,.3f,.2f), 9, 2.8f);
@@ -108,45 +120,51 @@ namespace FarAwayHome.Gameplay
                 body.AddForce(impact * Random.Range(1.5f, 4f) + Vector3.up * Random.Range(2f, 5f), ForceMode.Impulse);
                 body.AddTorque(Random.insideUnitSphere * 8f, ForceMode.Impulse);
                 Destroy(piece, WreckLifetime);
+                if(debris[debrisIndex]) Destroy(debris[debrisIndex]);
+                debris[debrisIndex]=piece;
+                debrisIndex=(debrisIndex+1)%debris.Length;
                 count++;
             }
         }
 
         void Burst(Vector3 position, Color color, int count, float speed)
         {
-            GameObject root = new GameObject("FAH Combat Sparks");
-            root.transform.position = position;
-            ParticleSystem ps = root.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.playOnAwake = false;
-            main.duration = .5f;
-            main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.15f, .55f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * .35f, speed);
-            main.startSize = new ParticleSystem.MinMaxCurve(.035f, .12f);
-            main.startColor = color;
-            main.gravityModifier = .9f;
-            main.maxParticles = 64;
-            var emission = ps.emission;
-            emission.enabled = false;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = .22f;
-            var pr = ps.GetComponent<ParticleSystemRenderer>();
-            pr.renderMode = ParticleSystemRenderMode.Billboard;
-            Shader shader = Shader.Find("Particles/Standard Unlit");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader == null) shader = Shader.Find("Sprites/Default");
-            if (shader != null)
+            if (ParticleIntensity <= 0f) return;
+            var ps=bursts[burstIndex];
+            if (!ps)
             {
-                Material material = new Material(shader);
-                material.color = color;
-                pr.material = material;
-                Destroy(material, 2f);
+                ps=new GameObject("Combat impact particles").AddComponent<ParticleSystem>();
+                bursts[burstIndex]=ps;
+                ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var setup=ps.main;
+                setup.playOnAwake=false;
+                setup.loop=false;
+                setup.duration=.7f;
+                setup.startLifetime=new ParticleSystem.MinMaxCurve(.15f,.55f);
+                setup.startSize=new ParticleSystem.MinMaxCurve(.035f,.12f);
+                setup.gravityModifier=.9f;
+                setup.maxParticles=64;
+                var emission=ps.emission;
+                emission.enabled=false;
+                var shape=ps.shape;
+                shape.shapeType=ParticleSystemShapeType.Cone;
+                shape.angle=36;
+                shape.radius=.12f;
+                if (!sparkMaterial)
+                {
+                    Shader shader=Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                    if (shader) sparkMaterial=new Material(shader);
+                }
+                if(sparkMaterial) ps.GetComponent<ParticleSystemRenderer>().sharedMaterial=sparkMaterial;
             }
+            burstIndex=(burstIndex+1)%bursts.Length;
+            ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            ps.transform.SetPositionAndRotation(position,Quaternion.LookRotation((-impact+Vector3.up*.35f).normalized));
+            var main=ps.main;
+            main.startSpeed=new ParticleSystem.MinMaxCurve(speed*.35f,speed);
+            main.startColor=color;
             ps.Play();
-            ps.Emit(count);
-            Destroy(root, 2f);
+            ps.Emit(Mathf.CeilToInt(count*ParticleIntensity));
         }
     }
 }
