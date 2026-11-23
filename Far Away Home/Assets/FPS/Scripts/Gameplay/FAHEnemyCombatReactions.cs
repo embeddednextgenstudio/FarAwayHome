@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         [Header("Optional finishing move")]
         public bool EnableFinisher = true;
         public float FinisherRange = 2.6f;
-        public KeyCode FinisherKey = KeyCode.E;
+        public KeyCode FinisherKey = KeyCode.V;
         public GameObject FinisherEffect;
 
         Health health;
@@ -40,11 +40,26 @@ namespace FarAwayHome.Gameplay
         bool dead, staggered;
         float staggerUntil, nextFlinch;
         Vector3 lastImpulseDirection = Vector3.back;
+        static FAHEnemyCombatReactions executing;
+        static int consumedFrame = -1;
+        Unity.FPS.AI.EnemyController enemy;
+        Camera view;
+        Unity.FPS.Gameplay.PlayerWeaponsManager finisherWeapons;
+        Transform weaponSocket;
+        Quaternion socketRotation;
+        Vector3 socketPosition;
+        bool weaponsEnabled;
+        [Range(0,1)] public float FinisherCameraMotion = .5f;
+        float startFov;
+        bool canFinish;
+        public bool Interrupted => staggered && !dead && Time.time < staggerUntil;
+        public float ExecutionPose { get; private set; }
         GameObject lastSource;
 
         void Awake()
         {
             health = GetComponent<Health>();
+            enemy = GetComponent<Unity.FPS.AI.EnemyController>();
             agent = GetComponent<NavMeshAgent>();
             if (CharacterAnimator == null) CharacterAnimator = GetComponentInChildren<Animator>();
         }
@@ -58,6 +73,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            if (executing == this) EndExecution();
             if (health == null) return;
             health.OnDamaged -= OnDamage;
             health.OnDie -= OnDeath;
@@ -65,25 +81,83 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (dead) return;
-            if (staggered && Time.time >= staggerUntil)
+            canFinish = false;
+            if (dead || !staggered || executing == this) return;
+            if (Time.time >= staggerUntil)
             {
                 staggered = false;
-                if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+                if (agent && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+                return;
             }
-            if (!staggered || !EnableFinisher) return;
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player == null || Vector3.Distance(player.transform.position, transform.position) > FinisherRange) return;
-            if (Input.GetKeyDown(FinisherKey)) Finish(player);
+            if (!EnableFinisher || executing || Time.timeScale <= 0) return;
+            if (!view || !view.isActiveAndEnabled) view = Camera.main;
+            if (!view) return;
+            Vector3 eye = view.transform.position;
+            if ((eye - transform.position).sqrMagnitude > (FinisherRange + 2f) * (FinisherRange + 2f)) return;
+            RaycastHit hit;
+            canFinish = Physics.Raycast(eye, view.transform.forward, out hit, FinisherRange, ~0,
+                QueryTriggerInteraction.Ignore) && hit.collider.transform.IsChildOf(transform);
+            if (!canFinish || consumedFrame == Time.frameCount) return;
+            if (Input.GetKeyDown(FinisherKey) || Input.GetKeyDown(KeyCode.JoystickButton8))
+            {
+                var player = view.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>();
+                if (!player) return;
+                consumedFrame = Time.frameCount;
+                StartCoroutine(Execution(player.gameObject));
+            }
+        }
+
+        IEnumerator Execution(GameObject player)
+        {
+            executing = this;
+            canFinish = false;
+            finisherWeapons = player.GetComponent<Unity.FPS.Gameplay.PlayerWeaponsManager>();
+            weaponsEnabled = finisherWeapons && finisherWeapons.enabled;
+            weaponSocket = finisherWeapons ? finisherWeapons.WeaponParentSocket : null;
+            if (weaponSocket)
+            {
+                socketPosition = weaponSocket.localPosition;
+                socketRotation = weaponSocket.localRotation;
+            }
+            if (finisherWeapons) finisherWeapons.enabled = false;
+            startFov = view.fieldOfView;
+            float side = Vector3.Dot(view.transform.right, transform.position - view.transform.position) >= 0 ? 1f : -1f;
+            float duration = .42f;
+            staggerUntil = Time.time + duration + .1f;
+            if (enemy) enemy.AttackInterruptedUntil = staggerUntil;
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                if (dead || !player || (player.transform.position-transform.position).sqrMagnitude >
+                    (FinisherRange+1f)*(FinisherRange+1f)) break;
+                ExecutionPose = Mathf.Sin(Mathf.PI * t / duration);
+                float drive = Mathf.Sin(ExecutionPose * Mathf.PI * .5f);
+                if (weaponSocket)
+                {
+                    weaponSocket.localPosition = socketPosition + new Vector3(side * .10f, -.06f, .34f) * drive;
+                    weaponSocket.localRotation = socketRotation * Quaternion.Euler(-14f * drive, side * 24f * drive, -side * 19f * drive);
+                }
+                if (view) view.fieldOfView = startFov - drive * 7f * FinisherCameraMotion;
+                yield return null;
+            }
+            ExecutionPose = 0;
+            if (!dead && player && view && Physics.Raycast(view.transform.position,view.transform.forward,
+                out var hit, FinisherRange,~0,QueryTriggerInteraction.Ignore) && hit.transform.IsChildOf(transform))
+                Finish(player);
+            EndExecution();
+        }
+
+        void EndExecution()
+        {
+            if (executing != this) return;
+            if (weaponSocket) weaponSocket.SetLocalPositionAndRotation(socketPosition,socketRotation);
+            if (finisherWeapons) finisherWeapons.enabled = weaponsEnabled;
+            if (view) view.fieldOfView = startFov;
+            executing = null;
         }
 
         void OnGUI()
         {
-            if (!staggered || dead || !EnableFinisher) return;
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null && Vector3.Distance(player.transform.position, transform.position) <= FinisherRange)
-                GUI.Box(new Rect(Screen.width * .5f - 125f, Screen.height * .7f, 250f, 42f),
-                    "E - FINISH ENEMY");
+            if (canFinish) GUI.Box(new Rect(Screen.width*.5f-125,Screen.height*.7f,250,42),"V / L3  •  Finish enemy");
         }
 
         void OnDamage(float amount, GameObject source)
@@ -105,6 +179,7 @@ namespace FarAwayHome.Gameplay
             {
                 staggered = true;
                 staggerUntil = Time.time + StaggerSeconds;
+                if (enemy) enemy.AttackInterruptedUntil = staggerUntil;
                 TriggerIfPresent(StaggerTrigger);
                 if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
             }
@@ -159,7 +234,7 @@ namespace FarAwayHome.Gameplay
 
         void TriggerIfPresent(string parameter)
         {
-            if (CharacterAnimator == null || string.IsNullOrEmpty(parameter)) return;
+            if (CharacterAnimator == null || !CharacterAnimator.runtimeAnimatorController || string.IsNullOrEmpty(parameter)) return;
             foreach (AnimatorControllerParameter p in CharacterAnimator.parameters)
                 if (p.name == parameter && p.type == AnimatorControllerParameterType.Trigger)
                 {
