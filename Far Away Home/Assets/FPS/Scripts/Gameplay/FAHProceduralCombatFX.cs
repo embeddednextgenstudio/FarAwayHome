@@ -46,6 +46,8 @@ namespace FarAwayHome.Gameplay
                     int vertices=0;
                     foreach(var mesh in child.GetComponentsInChildren<MeshFilter>())
                         if(mesh.sharedMesh) vertices += mesh.sharedMesh.vertexCount;
+                    foreach(var skin in child.GetComponentsInChildren<SkinnedMeshRenderer>())
+                        if(skin.sharedMesh) vertices += skin.sharedMesh.vertexCount;
                     if(vertices>largest) { largest=vertices; VisualPivot=child; }
                 }
             }
@@ -102,29 +104,43 @@ namespace FarAwayHome.Gameplay
         void SpawnWreckage()
         {
             int count = 0;
-            foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>(true))
+            foreach (var skin in GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                if (count >= MaxDebrisPieces) break;
-                if (filter.sharedMesh == null || filter.GetComponent<Renderer>() == null) continue;
-                GameObject piece = new GameObject("FAH Robot Wreckage");
-                piece.transform.SetPositionAndRotation(filter.transform.position, filter.transform.rotation);
-                piece.transform.localScale = filter.transform.lossyScale;
-                piece.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                var renderer = piece.AddComponent<MeshRenderer>();
-                renderer.sharedMaterials = filter.GetComponent<Renderer>().sharedMaterials;
-                var collider = piece.AddComponent<BoxCollider>();
-                collider.size = filter.sharedMesh.bounds.size;
-                collider.center = filter.sharedMesh.bounds.center;
-                var body = piece.AddComponent<Rigidbody>();
-                body.mass = .4f;
-                body.AddForce(impact * Random.Range(1.5f, 4f) + Vector3.up * Random.Range(2f, 5f), ForceMode.Impulse);
-                body.AddTorque(Random.insideUnitSphere * 8f, ForceMode.Impulse);
-                Destroy(piece, WreckLifetime);
-                if(debris[debrisIndex]) Destroy(debris[debrisIndex]);
-                debris[debrisIndex]=piece;
-                debrisIndex=(debrisIndex+1)%debris.Length;
+                if (count >= MaxDebrisPieces) return;
+                if (!skin.enabled || !skin.sharedMesh) continue;
+                var mesh = new Mesh { name = skin.name + " broken armor" };
+                skin.BakeMesh(mesh);
+                SpawnPiece(skin,mesh);
+                Destroy(mesh,WreckLifetime);
                 count++;
             }
+            foreach (var filter in GetComponentsInChildren<MeshFilter>())
+            {
+                if (count >= MaxDebrisPieces) return;
+                if (!filter.sharedMesh || !filter.TryGetComponent<Renderer>(out var source) || !source.enabled) continue;
+                SpawnPiece(source,filter.sharedMesh);
+                count++;
+            }
+        }
+
+        void SpawnPiece(Renderer source,Mesh mesh)
+        {
+            var piece=new GameObject("FAH Robot Wreckage");
+            piece.transform.SetPositionAndRotation(source.transform.position,source.transform.rotation);
+            piece.transform.localScale=source.transform.lossyScale;
+            piece.AddComponent<MeshFilter>().sharedMesh=mesh;
+            piece.AddComponent<MeshRenderer>().sharedMaterials=source.sharedMaterials;
+            var collider=piece.AddComponent<BoxCollider>();
+            collider.size=mesh.bounds.size;
+            collider.center=mesh.bounds.center;
+            var body=piece.AddComponent<Rigidbody>();
+            body.mass=.4f;
+            body.AddForce(impact*Random.Range(1.5f,4f)+Vector3.up*Random.Range(2f,5f),ForceMode.Impulse);
+            body.AddTorque(Random.insideUnitSphere*8f,ForceMode.Impulse);
+            Destroy(piece,WreckLifetime);
+            if(debris[debrisIndex]) Destroy(debris[debrisIndex]);
+            debris[debrisIndex]=piece;
+            debrisIndex=(debrisIndex+1)%debris.Length;
         }
 
         void Burst(Vector3 position, Color color, int count, float speed)
