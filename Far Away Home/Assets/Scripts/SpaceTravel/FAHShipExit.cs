@@ -13,7 +13,7 @@ namespace FarAwayHome.SpaceTravel
             if (TravelManager == null || TravelManager.Player == null ||
                 TravelManager.State != FAHSpaceTravelManager.FlightState.Docked) return;
             if (Vector3.Distance(TravelManager.Player.position, transform.position) <= InteractionRange &&
-                Input.GetKeyDown(KeyCode.E))
+                FAHSpaceTravelManager.InteractPressed)
                 TravelManager.Disembark();
         }
 
@@ -22,7 +22,7 @@ namespace FarAwayHome.SpaceTravel
             if (TravelManager == null || TravelManager.Player == null ||
                 TravelManager.State != FAHSpaceTravelManager.FlightState.Docked) return;
             if (Vector3.Distance(TravelManager.Player.position, transform.position) <= InteractionRange)
-                GUI.Box(new Rect(20, Screen.height - 85, 320, 54), "E: Disembark at spaceport");
+                GUI.Box(new Rect(20, Screen.height - 85, 320, 54), "E / X: Disembark at spaceport");
         }
     }
 }

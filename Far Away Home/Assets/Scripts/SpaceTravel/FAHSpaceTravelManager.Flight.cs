@@ -1,0 +1,203 @@
+using System.Collections;
+using UnityEngine;
+using Unity.FPS.Gameplay;
+
+namespace FarAwayHome.SpaceTravel
+{
+    public sealed partial class FAHSpaceTravelManager
+    {
+        const float OrbitHeight = 1200f;
+        public bool Aboard { get; private set; }
+        public bool AtHelm { get; private set; }
+        public static bool InteractPressed => Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton2);
+        float keelHeight, speed;
+        AudioSource engine;
+        Renderer[] exteriorMeshes;
+        bool[] exteriorMeshEnabled;
+        Camera flightCamera, deckCamera;
+        Material galaxy;
+        bool cockpitView, secondDestination, deckWasEnabled, movementWasEnabled, weaponsWereEnabled;
+        int helmFrame;
+        PlayerCharacterController movement;
+        PlayerWeaponsManager weapons;
+        GameObject cockpit;
+        FAHSpaceport Destination => secondDestination ? SecondSpaceport : FirstSpaceport;
+
+        void RepairSceneBindings()
+        {
+            if (!InteriorRoot || !InteriorRoot.gameObject.scene.IsValid())
+            {
+                var interior = GameObject.Find("FAH Giant Spaceship - Generated");
+                if (interior) InteriorRoot = interior.transform;
+            }
+            if (InteriorRoot)
+            {
+                // Keep the walkable deck fixed, including its world-space navigation data.
+                Transform atrium = InteriorRoot.Find("Central Atrium");
+                if (atrium && (!InteriorArrival || !InteriorArrival.IsChildOf(InteriorRoot)))
+                    InteriorArrival = Anchor(atrium, "Vesper boarding arrival", Vector3.up);
+                Transform bridge = InteriorRoot.Find("Command Bridge"), hangar = InteriorRoot.Find("Hangar");
+                if (bridge && !bridge.GetComponentInChildren<FAHShipBridgeConsole>())
+                    Anchor(bridge, "Pilot station", new Vector3(0,1,3)).gameObject.AddComponent<FAHShipBridgeConsole>().TravelManager = this;
+                if (hangar && !hangar.GetComponentInChildren<FAHShipExit>())
+                    Anchor(hangar, "Boarding airlock", new Vector3(0,1,-7)).gameObject.AddComponent<FAHShipExit>().TravelManager = this;
+            }
+            if (ExteriorShip && !ExteriorShip.gameObject.scene.IsValid())
+                ExteriorShip = Instantiate(ExteriorShip, transform);
+            if (!ExteriorShip) return;
+            var parts = ExteriorShip.GetComponentsInChildren<Renderer>();
+            if (parts.Length == 0) return;
+            exteriorMeshes = parts;
+            exteriorMeshEnabled = new bool[parts.Length];
+            for (int i = 0; i < parts.Length; i++) exteriorMeshEnabled[i] = parts[i].enabled;
+            var sounds = Resources.Load<GameObject>("WorldAdditions/spaceship-audio");
+            var cue = sounds ? sounds.transform.Find("Interceptor") : null;
+            if (cue && cue.TryGetComponent<AudioSource>(out var source) && source.clip)
+            {
+                engine = ExteriorShip.gameObject.AddComponent<AudioSource>();
+                engine.clip = source.clip;
+                engine.loop = true;
+                engine.spatialBlend = 0;
+                engine.volume = .18f;
+            }
+            var bounds = parts[0].bounds;
+            foreach (var part in parts) bounds.Encapsulate(part.bounds);
+            keelHeight = ExteriorShip.position.y - bounds.min.y;
+            if (!ExteriorShip.GetComponentInChildren<Collider>())
+            {
+                var hull = ExteriorShip.gameObject.AddComponent<BoxCollider>();
+                hull.center = ExteriorShip.InverseTransformPoint(bounds.center);
+                hull.size = ExteriorShip.InverseTransformVector(bounds.size);
+            }
+            galaxy = Resources.Load<Material>("WorldAdditions/invasion-galaxy-sky");
+        }
+
+        static Transform Anchor(Transform parent, string label, Vector3 local)
+        {
+            var anchor = new GameObject(label).transform;
+            anchor.SetParent(parent, false);
+            anchor.localPosition = local;
+            return anchor;
+        }
+
+        public void EngageHelm()
+        {
+            if (AtHelm || !Aboard || !ExteriorShip || !Player) return;
+            movement = Player.GetComponent<PlayerCharacterController>();
+            weapons = Player.GetComponent<PlayerWeaponsManager>();
+            deckCamera = movement ? movement.PlayerCamera : Camera.main;
+            if (!deckCamera) return;
+            movementWasEnabled = movement && movement.enabled;
+            weaponsWereEnabled = weapons && weapons.enabled;
+            if (movement) movement.enabled = false;
+            if (weapons) weapons.enabled = false;
+            deckWasEnabled = deckCamera.enabled;
+            var station = Anchor(ExteriorShip, "Vesper flight camera", Vector3.zero);
+            flightCamera = station.gameObject.AddComponent<Camera>();
+            flightCamera.CopyFrom(deckCamera);
+            flightCamera.rect = new Rect(0,0,1,1);
+            flightCamera.nearClipPlane = .05f;
+            flightCamera.farClipPlane = 9000f;
+            flightCamera.enabled = true;
+            deckCamera.enabled = false;
+            var sky = station.gameObject.AddComponent<Skybox>();
+            sky.material = galaxy;
+            var prefab = Resources.Load<GameObject>("WorldAdditions/invasion-wasp-cockpit");
+            if (prefab)
+            {
+                cockpit = Instantiate(prefab, station, false);
+                cockpit.transform.localPosition = Vector3.zero;
+                foreach(var collider in cockpit.GetComponentsInChildren<Collider>()) collider.enabled = false;
+            }
+            AtHelm = true;
+            if (engine) engine.Play();
+            helmFrame = Time.frameCount;
+            UpdateCamera();
+        }
+
+        void UpdateCamera()
+        {
+            flightCamera.transform.localPosition = cockpitView ? new Vector3(0,1.8f,3.8f) : new Vector3(0,5,-18);
+            flightCamera.transform.localRotation = Quaternion.Euler(cockpitView ? 0 : 7,0,0);
+            if (cockpit && cockpit.activeSelf != cockpitView) cockpit.SetActive(cockpitView);
+            if (exteriorMeshes != null)
+                for (int i=0; i<exteriorMeshes.Length; i++)
+                    exteriorMeshes[i].enabled = !cockpitView && exteriorMeshEnabled[i];
+            if (engine) engine.pitch = .8f + Mathf.Abs(speed) / 300f;
+            var sky = flightCamera.GetComponent<Skybox>();
+            sky.enabled = galaxy && ExteriorShip.position.y > 320f;
+            if (sky.enabled) flightCamera.clearFlags = CameraClearFlags.Skybox;
+        }
+
+        void ReleaseHelm()
+        {
+            if (!AtHelm) return;
+            AtHelm = false;
+            speed = 0;
+            if (engine) engine.Stop();
+            if (exteriorMeshes != null)
+                for (int i=0; i<exteriorMeshes.Length; i++) exteriorMeshes[i].enabled = exteriorMeshEnabled[i];
+            if (flightCamera) { flightCamera.enabled = false; Destroy(flightCamera.gameObject); }
+            if (deckCamera) deckCamera.enabled = deckWasEnabled;
+            if (movement) movement.enabled = movementWasEnabled;
+            if (weapons) weapons.enabled = weaponsWereEnabled;
+        }
+
+        void OnDisable() => ReleaseHelm();
+
+        IEnumerator Approach(Vector3 end, Quaternion rotation)
+        {
+            Vector3 start = ExteriorShip.position;
+            Quaternion initial = ExteriorShip.rotation;
+            float duration = Mathf.Max(.1f, TransitionSeconds);
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                float u = Mathf.SmoothStep(0, 1, t / duration);
+                ExteriorShip.SetPositionAndRotation(Vector3.Lerp(start,end,u), Quaternion.Slerp(initial,rotation,u));
+                yield return null;
+            }
+            ExteriorShip.SetPositionAndRotation(end, rotation);
+            speed = 0;
+        }
+
+        void Update()
+        {
+            if (!AtHelm || !flightCamera) return;
+            UpdateCamera();
+            if (State != FlightState.InOrbit || Time.timeScale <= 0 || helmFrame == Time.frameCount) return;
+            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton3)) { ReleaseHelm(); return; }
+            if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.JoystickButton9)) cockpitView = !cockpitView;
+            if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.JoystickButton0)) secondDestination = !secondDestination;
+            bool boost = Input.GetButton("Sprint");
+            speed = Mathf.Clamp(speed + Input.GetAxis("Vertical") * 55f * Time.deltaTime, -28f, boost ? 270f : 125f);
+            float roll = (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.JoystickButton4) ? 1 : 0)
+                - (Input.GetKey(KeyCode.R) || Input.GetKey(KeyCode.JoystickButton5) ? 1 : 0);
+            ExteriorShip.Rotate(-Input.GetAxis("Mouse Y") * 2f - Input.GetAxis("Look Y") * 70f * Time.deltaTime,
+                Input.GetAxis("Mouse X") * 2f + (Input.GetAxis("Look X") + Input.GetAxis("Horizontal")) * 70f * Time.deltaTime,
+                roll * 85f * Time.deltaTime, Space.Self);
+            var pos = ExteriorShip.position + ExteriorShip.forward * (speed * Time.deltaTime);
+            pos.y = Mathf.Clamp(pos.y, 240f, 5200f);
+            ExteriorShip.position = pos;
+            if (InteractPressed && NearApproach()) Land(Destination);
+        }
+
+        bool NearApproach() => Destination && Destination.LandingAnchor &&
+            Vector3.Distance(ExteriorShip.position, Destination.LandingAnchor.position + Vector3.up * OrbitHeight) < 510f;
+
+        void OnGUI()
+        {
+            if (!AtHelm || !flightCamera || !Destination) return;
+            Vector3 waypoint = Destination.LandingAnchor.position + Vector3.up * OrbitHeight;
+            var screen = flightCamera.WorldToViewportPoint(waypoint);
+            bool behind = screen.z < 0;
+            float x = Mathf.Clamp(behind ? 1-screen.x : screen.x,.14f,.86f)*Screen.width;
+            float y = Mathf.Clamp(behind ? screen.y : 1-screen.y,.12f,.78f)*Screen.height;
+            GUI.Box(new Rect(x-90,y,180,28),Destination.DisplayName+"  "+Vector3.Distance(ExteriorShip.position,waypoint).ToString("F0")+" m");
+            GUI.Box(new Rect(12,Screen.height-98,560,86),
+                "VESPER-9    "+State+"    "+speed.ToString("F0")+" m/s    ALT "+ExteriorShip.position.y.ToString("F0")+" m\n"+
+                "W/S or left stick: throttle   •   Mouse / right stick: steer   •   Q/R or bumpers: roll\n"+
+                "C / R3: camera    F / Y: leave helm    Tab / A: destination    Sprint: boost\n"+
+                (NearApproach() ? "E / X: request assisted landing" : "Fly to the marked orbital approach"));
+        }
+    }
+}

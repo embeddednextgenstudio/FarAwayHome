@@ -23,18 +23,18 @@ namespace FarAwayHome.SpaceTravel
         {
             if (TravelManager == null || TravelManager.CurrentPort != this ||
                 TravelManager.State != FAHSpaceTravelManager.FlightState.Docked) return;
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            GameObject player = TravelManager.Player ? TravelManager.Player.gameObject : null;
             if (player == null) return;
             Vector3 target = InteractionPoint != null ? InteractionPoint.position : transform.position;
             if (Vector3.Distance(player.transform.position, target) > InteractionRange) return;
             GUI.Box(new Rect(20, Screen.height - 108, 420, 84), DisplayName);
-            GUI.Label(new Rect(32, Screen.height - 78, 395, 35), "Press E to board your spaceship");
+            GUI.Label(new Rect(32, Screen.height - 78, 395, 35), "E / X to board your spaceship");
         }
 
         void Update()
         {
-            if (TravelManager == null || !Input.GetKeyDown(KeyCode.E)) return;
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (TravelManager == null || !FAHSpaceTravelManager.InteractPressed) return;
+            GameObject player = TravelManager.Player ? TravelManager.Player.gameObject : null;
             if (player == null) return;
             Vector3 target = InteractionPoint != null ? InteractionPoint.position : transform.position;
             if (Vector3.Distance(player.transform.position, target) <= InteractionRange)

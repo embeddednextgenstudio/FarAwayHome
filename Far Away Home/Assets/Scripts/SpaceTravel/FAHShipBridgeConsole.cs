@@ -12,26 +12,25 @@ namespace FarAwayHome.SpaceTravel
         void Update()
         {
             if (TravelManager == null || TravelManager.Player == null ||
-                !IsNearby() || TravelManager.IsBusy) return;
+                !TravelManager.Aboard || TravelManager.AtHelm || !IsNearby() || TravelManager.IsBusy) return;
 
-            if (Input.GetKeyDown(KeyCode.E) &&
+            if (FAHSpaceTravelManager.InteractPressed &&
                 TravelManager.State == FAHSpaceTravelManager.FlightState.Docked)
                 TravelManager.Launch();
             if (TravelManager.State == FAHSpaceTravelManager.FlightState.InOrbit)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha1)) TravelManager.LandAtFirstPort();
-                if (Input.GetKeyDown(KeyCode.Alpha2)) TravelManager.LandAtSecondPort();
+                if (FAHSpaceTravelManager.InteractPressed) TravelManager.EngageHelm();
             }
         }
 
         void OnGUI()
         {
             if (TravelManager == null || TravelManager.Player == null ||
-                !IsNearby() || TravelManager.IsBusy) return;
+                !TravelManager.Aboard || TravelManager.AtHelm || !IsNearby() || TravelManager.IsBusy) return;
             string prompt = TravelManager.State == FAHSpaceTravelManager.FlightState.Docked
-                ? "E: Launch into orbit"
+                ? "E / X: Launch into orbit"
                 : TravelManager.State == FAHSpaceTravelManager.FlightState.InOrbit
-                    ? "1: Land at City 1     2: Land at City 2"
+                    ? "E / X: Resume flight control"
                     : "";
             if (!string.IsNullOrEmpty(prompt))
                 GUI.Box(new Rect(20, Screen.height - 85, 430, 54), prompt);
