@@ -31,6 +31,7 @@ namespace FarAwayHome.Gameplay
             internal GameObject Body;
             internal Health Health;
             internal InvasionCombatMotion Motion;
+            internal FAHEnemyCombatReactions Reactions;
             internal float NextShot;
             internal float FireAt;
             internal Transform Target;
@@ -469,7 +470,11 @@ namespace FarAwayHome.Gameplay
                 actor.Affiliation = playerActor && playerActor.Affiliation == 1 ? 2 : 1;
                 actor.AimPoint = marker;
             }
-            health.OnDamaged += (_, _) => motion?.Flinch();
+            var reactions = root.AddComponent<FAHEnemyCombatReactions>();
+            // The mission commander survives the ground encounter to launch the pursuit.
+            reactions.EnableFinisher = hp < 300 || heavy || phase != Phase.Battle;
+            health.OnDamaged += (amount, source) => motion?.Flinch(amount / Mathf.Max(1f,hp),
+                source ? root.transform.InverseTransformDirection(root.transform.position - source.transform.position).normalized : Vector3.back);
             health.OnDie += () =>
             {
                 box.enabled = false;
@@ -480,9 +485,24 @@ namespace FarAwayHome.Gameplay
                 }
                 PlayEnemySound(hp >= 260 ? commanderDeath : soldierDeath, root.transform.position + Vector3.up, .95f, 1f);
                 motion?.Fall();
-                if (drone) root.transform.position = Ground(root.transform.position) + Vector3.up * .24f;
+                if (drone) StartCoroutine(DroneCrash(root.transform,Ground(root.transform.position) + Vector3.up * .24f));
+                else if (motion && motion.HasRig) motion.BeginRagdoll();
             };
-            return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Heavy = heavy, Drone = drone, Motion = motion };
+            return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Heavy = heavy, Drone = drone, Motion = motion, Reactions = reactions };
+        }
+
+        System.Collections.IEnumerator DroneCrash(Transform drone, Vector3 ground)
+        {
+            Vector3 start = drone.position;
+            Quaternion attitude = drone.rotation;
+            float seconds = Mathf.Clamp(Mathf.Sqrt(2f * Vector3.Distance(start,ground)/9.81f),.25f,1.2f);
+            for(float elapsed=0; drone && elapsed<seconds; elapsed+=Time.deltaTime)
+            {
+                float t=elapsed/seconds;
+                drone.SetPositionAndRotation(Vector3.Lerp(start,ground,t*t),attitude * Quaternion.Euler(27*t,35*t,95*t));
+                yield return null;
+            }
+            if (drone) drone.position=ground;
         }
 
         void TickBattle()
@@ -625,6 +645,7 @@ namespace FarAwayHome.Gameplay
             {
                 var enemy = attackers[i];
                 if (!enemy.Alive) continue;
+                if (enemy.Reactions && enemy.Reactions.Interrupted) { enemy.Target = null; continue; }
                 if (enemy.Target)
                 {
                     if (now < enemy.FireAt) continue;

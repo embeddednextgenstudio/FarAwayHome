@@ -14,9 +14,18 @@ namespace FarAwayHome.Gameplay
         [Serializable] sealed class WeaponState { public string id; public float ammo; public int reserve; }
         [Serializable] sealed class WorldPosition { public string id; public Vector3 position; public Quaternion rotation; }
         [Serializable] sealed class AllyState { public string id; public Vector3 position; public float health; public float stamina; }
+        [Serializable] public sealed class ShipState
+        {
+            public bool aboard, inOrbit, secondPort;
+            public Vector3 position;
+            public Quaternion rotation;
+        }
+        public static event Func<ShipState> CaptureShip;
+        public static event Action<ShipState> RestoreShip;
         [Serializable] sealed class Snapshot
         {
             public int version = 1;
+            public ShipState ship;
             public Vector3 position;
             public Quaternion rotation;
             public float health, stamina, maxStamina;
@@ -265,7 +274,7 @@ namespace FarAwayHome.Gameplay
             var snapshot = new Snapshot
             {
                 position = Player.transform.position, rotation = Player.transform.rotation,
-                campaignCheckpoint = CampaignCheckpoint,
+                campaignCheckpoint = CampaignCheckpoint, ship = CaptureShip?.Invoke(),
                 health = health.CurrentHealth, stamina = Player.Stamina, maxStamina = Player.MaxStamina,
                 recovery = Player.IsDead || returnAt >= 0f, equipped = weapons ? weapons.ActiveWeaponIndex : -1,
                 jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
@@ -336,6 +345,7 @@ namespace FarAwayHome.Gameplay
                     }
                 }
             MovePlayer(saved.recovery?ClinicBed.position:saved.position,saved.recovery?ClinicBed.rotation:saved.rotation);
+            if (saved.ship != null && !saved.recovery) RestoreShip?.Invoke(saved.ship);
             float maximum=Mathf.Max(100f,saved.maxStamina);
             Player.RestoreFreeRoamVitals(saved.recovery?health.MaxHealth:Mathf.Max(1f,saved.health),
                 saved.recovery?maximum:saved.stamina,maximum);

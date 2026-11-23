@@ -117,7 +117,51 @@ namespace FarAwayHome.Gameplay
         }
 
         internal void Charge() => charge = 1f;
-        internal void Flinch() => impact = 1f;
+        Vector3 hitDirection = Vector3.back;
+        FAHEnemyCombatReactions reactions;
+        internal void Flinch() => Flinch(.12f,Vector3.back);
+        internal void Flinch(float fraction,Vector3 direction)
+        {
+            impact=Mathf.Clamp(.65f+fraction*4f,.65f,2.1f);
+            hitDirection=direction;
+            if (!reactions) reactions=GetComponent<FAHEnemyCombatReactions>();
+        }
+
+        internal void BeginRagdoll() => StartCoroutine(RagdollAfterFall());
+
+        System.Collections.IEnumerator RagdollAfterFall()
+        {
+            yield return new WaitForSeconds(.4f);
+            if (!animator || !animator.isHuman || !HasRig) yield break;
+            var bones = new[]{ HumanBodyBones.Hips,HumanBodyBones.Chest,HumanBodyBones.Head,
+                HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,
+                HumanBodyBones.LeftUpperLeg,HumanBodyBones.LeftLowerLeg,HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg };
+            var bodies=new System.Collections.Generic.Dictionary<Transform,Rigidbody>();
+            graph.Destroy();
+            animator.enabled=false;
+            foreach(var id in bones)
+            {
+                var joint=animator.GetBoneTransform(id);
+                if (!joint || joint.lossyScale.x <= .0001f) continue;
+                var body=joint.GetComponent<Rigidbody>() ?? joint.gameObject.AddComponent<Rigidbody>();
+                body.mass=id==HumanBodyBones.Hips ? 7f : 2f;
+                body.isKinematic=false;
+                var collider=joint.gameObject.AddComponent<SphereCollider>();
+                collider.radius=(id==HumanBodyBones.Hips || id==HumanBodyBones.Chest ? .15f : .085f) / Mathf.Abs(joint.lossyScale.x);
+                var ancestor=joint.parent;
+                while(ancestor && !bodies.ContainsKey(ancestor)) ancestor=ancestor.parent;
+                if(ancestor)
+                {
+                    var link=joint.gameObject.AddComponent<CharacterJoint>();
+                    link.connectedBody=bodies[ancestor];
+                    link.enableProjection=true;
+                }
+                bodies[joint]=body;
+                body.AddForce(transform.TransformDirection(hitDirection)*Mathf.Clamp(impact+1f,1f,3f),ForceMode.VelocityChange);
+            }
+            yield return new WaitForSeconds(7f);
+            foreach(var body in bodies.Values) if(body) body.isKinematic=true;
+        }
         internal void Fire()
         {
             charge = 0f;
@@ -161,16 +205,17 @@ namespace FarAwayHome.Gameplay
                 }
             }
 
-            if (HasRig && !fallen && impact > .02f)
+            float stagger = reactions && reactions.Interrupted ? .7f + reactions.ExecutionPose : 0f;
+            if (HasRig && !fallen && (impact > .02f || stagger>0))
             {
                 var chest = animator.GetBoneTransform(HumanBodyBones.Chest);
-                if (chest) chest.rotation = Quaternion.AngleAxis(-10f * impact, transform.right) * chest.rotation;
+                if (chest) chest.rotation = (Quaternion.AngleAxis((hitDirection.z*13f*impact-16f*stagger), transform.right) * Quaternion.AngleAxis(-hitDirection.x*14f*impact, transform.forward)) * chest.rotation;
             }
-            else if (!HasRig && visual)
+            else if (!HasRig && visual && !(fallen && animator && !animator.enabled))
             {
                 float stride = Time.time < movingUntil ? Mathf.Sin(Time.time * 12f) : 0f;
-                float roll = fallen ? 78f : stride * 4f + impact * 13f;
-                float pitch = charge * 6f - recoil * 12f - impact * 7f;
+                float roll = fallen ? 78f : stride * 4f + hitDirection.x * impact * 13f + stagger * 10f;
+                float pitch = charge * 6f - recoil * 12f + hitDirection.z * impact * 10f - stagger * 14f;
                 var target = restingRotation * Quaternion.Euler(pitch, 0f, roll);
                 visual.localRotation = Quaternion.Slerp(visual.localRotation, target, 1f - Mathf.Exp(-12f * dt));
                 var offset = fallen ? Vector3.up * .32f : Vector3.up * (Mathf.Abs(stride) * .08f) - Vector3.forward * (recoil * .15f);

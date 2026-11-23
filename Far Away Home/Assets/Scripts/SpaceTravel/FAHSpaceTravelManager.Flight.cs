@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using Unity.FPS.Gameplay;
+using FarAwayHome.Gameplay;
 
 namespace FarAwayHome.SpaceTravel
 {
@@ -11,6 +12,8 @@ namespace FarAwayHome.SpaceTravel
         public bool AtHelm { get; private set; }
         public static bool InteractPressed => Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton2);
         float keelHeight, speed;
+        ShipPassenger watch;
+        Transform watchSeat;
         AudioSource engine;
         Renderer[] exteriorMeshes;
         bool[] exteriorMeshEnabled;
@@ -37,6 +40,18 @@ namespace FarAwayHome.SpaceTravel
                 if (atrium && (!InteriorArrival || !InteriorArrival.IsChildOf(InteriorRoot)))
                     InteriorArrival = Anchor(atrium, "Vesper boarding arrival", Vector3.up);
                 Transform bridge = InteriorRoot.Find("Command Bridge"), hangar = InteriorRoot.Find("Hangar");
+                if (bridge)
+                {
+                    watchSeat=Anchor(bridge,"Navigator seat",new Vector3(3.2f,.55f,3.8f));
+                    var chair=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    chair.name="Navigator bench";
+                    chair.transform.SetParent(watchSeat,false);
+                    chair.transform.localPosition=Vector3.down*.25f;
+                    chair.transform.localScale=new Vector3(.85f,.48f,.78f);
+                    var deck=bridge.Find("Walkable Deck");
+                    if (deck) chair.GetComponent<Renderer>().sharedMaterial=deck.GetComponent<Renderer>().sharedMaterial;
+                    watch=gameObject.AddComponent<ShipPassenger>();
+                }
                 if (bridge && !bridge.GetComponentInChildren<FAHShipBridgeConsole>())
                     Anchor(bridge, "Pilot station", new Vector3(0,1,3)).gameObject.AddComponent<FAHShipBridgeConsole>().TravelManager = this;
                 if (hangar && !hangar.GetComponentInChildren<FAHShipExit>())
@@ -111,6 +126,7 @@ namespace FarAwayHome.SpaceTravel
             }
             AtHelm = true;
             if (engine) engine.Play();
+            if (watch && Companion) watch.TakeWatch(Companion.GetComponent<MainHubFemaleSoldierCompanion>(),watchSeat);
             helmFrame = Time.frameCount;
             UpdateCamera();
         }
@@ -135,6 +151,7 @@ namespace FarAwayHome.SpaceTravel
             AtHelm = false;
             speed = 0;
             if (engine) engine.Stop();
+            if (watch) watch.EndWatch();
             if (exteriorMeshes != null)
                 for (int i=0; i<exteriorMeshes.Length; i++) exteriorMeshes[i].enabled = exteriorMeshEnabled[i];
             if (flightCamera) { flightCamera.enabled = false; Destroy(flightCamera.gameObject); }
@@ -143,7 +160,38 @@ namespace FarAwayHome.SpaceTravel
             if (weapons) weapons.enabled = weaponsWereEnabled;
         }
 
-        void OnDisable() => ReleaseHelm();
+        void OnEnable()
+        {
+            FreeRoamSession.CaptureShip += CaptureFlight;
+            FreeRoamSession.RestoreShip += RestoreFlight;
+        }
+
+        void OnDisable()
+        {
+            FreeRoamSession.CaptureShip -= CaptureFlight;
+            FreeRoamSession.RestoreShip -= RestoreFlight;
+            ReleaseHelm();
+        }
+
+        FreeRoamSession.ShipState CaptureFlight()
+        {
+            if (!ExteriorShip || !CurrentPort) return null;
+            return new FreeRoamSession.ShipState { aboard=Aboard, inOrbit=State==FlightState.InOrbit,
+                secondPort=CurrentPort==SecondSpaceport, position=ExteriorShip.position, rotation=ExteriorShip.rotation };
+        }
+
+        void RestoreFlight(FreeRoamSession.ShipState snapshot)
+        {
+            CurrentPort = snapshot.secondPort ? SecondSpaceport : FirstSpaceport;
+            Aboard = snapshot.aboard;
+            if (Aboard) PrepareDeckNavigation();
+            if (snapshot.inOrbit && Aboard && ExteriorShip)
+            {
+                State = FlightState.InOrbit;
+                ExteriorShip.SetPositionAndRotation(snapshot.position,snapshot.rotation);
+            }
+            else PositionExteriorAtPort(CurrentPort);
+        }
 
         IEnumerator Approach(Vector3 end, Quaternion rotation)
         {

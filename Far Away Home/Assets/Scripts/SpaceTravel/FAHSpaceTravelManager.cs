@@ -85,6 +85,23 @@ namespace FarAwayHome.SpaceTravel
             State = FlightState.InOrbit;
         }
 
+        public void RequestPickup(FAHSpaceport port)
+        {
+            if (Aboard || State != FlightState.Docked || !ExteriorShip || !port || !port.LandingAnchor || port == CurrentPort) return;
+            StartCoroutine(Ferry(port));
+        }
+
+        IEnumerator Ferry(FAHSpaceport port)
+        {
+            State = FlightState.Launching;
+            yield return Approach(ExteriorShip.position + Vector3.up * 120f, ExteriorShip.rotation);
+            State = FlightState.Landing;
+            yield return Approach(port.LandingAnchor.position + Vector3.up * 120f, port.LandingAnchor.rotation);
+            yield return Approach(port.LandingAnchor.position + Vector3.up * keelHeight, port.LandingAnchor.rotation);
+            CurrentPort = port;
+            State = FlightState.Docked;
+        }
+
         public void LandAtFirstPort() => Land(FirstSpaceport);
         public void LandAtSecondPort() => Land(SecondSpaceport);
 

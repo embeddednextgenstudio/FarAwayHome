@@ -72,6 +72,10 @@ namespace FarAwayHome.Gameplay.Social
         public static string SavePath(string key)=>Path.Combine(Application.persistentDataPath,key+".json");
         public bool Save()
         {
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("FAH.CompanionRepair.Verification",false) &&
+                SaveKey == "FarAwayHome.SocialResidents.v1") return false;
+#endif
             if(SaveReadOnly||Ledger==null)return false;
             string destination=SavePath(SaveKey),temporary=destination+".tmp";
             try
