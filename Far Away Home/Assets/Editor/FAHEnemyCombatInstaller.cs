@@ -35,6 +35,9 @@ public static class FAHEnemyCombatInstaller
                 FAHEnemyCombatReactions reactions = enemy.GetComponent<FAHEnemyCombatReactions>();
                 if (reactions == null) reactions = enemy.gameObject.AddComponent<FAHEnemyCombatReactions>();
                 reactions.Kind = FAHEnemyCombatReactions.EnemyKind.Robot;
+                FAHProceduralCombatFX fx = enemy.GetComponent<FAHProceduralCombatFX>();
+                if (fx == null) fx = enemy.gameObject.AddComponent<FAHProceduralCombatFX>();
+                fx.IsRobot = true;
                 // No death visual is guessed: the user can assign a matching ragdoll or wreck prefab.
                 // Existing EnemyController death VFX and loot remain untouched.
                 PrefabUtility.SaveAsPrefabAsset(editable, path);
@@ -44,7 +47,7 @@ public static class FAHEnemyCombatInstaller
         }
         Debug.Log("FAH: Installed combat reaction components on " + installed + " FPS enemy prefabs.");
         EditorUtility.DisplayDialog("Enemy reactions installed",
-            "Updated " + installed + " enemy prefabs. Hit/stagger hooks are ready. For visible animations assign Animator Hit/Stagger triggers; for ragdolls assign a matching Death Visual Prefab and VFX in each prefab.", "OK");
+            "Updated " + installed + " enemy prefabs. Procedural flinches, sparks and robot wreckage now work without animation clips. Optional custom animation clips and humanoid ragdolls can still be assigned.", "OK");
     }
 
     [MenuItem("Tools/Far Away Home/Combat/Add Reactions To Selected Enemy")]
@@ -57,6 +60,8 @@ public static class FAHEnemyCombatInstaller
         if (enemy == null) { Debug.LogWarning("Selected object has no EnemyController."); return; }
         if (enemy.GetComponent<FAHEnemyCombatReactions>() == null)
             Undo.AddComponent<FAHEnemyCombatReactions>(enemy.gameObject);
+        if (enemy.GetComponent<FAHProceduralCombatFX>() == null)
+            Undo.AddComponent<FAHProceduralCombatFX>(enemy.gameObject);
         Debug.Log("Added combat reactions to " + enemy.name, enemy);
     }
 }
