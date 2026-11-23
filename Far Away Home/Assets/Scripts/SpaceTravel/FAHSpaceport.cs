@@ -14,21 +14,47 @@ namespace FarAwayHome.SpaceTravel
 
         Transform boardingRamp;
         Quaternion rampClosed, rampOpen;
-        Transform player;
+        Collider landingSurface;
         float doorFraction;
         bool atTerminal;
 
         void Start()
         {
             if (!LandingAnchor || !InteractionPoint || !TravelManager) return;
-            player = TravelManager.Player;
-            DisplayName = TravelManager.SecondSpaceport == this ? "Meridian Spaceport" : "Helix Spaceport";
-            var pad = transform.Find("Landing Pad");
-            if (!pad || !pad.TryGetComponent<Renderer>(out var deck)) return;
-            Material steel = deck.sharedMaterial;
-            var trim = transform.Find("Dock Light Strip")?.GetComponent<Renderer>();
-            Material glow = trim ? trim.sharedMaterial : steel;
-            Vector3 lip = transform.TransformPoint(new Vector3(-18f,.12f,-8));
+            bool meridian = TravelManager.SecondSpaceport == this;
+            DisplayName = meridian ? "Meridian Spaceport" : "Helix Spaceport";
+            var legacyDeck = transform.Find("Landing Pad");
+            var legacyStrip = transform.Find("Dock Light Strip");
+            var deckRenderer = legacyDeck ? legacyDeck.GetComponent<Renderer>() : null;
+            var trimRenderer = legacyStrip ? legacyStrip.GetComponent<Renderer>() : null;
+            Material steel = deckRenderer ? deckRenderer.sharedMaterial : null;
+            Material glow = trimRenderer ? trimRenderer.sharedMaterial : steel;
+
+            var oldPlatform = GameObject.Find(meridian ? "Spaceport 2" : "Spaceport 1");
+            if (oldPlatform && (oldPlatform.transform.position-transform.position).sqrMagnitude < 4f)
+                DisableSurface(oldPlatform.transform);
+            foreach (Transform child in transform)
+            {
+                if (child.name == "Landing Pad" || child.name == "Dock Light Strip" ||
+                    child.name == "Access Light Strip" || child.name == "Boarding Walkway" ||
+                    child.name == "Terminal Frame") DisableSurface(child);
+            }
+
+            var deck = DockPart("Vesper landing deck",new Vector3(0,-.45f,0),new Vector3(40,.9f,34),steel);
+            landingSurface = deck.GetComponent<Collider>();
+            for (int side=-1;side<=1;side+=2)
+            {
+                for (int i=0;i<5;i++)
+                    DockPart("Berth guidance light",new Vector3(side*9,.018f,i*4.5f-9),
+                        new Vector3(.16f,.035f,2.4f),glow,false);
+                DockPart("Berth threshold",new Vector3(0,.018f,side*12),new Vector3(12,.035f,.14f),glow,false);
+                DockPart("Departure shelter column",new Vector3(-16,1.65f,-7+side*3),
+                    new Vector3(.32f,3.3f,.32f),steel);
+            }
+            DockPart("Departure shelter roof",new Vector3(-15.2f,3.4f,-7),new Vector3(4.5f,.28f,7.5f),steel);
+            DockPart("Boarding kiosk",new Vector3(-14,.6f,-6),new Vector3(1.1f,1.2f,.65f),steel);
+            DockPart("Kiosk display",new Vector3(-14,1.38f,-6),new Vector3(.92f,.38f,.34f),glow,false);
+            Vector3 lip = transform.TransformPoint(new Vector3(-19.8f,.12f,-8));
             Vector3 foot = lip - transform.right * 36;
             if (Physics.Raycast(foot+Vector3.up*12,Vector3.down,out var hit,85f,~0,QueryTriggerInteraction.Ignore))
             {
@@ -72,6 +98,19 @@ namespace FarAwayHome.SpaceTravel
             hinge.localRotation=rampClosed;
         }
 
+        static void DisableSurface(Transform target)
+        {
+            foreach (var collider in target.GetComponents<Collider>()) collider.enabled=false;
+            foreach (var renderer in target.GetComponents<Renderer>()) renderer.enabled=false;
+        }
+
+        Transform DockPart(string label, Vector3 local, Vector3 size, Material material, bool solid=true)
+        {
+            var part=Panel(label,transform.TransformPoint(local),size,transform.rotation,material);
+            if (!solid) part.GetComponent<Collider>().enabled=false;
+            return part;
+        }
+
         Transform Panel(string label, Vector3 pos, Vector3 scale, Quaternion rotation, Material material)
         {
             var panel=GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -90,31 +129,45 @@ namespace FarAwayHome.SpaceTravel
             InteractionPoint = transform.Find("Boarding Terminal");
         }
 
+        static bool OnPlatform(Collider platform, Vector3 feet)
+        {
+            if (!platform || !platform.enabled || !platform.gameObject.activeInHierarchy) return false;
+            var bounds = platform.bounds;
+            return feet.y >= bounds.max.y - .8f && feet.y <= bounds.max.y + 3f &&
+                (platform.ClosestPoint(new Vector3(feet.x, bounds.center.y, feet.z)) -
+                 new Vector3(feet.x, bounds.center.y, feet.z)).sqrMagnitude <= .25f;
+        }
+
+        bool CanReach(Transform player) => player && InteractionPoint &&
+            ((player.position - InteractionPoint.position).sqrMagnitude <= InteractionRange * InteractionRange ||
+             OnPlatform(landingSurface,player.position));
+
         void OnGUI()
         {
-            if (TravelManager == null || TravelManager.Aboard ||
-                TravelManager.State != FAHSpaceTravelManager.FlightState.Docked) return;
-            GameObject player = TravelManager.Player ? TravelManager.Player.gameObject : null;
-            if (player == null) return;
-            Vector3 target = InteractionPoint != null ? InteractionPoint.position : transform.position;
-            if (Vector3.Distance(player.transform.position, target) > InteractionRange) return;
-            GUI.Box(new Rect(20, Screen.height - 108, 420, 84), DisplayName);
-            GUI.Label(new Rect(32, Screen.height - 78, 395, 35), TravelManager.CurrentPort == this ? "E / X to board your spaceship" : "E / X to request Vesper pickup");
+            if (!TravelManager || TravelManager.Aboard || !CanReach(TravelManager.Player)) return;
+            string prompt = TravelManager.IsBusy ? "Vesper en route  |  Stand by for docking" :
+                TravelManager.CurrentPort == this ? "E / X   Board and launch     F / Y   Explore ship interior" :
+                "E / X   Call Vesper to this platform";
+            GUI.Box(new Rect(20, Screen.height - 110, 475, 62), DisplayName + "\n" + prompt);
         }
 
         void Update()
         {
-            if (!TravelManager || !player || !InteractionPoint) return;
-            atTerminal = (player.position - InteractionPoint.position).sqrMagnitude <= InteractionRange * InteractionRange;
+            if (!TravelManager) return;
+            atTerminal = CanReach(TravelManager.Player);
             bool docked = TravelManager.CurrentPort == this && TravelManager.State == FAHSpaceTravelManager.FlightState.Docked;
             if (boardingRamp)
             {
                 doorFraction=Mathf.MoveTowards(doorFraction,docked && (atTerminal || TravelManager.Aboard) ? 1f : 0f,Time.deltaTime*1.8f);
                 boardingRamp.localRotation=Quaternion.Slerp(rampClosed,rampOpen,doorFraction);
             }
-            if (!atTerminal || TravelManager.Aboard || !FAHSpaceTravelManager.InteractPressed) return;
-            if (docked) TravelManager.Board(this);
-            else TravelManager.RequestPickup(this);
+            if (!atTerminal || TravelManager.Aboard || TravelManager.IsBusy || Time.timeScale <= 0f) return;
+            if (FAHSpaceTravelManager.InteractPressed)
+            {
+                if (docked) TravelManager.BoardForFlight(this);
+                else TravelManager.RequestPickup(this);
+            }
+            else if (docked && FAHSpaceTravelManager.DeckPressed) TravelManager.Board(this);
         }
     }
 }

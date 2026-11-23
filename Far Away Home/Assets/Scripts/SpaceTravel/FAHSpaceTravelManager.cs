@@ -70,10 +70,19 @@ namespace FarAwayHome.SpaceTravel
             return true;
         }
 
+        public void BoardForFlight(FAHSpaceport port)
+        {
+            if (!Board(port)) return;
+            if (pilotStation) MoveParty(pilotStation.position,pilotStation.rotation);
+            Launch();
+        }
+
         public void Launch()
         {
             if (!Aboard || IsBusy || State != FlightState.Docked || ExteriorShip == null) return;
             EngageHelm();
+            if (!AtHelm) return;
+            secondDestination = CurrentPort == FirstSpaceport;
             StartCoroutine(LaunchSequence());
         }
 

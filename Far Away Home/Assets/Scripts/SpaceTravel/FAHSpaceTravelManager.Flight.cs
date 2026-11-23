@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Unity.FPS.Gameplay;
 using FarAwayHome.Gameplay;
 
@@ -10,7 +11,9 @@ namespace FarAwayHome.SpaceTravel
         const float OrbitHeight = 1200f;
         public bool Aboard { get; private set; }
         public bool AtHelm { get; private set; }
-        public static bool InteractPressed => Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton2);
+        public static bool InteractPressed => Keyboard.current?.eKey.wasPressedThisFrame == true || Gamepad.current?.buttonWest.wasPressedThisFrame == true;
+        public static bool DeckPressed => Keyboard.current?.fKey.wasPressedThisFrame == true || Gamepad.current?.buttonNorth.wasPressedThisFrame == true;
+        Transform pilotStation;
         float keelHeight, speed;
         ShipPassenger watch;
         Transform watchSeat;
@@ -54,6 +57,7 @@ namespace FarAwayHome.SpaceTravel
                 }
                 if (bridge && !bridge.GetComponentInChildren<FAHShipBridgeConsole>())
                     Anchor(bridge, "Pilot station", new Vector3(0,1,3)).gameObject.AddComponent<FAHShipBridgeConsole>().TravelManager = this;
+                if (bridge) pilotStation = bridge.GetComponentInChildren<FAHShipBridgeConsole>()?.transform;
                 if (hangar && !hangar.GetComponentInChildren<FAHShipExit>())
                     Anchor(hangar, "Boarding airlock", new Vector3(0,1,-7)).gameObject.AddComponent<FAHShipExit>().TravelManager = this;
             }
@@ -124,6 +128,7 @@ namespace FarAwayHome.SpaceTravel
                 cockpit.transform.localPosition = Vector3.zero;
                 foreach(var collider in cockpit.GetComponentsInChildren<Collider>()) collider.enabled = false;
             }
+            cockpitView = cockpit != null;
             AtHelm = true;
             if (engine) engine.Play();
             if (watch && Companion) watch.TakeWatch(Companion.GetComponent<MainHubFemaleSoldierCompanion>(),watchSeat);
@@ -213,7 +218,7 @@ namespace FarAwayHome.SpaceTravel
             if (!AtHelm || !flightCamera) return;
             UpdateCamera();
             if (State != FlightState.InOrbit || Time.timeScale <= 0 || helmFrame == Time.frameCount) return;
-            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton3)) { ReleaseHelm(); return; }
+            if (DeckPressed) { ReleaseHelm(); return; }
             if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.JoystickButton9)) cockpitView = !cockpitView;
             if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.JoystickButton0)) secondDestination = !secondDestination;
             bool boost = Input.GetButton("Sprint");
@@ -234,6 +239,13 @@ namespace FarAwayHome.SpaceTravel
 
         void OnGUI()
         {
+            if (Aboard && !AtHelm)
+            {
+                var station = State == FlightState.Docked ? InteriorRoot?.Find("Hangar") : null;
+                string helm = pilotStation && Player ? Mathf.CeilToInt(Vector3.Distance(Player.position,pilotStation.position))+" m to pilot station" : "Command Bridge";
+                GUI.Box(new Rect(20,24,470,36),station ? helm+"   |   Hangar airlock to disembark" : helm+"   |   E / X at the console to resume");
+                return;
+            }
             if (!AtHelm || !flightCamera || !Destination) return;
             Vector3 waypoint = Destination.LandingAnchor.position + Vector3.up * OrbitHeight;
             var screen = flightCamera.WorldToViewportPoint(waypoint);
