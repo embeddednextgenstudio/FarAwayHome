@@ -40,6 +40,18 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void Awake()
     {
+        // Hidden template menus still receive keyboard and controller Submit events.
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+        {
+            foreach (var menu in root.GetComponentsInChildren<Unity.FPS.UI.MenuNavigation>(true)) menu.enabled = false;
+            foreach (var load in root.GetComponentsInChildren<Unity.FPS.UI.LoadSceneButton>(true))
+            {
+                load.enabled = false;
+                if (load.TryGetComponent<UnityEngine.UI.Button>(out var button)) button.interactable = false;
+            }
+        }
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
         m_White = new Texture2D(1, 1, TextureFormat.RGBA32, false);
         m_White.SetPixel(0, 0, Color.white);
         m_White.Apply();
