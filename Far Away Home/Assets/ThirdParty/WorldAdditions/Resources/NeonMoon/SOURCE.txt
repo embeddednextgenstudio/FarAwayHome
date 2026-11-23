@@ -1,0 +1,5 @@
+Neon Moon Bedroom by dylanheyes
+https://skfb.ly/pNUZy
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Adaptations: optimized FBX geometry and Unity material, lighting and interaction integration.

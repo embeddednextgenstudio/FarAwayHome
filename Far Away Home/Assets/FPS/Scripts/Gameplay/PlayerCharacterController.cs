@@ -230,11 +230,63 @@ namespace Unity.FPS.Gameplay
         }
 
         public bool IsSwimming { get; private set; }
+        internal Transform PickupSeat { get; private set; }
+        internal bool DrivingPickup { get; private set; }
+        bool controllerBeforePickup;
+        float pickupYaw;
+
+        internal bool EnterPickupSeat(Transform seat, bool driving)
+        {
+            if (!seat || PickupSeat || !m_Controller || IsDead || IsSwimming) return false;
+            SetCrouchingState(false, true);
+            UpdateCharacterHeight(true);
+            controllerBeforePickup = m_Controller.enabled;
+            m_Controller.enabled = false;
+            PickupSeat = seat;
+            DrivingPickup = driving;
+            pickupYaw = seat.eulerAngles.y;
+            transform.SetPositionAndRotation(seat.position, Quaternion.Euler(0, pickupYaw, 0));
+            m_Controller.enabled = controllerBeforePickup;
+            CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
+            IsGrounded = true;
+            return true;
+        }
+
+        internal void LeavePickupSeat(Vector3 foot)
+        {
+            PickupSeat = null;
+            DrivingPickup = false;
+            if (m_Controller) m_Controller.enabled = false;
+            transform.position = foot;
+            CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
+            if (m_Controller) m_Controller.enabled = controllerBeforePickup;
+        }
+
+        void SyncPickupSeat()
+        {
+            float yaw = PickupSeat.eulerAngles.y;
+            transform.Rotate(0, Mathf.DeltaAngle(pickupYaw, yaw), 0, Space.World);
+            pickupYaw = yaw;
+            transform.position = PickupSeat.position;
+        }
+
+        void LateUpdate()
+        {
+            if (PickupSeat) SyncPickupSeat();
+        }
         FarAwayHome.Gameplay.CommunalPool swimPool;
         bool weaponBeforeSwimming;
         void Update()
         {
             if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
+
+            if (PickupSeat)
+            {
+                HasJumpedThisFrame = false;
+                SyncPickupSeat();
+                if (!IsDead) HandleCharacterLook();
+                return;
+            }
 
             // check for Y kill
             if (!IsDead && transform.position.y < KillHeight)
@@ -359,7 +411,7 @@ namespace Unity.FPS.Gameplay
             }
         }
 
-        void HandleCharacterMovement()
+        void HandleCharacterLook()
         {
             // horizontal character rotation
             {
@@ -381,6 +433,11 @@ namespace Unity.FPS.Gameplay
                 PlayerCamera.transform.localEulerAngles = new Vector3(m_CameraVerticalAngle, 0, 0);
             }
 
+        }
+
+        void HandleCharacterMovement()
+        {
+            HandleCharacterLook();
             if(IsSwimming)
             {
                 swimPool.Swim(this,m_Controller,m_InputHandler);

@@ -290,7 +290,7 @@ namespace FarAwayHome.Gameplay
 
         string MarsTravelBlock()
         {
-            if (!Player || !Player.isActiveAndEnabled || Player.IsDead || UsingMountedView)
+            if (!Player || !Player.isActiveAndEnabled || Player.IsDead || UsingMountedView || Player.PickupSeat)
                 return "Disembark before travelling.";
             var session = FindAnyObjectByType<FreeRoamSession>();
             if (!session || session.Player != Player) return "Travel is unavailable here.";

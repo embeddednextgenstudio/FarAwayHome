@@ -51,6 +51,7 @@ namespace FarAwayHome.Gameplay.Social
             if(avatar)avatar.OnCharacterUpdated+=Built;
             else BindBody();
             GoTo(home.position,"At home");
+            ResidentDog.Attach(this, world);
         }
         void Built(UMAData data)
         {

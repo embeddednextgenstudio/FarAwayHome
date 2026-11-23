@@ -22,7 +22,7 @@ namespace FarAwayHome.Gameplay
         {
             if(scene.name!="Main_Scene"||FindAnyObjectByType<WorldAdditionRuntime>())return;
             var catalog=Resources.Load<WorldAdditionCatalog>("WorldAdditions/Catalog");if(!catalog)return;
-            var root=new GameObject("World additions · nearby assets");root.AddComponent<WorldAdditionRuntime>().catalog=catalog;
+            var root=new GameObject("World additions · nearby assets");root.AddComponent<WorldAdditionRuntime>().catalog=catalog;root.AddComponent<ClubAssetDressing>();
         }
         void Add(string key,string slug,Vector3 position,Quaternion rotation,bool furniture=false)
         {
@@ -52,8 +52,6 @@ namespace FarAwayHome.Gameplay
                 var p=lake.transform.position;
                 Add("Helix resort loungers and changing cabin", "lets-go-to-the-beach-beach-themed-diorama",
                     Ground(p + new Vector3(-115, 0f, -25), p.y), Quaternion.identity);
-                Add("Helix green sea turtle", "polyfork-sea-turtle",
-                    Ground(p + new Vector3(-103, 0f, -33), p.y), Quaternion.Euler(0f, 75f, 0f));
                 Add("Helix phoenix","phoenix-bird",p+new Vector3(-135,9,25),Quaternion.identity);
                 Add("Helix cliff","peak-cliff-mountain-rock",p+new Vector3(-185,-.2f,75),Quaternion.Euler(0,15,0));
             }

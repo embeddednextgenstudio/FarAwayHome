@@ -501,9 +501,57 @@ namespace FarAwayHome.Gameplay
                 if (!BeginReinforcements()) PreparePursuit();
                 return;
             }
-            TickMayFootwork();
-            Support(may, true);
+            if (!MayInPickup)
+            {
+                BeginMayCombatMotion();
+                TickMayFootwork();
+                Support(may, true);
+            }
             TickAttackers(may);
+        }
+
+        bool MayInPickup => may && may.GetComponentInParent<CombatPickupTruck>();
+
+        internal MainHubFemaleSoldierCompanion PickupAlly => phase == Phase.Battle || phase == Phase.Recovery ? mayAI : null;
+
+        internal void BoardPickupAlly(MainHubFemaleSoldierCompanion ally)
+        {
+            if (ally == mayAI) EndMayCombatMotion();
+        }
+
+        internal bool PickupThreat(Vector3 center, out Transform target, out Vector3 aim, out int close)
+        {
+            target = null;
+            aim = default;
+            close = 0;
+            if (phase != Phase.Battle && phase != Phase.Recovery && phase != Phase.Patrol || attackers == null) return false;
+            float nearest = 75f * 75f;
+            foreach (var enemy in attackers)
+            {
+                if (!enemy.Alive || !enemy.Body.activeInHierarchy) continue;
+                float range = (enemy.Aim - center).sqrMagnitude;
+                if (range < 17f * 17f) close++;
+                if (range >= nearest) continue;
+                nearest = range;
+                target = enemy.Body.transform;
+                aim = enemy.Aim;
+            }
+            return target;
+        }
+
+        internal bool ShootFromPickup(Transform target, Transform gunner, Vector3 muzzle)
+        {
+            if (!target || !gunner || attackers == null) return false;
+            foreach (var enemy in attackers)
+            {
+                if (!enemy.Alive || enemy.Body.transform != target || (enemy.Aim - muzzle).sqrMagnitude > 38f * 38f ||
+                    !LineOfFire(muzzle, enemy.Aim, gunner, target)) continue;
+                Beam(muzzle, enemy.Aim, true);
+                float damage = phase == Phase.Battle ? Mathf.Min(16f, enemy.Health.CurrentHealth - enemy.Health.MaxHealth * .25f) : 16f;
+                if (damage > 0f) enemy.Health.TakeDamage(damage, gunner.gameObject);
+                return true;
+            }
+            return false;
         }
 
         void BeginMayCombatMotion()

@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
         readonly Dictionary<MainHubFemaleSoldierCompanion,float> recoveryTimes = new();
         readonly Dictionary<string,Transform> vehicles = new();
         PlayerWeaponsManager weapons;
+        NeonMoonBedroom playerBedroom;
         Health health;
         bool ready, resetting, confirmReset, saveReadOnly, homecomingRun;
         static bool homecomingRequested;
@@ -70,6 +71,7 @@ namespace FarAwayHome.Gameplay
             {
                 homecomingRun = homecomingRequested && !Campaign;
                 homecomingRequested = false;
+                InstallCombatPickups();
             }
 
             if (homecomingRun)
@@ -90,7 +92,11 @@ namespace FarAwayHome.Gameplay
                     MarsInvasion.Install(this);
                 }
             }
-            if (gameObject.scene.name == "Main_Scene") MarsScore.Install(this);
+            if (gameObject.scene.name == "Main_Scene")
+            {
+                MarsScore.Install(this);
+                playerBedroom = NeonMoonBedroom.Install(this);
+            }
             ready = true;
             nextSave = Time.unscaledTime + 8f;
         }
@@ -114,6 +120,15 @@ namespace FarAwayHome.Gameplay
                 }
             }
             Debug.LogError("Homecoming was selected, but the scene has no Homecoming mission.", this);
+        }
+
+        void InstallCombatPickups()
+        {
+            Physics.SyncTransforms();
+            var helix = CombatPickupTruck.Spawn(this, "Helix combat pickup", new Vector3(83f, -11.73f, -141f), 90f);
+            if (helix) AddVehicle(helix.transform);
+            var meridian = CombatPickupTruck.Spawn(this, "Meridian combat pickup", new Vector3(1017f, -5.83f, -68f), 90f);
+            if (meridian) AddVehicle(meridian.transform);
         }
 
         void AddVehicle(Transform vehicle)
@@ -219,9 +234,11 @@ namespace FarAwayHome.Gameplay
             if (controller) controller.enabled = wasEnabled;
         }
 
-        internal void TravelOnMars(Vector3 arrival)
+        internal void TravelOnMars(Vector3 arrival) => TravelOnMars(arrival, Player.transform.rotation);
+
+        internal void TravelOnMars(Vector3 arrival, Quaternion rotation)
         {
-            MovePlayer(arrival, Player.transform.rotation);
+            MovePlayer(arrival, rotation);
             Player.CharacterVelocity = Vector3.zero;
             Physics.SyncTransforms();
         }
@@ -253,6 +270,9 @@ namespace FarAwayHome.Gameplay
                 recovery = Player.IsDead || returnAt >= 0f, equipped = weapons ? weapons.ActiveWeaponIndex : -1,
                 jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
             };
+            if (playerBedroom) playerBedroom.ExistingSaveLocation(ref snapshot.position, ref snapshot.rotation);
+            if (Player.PickupSeat && Player.PickupSeat.GetComponentInParent<CombatPickupTruck>() is { } pickup)
+                snapshot.position = pickup.PlayerExitPoint();
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;
             if (snapshot.recovery) snapshot.equipped = Player.WeaponBeforeDefeat;
             foreach (var item in vehicles)

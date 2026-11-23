@@ -1,0 +1,6 @@
+dog by neighbor
+https://skfb.ly/oD9FX
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Adapted for Far Away Home. Added a skeleton, skin weights and idle, walk and trot animation. Converted to FBX and reused the original coat texture.

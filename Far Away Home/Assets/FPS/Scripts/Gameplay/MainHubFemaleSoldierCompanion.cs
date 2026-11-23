@@ -620,6 +620,18 @@ namespace FarAwayHome.Gameplay
             return false;
         }
 
+        internal bool FireFromPickup(Actor target)
+        {
+            if (!target || !m_CompanionWeapon || !m_CompanionWeapon.WeaponMuzzle) return false;
+            var aim = target.AimPoint ? target.AimPoint.position : target.transform.position + Vector3.up;
+            var origin = m_CompanionWeapon.WeaponMuzzle.position;
+            var offset = aim - origin;
+            foreach (var hit in Physics.RaycastAll(origin, offset.normalized, offset.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(target.transform)) return false;
+            return AimAndFire(target);
+        }
+
         bool AimAndFire(Actor target)
         {
             if (target == null || m_CompanionWeapon == null || m_CompanionWeapon.WeaponMuzzle == null)

@@ -178,7 +178,7 @@ namespace Unity.FPS.Gameplay
         {
             if (CanProcessGameplayInput())
             {
-                return m_FireAction.IsPressed();
+                return !m_PlayerCharacterController.DrivingPickup && m_FireAction.IsPressed();
             }
 
             return false;
@@ -188,7 +188,7 @@ namespace Unity.FPS.Gameplay
         {
             if (CanProcessGameplayInput())
             {
-                return m_AimAction.IsPressed();
+                return !m_PlayerCharacterController.DrivingPickup && m_AimAction.IsPressed();
             }
 
             return false;

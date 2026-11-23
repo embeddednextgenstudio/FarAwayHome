@@ -116,9 +116,12 @@ namespace FarAwayHome.Gameplay
         void TickMeridianRecovery()
         {
             if (!mission || !player || player.IsDead || mission.CurrentStage != HomecomingMission.Stage.ClearStation) return;
-            BeginMayCombatMotion();
-            TickMayFootwork();
-            Support(may, true);
+            if (!MayInPickup)
+            {
+                BeginMayCombatMotion();
+                TickMayFootwork();
+                Support(may, true);
+            }
             TickAttackers(may);
         }
 

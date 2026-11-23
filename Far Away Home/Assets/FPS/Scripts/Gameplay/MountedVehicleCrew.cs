@@ -19,7 +19,9 @@ namespace FarAwayHome.Gameplay
     {
         GameObject m_Driver;
         VehicleSeatPose m_DriverSeat;
-        bool m_DriverPosed;
+        bool m_DriverPosed, m_StandingPassenger;
+        float m_StandingBoardedAt;
+        Vector3 m_StandingApproach;
         Transform m_DriverHips, m_PassengerHips;
         Avatar m_DriverAvatar, m_PassengerAvatar;
         Animator m_DriverAnimator;
@@ -50,9 +52,10 @@ namespace FarAwayHome.Gameplay
         internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
-            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null)
+            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null, bool standingPassenger=false)
         {
             m_BoardingRange=boardingRange;
+            m_StandingPassenger = standingPassenger;
             m_InvitedPassenger=invitedPassenger;
             if (avatar && driverSeat.Seat)
             {
@@ -118,13 +121,19 @@ namespace FarAwayHome.Gameplay
             m_PassengerPose = passengerSeat;
             m_PassengerAvatar = m_Animator.avatar;
             m_PassengerHips = m_Animator.GetBoneTransform(HumanBodyBones.Hips);
-            ApplyPose(m_Animator, m_Passenger.transform, passengerSeat, true);
+            if (m_StandingPassenger)
+            {
+                m_StandingApproach = Vector3.ClampMagnitude(m_Passenger.transform.localPosition, 1.55f);
+                m_StandingBoardedAt = Time.time;
+                m_Passenger.transform.SetLocalPositionAndRotation(m_StandingApproach, Quaternion.identity);
+            }
+            else ApplyPose(m_Animator, m_Passenger.transform, passengerSeat, true);
             m_PassengerSeat = passengerSeat.Seat;
-            m_PassengerLocalPosition = m_Passenger.transform.localPosition;
+            m_PassengerLocalPosition = m_StandingPassenger ? Vector3.zero : m_Passenger.transform.localPosition;
             m_PassengerLocalRotation = m_Passenger.transform.localRotation;
             m_PassengerWeapon = m_Passenger.VisibleWeapon;
             m_WeaponWasVisible = m_PassengerWeapon && m_PassengerWeapon.activeSelf;
-            if (m_WeaponWasVisible) m_PassengerWeapon.SetActive(false);
+            if (m_PassengerWeapon) m_PassengerWeapon.SetActive(m_StandingPassenger);
         }
 
         internal void UpdateSeating()
@@ -161,6 +170,13 @@ namespace FarAwayHome.Gameplay
             {
                 Transform actor = m_Passenger.transform;
                 if (actor.parent != m_PassengerSeat) actor.SetParent(m_PassengerSeat, true);
+                if (m_StandingPassenger)
+                {
+                    float progress = Mathf.Clamp01((Time.time - m_StandingBoardedAt) / .38f);
+                    actor.localPosition = Vector3.Lerp(m_StandingApproach, m_PassengerLocalPosition, progress) +
+                        Vector3.up * (Mathf.Sin(progress * Mathf.PI) * .36f);
+                    return;
+                }
                 actor.SetLocalPositionAndRotation(m_PassengerLocalPosition, m_PassengerLocalRotation);
                 if (m_Animator && m_Animator.avatar && m_Animator.isHuman &&
                     (m_Animator.avatar != m_PassengerAvatar || !m_PassengerHips || m_Animator.enabled))
@@ -204,7 +220,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        static bool CanBoard(MainHubFemaleSoldierCompanion companion, bool invited=false)
+        internal static bool CanBoard(MainHubFemaleSoldierCompanion companion, bool invited=false)
         {
             if (!companion || !companion.gameObject.activeInHierarchy) return false;
             if (!companion.TryGetComponent<Health>(out var health) || health.CurrentHealth <= 0f) return false;
