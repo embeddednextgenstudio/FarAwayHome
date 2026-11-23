@@ -18,3 +18,9 @@ This addition targets FarAwayHome's existing Unity FPS enemy system, specificall
 - Ragdolls require a properly configured compatible prefab with Rigidbody/Collider joints. This script does not automatically generate a humanoid ragdoll.
 - The existing training range disables enemy MonoBehaviours on its spawned practice targets; it is not automatically integrated into this feature.
 - Unity compile, scene playtesting, animation quality and performance are not yet verified.
+
+## Built-in procedural effects (additional update)
+
+The installer now also adds `FAHProceduralCombatFX` to the HoverBot and Turret prefabs. It creates visible hit-recoil motion (when a suitable child visual pivot is found), a stagger tilt, runtime particle sparks, and physics-driven mesh wreckage on robot death. No imported animation clips or VFX prefabs are required for these effects. The existing `FAHEnemyCombatReactions` still handles low-health finisher prompts and damage logic. Existing robot meshes are reused for debris. Test each prefab: a visual child pivot is required for recoil; flat meshes may not look like full-body character animation.
+
+Humanoid animation clips, skeletal ragdoll joints, synchronized player/enemy glory-kill cinematics, custom sounds, and polished effects are **not** auto-authored by this update. They require character-specific rigging and animation assets. Robot debris is an approximate effect and may be expensive for many simultaneous deaths. The changes have not been compiled or tested in Unity.
