@@ -188,7 +188,8 @@ namespace FarAwayHome.SpaceTravel
         void RestoreFlight(FreeRoamSession.ShipState snapshot)
         {
             CurrentPort = snapshot.secondPort ? SecondSpaceport : FirstSpaceport;
-            Aboard = snapshot.aboard;
+            // Recovery and mission starts can put the player outside despite an older aboard flag.
+            Aboard = snapshot.aboard && PlayerOnDeck();
             if (Aboard) PrepareDeckNavigation();
             if (snapshot.inOrbit && Aboard && ExteriorShip)
             {
@@ -196,6 +197,14 @@ namespace FarAwayHome.SpaceTravel
                 ExteriorShip.SetPositionAndRotation(snapshot.position,snapshot.rotation);
             }
             else PositionExteriorAtPort(CurrentPort);
+        }
+
+        bool PlayerOnDeck()
+        {
+            if (!Player || !InteriorRoot || !InteriorArrival) return false;
+            Vector3 local = InteriorRoot.InverseTransformPoint(Player.position) -
+                InteriorRoot.InverseTransformPoint(InteriorArrival.position);
+            return Mathf.Abs(local.x) <= 52f && Mathf.Abs(local.z) <= 52f && Mathf.Abs(local.y) <= 10f;
         }
 
         IEnumerator Approach(Vector3 end, Quaternion rotation)
@@ -215,6 +224,12 @@ namespace FarAwayHome.SpaceTravel
 
         void Update()
         {
+            if (Aboard && !AtHelm && !IsBusy && !PlayerOnDeck())
+            {
+                Aboard = false;
+                State = FlightState.Docked;
+                PositionExteriorAtPort(CurrentPort);
+            }
             if (!AtHelm || !flightCamera) return;
             UpdateCamera();
             if (State != FlightState.InOrbit || Time.timeScale <= 0 || helmFrame == Time.frameCount) return;
