@@ -14,6 +14,7 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     PlayerCharacterController player;
     PlayerInputHandler input;
     string prompt;
+    FarAwayHome.SpaceTravel.FAHSpaceTravelManager shipTravel;
     FarAwayHome.Gameplay.FreeRoamSession session;
     bool OpeningInProgress => session && session.OpeningInProgress;
     float nextSectorCheck;
@@ -24,6 +25,7 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     void Start()
     {
         BindPlayer();
+        shipTravel = FindAnyObjectByType<FarAwayHome.SpaceTravel.FAHSpaceTravelManager>();
         session = FindAnyObjectByType<FarAwayHome.Gameplay.FreeRoamSession>();
         UpdateSector();
     }
@@ -89,7 +91,9 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     {
         if (!City || !actor) return;
         var subject = actor.transform;
-        if (!actor.gameObject.activeInHierarchy)
+        if (shipTravel && shipTravel.AtHelm && shipTravel.ExteriorShip)
+            subject = shipTravel.ExteriorShip;
+        else if (!actor.gameObject.activeInHierarchy)
         {
             // Mounted vehicles suspend the on-foot actor at its boarding position.
             var view = Camera.main;
