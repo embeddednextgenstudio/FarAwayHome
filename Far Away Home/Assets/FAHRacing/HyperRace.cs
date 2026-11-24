@@ -32,7 +32,14 @@ namespace FAH.Racing
   class Circuit { public string name; public Vector3[] p=new Vector3[N]; public float[] d=new float[N+1]; }
   class Racer { public Transform craft; public string name; public float distance,speed,lane,finish=-1; public int gates; }
   public static bool CapturesInput {get;private set;}
+  [SerializeField] GameObject bakedWorld;
+  [SerializeField] Transform bakedDesk;
   void Start()
+  {
+   if(bakedWorld && bakedDesk){world=bakedWorld;desk=bakedDesk;for(int i=0;i<2;i++) InitializeCircuit(i);ready=true;return;}
+   Debug.LogWarning("Hyper Racing: use the World Builder to bake infrastructure before playing.");
+  }
+  public void BuildWorld()
   {
    if(gameObject.scene.name!="Main_Scene") return;
    if(FindObjectsByType<HyperRace>(FindObjectsSortMode.None).Length>1){Debug.LogWarning("Use one HyperRace component in Main_Scene.");return;}
@@ -67,6 +74,7 @@ namespace FAH.Racing
    if(SafeVisual(receptionistVisual)) Instantiate(receptionistVisual,desk,false);
    else {Box("Registrar body",desk.position+Vector3.up*.85f,new Vector3(.55f,1.2f,.4f),cyan);Box("Registrar head",desk.position+Vector3.up*1.65f,new Vector3(.35f,.35f,.35f),metal);}
    for(int i=0;i<2;i++) BuildCircuit(i,dark,cyan,amber);
+   bakedWorld=world;bakedDesk=desk;
    ready=true;
   }
   Material Mat(Shader shader,Color color){var m=new Material(shader){color=color};materials.Add(m);return m;}
@@ -79,7 +87,7 @@ namespace FAH.Racing
    var o=new GameObject(value);o.transform.SetParent(world.transform);o.transform.position=pos;
    var t=o.AddComponent<TextMesh>();t.text=value;t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;t.characterSize=size;t.fontSize=64;t.color=Color.cyan;
   }
-  void BuildCircuit(int index,Material road,Material rail,Material mark)
+  void InitializeCircuit(int index)
   {
    var c=new Circuit{name=index==0?"Helix Skyline":"Mars Apex"};tracks[index]=c;
    for(int i=0;i<N;i++)
@@ -89,6 +97,10 @@ namespace FAH.Racing
     c.p[i]=center+new Vector3(Mathf.Cos(a)*r, index*35+7*Mathf.Sin(2*a),Mathf.Sin(a)*r*.75f);
    }
    for(int i=0;i<N;i++)c.d[i+1]=c.d[i]+Vector3.Distance(c.p[i],c.p[(i+1)%N]);
+  }
+  void BuildCircuit(int index,Material road,Material rail,Material mark)
+  {
+   InitializeCircuit(index);var c=tracks[index];
    var batches=new List<CombineInstance>[3]{new(),new(),new()};
    var cube=Resources.GetBuiltinResource<Mesh>("Cube.fbx");
    for(int i=0;i<N;i++)
@@ -209,6 +221,6 @@ namespace FAH.Racing
    player=null;raceCamera=null;previousCamera=null;CapturesInput=false;Cursor.lockState=oldLock;Cursor.visible=oldCursor;
   }
   void OnDisable(){if(dialogue)CloseDialogue();Return();}
-  void OnDestroy(){if(world)Destroy(world);foreach(var m in meshes)if(m)Destroy(m);foreach(var m in materials)if(m)Destroy(m);}
+  void OnDestroy(){if(world && world!=bakedWorld)Destroy(world);foreach(var m in meshes)if(m)Destroy(m);foreach(var m in materials)if(m)Destroy(m);}
  }
 }
