@@ -46,10 +46,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.HomeCinemaSong
   Song: {fileID: 32900000, guid: 81bfbde6bd7c9eb4aac5d724f89275ac, type: 3}
   Clips:
-  - {fileID: 32900000, guid: ed1a0cbf3231922449d364b4f5439529, type: 3}
   - {fileID: 32900000, guid: 5096ea02f10ab1545908be64f518d058, type: 3}
   - {fileID: 32900000, guid: 343099c5c6213c54aaa21c44696c62ca, type: 3}
-  - {fileID: 32900000, guid: 876eb5cf176d31a43a79b540c3b596a6, type: 3}
   - {fileID: 32900000, guid: 8f8145ba714c94148a37dda2131d3e93, type: 3}
   - {fileID: 32900000, guid: 81bfbde6bd7c9eb4aac5d724f89275ac, type: 3}
   - {fileID: 32900000, guid: 032bf28416307224785c7ebb6e511ccf, type: 3}
