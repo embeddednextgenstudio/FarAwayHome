@@ -1,0 +1,141 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using System.Collections.Generic;
+
+namespace FAH.Racing
+{
+ // Standalone prototype: no changes to RPG actors, saves, or existing vehicle controllers.
+ public sealed class HyperRace : MonoBehaviour
+ {
+  public GameObject hovercraftVisual;
+  public GameObject[] pilotVisuals;
+  public Vector3 center = new Vector3(0, 120, 0);
+  const int N=120, Laps=3;
+  const float Width=18f;
+  readonly Vector3[] path=new Vector3[N];
+  readonly float[] distances=new float[N+1];
+  readonly List<Racer> racers=new List<Racer>();
+  GameObject arena;
+  Camera raceCamera;
+  Camera previousCamera;
+  bool previousCameraEnabled;
+  float startTime;
+  Material road, edge, boost;
+  class Racer { public Transform craft; public string label; public float distance, speed, lane; public float finish=-1; }
+  void Start()
+  {
+   if(!hovercraftVisual) { Debug.LogError("Hyper Race: assign a visual-only hovercraft prefab."); enabled=false; return; }
+   arena=new GameObject("Mars Hyper Racing Arena");
+   for(int i=0;i<N;i++)
+   {
+    float a=i*Mathf.PI*2/N;
+    float r=105+16*Mathf.Sin(3*a);
+    path[i]=center+new Vector3(Mathf.Cos(a)*r,0,Mathf.Sin(a)*r);
+   }
+   for(int i=0;i<N;i++) distances[i+1]=distances[i]+Vector3.Distance(path[i],path[(i+1)%N]);
+   var shader=Shader.Find("Universal Render Pipeline/Lit");
+   if(!shader) { enabled=false; return; }
+   road=new Material(shader){color=new Color(.12f,.16f,.22f)};
+   edge=new Material(shader){color=new Color(.15f,.8f,1f)};
+   boost=new Material(shader){color=new Color(1f,.48f,.08f)};
+   for(int i=0;i<N;i++)
+   {
+    Vector3 a=path[i], b=path[(i+1)%N], f=(b-a).normalized, right=Vector3.Cross(Vector3.up,f);
+    float len=Vector3.Distance(a,b);
+    Tile((a+b)*.5f-Vector3.up*.5f,new Vector3(Width+1,1,len+2),f,road);
+    foreach(float side in new[]{-1f,1f})
+     Tile((a+b)*.5f+right*side*Width*.5f,new Vector3(.45f,.7f,len+2),f,edge);
+    if(IsBoost(i)) Tile((a+b)*.5f+Vector3.up*.03f,new Vector3(Width-2,.08f,len),f,boost);
+   }
+   string[] names={"Player","Main Ally","Asuna","Colony rival"};
+   for(int i=0;i<names.Length;i++)
+   {
+    var craft=new GameObject(names[i]); craft.transform.SetParent(arena.transform);
+    var visual=Instantiate(hovercraftVisual,craft.transform,false);
+    // Visual-only prefab is required; disable colliders to avoid affecting the RPG world.
+    foreach(var c in visual.GetComponentsInChildren<Collider>(true)) c.enabled=false;
+    if(pilotVisuals!=null && i<pilotVisuals.Length && pilotVisuals[i])
+    {
+     var seat=Instantiate(pilotVisuals[i],craft.transform,false);
+     seat.transform.localPosition=new Vector3(0,.8f,0);
+     foreach(var c in seat.GetComponentsInChildren<Collider>(true)) c.enabled=false;
+    }
+    var racer=new Racer{craft=craft.transform,label=names[i],lane=(i-1.5f)*4f};
+    racers.Add(racer); Place(racer);
+   }
+   previousCamera=Camera.main;
+   if(previousCamera){previousCameraEnabled=previousCamera.enabled;previousCamera.enabled=false;}
+   var cam=new GameObject("Race Camera");cam.transform.SetParent(arena.transform);
+   raceCamera=cam.AddComponent<Camera>();raceCamera.fieldOfView=75;
+   startTime=Time.time+3;
+  }
+  bool IsBoost(int i)=>i%30>=8 && i%30<=10;
+  void Tile(Vector3 pos,Vector3 scale,Vector3 forward,Material material)
+  {
+   var o=GameObject.CreatePrimitive(PrimitiveType.Cube);
+   o.transform.SetParent(arena.transform);o.transform.SetPositionAndRotation(pos,Quaternion.LookRotation(forward));
+   o.transform.localScale=scale;o.GetComponent<Renderer>().sharedMaterial=material;
+   o.GetComponent<Collider>().enabled=false;
+  }
+  int Segment(float distance)
+  {
+   float d=Mathf.Repeat(distance,distances[N]);int i=0;
+   while(i<N-1 && distances[i+1]<=d)i++;return i;
+  }
+  void Place(Racer r)
+  {
+   float d=Mathf.Repeat(r.distance,distances[N]);int i=Segment(d);
+   float t=(d-distances[i])/(distances[i+1]-distances[i]);
+   Vector3 f=(path[(i+1)%N]-path[i]).normalized;
+   Vector3 next=(path[(i+2)%N]-path[(i+1)%N]).normalized;
+   Vector3 heading=Vector3.Slerp(f,next,t);
+   r.craft.SetPositionAndRotation(Vector3.Lerp(path[i],path[(i+1)%N],t)+Vector3.Cross(Vector3.up,heading)*r.lane+Vector3.up*.8f,Quaternion.LookRotation(heading));
+  }
+  void Update()
+  {
+   if(racers.Count==0)return;
+   var k=Keyboard.current;
+   if(k!=null && k.escapeKey.wasPressedThisFrame){enabled=false;return;}
+   if(Time.time<startTime)return;
+   float dt=Time.deltaTime;
+   for(int i=0;i<racers.Count;i++)
+   {
+    var r=racers[i];if(r.finish>=0)continue;
+    bool player=i==0;
+    float throttle=player?(k!=null && k.wKey.isPressed?1f:0f):1f;
+    float steer=player && k!=null?(k.dKey.isPressed?1f:0f)-(k.aKey.isPressed?1f:0f):0;
+    if(player)r.lane=Mathf.Clamp(r.lane+steer*9*dt,-Width*.43f,Width*.43f);
+    else r.lane=Mathf.MoveTowards(r.lane,(i-1.5f)*4f+Mathf.Sin(Time.time*.6f+i)*1.3f,dt*2);
+    float max=player?72:58+i*2+Mathf.Sin(Time.time*.8f+i)*5;
+    if(IsBoost(Segment(r.distance)))max+=22;
+    if(player && k!=null && k.spaceKey.isPressed)throttle=0;
+    r.speed=Mathf.MoveTowards(r.speed,max*throttle,(throttle>0?25:38)*dt);
+    r.distance+=r.speed*dt;
+    if(r.distance>=distances[N]*Laps){r.distance=distances[N]*Laps;r.finish=Time.time-startTime;}
+    Place(r);
+   }
+  }
+  void LateUpdate()
+  {
+   if(!raceCamera || racers.Count==0)return;
+   var t=racers[0].craft;
+   raceCamera.transform.position=t.position-t.forward*11+Vector3.up*5;
+   raceCamera.transform.LookAt(t.position+t.forward*8);
+  }
+  void OnGUI()
+  {
+   if(racers.Count==0)return;
+   var p=racers[0];int rank=1;
+   foreach(var r in racers)if(r!=p && (p.finish>=0?r.finish>=0 && r.finish<p.finish:r.distance>p.distance || r.finish>=0))rank++;
+   string status=Time.time<startTime?Mathf.CeilToInt(startTime-Time.time).ToString():p.finish>=0?$"FINISH · {p.finish:F1}s":$"Lap {Mathf.Min(Laps,1+(int)(p.distance/distances[N]))}/{Laps} · {p.speed*3.6f:F0} km/h";
+   GUI.Box(new Rect(20,20,360,100),$"MARS HYPER RACING\n{status} · P{rank}/{racers.Count}\nW accelerate · A/D lane · Space brake · Esc exit");
+  }
+  void OnDisable()
+  {
+   if(previousCamera)previousCamera.enabled=previousCameraEnabled;
+   if(arena)Destroy(arena);
+   if(road)Destroy(road);if(edge)Destroy(edge);if(boost)Destroy(boost);
+   racers.Clear();
+  }
+ }
+}
