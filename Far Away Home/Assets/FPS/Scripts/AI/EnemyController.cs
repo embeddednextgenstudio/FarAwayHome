@@ -409,9 +409,11 @@ namespace Unity.FPS.AI
             }
         }
 
+        public float AttackInterruptedUntil { get; set; }
+
         public bool TryAtack(Vector3 enemyPosition)
         {
-            if (m_GameFlowManager.GameIsEnding)
+            if (m_GameFlowManager.GameIsEnding || m_Health.CurrentHealth <= 0f || Time.time < AttackInterruptedUntil)
                 return false;
 
             OrientWeaponsTowards(enemyPosition);

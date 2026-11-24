@@ -8,7 +8,7 @@ namespace FarAwayHome.SpaceTravel
     /// Two-port travel state machine. The ship interior remains walkable during orbit;
     /// the external model and camera fly-through are optional scene references.
     /// </summary>
-    public sealed class FAHSpaceTravelManager : MonoBehaviour
+    public sealed partial class FAHSpaceTravelManager : MonoBehaviour
     {
         public enum FlightState { Docked, Launching, InOrbit, Landing }
         [Header("Assign in the Unity scene")]
@@ -37,44 +37,69 @@ namespace FarAwayHome.SpaceTravel
                 var ally = FindObjectOfType<FarAwayHome.Gameplay.MainHubFemaleSoldierCompanion>();
                 if (ally != null) Companion = ally.transform;
             }
-            if (InteriorRoot != null && OrbitAnchor != null)
-                InteriorRoot.position = OrbitAnchor.position;
+            RepairSceneBindings();
             CurrentPort = FirstSpaceport;
             PositionExteriorAtPort(CurrentPort);
         }
 
+        bool deckNavigationReady;
+        void PrepareDeckNavigation()
+        {
+            if (deckNavigationReady || !InteriorRoot || !Companion) return;
+            var agent = Companion.GetComponent<NavMeshAgent>();
+            if (!agent) return;
+            var surface = InteriorRoot.GetComponent<Unity.AI.Navigation.NavMeshSurface>();
+            if (!surface) surface = InteriorRoot.gameObject.AddComponent<Unity.AI.Navigation.NavMeshSurface>();
+            if (!surface.navMeshData)
+            {
+                surface.agentTypeID = agent.agentTypeID;
+                surface.collectObjects = Unity.AI.Navigation.CollectObjects.Children;
+                surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+                surface.BuildNavMesh();
+            }
+            deckNavigationReady = surface.navMeshData != null;
+        }
+
         public bool Board(FAHSpaceport port)
         {
-            if (IsBusy || State != FlightState.Docked || port == null || port != CurrentPort || InteriorArrival == null)
+            if (IsBusy || State != FlightState.Docked || port == null || port != CurrentPort || Aboard || Player == null || InteriorArrival == null)
                 return false;
+            PrepareDeckNavigation();
+            Aboard = true;
             MoveParty(InteriorArrival.position, InteriorArrival.rotation);
             return true;
         }
 
         public void Launch()
         {
-            if (IsBusy || State != FlightState.Docked || InteriorArrival == null || Player == null) return;
-            // Require player inside the ship before launching.
-            if (Vector3.Distance(Player.position, InteriorArrival.position) > 140f) return;
+            if (!Aboard || IsBusy || State != FlightState.Docked || ExteriorShip == null) return;
+            EngageHelm();
             StartCoroutine(LaunchSequence());
         }
 
         IEnumerator LaunchSequence()
         {
             State = FlightState.Launching;
-            if (ExteriorShip != null)
-            {
-                Vector3 start = ExteriorShip.position;
-                for (float t = 0; t < TransitionSeconds; t += Time.deltaTime)
-                {
-                    ExteriorShip.position = Vector3.Lerp(start, start + Vector3.up * 120f, Mathf.Clamp01(t / TransitionSeconds));
-                    yield return null;
-                }
-                ExteriorShip.gameObject.SetActive(false);
-            }
-            else yield return new WaitForSeconds(TransitionSeconds);
+            Vector3 start = ExteriorShip.position;
+            yield return Approach(start + Vector3.up * OrbitHeight + ExteriorShip.forward * 240f, ExteriorShip.rotation);
             State = FlightState.InOrbit;
-            Debug.Log("FAH: Orbit reached. Player and ally may explore the ship interior.");
+        }
+
+        public void RequestPickup(FAHSpaceport port)
+        {
+            if (Aboard || State != FlightState.Docked || !ExteriorShip || !port || !port.LandingAnchor || port == CurrentPort) return;
+            StartCoroutine(Ferry(port));
+        }
+
+        IEnumerator Ferry(FAHSpaceport port)
+        {
+            State = FlightState.Launching;
+            yield return Approach(ExteriorShip.position + Vector3.up * 120f, ExteriorShip.rotation);
+            State = FlightState.Landing;
+            yield return Approach(port.LandingAnchor.position + Vector3.up * 120f, port.LandingAnchor.rotation);
+            yield return Approach(port.LandingAnchor.position + Vector3.up * keelHeight, port.LandingAnchor.rotation);
+            CurrentPort = port;
+            State = FlightState.Docked;
         }
 
         public void LandAtFirstPort() => Land(FirstSpaceport);
@@ -89,21 +114,10 @@ namespace FarAwayHome.SpaceTravel
         IEnumerator LandingSequence(FAHSpaceport destination)
         {
             State = FlightState.Landing;
-            PositionExteriorAtPort(destination);
-            if (ExteriorShip != null)
-            {
-                ExteriorShip.gameObject.SetActive(true);
-                Vector3 end = ExteriorShip.position;
-                Vector3 start = end + Vector3.up * 120f;
-                ExteriorShip.position = start;
-                for (float t = 0; t < TransitionSeconds; t += Time.deltaTime)
-                {
-                    ExteriorShip.position = Vector3.Lerp(start, end, Mathf.Clamp01(t / TransitionSeconds));
-                    yield return null;
-                }
-                ExteriorShip.position = end;
-            }
-            else yield return new WaitForSeconds(TransitionSeconds);
+            EngageHelm();
+            yield return Approach(destination.LandingAnchor.position + Vector3.up * 160f, destination.LandingAnchor.rotation);
+            yield return Approach(destination.LandingAnchor.position + Vector3.up * keelHeight, destination.LandingAnchor.rotation);
+            ReleaseHelm();
             CurrentPort = destination;
             State = FlightState.Docked;
         }
@@ -111,13 +125,15 @@ namespace FarAwayHome.SpaceTravel
         public void Disembark()
         {
             if (State != FlightState.Docked || CurrentPort == null || CurrentPort.PlayerArrival == null) return;
+            if (!Aboard) return;
+            Aboard = false;
             MoveParty(CurrentPort.PlayerArrival.position, CurrentPort.PlayerArrival.rotation);
         }
 
         void PositionExteriorAtPort(FAHSpaceport port)
         {
             if (ExteriorShip == null || port == null || port.LandingAnchor == null) return;
-            ExteriorShip.SetPositionAndRotation(port.LandingAnchor.position, port.LandingAnchor.rotation);
+            ExteriorShip.SetPositionAndRotation(port.LandingAnchor.position + Vector3.up * keelHeight, port.LandingAnchor.rotation);
         }
 
         void MoveParty(Vector3 arrival, Quaternion facing)
@@ -128,30 +144,24 @@ namespace FarAwayHome.SpaceTravel
 
         static void TeleportActor(Transform actor, Vector3 position, Quaternion rotation)
         {
-            var controllers = actor.GetComponentsInChildren<CharacterController>();
-            foreach (var controller in controllers) controller.enabled = false;
-            NavMeshAgent agent = actor.GetComponent<NavMeshAgent>();
-            bool agentEnabled = agent != null && agent.enabled;
-            if (agentEnabled)
-            {
-                agent.ResetPath();
-                agent.enabled = false;
-            }
+            var controller = actor.GetComponent<CharacterController>();
+            bool restoreController = controller && controller.enabled;
+            if (restoreController) controller.enabled = false;
+            var agent = actor.GetComponent<NavMeshAgent>();
+            bool restoreAgent = agent && agent.enabled;
+            if (restoreAgent) agent.enabled = false;
             actor.SetPositionAndRotation(position, rotation);
-            if (agentEnabled)
+            if (agent)
             {
-                agent.enabled = true;
-                NavMeshHit hit;
-                if (NavMesh.SamplePosition(position, out hit, 5f, NavMesh.AllAreas))
-                    agent.Warp(hit.position);
-                else
+                var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+                if (NavMesh.SamplePosition(position, out var hit, 2f, filter))
                 {
-                    // Avoid an off-mesh agent trying to navigate from the old scene location.
-                    agent.enabled = false;
-                    Debug.LogWarning("FAH: Companion arrival is outside baked NavMesh. Rebuild navigation near this anchor.");
+                    actor.position = hit.position;
+                    agent.enabled = true;
+                    agent.Warp(hit.position);
                 }
             }
-            foreach (var controller in controllers) controller.enabled = true;
+            if (restoreController) controller.enabled = true;
         }
     }
 }
