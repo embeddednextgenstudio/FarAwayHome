@@ -26,6 +26,7 @@ namespace FarAwayHome.Gameplay
         bool m_Braking, m_PlayerControllerEnabled;
         int m_LastExitFrame = -1;
         GUIStyle m_PromptStyle;
+        TunnelRideFilm m_TunnelFilm;
 
         public bool IsDriving => m_Player != null;
         public float CurrentSpeed => m_Speed;
@@ -48,6 +49,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
+            if (m_TunnelFilm && m_TunnelFilm.Showing) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool interact = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
@@ -95,6 +97,8 @@ namespace FarAwayHome.Gameplay
         {
             if (IsDriving || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
             m_Player = driver;
+            if (!m_TunnelFilm) m_TunnelFilm = gameObject.AddComponent<TunnelRideFilm>();
+            m_TunnelFilm.BeginRide();
             m_PlayerControllerEnabled = driver.enabled;
             m_Crew.Board(MountedPlayerAvatar, DriverSeat, PassengerSeat, driver.transform.position);
             driver.gameObject.SetActive(false);
@@ -108,6 +112,7 @@ namespace FarAwayHome.Gameplay
         void FixedUpdate()
         {
             if (!IsDriving) return;
+            if (m_TunnelFilm && m_TunnelFilm.HoldBike(m_Crew.Passenger)) return;
             float dt = Time.fixedDeltaTime;
             float desiredSpeed = m_Braking ? 0f : m_Throttle * TopSpeed * (m_Throttle < 0f ? .26f : 1f);
             m_Speed = Mathf.MoveTowards(m_Speed, desiredSpeed, (m_Braking ? 21f : 9f) * dt);
@@ -164,6 +169,7 @@ namespace FarAwayHome.Gameplay
         internal void Exit()
         {
             if (!IsDriving) return;
+            if (m_TunnelFilm) m_TunnelFilm.EndRide();
             var driver = m_Player;
             m_LastExitFrame = Time.frameCount;
             m_Player = null;
@@ -186,7 +192,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
+            if ((m_TunnelFilm && m_TunnelFilm.Showing) || PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             string hint = IsDriving
                 ? "Right mouse / right stick · Orbit    Space / B · Brake    E / A · Dismount"
