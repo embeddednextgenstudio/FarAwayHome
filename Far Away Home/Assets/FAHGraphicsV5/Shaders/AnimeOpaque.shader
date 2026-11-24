@@ -7,6 +7,8 @@ Shader "FAH/Anime V5/Opaque"
  _Threshold("Shadow threshold", Range(0,1))=0.45
  _Softness("Band softness", Range(0.01,0.3))=0.07
  _RimColor("Rim", Color)=(1,0.65,0.35,1)
+ _FaceFill("Face fill", Range(0,1))=0
+ _Highlight("Stylized highlight", Range(0,1))=0
  _RimStrength("Rim strength", Range(0,1))=0.12
  _OutlineWidth("Outline world width", Range(0,0.03))=0.003
  _OutlineColor("Outline", Color)=(0.12,0.08,0.09,1)
@@ -19,7 +21,7 @@ Shader "FAH/Anime V5/Opaque"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
  float4 _BaseMap_ST, _BaseColor, _ShadowTint, _RimColor, _OutlineColor;
- float _Threshold, _Softness, _RimStrength, _OutlineWidth;
+ float _Threshold, _Softness, _RimStrength, _OutlineWidth, _FaceFill, _Highlight;
  CBUFFER_END
  struct A { float4 positionOS:POSITION; float3 normalOS:NORMAL; float2 uv:TEXCOORD0; };
  struct V { float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1; float2 uv:TEXCOORD2; float fog:TEXCOORD3; };
@@ -48,7 +50,10 @@ Shader "FAH/Anime V5/Opaque"
  Light l=GetMainLight(sc);
  half band=smoothstep(_Threshold-_Softness,_Threshold+_Softness,saturate(dot(n,l.direction))*l.shadowAttenuation);
  half3 base=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb;
- half3 lit=base*lerp(_ShadowTint.rgb, max(l.color,half3(0.35,0.35,0.35)),band);
+ half3 shadow=lerp(_ShadowTint.rgb,half3(0.82,0.75,0.72),_FaceFill);
+ half3 lit=base*lerp(shadow, max(l.color,half3(0.35,0.35,0.35)),band);
+ half3 h=SafeNormalize(l.direction+GetWorldSpaceNormalizeViewDir(i.positionWS));
+ lit+=_Highlight*smoothstep(0.88,0.95,saturate(dot(n,h)))*l.color*l.shadowAttenuation;
  half rim=pow(1-saturate(dot(n,GetWorldSpaceNormalizeViewDir(i.positionWS))),3)*_RimStrength;
  return half4(MixFog(lit+rim*_RimColor.rgb,i.fog),1);
  }
@@ -61,7 +66,7 @@ Shader "FAH/Anime V5/Opaque"
  #pragma fragment outlineFrag
  #pragma multi_compile_fog
  V outlineVert(A a) { V o=vert(a); o.positionWS+=normalize(o.normalWS)*_OutlineWidth; o.positionCS=TransformWorldToHClip(o.positionWS); o.fog=ComputeFogFactor(o.positionCS.z); return o; }
- half4 outlineFrag(V i):SV_Target { return half4(MixFog(_OutlineColor.rgb,i.fog),1); }
+ half4 outlineFrag(V i):SV_Target { clip(_OutlineWidth-0.00001); return half4(MixFog(_OutlineColor.rgb,i.fog),1); }
  ENDHLSL
  }
  UsePass "Universal Render Pipeline/Lit/ShadowCaster"
