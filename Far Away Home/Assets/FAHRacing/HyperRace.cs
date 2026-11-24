@@ -18,6 +18,11 @@ namespace FAH.Racing
   GameObject arena;
   Camera raceCamera;
   Camera previousCamera;
+  Unity.FPS.Gameplay.PlayerCharacterController player;
+  bool racing;
+  public float entryRadius=5f;
+  public Vector3 entryOffset=new Vector3(0,0,0);
+  GameObject raceVehicles;
   bool previousCameraEnabled;
   float startTime;
   Material road, edge, boost;
@@ -47,10 +52,20 @@ namespace FAH.Racing
      Tile((a+b)*.5f+right*side*Width*.5f,new Vector3(.45f,.7f,len+2),f,edge);
     if(IsBoost(i)) Tile((a+b)*.5f+Vector3.up*.03f,new Vector3(Width-2,.08f,len),f,boost);
    }
+   }
+  void BeginRace(Unity.FPS.Gameplay.PlayerCharacterController actor)
+  {
+   if(racing || !arena || !actor || !Camera.main) return;
+   player=actor;
+   previousCamera=Camera.main;
+   previousCameraEnabled=previousCamera.enabled;
+   raceVehicles=new GameObject("Race vehicles");
+   raceVehicles.transform.SetParent(arena.transform);
+   racing=true;
    string[] names={"Player","Main Ally","Asuna","Colony rival"};
    for(int i=0;i<names.Length;i++)
    {
-    var craft=new GameObject(names[i]); craft.transform.SetParent(arena.transform);
+    var craft=new GameObject(names[i]); craft.transform.SetParent(raceVehicles.transform);
     var visual=Instantiate(hovercraftVisual,craft.transform,false);
     // Visual-only prefab is required; disable colliders to avoid affecting the RPG world.
     foreach(var c in visual.GetComponentsInChildren<Collider>(true)) c.enabled=false;
@@ -63,9 +78,8 @@ namespace FAH.Racing
     var racer=new Racer{craft=craft.transform,label=names[i],lane=(i-1.5f)*4f};
     racers.Add(racer); Place(racer);
    }
-   previousCamera=Camera.main;
-   if(previousCamera){previousCameraEnabled=previousCamera.enabled;previousCamera.enabled=false;}
-   var cam=new GameObject("Race Camera");cam.transform.SetParent(arena.transform);
+   player.gameObject.SetActive(false);
+   var cam=new GameObject("Race Camera");cam.transform.SetParent(raceVehicles.transform);
    raceCamera=cam.AddComponent<Camera>();raceCamera.fieldOfView=75;
    startTime=Time.time+3;
   }
@@ -93,9 +107,14 @@ namespace FAH.Racing
   }
   void Update()
   {
-   if(racers.Count==0)return;
    var k=Keyboard.current;
-   if(k!=null && k.escapeKey.wasPressedThisFrame){enabled=false;return;}
+   if(!racing)
+   {
+    if(k!=null && k.rKey.wasPressedThisFrame && TryEntry(out var actor)) BeginRace(actor);
+    return;
+   }
+   if(racers.Count==0)return;
+   if(k!=null && k.escapeKey.wasPressedThisFrame){EndRace();return;}
    if(Time.time<startTime)return;
    float dt=Time.deltaTime;
    for(int i=0;i<racers.Count;i++)
@@ -122,17 +141,41 @@ namespace FAH.Racing
    raceCamera.transform.position=t.position-t.forward*11+Vector3.up*5;
    raceCamera.transform.LookAt(t.position+t.forward*8);
   }
+  bool TryEntry(out Unity.FPS.Gameplay.PlayerCharacterController actor)
+  {
+   actor=null;
+   var cam=Camera.main;
+   if(!cam || !arena) return false;
+   actor=cam.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>();
+   return actor && actor.isActiveAndEnabled && Vector3.Distance(actor.transform.position,transform.position+entryOffset)<=entryRadius;
+  }
   void OnGUI()
   {
+   if(!racing)
+   {
+    if(TryEntry(out _)) GUI.Box(new Rect(20,Screen.height-115,340,35),"R · Enter Mars Hyper Racing");
+    return;
+   }
    if(racers.Count==0)return;
    var p=racers[0];int rank=1;
    foreach(var r in racers)if(r!=p && (p.finish>=0?r.finish>=0 && r.finish<p.finish:r.distance>p.distance || r.finish>=0))rank++;
    string status=Time.time<startTime?Mathf.CeilToInt(startTime-Time.time).ToString():p.finish>=0?$"FINISH · {p.finish:F1}s":$"Lap {Mathf.Min(Laps,1+(int)(p.distance/distances[N]))}/{Laps} · {p.speed*3.6f:F0} km/h";
    GUI.Box(new Rect(20,20,360,100),$"MARS HYPER RACING\n{status} · P{rank}/{racers.Count}\nW accelerate · A/D lane · Space brake · Esc exit");
   }
+  void EndRace()
+  {
+   if(!racing)return;
+   racing=false;
+   if(raceCamera)raceCamera.enabled=false;
+   if(player)player.gameObject.SetActive(true);
+   if(previousCamera)previousCamera.enabled=previousCameraEnabled;
+   if(raceVehicles)Destroy(raceVehicles);
+   racers.Clear();
+   player=null; previousCamera=null; raceCamera=null;
+  }
   void OnDisable()
   {
-   if(previousCamera)previousCamera.enabled=previousCameraEnabled;
+   EndRace();
    if(arena)Destroy(arena);
    if(road)Destroy(road);if(edge)Destroy(edge);if(boost)Destroy(boost);
    racers.Clear();
