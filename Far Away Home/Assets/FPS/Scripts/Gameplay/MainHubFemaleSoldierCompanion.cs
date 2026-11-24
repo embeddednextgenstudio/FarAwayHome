@@ -93,6 +93,7 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            if (name == "MainHub_FemaleSoldier_Companion") HeroCelLighting.Attach(gameObject);
             m_Actor = GetComponent<Actor>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_FollowPath = new NavMeshPath();

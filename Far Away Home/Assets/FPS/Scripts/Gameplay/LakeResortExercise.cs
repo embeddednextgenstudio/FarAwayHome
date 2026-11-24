@@ -18,7 +18,7 @@ public sealed class LakeResortExercise : MonoBehaviour {
  public bool Begin(){if(visual||IsActive||!player||!Avatar||player.IsDead||player.IsSwimming||!player.enabled)return false;
  IsActive=ownsActivity=true;started=Time.time;cameraPosition=view.transform.localPosition;cameraRotation=view.transform.localRotation;player.enabled=false;player.CharacterVelocity=Vector3.zero;PhotoMode.BeginMounted(view,player);
  var manager=player.GetComponent<PlayerWeaponsManager>();weapons=manager&&manager.WeaponCamera?manager.WeaponCamera.gameObject:null;weaponsActive=weapons&&weapons.activeSelf;if(weapons)weapons.SetActive(false);
- visual=Instantiate(Avatar,transform.position,transform.rotation);visual.name="Resort player activity";ResortHumanMotion.PrepareVisual(visual);
+ visual=Instantiate(Avatar,transform.position,transform.rotation);visual.name="Resort player activity";HeroCelLighting.Attach(visual);ResortHumanMotion.PrepareVisual(visual);
  playerMotion=visual.AddComponent<ResortHumanMotion>();playerMotion.Seated=Activity==Use.Relax;playerMotion.Exercise=Activity==Use.Workout;
  if(Partner){float distance=18*18;foreach(var candidate in CompanionBedSleep.ActiveResidents){if(!candidate||candidate.VehicleSeated||candidate.IsSeparated||candidate.GetComponent<PoolActorSwimmer>())continue;float d=(candidate.transform.position-player.transform.position).sqrMagnitude;if(d<distance){distance=d;ally=candidate;}}
  if(ally){ally.WakeUp();allyPosition=ally.transform.position;allyRotation=ally.transform.rotation;

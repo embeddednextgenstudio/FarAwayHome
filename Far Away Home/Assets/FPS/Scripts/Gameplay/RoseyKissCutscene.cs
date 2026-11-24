@@ -163,6 +163,7 @@ namespace FarAwayHome.Gameplay
             AnimationPlayableOutput.Create(graph, "Rosey", femaleAnimator).SetSourcePlayable(femaleMixer);
             graph.Play(); graph.Evaluate(0);
             MountedVehicleCrew.ConfigurePlayerVisual(male);
+            HeroCelLighting.Attach(male);
             maleHead = maleAnimator.GetBoneTransform(HumanBodyBones.Head);
             femaleHead = femaleAnimator.GetBoneTransform(HumanBodyBones.Head);
             if (!maleHead || !femaleHead) return false;

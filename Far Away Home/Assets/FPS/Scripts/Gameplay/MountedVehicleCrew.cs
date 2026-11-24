@@ -52,7 +52,7 @@ namespace FarAwayHome.Gameplay
         internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
-            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null, bool standingPassenger=false)
+            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null, bool standingPassenger=false, bool playerDriver=true)
         {
             m_BoardingRange=boardingRange;
             m_StandingPassenger = standingPassenger;
@@ -61,6 +61,7 @@ namespace FarAwayHome.Gameplay
             {
                 m_Driver = Object.Instantiate(avatar, driverSeat.Seat);
                 m_Driver.name = "Mounted player";
+                if (playerDriver) HeroCelLighting.Attach(m_Driver);
                 m_DriverSeat = driverSeat;
                 m_DriverPosed = false;
                 m_DriverAnimator = m_Driver.GetComponentInChildren<Animator>();

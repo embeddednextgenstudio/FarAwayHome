@@ -123,7 +123,7 @@ namespace FarAwayHome.Gameplay
                 donor.transform.InverseTransformPoint(pose.Seat.position);
             seat.localRotation = Quaternion.Inverse(donor.transform.rotation) * pose.Seat.rotation;
             pose.Seat = seat;
-            shuttle.crew.Board(donor.MountedPlayerAvatar, pose, default, points[0]);
+            shuttle.crew.Board(donor.MountedPlayerAvatar, pose, default, points[0], playerDriver:false);
             if (shuttle.crew.Driver) shuttle.crew.Driver.name = "City shuttle pilot";
         }
 

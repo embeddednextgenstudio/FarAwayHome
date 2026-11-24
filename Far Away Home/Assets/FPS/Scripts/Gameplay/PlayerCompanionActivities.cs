@@ -152,6 +152,7 @@ namespace FarAwayHome.Gameplay
             weaponsVisible = weapons && weapons.activeSelf;
             if (weaponsVisible) weapons.SetActive(false);
             visual = Instantiate(Avatar, anchor, facing);
+            HeroCelLighting.Attach(visual);
             visual.name = "Third-person player activity";
         }
 
