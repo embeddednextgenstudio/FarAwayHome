@@ -216,7 +216,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   MuzzleFlashPrefab: {fileID: 748781637555137343, guid: 9f671b22f25370048a18fb1f821294ec, type: 3}
   UnparentMuzzleFlash: 0
-  ShootSfx: {fileID: 8300000, guid: 53d2238f4c4b2aa4f8e559c7af9e0126, type: 3}
+  ShootSfx: {fileID: 8300000, guid: 1b145bcffd767854fb0c71c37678ebaa, type: 3}
   ChangeWeaponSfx: {fileID: 8300000, guid: 7b83d61917ac1224f942a0609b1221f2, type: 3}
   UseContinuousShootSound: 0
   ContinuousShootStartSfx: {fileID: 0}
@@ -461,6 +461,10 @@ MonoBehaviour:
   OrientWrists: 1
   RightWristEuler: {x: 0, y: 0, z: 0}
   LeftWristEuler: {x: 0, y: 0, z: 0}
+  RightFingerDirection: {x: -1, y: 0.5, z: 0.28}
+  RightPalmDirection: {x: 0, y: 0, z: 1}
+  LeftFingerDirection: {x: 0.75, y: 0.67, z: 0.25}
+  LeftPalmDirection: {x: 0, y: 1, z: 0}
   WristOrientationStrength: 0.65
   CurlFingers: 1
   FingerCurlDegrees: 47
