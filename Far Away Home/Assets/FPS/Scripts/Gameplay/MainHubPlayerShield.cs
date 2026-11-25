@@ -57,48 +57,73 @@ namespace FarAwayHome.Gameplay
             UpdateShieldVisual();
         }
 
+        Material m_EdgeMaterial;
+        Mesh m_PanelMesh;
+        LineRenderer m_Edge, m_Scan;
+        public bool IsAlly;
+
         void CreateShieldVisual()
         {
-            Collider bodyCollider = GetComponent<Collider>();
-            CharacterController character = GetComponent<CharacterController>();
-            Bounds bounds;
-
-            if (bodyCollider != null)
-                bounds = bodyCollider.bounds;
-            else if (character != null)
-                bounds = character.bounds;
-            else
-                bounds = new Bounds(transform.position + Vector3.up, new Vector3(1f, 2f, 1f));
-
-            m_ShieldShell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            m_ShieldShell.name = "AutomaticEnergyShieldVisual";
+            m_ShieldShell = new GameObject("Holographic energy barrier");
             m_ShieldShell.transform.SetParent(transform, false);
-            m_ShieldShell.transform.localPosition = transform.InverseTransformPoint(bounds.center);
-            float diameter = Mathf.Max(bounds.extents.x, bounds.extents.y, bounds.extents.z) * 2.35f;
-            m_ShieldShell.transform.localScale = Vector3.one * diameter;
-
-            Collider shellCollider = m_ShieldShell.GetComponent<Collider>();
-            if (shellCollider != null)
-                Destroy(shellCollider);
-
-            m_ShieldRenderer = m_ShieldShell.GetComponent<Renderer>();
+            m_ShieldShell.transform.localPosition = new Vector3(0f, 1f, .85f);
+            // Curved, angular silhouette, with a narrow waist and broad shoulders.
+            Vector3[] rim = {
+                new(-.32f,1.02f,0), new(.32f,1.02f,0),
+                new(.76f,.68f,-.14f), new(.72f,.22f,-.12f),
+                new(.46f,-.83f,-.06f), new(.30f,-1.02f,0),
+                new(-.30f,-1.02f,0), new(-.46f,-.83f,-.06f),
+                new(-.72f,.22f,-.12f), new(-.76f,.68f,-.14f)
+            };
+            var vertices = new Vector3[rim.Length + 1];
+            vertices[0] = new Vector3(0,0,.12f);
+            System.Array.Copy(rim,0,vertices,1,rim.Length);
+            var triangles = new int[rim.Length * 6];
+            for (int i=0;i<rim.Length;i++)
+            {
+                int j=i*6, next=(i+1)%rim.Length+1;
+                triangles[j]=0; triangles[j+1]=i+1; triangles[j+2]=next;
+                triangles[j+3]=0; triangles[j+4]=next; triangles[j+5]=i+1;
+            }
+            m_PanelMesh = new Mesh { name = "Energy barrier panel", vertices = vertices, triangles = triangles };
+            m_PanelMesh.RecalculateNormals();
+            m_PanelMesh.RecalculateBounds();
+            m_ShieldShell.AddComponent<MeshFilter>().sharedMesh = m_PanelMesh;
+            m_ShieldRenderer = m_ShieldShell.AddComponent<MeshRenderer>();
             m_ShieldRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             m_ShieldRenderer.receiveShadows = false;
-
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null)
-                shader = Shader.Find("Unlit/Color");
-            if (shader == null)
-                shader = Shader.Find("Sprites/Default");
-
-            if (shader != null)
+            if (!shader) shader = Shader.Find("Sprites/Default");
+            if (shader)
             {
                 m_ShieldMaterial = new Material(shader);
                 ConfigureTransparentMaterial(m_ShieldMaterial);
-                m_ShieldRenderer.material = m_ShieldMaterial;
+                m_ShieldRenderer.sharedMaterial = m_ShieldMaterial;
+                m_EdgeMaterial = new Material(shader);
+                ConfigureTransparentMaterial(m_EdgeMaterial);
+                m_EdgeMaterial.renderQueue = 3001;
+                m_Edge = MakeLine("Shield perimeter", rim, true, .025f);
+                m_Scan = MakeLine("Energy scan", new Vector3[3], false, .018f);
             }
-
+            else m_ShieldRenderer.enabled = false;
             m_ShieldShell.SetActive(false);
+        }
+
+        LineRenderer MakeLine(string label, Vector3[] points, bool loop, float width)
+        {
+            var obj = new GameObject(label);
+            obj.transform.SetParent(m_ShieldShell.transform,false);
+            var line = obj.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.loop = loop;
+            line.positionCount = points.Length;
+            line.SetPositions(points);
+            line.widthMultiplier = width;
+            line.numCornerVertices = 2;
+            line.sharedMaterial = m_EdgeMaterial;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            return line;
         }
 
         static void ConfigureTransparentMaterial(Material material)
@@ -116,6 +141,7 @@ namespace FarAwayHome.Gameplay
                 material.SetFloat("_ZWrite", 0f);
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             material.EnableKeyword("_EMISSION");
+            if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
         }
 
         void ActivateShield()
@@ -156,6 +182,17 @@ namespace FarAwayHome.Gameplay
             float alpha = ShieldOpacity * (0.72f + pulse * 0.28f) * (0.65f + remaining * 0.35f);
             Color tint = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, alpha);
 
+            if (m_EdgeMaterial)
+            {
+                Color edge = new Color(ShieldColor.r * 1.5f, ShieldColor.g * 1.5f, ShieldColor.b * 1.5f, .7f + pulse * .3f);
+                if (m_EdgeMaterial.HasProperty("_BaseColor")) m_EdgeMaterial.SetColor("_BaseColor", edge);
+                if (m_EdgeMaterial.HasProperty("_Color")) m_EdgeMaterial.SetColor("_Color", edge);
+                float y = Mathf.Lerp(-.75f,.85f,Mathf.Repeat((Time.time-m_ActivatedAt)*.8f,1f));
+                float w = Mathf.Lerp(.34f,.65f,Mathf.Clamp01((y+1f)/1.6f));
+                m_Scan.SetPosition(0,new Vector3(-w,y,-.08f));
+                m_Scan.SetPosition(1,new Vector3(0,y,.13f));
+                m_Scan.SetPosition(2,new Vector3(w,y,-.08f));
+            }
             if (m_ShieldMaterial.HasProperty("_BaseColor"))
                 m_ShieldMaterial.SetColor("_BaseColor", tint);
             if (m_ShieldMaterial.HasProperty("_Color"))
@@ -171,13 +208,15 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
-            if (m_ShieldMaterial != null)
-                Destroy(m_ShieldMaterial);
+            if (m_ShieldMaterial != null) Destroy(m_ShieldMaterial);
+            if (m_EdgeMaterial) Destroy(m_EdgeMaterial);
+            if (m_PanelMesh) Destroy(m_PanelMesh);
+            if (m_ShieldShell) Destroy(m_ShieldShell);
         }
 
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (IsAlly || FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (m_Health == null || m_Health.CurrentHealth <= 0f)
                 return;
 
