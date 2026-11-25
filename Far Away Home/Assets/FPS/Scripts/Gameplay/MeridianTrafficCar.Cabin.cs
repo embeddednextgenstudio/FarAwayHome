@@ -170,7 +170,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateCabinPose()
         {
-            if (door) door.localRotation = Quaternion.Euler(0f, -doorAngle, 0f);
+            if (door) door.localRotation = Quaternion.Euler(0f, doorAngle, 0f);
             if (steeringWheel)
             {
                 float angle = controllingPlayer ? driveTurn : routeSteer;
