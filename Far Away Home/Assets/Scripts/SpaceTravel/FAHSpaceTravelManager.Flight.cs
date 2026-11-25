@@ -23,6 +23,8 @@ namespace FarAwayHome.SpaceTravel
         Camera flightCamera, deckCamera;
         Material galaxy;
         bool cockpitView, secondDestination, deckWasEnabled, movementWasEnabled, weaponsWereEnabled;
+        int deckMask;
+        CameraClearFlags deckClear;
         int helmFrame;
         PlayerCharacterController movement;
         PlayerWeaponsManager weapons;
@@ -114,6 +116,8 @@ namespace FarAwayHome.SpaceTravel
             var station = Anchor(ExteriorShip, "Vesper flight camera", Vector3.zero);
             flightCamera = station.gameObject.AddComponent<Camera>();
             flightCamera.CopyFrom(deckCamera);
+            deckMask = flightCamera.cullingMask;
+            deckClear = flightCamera.clearFlags;
             flightCamera.rect = new Rect(0,0,1,1);
             flightCamera.nearClipPlane = .05f;
             flightCamera.farClipPlane = 9000f;
@@ -128,7 +132,7 @@ namespace FarAwayHome.SpaceTravel
                 cockpit.transform.localPosition = Vector3.zero;
                 foreach(var collider in cockpit.GetComponentsInChildren<Collider>()) collider.enabled = false;
             }
-            cockpitView = cockpit != null;
+            cockpitView = false;
             AtHelm = true;
             if (engine) engine.Play();
             if (watch && Companion) watch.TakeWatch(Companion.GetComponent<MainHubFemaleSoldierCompanion>(),watchSeat);
@@ -138,22 +142,41 @@ namespace FarAwayHome.SpaceTravel
 
         void UpdateCamera()
         {
-            flightCamera.transform.localPosition = cockpitView ? new Vector3(0,1.8f,3.8f) : new Vector3(0,5,-18);
-            flightCamera.transform.localRotation = Quaternion.Euler(cockpitView ? 0 : 7,0,0);
-            if (cockpit && cockpit.activeSelf != cockpitView) cockpit.SetActive(cockpitView);
+            bool flyby = State == FlightState.Launching || State == FlightState.Landing;
+            bool inside = cockpitView && !flyby;
+            if (flyby)
+            {
+                Vector3 focus = ExteriorShip.position + Vector3.up * 2.5f;
+                Vector3 offset = ExteriorShip.right * 14f + Vector3.up * 6.5f - ExteriorShip.forward * 22f;
+                foreach (var hit in Physics.RaycastAll(focus, offset.normalized, offset.magnitude,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (!hit.transform.IsChildOf(ExteriorShip) && hit.distance > 2f &&
+                        hit.distance < offset.magnitude)
+                        offset = offset.normalized * Mathf.Max(2f, hit.distance - .35f);
+                flightCamera.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
+            }
+            else
+            {
+                flightCamera.transform.localPosition = inside ? new Vector3(0,1.8f,3.8f) : new Vector3(0,5,-18);
+                flightCamera.transform.localRotation = Quaternion.Euler(inside ? 0 : 7,0,0);
+            }
+            if (cockpit && cockpit.activeSelf != inside) cockpit.SetActive(inside);
             if (exteriorMeshes != null)
                 for (int i=0; i<exteriorMeshes.Length; i++)
-                    exteriorMeshes[i].enabled = !cockpitView && exteriorMeshEnabled[i];
+                    exteriorMeshes[i].enabled = !inside && exteriorMeshEnabled[i];
             if (engine) engine.pitch = .8f + Mathf.Abs(speed) / 300f;
             var sky = flightCamera.GetComponent<Skybox>();
             sky.enabled = galaxy && ExteriorShip.position.y > 320f;
-            if (sky.enabled) flightCamera.clearFlags = CameraClearFlags.Skybox;
+            SetOrbitalView(ExteriorShip.position.y > 440f);
+            PositionPlanet();
+            flightCamera.clearFlags = sky.enabled ? CameraClearFlags.Skybox : deckClear;
         }
 
         void ReleaseHelm()
         {
             if (!AtHelm) return;
             AtHelm = false;
+            SetOrbitalView(false);
             speed = 0;
             if (engine) engine.Stop();
             if (watch) watch.EndWatch();
@@ -176,6 +199,7 @@ namespace FarAwayHome.SpaceTravel
             FreeRoamSession.CaptureShip -= CaptureFlight;
             FreeRoamSession.RestoreShip -= RestoreFlight;
             ReleaseHelm();
+            EndOrbitalPatrol();
         }
 
         FreeRoamSession.ShipState CaptureFlight()
@@ -246,11 +270,13 @@ namespace FarAwayHome.SpaceTravel
             var pos = ExteriorShip.position + ExteriorShip.forward * (speed * Time.deltaTime);
             pos.y = Mathf.Clamp(pos.y, 240f, 5200f);
             ExteriorShip.position = pos;
-            if (InteractPressed && NearApproach()) Land(Destination);
+            if (InteractPressed && Destination)
+            {
+                Land(Destination);
+                return;
+            }
+            TickOrbitalPatrol();
         }
-
-        bool NearApproach() => Destination && Destination.LandingAnchor &&
-            Vector3.Distance(ExteriorShip.position, Destination.LandingAnchor.position + Vector3.up * OrbitHeight) < 510f;
 
         void OnGUI()
         {
@@ -261,8 +287,8 @@ namespace FarAwayHome.SpaceTravel
                 GUI.Box(new Rect(20,24,470,36),station ? helm+"   |   Hangar airlock to disembark" : helm+"   |   E / X at the console to resume");
                 return;
             }
-            if (!AtHelm || !flightCamera || !Destination) return;
-            Vector3 waypoint = Destination.LandingAnchor.position + Vector3.up * OrbitHeight;
+            if (!AtHelm || !flightCamera || !Destination || !Destination.LandingAnchor) return;
+            Vector3 waypoint = Destination.TouchdownPoint + Vector3.up * OrbitHeight;
             var screen = flightCamera.WorldToViewportPoint(waypoint);
             bool behind = screen.z < 0;
             float x = Mathf.Clamp(behind ? 1-screen.x : screen.x,.14f,.86f)*Screen.width;
@@ -272,7 +298,10 @@ namespace FarAwayHome.SpaceTravel
                 "VESPER-9    "+State+"    "+speed.ToString("F0")+" m/s    ALT "+ExteriorShip.position.y.ToString("F0")+" m\n"+
                 "W/S or left stick: throttle   •   Mouse / right stick: steer   •   Q/R or bumpers: roll\n"+
                 "C / R3: camera    F / Y: leave helm    Tab / A: destination    Sprint: boost\n"+
-                (NearApproach() ? "E / X: request assisted landing" : "Fly to the marked orbital approach"));
+                "E / X: land at " + Destination.DisplayName + "    Click / RT: fire");
+            if (State == FlightState.InOrbit) DrawOrbitalPatrol();
+            else if (State == FlightState.Landing && emergencyReturn)
+                GUI.Box(new Rect(Screen.width * .5f - 135f, 20f, 270f, 34f), "Hull critical · Emergency descent");
         }
     }
 }

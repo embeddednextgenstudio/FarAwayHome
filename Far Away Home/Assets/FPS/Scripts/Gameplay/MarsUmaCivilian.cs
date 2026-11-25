@@ -30,6 +30,15 @@ namespace FarAwayHome.Gameplay
         RuntimeAnimatorController animatorController;
         bool hasSpeed;
         bool hasMotionSpeed;
+        float nextGreetingCheck;
+        static float nextAmbientGreeting;
+        AudioSource ambientVoice;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetAmbientVoice()
+        {
+            nextAmbientGreeting = 0f;
+        }
         static readonly int Speed = Animator.StringToHash("Speed");
         static readonly int MotionSpeed = Animator.StringToHash("MotionSpeed");
 
@@ -56,6 +65,7 @@ namespace FarAwayHome.Gameplay
             }
             lastPosition = transform.position;
             nextDecision = Time.time + NextIdle();
+            nextGreetingCheck = Time.time + 3f + (RandomOffset & 7);
             if (agent == null || !agent.enabled) return;
             wanderPath = new NavMeshPath();
             agent.speed = WalkSpeed;
@@ -70,6 +80,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (Time.time >= nextGreetingCheck) TryAmbientGreeting();
             if (agent == null || !agent.enabled || !agent.isOnNavMesh ||
                 !EnableWandering) return;
             if (Time.time < nextDecision) return;
@@ -92,6 +103,46 @@ namespace FarAwayHome.Gameplay
                 agent.SetPath(wanderPath);
                 break;
             }
+        }
+
+        void TryAmbientGreeting()
+        {
+            nextGreetingCheck = Time.time + 3.5f;
+            if (Time.time < nextAmbientGreeting || smoothedSpeed > 1.4f ||
+                FieldTerminal.CapturesInput || Social.SocialWorld.CapturesInput ||
+                CompanionDialogue.Current || MarsInvasion.CapturesInput || PhotoMode.IsActive) return;
+            var view = Camera.main;
+            if (!view || !view.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>()) return;
+            Vector3 direction = view.transform.position - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 5f * 5f || Vector3.Dot(transform.forward, direction.normalized) < .45f) return;
+            var avatar = GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>();
+            string race = avatar ? avatar.activeRace.name : null;
+            bool female = race != null && race.IndexOf("female", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            var clip = NpcVoice.Line("greeting", female);
+            if (!clip) return;
+            if (!ambientVoice)
+            {
+                var emitter = new GameObject("Civilian voice");
+                emitter.transform.SetParent(transform, false);
+                emitter.transform.localPosition = Vector3.up * 1.55f;
+                ambientVoice = emitter.AddComponent<AudioSource>();
+                ambientVoice.playOnAwake = false;
+                ambientVoice.spatialBlend = 1f;
+                ambientVoice.rolloffMode = AudioRolloffMode.Linear;
+                ambientVoice.minDistance = 2f;
+                ambientVoice.maxDistance = 10f;
+                ambientVoice.dopplerLevel = 0f;
+            }
+            ambientVoice.pitch = .93f + (RandomOffset & 7) * .02f;
+            ambientVoice.clip = clip;
+            ambientVoice.volume = .55f;
+            ambientVoice.Play();
+            nextAmbientGreeting = Time.time + 26f;
+            nextGreetingCheck = Time.time + 70f;
+            var lips = GetComponentInChildren<CompanionAudioLipSync>();
+            if (!lips) lips = gameObject.AddComponent<CompanionAudioLipSync>();
+            lips.SetStoryVoice(ambientVoice);
         }
 
         float NextIdle()

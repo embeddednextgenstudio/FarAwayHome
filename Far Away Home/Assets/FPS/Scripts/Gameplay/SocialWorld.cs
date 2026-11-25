@@ -29,7 +29,7 @@ namespace FarAwayHome.Gameplay.Social
         public static SocialWorld Instance {get;private set;}
         public static bool CapturesInput=>Instance&&Instance.panelOpen;
         public bool SaveReadOnly {get;private set;}
-        float nextSave,nextDiscover,nextTick,nextSocial;
+        float nextSave,nextDiscover,nextTick,nextSocial,nextFamily;
         string loadedPath;
         bool built;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -60,8 +60,10 @@ namespace FarAwayHome.Gameplay.Social
             loadedPath=SavePath(SaveKey);SaveReadOnly=false;
             try
             {
-                var state=File.Exists(loadedPath)?JsonUtility.FromJson<SocialState>(File.ReadAllText(loadedPath)):null;
-                Ledger=new SocialLedger(state);
+                var state = File.Exists(loadedPath)
+                    ? JsonUtility.FromJson<SocialState>(File.ReadAllText(loadedPath))
+                    : new SocialState { starterBabyPending = true };
+                Ledger = new SocialLedger(state);
             }
             catch(Exception e)
             {
@@ -97,7 +99,9 @@ namespace FarAwayHome.Gameplay.Social
             if(Time.time>=nextDiscover){nextDiscover=Time.time+5;DiscoverPeople();}
             if(Time.time>=nextTick){nextTick=Time.time+.5f;TickSchedules();}
             if(Time.time>=nextSocial){nextSocial=Time.time+9;if(EnableAutonomousSocial)TickSocial();}
-            if (!MarsInvasion.CapturesInput) TickInterface();
+            if (Time.time >= nextFamily) { nextFamily = Time.time + 2f; TickFamily(); }
+            TickFamilyActivity();
+            if (!MarsInvasion.CapturesInput && !HomeFoodStation.CapturesInput) TickInterface();
         }
         public static string FemaleId(string name)=>"woman:"+(name??"resident").Trim().ToLowerInvariant();
         void DiscoverPeople()
@@ -130,6 +134,8 @@ namespace FarAwayHome.Gameplay.Social
         public Transform PersonTransform(string id)=>id=="player"?Player?Player.transform:null:People.TryGetValue(id,out var person)&&person?person.transform:null;
         public void ObserveDamage(SocialIdentity victim,GameObject source)
         {
+            if (!victim) return;
+            victim.ReactToDamage();
             if(!source||!source.GetComponentInParent<PlayerCharacterController>())return;
             Ledger.Record(victim.Id,"player",SocialAct.Aggression,"you attacked "+victim.DisplayName);
             foreach(var witness in People.Values.Where(p=>p&&p.Female&&p.Available&&(p.transform.position-victim.transform.position).sqrMagnitude<144))

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace FarAwayHome.Gameplay
 {
     [DefaultExecutionOrder(300)]
-    public sealed class HomeArcade : MonoBehaviour
+    public sealed partial class HomeArcade : MonoBehaviour
     {
         public PlayerCharacterController Player;
         public GameObject Avatar;
@@ -36,7 +36,9 @@ namespace FarAwayHome.Gameplay
         CompanionRinseMotion.Limb joystickArm;
         Animator mountedAnimator;
         bool Nearby => Player && Player.isActiveAndEnabled &&
-            (Player.transform.position-transform.position).sqrMagnitude<7f;
+            (Player.transform.position-transform.position).sqrMagnitude<7f &&
+            (!neighbor || (Player.transform.position-transform.position).sqrMagnitude <=
+                (Player.transform.position-neighbor.transform.position).sqrMagnitude);
 
         void Awake()
         {
@@ -79,7 +81,14 @@ namespace FarAwayHome.Gameplay
             bool fire=(k!=null&&k.spaceKey.isPressed)||(pad!=null&&pad.buttonSouth.isPressed);
             steer=k!=null?(k.dKey.isPressed?1f:0f)-(k.aKey.isPressed?1f:0f):0f;
             if(pad!=null)steer=Mathf.Clamp(steer+pad.leftStick.x.ReadValue(),-1f,1f);
-            if(lives>0)Tick(Mathf.Min(.05f,Time.deltaTime),fire);
+            if (RacingCabinet)
+            {
+                bool accelerate = (k != null && (k.wKey.isPressed || k.upArrowKey.isPressed)) ||
+                    (pad != null && pad.rightTrigger.ReadValue() > .2f);
+                if (!RaceFinished) TickRace(Mathf.Min(.05f, Time.deltaTime), accelerate, fire);
+                else if ((k != null && k.enterKey.wasPressedThisFrame) || (pad != null && pad.startButton.wasPressedThisFrame)) ResetRound();
+            }
+            else if(lives>0)Tick(Mathf.Min(.05f,Time.deltaTime),fire);
             else if((k!=null&&k.enterKey.wasPressedThisFrame)||(pad!=null&&pad.startButton.wasPressedThisFrame))ResetRound();
             if(Time.time>=nextDraw){nextDraw=Time.time+.033f;Draw();}
         }
@@ -148,7 +157,7 @@ namespace FarAwayHome.Gameplay
             Draw();
         }
 
-        void ResetRound(){ship=Width*.5f;score=0;lives=3;shots.Clear();enemies.Clear();nextEnemy=Time.time+.6f;nextShot=0f;steer=0f;}
+        void ResetRound(){ResetRace();ship=Width*.5f;score=0;lives=3;shots.Clear();enemies.Clear();nextEnemy=Time.time+.6f;nextShot=0f;steer=0f;}
 
         void Tick(float dt,bool fire)
         {
@@ -183,6 +192,13 @@ namespace FarAwayHome.Gameplay
         void Draw()
         {
             if(!texture)return;
+            if (RacingCabinet)
+            {
+                DrawRace();
+                texture.SetPixels32(pixels);
+                texture.Apply(false);
+                return;
+            }
             for(int y=0;y<Height;y++)
                 for(int x=0;x<Width;x++)pixels[y*Width+x]=new Color32(4,8,(byte)(19+y/13),255);
             int scroll=active?(int)(Time.time*14f):0;
@@ -222,7 +238,7 @@ namespace FarAwayHome.Gameplay
         {
             if(PhotoMode.IsActive)return;
             if(!active&&!Nearby)return;
-            string text=!active?"E / X · Stellar Run arcade":lives<=0?$"Game over · Score {score} · Enter / Start to replay":
+            string text=RacingCabinet ? RaceCaption() : !active?"E / X · Stellar Run arcade":lives<=0?$"Game over · Score {score} · Enter / Start to replay":
                 $"Stellar Run · Score {score}     A/D or stick · Move     Space / A · Fire    Z / RB · Zoom    ESC / B · Leave";
             caption??=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,wordWrap=true};
             caption.fontSize=Mathf.Clamp(Screen.height/47,15,22);

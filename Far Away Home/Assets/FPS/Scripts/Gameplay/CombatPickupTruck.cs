@@ -426,7 +426,7 @@ namespace FarAwayHome.Gameplay
             ally = null;
         }
 
-        void Dismount()
+        internal void Dismount()
         {
             mounted = exiting = driving = hasDriveGoal = false;
             speed = throttle = steering = 0f;

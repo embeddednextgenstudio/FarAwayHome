@@ -27,6 +27,7 @@ namespace FarAwayHome.Gameplay
         Vector3[] routePoints;
         NavMeshPath navRoute;
         int controllerRow;
+        bool revealControllerRow;
 
         bool UsingMountedView => Player && !Player.gameObject.activeInHierarchy && Camera.main &&
             !Player.IsDead && !PhotoMode.CapturesInput && !MarsInvasion.CapturesInput;
@@ -56,6 +57,7 @@ namespace FarAwayHome.Gameplay
                 SetPage(page == Page.Map ? Page.Closed : Page.Map);
             else if (page == Page.Map && (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true))
                 SetPage(Page.Closed);
+            UpdateAtlasSelection(pad);
         }
 
         internal void DrawMountedMap()
@@ -69,6 +71,7 @@ namespace FarAwayHome.Gameplay
             atlas ??= Resources.Load<Texture2D>("WorldAdditions/terrain-atlas");
             routeRefresh = 0;
             controllerRow = 0;
+            revealControllerRow = false;
         }
 
         Transform MissionTarget(out string title, out string objective)
@@ -188,6 +191,39 @@ namespace FarAwayHome.Gameplay
                 $"{arrow}  {label}  ·  {delta.magnitude:0} m  ·  M", button);
         }
 
+        void UpdateAtlasSelection(Gamepad pad)
+        {
+            if (page != Page.Map || globeOpen || pad == null) return;
+            bool up = pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame;
+            bool down = pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame;
+            bool confirm = pad.buttonSouth.wasPressedThisFrame;
+            if (!up && !down && !confirm) return;
+
+            bool hasMission = MissionTarget(out _, out _) != null;
+            bool hasIncursion = mappedInvasion && mappedInvasion.TryGetIncursion(out var incursion, out _) && incursion;
+            int missionCount = (hasMission ? 1 : 0) + (hasIncursion ? 1 : 0);
+            int count = missionCount + (Locations?.Length ?? 0);
+            if (count == 0) return;
+            controllerRow = Mathf.Clamp(controllerRow, 0, count - 1);
+            if (up != down)
+            {
+                controllerRow = (controllerRow + (up ? count - 1 : 1)) % count;
+                revealControllerRow = true;
+                InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+            }
+            if (!confirm) return;
+            int item = controllerRow - missionCount;
+            if (item < 0)
+            {
+                if (hasMission && controllerRow == 0) TrackActiveMission();
+                else TrackActiveIncursion();
+            }
+            else if (Locations[item].Point)
+            {
+                PointTo(Locations[item].Point.position, Locations[item].Name);
+            }
+        }
+
         void DrawAtlas()
         {
             var chart = new Rect(0f, 0f, 706f, 510f);
@@ -261,26 +297,19 @@ namespace FarAwayHome.Gameplay
             var list = new Rect(744f, 90f, 237f, 510f);
             FillMap(list, new Color(.045f, .082f, .112f));
             float row = 0;
-            var pad = Gamepad.current;
             int missionCount = (missionAnchor ? 1 : 0) + (incursion ? 1 : 0);
-            int count = (Locations?.Length ?? 0) + missionCount;
-            if (pad != null && count > 0 && ev.type == EventType.Repaint)
+            int locationCount = Locations?.Length ?? 0;
+            float locationsY = 37f + (missionAnchor ? 96f : !incursion ? 36f : 0f) +
+                (incursion ? 39f : 0f) + 37f;
+            float contentHeight = Mathf.Max(list.height, locationsY + locationCount * 38f);
+            if (revealControllerRow)
             {
-                controllerRow = Mathf.Clamp(controllerRow, 0, count - 1);
-                if (pad.dpad.down.wasPressedThisFrame) controllerRow = (controllerRow + 1) % count;
-                if (pad.dpad.up.wasPressedThisFrame) controllerRow = (controllerRow + count - 1) % count;
-                if (pad.buttonSouth.wasPressedThisFrame)
-                {
-                    int item = controllerRow - missionCount;
-                    if (item < 0)
-                    {
-                        if (missionAnchor && controllerRow == 0) TrackActiveMission();
-                        else TrackActiveIncursion();
-                    }
-                    else if (Locations[item].Point) PointTo(Locations[item].Point.position, Locations[item].Name);
-                }
+                float top = controllerRow >= missionCount ? locationsY + (controllerRow - missionCount) * 38f :
+                    controllerRow == 0 ? 37f : 133f;
+                scroll.y = Mathf.Clamp(scroll.y, Mathf.Max(0f, top + 38f - list.height), top);
+                revealControllerRow = false;
             }
-            scroll = GUI.BeginScrollView(list, scroll, new Rect(0, 0, 217f, Mathf.Max(507f, 214 + (Locations?.Length ?? 0) * 38)));
+            scroll = GUI.BeginScrollView(list, scroll, new Rect(0, 0, 217f, contentHeight));
             GUI.Label(new Rect(10, row, 200, 36), "MISSIONS", selected);
             row += 37;
             if (missionAnchor)
@@ -314,8 +343,12 @@ namespace FarAwayHome.Gameplay
                     row += 38;
                 }
             GUI.EndScrollView();
+            if (Gamepad.current != null)
+                GUI.Label(new Rect(745, 65, 237, 22), "D-pad / stick · A to set route", body);
             GUI.Label(new Rect(22, 612, 510, 30),
-                $"Drag to pan · Scroll to zoom · Right-click to mark   {(routePoints != null && !routed ? "·  Direct bearing" : "")}", body);
+                !string.IsNullOrEmpty(destinationName) && destination.HasValue
+                    ? "Waypoint set · " + destinationName
+                    : "Drag to pan · Scroll to zoom · Right-click to mark", body);
             if (GUI.Button(new Rect(544, 608, 177, 32), "Center on player", button))
                 { mapCenter = new Vector2(position.x, position.z); mapZoom = 5f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
             if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))

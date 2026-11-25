@@ -5,6 +5,7 @@ namespace FarAwayHome.Gameplay
     internal sealed partial class MarsInvasion
     {
         AudioSource dialogue;
+        CompanionAudioLipSync maximeLipSync;
         AudioHighPassFilter radio;
         AudioDistortionFilter grit;
         string activeSubtitle;
@@ -32,7 +33,7 @@ namespace FarAwayHome.Gameplay
                 grit = emitter.AddComponent<AudioDistortionFilter>();
                 grit.distortionLevel = .17f;
             }
-            dialogue.Stop();
+            StopStoryDialogue();
             if (clip)
             {
                 radio.enabled = !ally;
@@ -40,11 +41,26 @@ namespace FarAwayHome.Gameplay
                 dialogue.pitch = ally ? 1f : .91f;
                 dialogue.clip = clip;
                 dialogue.Play();
+                if (ally && may)
+                {
+                    if (!may.TryGetComponent(out maximeLipSync))
+                        maximeLipSync = may.gameObject.AddComponent<CompanionAudioLipSync>();
+                    if (maximeLipSync.Jaw)
+                        maximeLipSync.JawLocalAxis = maximeLipSync.Jaw.InverseTransformDirection(may.right);
+                    maximeLipSync.SetStoryVoice(dialogue);
+                }
             }
 
             allySpeaking = ally;
             activeSubtitle = speaker + ": " + line;
             subtitleUntil = Time.unscaledTime + Mathf.Max(2.65f, clip ? clip.length / dialogue.pitch + .15f : 0f);
+        }
+
+        void StopStoryDialogue()
+        {
+            if (maximeLipSync) maximeLipSync.ClearStoryVoice(dialogue);
+            maximeLipSync = null;
+            if (dialogue) dialogue.Stop();
         }
 
         int combatTauntWave;
@@ -58,9 +74,9 @@ namespace FarAwayHome.Gameplay
             {
                 combatReplyPending = false;
                 if (combatTauntWave == 1)
-                    Speak("janet_motherfuckers", "May", "You motherfuckers!", true);
+                    Speak("janet_motherfuckers", "Maxime", "You motherfuckers!", true);
                 else
-                    Speak("janet_cyborgs", "May", "Fuck these cyborgs!", true);
+                    Speak("janet_cyborgs", "Maxime", "Fuck these cyborgs!", true);
                 return;
             }
 

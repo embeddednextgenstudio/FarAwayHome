@@ -4,12 +4,13 @@ using UnityEngine;
 
 namespace FarAwayHome.Gameplay
 {
-    public sealed class FreeRoamEconomy : MonoBehaviour
+    public sealed partial class FreeRoamEconomy : MonoBehaviour
     {
         [Serializable] public sealed class State
         {
-            public int credits=60, jobs, playerOutfit, allyOutfit;
+            public int credits=60, jobs, playerOutfit, allyOutfit, vehicleThefts, reportedVehicleThefts;
             public float hunger=100f, solar=2f;
+            public FoodState food;
             public bool ownPlayerJacket, ownAllyClothes;
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
@@ -28,7 +29,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             float hours=Time.deltaTime/60f;
-            Data.hunger=Mathf.Max(0f,Data.hunger-Time.deltaTime*.057f);
+            UpdateHouseholdFood();
             var sun=RenderSettings.sun;
             OutputKw=sun?Mathf.Max(0f,Vector3.Dot(-sun.transform.forward,Vector3.up))*2.2f:0f;
             Data.solar=Mathf.Clamp(Data.solar+(OutputKw-.35f)*hours,0f,5f);
@@ -52,7 +53,7 @@ namespace FarAwayHome.Gameplay
         {
             if(Data.credits<price||!health)return false;
             Data.credits-=price;
-            Data.hunger=Mathf.Min(100f,Data.hunger+48f);
+            EatFood(48f, foodPurchased: true);
             health.Heal(health.MaxHealth*.32f);
             Commit();
             return true;

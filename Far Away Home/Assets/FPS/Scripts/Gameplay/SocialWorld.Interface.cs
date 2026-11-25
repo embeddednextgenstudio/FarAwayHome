@@ -18,6 +18,12 @@ namespace FarAwayHome.Gameplay.Social
         float helpUntil;
         GUIStyle heading,body,button,small;
         public event Action<string,string,string> ConversationRequested;
+        void SpeakNearby(SocialIdentity person, string key)
+        {
+            if (person.Available && (phoneCall || (person.transform.position-Player.transform.position).sqrMagnitude<=25f))
+                person.Speak(notice, NpcVoice.Line(key, person.Female), phoneCall);
+        }
+
         public void Subtitle(string line,float seconds=5){subtitle=line;subtitleUntil=Time.unscaledTime+seconds;}
         void TickInterface()
         {
@@ -38,7 +44,7 @@ namespace FarAwayHome.Gameplay.Social
             }
             if(k==null)return;
             if(k.f6Key.wasPressedThisFrame&&!FieldTerminal.CapturesInput&&!HomeCompanionComputer.CapturesInput)
-            {if(panelOpen)ClosePanel();else OpenContact("elias",false);}
+            {if(panelOpen)ClosePanel();else if(People.ContainsKey("elias"))OpenContact("elias",false);else OpenFamily();}
             if(panelOpen&&k.escapeKey.wasPressedThisFrame)ClosePanel();
             if(!panelOpen&&!FieldTerminal.CapturesInput&&!HomeCompanionComputer.CapturesInput&&k.gKey.wasPressedThisFrame)
             {
@@ -106,7 +112,7 @@ namespace FarAwayHome.Gameplay.Social
             var background=GUI.color;GUI.color=new Color(.09f,.14f,.19f,.98f);GUI.DrawTexture(new Rect(left,top,1000,700),Texture2D.whiteTexture);GUI.color=background;
             GUI.Label(new Rect(left+22,top+17,810,40),"MERIDIAN NEIGHBORS  ·  "+((float)(Ledger.State.hours%24)).ToString("00.0"),heading);
             if(GUI.Button(new Rect(left+875,top+15,100,36),"Close"))ClosePanel();
-            directoryScroll=GUI.BeginScrollView(new Rect(left+20,top+70,245,592),directoryScroll,new Rect(0,0,220,Residents.Count*48+235));
+            directoryScroll=GUI.BeginScrollView(new Rect(left+20,top+70,245,592),directoryScroll,new Rect(0,0,220,Residents.Count*48+285));
             float y=0;
             foreach(var resident in Residents)
             {
@@ -114,10 +120,12 @@ namespace FarAwayHome.Gameplay.Social
             }
             if(GUI.Button(new Rect(0,y+10,218,48),"NPC calls & encounters",button)){selected="journal";detailScroll=Vector2.zero;}
             if(GUI.Button(new Rect(0,y+68,218,48),"Allies & neighbors",button)){selected="neighbors";detailScroll=Vector2.zero;}
+            if(GUI.Button(new Rect(0,y+126,218,48),"Family",button)){selected="family";detailScroll=Vector2.zero;}
             GUI.EndScrollView();
             GUILayout.BeginArea(new Rect(left+290,top+75,680,590));detailScroll=GUILayout.BeginScrollView(detailScroll);
             if(SaveReadOnly)GUILayout.Label("The existing social save is protected because it could not be read. This session's social changes will not overwrite it.",body);
-            if(selected=="journal")
+            if (selected == "family") DrawFamily();
+            else if(selected=="journal")
             {
                 GUILayout.Label("Recent neighborhood life",heading);
                 foreach(var entry in Ledger.State.contacts.AsEnumerable().Reverse().Take(30))
@@ -133,6 +141,7 @@ namespace FarAwayHome.Gameplay.Social
             {
                 var profile=SocialResidents.Find(selected);
                 GUILayout.Label(person.DisplayName+(phoneCall?" · phone":""),heading);
+                if (!phoneCall && GUILayout.Button("Give food from backpack", button)) GiftFood(person);
                 if(GUILayout.Button("Find "+person.DisplayName+" · track in world",button))TrackResident(person.Id);
                 var groupOrigin=person.GetComponent<RecruitedCompanionOrigin>();
                 if(groupOrigin&&GUILayout.Button("Part ways · return to your own routine",button))
@@ -148,25 +157,45 @@ namespace FarAwayHome.Gameplay.Social
                 GUILayout.Label("Last impression: "+relation.lastReason,body);
                 if(GUILayout.Button("How are things going?",button))
                 {
-                    if(!person.Available)notice="I am occupied right now. I will talk when I am free.";
+                    if(!person.Available)
+                    {
+                        notice="I am occupied right now. I will talk when I am free.";
+                        if (phoneCall || (person.transform.position-Player.transform.position).sqrMagnitude<=25f)
+                            person.Speak(notice, NpcVoice.Line("busy", person.Female), phoneCall);
+                    }
                     else if(!phoneCall&&(person.transform.position-Player.transform.position).sqrMagnitude>25)notice="Visit their home or call them first.";
                     else
                     {
                         Ledger.Record(person.Id,"player",SocialAct.Conversation,"you took time to ask how I was doing");
-                        notice=relation.trust<0?"I am still upset because "+relation.lastReason:profile?.Goal??"I am taking some time for myself today.";
-                        if(profile!=null&&relation.trust>=0)notice=GreetingText(selected);
-                        if(person.Resident)person.Resident.Speak(notice,relation.trust>=0?GreetingFor(selected):null,phoneCall);
+                        AudioClip clip;
+                        if (relation.trust < 0)
+                        {
+                            notice="I am still upset about what happened.";
+                            clip=NpcVoice.Line("upset", person.Female);
+                        }
+                        else if (profile != null)
+                        {
+                            notice=GreetingText(selected);
+                            clip=GreetingFor(selected);
+                            if (!clip) clip=NpcVoice.Line("greeting", person.Female);
+                        }
+                        else
+                        {
+                            notice="I am taking some time for myself today.";
+                            clip=NpcVoice.Line("checkin", person.Female);
+                        }
+                        person.Speak(notice, clip, phoneCall);
                         ConversationRequested?.Invoke(person.Id,"player","How are things going?");Save();
                     }
                 }
                 if(GUILayout.Button("Help sort supplies together · 8 seconds",button))BeginHelp(person);
                 if(GUILayout.Button("Would you like to meet at the café?",button)){TryOuting("player",person.Id,"cafe",out notice);Save();}
                 if(GUILayout.Button("I am sorry about what happened.",button))
-                {Ledger.Record(person.Id,"player",SocialAct.Apology,"you apologized; rebuilding trust still takes time");notice="Thank you for saying that. What happens next matters too.";Save();}
+                {Ledger.Record(person.Id,"player",SocialAct.Apology,"you apologized; rebuilding trust still takes time");notice="Thank you for saying that. What happens next matters too.";SpeakNearby(person, "apology");Save();}
                 if(GUILayout.Button("I understand. I will give you space.",button))
-                {Ledger.Record(person.Id,"player",SocialAct.RespectBoundary,"you respected my request for space");notice="Thank you for understanding.";Save();}
+                {Ledger.Record(person.Id,"player",SocialAct.RespectBoundary,"you respected my request for space");notice="Thank you for understanding.";SpeakNearby(person, "boundary");Save();}
                 if(GUILayout.Button("[Insult] You are wasting my time.",button))
-                {Ledger.Record(person.Id,"player",SocialAct.Insult,"you said I was wasting your time");notice="That was unkind. I do not want to make plans right now.";Save();}
+                {Ledger.Record(person.Id,"player",SocialAct.Insult,"you said I was wasting your time");notice="That was unkind. I do not want to make plans right now.";SpeakNearby(person, "insult");Save();}
                 if(person.Female)
                 {
                     GUILayout.Space(12);GUILayout.Label("Her independent opinion",heading);

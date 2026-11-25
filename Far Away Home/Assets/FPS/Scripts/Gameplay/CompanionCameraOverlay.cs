@@ -40,11 +40,32 @@ namespace FarAwayHome.Gameplay
         static readonly List<CompanionCameraOverlay> active = new();
         static CompanionCameraOverlay selected;
         static double nextSelection;
+        internal static Transform OrbitalCommsSubject;
+        Transform m_CommsHead;
+
+        public static void SetFlightComms(Transform subject, bool enabled)
+        {
+            if (!enabled)
+            {
+                if (OrbitalCommsSubject == subject) OrbitalCommsSubject = null;
+                return;
+            }
+            if (!subject || !subject.GetComponent<MainHubFemaleSoldierCompanion>()) return;
+            if (!subject.TryGetComponent<CompanionCameraOverlay>(out _))
+                subject.gameObject.AddComponent<CompanionCameraOverlay>();
+            OrbitalCommsSubject = subject;
+        }
+        bool IsOrbitalComms => OrbitalCommsSubject == transform;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetFeeds() { active.Clear(); selected = null; nextSelection = 0; }
+        static void ResetFeeds() { active.Clear(); selected = null; nextSelection = 0; OrbitalCommsSubject = null; }
 
         static void SelectFeed()
         {
+            if (OrbitalCommsSubject)
+            {
+                selected = OrbitalCommsSubject.GetComponent<CompanionCameraOverlay>();
+                return;
+            }
             if (Time.unscaledTimeAsDouble < nextSelection && selected && selected.isActiveAndEnabled && selected.ShowCamera) return;
             nextSelection = Time.unscaledTimeAsDouble + .5;
             selected = null;
@@ -103,13 +124,24 @@ namespace FarAwayHome.Gameplay
 
         Vector3 DesiredPosition()
         {
+            if (IsOrbitalComms)
+            {
+                if (!m_CommsHead)
+                {
+                    var animator = GetComponentInChildren<Animator>();
+                    if (animator && animator.isHuman) m_CommsHead = animator.GetBoneTransform(HumanBodyBones.Head);
+                }
+                return CommsTarget() + transform.forward * .86f + transform.right * .13f + Vector3.up * .03f;
+            }
             return transform.position - transform.forward * CameraDistance +
                    Vector3.up * CameraHeight + transform.right * SideOffset;
         }
 
+        Vector3 CommsTarget() => m_CommsHead ? m_CommsHead.position - Vector3.up * .035f : transform.position + Vector3.up * 1.52f;
+
         Quaternion DesiredRotation(Vector3 position)
         {
-            Vector3 target = transform.position + Vector3.up * LookAtHeight;
+            Vector3 target = IsOrbitalComms ? CommsTarget() : transform.position + Vector3.up * LookAtHeight;
             Vector3 direction = target - position;
             return direction.sqrMagnitude > 0.001f ? Quaternion.LookRotation(direction, Vector3.up) : transform.rotation;
         }
@@ -117,7 +149,7 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             SelectFeed();
-            m_ShowFeed = selected == this && ShowCamera && !PhotoMode.CapturesInput &&
+            m_ShowFeed = selected == this && (ShowCamera || IsOrbitalComms) && !PhotoMode.CapturesInput &&
                 !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&
                 !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive &&
                 !RoseyKissCutscene.IsActive && !LakeRaceIntroduction.IsActive && !CinemaMovieScreen.IsScreening;
@@ -137,9 +169,12 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (m_Camera.enabled) m_NextCapture = now + CaptureInterval;
-            m_Camera.fieldOfView = FieldOfView;
-            m_Camera.cullingMask = VisibleLayers;
-            float t = 1f - Mathf.Exp(-FollowSmoothing * Time.deltaTime);
+            m_Camera.fieldOfView = IsOrbitalComms ? 35f : FieldOfView;
+            m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
+            m_Camera.clearFlags = IsOrbitalComms ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
+            m_Camera.backgroundColor = new Color(.025f, .067f, .10f);
+            m_Camera.farClipPlane = IsOrbitalComms ? 1.8f : ViewDistance;
+            float t = IsOrbitalComms ? 1f : 1f - Mathf.Exp(-FollowSmoothing * Time.deltaTime);
             m_CameraObject.transform.position = Vector3.Lerp(m_CameraObject.transform.position, DesiredPosition(), t);
             m_CameraObject.transform.rotation = Quaternion.Slerp(m_CameraObject.transform.rotation,
                 DesiredRotation(m_CameraObject.transform.position), t);
@@ -173,7 +208,7 @@ namespace FarAwayHome.Gameplay
                 };
             m_LabelStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.022f), 13, 23);
             m_LabelStyle.normal.textColor = new Color(0.5f, 1f, 0.86f);
-            GUI.Label(new Rect(x + 8f, y + height, width - 16f, labelHeight), "● ALLY CAM  |  LIVE", m_LabelStyle);
+            GUI.Label(new Rect(x + 8f, y + height, width - 16f, labelHeight), IsOrbitalComms ? "● MAXIME  |  WING COMMS" : "● ALLY CAM  |  LIVE", m_LabelStyle);
             GUI.color = previous;
         }
 

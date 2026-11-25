@@ -96,6 +96,32 @@ namespace FarAwayHome.SpaceTravel
             plate.SetParent(hinge,true);
             plate.localPosition=Vector3.left*3;
             hinge.localRotation=rampClosed;
+            TravelManager.RefreshDockingPose(this);
+        }
+
+        internal Vector3 TouchdownPoint
+        {
+            get
+            {
+                if (!landingSurface) return LandingAnchor.position;
+                return landingSurface.transform.TransformPoint(Vector3.up * .5f);
+            }
+        }
+
+        internal Vector3 BoardingArrival
+        {
+            get
+            {
+                var reference = PlayerArrival ? PlayerArrival : InteractionPoint;
+                if (!reference) return transform.position;
+                if (!landingSurface || !InteractionPoint) return reference.position;
+                Vector3 local = transform.InverseTransformPoint(reference.position);
+                if (Mathf.Abs(local.x) > 18f || Mathf.Abs(local.z) > 15f ||
+                    Mathf.Abs(reference.position.y - TouchdownPoint.y) > 1.6f)
+                    local = new Vector3(-13.2f, .05f, -4f);
+                local.y = .07f;
+                return transform.TransformPoint(local);
+            }
         }
 
         static void DisableSurface(Transform target)

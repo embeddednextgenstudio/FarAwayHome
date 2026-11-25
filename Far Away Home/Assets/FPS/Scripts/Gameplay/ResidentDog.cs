@@ -25,6 +25,10 @@ namespace FarAwayHome.Gameplay.Social
         string dogName;
         float size, side, nextRoute, motionSpeed;
         bool missingAssets;
+        AudioSource barkVoice;
+        static AudioClip shortBark, doubleBark;
+        float followUntil, nextGreeting, sniffTime, nextBark;
+        static ResidentDog playerFollower;
         Vector3 goal, lastPosition;
 
         internal static void Attach(SocialResidentActor owner, SocialWorld world)
@@ -43,11 +47,59 @@ namespace FarAwayHome.Gameplay.Social
             (follower.dogName, follower.size, follower.side) = pet;
         }
 
-        Vector3 FollowPoint => transform.position - transform.forward * 1.2f + transform.right * (.85f * side);
+        static Vector3 FollowPoint(Transform target, float side) =>
+            target.position - target.forward * 1.55f + target.right * (.85f * side);
+
+        bool WantsCompany(float distanceToDog)
+        {
+            if (playerFollower == this)
+            {
+                if (!world.Player.IsDead && !world.Player.IsSwimming && Time.time < followUntil &&
+                    (world.Player.transform.position - transform.position).sqrMagnitude < 38f * 38f &&
+                    distanceToDog < 16f * 16f) return true;
+                playerFollower = null;
+                sniffTime = 0f;
+                nextGreeting = Time.time + 25f;
+            }
+            if (playerFollower || world.Player.IsDead || world.Player.IsSwimming ||
+                Time.time < nextGreeting || distanceToDog > 3.4f * 3.4f ||
+                FieldTerminal.CapturesInput || MarsInvasion.CapturesInput || PhotoMode.IsActive)
+            {
+                sniffTime = 0f;
+                return false;
+            }
+
+            var owner = GetComponent<SocialResidentActor>();
+            var impression = world.Ledger.State.relationships.Find(x => x.subject == owner.ResidentId && x.actor == "player");
+            if (impression != null && impression.trust < 0f) return false;
+            sniffTime += Time.deltaTime;
+            float settle = dogName == "Moss" ? 2f : dogName == "Bramble" ? 3f : 4f;
+            if (sniffTime < settle) return false;
+            playerFollower = this;
+            followUntil = Time.time + 28f;
+            Bark(true);
+            return true;
+        }
+
+        void Bark(bool greeting)
+        {
+            if (!barkVoice || (greeting ? barkVoice.isPlaying : Time.time < nextBark)) return;
+            var clip = greeting ? doubleBark : shortBark;
+            if (!clip) return;
+            nextBark = Time.time + Random.Range(14f, 28f);
+            barkVoice.pitch = Mathf.Clamp(1.03f + (1f - size) * .63f + Random.Range(-.09f, .09f), .77f, 1.24f);
+            barkVoice.PlayOneShot(clip, greeting ? .57f : .4f);
+        }
 
         void Update()
         {
-            if (missingAssets || !world || !world.Player || Time.timeScale <= 0f) return;
+            if (missingAssets || !world || !world.Player) return;
+            if (!world.Player.isActiveAndEnabled)
+            {
+                HideDog();
+                return;
+            }
+            if (Time.timeScale <= 0f) return;
             Vector3 viewer = world.Player.transform.position;
             bool nearby = (viewer - transform.position).sqrMagnitude < VisitRange * VisitRange;
             if (!nearby || (ownerHealth && ownerHealth.CurrentHealth <= 0f))
@@ -60,18 +112,24 @@ namespace FarAwayHome.Gameplay.Social
             {
                 if (Time.time < nextRoute) return;
                 nextRoute = Time.time + .4f;
-                if (!FindFoot(FollowPoint, out var foot)) return;
+                if (!FindFoot(FollowPoint(transform, side), out var foot)) return;
                 if (!dog && !CreateDog(foot)) return;
                 if (agent.enabled) agent.enabled = false;
                 dog.SetPositionAndRotation(foot, transform.rotation);
                 dog.gameObject.SetActive(true);
                 graph.Play();
                 lastPosition = foot;
-                goal = FollowPoint;
+                goal = FollowPoint(transform, side);
                 motionSpeed = 0f;
             }
 
-            if ((dog.position - transform.position).sqrMagnitude > 24f * 24f &&
+            float dogDistance = (dog.position - viewer).sqrMagnitude;
+            bool followingPlayer = WantsCompany(dogDistance);
+            if (!followingPlayer && dogDistance < 9f * 9f && motionSpeed < .15f &&
+                !FieldTerminal.CapturesInput && !MarsInvasion.CapturesInput && !PhotoMode.IsActive)
+                Bark(false);
+
+            if (!followingPlayer && (dog.position - transform.position).sqrMagnitude > 24f * 24f &&
                 (dog.position - viewer).sqrMagnitude > 22f * 22f)
             {
                 HideDog();
@@ -81,7 +139,7 @@ namespace FarAwayHome.Gameplay.Social
             if (Time.time >= nextRoute)
             {
                 nextRoute = Time.time + .35f;
-                goal = FollowPoint;
+                goal = FollowPoint(followingPlayer ? world.Player.transform : transform, side);
                 UpdatePath();
             }
 
@@ -146,6 +204,19 @@ namespace FarAwayHome.Gameplay.Social
             agent.stoppingDistance = .38f;
             agent.avoidancePriority = 65;
             path = new NavMeshPath();
+            shortBark ??= Resources.Load<AudioClip>("ResidentDogs/Bark");
+            doubleBark ??= Resources.Load<AudioClip>("ResidentDogs/BarkDouble");
+            if (shortBark)
+            {
+                barkVoice = dog.gameObject.AddComponent<AudioSource>();
+                barkVoice.playOnAwake = false;
+                barkVoice.spatialBlend = 1f;
+                barkVoice.minDistance = 2f;
+                barkVoice.maxDistance = 15f;
+                barkVoice.rolloffMode = AudioRolloffMode.Linear;
+                barkVoice.dopplerLevel = 0f;
+                nextBark = Time.time + Random.Range(7f, 17f);
+            }
             return true;
         }
 
@@ -216,6 +287,8 @@ namespace FarAwayHome.Gameplay.Social
 
         void HideDog()
         {
+            if (playerFollower == this) playerFollower = null;
+            sniffTime = 0f;
             if (!dog || !dog.gameObject.activeSelf) return;
             if (graph.IsValid()) graph.Stop();
             dog.gameObject.SetActive(false);

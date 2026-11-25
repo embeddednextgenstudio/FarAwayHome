@@ -78,6 +78,7 @@ namespace FarAwayHome.Gameplay
             if (pad?.selectButton.wasPressedThisFrame == true && page != Page.Phone && page != Page.Inventory)
                 SetPage(page==Page.Map ? Page.Closed : Page.Map);
             if (pad?.buttonEast.wasPressedThisFrame == true && page!=Page.Closed) SetPage(Page.Closed);
+            UpdateAtlasSelection(pad);
             if(k==null)return;
             if (!(page == Page.Phone && typingMessage) && k.iKey.wasPressedThisFrame)
             {

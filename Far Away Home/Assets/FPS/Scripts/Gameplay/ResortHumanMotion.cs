@@ -18,11 +18,12 @@ namespace FarAwayHome.Gameplay
         public float GroundingError {get;private set;}
         public static void PrepareVisual(GameObject visual)
         {
+            HeroCelLighting.Attach(visual);
             ImportedFPSLibrary.RemoveAuthoringCameras(visual);
             foreach(var behaviour in visual.GetComponentsInChildren<MonoBehaviour>(true))
             {
                 string ns=behaviour.GetType().Namespace??"";
-                if(!ns.StartsWith("UMA")&&!(behaviour is ResortHumanMotion))behaviour.enabled=false;
+                if(!ns.StartsWith("UMA")&&!(behaviour is ResortHumanMotion) && !(behaviour is HeroCelLighting))behaviour.enabled=false;
             }
             foreach(var collider in visual.GetComponentsInChildren<Collider>(true))collider.enabled=false;
             foreach(var audio in visual.GetComponentsInChildren<AudioSource>(true))audio.enabled=false;

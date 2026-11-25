@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
     /// independently assigned FPS weapon/projectile system.
     /// </summary>
     [RequireComponent(typeof(Actor), typeof(NavMeshAgent), typeof(Health))]
-    public class MainHubFemaleSoldierCompanion : MonoBehaviour
+    public partial class MainHubFemaleSoldierCompanion : MonoBehaviour
     {
         [Header("Squad behavior")]
         [Min(2f)] public float FollowDistance = 3.5f;
@@ -93,12 +93,13 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
-            if (name == "MainHub_FemaleSoldier_Companion") HeroCelLighting.Attach(gameObject);
+            HeroCelLighting.Attach(gameObject);
             m_Actor = GetComponent<Actor>();
             m_Agent = GetComponent<NavMeshAgent>();
             m_FollowPath = new NavMeshPath();
             m_Home = GetComponent<CompanionBedSleep>();
             m_Health = GetComponent<Health>();
+            m_Health.OnDamaged += RecordCoverThreat;
             m_AnimatorDriver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Voice = GetComponent<AudioSource>();
             if (m_Voice == null) m_Voice = gameObject.AddComponent<AudioSource>();
@@ -161,11 +162,12 @@ namespace FarAwayHome.Gameplay
         {
             if (m_Player == null || m_Health.CurrentHealth <= 0f) return;
 
-            if (m_Health.CurrentHealth < m_LastHealth)
-                PlayRandom(HitVoiceClips);
+            bool wasHit = m_Health.CurrentHealth < m_LastHealth;
+            if (wasHit) PlayRandom(HitVoiceClips);
             m_LastHealth = m_Health.CurrentHealth;
 
             m_CurrentTarget = FindBestTarget();
+            UpdateCombatCover(wasHit);
             UpdateStaminaSpeed();
             if (DebugCompanionShots && Time.time >= m_NextShotDebugTime && m_CurrentTarget == null)
             {
@@ -207,7 +209,7 @@ namespace FarAwayHome.Gameplay
 
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
-                if (AimAndFire(m_CurrentTarget))
+                if (!TakingCover && AimAndFire(m_CurrentTarget))
                     m_LastSuccessfulShotTime = Time.time;
 
                 if (Time.time >= m_NextCombatCalloutTime)
@@ -255,6 +257,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            coverUntil = 0f;
             RestoreAgentSpeed();
             SetHomeExitMoving(false);
         }
@@ -395,6 +398,16 @@ namespace FarAwayHome.Gameplay
             if (!m_Home) TryGetComponent(out m_Home);
             bool exitingHome = m_Home && m_Home.TryGetHomeExit(m_Player.position, out desired);
             SetHomeExitMoving(exitingHome);
+            if (!exitingHome && TakingCover)
+            {
+                if (m_Agent && m_Agent.enabled && m_Agent.isOnNavMesh)
+                {
+                    m_Agent.isStopped = (transform.position - coverPoint).sqrMagnitude < .65f;
+                    if (!m_Agent.isStopped) m_Agent.SetDestination(coverPoint);
+                    return;
+                }
+                coverUntil = 0f;
+            }
             if (!exitingHome && m_CurrentTarget != null && m_CompanionWeapon != null)
             {
                 Vector3 awayFromTarget = transform.position - m_CurrentTarget.transform.position;
@@ -621,7 +634,7 @@ namespace FarAwayHome.Gameplay
             return false;
         }
 
-        internal bool FireFromPickup(Actor target)
+        internal bool FireFromPickup(Actor target, bool faceTarget = true)
         {
             if (!target || !m_CompanionWeapon || !m_CompanionWeapon.WeaponMuzzle) return false;
             var aim = target.AimPoint ? target.AimPoint.position : target.transform.position + Vector3.up;
@@ -630,10 +643,10 @@ namespace FarAwayHome.Gameplay
             foreach (var hit in Physics.RaycastAll(origin, offset.normalized, offset.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(target.transform)) return false;
-            return AimAndFire(target);
+            return AimAndFire(target, faceTarget);
         }
 
-        bool AimAndFire(Actor target)
+        bool AimAndFire(Actor target, bool faceTarget = true)
         {
             if (target == null || m_CompanionWeapon == null || m_CompanionWeapon.WeaponMuzzle == null)
                 return false;
@@ -645,7 +658,7 @@ namespace FarAwayHome.Gameplay
             if (direction.sqrMagnitude < 0.001f) return false;
 
             Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
-            if (flatDirection.sqrMagnitude > 0.001f)
+            if (faceTarget && flatDirection.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(flatDirection.normalized), Time.deltaTime * 8f);
 
@@ -755,6 +768,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (m_Health) m_Health.OnDamaged -= RecordCoverThreat;
             if (m_CompanionWeapon != null)
                 m_CompanionWeapon.OnShootProcessed -= PlayCompanionGunshot;
             if (m_ActorsManager != null && m_ActorsManager.Actors.Contains(m_Actor))

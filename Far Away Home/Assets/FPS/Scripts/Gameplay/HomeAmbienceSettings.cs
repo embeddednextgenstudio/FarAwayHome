@@ -22,7 +22,6 @@ namespace FarAwayHome.Gameplay
             if (settings)
             {
                 if (!companion.HomeDanceMusic) companion.HomeDanceMusic = settings.DanceMusic;
-                if (!companion.HomeVisitorPrefab) companion.HomeVisitorPrefab = settings.VisitorPrefab;
             }
 
             Transform home = companion.HomeInterior.transform.parent;

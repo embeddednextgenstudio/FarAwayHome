@@ -82,6 +82,7 @@ namespace FarAwayHome.SpaceTravel
             if (!Aboard || IsBusy || State != FlightState.Docked || ExteriorShip == null) return;
             EngageHelm();
             if (!AtHelm) return;
+            emergencyReturn = false;
             secondDestination = CurrentPort == FirstSpaceport;
             StartCoroutine(LaunchSequence());
         }
@@ -92,6 +93,7 @@ namespace FarAwayHome.SpaceTravel
             Vector3 start = ExteriorShip.position;
             yield return Approach(start + Vector3.up * OrbitHeight + ExteriorShip.forward * 240f, ExteriorShip.rotation);
             State = FlightState.InOrbit;
+            BeginOrbitalPatrol();
         }
 
         public void RequestPickup(FAHSpaceport port)
@@ -105,8 +107,8 @@ namespace FarAwayHome.SpaceTravel
             State = FlightState.Launching;
             yield return Approach(ExteriorShip.position + Vector3.up * 120f, ExteriorShip.rotation);
             State = FlightState.Landing;
-            yield return Approach(port.LandingAnchor.position + Vector3.up * 120f, port.LandingAnchor.rotation);
-            yield return Approach(port.LandingAnchor.position + Vector3.up * keelHeight, port.LandingAnchor.rotation);
+            yield return Approach(port.TouchdownPoint + Vector3.up * 120f, port.LandingAnchor.rotation);
+            yield return Approach(port.TouchdownPoint + Vector3.up * keelHeight, port.LandingAnchor.rotation);
             CurrentPort = port;
             State = FlightState.Docked;
         }
@@ -123,9 +125,10 @@ namespace FarAwayHome.SpaceTravel
         IEnumerator LandingSequence(FAHSpaceport destination)
         {
             State = FlightState.Landing;
+            EndOrbitalPatrol();
             EngageHelm();
-            yield return Approach(destination.LandingAnchor.position + Vector3.up * 160f, destination.LandingAnchor.rotation);
-            yield return Approach(destination.LandingAnchor.position + Vector3.up * keelHeight, destination.LandingAnchor.rotation);
+            yield return Approach(destination.TouchdownPoint + Vector3.up * 160f, destination.LandingAnchor.rotation);
+            yield return Approach(destination.TouchdownPoint + Vector3.up * keelHeight, destination.LandingAnchor.rotation);
             ReleaseHelm();
             CurrentPort = destination;
             State = FlightState.Docked;
@@ -136,13 +139,18 @@ namespace FarAwayHome.SpaceTravel
             if (State != FlightState.Docked || CurrentPort == null || CurrentPort.PlayerArrival == null) return;
             if (!Aboard) return;
             Aboard = false;
-            MoveParty(CurrentPort.PlayerArrival.position, CurrentPort.PlayerArrival.rotation);
+            MoveParty(CurrentPort.BoardingArrival, CurrentPort.PlayerArrival.rotation);
+        }
+
+        internal void RefreshDockingPose(FAHSpaceport port)
+        {
+            if (port == CurrentPort && State == FlightState.Docked) PositionExteriorAtPort(port);
         }
 
         void PositionExteriorAtPort(FAHSpaceport port)
         {
             if (ExteriorShip == null || port == null || port.LandingAnchor == null) return;
-            ExteriorShip.SetPositionAndRotation(port.LandingAnchor.position + Vector3.up * keelHeight, port.LandingAnchor.rotation);
+            ExteriorShip.SetPositionAndRotation(port.TouchdownPoint + Vector3.up * keelHeight, port.LandingAnchor.rotation);
         }
 
         void MoveParty(Vector3 arrival, Quaternion facing)

@@ -9,7 +9,11 @@ namespace FarAwayHome.Gameplay.Social
         public ResidentVoice[] NaturalVoices = Array.Empty<ResidentVoice>();
         string trackedResident;
         float nextAmbientVoice;
-        public AudioClip GreetingFor(string id) => NaturalVoices?.FirstOrDefault(x => x != null && x.Id == id)?.Greeting;
+        public AudioClip GreetingFor(string id)
+        {
+            var authored = NaturalVoices?.FirstOrDefault(x => x != null && x.Id == id)?.Greeting;
+            return authored ? authored : NpcVoice.Clip("greeting_" + id);
+        }
         public static string GreetingText(string id)
         {
             switch(id)
@@ -22,7 +26,9 @@ namespace FarAwayHome.Gameplay.Social
                 case "gabriel": return "I'm heading out to the lodge later. Clear skies, quiet air. Sometimes that's all you need.";
                 case "rafiq": return "Welcome back. There's always something happening at the market. Stay a while. Tell me what you've been up to.";
                 case "julian": return "I've been putting a set together at Fathom Records. You should come listen sometime. I could use an honest opinion.";
-                default: return SocialResidents.Find(id)?.Goal ?? "Good to see you.";
+                case "owen": return "If something breaks, bring it by Kestrel Yard. I've usually got a spare part.";
+                case "darius": return "I'm keeping an eye on the tower today. Give me a shout if anybody needs help.";
+                default: return "Good to see you.";
             }
         }
         public void OpenDirectory() { var first=Residents.FirstOrDefault(x=>x);if(first)OpenContact(first.ResidentId,false); }
@@ -34,10 +40,12 @@ namespace FarAwayHome.Gameplay.Social
         }
         void DrawResidentGuidance(float w,float h)
         {
-            if(FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive)return;
+            if(FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive||HomeFoodStation.CapturesInput)return;
             GUI.Box(new Rect(20,140,315,34),"");
-            GUI.Label(new Rect(29,145,297,27),"F6 · Neighbors  /  "+Residents.Count+"/10 residents",small);
-            if(Residents.Count<10)GUI.Label(new Rect(29,178,360,32),SetupWarnings.Count>0?"Some homes could not load · check directory":"Preparing neighborhood residents…",small);
+            int originalResidents = Residents.Count - grown.Count;
+            string added = grown.Count > 0 ? $" · {grown.Count} family" : "";
+            GUI.Label(new Rect(29,145,297,27),$"F6 · Neighbors  /  {originalResidents}/10 residents{added}",small);
+            if(originalResidents<10)GUI.Label(new Rect(29,178,360,32),SetupWarnings.Count>0?"Some homes could not load · check directory":"Preparing neighborhood residents…",small);
             var nearest=People.Values.Where(x=>x&&x.Available&&(x.transform.position-Player.transform.position).sqrMagnitude<16)
                 .OrderBy(x=>(x.transform.position-Player.transform.position).sqrMagnitude).FirstOrDefault();
             if(nearest)

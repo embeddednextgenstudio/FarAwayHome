@@ -142,7 +142,6 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             ActiveResidents.Remove(this);
-            RemoveHomeVisitor();
             m_Interact?.Disable(); m_OpenMenu?.Disable(); m_NavigateMenu?.Disable(); m_ConfirmMenu?.Disable(); m_CancelMenu?.Disable();
             if (m_Approaching) CancelApproach();
             RestoreCompanionGaze();
@@ -298,8 +297,7 @@ namespace FarAwayHome.Gameplay
                 OpenCommandPage(HomeMenuPage.Shower);
                 return;
             }
-            OpenCommandPage(m_VisitorDiscovered && m_HomeVisitor && !m_HomeVisitor.IsConfronted
-                ? HomeMenuPage.Relationship : HomeMenuPage.Commands);
+            OpenCommandPage(HomeMenuPage.Commands);
         }
 
         void OpenCommandPage(HomeMenuPage page)
@@ -322,7 +320,7 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(panel.x+18*scale,panel.y+50*scale,width-36*scale,55*scale),"↑ ↓ / stick · Choose   Enter / A · Select\nEsc / B / Q · Close    "+(first+1)+"–"+(first+rows)+" / "+CommandCount,m_TitleStyle);
             if(m_MenuPage==HomeMenuPage.Commands&&GUI.Button(new Rect(panel.x+16*scale,panel.yMax-54*scale,width-32*scale,40*scale),"Dismiss ally · free active slot",m_ButtonStyle)){m_MenuOpen=false;DismissFromGroup();return;}
             string[] labels=m_AtHome?HomeCommands:FieldCommands;
-            for(int row=0;row<rows;row++){int i=first+row;string label=m_MenuPage switch {HomeMenuPage.Relationship=>RelationshipOptions[i],HomeMenuPage.Massage=>MassageOptions[i].label,HomeMenuPage.RomanceAnimations=>RomanceOptions[i].label,HomeMenuPage.Shower=>ShowerOptions[i],_=>ActivityLabel(labels,i)};var bg=GUI.backgroundColor;if(i==m_MenuSelection)GUI.backgroundColor=new Color(.2f,.7f,1);if(GUI.Button(new Rect(panel.x+16*scale,panel.y+(122+row*52)*scale,width-32*scale,46*scale),(i==m_MenuSelection?"›  ":"   ")+label,m_ButtonStyle)){m_MenuSelection=i;m_MenuOpen=false;RunCommand(i);}GUI.backgroundColor=bg;}
+            for(int row=0;row<rows;row++){int i=first+row;string label=m_MenuPage switch {HomeMenuPage.Massage=>MassageOptions[i].label,HomeMenuPage.RomanceAnimations=>RomanceOptions[i].label,HomeMenuPage.Shower=>ShowerOptions[i],_=>ActivityLabel(labels,i)};var bg=GUI.backgroundColor;if(i==m_MenuSelection)GUI.backgroundColor=new Color(.2f,.7f,1);if(GUI.Button(new Rect(panel.x+16*scale,panel.y+(122+row*52)*scale,width-32*scale,46*scale),(i==m_MenuSelection?"›  ":"   ")+label,m_ButtonStyle)){m_MenuSelection=i;m_MenuOpen=false;RunCommand(i);}GUI.backgroundColor=bg;}
         }
 
         void PlayCommandSound(AudioClip clip)

@@ -14,7 +14,7 @@ namespace FarAwayHome.Gameplay
             "Standing pose", "Kneeling pose", "Take off boots / Put them on", "Make love",
             "Give casual clothes", "Change back into uniform", "Kiss", "French kiss", "Touch her shoulder",
             "Change to base layer", "Skin-tone base layer", "Take a shower", "Chew gum",
-            "Portrait pose", "Seated pose", "Alternate seated pose", "Crouch pose", "Give massage", "Romance animations"
+            "Portrait pose", "Seated pose", "Alternate seated pose", "Crouch pose", "Give massage", "Romance animations", "Plan a child together"
         };
 
         [Header("Player home")]
@@ -115,7 +115,6 @@ namespace FarAwayHome.Gameplay
             HomeSleepAnchor = template.HomeSleepAnchor;
             HomeActivityAnchor = template.HomeActivityAnchor;
             HomeDanceMusic = template.HomeDanceMusic;
-            HomeVisitorPrefab = template.HomeVisitorPrefab;
             SleepPoint = template.SleepPoint;
             ApproachPoint = template.ApproachPoint;
             SleepingIdleClip = template.SleepingIdleClip;
@@ -179,7 +178,7 @@ namespace FarAwayHome.Gameplay
         internal bool UsesStaticModel { get; set; }
         static readonly int[] StaticHomeCommands = { 1, 4 };
         static readonly int[] StaticFieldCommands = { 0, 3 };
-        static readonly int[] PublicHomeCommands = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 18, 19, 20, 21, 22 };
+        static readonly int[] PublicHomeCommands = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 18, 19, 20, 21, 22, 25 };
         int ActivityCommandCount => UsesStaticModel ? StaticHomeCommands.Length :
             !m_AtHome ? FieldCommands.Length :
             HomeCompanionComputer.DevelopmentUnlocked ? HomeCommands.Length : PublicHomeCommands.Length;
@@ -190,7 +189,6 @@ namespace FarAwayHome.Gameplay
         }
         int CommandCount => m_MenuPage switch
         {
-            HomeMenuPage.Relationship => RelationshipOptions.Length,
             HomeMenuPage.Massage => MassageOptions.Length,
             HomeMenuPage.RomanceAnimations => RomanceOptions.Length,
             HomeMenuPage.Shower => ShowerOptions.Length,
@@ -214,7 +212,6 @@ namespace FarAwayHome.Gameplay
         void PauseForAlternate()
         {
             m_Dialogue?.Close();
-            RemoveHomeVisitor();
             EndHomeVisit();
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
@@ -266,7 +263,6 @@ namespace FarAwayHome.Gameplay
             if (m_WearingHomeClothes && !IsInsideHome(transform.position)) RestoreUniform();
 
             if (UsesStaticModel) return;
-            UpdateRelationshipVisit(inside);
             UpdateShower();
             UpdateGesture();
             UpdateImportedRomance();
@@ -300,7 +296,6 @@ namespace FarAwayHome.Gameplay
             if (page != HomeMenuPage.Commands && !HomeCompanionComputer.DevelopmentUnlocked) return;
             switch (page)
             {
-                case HomeMenuPage.Relationship: ResolveHomeVisitor(command); return;
                 case HomeMenuPage.Massage: StartMassage(MassageOptions[command].area); return;
                 case HomeMenuPage.RomanceAnimations: PlayImportedRomance(command); return;
                 case HomeMenuPage.Shower: RunShowerCommand(command); return;
@@ -333,11 +328,10 @@ namespace FarAwayHome.Gameplay
                 case 2: WakeUp(); break;
                 case 3:
                     m_Dialogue?.Open();
-                    if (m_Dialogue != null && m_Dialogue.IsOpen) RecordFriendlyAttention();
                     break;
 
                 case 4:
-                    if (StartHomeDance()) RecordFriendlyAttention();
+                    StartHomeDance();
                     break;
                 case 5: PlayHomeActivity("Home Standing Pose", HomeActivityAnchor); break;
                 case 6: PlayHomeActivity("Home Kneeling Pose", HomeActivityAnchor); break;
@@ -363,6 +357,7 @@ namespace FarAwayHome.Gameplay
                 case 21: PlayHomeActivity("Home Crouch Pose", HomeActivityAnchor); break;
                 case 22: OpenMassageMenu(); break;
                 case 23: OpenCommandPage(HomeMenuPage.RomanceAnimations); break;
+                case 24: PlanFamilyChild(); break;
             }
         }
 
@@ -730,6 +725,33 @@ namespace FarAwayHome.Gameplay
             RestoreBoots();
         }
 
+        float confirmChildUntil = -1f;
+
+        void PlanFamilyChild()
+        {
+            var world = Social.SocialWorld.Instance;
+            if (!world || !HomeInterior || !HomeActivityAnchor || !CanSpendTimeTogether() ||
+                !IsInsideHome(transform.position) || !IsInsideHome(m_PlayerInput.transform.position) || IsSeparated)
+            {
+                ShowHomeMessage("Talk to your partner at home to plan a family.");
+                return;
+            }
+            if (Affection < 25 && PlayerPrefs.GetInt(AffectionKey + ".Established") == 0)
+            {
+                ShowHomeMessage("I'd like us to spend more time together first.");
+                return;
+            }
+            if (Time.unscaledTime > confirmChildUntil)
+            {
+                confirmChildUntil = Time.unscaledTime + 18f;
+                ShowHomeMessage("Choose Plan a child together again to confirm.");
+                return;
+            }
+            confirmChildUntil = -1f;
+            world.PlanFamilyChild(this, out var message);
+            ShowHomeMessage(message);
+        }
+
         bool CanSpendTimeTogether()
         {
             Health health = GetComponent<Health>();
@@ -1018,7 +1040,7 @@ namespace FarAwayHome.Gameplay
 
             if (!m_AtHome || m_MenuOpen || m_PlayerInput == null ||
                 !m_PlayerInput.CanProcessInput() || (m_Dialogue != null && m_Dialogue.IsOpen)) return;
-            string message = RelationshipPrompt() ?? ShowerPrompt() ?? HomeRoutinePrompt() ?? (Time.unscaledTime < m_MessageUntil
+            string message = ShowerPrompt() ?? HomeRoutinePrompt() ?? (Time.unscaledTime < m_MessageUntil
                 ? m_HomeMessage
                 : "Q / D-pad Up · Companion activities");
             float width = Mathf.Min(400f, Screen.width);

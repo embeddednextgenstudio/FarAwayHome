@@ -47,12 +47,15 @@ namespace FarAwayHome.Gameplay.Social
     [Serializable] public sealed class SocialState
     {
         public int version = 1;
+        public bool starterBabyPending;
         public double hours = 10;
         public List<SocialRelation> relationships = new List<SocialRelation>();
         public List<SocialPlan> plans = new List<SocialPlan>();
         public List<SocialContact> contacts = new List<SocialContact>();
         public List<SocialWallet> wallets = new List<SocialWallet>();
         public List<SocialContract> contracts = new List<SocialContract>();
+        public List<FamilyChild> children = new List<FamilyChild>();
+        public List<ResidentMeal> meals = new List<ResidentMeal>();
     }
     public sealed class SocialJob
     {
@@ -92,7 +95,7 @@ namespace FarAwayHome.Gameplay.Social
 
     // Authoritative simulation shared by local dialogue, NPC decisions and the Convai adapter.
     // No service, transcript or model response can set scores or issue an arbitrary payout.
-    public sealed class SocialLedger
+    public sealed partial class SocialLedger
     {
         public SocialState State { get; private set; }
         public SocialLedger(SocialState state=null)
@@ -100,6 +103,8 @@ namespace FarAwayHome.Gameplay.Social
             State=state??new SocialState();
             if(State.version!=1)throw new InvalidOperationException("Unsupported social-save version; existing data must be preserved.");
             State.relationships??=new List<SocialRelation>();State.plans??=new List<SocialPlan>();
+            State.children ??= new List<FamilyChild>();
+            State.meals ??= new List<ResidentMeal>();
             State.contacts??=new List<SocialContact>();State.wallets??=new List<SocialWallet>();State.contracts??=new List<SocialContract>();
         }
         public static int StableHash(string text)
@@ -108,7 +113,7 @@ namespace FarAwayHome.Gameplay.Social
         {
             if(string.IsNullOrWhiteSpace(subject)||string.IsNullOrWhiteSpace(actor)||subject==actor)throw new ArgumentException("Two distinct identities are required.");
             var r=State.relationships.FirstOrDefault(x=>x.subject==subject&&x.actor==actor);
-            if(r==null){r=new SocialRelation { subject=subject,actor=actor,attraction=StableHash(subject+"|"+actor)%5 };State.relationships.Add(r);}
+            if(r==null){r=new SocialRelation { subject=subject,actor=actor,attraction=FamilyBlocksRomance(subject,actor) ? 0 : StableHash(subject+"|"+actor)%5 };State.relationships.Add(r);}
             r.history??=new List<SocialMemory>();return r;
         }
         public bool Record(string subject,string actor,SocialAct act,string detail,string eventId=null)
@@ -138,7 +143,7 @@ namespace FarAwayHome.Gameplay.Social
             if(act==SocialAct.KeptPromise&&preference==0)t*=1.2f;
             if(act==SocialAct.Help&&preference==1)t*=1.2f;
             if(act==SocialAct.SharedInterest&&preference==2)a*=1.2f;
-            r.familiarity=Clamp(r.familiarity+f,0,100);r.trust=Clamp(r.trust+t,-100,100);r.attraction=Clamp(r.attraction+a,0,100);
+            r.familiarity=Clamp(r.familiarity+f,0,100);r.trust=Clamp(r.trust+t,-100,100);r.attraction=FamilyBlocksRomance(subject,actor) ? 0 : Clamp(r.attraction+a,0,100);
             r.lastContact=State.hours;
             if(!positive)r.lastHarm=detail;
             r.lastReason=r.trust<8&&!string.IsNullOrEmpty(r.lastHarm)?r.lastHarm:detail;
@@ -149,6 +154,7 @@ namespace FarAwayHome.Gameplay.Social
         static float Clamp(float v,float a,float b)=>Math.Max(a,Math.Min(b,v));
         public bool CanInvite(string subject,string actor,out string reason,bool romance=false)
         {
+            if (romance && FamilyBlocksRomance(subject, actor)) { reason = "Our relationship is family or friendship."; return false; }
             var r=Relation(subject,actor);
             if(State.hours<r.boundaryUntil){reason="I need some space. "+r.lastReason;return false;}
             if(r.trust<8||r.familiarity<3){reason=r.trust<0?"I am declining because "+r.lastReason:"Let us get to know each other first.";return false;}

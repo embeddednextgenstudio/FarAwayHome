@@ -64,7 +64,7 @@ namespace FarAwayHome.Gameplay
             }
 
             CacheEnemyFlightBounds();
-            SetCockpitMode(cockpitAvailable);
+            SetCockpitMode(false);
         }
 
         void SetCockpitMode(bool enabled)

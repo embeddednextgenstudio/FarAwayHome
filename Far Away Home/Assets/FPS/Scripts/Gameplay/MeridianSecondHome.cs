@@ -28,7 +28,7 @@ namespace FarAwayHome.Gameplay
             Vector3 offset=SecondHome.position-OriginalHome.position;
             foreach(var arcade in FindObjectsByType<HomeArcade>(FindObjectsInactive.Include))
             {
-                if((arcade.transform.position-OriginalHome.position).sqrMagnitude>18*18)continue;
+                if(arcade.RacingCabinet||(arcade.transform.position-OriginalHome.position).sqrMagnitude>18*18)continue;
                 var duplicate=Instantiate(arcade.gameObject,SecondHome,true);
                 duplicate.name="Meridian Stellar Run Arcade";
                 duplicate.transform.position+=offset;

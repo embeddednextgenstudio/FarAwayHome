@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class InvasionCombatMotion : MonoBehaviour
     {
-        internal enum Pose { Aim, Walk, Left, Right, Shoot, Reload, Fall }
+        internal enum Pose { Aim, Walk, Left, Right, Shoot, Reload, Fall, Back, Run }
         static readonly string[] ClipPaths =
         {
             "Anims_Inplace/Soldier@Rifle_Aiming_Idle",
@@ -17,7 +17,9 @@ namespace FarAwayHome.Gameplay
             "Anims_Inplace/Soldier@Rifle_Aiming_Walk_R",
             "Anims_Partial/Soldier@Rifle_Aiming_Shoot",
             "Anims_Partial/Soldier@Rifle_Reload",
-            "Anims_Actions/Soldier@Death_A"
+            "Anims_Actions/Soldier@Death_A",
+            "Anims_Inplace/Soldier@Rifle_Aiming_Walk_B",
+            "Anims_Inplace/Soldier@Rifle_Run_F"
         };
         static AnimationClip[] clips;
         PlayableGraph graph;
@@ -57,7 +59,7 @@ namespace FarAwayHome.Gameplay
 
             clips ??= ClipPaths.Select(path => Resources.LoadAll<AnimationClip>("Space_Soldier/Meshes/" + path)
                 .FirstOrDefault(clip => clip.isHumanMotion)).ToArray();
-            if (clips.Any(clip => !clip)) return;
+            if (clips.Take((int)Pose.Fall + 1).Any(clip => !clip)) return;
             animator.applyRootMotion = false;
             // Combat cues are driven by the encounter. Imported clips target the original soldier prefab.
             previousFireEvents = animator.fireEvents;
@@ -69,7 +71,7 @@ namespace FarAwayHome.Gameplay
             nodes = new AnimationClipPlayable[clips.Length];
             for (int i = 0; i < nodes.Length; i++)
             {
-                nodes[i] = AnimationClipPlayable.Create(graph, clips[i]);
+                nodes[i] = AnimationClipPlayable.Create(graph, clips[i] ? clips[i] : clips[(int)Pose.Walk]);
                 nodes[i].SetApplyFootIK(false);
                 graph.Connect(nodes[i], 0, mixer, i);
             }
@@ -200,7 +202,7 @@ namespace FarAwayHome.Gameplay
                 double length = clip.GetAnimationClip().length;
                 if (clip.GetTime() >= length)
                 {
-                    if (active <= (int)Pose.Right) clip.SetTime(clip.GetTime() % length);
+                    if (active <= (int)Pose.Right || pose == Pose.Back || pose == Pose.Run) clip.SetTime(clip.GetTime() % length);
                     else { clip.SetTime(Math.Max(0, length - .001)); clip.SetSpeed(0); }
                 }
             }
@@ -224,6 +226,12 @@ namespace FarAwayHome.Gameplay
             recoil = Mathf.MoveTowards(recoil, 0f, dt * 5f);
             impact = Mathf.MoveTowards(impact, 0f, dt * 4f);
             charge = Mathf.MoveTowards(charge, 0f, dt * 1.1f);
+        }
+
+        internal void HoldRigForBrawl()
+        {
+            StopGraph();
+            enabled = false;
         }
 
         internal void Release()

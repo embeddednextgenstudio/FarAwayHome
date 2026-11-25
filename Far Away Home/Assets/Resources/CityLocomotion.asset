@@ -15,3 +15,8 @@ MonoBehaviour:
   Idle: {fileID: -3100369314251171874, guid: 12e52e465ed793a4d801955e9f964a82, type: 3}
   Walk: {fileID: 1657602633327794031, guid: 8269a9f8cf495034c817722ac21f309f, type: 3}
   Run: {fileID: 6564411413370888346, guid: 16114d403eabb53438de032c6f0d1deb, type: 3}
+  Punch: {fileID: -203655887218126122, guid: 964093e62a7dcbf4581bd3a1f171bbf3, type: 3}
+  Hook: {fileID: -203655887218126122, guid: 4b754d293b43b8d4d9ac4cfaa7bebac0, type: 3}
+  Kick: {fileID: -203655887218126122, guid: 6ffd4f816f2f4454b9b7f12849c8e711, type: 3}
+  MmaKick: {fileID: -203655887218126122, guid: 6bdec55b5fa104243a23a90673dec5d6, type: 3}
+  DropKick: {fileID: -203655887218126122, guid: 7a44ae0bcef674541b3529e56197fd78, type: 3}

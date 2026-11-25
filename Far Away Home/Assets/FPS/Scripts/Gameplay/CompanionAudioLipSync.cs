@@ -50,6 +50,14 @@ namespace FarAwayHome.Gameplay
         float m_NextRigCheck;
         float m_VoiceStarted;
         AudioClip m_CurrentClip;
+        AudioSource m_StoryVoice;
+
+        internal void SetStoryVoice(AudioSource source) => m_StoryVoice = source;
+
+        internal void ClearStoryVoice(AudioSource source)
+        {
+            if (m_StoryVoice == source) m_StoryVoice = null;
+        }
         float? m_GumMouth;
 
         internal void SetGumMouth(float? amount) => m_GumMouth = amount;
@@ -200,7 +208,10 @@ namespace FarAwayHome.Gameplay
             // PlayOneShot dialogue clips also contribute to AudioSource.GetOutputData.
             float target = 0f;
             m_LiveAudioLevel = 0f;
-            bool voiceActive = VoiceSource && VoiceSource.isPlaying;
+            bool storyActive = m_StoryVoice && m_StoryVoice.isPlaying;
+            var source = storyActive ? m_StoryVoice : VoiceSource;
+            var clip = storyActive ? source.clip : m_CurrentClip;
+            bool voiceActive = source && source.isPlaying;
             if ((voiceActive || m_GumMouth.HasValue) && !Jaw &&
                 (m_ShapeIndex < 0 || !MouthRenderer) && Time.unscaledTime >= m_NextRigCheck)
             {
@@ -210,20 +221,20 @@ namespace FarAwayHome.Gameplay
             }
             if (voiceActive)
             {
-                VoiceSource.GetOutputData(m_Samples, 0);
+                source.GetOutputData(m_Samples, 0);
                 float sum = 0f;
                 for (int i = 0; i < m_Samples.Length; i++) sum += m_Samples[i] * m_Samples[i];
                 float rms = Mathf.Sqrt(sum / m_Samples.Length);
                 m_LiveAudioLevel = rms;
                 target = rms <= MinimumAudibleLevel ? 0f :
                     Mathf.Clamp01((rms - MinimumAudibleLevel) * AudioSensitivity);
-                if (rms < .001f && m_CurrentClip && m_CurrentClip.loadState == AudioDataLoadState.Loaded &&
-                    m_CurrentClip.loadType == AudioClipLoadType.DecompressOnLoad)
+                if (rms < .001f && clip && clip.loadState == AudioDataLoadState.Loaded &&
+                    clip.loadType == AudioClipLoadType.DecompressOnLoad)
                 {
-                    int sample = VoiceSource.clip == m_CurrentClip ? VoiceSource.timeSamples :
-                        Mathf.FloorToInt((Time.unscaledTime - m_VoiceStarted) * m_CurrentClip.frequency * VoiceSource.pitch);
-                    if (sample >= 0 && sample + m_ClipSamples.Length / m_CurrentClip.channels < m_CurrentClip.samples &&
-                        m_CurrentClip.GetData(m_ClipSamples, sample))
+                    int sample = source.clip == clip ? source.timeSamples :
+                        Mathf.FloorToInt((Time.unscaledTime - m_VoiceStarted) * clip.frequency * source.pitch);
+                    if (sample >= 0 && sample + m_ClipSamples.Length / clip.channels < clip.samples &&
+                        clip.GetData(m_ClipSamples, sample))
                     {
                         float energy = 0f;
                         foreach (float value in m_ClipSamples) energy += value * value;

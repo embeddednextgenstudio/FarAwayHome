@@ -17,12 +17,13 @@ namespace FarAwayHome.Gameplay.Social
                 var plan=Ledger.State.plans.FirstOrDefault(x=>x.status==PlanStatus.Accepted&&(x.host==profile.Id||x.guest==profile.Id)&&now>=x.start-.25&&now<x.end);
                 if(!resident.ForceHome&&plan!=null&&Venues.TryGetValue(plan.venue,out var meeting)&&meeting)
                     resident.GoTo(meeting.position+(plan.host==profile.Id?Vector3.left:Vector3.right)*.8f,"Meeting · "+plan.activity);
+                else if (TryResidentMeal(resident, hour)) { }
                 else if(resident.ForceHome||hour<6||hour>=22)
                     resident.GoTo(resident.Home.position,"At home");
                 else if(hour>=profile.ShiftStart&&hour<profile.ShiftEnd)
                 {
                     resident.GoTo(resident.Work.position,"Working · "+profile.Job);
-                    if(!Ledger.State.contracts.Any(x=>x.person==profile.Id&&(int)(x.start/24)==(int)(now/24)))Ledger.TryJob(profile.Id,profile.Job,out _);
+                    if(Ledger.Child(profile.Id)==null&&!Ledger.State.contracts.Any(x=>x.person==profile.Id&&(int)(x.start/24)==(int)(now/24)))Ledger.TryJob(profile.Id,profile.Job,out _);
                 }
                 else if(hour>=17&&hour<21)resident.GoTo(Venues.TryGetValue(profile.Activity,out var shared)&&shared?shared.position:resident.Leisure.position,"Free time · "+profile.Activity);
                 else

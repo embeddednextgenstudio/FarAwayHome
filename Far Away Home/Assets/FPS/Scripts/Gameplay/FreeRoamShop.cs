@@ -14,6 +14,11 @@ namespace FarAwayHome.Gameplay
         string status;
         bool allyClothes;
 
+        void Start()
+        {
+            if (Station == Kind.Cook) gameObject.AddComponent<HomeFoodStation>().Shop = this;
+        }
+
         bool Near => Player && Player.isActiveAndEnabled &&
             (Player.transform.position-transform.position).sqrMagnitude<=11f;
 
@@ -37,10 +42,13 @@ namespace FarAwayHome.Gameplay
                 workTime=0f;
                 Show("Maintenance complete · +35 credits");
             }
-            else if(Station==Kind.Food&&pressed)
-                Show(economy.BuyMeal(Player.GetComponent<Health>())?"Meal eaten · restored hunger and health":"A meal costs 12 credits.");
-            else if(Station==Kind.Cook&&pressed)
-                Show(economy.BuyMeal(Player.GetComponent<Health>(),6)?"Meal cooked · hunger and health restored":"Ingredients cost 6 credits.");
+            else if (Station == Kind.Food)
+            {
+                if ((k != null && k.rKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame))
+                    Show(economy.BuyMilk() ? "Baby milk added to backpack." : "Baby milk costs 5 credits.");
+                else if (pressed)
+                    Show(economy.BuyMeal(Player.GetComponent<Health>()) ? "Meal eaten · restored hunger and health" : "A meal costs 12 credits.");
+            }
             else if(Station==Kind.Clothes)
             {
                 if((k!=null&&k.rKey.wasPressedThisFrame)||(pad!=null&&pad.buttonNorth.wasPressedThisFrame))allyClothes=!allyClothes;
@@ -60,7 +68,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if(!Near||PhotoMode.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive)return;
+            if(Station==Kind.Cook||HomeFoodStation.CapturesInput||!Near||PhotoMode.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive)return;
             var economy=FreeRoamEconomy.Instance;
             if(!economy)return;
             var data=economy.Data;
@@ -69,7 +77,7 @@ namespace FarAwayHome.Gameplay
                 Kind.Work=>Time.time<workReady?"Maintenance terminal cooling down":
                     $"Hold E / X · Service the terminal ({Mathf.RoundToInt(workTime/5f*100f)}%) · 35 credits",
                 Kind.Cook=>"E / X · Cook a meal · 6 credits for ingredients",
-                Kind.Food=>"E / X · Buy and eat a meal · 12 credits",
+                Kind.Food=>"E / X · Meal (12 credits)   R / Y · Buy baby milk (5 credits)",
                 Kind.Clothes=>allyClothes?"E / X · Ally clothes (30) · R / Y · Switch to player":
                     "E / X · Player jacket (38) · R / Y · Switch to ally",
                 _=>$"Home solar · {economy.OutputKw:0.0} kW output · {data.solar:0.00}/5 kWh battery"

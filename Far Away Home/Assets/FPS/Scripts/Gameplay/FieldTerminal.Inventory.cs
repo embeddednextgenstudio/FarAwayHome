@@ -29,7 +29,9 @@ namespace FarAwayHome.Gameplay
             {
                 case Ration: return "Field ration";
                 case Water: return "Water canister";
+                case FreeRoamEconomy.Milk: return "Baby milk · use from Family or kitchen";
                 case Jacket: return "Field jacket";
+                case string food when FreeRoamEconomy.IsKitchenFood(food): return FreeRoamEconomy.FoodName(item);
                 default:
                     var entry = Array.Find(session.WeaponCatalog, x => x.Id == item);
                     return entry.Prefab ? entry.Prefab.name : "Stored weapon";
@@ -155,7 +157,7 @@ namespace FarAwayHome.Gameplay
                 else
                 {
                     if (GUI.Button(new Rect(347, y+3, 148, 38), item.Item == Jacket ? "Wear" :
-                            item.Item == Water || item.Item == Ration ? "Use" : "Equip", button))
+                            item.Item == Water || item.Item == Ration || FreeRoamEconomy.IsKitchenFood(item.Item) ? "Use" : "Equip", button))
                         UseItem(item, economy, session, weapons);
                     if (InventoryButton(locker == null, new Rect(506, y+3, 172, 38), "Store at home", button))
                             MoveItem(item, locker, economy);
@@ -220,6 +222,7 @@ namespace FarAwayHome.Gameplay
             if (item == Jacket && data.inventory.Exists(x => x.Item == Jacket && string.IsNullOrEmpty(x.Holder)))
             { inventoryMessage = "You already have a jacket in your backpack."; return; }
             data.credits -= price;
+            if (item == Ration) economy.MarkFoodPurchase();
             data.inventory.Add(new InventoryItem { Item = item });
             Commit(economy, "Added to backpack.");
         }
@@ -252,11 +255,12 @@ namespace FarAwayHome.Gameplay
                 Commit(economy, "Field jacket equipped.");
                 return;
             }
-            if (item.Item == Ration || item.Item == Water)
+            if (item.Item == Ration || item.Item == Water || FreeRoamEconomy.IsKitchenFood(item.Item))
             {
-                float nourishment = item.Item == Ration ? 48f : 18f;
-                economy.Data.hunger = Mathf.Min(100f, economy.Data.hunger + nourishment);
-                if (health) health.Heal(health.MaxHealth * (item.Item == Ration ? .32f : .10f));
+                float nourishment = item.Item == Water ? 18f : item.Item == Ration ? 48f : FreeRoamEconomy.Nourishment(item.Item);
+                if (item.Item == Water) economy.Data.hunger = Mathf.Min(100f, economy.Data.hunger + nourishment);
+                else economy.EatFood(nourishment);
+                if (health) health.Heal(health.MaxHealth * (nourishment >= 48f ? .32f : .10f));
             }
             else
             {

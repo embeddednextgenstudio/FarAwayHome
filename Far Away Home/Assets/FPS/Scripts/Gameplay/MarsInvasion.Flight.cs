@@ -20,6 +20,8 @@ namespace FarAwayHome.Gameplay
         Material flightBeam;
         readonly List<FlightBolt> bolts = new();
         readonly Vector3[] pads = new Vector3[3];
+        readonly float[] fighterClearance = new float[3];
+        bool alternateLanding, alternateLandingAvailable;
         float ownHull, enemyHull, ownFire, enemyFire, wingFire, lastDamage, flightTime;
         float turnYaw, turnPitch, velocity, stumbleUntil, nextEnemyBurst;
         int burstRemaining;
@@ -49,8 +51,10 @@ namespace FarAwayHome.Gameplay
             pads[1] = Ground(new Vector3(1045f, -5.96f, -70.5f));
             pads[2] = Ground(new Vector3(1066f, -5.96f, -72f));
             leadJet = Fighter(humanFighterPrefab, group.transform, "Maxim's interceptor");
-            mayJet = Fighter(humanFighterPrefab, group.transform, "May's interceptor");
+            mayJet = Fighter(humanFighterPrefab, group.transform, "Maxime's interceptor");
             enemyJet = Fighter(earthFighterPrefab, group.transform, "Commander escape fighter");
+            alternateLanding = false;
+            PlaceInterceptorPads();
             AddShipEngine(leadJet, shipEngine, .14f, .55f);
             AddShipEngine(mayJet, shipEngine, .11f);
             AddShipEngine(enemyJet, carrierEngine, .17f);
@@ -90,7 +94,7 @@ namespace FarAwayHome.Gameplay
         }
 
         bool NearLaunch() => leadJet &&
-            (player.transform.position - leadJet.position).sqrMagnitude <= 33f;
+            (player.transform.position - InterceptorBoardingPoint(pads[0])).sqrMagnitude <= 4.2f * 4.2f;
 
         void TickLaunch(float elapsed)
         {
@@ -112,8 +116,8 @@ namespace FarAwayHome.Gameplay
 
         void PoseStreetFighters(float lift)
         {
-            Pose(leadJet, pads[0], lift, 38f);
-            Pose(mayJet, pads[1], Mathf.Clamp01((lift - .07f) / .93f), 38f);
+            Pose(leadJet, pads[0] + Vector3.up * fighterClearance[0], lift, 38f);
+            Pose(mayJet, pads[1] + Vector3.up * fighterClearance[1], Mathf.Clamp01((lift - .07f) / .93f), 38f);
 
             static void Pose(Transform fighter, Vector3 pad, float t, float drift)
             {
@@ -128,7 +132,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!enemyJet) return;
             var climb = RunwayOffset(progress, 49f);
-            enemyJet.SetPositionAndRotation(pads[2] + climb,
+            enemyJet.SetPositionAndRotation(pads[2] + Vector3.up * fighterClearance[2] + climb,
                 Quaternion.Euler(-19f * Mathf.InverseLerp(.68f, 1f, progress), RunwayYaw, 0f));
         }
 
@@ -155,8 +159,8 @@ namespace FarAwayHome.Gameplay
             if (globeAsset)
             {
                 var planet = Instantiate(globeAsset, orbit.transform, false);
-                planet.transform.localPosition = Quaternion.Euler(0f, RunwayYaw, 0f) * new Vector3(72, -244, 360);
-                planet.transform.localScale = Vector3.one * .48f;
+                planet.transform.localPosition = Quaternion.Euler(0f, RunwayYaw, 0f) * new Vector3(135, -114, 375);
+                planet.transform.localScale = Vector3.one * .23f;
                 planet.transform.localRotation = Quaternion.Euler(13, 135, 17);
             }
             leadJet.SetParent(orbit.transform, true);
@@ -261,6 +265,15 @@ namespace FarAwayHome.Gameplay
             leadJet.rotation = heading * Quaternion.Euler(0f, 0f, Mathf.Clamp(-steer.x * 16f - m.x * .08f, -24, 24));
 
             SetFlightCamera(heading);
+            if (phase == Phase.OrbitCruise)
+            {
+                FollowCruiseWing(dt);
+                if (keys?.tabKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true)
+                    alternateLanding = alternateLandingAvailable && !alternateLanding;
+                if (keys?.eKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true)
+                    BeginReturn();
+                return;
+            }
             float t = flightTime;
             if (!pursuitLinePlayed && t > .85f && Time.unscaledTime >= subtitleUntil)
             {
@@ -448,6 +461,12 @@ namespace FarAwayHome.Gameplay
         void BeginReturn()
         {
             SetCockpitMode(false);
+            if (alternateLanding)
+            {
+                pads[0] = alternatePads[0];
+                pads[1] = alternatePads[1];
+                if (landingBoardingMarker) landingBoardingMarker.position = InterceptorBoardingPoint(pads[0]);
+            }
             leadJet.SetParent(group.transform, true);
             mayJet.SetParent(group.transform, true);
             SetRenderLayer(leadJet, group.layer);
@@ -468,9 +487,10 @@ namespace FarAwayHome.Gameplay
             TrackStreetFighters(travel, true);
             if (elapsed < LandingDuration + .55f) return;
 
-            if (may) may.SetPositionAndRotation(Ground(new Vector3(1032.5f, -5.83f, -64f)),
-                Quaternion.Euler(0f, -90f, 0f));
-            MovePlayer(battleStart, Quaternion.Euler(0f, RunwayYaw, 0f));
+            var playerExit = InterceptorBoardingPoint(pads[0]);
+            var companionExit = Ground(playerExit + Vector3.forward * 1.7f);
+            if (may) may.SetPositionAndRotation(companionExit, Quaternion.LookRotation(playerExit - companionExit));
+            MovePlayer(playerExit, Quaternion.Euler(0f, RunwayYaw, 0f));
             ReleaseCamera();
             SetPhase(Phase.Debrief);
         }
@@ -488,7 +508,7 @@ namespace FarAwayHome.Gameplay
             {
                 Phase.Launching => Mathf.InverseLerp(LaunchDuration - ReturnHaze, LaunchDuration, elapsed),
                 Phase.Dogfight or Phase.Landing => 1f - Mathf.InverseLerp(0f, ReturnHaze, elapsed),
-                Phase.Victory => Mathf.InverseLerp(2.7f - ReturnHaze, 2.7f, elapsed),
+                Phase.OrbitCruise => 0f,
                 _ => 0f
             };
             if (opacity <= 0f) return;
@@ -500,6 +520,14 @@ namespace FarAwayHome.Gameplay
 
         bool DrawDogfight()
         {
+            if (phase == Phase.OrbitCruise)
+            {
+                GUI.Box(new Rect(Screen.width * .5f - 242f, Screen.height - 96f, 484f, 60f),
+                    "ORBIT CLEAR · " + (alternateLanding ? "Meridian auxiliary apron" : "Meridian departure strip") +
+                    "\nE / X Land · Tab / Y Select site · V / R3 Switch view");
+                DrawPhaseCard("ORBIT CLEAR", "Maxime is holding formation", 2.4f);
+                return true;
+            }
             if (phase != Phase.Dogfight) return false;
             float w = Screen.width, h = Screen.height;
             caption ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleCenter, fontSize = 18 };

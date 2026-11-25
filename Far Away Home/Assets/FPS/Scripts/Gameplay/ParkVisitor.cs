@@ -27,6 +27,7 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            HeroCelLighting.Attach(gameObject);
             angle = StartAngle * Mathf.Deg2Rad;
             if (Routine != Activity.Sit && Park) PlaceOnPath();
         }

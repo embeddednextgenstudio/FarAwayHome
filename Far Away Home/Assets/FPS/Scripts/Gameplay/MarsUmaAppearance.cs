@@ -28,6 +28,7 @@ namespace FarAwayHome.Gameplay
 
         IEnumerator Start()
         {
+            HeroCelLighting.Attach(gameObject);
             // UMA builds asynchronously; allow the race/wardrobe mesh to appear.
             for (int attempt = 0; attempt < 90; attempt++)
             {
@@ -141,7 +142,7 @@ namespace FarAwayHome.Gameplay
                 bool updateHair = setColor != null && updateColors != null;
                 if (updateHair)
                 {
-                    setColor.Invoke(avatar, new object[] { "Hair", HairColor });
+                    setColor.Invoke(avatar, new object[] { "Hair", HeroCelLighting.NaturalColor(HairColor) });
                     updateColors.Invoke(avatar, new object[] { false });
                 }
                 if (changed > 0 || updateHair)

@@ -4,64 +4,120 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class HomeCompanionGlasses
     {
-        readonly Animator m_Animator;
-        readonly GameObject m_Prefab;
-        readonly bool m_Scarf;
-        GameObject m_Instance;
-        Quaternion m_HeadRotation;
-        Transform m_Head;
-        Renderer[] m_Renderers;
-        Material m_Frame;
+        readonly Animator animator;
+        readonly GameObject prefab;
+        readonly bool scarf;
+        HeadWearMount mount;
+        Transform head;
+        Renderer[] renderers;
+        Material[][] materials;
 
         public HomeCompanionGlasses(Animator animator, GameObject prefab, bool scarf = false)
         {
-            m_Animator = animator;
-            m_Prefab = prefab;
-            m_Scarf = scarf;
+            this.animator = animator;
+            this.prefab = prefab;
+            this.scarf = scarf;
         }
 
         public void Apply(bool visible, int layer, Material hologram)
         {
             if (!visible)
             {
-                if (m_Instance) m_Instance.SetActive(false);
+                if (mount) mount.gameObject.SetActive(false);
                 return;
             }
+            if (!prefab || !animator || !animator.isHuman) return;
+            Transform currentHead = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (!currentHead) return;
 
-            if (!m_Prefab || !m_Animator || !m_Animator.isHuman) return;
-            Transform head = m_Animator.GetBoneTransform(HumanBodyBones.Head);
-            Transform left = m_Animator.GetBoneTransform(HumanBodyBones.LeftEye);
-            Transform right = m_Animator.GetBoneTransform(HumanBodyBones.RightEye);
-            if (!head) return;
-            if (!m_Instance || head != m_Head)
+            if (!mount || head != currentHead)
             {
-                if (m_Instance) Object.Destroy(m_Instance);
-                m_Head = head;
-                m_HeadRotation = Quaternion.Inverse(head.rotation) * m_Animator.transform.rotation;
-                m_Instance = Object.Instantiate(m_Prefab, head);
-                m_Instance.name = m_Scarf ? "Designer Headscarf" : "Designer Glasses";
-                m_Renderers = m_Instance.GetComponentsInChildren<Renderer>(true);
-                m_Frame = m_Renderers[0].sharedMaterial;
+                if (mount)
+                {
+                    mount.gameObject.SetActive(false);
+                    Object.Destroy(mount.gameObject);
+                }
+                head = currentHead;
+                var instance = Object.Instantiate(prefab, head, false);
+                instance.name = scarf ? "Designer Headscarf" : "Designer Glasses";
+                mount = instance.AddComponent<HeadWearMount>();
+                mount.Bind(animator, head, scarf, instance.transform.localScale);
+                renderers = instance.GetComponentsInChildren<Renderer>(true);
+                materials = new Material[renderers.Length][];
+                for (int i = 0; i < renderers.Length; i++) materials[i] = renderers[i].sharedMaterials;
             }
 
-            // The normalized frame is centered between the eyes, with its front facing +Z.
-            float eyeDistance = left && right
-                ? Vector3.Distance(head.InverseTransformPoint(left.position), head.InverseTransformPoint(right.position))
-                : .065f;
-            Quaternion rotation = m_HeadRotation;
-            float fit = Mathf.Clamp(eyeDistance / .065f, .83f, 1.22f);
-            Vector3 bridge = left && right
-                ? head.InverseTransformPoint((left.position + right.position) * .5f)
-                : rotation * new Vector3(0f, .068f, .077f);
-            m_Instance.transform.SetLocalPositionAndRotation(
-                bridge + rotation * (m_Scarf ? Vector3.zero : new Vector3(0f, .003f, .028f * fit)), rotation);
-            m_Instance.transform.localScale = Vector3.one * fit;
-            foreach (Renderer renderer in m_Renderers)
+            for (int i = 0; i < renderers.Length; i++)
             {
-                renderer.gameObject.layer = layer;
-                renderer.sharedMaterial = hologram ? hologram : m_Frame;
+                if (!renderers[i]) continue;
+                renderers[i].gameObject.layer = layer;
+                var slots = (Material[])materials[i].Clone();
+                if (hologram)
+                    for (int slot = 0; slot < slots.Length; slot++) slots[slot] = hologram;
+                renderers[i].sharedMaterials = slots;
             }
-            m_Instance.SetActive(true);
+            mount.gameObject.SetActive(true);
+            mount.Fit();
         }
+    }
+
+    [DefaultExecutionOrder(1500)]
+    internal sealed class HeadWearMount : MonoBehaviour
+    {
+        const float AuthoredEyeSpan = .065f;
+        Transform rig, head, leftEye, rightEye;
+        Quaternion bindFacing;
+        Vector3 prefabScale;
+        bool scarf;
+
+        internal void Bind(Animator animator, Transform headBone, bool isScarf, Vector3 authoredScale)
+        {
+            rig = animator.transform;
+            head = headBone;
+            scarf = isScarf;
+            prefabScale = authoredScale;
+            bindFacing = Quaternion.Inverse(head.rotation) * rig.rotation;
+            leftEye = animator.GetBoneTransform(HumanBodyBones.LeftEye);
+            rightEye = animator.GetBoneTransform(HumanBodyBones.RightEye);
+            if (leftEye && rightEye) return;
+            foreach (var bone in head.GetComponentsInChildren<Transform>(true))
+            {
+                string name = bone.name.ToLowerInvariant();
+                if (!leftEye && (name == "l_eye" || name == "leye(fin)" || name == "eye.l" || name == "cc_base_l_eye")) leftEye = bone;
+                if (!rightEye && (name == "r_eye" || name == "reye(fin)" || name == "eye.r" || name == "cc_base_r_eye")) rightEye = bone;
+            }
+        }
+
+        void LateUpdate() => Fit();
+
+        internal void Fit()
+        {
+            if (!head || !rig) return;
+            float rigScale = Mathf.Max(.001f, rig.TransformVector(Vector3.up).magnitude);
+            var facing = head.rotation * bindFacing;
+            float eyeSpan = leftEye && rightEye ? Vector3.Distance(leftEye.position, rightEye.position) : 0f;
+            bool reliableEyes = eyeSpan >= .034f * rigScale && eyeSpan <= .118f * rigScale;
+            if (reliableEyes)
+            {
+                var across = (rightEye.position - leftEye.position).normalized;
+                if (Vector3.Dot(across, facing * Vector3.right) < 0f) across = -across;
+                var forward = Vector3.ProjectOnPlane(facing * Vector3.forward, across);
+                if (forward.sqrMagnitude > .01f) facing = Quaternion.LookRotation(forward, Vector3.Cross(forward, across));
+            }
+            float fit = reliableEyes ? Mathf.Clamp(eyeSpan / AuthoredEyeSpan, .72f * rigScale, 1.35f * rigScale) : rigScale;
+            Vector3 bridge = reliableEyes ? (leftEye.position + rightEye.position) * .5f :
+                head.position + facing * (new Vector3(0f,.068f,.077f) * fit);
+            transform.SetPositionAndRotation(bridge + (scarf ? Vector3.zero : facing * (new Vector3(0f,.003f,.028f) * fit)), facing);
+
+            // FBX rigs may put unit conversion on the head or an ancestor. Convert each
+            // mount axis to world metres after orienting it, including nonuniform scaling.
+            Quaternion local = transform.localRotation;
+            transform.localScale = new Vector3(
+                prefabScale.x * fit / AxisLength(local * Vector3.right),
+                prefabScale.y * fit / AxisLength(local * Vector3.up),
+                prefabScale.z * fit / AxisLength(local * Vector3.forward));
+        }
+
+        float AxisLength(Vector3 axis) => Mathf.Max(.0001f, head.TransformVector(axis).magnitude);
     }
 }

@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace FarAwayHome.Gameplay
 {
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class FAHHoverbike : MonoBehaviour
+    public sealed partial class FAHHoverbike : MonoBehaviour
     {
         public string VehicleLabel = "hoverbike";
         public GameObject MountedPlayerAvatar;
@@ -31,6 +31,8 @@ namespace FarAwayHome.Gameplay
         public bool IsDriving => m_Player != null;
         public float CurrentSpeed => m_Speed;
         public float CurrentThrottle => m_Throttle;
+        internal bool HasGunner => m_Crew.PassengerCompanion != null;
+        internal void AimPursuitGunner(Vector3 direction) => m_Crew.AimSeatedPassenger(direction);
 
         void Awake()
         {
@@ -100,7 +102,14 @@ namespace FarAwayHome.Gameplay
             if (!m_TunnelFilm) m_TunnelFilm = gameObject.AddComponent<TunnelRideFilm>();
             m_TunnelFilm.BeginRide();
             m_PlayerControllerEnabled = driver.enabled;
-            m_Crew.Board(MountedPlayerAvatar, DriverSeat, PassengerSeat, driver.transform.position);
+            mountedInvasion = FindAnyObjectByType<MarsInvasion>();
+            var invited = mountedInvasion ? mountedInvasion.PickupAlly : null;
+            if (invited && (invited.transform.position - driver.transform.position).sqrMagnitude < 8.5f * 8.5f &&
+                MountedVehicleCrew.CanBoard(invited, invited: true))
+                mountedInvasion.BoardPickupAlly(invited);
+            else invited = null;
+            nextMountedScan = nextMountedShot = lastMountedShot = 0f;
+            m_Crew.Board(MountedPlayerAvatar, DriverSeat, PassengerSeat, driver.transform.position, 8.5f, invited);
             driver.gameObject.SetActive(false);
             if (m_Orbit) m_Orbit.enabled = true;
             ChaseCamera.tag = "MainCamera";
@@ -164,6 +173,8 @@ namespace FarAwayHome.Gameplay
                     Quaternion.Euler(0f, 0f, bank), 1f - Mathf.Exp(-8f * Time.deltaTime));
             }
             m_Crew.UpdateSeating();
+            if ((!m_TunnelFilm || !m_TunnelFilm.Showing) && !PhotoMode.CapturesInput && Time.timeScale > 0f &&
+                (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this))) TickPassengerGunner();
         }
 
         internal void Exit()
@@ -172,6 +183,7 @@ namespace FarAwayHome.Gameplay
             if (m_TunnelFilm) m_TunnelFilm.EndRide();
             var driver = m_Player;
             m_LastExitFrame = Time.frameCount;
+            mountedInvasion = null;
             m_Player = null;
             m_Speed = m_Throttle = m_Steer = 0f;
             m_Braking = false;

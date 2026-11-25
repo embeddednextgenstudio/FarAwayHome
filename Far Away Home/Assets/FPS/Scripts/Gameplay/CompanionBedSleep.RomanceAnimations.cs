@@ -5,7 +5,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class CompanionBedSleep
     {
-        enum HomeMenuPage { Commands, Massage, Relationship, RomanceAnimations, Shower }
+        enum HomeMenuPage { Commands, Massage, RomanceAnimations, Shower }
         const string LyingDownState = "Home Lie Down";
 
         static readonly (string label, string state)[] RomanceOptions =
@@ -72,8 +72,7 @@ namespace FarAwayHome.Gameplay
             m_ImportedRomanceState = null;
             if (!m_Animator.GetCurrentAnimatorStateInfo(0).IsName(state) || !CanSpendTimeTogether()) return;
             if (state == LyingDownState) return;
-            if (state == RomanceOptions[0].state) RecordFriendlyAttention();
-            else RecordPartnerAttention();
+            if (state != RomanceOptions[0].state) RecordPartnerAttention();
             PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: true);
         }
 

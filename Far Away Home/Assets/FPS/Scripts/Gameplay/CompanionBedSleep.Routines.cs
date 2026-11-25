@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateHomeRoutine()
         {
-            if (!m_AtHome || m_HomeVisitor || m_PlayerInput == null || !m_PlayerInput.CanProcessInput() || Time.timeScale <= 0f)
+            if (!m_AtHome || m_PlayerInput == null || !m_PlayerInput.CanProcessInput() || Time.timeScale <= 0f)
                 return;
             if (!CanSpendTimeTogether())
             {

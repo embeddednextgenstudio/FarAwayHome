@@ -243,6 +243,7 @@ namespace FarAwayHome.Gameplay
 
         void EndOrbitalShot()
         {
+            CompanionCameraOverlay.SetFlightComms(may, false);
             if (!orbitalView) return;
             orbitalView = false;
             if (cinema)

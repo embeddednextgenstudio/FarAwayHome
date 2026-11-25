@@ -79,12 +79,13 @@ namespace Unity.FPS.Gameplay
         }
 
         public bool ActivityCapturesInput => FarAwayHome.Gameplay.WorldHackPanel.CapturesInput || FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
+            || FarAwayHome.Gameplay.AnimeStoryPlayback.IsActive
             || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
             || FarAwayHome.Gameplay.MarsInvasion.CapturesInput
             || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
             || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
-            || FarAwayHome.Gameplay.LeisureVenue.IsActive || FarAwayHome.Gameplay.HomeArcade.IsActive;
+            || FarAwayHome.Gameplay.LeisureVenue.IsActive || FarAwayHome.Gameplay.HomeArcade.IsActive || FarAwayHome.Gameplay.HomeFoodStation.CapturesInput;
 
         bool CanProcessGameplayInput() => CanProcessInput() && !ActivityCapturesInput;
 

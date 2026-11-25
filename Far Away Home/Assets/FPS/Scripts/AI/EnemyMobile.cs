@@ -1,5 +1,6 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Unity.FPS.AI
 {
@@ -31,6 +32,8 @@ namespace Unity.FPS.AI
         public AIState AiState { get; private set; }
         EnemyController m_EnemyController;
         AudioSource m_AudioSource;
+        float m_NextCombatStep;
+        int m_StrafeDirection = 1;
 
         const string k_AnimMoveSpeedParameter = "MoveSpeed";
         const string k_AnimAttackParameter = "Attack";
@@ -122,13 +125,35 @@ namespace Unity.FPS.AI
                     }
                     else
                     {
-                        m_EnemyController.SetNavDestination(transform.position);
+                        TryCombatStep(m_EnemyController.KnownDetectedTarget.transform.position);
                     }
 
                     m_EnemyController.OrientTowards(m_EnemyController.KnownDetectedTarget.transform.position);
                     m_EnemyController.TryAtack(m_EnemyController.KnownDetectedTarget.transform.position);
                     break;
             }
+        }
+
+        void TryCombatStep(Vector3 target)
+        {
+            var agent = m_EnemyController.NavMeshAgent;
+            if (Time.time < m_NextCombatStep || Time.time < m_EnemyController.AttackInterruptedUntil ||
+                !agent || !agent.enabled || !agent.isOnNavMesh || agent.isStopped) return;
+
+            m_NextCombatStep = Time.time + Random.Range(1.15f, 2.2f);
+            Vector3 away = Vector3.ProjectOnPlane(transform.position - target, Vector3.up).normalized;
+            if (away == Vector3.zero) return;
+            float safeDistance = Mathf.Max(1.8f, 2f * agent.radius);
+            bool backpedal = (transform.position - target).sqrMagnitude < safeDistance * safeDistance;
+            Vector3 flank = Vector3.Cross(Vector3.up, away) * m_StrafeDirection;
+            Vector3 delta = backpedal ? away * 2.5f + flank : flank * 2.25f;
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            if (NavMesh.SamplePosition(transform.position + delta, out var hit, 1.1f, filter) &&
+                !agent.Raycast(hit.position, out _))
+                m_EnemyController.SetNavDestination(hit.position);
+            else
+                m_EnemyController.SetNavDestination(transform.position);
+            m_StrafeDirection = -m_StrafeDirection;
         }
 
         void OnAttack()

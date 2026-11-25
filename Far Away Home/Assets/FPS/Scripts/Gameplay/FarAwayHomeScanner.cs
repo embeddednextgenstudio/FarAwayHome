@@ -37,8 +37,17 @@ namespace FarAwayHome.Gameplay
         string lastResult = "Aim at a subject and hold Q / Xbox X to scan.";
         float messageUntil;
 
+        static bool MenuHasFocus => FieldTerminal.CapturesInput || Cursor.lockState != CursorLockMode.Locked;
+
         void Update()
         {
+            if (MenuHasFocus)
+            {
+                progress = 0f;
+                currentIdentity = null;
+                return;
+            }
+
             if (Input.GetKeyDown(ToggleVisorKey) || Input.GetKeyDown(ControllerToggleKey))
                 visorActive = !visorActive;
 
@@ -160,7 +169,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (MenuHasFocus || PhotoMode.IsActive) return;
             bool scanning = Input.GetKey(ScanKey) || Input.GetKey(ControllerScanKey);
             if (!visorActive && !scanning && Time.time > messageUntil) return;
             float width = Mathf.Min(510f, Screen.width * .56f);

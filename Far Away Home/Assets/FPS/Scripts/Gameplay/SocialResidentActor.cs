@@ -17,7 +17,8 @@ namespace FarAwayHome.Gameplay.Social
         public Animator Body {get;private set;}
         public AudioSource Voice {get;private set;}
         public CompanionAudioLipSync Lips {get;private set;}
-        public ResidentProfile Profile=>SocialResidents.Find(ResidentId);
+        public ResidentProfile Profile => familyProfile ?? SocialResidents.Find(ResidentId);
+        ResidentProfile familyProfile;
         public bool AtHome=>Home&&(transform.position-Home.position).sqrMagnitude<2.5f;
         public bool ForceHome;
         SocialWorld world;
@@ -34,24 +35,26 @@ namespace FarAwayHome.Gameplay.Social
         Transform handset;
         CompanionRinseMotion.Limb phoneArm;
         readonly Dictionary<Material,Material> materials=new();
-        public void Initialize(SocialWorld owner,string id,Transform home,Transform entrance,Transform work,Transform leisure)
+        public void Initialize(SocialWorld owner,string id,Transform home,Transform entrance,Transform work,Transform leisure,
+            ResidentProfile customProfile = null, GameObject customModel = null, bool female = false)
         {
-            world=owner;ResidentId=id;Home=home;Entrance=entrance;Work=work;Leisure=leisure;
-            var identity=gameObject.AddComponent<SocialIdentity>();identity.Id=id;identity.DisplayName=Profile.Name;identity.Resident=this;
+            world=owner;ResidentId=id;familyProfile=customProfile;Home=home;Entrance=entrance;Work=work;Leisure=leisure;
+            var identity=gameObject.AddComponent<SocialIdentity>();identity.Id=id;identity.DisplayName=Profile.Name;identity.Resident=this;identity.Female=female;
             var capsule=gameObject.AddComponent<CapsuleCollider>();capsule.center=Vector3.up*.9f;capsule.height=1.8f;capsule.radius=.28f;
             var health=gameObject.AddComponent<Unity.FPS.Game.Health>();health.MaxHealth=100;
             gameObject.AddComponent<Unity.FPS.Game.Damageable>();
             health.OnDamaged+=(amount,source)=>world.ObserveDamage(identity,source);
             agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.28f;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=6;agent.stoppingDistance=.5f;
             path=new NavMeshPath();Voice=gameObject.AddComponent<AudioSource>();Voice.playOnAwake=false;Voice.spatialBlend=1;Voice.minDistance=2;Voice.maxDistance=18;Voice.volume=.8f;
-            visual=Instantiate(owner.MaleModel,transform,false);visual.name=Profile.Name+" · resident model";
+            visual=Instantiate(customModel ? customModel : owner.MaleModel,transform,false);visual.name=Profile.Name+" · resident model";
+            HeroCelLighting.Attach(visual);
             ImportedFPSLibrary.RemoveAuthoringCameras(visual);
             foreach(var c in visual.GetComponentsInChildren<Collider>(true))c.enabled=false;
             avatar=visual.GetComponent<DynamicCharacterAvatar>();
             if(avatar)avatar.OnCharacterUpdated+=Built;
             else BindBody();
             GoTo(home.position,"At home");
-            ResidentDog.Attach(this, world);
+            if (familyProfile == null) ResidentDog.Attach(this, world);
         }
         void Built(UMAData data)
         {
@@ -99,7 +102,7 @@ namespace FarAwayHome.Gameplay.Social
                 {
                     string n=r.sharedMaterials[m]?r.sharedMaterials[m].name.ToLowerInvariant():"";
                     if(!(n.Contains("jacket")||n.Contains("shirt")))continue;
-                    block.Clear();block.SetColor("_BaseColor",Color.HSVToRGB(index/10f,.32f,.75f));r.SetPropertyBlock(block,m);
+                    block.Clear();block.SetColor("_BaseColor",Color.HSVToRGB(index < 0 ? (SocialLedger.StableHash(ResidentId) % 17) / 17f : index/10f,.32f,.75f));r.SetPropertyBlock(block,m);
                 }
             }
             ready=true;

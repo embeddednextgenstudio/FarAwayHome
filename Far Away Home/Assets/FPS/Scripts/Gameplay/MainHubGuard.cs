@@ -45,6 +45,8 @@ namespace FarAwayHome.Gameplay
         bool outbound = true, spotted, police;
         float retaliateUntil;
         float suspicion, nextShot, lastSeen, respawnAt, nextCheck, distance = float.PositiveInfinity;
+        Vector3 reportedTheft;
+        float investigateUntil;
 
         internal static bool ReportTheft(Vector3 point)
         {
@@ -60,6 +62,24 @@ namespace FarAwayHome.Gameplay
             }
             return witnessed;
         }
+        internal static bool ReportFromDriver(Vector3 incident)
+        {
+            MainHubGuard responding = null;
+            float nearest = 90f * 90f;
+            foreach (var officer in Police)
+            {
+                if (!officer || !officer.isActiveAndEnabled || officer.riding || officer.respawnAt > 0f) continue;
+                float squared = (officer.transform.position - incident).sqrMagnitude;
+                if (squared >= nearest) continue;
+                nearest = squared;
+                responding = officer;
+            }
+            if (!responding) return false;
+            responding.reportedTheft = incident;
+            responding.investigateUntil = Time.time + 36f;
+            return true;
+        }
+
         internal static void Populate(FreeRoamSession session)
         {
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
@@ -169,7 +189,9 @@ namespace FarAwayHome.Gameplay
             if (flash.enabled && now > nextShot - .7f) flash.enabled = false;
             if (now < nextCheck) return;
             nextCheck = now + .1f;
-            distance = Vector3.Distance(player.transform.position, transform.position);
+            var stolen = MeridianTrafficCar.ActiveStolenVehicle;
+            var suspectPosition = stolen ? stolen.position : player.transform.position;
+            distance = Vector3.Distance(suspectPosition, transform.position);
 
             if (respawnAt > 0f)
             {
@@ -180,7 +202,7 @@ namespace FarAwayHome.Gameplay
 
             if (!agent.isOnNavMesh) return;
             Vector3 eye = transform.position + Vector3.up * 1.52f;
-            Vector3 target = player.PlayerCamera.transform.position;
+            Vector3 target = stolen ? stolen.position + Vector3.up * 1.22f : player.PlayerCamera.transform.position;
             Vector3 toward = target - eye;
             bool tracking = now < lastSeen;
             bool hostile = !police || now < retaliateUntil;
@@ -221,6 +243,13 @@ namespace FarAwayHome.Gameplay
             if (tracking) return;
             spotted = false;
             agent.isStopped = false;
+            if (police && now < investigateUntil)
+            {
+                Vector3 focus = stolen && (stolen.position - reportedTheft).sqrMagnitude < 65f * 65f ? stolen.position : reportedTheft;
+                if (NavMesh.SamplePosition(focus, out var approach, 8f, NavMesh.AllAreas)) agent.SetDestination(approach.position);
+                motion.SetLocomotion(agent.velocity.magnitude);
+                return;
+            }
             if (!agent.pathPending && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance + .15f))
             {
                 outbound = !outbound;

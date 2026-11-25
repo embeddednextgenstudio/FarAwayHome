@@ -2,11 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Unity.FPS.Gameplay;
+using FarAwayHome.Gameplay;
 using System.Collections.Generic;
 
 namespace FAH.Racing
 {
- public sealed class HyperRace : MonoBehaviour
+ [DefaultExecutionOrder(-100)]
+ public sealed partial class HyperRace : MonoBehaviour
  {
   public GameObject hovercraftVisual;
   public GameObject[] pilotVisuals;
@@ -25,19 +27,28 @@ namespace FAH.Racing
   Camera raceCamera, previousCamera;
   PlayerCharacterController player;
   CursorLockMode oldLock;
-  bool oldCursor, dialogue, choosing, racing, results, ready;
-  int selected;
+  bool oldCursor, dialogue, racing, results, ready;
+  int selected, menuFocus, pendingSelection = -1;
+  const int StartRow = 2, CloseRow = 3;
+  GUIStyle menuButton, focusedMenuButton;
   float startTime;
+  bool introPlaying, watchedIntro;
   string notice="";
   class Circuit { public string name; public Vector3[] p=new Vector3[N]; public float[] d=new float[N+1]; }
-  class Racer { public Transform craft; public string name; public float distance,speed,lane,finish=-1; public int gates; }
+  class Racer { public Transform craft; public string name; public float distance,speed,lane,finish=-1; public int gates; public float bank, energy=1f, splitAt, lastSplit, bestSplit; public bool boosting; }
   public static bool CapturesInput {get;private set;}
   [SerializeField] GameObject bakedWorld;
   [SerializeField] Transform bakedDesk;
   void Start()
   {
-   if(bakedWorld && bakedDesk){world=bakedWorld;desk=bakedDesk;for(int i=0;i<2;i++) InitializeCircuit(i);ready=true;return;}
-   Debug.LogWarning("Hyper Racing: use the World Builder to bake infrastructure before playing.");
+   if(bakedWorld && bakedDesk){world=bakedWorld;desk=bakedDesk;for(int i=0;i<2;i++) InitializeCircuit(i);ready=true;}
+   else if (!BuildAtRegistrar())
+   {
+    Debug.LogWarning("Hyper Racing: no venue registrar or baked infrastructure was found.", this);
+    return;
+   }
+   CreateEntranceMarker();
+   RegisterMapLocation();
   }
   public void BuildWorld()
   {
@@ -125,23 +136,35 @@ namespace FAH.Racing
   {
    actor=null;var cam=Camera.main;if(!ready || !cam || !desk)return false;
    actor=cam.GetComponentInParent<PlayerCharacterController>();
-   return actor && !actor.IsDead && !actor.IsSwimming && Vector3.Distance(actor.transform.position,desk.position-Vector3.forward*2)<=entryRadius;
+   return actor && !actor.IsDead && !actor.IsSwimming &&
+    Vector3.Distance(actor.transform.position, entryMarker ? entryMarker.position : desk.position-Vector3.forward*2f)<=entryRadius;
   }
   void OpenDialogue(PlayerCharacterController actor)
   {
    var input=actor.GetComponent<PlayerInputHandler>();
    if(!input || !input.CanProcessInput() || input.ActivityCapturesInput)return;
    player=actor;oldLock=Cursor.lockState;oldCursor=Cursor.visible;dialogue=true;CapturesInput=true;
+   menuFocus=StartRow;pendingSelection=-1;notice="";
    Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
   }
-  void CloseDialogue(){dialogue=false;choosing=false;CapturesInput=false;Cursor.lockState=oldLock;Cursor.visible=oldCursor;player=null;}
-  void Begin()
+  void CloseDialogue(){dialogue=false;pendingSelection=-1;CapturesInput=false;Cursor.lockState=oldLock;Cursor.visible=oldCursor;player=null;}
+  void Begin(PlayerCharacterController actor)
   {
-   if(!player || !Camera.main)return;
+   var view = actor ? actor.PlayerCamera : null;
+   if (!actor || !actor.isActiveAndEnabled || !view || !view.isActiveAndEnabled)
+   {
+    notice="The race could not take control of the player camera. Close registration and try again.";
+    return;
+   }
+   if (!world || tracks[selected] == null)
+   {
+    notice="This track is unavailable. Select the other track or return to the city.";
+    return;
+   }
    var visual=hovercraftVisual?hovercraftVisual:Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
-   if(!SafeVisual(visual)){notice="Assign a mesh-only hovercraft visual in Inspector.";return;}
+   if(!SafeVisual(visual)){notice="The racing hovercraft could not be loaded.";return;}
    if(pilotVisuals!=null)foreach(var p in pilotVisuals)if(p && !SafeVisual(p)){notice="Pilot models must be visual-only.";return;}
-   previousCamera=Camera.main;vehicles=new GameObject("Hyper Racing | Active grid");vehicles.transform.SetParent(world.transform);
+   player=actor;previousCamera=view;vehicles=new GameObject("Hyper Racing | Active grid");vehicles.transform.SetParent(world.transform);
    string[] names={"Player","Main Ally","Asuna","Helix rival"};
    for(int i=0;i<4;i++)
    {
@@ -153,8 +176,25 @@ namespace FAH.Racing
     var r=new Racer{craft=root.transform,name=names[i],lane=(i-1.5f)*4};racers.Add(r);Place(r);
    }
    var cameraObject=new GameObject("Hyper Racing camera");cameraObject.transform.SetParent(vehicles.transform);raceCamera=cameraObject.AddComponent<Camera>();raceCamera.fieldOfView=75;
-   dialogue=false;choosing=false;racing=true;results=false;player.gameObject.SetActive(false);
-   Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;startTime=Time.time+3;
+   cameraObject.tag="MainCamera";
+   cameraObject.AddComponent<AudioListener>();
+   dialogue=false;racing=true;results=false;player.gameObject.SetActive(false);
+   Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;
+   UpdateRaceCamera(racers[0]);
+   if (!watchedIntro)
+   {
+    introPlaying = AnimeStoryPlayback.TryPlay(gameObject.scene, "HyperRacingIntro", StartCountdown);
+    watchedIntro = introPlaying;
+   }
+   if (!introPlaying) StartCountdown();
+  }
+
+  void StartCountdown()
+  {
+   introPlaying = false;
+   if (!racing || !isActiveAndEnabled) return;
+   startTime = Time.time+3f;
+   StartRaceAudio();
   }
   int Segment(Circuit c,float distance)
   {float d=Mathf.Repeat(distance,c.d[N]);int i=0;while(i<N-1 && c.d[i+1]<=d)i++;return i;}
@@ -163,64 +203,170 @@ namespace FAH.Racing
    var c=tracks[selected];int i=Segment(c,r.distance);float d=Mathf.Repeat(r.distance,c.d[N]);
    float t=(d-c.d[i])/(c.d[i+1]-c.d[i]);Vector3 f=(c.p[(i+1)%N]-c.p[i]).normalized;
    Vector3 right=Vector3.Cross(Vector3.up,f).normalized;
-   r.craft.SetPositionAndRotation(Vector3.Lerp(c.p[i],c.p[(i+1)%N],t)+right*r.lane+Vector3.up*.85f,Quaternion.LookRotation(f));
+   r.craft.SetPositionAndRotation(Vector3.Lerp(c.p[i],c.p[(i+1)%N],t)+right*r.lane+Vector3.up*.85f,Quaternion.LookRotation(f)*Quaternion.Euler(0f,0f,r.bank));
   }
   void Update()
   {
-   if(!ready)return;var k=Keyboard.current;if(k==null)return;
-   if(dialogue){if(k.escapeKey.wasPressedThisFrame)CloseDialogue();return;}
-   if(!racing){if(k.rKey.wasPressedThisFrame && Nearby(out var actor))OpenDialogue(actor);return;}
-   if(k.escapeKey.wasPressedThisFrame){Return();return;}
-   if(results || Time.time<startTime || Time.timeScale<=0)return;
-   var c=tracks[selected];float dt=Time.deltaTime;
+   if(!ready)return;
+   if (Time.unscaledTime >= nextMapCheck) { nextMapCheck = Time.unscaledTime + 2f; RegisterMapLocation(); }
+   var k=Keyboard.current;var pad=Gamepad.current;
+   bool cancel=k?.escapeKey.wasPressedThisFrame==true||pad?.buttonEast.wasPressedThisFrame==true;
+   if (dialogue)
+   {
+    if (cancel) CloseDialogue();
+    else UpdateRegistrarMenu(k, pad);
+    return;
+   }
+   if(!racing){if((k?.rKey.wasPressedThisFrame==true||pad?.buttonNorth.wasPressedThisFrame==true) && Nearby(out var actor))OpenDialogue(actor);return;}
+   if (introPlaying) return;
+   if(cancel){Return();return;}
+   if (results)
+   {
+    UpdateResultsMenu(k, pad);
+    return;
+   }
+   if(Time.time<startTime || Time.timeScale<=0)return;
+   var c=tracks[selected];float dt=Mathf.Min(.05f,Time.deltaTime);
    for(int i=0;i<racers.Count;i++)
    {
     var r=racers[i];if(r.finish>=0)continue;
-    float throttle=i==0?(k.wKey.isPressed&&!k.spaceKey.isPressed?1:0):1;
-    if(i==0)r.lane=Mathf.Clamp(r.lane+((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0))*9*dt,-7,7);
-    else r.lane=Mathf.MoveTowards(r.lane,(i-1.5f)*4+Mathf.Sin(Time.time*.7f+i),dt*2);
-    float max=i==0?72:59+i*2+Mathf.Sin(Time.time+i)*5;
-    r.speed=Mathf.MoveTowards(r.speed,max*throttle,dt*(throttle>0?25:38));
+    int previousLap = r.gates / Gates;
+    if (i == 0) StepPlayerRace(r, c, k, pad, dt);
+    else StepRival(r, i, dt);
     r.distance=Mathf.Min(c.d[N]*Laps,r.distance+r.speed*dt);
     while(r.gates<Gates*Laps && r.distance>=c.d[(r.gates+1)*(N/Gates)%N]+((r.gates+1)/Gates)*c.d[N])r.gates++;
-    if(r.gates==Gates*Laps){r.finish=Time.time-startTime;r.speed=0;}
+    if(r.gates / Gates > previousLap) RecordSplit(r);
+    if(r.gates==Gates*Laps){r.finish=Time.time-startTime;r.speed=0;r.boosting=false;}
     Place(r);
    }
-   if(racers.TrueForAll(r=>r.finish>=0)){results=true;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+   if(racers.TrueForAll(r=>r.finish>=0)){results=true;menuFocus=0;pendingSelection=-1;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
   }
-  void LateUpdate(){if(!raceCamera || racers.Count==0)return;var t=racers[0].craft;raceCamera.transform.position=t.position-t.forward*12+Vector3.up*5;raceCamera.transform.LookAt(t.position+t.forward*8);}
+  void LateUpdate()
+  {
+   if(!raceCamera || racers.Count==0)return;
+   UpdateRaceCamera(racers[0]);
+  }
   int Rank(Racer p){int rank=1;foreach(var r in racers)if(r!=p && (p.finish>=0?r.finish>=0 && r.finish<p.finish:r.finish>=0 || r.distance>p.distance))rank++;return rank;}
   void OnGUI()
   {
-   if(!ready)return;
+   if(!ready || introPlaying)return;
    if(dialogue)
    {
-    GUILayout.BeginArea(new Rect(Screen.width*.5f-200,Screen.height*.5f-150,400,300),GUI.skin.box);
-    GUILayout.Label("HYPER RACING — Registrar");GUILayout.Label("Welcome, pilot. All races are free.");
-    if(choosing){for(int i=0;i<tracks.Length;i++)if(GUILayout.Button(tracks[i].name)){selected=i;choosing=false;}}
-    else {GUILayout.Label("Selected: "+tracks[selected].name);if(GUILayout.Button("I want to race"))Begin();if(GUILayout.Button("Choose a race track"))choosing=true;}
-    if(GUILayout.Button("Not right now"))CloseDialogue();GUILayout.Label(notice);GUILayout.EndArea();return;
+    DrawRegistrarMenu();
+    return;
    }
-   if(!racing){if(Nearby(out _))GUI.Box(new Rect(20,Screen.height-115,350,35),"R · Talk to Hyper Racing registrar");return;}
+   if(!racing)
+   {
+    if(!FieldTerminal.CapturesInput && Nearby(out _))
+     GUI.Box(new Rect(20,Screen.height-115,390,35),"R / Y · Enter Hyper Racing");
+    return;
+   }
    if(racers.Count==0)return;var p=racers[0];
    GUILayout.BeginArea(new Rect(20,20,360,results?280:150),GUI.skin.box);
    GUILayout.Label(tracks[selected].name+" | HYPER RACING");
    GUILayout.Label(Time.time<startTime?"START IN "+Mathf.CeilToInt(startTime-Time.time):$"P{Rank(p)}/4 | Lap {Mathf.Min(Laps,p.gates/Gates+1)}/{Laps} | Checkpoint {p.gates}/{Gates*Laps}");
    GUILayout.Label($"{p.speed*3.6f:F0} km/h | {(p.finish>=0?p.finish:Mathf.Max(0,Time.time-startTime)):F1}s");
-   if(results){foreach(var r in racers)GUILayout.Label($"P{Rank(r)} {r.name} — {r.finish:F1}s");if(GUILayout.Button("Race again"))Restart();if(GUILayout.Button("Return to Hyper Racing"))Return();}
-   else {GUILayout.Label("W accelerate • A/D steer • Space brake • Esc return");if(p.finish>=0)GUILayout.Label("Finished — waiting for opponents");}
+   if(results){foreach(var r in racers)GUILayout.Label($"P{Rank(r)} {r.name} — {r.finish:F1}s");if(GUILayout.Button("Race again",menuFocus==0?FocusedMenuButton:MenuButton))pendingSelection=0;if(GUILayout.Button("Return to city",menuFocus==1?FocusedMenuButton:MenuButton))pendingSelection=1;}
+   else {GUILayout.Label("W / RT accelerate · A/D / stick steer · Shift / RB boost\nSpace / LT brake · Esc / B return");if(p.finish>=0)GUILayout.Label("Finished — waiting for opponents");}
    GUILayout.EndArea();
+   if(!results && Event.current.type==EventType.Repaint)DrawRaceInstrumentation(tracks[selected],p);
   }
-  void Restart(){foreach(var r in racers){r.distance=r.speed=0;r.gates=0;r.finish=-1;Place(r);}results=false;startTime=Time.time+3;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
+  GUIStyle MenuButton => menuButton ??= new GUIStyle(GUI.skin.button) {fontSize=16};
+  GUIStyle FocusedMenuButton
+  {
+   get
+   {
+    if (focusedMenuButton != null) return focusedMenuButton;
+    focusedMenuButton = new GUIStyle(MenuButton) {fontStyle=FontStyle.Bold};
+    Color highlight = new(.32f,.95f,1f);
+    focusedMenuButton.normal.textColor = highlight;
+    focusedMenuButton.hover.textColor = highlight;
+    focusedMenuButton.active.textColor = highlight;
+    return focusedMenuButton;
+   }
+  }
+
+  void DrawRegistrarMenu()
+  {
+   int depth = GUI.depth;
+   GUI.depth = -50;
+   float width = Mathf.Min(420f, Screen.width - 24f);
+   var panel = new Rect((Screen.width-width)*.5f, (Screen.height-306f)*.5f, width, 306f);
+   GUI.Box(panel, "HYPER RACING");
+   float x = panel.x+18f;
+   float w = panel.width-36f;
+   GUI.Label(new Rect(x,panel.y+31f,w,24f), "Choose a track. Entry is free.");
+   for (int i = 0; i < tracks.Length; i++)
+    DrawMenuButton(new Rect(x,panel.y+60f+43f*i,w,37f), i, tracks[i].name + (i==selected?"  ✓":""));
+   DrawMenuButton(new Rect(x,panel.y+155f,w,43f), StartRow, "Start race");
+   DrawMenuButton(new Rect(x,panel.y+204f,w,34f), CloseRow, "Close");
+   GUI.Label(new Rect(x,panel.y+243f,w,22f), "D-pad / stick to move   ·   A to select   ·   B to close");
+   GUI.Label(new Rect(x,panel.y+266f,w,38f), notice);
+   GUI.depth = depth;
+  }
+
+  void DrawMenuButton(Rect rect, int row, string label)
+  {
+   if (GUI.Button(rect, (row==menuFocus?"›  ":"")+label, row==menuFocus?FocusedMenuButton:MenuButton))
+    pendingSelection=row;
+  }
+
+  int ReadMenuSelection(Keyboard keys, Gamepad pad, int rows)
+  {
+   bool up = keys?.upArrowKey.wasPressedThisFrame==true ||
+    (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
+   bool down = keys?.downArrowKey.wasPressedThisFrame==true ||
+    (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
+   if (up != down)
+   {
+    menuFocus=(menuFocus+(up?rows-1:1))%rows;
+    InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+   }
+   int choice = pendingSelection;
+   pendingSelection=-1;
+   if (choice>=0) return choice;
+   return pad?.buttonSouth.wasPressedThisFrame==true || keys?.enterKey.wasPressedThisFrame==true ? menuFocus : -1;
+  }
+
+  void UpdateRegistrarMenu(Keyboard keys, Gamepad pad)
+  {
+   int choice=ReadMenuSelection(keys,pad,4);
+   if (choice<0) return;
+   if (choice==CloseRow) { InterfaceAudio.Play(InterfaceAudio.Cue.Close);CloseDialogue();return; }
+   InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+   if (choice==StartRow) Begin(player);
+   else { selected=choice;menuFocus=StartRow;notice=""; }
+  }
+
+  void UpdateResultsMenu(Keyboard keys, Gamepad pad)
+  {
+   int choice=ReadMenuSelection(keys,pad,2);
+   if (choice<0) return;
+   InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+   if (choice==0) Restart();
+   else Return();
+  }
+
+  void Restart(){foreach(var r in racers){r.distance=r.speed=0;r.gates=0;r.finish=-1;r.energy=1f;r.bank=r.splitAt=r.lastSplit=r.bestSplit=0f;r.boosting=false;Place(r);}results=false;startTime=Time.time+3;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
   void Return()
   {
    if(!racing)return;racing=false;results=false;
-   if(raceCamera)raceCamera.enabled=false;if(vehicles)Destroy(vehicles);racers.Clear();
+   if (introPlaying)
+   {
+    introPlaying = false;
+    AnimeStoryPlayback.Cancel(StartCountdown);
+   }
+   if(raceCamera)
+   {
+    raceCamera.enabled=false;
+    if(raceCamera.TryGetComponent<AudioListener>(out var listener))listener.enabled=false;
+   }
+   if(vehicles)Destroy(vehicles);racers.Clear();
    if(player)player.gameObject.SetActive(true);
    if(previousCamera)previousCamera.enabled=true;
-   player=null;raceCamera=null;previousCamera=null;CapturesInput=false;Cursor.lockState=oldLock;Cursor.visible=oldCursor;
+   player=null;raceCamera=null;previousCamera=null;raceMotor=null;cameraReady=false;CapturesInput=false;Cursor.lockState=oldLock;Cursor.visible=oldCursor;
   }
   void OnDisable(){if(dialogue)CloseDialogue();Return();}
-  void OnDestroy(){if(world && world!=bakedWorld)Destroy(world);foreach(var m in meshes)if(m)Destroy(m);foreach(var m in materials)if(m)Destroy(m);}
+  void OnDestroy(){RemoveMapLocation();if(entryMarker)Destroy(entryMarker.gameObject);if(world && world!=bakedWorld)Destroy(world);foreach(var m in meshes)if(m)Destroy(m);foreach(var m in materials)if(m)Destroy(m);}
  }
 }

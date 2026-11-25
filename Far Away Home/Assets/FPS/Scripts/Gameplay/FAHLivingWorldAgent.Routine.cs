@@ -72,6 +72,9 @@ namespace FarAwayHome.LivingWorld
         int socialCount;
         int routeFailures;
         float nextRouteRetry;
+        float lastRouteProgressAt;
+        Vector3 lastRouteProgress;
+        float nextRecoveryWalk;
         string saveKey;
 
         public RoutineState State { get; private set; }
@@ -235,7 +238,7 @@ namespace FarAwayHome.LivingWorld
                     if (CurrentActivity == Activity.Rest && currentZone.Seat) TriggerIfPresent(SitTrigger);
                     RememberState();
                 }
-                else if (nav.pathStatus != NavMeshPathStatus.PathComplete)
+                else if (nav.pathStatus != NavMeshPathStatus.PathComplete || !MadeRouteProgress(now))
                 {
                     StopWalking();
                     RetryLater(now);
@@ -257,7 +260,11 @@ namespace FarAwayHome.LivingWorld
             }
             if (now < nextRouteRetry) return;
             if (!CanNavigate) BindToWalkableGround();
-            if (!TravelTo(plannedZone)) RetryLater(now);
+            if (!TravelTo(plannedZone))
+            {
+                RetryLater(now);
+                if (routeFailures >= 3 && now >= nextRecoveryWalk && CanNavigate) TakeRecoveryWalk(now);
+            }
         }
 
         RoutineEntry SelectEntry(float hour)
@@ -304,10 +311,34 @@ namespace FarAwayHome.LivingWorld
                 !nav.CalculatePath(hit.position, route) || route.status != NavMeshPathStatus.PathComplete ||
                 !nav.SetPath(route)) return false;
             destination = zone;
+            lastRouteProgress = transform.position;
+            lastRouteProgressAt = Time.time;
             routeFailures = 0;
             SetWalking(true);
             State = RoutineState.Travelling;
             return true;
+        }
+
+        bool MadeRouteProgress(float now)
+        {
+            if ((transform.position - lastRouteProgress).sqrMagnitude > .20f)
+            {
+                lastRouteProgress = transform.position;
+                lastRouteProgressAt = now;
+            }
+            return now - lastRouteProgressAt < 9f;
+        }
+
+        void TakeRecoveryWalk(float now)
+        {
+            nextRecoveryWalk = now + 34f;
+            if (Zones == null) return;
+            foreach (var nearby in Zones)
+            {
+                if (!nearby || nearby == plannedZone || nearby == currentZone ||
+                    (nearby.transform.position - transform.position).sqrMagnitude > 625f) continue;
+                if (TravelTo(nearby)) return;
+            }
         }
 
         void RetryLater(float now)

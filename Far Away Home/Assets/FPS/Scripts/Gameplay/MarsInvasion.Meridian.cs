@@ -47,7 +47,7 @@ namespace FarAwayHome.Gameplay
 
             raidCenter = Ground(MeridianWreck);
             var wreckPoint = Marker("Downed pod cordon", raidCenter);
-            var aidPoint = Marker("May's emergency command post", Ground(MeridianPost));
+            var aidPoint = Marker("Maxime's emergency command post", Ground(MeridianPost));
             var post = Resources.Load<GameObject>("WorldAdditions/meridian-emergency-command-post");
             if (post)
             {

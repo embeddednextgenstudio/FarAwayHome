@@ -183,6 +183,7 @@ namespace FarAwayHome.Gameplay
         void RecoverPlayer()
         {
             returnAt = -1f;
+            MeridianTrafficCar.ReleaseActiveTrafficCar();
             foreach (var car in FindObjectsByType<FAHPhoenixGTController>()) if (car.IsDriving) car.Exit();
             foreach (var bike in FindObjectsByType<FAHHoverbike>()) if (bike.IsDriving) bike.Exit();
             foreach (var rover in FindObjectsByType<MarsTwoSeatRover>()) if (rover.IsDriving) rover.Exit();
@@ -280,6 +281,12 @@ namespace FarAwayHome.Gameplay
                 jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
             };
             if (playerBedroom) playerBedroom.ExistingSaveLocation(ref snapshot.position, ref snapshot.rotation);
+            Social.FamilyUnitInterior.ExistingSaveLocation(Player, ref snapshot.position, ref snapshot.rotation);
+            if (MeridianTrafficCar.ActiveStolenVehicle is { } stolen && stolen)
+            {
+                snapshot.position = MountedVehicleCrew.GroundOutsideVehicle(stolen, stolen.TransformPoint(new Vector3(-2.2f,0,.2f)), Player.transform);
+                snapshot.rotation = Quaternion.Euler(0f, stolen.eulerAngles.y, 0f);
+            }
             if (Player.PickupSeat && Player.PickupSeat.GetComponentInParent<CombatPickupTruck>() is { } pickup)
                 snapshot.position = pickup.PlayerExitPoint();
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;

@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
 
         internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step)
         {
+            if (animator && !animator.GetComponentInParent<HeroCelLighting>(true)) HeroCelLighting.Attach(animator.gameObject);
             if (!animator || !stand || !stride) return;
             if (animator.isHuman && (!stand.isHumanMotion || !stride.isHumanMotion))
             {
