@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 namespace FarAwayHome.Gameplay
 {
     /// <summary>
-    /// Live picture-in-picture third-person camera following this companion.
+    /// Live picture-in-picture front-facing action camera following this companion.
     /// Uses a separate RenderTexture and IMGUI overlay, without changing the player's FPS camera.
     /// </summary>
     [DisallowMultipleComponent]
@@ -112,7 +112,8 @@ namespace FarAwayHome.Gameplay
             data.renderPostProcessing = false; data.renderShadows = false;
             data.requiresColorTexture = false; data.requiresDepthTexture = false;
             m_Camera.targetTexture = m_Texture;
-            m_Camera.fieldOfView = FieldOfView;
+            m_Camera.fieldOfView = SelfieFieldOfView;
+            m_Camera.nearClipPlane = .04f;
             m_Camera.cullingMask = VisibleLayers;
             m_Camera.depth = -100f;
             m_Camera.clearFlags = CameraClearFlags.Skybox;
@@ -122,26 +123,31 @@ namespace FarAwayHome.Gameplay
             m_Initialized = true;
         }
 
+        [Header("Front-facing action camera")]
+        [Range(.45f, 1.5f)] public float SelfieDistance = .85f;
+        [Range(0f, .35f)] public float SelfieSideOffset = .12f;
+        [Range(50f, 95f)] public float SelfieFieldOfView = 75f;
+
         Vector3 DesiredPosition()
         {
-            if (IsOrbitalComms)
+            if (!m_CommsHead)
             {
-                if (!m_CommsHead)
-                {
-                    var animator = GetComponentInChildren<Animator>();
-                    if (animator && animator.isHuman) m_CommsHead = animator.GetBoneTransform(HumanBodyBones.Head);
-                }
-                return CommsTarget() + transform.forward * .86f + transform.right * .13f + Vector3.up * .03f;
+                var animator = GetComponentInChildren<Animator>();
+                if (animator && animator.isHuman) m_CommsHead = animator.GetBoneTransform(HumanBodyBones.Head);
             }
-            return transform.position - transform.forward * CameraDistance +
-                   Vector3.up * CameraHeight + transform.right * SideOffset;
+            if (IsOrbitalComms)
+                return CommsTarget() + transform.forward * .86f + transform.right * .13f + Vector3.up * .03f;
+
+            Vector3 target = CommsTarget();
+            return target + transform.forward * SelfieDistance +
+                   transform.right * SelfieSideOffset + Vector3.up * .04f;
         }
 
         Vector3 CommsTarget() => m_CommsHead ? m_CommsHead.position - Vector3.up * .035f : transform.position + Vector3.up * 1.52f;
 
         Quaternion DesiredRotation(Vector3 position)
         {
-            Vector3 target = IsOrbitalComms ? CommsTarget() : transform.position + Vector3.up * LookAtHeight;
+            Vector3 target = CommsTarget() - Vector3.up * (IsOrbitalComms ? 0f : .15f);
             Vector3 direction = target - position;
             return direction.sqrMagnitude > 0.001f ? Quaternion.LookRotation(direction, Vector3.up) : transform.rotation;
         }
@@ -169,15 +175,18 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (m_Camera.enabled) m_NextCapture = now + CaptureInterval;
-            m_Camera.fieldOfView = IsOrbitalComms ? 35f : FieldOfView;
+            m_Camera.fieldOfView = IsOrbitalComms ? 35f : SelfieFieldOfView;
             m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
             m_Camera.clearFlags = IsOrbitalComms ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
             m_Camera.backgroundColor = new Color(.025f, .067f, .10f);
             m_Camera.farClipPlane = IsOrbitalComms ? 1.8f : ViewDistance;
             float t = IsOrbitalComms ? 1f : 1f - Mathf.Exp(-FollowSmoothing * Time.deltaTime);
-            m_CameraObject.transform.position = Vector3.Lerp(m_CameraObject.transform.position, DesiredPosition(), t);
-            m_CameraObject.transform.rotation = Quaternion.Slerp(m_CameraObject.transform.rotation,
-                DesiredRotation(m_CameraObject.transform.position), t);
+            // Keep the camera on the front side even during rapid turns or teleports.
+            Vector3 desired = DesiredPosition();
+            Vector3 position = Vector3.Lerp(m_CameraObject.transform.position, desired, t);
+            if (Vector3.Dot(position - CommsTarget(), transform.forward) < SelfieDistance * .65f ||
+                (position - desired).sqrMagnitude > .25f) position = desired;
+            m_CameraObject.transform.SetPositionAndRotation(position, DesiredRotation(position));
         }
 
         void OnGUI()
