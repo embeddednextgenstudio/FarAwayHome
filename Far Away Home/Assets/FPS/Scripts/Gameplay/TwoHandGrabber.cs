@@ -222,10 +222,4 @@ namespace FarAwayHome.Gameplay
         }
     }
 
-    /// <summary>Place on individual body-part colliders for precise MMA grip classification.</summary>
-    [DisallowMultipleComponent]
-    public sealed class GrabBodyPart : MonoBehaviour
-    {
-        public string PartName = "Body";
-    }
 }
