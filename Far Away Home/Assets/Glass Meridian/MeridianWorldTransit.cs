@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using Unity.FPS.Gameplay;
 
@@ -19,6 +21,13 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     bool OpeningInProgress => session && session.OpeningInProgress;
     float nextSectorCheck;
     float nextUse;
+    float nextAgentCheck;
+    readonly List<NavMeshAgent> waitingForNavMesh = new();
+
+    void Awake()
+    {
+        if (City) HoldCityAgents(onlyOffMesh: City.activeInHierarchy);
+    }
 
     bool CanUseTransit => actor && actor.enabled && actor.gameObject.activeInHierarchy;
 
@@ -71,7 +80,7 @@ public sealed class MeridianWorldTransit : MonoBehaviour
     {
         var arrival = toCity ? MeridianArrival : HubArrival;
         if (!CanUseTransit || !arrival || !City || (!toCity && OpeningInProgress)) return false;
-        if (toCity && !City.activeSelf) City.SetActive(true);
+        if (toCity) SetCityActive(true);
         var position = arrival.position;
         var center = position + actor.center;
         float radius = actor.radius*.90f;
@@ -105,7 +114,49 @@ public sealed class MeridianWorldTransit : MonoBehaviour
         var offset = subject.position - City.transform.position;
         offset.y = 0;
         bool near = offset.sqrMagnitude <= ActivateDistance*ActivateDistance;
-        if(City.activeSelf != near) City.SetActive(near);
+        SetCityActive(near);
+        if (!near || waitingForNavMesh.Count == 0 || Time.unscaledTime < nextAgentCheck) return;
+        nextAgentCheck = Time.unscaledTime + 1f;
+        RestoreCityAgents();
+    }
+
+    void SetCityActive(bool active)
+    {
+        if (City.activeSelf == active) return;
+        // A streamed-in sector registers its navigation surfaces when it becomes active.
+        HoldCityAgents(onlyOffMesh: false);
+        City.SetActive(active);
+        if (active) nextAgentCheck = 0f;
+    }
+
+    void HoldCityAgents(bool onlyOffMesh)
+    {
+        foreach (var agent in City.GetComponentsInChildren<NavMeshAgent>(true))
+        {
+            if (!agent.enabled || (onlyOffMesh && agent.isOnNavMesh)) continue;
+            agent.enabled = false;
+            waitingForNavMesh.Add(agent);
+        }
+    }
+
+    void RestoreCityAgents()
+    {
+        for (int i = waitingForNavMesh.Count - 1; i >= 0; i--)
+        {
+            var agent = waitingForNavMesh[i];
+            if (!agent || agent.enabled)
+            {
+                waitingForNavMesh.RemoveAt(i);
+                continue;
+            }
+            if (!agent.gameObject.activeInHierarchy) continue;
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            var feet = agent.transform.position - Vector3.up * agent.baseOffset;
+            if (!NavMesh.SamplePosition(feet, out var surface, 1f, filter)) continue;
+            agent.transform.position = surface.position + Vector3.up * agent.baseOffset;
+            agent.enabled = true;
+            waitingForNavMesh.RemoveAt(i);
+        }
     }
 
     void OnGUI()

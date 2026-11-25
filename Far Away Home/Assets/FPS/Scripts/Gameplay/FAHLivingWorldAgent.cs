@@ -58,6 +58,11 @@ namespace FarAwayHome.LivingWorld
         {
             if (m_WithCouple) return;
             if (EnableRoutineV2) { TickRoutine(); return; }
+            if (socialWithPlayer)
+            {
+                StopWalking();
+                return;
+            }
             if (partner && Time.time < socialUntil)
             {
                 StopWalking();
@@ -196,6 +201,8 @@ namespace FarAwayHome.LivingWorld
         void OnDisable()
         {
             if (startedRoutine) DisableRoutine();
+            else residents.Remove(this);
+            EndDialogue();
             if (partner && partner.partner == this) partner.partner = null;
             partner = null;
         }

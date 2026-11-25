@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
         readonly FAHClubDanceProfile profile;
         readonly System.Random random;
         readonly float[] availableAt;
+        readonly bool applyFootIK;
         readonly AnimationClipPlayable[] inputs = new AnimationClipPlayable[2];
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
@@ -21,13 +22,15 @@ namespace FarAwayHome.Gameplay
         float fadeLength;
         bool fading;
         bool paused;
+        AnimationClip heldClip;
 
         public AnimationClip Current { get; private set; }
         public int Changes { get; private set; }
 
-        public FAHClubDancePlayback(Animator animator, FAHClubDanceProfile profile, int seed, float now)
+        public FAHClubDancePlayback(Animator animator, FAHClubDanceProfile profile, int seed, float now, bool applyFootIK = true)
         {
             this.profile = profile;
+            this.applyFootIK = applyFootIK;
             random = new System.Random(seed);
             availableAt = new float[profile.Dances.Length];
             graph = PlayableGraph.Create("Far Away Home club dance");
@@ -52,6 +55,13 @@ namespace FarAwayHome.Gameplay
             return false;
         }
 
+        public void HoldClip(AnimationClip clip, float now)
+        {
+            if (heldClip == clip) return;
+            heldClip = clip;
+            if (!heldClip) nextChange = now;
+        }
+
         public void Tick(float now)
         {
             if (fading)
@@ -67,6 +77,13 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            if (heldClip)
+            {
+                if (Current != heldClip) StartClip(heldClip, 1f, heldClip.length, now, false);
+                else if (!heldClip.isLooping && inputs[playingSlot].GetTime() >= heldClip.length)
+                    inputs[playingSlot].SetTime(0);
+                return;
+            }
             if (now < nextChange) return;
             if (!paused && FAHClubDanceProfile.IsCompatible(profile.RelaxedIdle) &&
                 random.NextDouble() < profile.PauseChance)
@@ -118,7 +135,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!first) playingSlot = 1 - playingSlot;
             var input = AnimationClipPlayable.Create(graph, clip);
-            input.SetApplyFootIK(true);
+            input.SetApplyFootIK(applyFootIK);
             input.SetSpeed(speed);
             if (first && clip.isLooping)
                 input.SetTime(clip.length * random.NextDouble());

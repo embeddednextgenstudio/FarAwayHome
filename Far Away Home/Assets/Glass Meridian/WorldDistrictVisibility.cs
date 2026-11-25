@@ -86,7 +86,10 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                     renderer.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() ||
                     renderer.GetComponentInParent<Animator>())return;
                 if(renderer.bounds.size.x>64||renderer.bounds.size.z>64)return;
-                bool skyline=renderer.bounds.size.y>12 ||
+                bool buildingShell = renderer.name is "Street facade" or "Rear wall" or "Side wall" or
+                    "Entry header" or "Window center" or "Floor slab" or "Service podium roof" or
+                    "Crown cap" or "Foundation";
+                bool skyline=buildingShell || renderer.bounds.size.y>12 ||
                     renderer.name=="Batched facade detail" ||
                     renderer.transform.parent&&renderer.transform.parent.name=="Batched facade";
                 var coord=Vector3Int.FloorToInt(renderer.bounds.center/32f);
@@ -102,7 +105,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     {
         if(Time.unscaledTime<next)return;
         next=Time.unscaledTime+.45f;
-        if(!view||!view.isActiveAndEnabled)view=Camera.main;
+        view=Camera.main;
         if(!view)return;
         var at=view.transform.position;
         bool inside=false;

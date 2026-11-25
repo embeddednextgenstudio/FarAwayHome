@@ -21,6 +21,8 @@ namespace FarAwayHome.Gameplay
         internal bool Carries(Transform actor) => m_Crew.Passenger == actor;
         internal void FinishVoice(){if(m_Crew.Passenger)m_Crew.Passenger.GetComponent<RoseyGameplayVoice>()?.QueueRaceFinish();}
         public bool HasCompanion=>m_Crew.Passenger!=null;
+        WaterActivityWardrobe clothing;
+        Transform dressedPassenger;
         public GameObject MountedPlayerAvatar;
         public VehicleSeatPose DriverSeat, PassengerSeat;
         public Transform LeaningFrame;
@@ -111,7 +113,7 @@ namespace FarAwayHome.Gameplay
             if (IsDriving || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
             m_Player = driver;
             m_PlayerControllerEnabled = driver.enabled;
-            m_Crew.Board(MountedPlayerAvatar, DriverSeat, default, driver.transform.position);
+            m_Crew.Board(MountedPlayerAvatar, DriverSeat, CinematicControl ? default : PassengerSeat, driver.transform.position, 8f);
             driver.gameObject.SetActive(false);
             if (m_Orbit) m_Orbit.enabled = true;
             ChaseCamera.tag = "MainCamera";
@@ -122,7 +124,7 @@ namespace FarAwayHome.Gameplay
 
         public void SeatAI(){if(aiSeated)return;m_Crew.Board(null,default,DriverSeat,Course.Dock.position,80,InvitedRider?InvitedRider.GetComponent<MainHubFemaleSoldierCompanion>():null);if(!m_Crew.Passenger&&FallbackRider)m_Crew.Board(FallbackRider,DriverSeat,default,Course.Dock.position);aiSeated=true;}
         public void ResetRacer(Vector3 point,Quaternion rotation){m_Speed=m_Throttle=m_Steer=0;NextGate=1;Laps=0;FinishedAt=-1;m_Body.position=point;m_Body.rotation=rotation;transform.SetPositionAndRotation(point,rotation);}
-        public void ReleaseAI(){m_Crew.Exit(transform,Course.Dock.position);aiSeated=false;}
+        public void ReleaseAI(){m_Crew.Exit(transform,Course.Dock.position);ClearWaterWardrobe();aiSeated=false;}
         void FixedUpdate(){if(!Lake || CinematicControl)return;float dt=Time.fixedDeltaTime;
             if(AIRacer){if(Course&&Course.Racing&&FinishedAt<0){var d=Course.Gates[NextGate].position-transform.position;d.y=0;float angle=Vector3.SignedAngle(transform.forward,d,Vector3.up);m_Steer=Mathf.Clamp(angle/32,-1,1);m_Throttle=Mathf.Lerp(.55f,.91f,1-Mathf.Clamp01(Mathf.Abs(angle)/80));}else{m_Steer=0;m_Throttle=0;}}
             bool moving=IsDriving||(AIRacer&&Course&&Course.Racing&&FinishedAt<0);
@@ -147,11 +149,23 @@ namespace FarAwayHome.Gameplay
                     Quaternion.Euler(0f, 0f, bank), 1f - Mathf.Exp(-8f * Time.deltaTime));
             }
             m_Crew.UpdateSeating();
+            if (m_Crew.Passenger == dressedPassenger) return;
+            ClearWaterWardrobe();
+            dressedPassenger=m_Crew.Passenger;
+            clothing=WaterActivityWardrobe.Acquire(dressedPassenger);
+        }
+
+        void ClearWaterWardrobe()
+        {
+            clothing?.Dispose();
+            clothing=null;
+            dressedPassenger=null;
         }
 
         public void Exit()
         {
             if (!IsDriving) return;
+            ClearWaterWardrobe();
             var driver = m_Player;
             m_LastExitFrame = Time.frameCount;
             m_Player = null;

@@ -103,11 +103,12 @@ namespace Unity.FPS.Gameplay
             {
                 m_HasTrajectoryOverride = true;
 
-                Vector3 cameraToMuzzle = (m_ProjectileBase.InitialPosition -
-                                          playerWeaponsManager.WeaponCamera.transform.position);
+                var playerController = playerWeaponsManager.GetComponent<PlayerCharacterController>();
+                Transform aim = playerController && playerController.PlayerCamera
+                    ? playerController.PlayerCamera.transform : playerWeaponsManager.WeaponCamera.transform;
+                Vector3 cameraToMuzzle = m_ProjectileBase.InitialPosition - aim.position;
 
-                m_TrajectoryCorrectionVector = Vector3.ProjectOnPlane(-cameraToMuzzle,
-                    playerWeaponsManager.WeaponCamera.transform.forward);
+                m_TrajectoryCorrectionVector = Vector3.ProjectOnPlane(-cameraToMuzzle, aim.forward);
                 if (TrajectoryCorrectionDistance == 0)
                 {
                     transform.position += m_TrajectoryCorrectionVector;
@@ -118,7 +119,7 @@ namespace Unity.FPS.Gameplay
                     m_HasTrajectoryOverride = false;
                 }
 
-                if (Physics.Raycast(playerWeaponsManager.WeaponCamera.transform.position, cameraToMuzzle.normalized,
+                if (Physics.Raycast(aim.position, cameraToMuzzle.normalized,
                     out RaycastHit hit, cameraToMuzzle.magnitude, HittableLayers, k_TriggerInteraction))
                 {
                     if (IsHitValid(hit))

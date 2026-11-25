@@ -1,0 +1,31 @@
+# romantic_dialogue_10000.txt
+affection|I wish I could hold you right now.
+affection|I wish I could hold your hand.
+affection|I miss teasing you in person.
+affection|I miss your laugh in the next room.
+affection|I wish I could kiss your forehead.
+affection|You have a special place in my heart.
+affection|I woke up thinking about you.
+reunion|I am saving a kiss for you.
+reunion|I wish I could steal a kiss.
+reunion|I wish we could share this quiet moment.
+reunion|I miss our lazy weekends.
+reunion|I wish we could watch the sunrise together.
+# sensual_mature_dialogue_10000.txt
+affection|Come closer, even if it is only through this screen. I miss that mischievous smile of yours.
+affection|Until then, keep me close in your thoughts.
+affection|I am smiling just imagining it.
+affection|You make me smile. I keep thinking about the way you held me.
+affection|I know that feeling. Nothing quite replaces your arms around me.
+reunion|When we meet again, I want an evening curled up together.
+reunion|I would trade this whole evening for a long embrace.
+reunion|I would trade this whole evening for another slow dance.
+reunion|When we meet again, I want a slow kiss before sleep.
+reunion|Come closer, even if it is only through this screen. I miss the way you held me.
+# making_love_dialogue_10000.txt
+intimacy|I miss that closeness too.
+intimacy|I would like that too, if we both feel ready.
+intimacy|Exactly, we have time to reconnect. I am glad we can talk.
+intimacy|Of course, I want us both to feel heard. I love you.
+intimacy|And I want to understand your needs too. We are a team.
+intimacy|Yes, we can talk without pressure. I trust you.

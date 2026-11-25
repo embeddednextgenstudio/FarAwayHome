@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay.Social
 {
-    internal sealed class FamilyUnitInterior : MonoBehaviour
+    internal sealed partial class FamilyUnitInterior : MonoBehaviour
     {
         static FamilyUnitInterior Current;
         PlayerCharacterController player;
@@ -77,7 +77,7 @@ namespace FarAwayHome.Gameplay.Social
         {
             if (!player || player.IsDead || (player.transform.position - transform.position).sqrMagnitude > 50f * 50f)
             { Destroy(gameObject); return; }
-            if (!exit || Time.unscaledTime - openedAt < .7f || (player.transform.position - exit.position).sqrMagnitude > 8f) return;
+            if (SocialWorld.CapturesInput || PhotoMode.IsActive || !exit || Time.unscaledTime - openedAt < .7f || (player.transform.position - exit.position).sqrMagnitude > 8f) return;
             if (Keyboard.current?.eKey.wasPressedThisFrame == true || Gamepad.current?.buttonWest.wasPressedThisFrame == true)
             {
                 Teleport(exterior, outsideRotation);
@@ -89,7 +89,7 @@ namespace FarAwayHome.Gameplay.Social
         {
             if (!exit || !player || PhotoMode.IsActive || SocialWorld.CapturesInput ||
                 (player.transform.position - exit.position).sqrMagnitude > 8f) return;
-            GUI.Box(new Rect((Screen.width-250f)*.5f, Screen.height-110f,250f,34f),"E / X · Return to the city");
+            GUI.Box(new Rect((Screen.width-250f)*.5f, Screen.height-110f,250f,34f),IsNursery ? "E / X · Return home" : "E / X · Return to the city");
         }
 
         void Teleport(Vector3 point, Quaternion facing)

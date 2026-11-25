@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
+using FarAwayHome.Gameplay;
 
 namespace FarAwayHome.SpaceTravel
 {
@@ -83,16 +84,29 @@ namespace FarAwayHome.SpaceTravel
             EngageHelm();
             if (!AtHelm) return;
             emergencyReturn = false;
-            secondDestination = CurrentPort == FirstSpaceport;
+            var course = NavigationPort(plottedLanding);
+            secondDestination = course ? course == SecondSpaceport : CurrentPort == FirstSpaceport;
             StartCoroutine(LaunchSequence());
         }
 
         IEnumerator LaunchSequence()
         {
             State = FlightState.Launching;
+            PlayShipCue(SciFiSoundBank.Cue.Launch,.48f);
             Vector3 start = ExteriorShip.position;
             yield return Approach(start + Vector3.up * OrbitHeight + ExteriorShip.forward * 240f, ExteriorShip.rotation);
             State = FlightState.InOrbit;
+            PlayShipCue(SciFiSoundBank.Cue.Orbit,.39f);
+            if (landAfterLaunch)
+            {
+                landAfterLaunch = false;
+                var port = NavigationPort(plottedLanding);
+                if (port && port.LandingAnchor && port.PlayerArrival)
+                {
+                    Land(port);
+                    yield break;
+                }
+            }
             BeginOrbitalPatrol();
         }
 
@@ -105,8 +119,10 @@ namespace FarAwayHome.SpaceTravel
         IEnumerator Ferry(FAHSpaceport port)
         {
             State = FlightState.Launching;
+            PlayShipCue(SciFiSoundBank.Cue.Launch,.48f);
             yield return Approach(ExteriorShip.position + Vector3.up * 120f, ExteriorShip.rotation);
             State = FlightState.Landing;
+            PlayShipCue(SciFiSoundBank.Cue.Landing,.49f);
             yield return Approach(port.TouchdownPoint + Vector3.up * 120f, port.LandingAnchor.rotation);
             yield return Approach(port.TouchdownPoint + Vector3.up * keelHeight, port.LandingAnchor.rotation);
             CurrentPort = port;
@@ -127,11 +143,14 @@ namespace FarAwayHome.SpaceTravel
             State = FlightState.Landing;
             EndOrbitalPatrol();
             EngageHelm();
+            PlayShipCue(SciFiSoundBank.Cue.Landing,.49f);
             yield return Approach(destination.TouchdownPoint + Vector3.up * 160f, destination.LandingAnchor.rotation);
             yield return Approach(destination.TouchdownPoint + Vector3.up * keelHeight, destination.LandingAnchor.rotation);
             ReleaseHelm();
             CurrentPort = destination;
             State = FlightState.Docked;
+            if (PortId(destination) == plottedLanding) plottedLanding = null;
+            if (navigationSession) navigationSession.SaveNow();
         }
 
         public void Disembark()

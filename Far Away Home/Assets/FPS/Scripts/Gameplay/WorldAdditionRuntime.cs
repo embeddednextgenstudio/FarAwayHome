@@ -92,6 +92,8 @@ namespace FarAwayHome.Gameplay
                     if(!prefab)continue;
                     slot.Model=Instantiate(prefab,slot.Point,slot.Rotation,transform);slot.Model.name=slot.Key;
                     var panel=slot.Model.GetComponent<WorldHackPanel>();if(panel)panel.PersistentId=slot.Key;
+                    else if (slot.Slug == "monitoring-station")
+                        WorldHackPanel.RegisterDevice(slot.Model, slot.Key, WorldHackTerminal.Device.Computer);
                     slot.Model.SetActive(near);break;
                 }
                 if(slot.Model&&slot.Model.activeSelf!=near)slot.Model.SetActive(near);

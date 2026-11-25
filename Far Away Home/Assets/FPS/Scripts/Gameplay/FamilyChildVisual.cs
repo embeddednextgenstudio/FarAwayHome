@@ -7,9 +7,10 @@ namespace FarAwayHome.Gameplay.Social
     {
         readonly Material[] materials = new Material[5];
         Transform figure;
+        static GameObject infantPrefab;
         public int Stage { get; private set; }
 
-        internal void Build(string childName, bool female, int stage, int seed)
+        internal void Build(string childName, bool female, int stage, int seed, bool fixedBassinet = false)
         {
             Stage = stage;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -24,11 +25,13 @@ namespace FarAwayHome.Gameplay.Social
             var size = stage == 0 ? .70f : stage == 1 ? .94f : stage == 2 ? 1.12f : 1.35f;
             if (stage == 0)
             {
-                Part(transform, "Bassinet frame", PrimitiveType.Cube, new Vector3(0,.21f,0), new Vector3(.68f,.42f,.92f), materials[0]);
-                Part(transform, "Bassinet mattress", PrimitiveType.Cube, new Vector3(0,.45f,0), new Vector3(.61f,.12f,.83f), materials[4]);
-                figure.localPosition = new Vector3(0,.56f,0);
-                Part(figure, "Swaddle", PrimitiveType.Sphere, new Vector3(0,0,.06f), new Vector3(.31f,.17f,.55f), materials[2]);
-                Part(figure, "Head", PrimitiveType.Sphere, new Vector3(0,.07f,-.21f), new Vector3(.23f,.21f,.21f), materials[1]);
+                if (!fixedBassinet)
+                {
+                    Part(transform, "Bassinet frame", PrimitiveType.Cube, new Vector3(0,.21f,0), new Vector3(.68f,.42f,.92f), materials[0]);
+                    Part(transform, "Bassinet mattress", PrimitiveType.Cube, new Vector3(0,.45f,0), new Vector3(.61f,.12f,.83f), materials[4]);
+                    figure.localPosition = new Vector3(0,.51f,0);
+                }
+                BuildInfant(figure, fixedBassinet);
             }
             else
             {
@@ -48,12 +51,34 @@ namespace FarAwayHome.Gameplay.Social
             }
             var label = new GameObject("Family name").AddComponent<TextMesh>();
             label.transform.SetParent(transform, false);
-            label.transform.localPosition = Vector3.up * (size + .23f);
+            label.transform.localPosition = Vector3.up * (fixedBassinet ? .47f : size + .23f);
+            if (fixedBassinet) enabled = false;
             label.text = childName;
             label.anchor = TextAnchor.MiddleCenter;
             label.fontSize = 34;
             label.characterSize = .045f;
             label.color = new Color(.91f,.94f,1f);
+        }
+
+        void BuildInfant(Transform parent, bool useLod)
+        {
+            if (!infantPrefab) infantPrefab = Resources.Load<GameObject>("FamilyNursery/Infant");
+            if (!infantPrefab || useLod)
+            {
+                Part(parent, "Swaddle", PrimitiveType.Sphere, new Vector3(0,.07f,.06f), new Vector3(.31f,.15f,.49f), materials[2]);
+                Part(parent, "Head", PrimitiveType.Sphere, new Vector3(0,.12f,-.19f), new Vector3(.19f,.19f,.19f), materials[1]);
+            }
+            if (!infantPrefab) return;
+            var simple = useLod ? parent.GetComponentsInChildren<Renderer>() : null;
+            var detailed = Instantiate(infantPrefab, parent, false);
+            if (!useLod) return;
+            var lod = parent.gameObject.AddComponent<LODGroup>();
+            lod.SetLODs(new[]
+            {
+                new LOD(.12f, detailed.GetComponentsInChildren<Renderer>()),
+                new LOD(.012f, simple)
+            });
+            lod.RecalculateBounds();
         }
 
         void Update()

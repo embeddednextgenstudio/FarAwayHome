@@ -16,6 +16,9 @@ namespace FarAwayHome.Gameplay
         Transform player;
         Transform subject;
         Transform head;
+        Vector3 talkFront, talkOrigin, lastTalkPosition;
+        Quaternion lastTalkRotation;
+        bool followTalk, talkFramed;
         MonoBehaviour owner;
         Vector3 savedPosition;
         Quaternion savedRotation;
@@ -44,6 +47,7 @@ namespace FarAwayHome.Gameplay
         internal static bool HasInteraction => active && active.interacting;
 
         internal static bool IsActive => active;
+        internal static bool OwnsView(Camera camera) => active && active.view == camera;
         internal static Vector3 ViewOrigin(Camera camera)
         {
             if (active && active.view == camera)
@@ -70,6 +74,10 @@ namespace FarAwayHome.Gameplay
             shot.owner = owner;
             shot.subject = actor;
             shot.head = null;
+            shot.talkOrigin = actor.position;
+            shot.talkFront = Vector3.ProjectOnPlane(camera.transform.position - actor.position, Vector3.up).normalized;
+            shot.talkFramed = false;
+            shot.followTalk = false;
             shot.shoulder = null;
             shot.interacting = gesture;
             shot.shoulderTouch = touchShoulder;
@@ -219,14 +227,27 @@ namespace FarAwayHome.Gameplay
             Vector3 direction = fromBehind
                 ? Vector3.ProjectOnPlane(player.position - subject.position, Vector3.up).normalized
                 : (front + right * .15f).normalized;
+            bool streetConversation = owner is LivingWorld.FAHLivingWorldInteraction && !interacting;
+            if (streetConversation)
+            {
+                if (!followTalk && (subject.position - talkOrigin).sqrMagnitude > .35f * .35f)
+                    followTalk = true;
+                direction = followTalk ? front : talkFront;
+                if (direction.sqrMagnitude < .01f) direction = front;
+            }
             float distance = ClearDistance(face, direction);
-            if (distance < .66f)
+            if (!streetConversation && distance < .66f)
             {
                 direction = fromBehind ? -front : (front - right * .65f).normalized;
                 distance = ClearDistance(face, direction);
             }
             if (distance < .42f)
             {
+                if (streetConversation)
+                {
+                    if (talkFramed) view.transform.SetPositionAndRotation(lastTalkPosition, lastTalkRotation);
+                    return;
+                }
                 Restore();
                 return;
             }
@@ -240,7 +261,17 @@ namespace FarAwayHome.Gameplay
                 look = Vector3.Lerp(look, Vector3.Lerp(face, shoulder.position, .74f), lean);
             }
             if(!interacting&&owner is CompanionBedSleep)look-=right*.24f;
-            view.transform.SetPositionAndRotation(position, Quaternion.LookRotation(look - position, Vector3.up));
+            Quaternion rotation = Quaternion.LookRotation(look - position, Vector3.up);
+            if (streetConversation && talkFramed)
+            {
+                float blend = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f);
+                position = Vector3.Lerp(lastTalkPosition, position, blend);
+                rotation = Quaternion.Slerp(lastTalkRotation, rotation, blend);
+            }
+            view.transform.SetPositionAndRotation(position, rotation);
+            talkFramed = true;
+            lastTalkPosition = position;
+            lastTalkRotation = rotation;
             view.fieldOfView = interacting ? Mathf.Lerp(51f, 42f, mouthAmount) : 35f;
             UpdateMouth();
             if (interactionHands != null) PoseHands(direction, face);

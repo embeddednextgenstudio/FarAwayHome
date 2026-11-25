@@ -352,7 +352,15 @@ namespace FarAwayHome.Gameplay
             actor.SetParent(m_OriginalParent, true);
             Vector3 ground = Ground(vehicle, destination, actor);
             actor.SetPositionAndRotation(ground, Quaternion.Euler(0f, vehicle.eulerAngles.y, 0f));
-            if (m_Animator) m_Animator.enabled = m_AnimatorEnabled;
+            if (m_Animator)
+            {
+                m_Animator.enabled = m_AnimatorEnabled;
+                if (m_AnimatorEnabled && m_Animator.runtimeAnimatorController)
+                {
+                    m_Animator.Rebind();
+                    m_Animator.Update(0f);
+                }
+            }
             if (m_AnimationDriver)
             {
                 m_AnimationDriver.ResetAfterVehicleExit();

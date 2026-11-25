@@ -110,7 +110,8 @@ namespace FarAwayHome.Gameplay
             if(callCamera && !callingAlly)EndAllyCall();
             if (callingAlly && (!callingAlly.isActiveAndEnabled || contact == null || Player.IsDead || PhotoMode.IsActive)) EndAllyCall();
             var pad = Gamepad.current;
-            if (pad != null && pad.selectButton.wasPressedThisFrame && !PhotoMode.IsActive && !DialogueCloseUp.IsActive)
+            if (pad != null && pad.selectButton.wasPressedThisFrame && !pad.leftShoulder.isPressed &&
+                !PhotoMode.IsActive && !DialogueCloseUp.IsActive)
                 SetPage(page == Page.Phone ? Page.Closed : Page.Phone);
             if (page != Page.Phone) return;
             if (caller != null)
@@ -245,6 +246,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            UpdateItemDetail();
             if (!IsAllyCallActive || !callCamera) return;
             var anim = callingAlly.GetComponent<Animator>(); var head = anim && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
             Vector3 focus = head ? head.position : callingAlly.transform.position + Vector3.up * 1.6f;

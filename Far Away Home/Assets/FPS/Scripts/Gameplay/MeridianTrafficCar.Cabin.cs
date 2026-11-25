@@ -111,7 +111,7 @@ namespace FarAwayHome.Gameplay
                 driverAnimator = null;
                 doorAngle = 0f;
             }
-            if (PoliceCar || activeInteraction || !Interact() || !CanTakeCar(out var player)) return;
+            if (PoliceCar || ambientStolen || waitingForThief || activeInteraction || !Interact() || !CanTakeCar(out var player)) return;
             StartCoroutine(TakeCar(player));
         }
 
@@ -122,7 +122,8 @@ namespace FarAwayHome.Gameplay
         {
             var view = Camera.main;
             player = view ? view.GetComponentInParent<PlayerCharacterController>() : null;
-            if (!player || player.IsDead || Mathf.Abs(currentSpeed) > 2.25f || Time.timeScale <= 0f) return false;
+            if (!player || player.IsDead || Mathf.Abs(currentSpeed) > 2.25f || Time.timeScale <= 0f ||
+                HomecomingMission.HasNearbyInteraction) return false;
             var input = player.GetComponent<PlayerInputHandler>();
             if (!input || !input.CanProcessInput() || input.ActivityCapturesInput) return false;
             Vector3 at = transform.TransformPoint(doorSide + Vector3.up * .9f);
@@ -138,7 +139,11 @@ namespace FarAwayHome.Gameplay
             if (!donor || !donor.MountedPlayerAvatar) return;
             driverPose = donor.DriverSeat;
             driverPose.Seat = seat;
-            occupant = Instantiate(donor.MountedPlayerAvatar, seat, false);
+            var population = FindAnyObjectByType<MarsUmaPopulation>();
+            var model = PoliceCar ? donor.MountedPlayerAvatar :
+                ResortHumanMotion.PopulationModel(population, false, Mathf.RoundToInt(transform.position.x + transform.position.z));
+            if (!model) model = donor.MountedPlayerAvatar;
+            occupant = Instantiate(model, seat, false);
             occupant.name = PoliceCar ? "Patrol officer" : "Civilian driver";
             ResortHumanMotion.PrepareVisual(occupant);
             driver = occupant.AddComponent<TrafficDriver>();
@@ -152,7 +157,7 @@ namespace FarAwayHome.Gameplay
 
         void ParkForStop()
         {
-            if (!driver || !occupant.activeInHierarchy || PoliceCar || Time.time < nextPark ||
+            if (!driver || !occupant.activeInHierarchy || PoliceCar || ambientStolen || Time.time < nextPark ||
                 !NavMesh.SamplePosition(transform.TransformPoint(doorSide + Vector3.left), out var foot, 1.4f, NavMesh.AllAreas)) return;
             if (Mathf.Abs(foot.position.y - transform.position.y) > 1.2f) return;
             currentSpeed = 0f;
@@ -206,9 +211,20 @@ namespace FarAwayHome.Gameplay
 
         void SeatActor(Transform actor, VehicleSeatPose pose, ref Animator cached)
         {
-            if (cached && !cached.enabled) return;
-            var animator = actor.GetComponentInChildren<Animator>();
-            if (animator && seatSolver.ApplyPose(animator, actor, pose)) cached = animator;
+            if (!cached || cached.enabled || (cached.transform != actor && !cached.transform.IsChildOf(actor)))
+            {
+                var animator = actor.GetComponentInChildren<Animator>();
+                if (!animator || !seatSolver.ApplyPose(animator, actor, pose)) return;
+                cached = animator;
+            }
+
+            if (!cached.avatar || !cached.avatar.isValid || !cached.isHuman) return;
+            var hips = cached.GetBoneTransform(HumanBodyBones.Hips);
+            if (!hips || !pose.Seat) return;
+            // UMA can rebuild the skeleton after the first seating pass.
+            // Keep the gameplay actor anchored to the seat even after the animator stops.
+            actor.rotation = pose.Seat.rotation;
+            actor.position += pose.Seat.position - hips.position;
         }
 
         void UpdateEngine(bool audible)
@@ -351,17 +367,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             var next = body.position + step;
-            int count = Physics.RaycastNonAlloc(next + Vector3.up * 1.45f, Vector3.down, hits,
-                3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            float closest = float.PositiveInfinity;
-            for (int i = 0; i < count; i++)
-            {
-                var hit = hits[i];
-                if (hit.rigidbody || hit.normal.y < .65f || hit.distance >= closest) continue;
-                closest = hit.distance;
-                next.y = hit.point.y + .53f;
-            }
-            if (float.IsPositiveInfinity(closest) || Mathf.Abs(next.y - body.position.y) > .64f)
+            if (!TryRoadHeight(next, out next.y) || Mathf.Abs(next.y - body.position.y) > .64f)
             { currentSpeed = 0f; return; }
             body.MoveRotation(rotation);
             body.MovePosition(next);
@@ -411,7 +417,7 @@ namespace FarAwayHome.Gameplay
                     $"{Mathf.Abs(currentSpeed)*3.6f:0} km/h   ·   Space / B brake   ·   E / X exit when stopped");
                 return;
             }
-            if (PoliceCar || activeInteraction || !CanTakeCar(out _)) return;
+            if (PoliceCar || ambientStolen || waitingForThief || activeInteraction || !CanTakeCar(out _)) return;
             GUI.Box(new Rect(Screen.width*.5f-158,Screen.height-143,316,34),
                 abandoned ? "E / X · Enter vehicle" : driver && !parkedDriverOutside ? "E / X · Take occupied vehicle" : "E / X · Take parked vehicle");
         }
@@ -427,6 +433,7 @@ namespace FarAwayHome.Gameplay
 
         internal void Board(Transform seat)
         {
+            if (TryGetComponent<MarsUmaCivilian>(out var civilian)) civilian.enabled = false;
             if (route) route.enabled = false;
             if (physicalBody) physicalBody.enabled = false;
             if (motion) { motion.enabled = false; Destroy(motion); motion = null; }
@@ -450,7 +457,12 @@ namespace FarAwayHome.Gameplay
             }
             physicalBody.enabled = true;
             if (!animator) animator = GetComponentInChildren<Animator>();
-            if (animator) animator.enabled = true;
+            if (animator)
+            {
+                animator.enabled = true;
+                animator.Rebind();
+                animator.Update(0f);
+            }
             var model = Resources.Load<CityLocomotionProfile>("CityLocomotion");
             if (animator && model)
             {
@@ -458,6 +470,15 @@ namespace FarAwayHome.Gameplay
                 motion = gameObject.AddComponent<PenalColonyActor>();
                 motion.Bind(animator, model.Idle, danger && model.Run ? model.Run : model.Walk, null);
             }
+            var civilian = GetComponent<MarsUmaCivilian>();
+            if (!civilian)
+            {
+                civilian = gameObject.AddComponent<MarsUmaCivilian>();
+                civilian.PassiveDialogue = true;
+                civilian.CityDistrict = CityStreet.District(pavement);
+                civilian.Role = MarsUmaCivilian.CivilianRole.Technician;
+            }
+            civilian.enabled = !danger;
             if (danger) Depart(car);
         }
 
@@ -465,6 +486,7 @@ namespace FarAwayHome.Gameplay
         {
             if (fleeing) return;
             fleeing = true;
+            if (TryGetComponent<MarsUmaCivilian>(out var civilian)) civilian.enabled = false;
             if (!route) route = gameObject.AddComponent<NavMeshAgent>();
             route.enabled = false;
             if (NavMesh.SamplePosition(transform.position, out var floor, 2.5f, NavMesh.AllAreas))

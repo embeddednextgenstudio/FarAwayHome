@@ -45,6 +45,7 @@ namespace FarAwayHome.Gameplay
 
         internal void UpdateMountedMap()
         {
+            if (ShipNavigationOpen) return;
             if (!UsingMountedView)
             {
                 if (Player && !Player.gameObject.activeInHierarchy && page == Page.Map) SetPage(Page.Closed);
@@ -98,6 +99,37 @@ namespace FarAwayHome.Gameplay
             title = "Mission 01 · Homecoming";
             objective = mappedMission.Objective();
             return mappedMission.Target();
+        }
+
+        internal bool RouteFromDistrictGuide(Vector3 origin, out string label)
+        {
+            label = null;
+            Vector3 target = default;
+            float nearest = 220f * 220f;
+            foreach (var location in Locations ?? System.Array.Empty<Location>())
+            {
+                if (!location.Point || !location.Point.gameObject.activeInHierarchy || string.IsNullOrWhiteSpace(location.Name))
+                    continue;
+                string name = location.Name.ToLowerInvariant();
+                if (!(name.Contains("market") || name.Contains("park") || name.Contains("beach") ||
+                    name.Contains("nightclub") || name.Contains("sports") || name.Contains("transit") ||
+                    name.Contains("clinic") || name.Contains("lounge") || name.Contains("lake"))) continue;
+                float distance = (location.Point.position - origin).sqrMagnitude;
+                if (distance < 25f || distance >= nearest) continue;
+                nearest = distance;
+                label = location.Name;
+                target = location.Point.position;
+            }
+            if (label == null) return false;
+            PointTo(target, label);
+            return true;
+        }
+
+        internal bool TrackFromDistrictGuide()
+        {
+            if (!MissionTarget(out _, out _)) return false;
+            TrackActiveMission();
+            return true;
         }
 
         void PointTo(Vector3 point, string label)

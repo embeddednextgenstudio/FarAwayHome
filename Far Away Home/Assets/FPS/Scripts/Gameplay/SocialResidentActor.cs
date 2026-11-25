@@ -46,7 +46,15 @@ namespace FarAwayHome.Gameplay.Social
             health.OnDamaged+=(amount,source)=>world.ObserveDamage(identity,source);
             agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.28f;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=6;agent.stoppingDistance=.5f;
             path=new NavMeshPath();Voice=gameObject.AddComponent<AudioSource>();Voice.playOnAwake=false;Voice.spatialBlend=1;Voice.minDistance=2;Voice.maxDistance=18;Voice.volume=.8f;
-            visual=Instantiate(customModel ? customModel : owner.MaleModel,transform,false);visual.name=Profile.Name+" · resident model";
+            var model = customModel;
+            if (!model)
+            {
+                int slot = System.Array.FindIndex(SocialResidents.All, profile => profile.Id == ResidentId);
+                var population = FindAnyObjectByType<MarsUmaPopulation>();
+                model = slot >= 0 && slot % 3 != 0 ? ResortHumanMotion.PopulationModel(population, false, slot / 3) : owner.MaleModel;
+                if (!model) model = owner.MaleModel;
+            }
+            visual=Instantiate(model,transform,false);visual.name=Profile.Name+" · resident model";
             HeroCelLighting.Attach(visual);
             ImportedFPSLibrary.RemoveAuthoringCameras(visual);
             foreach(var c in visual.GetComponentsInChildren<Collider>(true))c.enabled=false;
@@ -72,8 +80,9 @@ namespace FarAwayHome.Gameplay.Social
         {
             int seed=SocialLedger.StableHash(ResidentId);
             var dna=avatar.GetDNA();
-            foreach(string key in new[]{"headWidth","noseWidth","noseSize","jawsSize","eyeSize","chinPronounced","upperWeight"})
-                if(dna.TryGetValue(key,out var setter))setter.Set(.35f+(SocialLedger.StableHash(ResidentId+key)%31)/100f);
+            foreach(string key in new[]{"headWidth","noseWidth","noseSize","jawsSize","eyeSize","chinPronounced",
+                "upperWeight","lowerWeight","upperMuscle","lowerMuscle","neckThickness","height","lipsSize","cheekSize","earSize"})
+                if(dna.TryGetValue(key,out var setter))setter.Set(.31f+(SocialLedger.StableHash(ResidentId+key)%39)/100f);
             Color[] skin={new(.88f,.70f,.59f),new(.63f,.43f,.30f),new(.37f,.22f,.14f),new(.76f,.55f,.40f)};
             avatar.SetColorValue("Skin",skin[seed%skin.Length]);
             avatar.SetColorValue("Hair",Color.Lerp(new Color(.025f,.02f,.015f),new Color(.42f,.27f,.12f),(seed%6)/5f));
@@ -84,7 +93,7 @@ namespace FarAwayHome.Gameplay.Social
             Body=visual.GetComponentInChildren<Animator>();if(!Body||!Body.isHuman)return;
             if(motion)Destroy(motion);
             motion=gameObject.AddComponent<PenalColonyActor>();
-            motion.Bind(Body,world.Locomotion.Idle,world.Locomotion.Walk,null);
+            motion.Bind(Body,world.Locomotion.Idle,world.Locomotion.Walk,null, groundFeet: true);
             Body.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
             Body.fireEvents=false;Body.applyRootMotion=false;
             if(!Lips)Lips=visual.AddComponent<CompanionAudioLipSync>();
@@ -114,7 +123,7 @@ namespace FarAwayHome.Gameplay.Social
             if(clip&&Voice){Voice.spatialBlend=phone?0:1;Voice.clip=clip;Voice.Play();if(Lips)Lips.NotifyVoiceStarted(Voice,clip);}
         }
         public void GoTo(Vector3 point,string activity)
-        {if((Destination-point).sqrMagnitude<.04f&&CurrentActivity==activity)return;Destination=point;CurrentActivity=activity;nextRoute=0;if(agent.enabled&&agent.isOnNavMesh)agent.isStopped=false;}
+        {if(PrivateResidence.Contains(point))return;if((Destination-point).sqrMagnitude<.04f&&CurrentActivity==activity)return;Destination=point;CurrentActivity=activity;nextRoute=0;if(agent.enabled&&agent.isOnNavMesh)agent.isStopped=false;}
         public void SetCalling(float seconds)
         {
             callUntil=Time.time+seconds;
@@ -134,6 +143,7 @@ namespace FarAwayHome.Gameplay.Social
             }
             phoneArm?.Restore();
             if(!world||!Home)return;
+            if (PrivateResidence.MoveOutside(transform, agent)) nextRoute = 0;
             if(Time.time>=nextRoute)
             {
                 nextRoute=Time.time+2;
@@ -143,15 +153,16 @@ namespace FarAwayHome.Gameplay.Social
                     if(agent.enabled)agent.enabled=false;
                     // Only off-screen schedule resolution may reposition an actor.
                     HasCompletePath=NavMesh.SamplePosition(Destination,out var distant,1.5f,NavMesh.AllAreas);
-                    if(HasCompletePath)transform.position=distant.position;
+                    if(HasCompletePath && !PrivateResidence.Contains(distant.position)) transform.position=distant.position;
                 }
                 else if(NavMesh.SamplePosition(transform.position,out var start,2,NavMesh.AllAreas)&&NavMesh.SamplePosition(Destination,out var goal,1.5f,NavMesh.AllAreas))
                 {
+                    if(PrivateResidence.Contains(start.position) || PrivateResidence.Contains(goal.position)) return;
                     if(!agent.enabled){transform.position=start.position;agent.enabled=true;}
                     if(agent.isOnNavMesh)
                     {
                         HasCompletePath=agent.CalculatePath(goal.position,path)&&path.status==NavMeshPathStatus.PathComplete;
-                        if(HasCompletePath)agent.SetPath(path);
+                        if(HasCompletePath && !PrivateResidence.Crosses(path)) agent.SetPath(path);
                     }
                 }
                 bool visible=!far;

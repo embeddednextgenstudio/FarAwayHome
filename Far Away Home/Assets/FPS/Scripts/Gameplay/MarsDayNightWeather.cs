@@ -59,12 +59,15 @@ namespace FarAwayHome.Gameplay
         Material previousSkybox;
         Material skyboxInstance;
         float originalSkyExposure;
-        bool hasSkyExposure;
+        bool hasSkyExposure, animeSky;
         float timer;
         float clearInterval;
         bool stormActive;
         float stormElapsed;
         ParticleSystem.EmissionModule emission;
+        ParticleSystemRenderer dustRenderer;
+        Material dustFallback, previousDustMaterial;
+        Texture2D dustSprite;
 
         // Avoid UnityEditor dependencies in runtime code.
         enum AmbientModeBackup { Skybox, Trilight, Flat, Custom }
@@ -76,10 +79,45 @@ namespace FarAwayHome.Gameplay
             timer = 0f;
             if (DustParticles != null)
             {
+                SetUpDustMaterial();
                 emission = DustParticles.emission;
                 emission.enabled = false;
             }
         }
+        void SetUpDustMaterial()
+        {
+            dustRenderer = DustParticles.GetComponent<ParticleSystemRenderer>();
+            if (!dustRenderer) return;
+            previousDustMaterial = dustRenderer.sharedMaterial;
+            if (previousDustMaterial && previousDustMaterial.shader &&
+                previousDustMaterial.shader.isSupported &&
+                previousDustMaterial.shader.name != "Hidden/InternalErrorShader") return;
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!shader || !shader.isSupported) return;
+            const int side = 32;
+            dustSprite = new Texture2D(side,side,TextureFormat.RGBA32,false);
+            dustSprite.name = "Soft Martian dust sprite";
+            dustSprite.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[side*side];
+            for (int y=0;y<side;y++)
+                for (int x=0;x<side;x++)
+                {
+                    float distance = new Vector2((x+.5f)/side-.5f,(y+.5f)/side-.5f).magnitude*2f;
+                    float haze = 1f-Mathf.SmoothStep(0f,1f,distance);
+                    pixels[y*side+x] = new Color32(255,239,215,(byte)(haze*haze*230f));
+                }
+            dustSprite.SetPixels32(pixels);
+            dustSprite.Apply(false,true);
+            dustFallback = new Material(shader) { name = "Mars dust runtime material", renderQueue = 3000 };
+            dustFallback.SetTexture("_BaseMap",dustSprite);
+            dustFallback.SetFloat("_Surface",1f);
+            dustFallback.SetFloat("_ZWrite",0f);
+            dustFallback.SetFloat("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            dustFallback.SetFloat("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            dustFallback.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            dustRenderer.sharedMaterial = dustFallback;
+        }
+
         void Capture()
         {
             if (stored) return;
@@ -96,7 +134,14 @@ namespace FarAwayHome.Gameplay
                 LegacySun.enabled = false;
             }
             previousSkybox = RenderSettings.skybox;
-            if (previousSkybox != null && previousSkybox.HasProperty("_Exposure"))
+            var painter = Resources.Load<Shader>("AnimeMarsSky");
+            animeSky = painter && painter.isSupported;
+            if (animeSky)
+            {
+                skyboxInstance = new Material(painter) { name = "Mars anime weather sky" };
+                RenderSettings.skybox = skyboxInstance;
+            }
+            else if (previousSkybox != null && previousSkybox.HasProperty("_Exposure"))
             {
                 skyboxInstance = new Material(previousSkybox);
                 skyboxInstance.name = "Mars weather skybox runtime copy";
@@ -115,6 +160,15 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             if (!stored) return;
+            if (dustFallback)
+            {
+                if (dustRenderer && dustRenderer.sharedMaterial == dustFallback)
+                    dustRenderer.sharedMaterial = previousDustMaterial;
+                Destroy(dustFallback);
+                Destroy(dustSprite);
+                dustFallback = null;
+                dustSprite = null;
+            }
             RenderSettings.fog = previousFog;
             RenderSettings.fogMode = previousFogMode;
             RenderSettings.fogColor = previousFogColor;
@@ -124,12 +178,13 @@ namespace FarAwayHome.Gameplay
             RenderSettings.sun = previousSun;
             RestoreNightShadows();
             if (LegacySun != null && LegacySun != Sun) LegacySun.enabled = previousLegacyEnabled;
-            if (hasSkyExposure)
+            if (skyboxInstance)
             {
-                RenderSettings.skybox = previousSkybox;
+                if (RenderSettings.skybox == skyboxInstance) RenderSettings.skybox = previousSkybox;
                 if (skyboxInstance != null) Destroy(skyboxInstance);
                 skyboxInstance = null;
                 hasSkyExposure = false;
+                animeSky = false;
             }
             if (Sun != null)
             {
@@ -213,7 +268,15 @@ namespace FarAwayHome.Gameplay
             float daylight = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.10f,.23f,sunHeight));
             float twilight = 1f - Mathf.Clamp01(Mathf.Abs(sunHeight) * 3.5f);
             float storm = CurrentStormStrength;
-            // Fade starfield exposure during daylight if the assigned skybox supports _Exposure.
+            if (animeSky && skyboxInstance)
+            {
+                Vector3 direction = Quaternion.Euler(angle,SunAzimuth,0f) * Vector3.back;
+                skyboxInstance.SetVector("_SunDirection", new Vector4(direction.x,direction.y,direction.z,0f));
+                skyboxInstance.SetFloat("_Daylight", daylight);
+                skyboxInstance.SetFloat("_Twilight", twilight);
+                skyboxInstance.SetFloat("_Dust", storm);
+            }
+            // Keep the original exposure controls available if the anime shader cannot load.
             if (hasSkyExposure && skyboxInstance != null)
                 skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure,originalSkyExposure*.08f,daylight));
             UpdateNightShadows(NightKeyIntensity > 0f && !NightKeyUsesShadows && daylight < .12f);

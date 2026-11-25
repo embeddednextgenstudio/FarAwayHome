@@ -59,7 +59,8 @@ namespace FarAwayHome.Gameplay
             gold = Material("Stage gold", new Color(.95f,.55f,.08f), 0, true);
             BuildStage();
             Music = gameObject.AddComponent<AudioSource>();
-            Music.playOnAwake = false; Music.spatialBlend = 1; Music.volume = .8f;
+            Music.mute = !MarsScore.MusicEnabled;
+            Music.playOnAwake = false; Music.spatialBlend = 1; Music.volume = .45f;
             Music.minDistance = 12; Music.maxDistance = 90; Music.dopplerLevel = 0;
             Music.rolloffMode = AudioRolloffMode.Linear;
             applause = gameObject.AddComponent<AudioSource>();
@@ -124,7 +125,7 @@ namespace FarAwayHome.Gameplay
         void RegisterLocation()
         {
             var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;
-            var point=new GameObject("Concert arrival").transform;point.SetParent(transform,false);point.localPosition=new Vector3(-8,.22f,-10);
+            var point=new GameObject("Concert arrival").transform;point.SetParent(transform,false);point.transform.SetLocalPositionAndRotation(new Vector3(-8,.22f,-23), Quaternion.identity);
             var list=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());
             list.Add(new FieldTerminal.Location{Name="Helix Beach Concert",Point=point});phone.Locations=list.ToArray();
         }
@@ -132,32 +133,62 @@ namespace FarAwayHome.Gameplay
         {
             actors=new GameObject("Concert performers and audience");actors.transform.SetParent(transform,false);
             singers=new BeachConcertActor[2];
-            for(int i=0;i<2;i++) singers[i]=SpawnActor(SingerModel,new Vector3(i==0?-3:3,.36f,0),Quaternion.Euler(0,180,0),i==0?"Vesper Vale":"Nova Sol",true,i);
+            var alternateSinger = ResortHumanMotion.ClothedModel("Freya");
+            var population = FindAnyObjectByType<MarsUmaPopulation>();
+            var women = new[]
+            {
+                ResortHumanMotion.ClothedModel("Joy"), ResortHumanMotion.ClothedModel("Molly"),
+                ResortHumanMotion.ClothedModel("Diana"), ResortHumanMotion.ClothedModel("Adventurer 1"),
+                ResortHumanMotion.ClothedModel("Adventurer 2"), ResortHumanMotion.ClothedModel("Lili")
+            };
+            for(int i=0;i<2;i++) singers[i]=SpawnActor(i == 1 && alternateSinger ? alternateSinger : SingerModel,
+                new Vector3(i==0?-3:3,.36f,0),Quaternion.Euler(0,180,0),i==0?"Vesper Vale":"Nova Sol",true,i,true);
+            int femaleIndex = 0;
             for(int i=0;i<AudienceCount;i++)
             {
-                var prefab=i%4==0&&MaleAudienceModel?MaleAudienceModel:i%3==0?SingerModel:AudienceModel?AudienceModel:SingerModel;
-                var actor=SpawnActor(prefab,new Vector3((i%4-1.5f)*2.1f,-.12f,-13.5f-(i/4)*2.8f),Quaternion.identity,"Shore fan "+(i+1).ToString("00"),false,i);
+                bool female = i % 3 != 0;
+                var prefab = female ? women[femaleIndex++ % women.Length] :
+                    ResortHumanMotion.PopulationModel(population, false, i / 3);
+                if (!prefab) prefab = female ? ResortHumanMotion.ClothedModel("Freya") : MaleAudienceModel;
+                string label = prefab && (prefab.name == "Joy" || prefab.name == "Molly")
+                    ? prefab.name : "Shore fan " + (i + 1).ToString("00");
+                var actor=SpawnActor(prefab,new Vector3((i%4-1.5f)*2.1f,-.12f,-13.5f-(i/4)*2.8f),Quaternion.identity,
+                    label,false,i,female);
                 if(actor)AudienceSpawned++;
             }
         }
-        BeachConcertActor SpawnActor(GameObject prefab, Vector3 at, Quaternion facing, string characterName, bool singer, int index)
+        bool TryAudienceGround(Vector3 nominal, out Vector3 point)
+        {
+            point = nominal;
+            float best = float.PositiveInfinity;
+            foreach (var hit in Physics.RaycastAll(nominal + Vector3.up * .9f, Vector3.down, 2.4f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.normal.y < .75f || hit.rigidbody || (actors && hit.transform.IsChildOf(actors.transform))) continue;
+                float difference = Mathf.Abs(hit.point.y - nominal.y);
+                if (difference >= best) continue;
+                best = difference;
+                point = hit.point + Vector3.up * .025f;
+            }
+            return best < float.PositiveInfinity;
+        }
+
+        BeachConcertActor SpawnActor(GameObject prefab, Vector3 at, Quaternion facing, string characterName, bool singer, int index, bool female)
         {
             if(!prefab)return null;
             var wrapper=new GameObject(characterName);wrapper.SetActive(false);wrapper.transform.SetParent(actors.transform,false);wrapper.transform.localPosition=at;wrapper.transform.localRotation=facing;
-            if(!singer&&Physics.Raycast(wrapper.transform.position+Vector3.up*3,Vector3.down,out var ground,6,~0,QueryTriggerInteraction.Ignore))wrapper.transform.position=ground.point+Vector3.up*.015f;
+            if (!singer && TryAudienceGround(wrapper.transform.position, out var ground))
+                wrapper.transform.position = ground;
             var visual=Instantiate(prefab,wrapper.transform,false);visual.name=characterName+" visual";
-            foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))DestroyImmediate(b);
-            foreach(var c in visual.GetComponentsInChildren<Collider>(true))DestroyImmediate(c);
-            foreach(var source in visual.GetComponentsInChildren<AudioSource>(true))DestroyImmediate(source);
-            var animator=visual.GetComponentInChildren<Animator>(true);if(!animator||!animator.isHuman){Destroy(wrapper);return null;}
-            animator.applyRootMotion=false;animator.fireEvents=false;
+            ResortHumanMotion.PrepareVisual(visual);
+            var animator=visual.GetComponentInChildren<Animator>(true);
             foreach(var renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 if(singer)
                 {
                     Color? tint=renderer.name.Contains("Camisole")?(index==0?new Color(.09f,.08f,.13f):new Color(.95f,.68f,.08f)):
-                        renderer.name.Contains("Shorts")?new Color(.08f,.08f,.1f):renderer.name.Contains("Hair")?(index==0?new Color(.12f,.09f,.15f):new Color(2.8f,2.2f,.7f)):(Color?)null;
+                        renderer.name.Contains("Shorts")?new Color(.08f,.08f,.1f):renderer.name.Contains("Hair")?(index==0?new Color(.12f,.09f,.15f):new Color(.84f,.65f,.34f)):(Color?)null;
                     if(tint.HasValue){var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);block.SetColor("_BaseColor",tint.Value);block.SetColor("_Color",tint.Value);renderer.SetPropertyBlock(block);}
                 }
                 else if(renderer.name.Contains("Camisole")||renderer.name.Contains("shirt"))
@@ -168,7 +199,9 @@ namespace FarAwayHome.Gameplay
             }
             var body=wrapper.AddComponent<CapsuleCollider>();body.height=1.8f;body.radius=.28f;body.center=Vector3.up*.9f;
             var motion=wrapper.AddComponent<BeachConcertActor>();motion.Owner=this;motion.Animator=animator;motion.Singer=singer;motion.SingerIndex=index;motion.Seed=713+index*19;motion.Dances=singer?SingerDances:CrowdDances;
-            if(prefab!=MaleAudienceModel&&homeTemplate&&companionController)
+            if (!singer) ResortHumanMotion.EnablePatronDialogue(wrapper, index, female,
+                characterName is "Joy" or "Molly" ? characterName : null);
+            if(female&&homeTemplate&&companionController)
             {
                 var recruit=wrapper.AddComponent<MeridianRecruitable>();recruit.HomeTemplate=homeTemplate;recruit.CompanionController=companionController;recruit.ResidentId="Helix "+characterName;
                 recruit.Role=singer?MeridianRecruitable.RecruitmentRole.Performer:MeridianRecruitable.RecruitmentRole.EventAudience;

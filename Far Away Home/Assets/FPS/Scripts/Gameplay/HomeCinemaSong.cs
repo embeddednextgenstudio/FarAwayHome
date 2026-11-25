@@ -56,13 +56,14 @@ namespace FarAwayHome.Gameplay
             material.SetColor("_BaseColor", Color.white);
             material.SetFloat("_Cull", 0); // Visible from either side of the thin media wall.
             speaker = gameObject.AddComponent<AudioSource>();
+            speaker.mute = !MarsScore.MusicEnabled;
             speaker.playOnAwake = false;
             speaker.spatialBlend = 1;
             speaker.rolloffMode = AudioRolloffMode.Linear;
             speaker.minDistance = 5;
             speaker.maxDistance = 25;
             speaker.dopplerLevel = 0;
-            speaker.volume = .85f;
+            speaker.volume = .28f;
             video = gameObject.AddComponent<VideoPlayer>();
             video.playOnAwake = false;
             video.source = VideoSource.VideoClip;

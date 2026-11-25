@@ -53,7 +53,7 @@ namespace FarAwayHome.Gameplay
                 if (prefab != null) available.Add(prefab);
             if (available.Count == 0) yield break;
 
-            if (EnableStreaming)
+            if (EnableStreaming || gameObject.scene.name == "Main_Scene")
             {
                 MarsUmaStreaming streaming = GetComponent<MarsUmaStreaming>();
                 if (streaming == null) streaming = gameObject.AddComponent<MarsUmaStreaming>();

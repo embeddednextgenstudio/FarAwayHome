@@ -46,6 +46,8 @@ namespace FarAwayHome.Gameplay
                 shipCannon = Clip("Cannon");
                 shipExplosion = Clip("Explosion");
             }
+            carrierEngine = SciFiSoundBank.Get(SciFiSoundBank.Cue.ShipHum, carrierEngine);
+            shipCannon = SciFiSoundBank.Get(SciFiSoundBank.Cue.Cannon, shipCannon);
             if (!sounds) return;
             commanderShot = sounds.transform.Find("Turret_Attack")?.GetComponent<AudioSource>()?.clip;
             soldierShot = sounds.transform.Find("Hoverbot_Attack")?.GetComponent<AudioSource>()?.clip;
@@ -117,7 +119,8 @@ namespace FarAwayHome.Gameplay
             globe.transform.localScale = Vector3.one * .105f;
             carrier = Instantiate(shipAsset, orbit.transform, false);
             carrier.transform.localScale = Vector3.one;
-            AddShipEngine(carrier.transform, carrierEngine, .23f);
+            AddShipEngine(carrier.transform, carrierEngine, .18f);
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Flyby),carrier.transform.position,.26f,1f,.15f);
             carrier.transform.localRotation = Quaternion.Euler(9f, 33f, -13f);
             orbitalPods = new GameObject("Pod release").transform;
             orbitalPods.SetParent(carrier.transform, false);

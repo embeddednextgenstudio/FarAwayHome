@@ -6,11 +6,14 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FreeRoamEconomy : MonoBehaviour
     {
+        [Serializable] public sealed class AllyWallet { public string id; public int credits; }
         [Serializable] public sealed class State
         {
             public int credits=60, jobs, playerOutfit, allyOutfit, vehicleThefts, reportedVehicleThefts;
             public float hunger=100f, solar=2f;
             public FoodState food;
+            public System.Collections.Generic.List<AllyWallet> allyCredits = new();
+            public System.Collections.Generic.List<string> keepWaterClothes = new();
             public bool ownPlayerJacket, ownAllyClothes;
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();

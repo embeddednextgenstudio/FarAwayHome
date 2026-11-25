@@ -10,6 +10,8 @@ public sealed class FAHDiscoAutomaticDoor : MonoBehaviour
     public float holdSeconds = 1.5f;
     Vector3 leftClosed, rightClosed;
     float holdUntil;
+    AudioSource doorAudio;
+    bool wasOpen;
     void Awake()
     {
         if (leftPanel) leftClosed = leftPanel.localPosition;
@@ -29,6 +31,11 @@ public sealed class FAHDiscoAutomaticDoor : MonoBehaviour
         nearby |= visitorNearby;
         if (nearby) holdUntil = Time.time + holdSeconds;
         bool open = Time.time < holdUntil;
+        if (open != wasOpen)
+        {
+            FarAwayHome.Gameplay.SciFiSoundBank.PlayDoor(this, ref doorAudio, open, .49f);
+            wasOpen = open;
+        }
         float step = slideSpeed * Time.deltaTime;
         leftPanel.localPosition = Vector3.MoveTowards(leftPanel.localPosition,
             leftClosed + Vector3.left * (open ? slideDistance : 0f), step);

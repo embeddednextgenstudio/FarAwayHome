@@ -38,11 +38,8 @@ public sealed class FAHModularSlidingDoor : MonoBehaviour
         bool opening = Time.time < openUntil;
         if (opening != wasOpen)
         {
-            if (audioSource)
-            {
-                var clip = opening ? openClip : closeClip;
-                if (clip) audioSource.PlayOneShot(clip);
-            }
+            FarAwayHome.Gameplay.SciFiSoundBank.PlayDoor(this, ref audioSource, opening,
+                fallback: opening ? openClip : closeClip);
             wasOpen = opening;
         }
         float delta = speed * Time.deltaTime;

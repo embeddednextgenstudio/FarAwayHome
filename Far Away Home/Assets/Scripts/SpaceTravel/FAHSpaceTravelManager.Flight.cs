@@ -12,12 +12,15 @@ namespace FarAwayHome.SpaceTravel
         public bool Aboard { get; private set; }
         public bool AtHelm { get; private set; }
         public static bool InteractPressed => Keyboard.current?.eKey.wasPressedThisFrame == true || Gamepad.current?.buttonWest.wasPressedThisFrame == true;
+        public static bool NavigationPressed => Keyboard.current?.nKey.wasPressedThisFrame == true ||
+            Gamepad.current?.dpad.up.wasPressedThisFrame == true;
         public static bool DeckPressed => Keyboard.current?.fKey.wasPressedThisFrame == true || Gamepad.current?.buttonNorth.wasPressedThisFrame == true;
         Transform pilotStation;
         float keelHeight, speed;
         ShipPassenger watch;
         Transform watchSeat;
-        AudioSource engine;
+        AudioSource engine, shipEffects;
+        float nextCannonSound;
         Renderer[] exteriorMeshes;
         bool[] exteriorMeshEnabled;
         Camera flightCamera, deckCamera;
@@ -29,7 +32,92 @@ namespace FarAwayHome.SpaceTravel
         PlayerCharacterController movement;
         PlayerWeaponsManager weapons;
         GameObject cockpit;
+        string plottedLanding;
+        bool landAfterLaunch;
+        StarMapCatalog navigationCatalog;
+        FreeRoamSession navigationSession;
         FAHSpaceport Destination => secondDestination ? SecondSpaceport : FirstSpaceport;
+
+        bool NavigationReady()
+        {
+            if (!Aboard || IsBusy || !Player || !ExteriorShip || !PlayerOnDeck()) return false;
+            var actor = Player.GetComponent<PlayerCharacterController>();
+            if (!actor || actor.IsDead) return false;
+            if (!navigationSession) navigationSession = FindAnyObjectByType<FreeRoamSession>();
+            return navigationSession && navigationSession.Player == actor && !navigationSession.OpeningInProgress;
+        }
+
+        public bool OpenNavigation()
+        {
+            var terminal = FieldTerminal.Instance;
+            if (!terminal || !NavigationReady()) return false;
+            return terminal.OpenShipNavigation(this, NavigationReady, PortId(CurrentPort), State == FlightState.InOrbit,
+                plottedLanding, LandingBlock, PlotLanding, ConfirmNavigation);
+        }
+
+        string LandingBlock(string id)
+        {
+            if (!NavigationReady()) return "Navigation is unavailable in the current mission or flight state.";
+            var port = NavigationPort(id);
+            if (!port || !port.isActiveAndEnabled || !port.LandingAnchor || !port.PlayerArrival)
+                return "This landing corridor has no active port.";
+            return State == FlightState.Docked && port == CurrentPort ? "The Vesper is already docked here." : null;
+        }
+
+        FAHSpaceport NavigationPort(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            navigationCatalog ??= StarMapCatalog.Load();
+            var site = navigationCatalog?.FindSite(id);
+            if (site == null || site.scene != gameObject.scene.name || !Application.CanStreamedLevelBeLoaded(site.scene))
+                return null;
+            return id switch { "helix" => FirstSpaceport, "meridian" => SecondSpaceport, _ => null };
+        }
+
+        string PortId(FAHSpaceport port) => !port ? null : port == FirstSpaceport ? "helix" :
+            port == SecondSpaceport ? "meridian" : null;
+
+        void PlotLanding(string site)
+        {
+            if (string.IsNullOrEmpty(site))
+            {
+                plottedLanding = null;
+                secondDestination = CurrentPort == FirstSpaceport;
+                if (navigationSession) navigationSession.SaveNow();
+                return;
+            }
+            if (LandingBlock(site) != null) return;
+            plottedLanding = site;
+            secondDestination = NavigationPort(site) == SecondSpaceport;
+            navigationSession.SaveNow();
+        }
+
+        void ConfirmNavigation(string site)
+        {
+            if (LandingBlock(site) != null) return;
+            PlotLanding(site);
+            if (State == FlightState.InOrbit) Land(NavigationPort(site));
+            else
+            {
+                landAfterLaunch = true;
+                Launch();
+                if (State != FlightState.Launching) landAfterLaunch = false;
+            }
+        }
+
+        static void InstallBridgeConsole(Transform bridge)
+        {
+            var source = Resources.Load<GameObject>("DylanBridgeConsole");
+            var oldConsole = bridge.Find("Command Console");
+            if (!source || !oldConsole) return;
+            var console = Instantiate(source, bridge, false);
+            console.name = "Flight consoles";
+            Vector3 at = oldConsole.localPosition;
+            console.transform.localPosition = new Vector3(at.x, 0f, at.z);
+            if (oldConsole.TryGetComponent<Renderer>(out var placeholder)) placeholder.enabled = false;
+            if (oldConsole.TryGetComponent<BoxCollider>(out var collision))
+                collision.size = new Vector3(.68f,.91f,1.08f);
+        }
 
         void RepairSceneBindings()
         {
@@ -48,13 +136,30 @@ namespace FarAwayHome.SpaceTravel
                 if (bridge)
                 {
                     watchSeat=Anchor(bridge,"Navigator seat",new Vector3(3.2f,.55f,3.8f));
-                    var chair=GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    chair.name="Navigator bench";
-                    chair.transform.SetParent(watchSeat,false);
-                    chair.transform.localPosition=Vector3.down*.25f;
-                    chair.transform.localScale=new Vector3(.85f,.48f,.78f);
-                    var deck=bridge.Find("Walkable Deck");
-                    if (deck) chair.GetComponent<Renderer>().sharedMaterial=deck.GetComponent<Renderer>().sharedMaterial;
+                    InstallBridgeConsole(bridge);
+                    var seatModel = Resources.Load<GameObject>("DylanNavigatorChair");
+                    if (seatModel)
+                    {
+                        var chair = Instantiate(seatModel, watchSeat, false);
+                        // The original seat anchor controls the navigator's animation.
+                        watchSeat.localPosition += Vector3.up * .12f;
+                        chair.transform.localPosition = Vector3.down * watchSeat.localPosition.y;
+                        chair.transform.localScale = Vector3.one * .8f;
+                        var collision = chair.AddComponent<BoxCollider>();
+                        collision.center = Vector3.up * .34f;
+                        collision.size = new Vector3(.76f,.67f,.95f);
+                    }
+                    else
+                    {
+                        var chair = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        chair.name = "Navigator bench";
+                        chair.transform.SetParent(watchSeat,false);
+                        chair.transform.localPosition = Vector3.down * .25f;
+                        chair.transform.localScale = new Vector3(.85f,.48f,.78f);
+                        var deck = bridge.Find("Walkable Deck");
+                        if (deck && deck.TryGetComponent<Renderer>(out var flooring))
+                            chair.GetComponent<Renderer>().sharedMaterial = flooring.sharedMaterial;
+                    }
                     watch=gameObject.AddComponent<ShipPassenger>();
                 }
                 if (bridge && !bridge.GetComponentInChildren<FAHShipBridgeConsole>())
@@ -73,13 +178,16 @@ namespace FarAwayHome.SpaceTravel
             for (int i = 0; i < parts.Length; i++) exteriorMeshEnabled[i] = parts[i].enabled;
             var sounds = Resources.Load<GameObject>("WorldAdditions/spaceship-audio");
             var cue = sounds ? sounds.transform.Find("Interceptor") : null;
-            if (cue && cue.TryGetComponent<AudioSource>(out var source) && source.clip)
+            var fallback = cue ? cue.GetComponent<AudioSource>() : null;
+            var loop = SciFiSoundBank.Get(SciFiSoundBank.Cue.ShipHum, fallback ? fallback.clip : null);
+            if (loop)
             {
                 engine = ExteriorShip.gameObject.AddComponent<AudioSource>();
-                engine.clip = source.clip;
+                engine.clip = loop;
+                engine.playOnAwake = false;
                 engine.loop = true;
                 engine.spatialBlend = 0;
-                engine.volume = .18f;
+                engine.volume = .17f;
             }
             var bounds = parts[0].bounds;
             foreach (var part in parts) bounds.Encapsulate(part.bounds);
@@ -172,6 +280,15 @@ namespace FarAwayHome.SpaceTravel
             flightCamera.clearFlags = sky.enabled ? CameraClearFlags.Skybox : deckClear;
         }
 
+        void PlayShipCue(SciFiSoundBank.Cue cue,float volume)
+        {
+            var clip=SciFiSoundBank.Get(cue);
+            if(!clip||!ExteriorShip)return;
+            if(!shipEffects)shipEffects=SciFiSoundBank.Emitter(ExteriorShip.gameObject,8f,140f);
+            shipEffects.spatialBlend=AtHelm?0f:1f;
+            shipEffects.PlayOneShot(clip,volume);
+        }
+
         void ReleaseHelm()
         {
             if (!AtHelm) return;
@@ -179,6 +296,7 @@ namespace FarAwayHome.SpaceTravel
             SetOrbitalView(false);
             speed = 0;
             if (engine) engine.Stop();
+            if (shipEffects) shipEffects.spatialBlend = 1f;
             if (watch) watch.EndWatch();
             if (exteriorMeshes != null)
                 for (int i=0; i<exteriorMeshes.Length; i++) exteriorMeshes[i].enabled = exteriorMeshEnabled[i];
@@ -198,6 +316,9 @@ namespace FarAwayHome.SpaceTravel
         {
             FreeRoamSession.CaptureShip -= CaptureFlight;
             FreeRoamSession.RestoreShip -= RestoreFlight;
+            var terminal = FieldTerminal.Instance;
+            if (terminal) terminal.CloseShipNavigation(this);
+            landAfterLaunch = false;
             ReleaseHelm();
             EndOrbitalPatrol();
         }
@@ -206,12 +327,19 @@ namespace FarAwayHome.SpaceTravel
         {
             if (!ExteriorShip || !CurrentPort) return null;
             return new FreeRoamSession.ShipState { aboard=Aboard, inOrbit=State==FlightState.InOrbit,
-                secondPort=CurrentPort==SecondSpaceport, position=ExteriorShip.position, rotation=ExteriorShip.rotation };
+                secondPort=CurrentPort==SecondSpaceport, position=ExteriorShip.position, rotation=ExteriorShip.rotation,
+                plottedLanding=plottedLanding };
         }
 
         void RestoreFlight(FreeRoamSession.ShipState snapshot)
         {
             CurrentPort = snapshot.secondPort ? SecondSpaceport : FirstSpaceport;
+            if (!CurrentPort) CurrentPort = FirstSpaceport ? FirstSpaceport : SecondSpaceport;
+            var savedPort = NavigationPort(snapshot.plottedLanding);
+            plottedLanding = savedPort && savedPort.LandingAnchor && savedPort.PlayerArrival ? snapshot.plottedLanding : null;
+            secondDestination = savedPort ? savedPort == SecondSpaceport : CurrentPort == FirstSpaceport;
+            landAfterLaunch = false;
+            State = FlightState.Docked;
             // Recovery and mission starts can put the player outside despite an older aboard flag.
             Aboard = snapshot.aboard && PlayerOnDeck();
             if (Aboard) PrepareDeckNavigation();
@@ -257,6 +385,8 @@ namespace FarAwayHome.SpaceTravel
             if (!AtHelm || !flightCamera) return;
             UpdateCamera();
             if (State != FlightState.InOrbit || Time.timeScale <= 0 || helmFrame == Time.frameCount) return;
+            if (FieldTerminal.CapturesInput) return;
+            if (NavigationPressed && OpenNavigation()) return;
             if (DeckPressed) { ReleaseHelm(); return; }
             if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.JoystickButton9)) cockpitView = !cockpitView;
             if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.JoystickButton0)) secondDestination = !secondDestination;
@@ -280,6 +410,7 @@ namespace FarAwayHome.SpaceTravel
 
         void OnGUI()
         {
+            if (FieldTerminal.Instance && FieldTerminal.Instance.ShipNavigationOpen) return;
             if (Aboard && !AtHelm)
             {
                 var station = State == FlightState.Docked ? InteriorRoot?.Find("Hangar") : null;
@@ -298,7 +429,7 @@ namespace FarAwayHome.SpaceTravel
                 "VESPER-9    "+State+"    "+speed.ToString("F0")+" m/s    ALT "+ExteriorShip.position.y.ToString("F0")+" m\n"+
                 "W/S or left stick: throttle   •   Mouse / right stick: steer   •   Q/R or bumpers: roll\n"+
                 "C / R3: camera    F / Y: leave helm    Tab / A: destination    Sprint: boost\n"+
-                "E / X: land at " + Destination.DisplayName + "    Click / RT: fire");
+                "E / X: land at " + Destination.DisplayName + "    N / D-pad Up: star map    Click / RT: fire");
             if (State == FlightState.InOrbit) DrawOrbitalPatrol();
             else if (State == FlightState.Landing && emergencyReturn)
                 GUI.Box(new Rect(Screen.width * .5f - 135f, 20f, 270f, 34f), "Hull critical · Emergency descent");

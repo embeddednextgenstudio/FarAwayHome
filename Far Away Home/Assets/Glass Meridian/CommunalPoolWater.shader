@@ -20,6 +20,7 @@ Shader "Far Away Home/Communal Pool Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Assets/FPS/Resources/AnimeWater.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Shallow;half4 _Deep;
             CBUFFER_END
@@ -43,17 +44,10 @@ Shader "Far Away Home/Communal Pool Water"
                 float depth=clamp(sceneDepth-eye,0,7);
                 float2 refracted=clamp(uv+normal.xz*.013*saturate(depth),.002,.998);
                 half3 background=SampleSceneColor(refracted);
-                half3 tint=lerp(_Shallow.rgb,_Deep.rgb,1-exp(-depth*.55));
                 half3 view=GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half fresnel=.04+.96*pow(1-saturate(abs(dot(view,normal))),5);
-                half3 reflection=SAMPLE_TEXTURECUBE_LOD(unity_SpecCube0,samplerunity_SpecCube0,reflect(-view,normal),1).rgb;
-                reflection=max(reflection,half3(.09,.15,.21));
                 Light light=GetMainLight();
-                half3 halfDirection=normalize(light.direction+view);
-                half spec=pow(saturate(dot(normal,halfDirection)),160)*.55;
-                half foam=(1-smoothstep(.01,.20,depth))*.22;
-                half3 color=lerp(background,tint,.35+saturate(depth*.16));
-                color=lerp(color,reflection,fresnel*.72)+spec*light.color+foam;
+                half spec=smoothstep(.94,.986,saturate(dot(normal,SafeNormalize(light.direction+view))));
+                half3 color=FAHAnimeWater(i.positionWS.xz,depth,_Shallow.rgb,_Deep.rgb,background,normal,view,light.color,spec,0,false);
                 return half4(color,.88);
             }
             ENDHLSL

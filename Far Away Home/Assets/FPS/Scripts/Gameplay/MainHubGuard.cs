@@ -261,7 +261,11 @@ namespace FarAwayHome.Gameplay
         void OnHit(float damage, GameObject source)
         {
             if (!source || !source.transform.IsChildOf(player.transform)) return;
-            if (police) Provoke();
+            if (police)
+            {
+                Provoke();
+                CitySecurityPatrol.ReportPoliceHit(transform.position,source);
+            }
             lastSeen = Time.time + 2f;
             nextShot = Mathf.Max(nextShot, Time.time + .22f);
         }

@@ -174,3 +174,27 @@ Original source staged; gameplay validation pending.
 
 
 "Makima bathtub" (https://skfb.ly/psQ8s) by Vasian-Digital3D is licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+Joy — Reze – Stylized Anime Girl, by bolbi601
+https://skfb.ly/pFnYS
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Adaptations: URP material setup and Humanoid import.
+
+Lili — Annie Anime Girl, by Tatenashi
+https://skfb.ly/opJoU
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Adaptations: URP material setup and Humanoid bone mapping.
+
+Molly — Female character, by Matterrazti
+https://sketchfab.com/3d-models/female-character-1146f75113764b1e826b5884ada9df2f
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Adaptations: URP material setup and Humanoid bone mapping.
+
+Spirit — Female Spirit character 3d model free, by iRahulRajput
+https://sketchfab.com/rt699448
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Adaptations: Decimated, grounded and converted to an unrigged display model with URP materials.

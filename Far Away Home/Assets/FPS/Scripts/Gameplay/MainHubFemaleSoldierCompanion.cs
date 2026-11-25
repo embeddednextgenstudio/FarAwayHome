@@ -166,10 +166,11 @@ namespace FarAwayHome.Gameplay
             if (wasHit) PlayRandom(HitVoiceClips);
             m_LastHealth = m_Health.CurrentHealth;
 
+            bool hadTarget = m_CurrentTarget != null;
             m_CurrentTarget = FindBestTarget();
             UpdateCombatCover(wasHit);
             UpdateStaminaSpeed();
-            if (DebugCompanionShots && Time.time >= m_NextShotDebugTime && m_CurrentTarget == null)
+            if (DebugCompanionShots && hadTarget && m_CurrentTarget == null)
             {
                 int enemyCount = 0;
                 int liveEnemyCount = 0;

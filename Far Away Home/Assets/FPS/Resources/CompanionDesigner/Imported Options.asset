@@ -1443,6 +1443,66 @@ MonoBehaviour:
     HairColors: []
     Tops: []
     Bottoms: []
+  - Label: Joy
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/Joy
+    Hair:
+    Top:
+    Bottom:
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Lili
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/Lili
+    Hair:
+    Top:
+    Bottom:
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Molly
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/Molly
+    Hair:
+    Top:
+    Bottom:
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 0
+    Seated: 0
+    HologramOnly: 0
+    HairColors: []
+    Tops: []
+    Bottoms: []
+  - Label: Spirit
+    DialogueProfile: {fileID: 0}
+    Model: {fileID: 0}
+    ResourceName: CommunityCharacters/Spirit
+    Hair:
+    Top:
+    Bottom:
+    DevelopmentOnly: 0
+    PreviewOnly: 0
+    Stationary: 1
+    Seated: 0
+    HologramOnly: 1
+    HairColors: []
+    Tops: []
+    Bottoms: []
   Voices:
   - Label: Essentials A
     Sample: {fileID: 8300000, guid: 3249e5255fc99a94a9217697a51a102b, type: 3}

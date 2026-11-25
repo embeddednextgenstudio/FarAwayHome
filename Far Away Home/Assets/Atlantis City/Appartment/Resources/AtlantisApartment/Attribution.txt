@@ -1,0 +1,4 @@
+"interior (15)  minimalist panoramic viem" by dasy444
+Source: https://skfb.ly/pN8UL
+License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/)
+Changes: selected the glazing frames, living room furnishings, and cabinetry; rescaled and arranged them as a playable Atlantis City residence; exported a lightweight Unity FBX. Far Away Home adds its own structure, skyline view, lift and interactions.

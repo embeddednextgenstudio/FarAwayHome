@@ -5,6 +5,9 @@ namespace FarAwayHome.Gameplay
     public sealed class ResortHumanMotion : MonoBehaviour
     {
         public bool Seated,Exercise=true;
+        internal bool Cardio, HandWeights, NormalizeHeight;
+        internal Material EquipmentMaterial;
+        Transform leftHand, rightHand;
         public float Phase;
         Animator animator;
         bool wasEnabled,ready,nearby=true;
@@ -16,6 +19,55 @@ namespace FarAwayHome.Gameplay
         Quaternion baseRotation;
         float nextDistance,next;
         public float GroundingError {get;private set;}
+        internal static GameObject ClothedModel(string label)
+        {
+            var options = Resources.Load<HomeCompanionImports>("CompanionDesigner/Imported Options");
+            if (!options || options.Characters == null) return null;
+            foreach (var entry in options.Characters)
+                if (entry != null && entry.Label == label && !entry.PreviewOnly && !entry.HologramOnly && !entry.Stationary)
+                    return entry.Model ? entry.Model : string.IsNullOrEmpty(entry.ResourceName)
+                        ? null : Resources.Load<GameObject>(entry.ResourceName);
+            return null;
+        }
+
+        internal static GameObject PopulationModel(MarsUmaPopulation population, bool female, int index)
+        {
+            if (!population || population.CharacterPrefabs == null) return null;
+            var matches = new System.Collections.Generic.List<GameObject>();
+            foreach (var model in population.CharacterPrefabs)
+            {
+                if (!model) continue;
+                var avatar = model.GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>(true);
+                string race = avatar ? avatar.activeRace.name : null;
+                if (!string.IsNullOrEmpty(race) &&
+                    (race.IndexOf("female", System.StringComparison.OrdinalIgnoreCase) >= 0) == female)
+                    matches.Add(model);
+            }
+            return matches.Count == 0 ? null : matches[(int)((uint)index % (uint)matches.Count)];
+        }
+
+        internal static void EnablePatronDialogue(GameObject actor, int index, bool female, string name = null)
+        {
+            var speech = actor.AddComponent<MarsUmaCivilian>();
+            speech.PassiveDialogue = true;
+            speech.DialogueFemale = female;
+            speech.DialogueName = name;
+            speech.CityDistrict = CityStreet.District(actor.transform.position);
+            speech.Role = (MarsUmaCivilian.CivilianRole)(index % 5);
+            speech.RandomOffset = 713 + index;
+        }
+
+        internal static void FitStandingRig(Animator body, Transform visual)
+        {
+            var head = body.GetBoneTransform(HumanBodyBones.Head);
+            var left = body.GetBoneTransform(HumanBodyBones.LeftFoot);
+            var right = body.GetBoneTransform(HumanBodyBones.RightFoot);
+            if (!head || !left || !right) return;
+            float height = head.position.y - Mathf.Min(left.position.y, right.position.y);
+            if (height > .1f && (height < 1.29f || height > 1.86f))
+                visual.localScale *= 1.54f / height;
+        }
+
         public static void PrepareVisual(GameObject visual)
         {
             HeroCelLighting.Attach(visual);
@@ -28,6 +80,30 @@ namespace FarAwayHome.Gameplay
             foreach(var collider in visual.GetComponentsInChildren<Collider>(true))collider.enabled=false;
             foreach(var audio in visual.GetComponentsInChildren<AudioSource>(true))audio.enabled=false;
         }
+        void AddWeight(Transform hand)
+        {
+            if (!hand) return;
+            var grip = new GameObject("Handheld dumbbell").transform;
+            grip.SetParent(hand, false);
+            grip.localPosition = new Vector3(0f, .055f, .035f);
+            var scale = hand.lossyScale;
+            grip.localScale = new Vector3(1f / Mathf.Max(.001f, Mathf.Abs(scale.x)),
+                1f / Mathf.Max(.001f, Mathf.Abs(scale.y)), 1f / Mathf.Max(.001f, Mathf.Abs(scale.z)));
+            WeightPart(grip, Vector3.zero, new Vector3(.27f, .035f, .035f));
+            WeightPart(grip, Vector3.right * .119f, new Vector3(.055f, .125f, .125f));
+            WeightPart(grip, Vector3.left * .119f, new Vector3(.055f, .125f, .125f));
+        }
+
+        void WeightPart(Transform grip, Vector3 offset, Vector3 size)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.transform.SetParent(grip, false);
+            part.transform.localPosition = offset;
+            part.transform.localScale = size;
+            if (EquipmentMaterial) part.GetComponent<Renderer>().sharedMaterial = EquipmentMaterial;
+            Destroy(part.GetComponent<Collider>());
+        }
+
         void LateUpdate()
         {
             if(!ready)
@@ -37,6 +113,14 @@ namespace FarAwayHome.Gameplay
                 animator=GetComponentInChildren<Animator>();
                 if(!animator||!animator.isHuman||!animator.avatar||!animator.avatar.isValid)return;
                 wasEnabled=animator.enabled;animator.Rebind();animator.Update(0);
+                if (NormalizeHeight) FitStandingRig(animator, animator.transform);
+                if (HandWeights)
+                {
+                    leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                    rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                    AddWeight(leftHand);
+                    AddWeight(rightHand);
+                }
                 handler=new HumanPoseHandler(animator.avatar,animator.transform);
                 handler.GetHumanPose(ref original);
                 pose=original;pose.muscles=(float[])original.muscles.Clone();
@@ -69,6 +153,17 @@ namespace FarAwayHome.Gameplay
                 if(name.Contains("Arm Down-Up"))v=-.7f;
                 if(name.Contains("Arm Front-Back"))v=Exercise?.35f:0;
                 if(name.Contains("Forearm Stretch"))v=Exercise?-.45f:-.15f;
+                if (Cardio)
+                {
+                    float step = Mathf.Sin((Time.time + Phase) * 8.3f) *
+                        (name.StartsWith("Left", System.StringComparison.Ordinal) ? 1f : -1f);
+                    if (name.Contains("Upper Leg Front-Back")) v = step * .46f;
+                    else if (name.Contains("Lower Leg Stretch")) v = -.25f + Mathf.Min(0f, step) * .45f;
+                    else if (name.Contains("Arm Front-Back")) v = step * -.37f;
+                    else if (name.Contains("Forearm Stretch")) v = -.58f;
+                }
+                else if (HandWeights && name.Contains("Forearm Stretch"))
+                    v = -.14f - cycle * .60f;
                 pose.muscles[i]=v;
             }
             // HumanPose body positions depend on the imported avatar. Ground the
@@ -82,7 +177,7 @@ namespace FarAwayHome.Gameplay
                 Vector3 feet=(leftFoot.position+rightFoot.position)*.5f;
                 feet.y=Mathf.Min(leftFoot.position.y,rightFoot.position.y)-.065f;
                 transform.position+=basePosition-feet;
-                if(Exercise&&hips)
+                if(Exercise&&!Cardio&&!HandWeights&&hips)
                 {
                     Vector3 plantedLeft=leftFoot.position,plantedRight=rightFoot.position;
                     var leftRotation=leftFoot.rotation;var rightRotation=rightFoot.rotation;

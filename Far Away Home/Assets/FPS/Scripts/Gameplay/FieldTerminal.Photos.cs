@@ -44,11 +44,125 @@ public sealed partial class FieldTerminal {
  void DisposeChatPhotos(){if(selfieActor)Destroy(selfieActor);selfieActor=null;foreach(var tex in chatPhotos.Values)if(tex)Destroy(tex);chatPhotos.Clear();}
  void DrawPhotoActions(){if(GUI.Button(new Rect(755,487,95,32),"Photo",replySelection==15?selected:button))SendChatPhoto(true);if(GUI.Button(new Rect(855,487,107,32),"Clear photos",replySelection==16?selected:button))ClearThreadPhotos();}
  string[] ActivityNames={"Workout","Nightclub","Jet ski","Beach"};
- string DestinationKey(int index)=>index==0?"Sports":index==1?"Nightclub":index==2?"Lake":"Beach";
- Location? ActivityLocation(int index){if(Locations==null)return null;foreach(var location in Locations)if(location.Point&&location.Name.IndexOf(DestinationKey(index),StringComparison.OrdinalIgnoreCase)>=0)return location;return null;}
- public void SendActivityInvitation(int index){if(openThread==null||!chatAlly||index<0||index>=ActivityNames.Length)return;var location=ActivityLocation(index);if(!location.HasValue){messageStatus="This activity's location isn't available yet.";return;}AddMessage(openThread,true,"Let's meet for "+ActivityNames[index].ToLowerInvariant()+".");var m=AddMessage(openThread,false,"Sounds good. Meet me at "+location.Value.Name+"?",-1,true);m.destination=location.Value.Name;SaveMessages();}
+ string DestinationKey(int index) => index switch
+ {
+     0 => "Sports Center", 1 => "Nightclub", 2 => "Jet ski", 4 => "Beach Concert", _ => "Beach Resort"
+ };
+ Location? ActivityLocation(int index)
+ {
+     if (Locations == null) return null;
+     string key = DestinationKey(index);
+     foreach (var location in Locations)
+         if (location.Point && location.Point.gameObject.activeInHierarchy &&
+             (location.Name?.IndexOf(key,StringComparison.OrdinalIgnoreCase) ?? -1) >= 0)
+             return location;
+     return null;
+ }
+ public void SendActivityInvitation(int index)
+ {
+     if (index >= 0 && index < ActivityNames.Length)
+         SendAllyMessage("Let's meet for " + ActivityNames[index].ToLowerInvariant() + ".");
+ }
  void DrawActivityInvites(){for(int i=0;i<ActivityNames.Length;i++)if(GUI.Button(new Rect(320+i*160,524,154,30),ActivityNames[i],replySelection==i+11?selected:button))SendActivityInvitation(i);}
- bool TravelToActivity(CompanionBedSleep companion,string destination){if(!Player||!Player.enabled||Player.IsDead||Player.IsSwimming||!companion||companion.VehicleSeated||companion.IsSeparated||HasAnyCall)return false;var loc=Array.Find(Locations??Array.Empty<Location>(),l=>l.Name==destination&&l.Point);if(!loc.Point)return false;var points=new List<Vector3>();for(int i=0;i<24&&points.Count<2;i++){Vector3 p=loc.Point.position+Quaternion.Euler(0,i*37,0)*Vector3.forward*(2+i%3);if(!Physics.Raycast(p+Vector3.up*3,Vector3.down,out var floor,7,~0,QueryTriggerInteraction.Ignore)||floor.normal.y<.8f)continue;if(!NavMesh.SamplePosition(floor.point,out var hit,1,NavMesh.AllAreas)||Mathf.Abs(hit.position.y-floor.point.y)>.4f)continue;if(points.Exists(v=>(v-hit.position).sqrMagnitude<2))continue;var overlap=Physics.OverlapCapsule(hit.position+Vector3.up*.4f,hit.position+Vector3.up*1.6f,.32f,~0,QueryTriggerInteraction.Ignore);if(overlap.Length>0)continue;points.Add(hit.position);}if(points.Count<2){messageStatus="No clear arrival point. Try again later.";return false;}
- companion.WakeUp();var nav=companion.GetComponent<NavMeshAgent>();bool on=nav&&nav.enabled;if(nav)nav.enabled=false;var cc=Player.GetComponent<CharacterController>();bool enabled=cc&&cc.enabled;if(cc)cc.enabled=false;Player.transform.position=points[0];Player.CharacterVelocity=Vector3.zero;companion.transform.position=points[1];if(cc)cc.enabled=enabled;if(nav)nav.enabled=on;companion.CommandFollow();messageStatus="Arrived at "+destination;return true;}
+ bool TravelToActivity(CompanionBedSleep companion, string destination)
+ {
+     if (!Player || !Player.isActiveAndEnabled || Player.IsDead || Player.IsSwimming ||
+         UsingMountedView || Player.PickupSeat || !companion || companion.VehicleSeated ||
+         companion.IsSeparated || HasAnyCall)
+     {
+         messageStatus = "Get back on foot before accepting the invitation.";
+         return false;
+     }
+     var location = Array.Find(Locations ?? Array.Empty<Location>(),
+         loc => loc.Name == destination && loc.Point && loc.Point.gameObject.activeInHierarchy);
+     if (!location.Point)
+     {
+         messageStatus = "This meeting spot is unavailable.";
+         return false;
+     }
+     var controller = Player.GetComponent<CharacterController>();
+     if (!controller || !controller.enabled)
+     {
+         messageStatus = "Travel is unavailable while movement is locked.";
+         return false;
+     }
+
+     Physics.SyncTransforms();
+     var points = new List<Vector3>(2);
+     float radius = Mathf.Max(.26f, controller.radius + .06f);
+     float height = Mathf.Max(Player.CapsuleHeightStanding, controller.height);
+     for (int i = 0; i < 29 && points.Count < 2; i++)
+     {
+         float distance = i == 0 ? 0f : 1.5f + ((i - 1) / 8) * 1.35f;
+         var at = location.Point.position + Quaternion.Euler(0, i * 137.5f, 0) * Vector3.forward * distance;
+         if (!TryMeetingFooting(at, radius, height, companion.transform, out var ground) ||
+             points.Exists(point => (point-ground).sqrMagnitude < 1.6f*1.6f)) continue;
+         points.Add(ground);
+     }
+     if (points.Count < 2)
+     {
+         messageStatus = "I couldn't find a clear place for both of us. Try again when the spot opens up.";
+         return false;
+     }
+
+     companion.WakeUp();
+     var nav = companion.GetComponent<NavMeshAgent>();
+     bool wasOn = nav && nav.enabled;
+     if (nav) nav.enabled = false;
+     controller.enabled = false;
+     Player.transform.SetPositionAndRotation(points[0], Quaternion.Euler(0f,location.Point.eulerAngles.y,0f));
+     Player.CharacterVelocity = Vector3.zero;
+     companion.transform.position = points[1];
+     if (wasOn)
+     {
+         var filter = new NavMeshQueryFilter { agentTypeID = nav.agentTypeID, areaMask = nav.areaMask };
+         if (NavMesh.SamplePosition(points[1],out var surface,.55f,filter) &&
+             Mathf.Abs(surface.position.y-points[1].y)<.32f &&
+             (surface.position-points[0]).sqrMagnitude > 1.3f*1.3f)
+         {
+             companion.transform.position = surface.position;
+             nav.enabled = true;
+         }
+     }
+     controller.enabled = true;
+     Physics.SyncTransforms();
+     companion.CommandFollow();
+     messageStatus = "Arrived at " + destination;
+     return true;
+ }
+
+ bool TryMeetingFooting(Vector3 at, float radius, float height, Transform companion, out Vector3 ground)
+ {
+     ground = default;
+     const QueryTriggerInteraction ignore = QueryTriggerInteraction.Ignore;
+     int mask = Physics.DefaultRaycastLayers;
+     foreach (var hit in Physics.RaycastAll(at+Vector3.up*1.4f, Vector3.down, 3.1f, mask, ignore))
+     {
+         if (hit.normal.y < .8f || hit.collider.attachedRigidbody || Mathf.Abs(hit.point.y-at.y) > .65f ||
+             hit.collider.GetComponentInParent<Unity.FPS.Game.Actor>() || CommunalPool.SwimmingAt(hit.point)) continue;
+         var point = hit.point + Vector3.up * .07f;
+         var lower = point + Vector3.up*(radius+.035f);
+         var upper = point + Vector3.up*(height-radius);
+         bool occupied = false;
+         foreach (var obstacle in Physics.OverlapCapsule(lower,upper,radius,mask,ignore))
+             if (!obstacle.transform.IsChildOf(Player.transform) && !obstacle.transform.IsChildOf(companion))
+             { occupied = true; break; }
+         if (occupied) continue;
+
+         // Require a path out at standing height; a clear capsule alone could be in a narrow gap.
+         int exits = 0;
+         for (int side = 0; side < 4; side++)
+         {
+             var direction = Quaternion.Euler(0,side*90,0)*Vector3.forward;
+             if (!Physics.CapsuleCast(lower, upper, radius*.92f, direction, out _, 1.05f, mask, ignore) &&
+                 Physics.Raycast(point+direction*1.05f+Vector3.up*.65f,Vector3.down,out var next,1.2f,mask,ignore) &&
+                 next.normal.y > .75f && Mathf.Abs(next.point.y-hit.point.y)<.35f) exits++;
+         }
+         if (exits < 2) continue;
+         ground = point;
+         return true;
+     }
+     return false;
+ }
 }
 }

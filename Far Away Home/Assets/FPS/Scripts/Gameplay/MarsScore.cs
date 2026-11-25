@@ -6,11 +6,14 @@ namespace FarAwayHome.Gameplay
     [DisallowMultipleComponent]
     internal sealed class MarsScore : MonoBehaviour
     {
+        // Restore music here when development calls for the score and venue tracks again.
+        internal static bool MusicEnabled { get; } = false;
+
         internal enum Cue { Exploration, Meridian, Approach, Combat, Reinforcements, Transit, Dogfight,
             DogfightPressure, DogfightFinal, Victory, Defeat, Aftermath, Roadside }
 
-        const float WorldVolume = .30f;
-        const float CombatVolume = .40f;
+        const float WorldVolume = .14f;
+        const float CombatVolume = .24f;
         const float FadeSeconds = 1.35f;
         readonly AudioSource[] decks = new AudioSource[2];
         FreeRoamSession session;
@@ -32,8 +35,7 @@ namespace FarAwayHome.Gameplay
             bool world = scene.name == "Main_Scene";
             bool arcade = scene.name == "Arcade_Level" || scene.name == "Space_Shooter_Arcade_Game";
             if (!world && !arcade) return;
-            var library = Resources.Load<GameObject>("WorldAdditions/mars-score-library");
-            if (!library) return;
+            var library = MusicEnabled ? Resources.Load<GameObject>("WorldAdditions/mars-score-library") : null;
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var source in root.GetComponentsInChildren<AudioSource>(true))
                 {
@@ -48,7 +50,12 @@ namespace FarAwayHome.Gameplay
                         "BeepBox-Song" when arcade => Cue.Dogfight,
                         _ => null
                     };
-                    if (!cue.HasValue || IsMediaSource(source.transform)) continue;
+                    if (!MusicEnabled)
+                    {
+                        if (cue.HasValue || source.clip.name == "Reboot My Heart Song") source.mute = true;
+                        continue;
+                    }
+                    if (!library || !cue.HasValue || IsMediaSource(source.transform)) continue;
                     var replacement = library.transform.Find(cue.Value.ToString())?.GetComponent<AudioSource>()?.clip;
                     if (!replacement) continue;
                     bool playing = source.isPlaying;
@@ -75,6 +82,7 @@ namespace FarAwayHome.Gameplay
 
         internal static void Install(FreeRoamSession session)
         {
+            if (!MusicEnabled) return;
             var library = Resources.Load<GameObject>("WorldAdditions/mars-score-library");
             if (!library || session.TryGetComponent<MarsScore>(out _)) return;
             var score = session.gameObject.AddComponent<MarsScore>();

@@ -46,6 +46,7 @@ namespace FarAwayHome.Gameplay
             var decor = new GameObject("Imported club architecture").transform;
             decor.SetParent(venue, false);
             decorations.Add(decor.gameObject);
+            if (floor) decor.gameObject.AddComponent<NightclubVenuePatrons>().Initialize(floor.bounds);
 
             if (tower)
             {
@@ -153,6 +154,61 @@ namespace FarAwayHome.Gameplay
                 if (decoration) Destroy(decoration);
             foreach (var material in materials)
                 if (material) Destroy(material);
+        }
+    }
+
+    internal sealed class NightclubVenuePatrons : MonoBehaviour
+    {
+        static readonly string[] Cast = { "Diana", "Freya", "Adventurer 1" };
+        Bounds floor;
+        GameObject crowd;
+        MarsDayNightWeather clock;
+        float next;
+
+        internal void Initialize(Bounds danceFloor)
+        {
+            floor = danceFloor;
+            clock = FindAnyObjectByType<MarsDayNightWeather>();
+        }
+
+        void Update()
+        {
+            if (Time.unscaledTime < next) return;
+            next = Time.unscaledTime + .75f;
+            var view = Camera.main;
+            float hour = clock ? clock.TimeOfDay : 22f;
+            bool present = view && (hour >= 18f || hour < 5f) &&
+                floor.SqrDistance(view.transform.position) < 45f * 45f;
+            if (present && !crowd) Spawn();
+            if (crowd && crowd.activeSelf != present) crowd.SetActive(present);
+        }
+
+        void Spawn()
+        {
+            var concert = Resources.Load<BeachConcert>("HelixBeachConcert");
+            if (!concert || !concert.CrowdDances) return;
+            crowd = new GameObject("Evening club patrons");
+            crowd.transform.SetParent(transform, false);
+            Vector3 center = floor.center;
+            center.y = floor.max.y + .015f;
+            for (int i = 0; i < Cast.Length; i++)
+            {
+                var prefab = ResortHumanMotion.ClothedModel(Cast[i]);
+                if (!prefab) continue;
+                Vector3 at = center + new Vector3(Mathf.Min(floor.extents.x * .58f, 3f) * (i - 1), 0f,
+                    Mathf.Min(floor.extents.z * .55f, 2.8f) * (i == 1 ? -.5f : 1f));
+                if (Physics.CheckCapsule(at + Vector3.up * .48f, at + Vector3.up * 1.34f, .26f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                var actor = new GameObject(Cast[i] + " · club patron");
+                actor.transform.SetParent(crowd.transform, false);
+                actor.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, 25f + i * 103f, 0f));
+                var model = Instantiate(prefab, actor.transform, false);
+                ResortHumanMotion.PrepareVisual(model);
+                var dance = actor.AddComponent<BeachConcertActor>();
+                dance.Dances = concert.CrowdDances;
+                dance.Seed = 729 + 83 * i;
+                ResortHumanMotion.EnablePatronDialogue(actor, i, true);
+            }
         }
     }
 }

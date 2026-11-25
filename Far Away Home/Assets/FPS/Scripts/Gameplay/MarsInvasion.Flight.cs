@@ -90,6 +90,7 @@ namespace FarAwayHome.Gameplay
             if (escapeCommander) escapeCommander.gameObject.SetActive(false);
             TakeCamera();
             SetPhase(Phase.Launching);
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Launch),leadJet.position,.44f,1f,.2f);
             TrackStreetFighters(0f, false);
         }
 
@@ -103,7 +104,11 @@ namespace FarAwayHome.Gameplay
             PoseStreetFighters(lift);
             PoseCommanderDeparture(CommanderDeparture());
             TrackStreetFighters(lift, false);
-            if (lift >= 1f) BeginDogfight();
+            if (lift >= 1f)
+            {
+                PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Orbit),leadJet.position,.36f,1f,0f);
+                BeginDogfight();
+            }
         }
 
         static Vector3 RunwayOffset(float lift, float drift)
@@ -477,6 +482,7 @@ namespace FarAwayHome.Gameplay
 
             PoseStreetFighters(1f);
             TrackStreetFighters(1f, true);
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Landing),leadJet.position,.45f,1f,.08f);
             SetPhase(Phase.Landing);
         }
 

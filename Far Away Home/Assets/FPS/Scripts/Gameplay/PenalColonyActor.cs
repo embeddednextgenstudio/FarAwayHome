@@ -13,8 +13,28 @@ namespace FarAwayHome.Gameplay
         float footstepTimer, motion;
         AudioSource speaker;
         AudioClip footstep;
+        Transform hips, leftSole, rightSole;
+        float soleClearance;
 
-        internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step)
+        void BindFooting(Animator animator)
+        {
+            hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            var leftToe = animator.GetBoneTransform(HumanBodyBones.LeftToes);
+            var rightToe = animator.GetBoneTransform(HumanBodyBones.RightToes);
+            bool hasToes = leftToe && rightToe;
+            leftSole = hasToes ? leftToe : animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            rightSole = hasToes ? rightToe : animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            soleClearance = hasToes ? .024f : .065f;
+        }
+
+        void LateUpdate()
+        {
+            if (!hips || !leftSole || !rightSole) return;
+            float difference = transform.position.y + soleClearance - Mathf.Min(leftSole.position.y, rightSole.position.y);
+            hips.position += Vector3.up * Mathf.Clamp(difference, -.65f, .65f);
+        }
+
+        internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step, bool groundFeet = false)
         {
             if (animator && !animator.GetComponentInParent<HeroCelLighting>(true)) HeroCelLighting.Attach(animator.gameObject);
             if (!animator || !stand || !stride) return;
@@ -29,8 +49,11 @@ namespace FarAwayHome.Gameplay
                 // Generic bone-position curves cannot be retargeted to another human skeleton.
                 if (!stand || !stride || !stand.isHumanMotion || !stride.isHumanMotion) return;
             }
+            if (groundFeet && animator.isHuman && animator.avatar && animator.avatar.isValid) BindFooting(animator);
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
+            // This graph owns footstep timing. Its shared locomotion clips may have player-only events.
+            animator.fireEvents = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             graph = PlayableGraph.Create(name);
             graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);

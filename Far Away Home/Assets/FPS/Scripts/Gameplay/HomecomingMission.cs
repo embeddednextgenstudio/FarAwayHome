@@ -42,6 +42,31 @@ namespace FarAwayHome.Gameplay
         bool deployed;
         bool companionBriefed;
         bool meridianRecovery;
+        static HomecomingMission active;
+        int usedInteractionFrame = -1;
+
+        // Shared E/X input belongs to the mission whenever its current objective is in reach.
+        internal static bool HasNearbyInteraction => active &&
+            (active.usedInteractionFrame == Time.frameCount || active.CanInteractNow());
+
+        bool CanInteractNow()
+        {
+            if (!Player || !Player.gameObject.activeInHierarchy || Time.timeScale <= 0f ||
+                FieldTerminal.CapturesInput || MarsInvasion.CapturesInput || PhotoMode.IsActive ||
+                DialogueCloseUp.IsActive || Social.SocialWorld.CapturesInput) return false;
+            var controller = Player.GetComponent<PlayerCharacterController>();
+            if (controller && controller.IsDead) return false;
+            return CurrentStage switch
+            {
+                Stage.Briefing => Near(Companion),
+                Stage.Prepare => Near(PreparationPoint),
+                Stage.Deploy => !deployed && Near(AirlockPoint),
+                Stage.RetrieveCore => Near(DataCorePoint),
+                Stage.ReturnHome => HasDataCore && Near(ReturnPoint),
+                Stage.Debrief => Near(meridianRecovery ? ReturnPoint : Companion),
+                _ => false
+            };
+        }
 
         internal void ConfigureMeridianRecovery(Transform may, Transform commandPost, Transform crashSite,
             Transform flightRecorder, int hostileCount)
@@ -63,8 +88,16 @@ namespace FarAwayHome.Gameplay
             interact.AddBinding("<Keyboard>/e");
             interact.AddBinding("<Gamepad>/buttonWest");
         }
-        void OnEnable() { interact?.Enable(); }
-        void OnDisable() { interact?.Disable(); }
+        void OnEnable()
+        {
+            active = this;
+            interact?.Enable();
+        }
+        void OnDisable()
+        {
+            if (active == this) active = null;
+            interact?.Disable();
+        }
         void OnDestroy() { interact?.Dispose(); }
 
         public void ReportHostileDefeated()
@@ -117,33 +150,28 @@ namespace FarAwayHome.Gameplay
                 Advance(Stage.ClearStation);
             }
 
-            if (!interact.WasPressedThisFrame()) return;
+            if (!interact.WasPressedThisFrame() || !CanInteractNow()) return;
+            usedInteractionFrame = Time.frameCount;
             switch (CurrentStage)
             {
                 case Stage.Briefing:
-                    if (Near(Companion)) ReportCompanionBriefed();
+                    ReportCompanionBriefed();
                     break;
                 case Stage.Prepare:
-                    if (Near(PreparationPoint)) Advance(Stage.Deploy);
+                    Advance(Stage.Deploy);
                     break;
                 case Stage.Deploy:
-                    if (Near(AirlockPoint)) deployed = true;
-                    break;
-                case Stage.ClearStation:
-                    if (HostilesDefeated >= HostilesRequired) Advance(Stage.RetrieveCore);
+                    deployed = true;
                     break;
                 case Stage.RetrieveCore:
-                    if (Near(DataCorePoint))
-                    {
-                        HasDataCore = true;
-                        Advance(meridianRecovery ? Stage.Debrief : Stage.ReturnHome);
-                    }
+                    HasDataCore = true;
+                    Advance(meridianRecovery ? Stage.Debrief : Stage.ReturnHome);
                     break;
                 case Stage.ReturnHome:
-                    if (HasDataCore && Near(ReturnPoint)) Advance(Stage.Debrief);
+                    Advance(Stage.Debrief);
                     break;
                 case Stage.Debrief:
-                    if (Near(meridianRecovery ? ReturnPoint : Companion)) Advance(Stage.Complete);
+                    Advance(Stage.Complete);
                     break;
             }
         }

@@ -1,0 +1,5 @@
+"Cyberpunk City" by golukumar
+Source: https://sketchfab.com/3d-models/cyberpunk-city-3f24e5c5bf924f46b30d9a392afa9624
+License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/)
+Changes: converted to Unity FBX, resized geometry and textures, reduced mesh density, and added collision, transport access and retaining structures for Atlantis City.
+The Far Away Home adaptation replaces the imported billboard artwork and storefront branding with original in-game advertisements and adds shuttle plaza signs.

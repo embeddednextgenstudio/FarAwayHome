@@ -22,6 +22,7 @@ Shader "Far Away Home/Lake Waves"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Assets/FPS/Resources/AnimeWater.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Shallow;half4 _Deep;float4 _Lake;float _Amplitude;float4 _Wake0,_Wake1,_Wake2,_Wake3;
             CBUFFER_END
@@ -47,18 +48,11 @@ Shader "Far Away Home/Lake Waves"
                 float depth=clamp(sceneDepth-eye,0,7);
                 float2 refracted=clamp(uv+normal.xz*.013*saturate(depth),.002,.998);
                 half3 background=SampleSceneColor(refracted);
-                half3 tint=lerp(_Shallow.rgb,_Deep.rgb,1-exp(-depth*.55));
                 half3 view=GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half fresnel=.04+.96*pow(1-saturate(abs(dot(view,normal))),5);
-                half3 reflection=SAMPLE_TEXTURECUBE_LOD(unity_SpecCube0,samplerunity_SpecCube0,reflect(-view,normal),1).rgb;
-                reflection=max(reflection,half3(.09,.15,.21));
                 Light light=GetMainLight();
-                half3 halfDirection=normalize(light.direction+view);
-                half spec=pow(saturate(dot(normal,halfDirection)),160)*.55;
-                half foam=(1-smoothstep(.015,.48,depth))*(.45+.18*sin(i.positionWS.x*5+_Time.y*2));
-                foam+=saturate(Wake(i.positionWS.xz,_Wake0)+Wake(i.positionWS.xz,_Wake1)+Wake(i.positionWS.xz,_Wake2)+Wake(i.positionWS.xz,_Wake3))*.7;
-                half3 color=lerp(background,tint,.35+saturate(depth*.16));
-                color=lerp(color,reflection,fresnel*.72)+spec*light.color+foam;
+                half spec=smoothstep(.93,.974,saturate(dot(normal,SafeNormalize(light.direction+view))));
+                half wake=saturate(Wake(i.positionWS.xz,_Wake0)+Wake(i.positionWS.xz,_Wake1)+Wake(i.positionWS.xz,_Wake2)+Wake(i.positionWS.xz,_Wake3))*.70;
+                half3 color=FAHAnimeWater(i.positionWS.xz,depth,_Shallow.rgb,_Deep.rgb,background,normal,view,light.color,spec,wake,true);
                 return half4(color,.88);
             }
             ENDHLSL

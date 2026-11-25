@@ -10,6 +10,7 @@ namespace FarAwayHome.Gameplay.Social
         bool panelOpen,phoneCall;
         string selected="elias",selectedWoman,subtitle,notice;
         float subtitleUntil;
+        readonly System.Collections.Generic.Dictionary<string, int> checkInCounts = new();
         Vector2 directoryScroll,detailScroll;
         CursorLockMode oldLock;
         bool oldCursor;
@@ -42,9 +43,15 @@ namespace FarAwayHome.Gameplay.Social
                     helpSubject=null;Save();
                 }
             }
+            var pad = Gamepad.current;
+            if (!panelOpen && pad?.rightStickButton.wasPressedThisFrame == true && CanUseNurseryShortcut())
+            {
+                ToggleNursery();
+                return;
+            }
             if(k==null)return;
             if(k.f6Key.wasPressedThisFrame&&!FieldTerminal.CapturesInput&&!HomeCompanionComputer.CapturesInput)
-            {if(panelOpen)ClosePanel();else if(People.ContainsKey("elias"))OpenContact("elias",false);else OpenFamily();}
+            {if(panelOpen)ClosePanel();else if(FamilyUnitInterior.NurseryFor(Player) || NearFamilyHome(Player.transform.position.x > 500f))OpenFamily();else if(People.ContainsKey("elias"))OpenContact("elias",false);else OpenFamily();}
             if(panelOpen&&k.escapeKey.wasPressedThisFrame)ClosePanel();
             if(!panelOpen&&!FieldTerminal.CapturesInput&&!HomeCompanionComputer.CapturesInput&&k.gKey.wasPressedThisFrame)
             {
@@ -68,6 +75,13 @@ namespace FarAwayHome.Gameplay.Social
             foreach(var resident in Residents)if(resident)resident.PauseForConversation(false);
             panelOpen=false;Cursor.lockState=oldLock;Cursor.visible=oldCursor;
         }
+        internal void CancelHelpForTravel()
+        {
+            if (helpSubject == null) return;
+            helpSubject = null;
+            notice = "The help activity ended when you travelled.";
+        }
+
         void BeginHelp(SocialIdentity who)
         {
             if(!who.Available||(who.transform.position-Player.transform.position).sqrMagnitude>16)
@@ -105,6 +119,9 @@ namespace FarAwayHome.Gameplay.Social
                 }
                 if(helpSubject!=null)GUI.Box(new Rect(w*.25f,h-210,w*.5f,36),"Helping · "+Mathf.Max(0,Mathf.CeilToInt(helpUntil-Time.time))+" seconds remaining");
                 DrawResidentGuidance(w,h);
+                if (Gamepad.current != null && CanUseNurseryShortcut())
+                    GUI.Box(new Rect((w - 320f) * .5f, h - 235f, 320f, 34f),
+                        FamilyUnitInterior.NurseryFor(Player) ? "Press RS · Return home" : "Press RS · Visit nursery");
                 GUI.matrix=matrix;return;
             }
             GUI.depth=-300;
@@ -173,16 +190,18 @@ namespace FarAwayHome.Gameplay.Social
                             notice="I am still upset about what happened.";
                             clip=NpcVoice.Line("upset", person.Female);
                         }
-                        else if (profile != null)
-                        {
-                            notice=GreetingText(selected);
-                            clip=GreetingFor(selected);
-                            if (!clip) clip=NpcVoice.Line("greeting", person.Female);
-                        }
                         else
                         {
-                            notice="I am taking some time for myself today.";
-                            clip=NpcVoice.Line("checkin", person.Female);
+                            checkInCounts.TryGetValue(person.Id, out int visits);
+                            checkInCounts[person.Id] = visits + 1;
+                            clip = profile != null && visits == 0 ? GreetingFor(selected) : null;
+                            if (clip) notice = GreetingText(selected);
+                            else
+                            {
+                                var line = NpcVoice.CheckIn(Animator.StringToHash(person.Id) + visits);
+                                notice = line.Text;
+                                clip = line.Record(person.Female);
+                            }
                         }
                         person.Speak(notice, clip, phoneCall);
                         ConversationRequested?.Invoke(person.Id,"player","How are things going?");Save();

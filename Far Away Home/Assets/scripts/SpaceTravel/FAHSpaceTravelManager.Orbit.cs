@@ -179,6 +179,11 @@ namespace FarAwayHome.SpaceTravel
         void ShootCannon(float now)
         {
             nextCannon = now + .20f;
+            if (now >= nextCannonSound)
+            {
+                nextCannonSound = now + .36f;
+                PlayShipCue(SciFiSoundBank.Cue.Cannon,.21f);
+            }
             Ray ray = flightCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
             int target = -1;
             float depth = 480f;

@@ -21,3 +21,15 @@ Verify that rewards unlock once and survive restart. Define and test the intende
 ## After the first milestone
 
 Prioritize confirmed save/load, mission-critical performance, and regression coverage findings. Schedule broader UI, architecture and presentation changes after the playable slice has a baseline.
+
+## 25 November 2026 reprioritization
+
+| Priority | Status | Next check |
+| --- | --- | --- |
+| P0 · Homecoming launch | Implemented in source. Playthrough pending. | From IntroMenu start Homecoming by mouse, keyboard and controller, then reach the first invasion objective. Start Free Roam separately with an isolated profile. |
+| P0 · Main city mission route | Implemented in source. Objective input conflict fixed in this batch. | Stay in Glass Meridian. Verify ground fight, pursuit, launch, orbital combat, landing, holdouts, recorder and debrief. At the recorder and debrief, test E/X with another civilian nearby. |
+| P0 · Death recovery and reward | Partially implemented. | Verify recovery during each combat phase and confirm the completion reward unlocks once. Define mid-mission restart behavior and slot isolation. |
+| P0 · Build and regression | Planned. | Record effective build profile and hardware. Run a current Windows build against an isolated QA profile and automate the first reproducible mission regression. |
+| P1 · Combat, companion, vehicles and UI | Partially implemented. | Address failures encountered in the P0 walkthrough. |
+| P2 · Living City | Updated in source. Playthrough pending. | Check work and return trips, audible conversation, gunfire reactions, NPC theft and police pursuit in Free Roam. |
+| P3 · Expansion | Planned. | Revisit after the opening, persistence and performance baseline are established. |

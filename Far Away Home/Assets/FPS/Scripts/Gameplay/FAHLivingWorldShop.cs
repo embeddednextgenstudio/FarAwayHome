@@ -76,9 +76,9 @@ namespace FarAwayHome.LivingWorld
             light.intensity = 3f;
         }
 
-        internal void PlayGreeting() => Speak(Greeting ? Greeting : NpcVoice.Line("shop_greeting", true));
-        internal void PlayPurchaseConfirmation() => Speak(PurchaseConfirmation ? PurchaseConfirmation : NpcVoice.Line("shop_purchase", true));
-        internal void PlayFarewell() => Speak(Farewell ? Farewell : NpcVoice.Line("shop_farewell", true));
+        internal void PlayGreeting() => Speak(Greeting ? Greeting : NpcVoice.ShopGreeting.Record(true) ?? NpcVoice.Line("shop_greeting", true));
+        internal void PlayPurchaseConfirmation() => Speak(PurchaseConfirmation ? PurchaseConfirmation : NpcVoice.ShopPurchase.Record(true) ?? NpcVoice.Line("shop_purchase", true));
+        internal void PlayFarewell() => Speak(Farewell ? Farewell : NpcVoice.ShopFarewell.Record(true) ?? NpcVoice.Line("shop_farewell", true));
 
         void Speak(AudioClip clip)
         {

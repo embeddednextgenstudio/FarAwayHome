@@ -26,7 +26,14 @@ Shader "FarAwayHome/MarsSoftCloud"
             fixed4 frag(v2f i):SV_Target
             {
                 fixed4 c=tex2D(_MainTex,i.uv);
-                return fixed4(_Tint.rgb,_Tint.a*c.a);
+                float edge = max(.015,fwidth(c.a));
+                float silhouette = smoothstep(.055-edge,.16+edge,c.a);
+                float middle = smoothstep(.26-edge,.35+edge,c.a);
+                float highlight = smoothstep(.62-edge,.72+edge,c.a);
+                float sunSide = saturate(i.uv.y * 1.25 - .16);
+                float3 incoming = _Tint.rgb * lerp(float3(.67,.73,.91),float3(.94,.91,.97),middle);
+                float3 sunlit = lerp(incoming,saturate(_Tint.rgb * float3(1.16,1.05,.96)),highlight * sunSide);
+                return fixed4(sunlit,_Tint.a*silhouette*lerp(c.a,.70+c.a*.30,middle));
             }
             ENDCG
         }

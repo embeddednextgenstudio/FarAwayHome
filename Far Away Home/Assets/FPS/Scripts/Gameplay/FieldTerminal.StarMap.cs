@@ -1,0 +1,328 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FarAwayHome.Gameplay
+{
+    public sealed partial class FieldTerminal
+    {
+        StarMapCatalog starCatalog;
+        StarMapView starView;
+        MonoBehaviour starOwner;
+        Func<bool> starReady;
+        Func<string, string> starSiteBlock;
+        Action<string> starPlot;
+        Action<string> starConfirm;
+        string starPort, starRoute;
+        bool starOrbit;
+        float starZoom = 1f, starTargetZoom = 1f, starYaw, starPitch = 51f, starNextRender;
+        int starBody, starSite = -1, starOpenedFrame;
+        Vector2 starList;
+        string starStatus;
+        GUIStyle starTitle;
+        bool starDrag;
+        Vector2 starPointer;
+
+        public bool ShipNavigationOpen => page == Page.StarMap;
+
+        public bool OpenShipNavigation(MonoBehaviour owner, Func<bool> ready, string currentPort, bool inOrbit,
+            string plotted, Func<string, string> siteBlock, Action<string> plot, Action<string> confirm)
+        {
+            if (!owner || ready == null || !ready() || page != Page.Closed || Time.timeScale <= 0f ||
+                DialogueCloseUp.IsActive || PhotoMode.CapturesInput || HomeCompanionComputer.CapturesInput ||
+                Social.SocialWorld.CapturesInput || MarsInvasion.CapturesInput || HomeArcade.IsActive ||
+                HomePoolGame.IsAnyActive || LeisureVenue.IsActive) return false;
+            starCatalog ??= StarMapCatalog.Load();
+            if (starCatalog == null) return false;
+            if (starView == null)
+            {
+                var shader = Resources.Load<Shader>("MarsTravel/VesperStarMap");
+                if (!shader || !shader.isSupported) return false;
+                starView = new StarMapView(starCatalog, shader);
+            }
+
+            starOwner = owner;
+            starReady = ready;
+            starSiteBlock = siteBlock;
+            starPlot = plot;
+            starConfirm = confirm;
+            starPort = currentPort;
+            starOrbit = inOrbit;
+            starRoute = starCatalog.FindSite(plotted)?.id;
+            starStatus = null;
+            starDrag = false;
+            starNextRender = 0f;
+            starOpenedFrame = Time.frameCount;
+            SelectStarBody(Mathf.Max(0, Array.FindIndex(starCatalog.bodies, body => body.id == "mars")), true);
+            string desiredSite = starRoute ?? currentPort;
+            int matched = Array.FindIndex(starCatalog.sites, site => site.id == desiredSite);
+            if (matched >= 0) starSite = matched;
+            SetPage(Page.StarMap);
+            RenderStarMap();
+            return true;
+        }
+
+        public void CloseShipNavigation(MonoBehaviour owner)
+        {
+            if (ShipNavigationOpen && starOwner == owner) SetPage(Page.Closed);
+        }
+
+        void ClearShipNavigation()
+        {
+            starOwner = null;
+            starReady = null;
+            starSiteBlock = null;
+            starPlot = null;
+            starConfirm = null;
+            starDrag = false;
+        }
+
+        void TickStarMap()
+        {
+            if (Time.frameCount == starOpenedFrame) return;
+            if (!starOwner || starReady == null || !starReady() || PhotoMode.CapturesInput ||
+                MarsInvasion.CapturesInput)
+            {
+                SetPage(Page.Closed);
+                return;
+            }
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            if (keyboard?.escapeKey.wasPressedThisFrame == true || keyboard?.nKey.wasPressedThisFrame == true ||
+                pad?.buttonEast.wasPressedThisFrame == true || pad?.selectButton.wasPressedThisFrame == true)
+            {
+                SetPage(Page.Closed);
+                return;
+            }
+            int count = starCatalog.bodies.Length;
+            if (keyboard?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
+                SelectStarBody((starBody + count - 1) % count, true);
+            if (keyboard?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
+                SelectStarBody((starBody + 1) % count, true);
+            if (keyboard?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true)
+                StepStarSite(-1);
+            if (keyboard?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
+                StepStarSite(1);
+            if (keyboard?.equalsKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
+                ZoomStarMap(1);
+            if (keyboard?.minusKey.wasPressedThisFrame == true || pad?.leftShoulder.wasPressedThisFrame == true)
+                ZoomStarMap(-1);
+            if (keyboard?.deleteKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true)
+                ClearStarCourse();
+            if (keyboard?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                ActivateStarSite();
+            if (!ShipNavigationOpen) return;
+            Vector2 steer = pad == null ? Vector2.zero : pad.rightStick.ReadValue();
+            if (keyboard?.aKey.isPressed == true) steer.x -= 1f;
+            if (keyboard?.dKey.isPressed == true) steer.x += 1f;
+            if (keyboard?.wKey.isPressed == true) steer.y += 1f;
+            if (keyboard?.sKey.isPressed == true) steer.y -= 1f;
+            RotateStarMap(steer * (75f * Time.unscaledDeltaTime));
+            if (Time.unscaledTime < starNextRender) return;
+            starNextRender = Time.unscaledTime + 1f / 30f;
+            RenderStarMap();
+        }
+
+        void RenderStarMap()
+        {
+            starZoom = Mathf.Lerp(starZoom, starTargetZoom, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
+            starView.Render(Time.unscaledTime, Quaternion.Euler(starPitch, starYaw, 0f), starZoom, starBody, starRoute);
+        }
+
+        void RotateStarMap(Vector2 movement)
+        {
+            starYaw = Mathf.Repeat(starYaw + movement.x, 360f);
+            starPitch = Mathf.Clamp(starPitch + movement.y, 18f, 82f);
+        }
+
+        void ZoomStarMap(float step) => starTargetZoom = Mathf.Clamp(starTargetZoom * Mathf.Pow(1.25f, step), .88f, 6f);
+
+        void SelectStarBody(int index, bool reveal)
+        {
+            starBody = index;
+            string id = starCatalog.bodies[index].id;
+            if (starSite < 0 || starSite >= starCatalog.sites.Length || starCatalog.sites[starSite].body != id)
+                starSite = Array.FindIndex(starCatalog.sites, candidate => candidate.body == id);
+            if (reveal)
+            {
+                const float rowHeight = 26f;
+                float listHeight = starSite >= 0 ? 133f : 271f;
+                starList.y = Mathf.Clamp(starList.y, Mathf.Max(0f, (index + 1) * rowHeight - listHeight), index * rowHeight);
+            }
+            starStatus = null;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+        }
+
+        void StepStarSite(int step)
+        {
+            string id = starCatalog.bodies[starBody].id;
+            int count = starCatalog.sites.Length;
+            if (starSite < 0 || count < 2) return;
+            for (int i = 1; i < count; i++)
+            {
+                int next = (starSite + step * i + count) % count;
+                if (starCatalog.sites[next].body != id) continue;
+                SelectStarSite(next);
+                return;
+            }
+        }
+
+        void SelectStarSite(int index)
+        {
+            starSite = index;
+            starStatus = null;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+        }
+
+        void ActivateStarSite()
+        {
+            if (starSite < 0 || starSiteBlock == null) return;
+            var site = starCatalog.sites[starSite];
+            starStatus = starSiteBlock(site.id);
+            if (starStatus != null) return;
+            if (starRoute == site.id)
+            {
+                var confirm = starConfirm;
+                SetPage(Page.Closed);
+                InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+                confirm?.Invoke(site.id);
+                return;
+            }
+
+            starRoute = site.id;
+            starPlot?.Invoke(site.id);
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+        }
+
+        void ClearStarCourse()
+        {
+            if (string.IsNullOrEmpty(starRoute)) return;
+            starRoute = null;
+            starStatus = null;
+            starPlot?.Invoke(null);
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+        }
+
+        void DrawStarMap()
+        {
+            var viewport = new Rect(24f, 98f, 600f, 480f);
+            DrawStarMapInput(viewport);
+            GUI.DrawTexture(viewport, starView.Image);
+            DrawStarMapLabels(viewport);
+            var target = MissionTarget(out var missionName, out var objective);
+            string routeName = starCatalog.FindSite(starRoute)?.name;
+            GUI.Label(new Rect(35, 60, 790, 31),
+                "VESPER-9   /   " + (starOrbit ? "Mars orbit" : starCatalog.FindSite(starPort)?.name ?? "Mars") +
+                (routeName == null ? "" : "   /   Course " + routeName), body);
+            if (target) GUI.Label(new Rect(34, 583, 578, 42), missionName + " · " + objective, body);
+            else GUI.Label(new Rect(34, 583, 578, 42), "Drag / right stick / WASD orbit · Scroll / LB / RB zoom", body);
+            GUI.Label(new Rect(34, 622, 578, 25), "← → / D-pad: body   ·   ↑ ↓: landing   ·   Enter / A: action", body);
+            if (starRoute != null && GUI.Button(new Rect(810, 60, 166, 31), "Clear course", button)) ClearStarCourse();
+
+            FillMap(new Rect(642, 98, 334, 480), new Color(.039f, .074f, .110f));
+            var entry = starCatalog.bodies[starBody];
+            starTitle ??= new GUIStyle(title) { fontSize = 24, wordWrap = true };
+            GUI.Label(new Rect(656, 100, 307, 48), entry.name, starTitle);
+            Color oldColor = GUI.color;
+            GUI.color = entry.status switch
+            {
+                "Available" => RouteInk,
+                "Locked" => MissionInk,
+                "Undiscovered" => new Color(.83f, .76f, 1f),
+                _ => new Color(.66f, .74f, .88f)
+            };
+            GUI.Label(new Rect(658, 146, 304, 24), entry.kind + "  ·  " + entry.status, body);
+            GUI.color = oldColor;
+            GUI.Label(new Rect(658, 177, 304, 62), entry.description, body);
+            GUI.Label(new Rect(658, 239, 304, 62), entry.environment, body);
+
+            float at = 303f;
+            for (int i = 0; i < starCatalog.sites.Length; i++)
+            {
+                var site = starCatalog.sites[i];
+                if (site.body != entry.id) continue;
+                if (GUI.Button(new Rect(657f, at, 303f, 31f), site.name + (site.id == starPort && !starOrbit ? " · docked" : ""),
+                    i == starSite ? selected : button)) SelectStarSite(i);
+                at += 33f;
+            }
+
+            if (starSite >= 0)
+            {
+                var site = starCatalog.sites[starSite];
+                string block = starSiteBlock?.Invoke(site.id);
+                bool oldEnabled = GUI.enabled;
+                GUI.enabled = oldEnabled && block == null;
+                if (GUI.Button(new Rect(657f, at + 4f, 303f, 33f),
+                    starRoute == site.id ? "Confirm flight" : "Plot course", selected)) ActivateStarSite();
+                GUI.enabled = oldEnabled;
+                if (!ShipNavigationOpen) return;
+                GUI.Label(new Rect(658f, at + 41f, 304f, 54f), starStatus ?? block ?? site.description, body);
+            }
+            else
+                GUI.Label(new Rect(658, 305, 304, 56), "No playable landing corridor is registered.", body);
+
+            float listY = starSite >= 0 ? 507f : 369f;
+            const float row = 26f;
+            var list = new Rect(657f, listY, 303f, 640f - listY);
+            starList = GUI.BeginScrollView(list, starList, new Rect(0f, 0f, 282f, starCatalog.bodies.Length * row));
+            for (int i = 0; i < starCatalog.bodies.Length; i++)
+                if (GUI.Button(new Rect(0f, i * row, 280f, row - 2f), starCatalog.bodies[i].name,
+                    i == starBody ? selected : button)) SelectStarBody(i, false);
+            GUI.EndScrollView();
+        }
+
+        void DrawStarMapLabels(Rect viewport)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            for (int i = 0; i < starCatalog.bodies.Length; i++)
+            {
+                var item = starCatalog.bodies[i];
+                if (i != starBody && item.kind != "Planet" && item.kind != "Gas giant" && item.kind != "Ice giant" &&
+                    !(starZoom > 2f && item.parent == starCatalog.bodies[starBody].id)) continue;
+                Vector2 point = starView.ScreenPoint(i, viewport);
+                if (!viewport.Contains(point)) continue;
+                FillMap(new Rect(point.x + 6, point.y - 17, 3, 12), i == starBody ? RouteInk : MapInk);
+                GUI.Label(new Rect(point.x + 12, point.y - 27, Mathf.Min(167, viewport.xMax - point.x), 28), item.name, body);
+            }
+            int mars = Array.FindIndex(starCatalog.bodies, body => body.id == "mars");
+            if (mars < 0) return;
+            var marker = starView.ScreenPoint(mars, viewport) + new Vector2(12, 16);
+            if (viewport.Contains(marker))
+            {
+                FillMap(new Rect(marker.x, marker.y, 5, 5), RouteInk);
+                GUI.Label(new Rect(marker.x + 8, marker.y - 7, 156, 28), "Vesper-9", body);
+            }
+        }
+
+        void DrawStarMapInput(Rect viewport)
+        {
+            var input = Event.current;
+            if (input.type == EventType.ScrollWheel && viewport.Contains(input.mousePosition))
+            {
+                ZoomStarMap(-input.delta.y * .35f);
+                input.Use();
+            }
+            else if (input.type == EventType.MouseDown && input.button == 0 && viewport.Contains(input.mousePosition))
+            {
+                starDrag = true;
+                starPointer = input.mousePosition;
+                input.Use();
+            }
+            else if (input.type == EventType.MouseDrag && input.button == 0 && starDrag)
+            {
+                RotateStarMap(new Vector2(input.delta.x, -input.delta.y) * .38f);
+                input.Use();
+            }
+            else if (input.type == EventType.MouseUp && input.button == 0 && starDrag)
+            {
+                starDrag = false;
+                if ((input.mousePosition - starPointer).sqrMagnitude < 16f && viewport.Contains(input.mousePosition))
+                {
+                    int bodyIndex = starView.Pick(input.mousePosition, viewport);
+                    if (bodyIndex >= 0) SelectStarBody(bodyIndex, true);
+                }
+                input.Use();
+            }
+        }
+    }
+}

@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
         public float WalkSpeed=1.5f;
         public MeridianStreetWalker ConversationPartner;
         NavMeshAgent nav;
+        readonly NavMeshPath route = new();
         PenalColonyActor animation;
         bool outbound=true;
         float pause, next;
@@ -20,7 +21,7 @@ namespace FarAwayHome.Gameplay
             var animator=GetComponentInChildren<Animator>();
             if(animator)animator.fireEvents=false;
             animation=gameObject.AddComponent<PenalColonyActor>();
-            animation.Bind(animator,Idle,Walk,null);
+            animation.Bind(animator,Idle,Walk,null, groundFeet: true);
             if(animator)animator.cullingMode=AnimatorCullingMode.CullCompletely;
             nav.speed=Role==Occupation.Jogger?3.2f:WalkSpeed;
             nav.stoppingDistance=.25f;
@@ -30,10 +31,14 @@ namespace FarAwayHome.Gameplay
         void Choose()
         {
             if(!nav.enabled||!nav.isOnNavMesh)return;
-            nav.SetDestination(transform.parent.TransformPoint(outbound?EndLocal:StartLocal));
+            var destination = transform.parent.TransformPoint(outbound ? EndLocal : StartLocal);
+            if (!PrivateResidence.Contains(destination) && nav.CalculatePath(destination, route) &&
+                route.status == NavMeshPathStatus.PathComplete && !PrivateResidence.Crosses(route))
+                nav.SetPath(route);
         }
         void Update()
         {
+            if (nav && PrivateResidence.MoveOutside(transform, nav)) Choose();
             if(!nav||!nav.isOnNavMesh)return;
             animation.SetLocomotion(nav.velocity.magnitude);
             if(Time.time<next)return;

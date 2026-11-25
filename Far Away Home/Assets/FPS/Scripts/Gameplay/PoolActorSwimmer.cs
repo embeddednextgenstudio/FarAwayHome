@@ -7,6 +7,9 @@ namespace FarAwayHome.Gameplay
     {
         public CommunalPool Pool;
         public float Phase;
+        internal bool ShorelineRoute;
+        internal Vector2 ShoreCenter;
+        internal Vector2 ShoreRadius = new Vector2(2.8f, 2.1f);
         Animator animator;
         Transform leftArm,rightArm,leftForearm,rightForearm,leftLeg,rightLeg;
         Quaternion la,ra,lf,rf,ll,rl;
@@ -17,6 +20,7 @@ namespace FarAwayHome.Gameplay
         bool followerEnabled,driverEnabled,companionEnabled,navEnabled,animatorEnabled;
         bool initialized;
         float started;
+        WaterActivityWardrobe clothing;
         public void BeginCompanion(CompanionBedSleep ally)
         {
             companion=ally;
@@ -30,7 +34,11 @@ namespace FarAwayHome.Gameplay
             if(nav){navEnabled=nav.enabled;nav.enabled=false;}
             Bind();
         }
-        void Start(){if(!initialized)Bind();}
+        void Start()
+        {
+            clothing=WaterActivityWardrobe.Acquire(transform);
+            if(!initialized)Bind();
+        }
         void Bind()
         {
             animator=GetComponentInChildren<Animator>();
@@ -50,10 +58,14 @@ namespace FarAwayHome.Gameplay
         }
         void LateUpdate()
         {
-            if(!initialized||!Pool)return;
+            if(!Pool)return;
+            if(!leftArm||!rightArm||!leftLeg||!rightLeg){Bind();if(!leftArm||!rightArm||!leftLeg||!rightLeg)return;}
+            if(!initialized)return;
             float t=(Time.time-started)*.15f+Phase;
-            var local=new Vector3(Mathf.Cos(t)*Pool.WaterSize.x*.30f,Pool.Surface-.06f+Mathf.Sin(t*7)*.035f,Mathf.Sin(t)*Pool.WaterSize.y*.23f);
-            var direction=Pool.transform.TransformDirection(new Vector3(-Mathf.Sin(t)*Pool.WaterSize.x*.30f,0,Mathf.Cos(t)*Pool.WaterSize.y*.23f));
+            Vector2 radius = ShorelineRoute ? ShoreRadius : new Vector2(Pool.WaterSize.x * .30f, Pool.WaterSize.y * .23f);
+            Vector2 center = ShorelineRoute ? ShoreCenter : Vector2.zero;
+            var local=new Vector3(center.x + Mathf.Cos(t)*radius.x,Pool.Surface-.06f+Mathf.Sin(t*7)*.035f,center.y + Mathf.Sin(t)*radius.y);
+            var direction=Pool.transform.TransformDirection(new Vector3(-Mathf.Sin(t)*radius.x,0,Mathf.Cos(t)*radius.y));
             var position=Pool.transform.TransformPoint(local);
             var rotation=Quaternion.LookRotation(direction,Vector3.up)*Quaternion.Euler(90,0,0);
             if(Pool.Waves){position.y=Pool.Waves.HeightAt(position)-.06f;rotation=Quaternion.FromToRotation(Vector3.up,Pool.Waves.NormalAt(position))*rotation;}
@@ -66,6 +78,15 @@ namespace FarAwayHome.Gameplay
             leftLeg.localRotation=ll*Quaternion.Euler(Mathf.Sin(stroke*2)*11,0,0);
             rightLeg.localRotation=rl*Quaternion.Euler(-Mathf.Sin(stroke*2)*11,0,0);
         }
+        internal void FinishAmbientSwim()
+        {
+            if (animator) animator.enabled = animatorEnabled;
+            enabled = false;
+            initialized = false;
+            leftArm = rightArm = leftLeg = rightLeg = null;
+        }
+
+        void OnDestroy() => clothing?.Dispose();
         public void EndSwim()
         {
             if(!companion)return;

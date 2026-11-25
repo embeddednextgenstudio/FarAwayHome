@@ -1,3 +1,4 @@
+using FarAwayHome.Gameplay;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
@@ -14,6 +15,7 @@ namespace FarAwayHome.World
         public AudioSource Speaker;
         public Transform Destination;
         bool active;
+        AudioSource doorSound;
         Vector3 closedPosition;
         string status;
         float statusUntil;
@@ -48,6 +50,7 @@ namespace FarAwayHome.World
                     if (active && actor && Vector3.Distance(actor.bounds.center, transform.position + Vector3.up) < 1.45f)
                         return false;
                     active = !active;
+                    SciFiSoundBank.PlayDoor(this,ref doorSound,active,.51f);
                     Panel.transform.localPosition = closedPosition + (active ? Vector3.left * 2.45f : Vector3.zero);
                     return true;
                 case Use.Radio:
@@ -59,6 +62,7 @@ namespace FarAwayHome.World
                     return true;
                 case Use.Lift:
                     if (!actor || !Destination) return false;
+                    SciFiSoundBank.PlayAt(Destination,SciFiSoundBank.Cue.Lift,.46f,14f);
                     actor.enabled = false;
                     actor.transform.position = Destination.position;
                     actor.enabled = true;

@@ -68,6 +68,7 @@ namespace FarAwayHome.Gameplay
         Canvas[] screenCanvases;
         AudioListener playerListener;
         Material beamMaterial;
+        readonly System.Collections.Generic.Dictionary<Material, Material> infantryArmor = new();
         InvasionGunfire groundGunfire;
         bool playerViewEnabled, listenerEnabled, mayAIEnabled, mayAgentEnabled;
         bool civilianShots, playerWasDown, attackersDeployed, mayTakesFire;
@@ -475,7 +476,12 @@ namespace FarAwayHome.Gameplay
             root.transform.SetParent(group.transform, false);
             root.transform.SetPositionAndRotation(point + (drone ? Vector3.up * 1.8f : Vector3.zero), Quaternion.Euler(0, -90f, 0));
             var model = Instantiate(prefab, root.transform, false);
-            if (!drone) HeroCelLighting.Attach(model);
+            foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            if (!drone)
+            {
+                PenalColonyCampaign.UseUrpArmor(model, infantryArmor);
+                HeroCelLighting.Attach(model);
+            }
             var motion = InvasionCombatMotion.Attach(root, model.transform);
             var box = root.AddComponent<CapsuleCollider>();
             box.height = height;
@@ -485,6 +491,13 @@ namespace FarAwayHome.Gameplay
             health.MaxHealth = hp;
             health.Restore(hp);
             root.AddComponent<Damageable>();
+            if (!drone) CitySecurityPatrol.AddHumanoidHitZones(model.GetComponentInChildren<Animator>(), root.layer);
+            else
+            {
+                box.direction = 2;
+                box.height = 1.65f;
+                box.center = Vector3.up * .26f;
+            }
             if (phase == Phase.Patrol && FindAnyObjectByType<ActorsManager>())
             {
                 var marker = new GameObject("Companion aim target").transform;
@@ -511,7 +524,7 @@ namespace FarAwayHome.Gameplay
             };
             health.OnDie += () =>
             {
-                box.enabled = false;
+                foreach (var shape in root.GetComponentsInChildren<Collider>()) shape.enabled = false;
                 if (hp >= 300 && !heavy && phase == Phase.Battle)
                 {
                     escapeCommander = root.transform;
@@ -519,6 +532,9 @@ namespace FarAwayHome.Gameplay
                 }
                 PlayEnemySound(hp >= 260 ? commanderDeath : soldierDeath, root.transform.position + Vector3.up, .95f, 1f);
                 motion?.Fall();
+                WorldHackPanel.RegisterDevice(root,
+                    $"earth-intel:{label}:{Mathf.RoundToInt(point.x)}:{Mathf.RoundToInt(point.z)}",
+                    drone ? WorldHackTerminal.Device.Drone : WorldHackTerminal.Device.Cyborg);
                 if (drone) StartCoroutine(DroneCrash(root.transform,Ground(root.transform.position) + Vector3.up * .24f));
                 else if (motion && motion.HasRig) motion.BeginRagdoll();
             };
@@ -970,6 +986,7 @@ namespace FarAwayHome.Gameplay
             if (orbitalView) EndOrbitalShot();
             if (cinema) ReleaseCamera();
             if (beamMaterial) Destroy(beamMaterial);
+            foreach (var material in infantryArmor.Values) if (material) Destroy(material);
             if (flightBeam) Destroy(flightBeam);
             if (starMaterial) Destroy(starMaterial);
             if (podHull) Destroy(podHull);

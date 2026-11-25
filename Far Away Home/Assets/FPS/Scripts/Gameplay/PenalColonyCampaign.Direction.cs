@@ -152,7 +152,8 @@ namespace FarAwayHome.Gameplay
 
         void PlayInterlock(AudioSource source)
         {
-            if (source && cast && cast.Door) source.PlayOneShot(cast.Door, .55f);
+            var clip = SciFiSoundBank.Get(SciFiSoundBank.Cue.DoorOpen, cast ? cast.Door : null);
+            if (source && clip) source.PlayOneShot(clip, .55f);
         }
 
         void SoundAlarm()

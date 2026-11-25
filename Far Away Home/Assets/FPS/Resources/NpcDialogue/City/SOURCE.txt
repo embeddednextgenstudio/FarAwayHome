@@ -1,0 +1,6 @@
+Far Away Home original NPC scripts, synthesized with Kokoro-82M v1.0.
+Model author: Hexgrad. Model release: https://huggingface.co/hexgrad/Kokoro-82M
+Model license: Apache License 2.0.
+ONNX conversion and generation wrapper: https://github.com/thewh1teagle/kokoro-onnx
+English voices: af_heart and am_michael.
+The model and synthesis tools are build-time only.

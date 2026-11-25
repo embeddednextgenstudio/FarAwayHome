@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -20,7 +21,7 @@ namespace FarAwayHome.Gameplay.Social
         double nextFamilyMatch;
         float nextHomeCheck;
         bool insideFamilyHome;
-        const int NurseryVisualLimit = 5;
+        const int HomeFamilyVisualLimit = 5;
         const int ResidentVisualLimit = 8;
 
         internal bool PlanFamilyChild(CompanionBedSleep mother, out string reason)
@@ -41,16 +42,37 @@ namespace FarAwayHome.Gameplay.Social
 
         bool NearFamilyHome(bool meridian)
         {
+            var nurseryRoom = FamilyUnitInterior.NurseryFor(Player);
+            if (nurseryRoom) return nurseryRoom.NurseryDistrict == meridian;
             if (!Player || (Player.transform.position.x > 500f) != meridian) return false;
             if (Time.unscaledTime < nextHomeCheck) return insideFamilyHome;
             nextHomeCheck = Time.unscaledTime + .35f;
             Vector3 point = Player.transform.position;
             insideFamilyHome = FindObjectsByType<CompanionResidenceRooms>()
-                .Any(home => home.SecondCity == meridian && home.Interior && home.Interior.bounds.SqrDistance(point) < 1.2f);
+                .Any(home => home.SecondCity == meridian && home.Interior && FamilyHomeContains(home.Interior, point));
             if (!insideFamilyHome)
                 insideFamilyHome = CompanionBedSleep.ActiveResidents.Any(home => home && !home.IsSeparated &&
-                    home.HomeInterior && home.HomeInterior.bounds.SqrDistance(point) < 1.2f);
+                    home.HomeInterior && FamilyHomeContains(home.HomeInterior, point));
             return insideFamilyHome;
+        }
+
+        static bool FamilyHomeContains(BoxCollider volume, Vector3 point) =>
+            new Bounds(volume.center, volume.size + Vector3.one * .35f)
+                .Contains(volume.transform.InverseTransformPoint(point));
+
+        bool CanUseNurseryShortcut() =>
+            Player && Player.isActiveAndEnabled && Player.TryGetComponent<PlayerInputHandler>(out var input) && input.CanProcessInput() &&
+            !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&
+            !HomeFoodStation.CapturesInput && !DialogueCloseUp.IsActive &&
+            (FamilyUnitInterior.NurseryFor(Player) || NearFamilyHome(Player.transform.position.x > 500f));
+
+        void ToggleNursery()
+        {
+            if (FamilyUnitInterior.NurseryFor(Player) is { } room)
+                room.LeaveNursery();
+            else
+                FamilyUnitInterior.OpenNursery(Player, Player.transform.position.x > 500f);
+            UpdateNursery();
         }
 
         bool TrySeedStarterBaby()
@@ -129,9 +151,14 @@ namespace FarAwayHome.Gameplay.Social
 
         void UpdateNursery()
         {
-            var visible = Ledger.State.children.Where(c => Ledger.Age(c) is >= 0 and < 18 && NearFamilyHome(c.meridian))
-                .OrderByDescending(c => c.id == familySelection).ThenBy(c => c.unit).Take(NurseryVisualLimit).ToArray();
-            foreach (var stale in nursery.Keys.Where(id => visible.All(c => c.id != id)).ToArray())
+            var room = FamilyUnitInterior.NurseryFor(Player);
+            var visible = room
+                ? Ledger.State.children.Where(c => c.meridian == room.NurseryDistrict && Ledger.Age(c) is >= 0 and < 2)
+                    .OrderBy(c => c.unit).Take(SocialLedger.FamilyLimit).ToArray()
+                : Ledger.State.children.Where(c => Ledger.Age(c) is >= 0 and < 18 && NearFamilyHome(c.meridian))
+                    .OrderByDescending(c => c.id == familySelection).ThenBy(c => c.unit).Take(HomeFamilyVisualLimit).ToArray();
+            var kept = new HashSet<string>(visible.Select(c => c.id));
+            foreach (var stale in nursery.Keys.Where(id => !kept.Contains(id)).ToArray())
             {
                 if (nursery[stale]) Destroy(nursery[stale].gameObject);
                 nursery.Remove(stale);
@@ -141,14 +168,22 @@ namespace FarAwayHome.Gameplay.Social
                 var child = visible[i];
                 int age = Ledger.Age(child);
                 int stage = age < 2 ? 0 : age < 7 ? 1 : age < 13 ? 2 : 3;
-                if (nursery.TryGetValue(child.id, out var current) && current && current.Stage == stage) continue;
+                var parent = room ? room.transform : transform;
+                if (nursery.TryGetValue(child.id, out var current) && current && current.Stage == stage &&
+                    current.transform.parent == parent)
+                {
+                    if (room) room.PlaceInfant(current.transform, i);
+                    continue;
+                }
                 if (current) Destroy(current.gameObject);
-                if (!TryNurseryPoint(child, i, out var point)) { nursery.Remove(child.id); continue; }
+                Vector3 point = default;
+                if (!room && !TryNurseryPoint(child, i, out point)) { nursery.Remove(child.id); continue; }
                 var obj = new GameObject(child.name + " · family");
-                obj.transform.SetParent(transform, false);
-                obj.transform.position = point;
+                obj.transform.SetParent(parent, false);
+                if (room) room.PlaceInfant(obj.transform, i);
+                else obj.transform.position = point;
                 var model = obj.AddComponent<FamilyChildVisual>();
-                model.Build(child.name, child.female, stage, child.unit);
+                model.Build(child.name, child.female, stage, child.unit, fixedBassinet: room != null);
                 nursery[child.id] = model;
             }
         }
@@ -291,6 +326,7 @@ namespace FarAwayHome.Gameplay.Social
             if (!panelOpen) { oldLock = Cursor.lockState; oldCursor = Cursor.visible; }
             panelOpen = true;
             selected = "family";
+            detailScroll = Vector2.zero;
             phoneCall = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -299,6 +335,23 @@ namespace FarAwayHome.Gameplay.Social
         void DrawFamily()
         {
             GUILayout.Label($"Family · {Ledger.State.children.Count} / {SocialLedger.FamilyLimit}", heading);
+            var room = FamilyUnitInterior.NurseryFor(Player);
+            if (room)
+            {
+                if (GUILayout.Button("Return home from nursery", button))
+                {
+                    ClosePanel();
+                    ToggleNursery();
+                    return;
+                }
+            }
+            else if (Player && NearFamilyHome(Player.transform.position.x > 500f) &&
+                GUILayout.Button("Visit nursery · 100 bassinets", button))
+            {
+                ClosePanel();
+                ToggleNursery();
+                return;
+            }
             if (Ledger.State.children.Count == 0)
             {
                 GUILayout.Label("Use Plan a child together with an eligible partner at home.", body);

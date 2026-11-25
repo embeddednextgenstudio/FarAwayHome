@@ -83,8 +83,9 @@ namespace FarAwayHome.LivingWorld
         public FAHLivingWorldZone PlannedZone => plannedZone;
         public int SocialInteractions => socialCount;
         public int PlayerMeetings => memory?.PlayerMeetings ?? 0;
-        public bool CanInteract => EnableRoutineV2 && startedRoutine && CanTalkToPlayer &&
-            isActiveAndEnabled && !m_WithCouple && Time.time >= dangerUntil && State != RoutineState.Dormant;
+        public bool CanInteract => CanTalkToPlayer && isActiveAndEnabled && !m_WithCouple &&
+            Time.time >= dangerUntil && State != RoutineState.Dormant &&
+            (!EnableRoutineV2 || startedRoutine);
         public string DisplayLabel => string.IsNullOrWhiteSpace(DisplayName) ? name : DisplayName;
 
         void StartRoutine()
@@ -112,7 +113,7 @@ namespace FarAwayHome.LivingWorld
 
         void OnEnable()
         {
-            if (EnableRoutineV2 && startedRoutine && !residents.Contains(this)) residents.Add(this);
+            if (!residents.Contains(this)) residents.Add(this);
         }
 
         void BindToWalkableGround()
@@ -417,12 +418,52 @@ namespace FarAwayHome.LivingWorld
             if (!CanInteract || socialWithPlayer) return false;
             EndConversation();
             socialWithPlayer = true;
-            memory.PlayerMeetings = Mathf.Min(999, memory.PlayerMeetings + 1);
-            memoryDirty = true;
+            if (memory != null)
+            {
+                memory.PlayerMeetings = Mathf.Min(999, memory.PlayerMeetings + 1);
+                memoryDirty = true;
+            }
             return true;
         }
 
-        public void EndDialogue() => socialWithPlayer = false;
+        AudioSource playerDialogueVoice;
+        FarAwayHome.Gameplay.CompanionAudioLipSync playerDialogueLips;
+
+        public void EndDialogue()
+        {
+            socialWithPlayer = false;
+            if (playerDialogueVoice) playerDialogueVoice.Stop();
+        }
+
+        string SpeakPlayerReply(FarAwayHome.Gameplay.NpcVoice.Dialogue line)
+        {
+            var identity = GetComponent<FarAwayHome.Gameplay.Social.SocialIdentity>();
+            var avatar = GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>();
+            bool female = identity ? identity.Female : avatar && (avatar.activeRace.name?.IndexOf("female", StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
+            var clip = line.Record(female);
+            if (!clip) return line.Text;
+            if (!playerDialogueVoice)
+            {
+                var emitter = new GameObject("Resident dialogue voice");
+                emitter.transform.SetParent(transform, false);
+                emitter.transform.localPosition = Vector3.up * 1.55f;
+                playerDialogueVoice = emitter.AddComponent<AudioSource>();
+                playerDialogueVoice.playOnAwake = false;
+                playerDialogueVoice.spatialBlend = 1f;
+                playerDialogueVoice.minDistance = 2f;
+                playerDialogueVoice.maxDistance = 12f;
+                playerDialogueVoice.dopplerLevel = 0f;
+                playerDialogueLips = GetComponentInChildren<FarAwayHome.Gameplay.CompanionAudioLipSync>();
+                if (!playerDialogueLips && animator)
+                    playerDialogueLips = gameObject.AddComponent<FarAwayHome.Gameplay.CompanionAudioLipSync>();
+            }
+            playerDialogueVoice.clip = clip;
+            playerDialogueVoice.Play();
+            if (playerDialogueLips) playerDialogueLips.SetStoryVoice(playerDialogueVoice);
+            return line.Text;
+        }
+
+        internal string VoiceGreeting() => SpeakPlayerReply(FarAwayHome.Gameplay.NpcVoice.Idle);
 
         public string Reply(int question)
         {
@@ -432,19 +473,15 @@ namespace FarAwayHome.LivingWorld
                 memoryDirty = true;
             }
             string place = currentZone ? currentZone.name : plannedZone ? plannedZone.name : "this district";
+            if (question != 0 && playerDialogueVoice) playerDialogueVoice.Stop();
             if (question == 1)
                 return $"{DisplayLabel}. I work as {Profession}. Right now I'm {Describe(CurrentActivity)} near {place}.";
             if (question == 2)
                 return plannedZone ? $"I'm headed to {plannedZone.name} for part of my routine." : "I'm staying here for the moment.";
-            if (PlayerMeetings > 1) return Traits == Personality.Reserved ? "Good to see you again." : "Hey, we meet again!";
-            switch (Traits)
-            {
-                case Personality.Friendly: return "Hello! Good to see someone new around here.";
-                case Personality.Curious: return "Hi. What brings you to this part of the colony?";
-                case Personality.Adventurous: return "Hey. Seen anything interesting outside the colony?";
-                case Personality.Cautious: return "Hello. Things have been quiet here so far.";
-                default: return "Hello. I can talk for a moment.";
-            }
+            int district = transform.position.x is > 800f and < 1370f ? 1 :
+                transform.position.x is > -150f and < 180f ? 0 : -1;
+            return SpeakPlayerReply(FarAwayHome.Gameplay.NpcVoice.Neighborhood(district,
+                ((int)Traits + PlayerMeetings) % 2 != 0));
         }
 
         static string Describe(Activity activity)

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FarAwayHome.Gameplay
 {
-    public sealed class CityDanceHologram : MonoBehaviour
+    public sealed partial class CityDanceHologram : MonoBehaviour
     {
         public HomeCompanionComputer.ModelPreset Model;
         public FAHClubDanceProfile Dances;
@@ -26,11 +26,16 @@ namespace FarAwayHome.Gameplay
             foreach(var c in figure.GetComponentsInChildren<Collider>(true))DestroyImmediate(c);
             figure.SetActive(false);
             figure.transform.SetParent(transform,false);
+            if (name == "Exterior visible effects" ||
+                (transform.parent && transform.parent.name.EndsWith("public hologram",System.StringComparison.OrdinalIgnoreCase)))
+                figure.transform.localRotation = Quaternion.Euler(0f,180f,0f) * figure.transform.localRotation;
             appearance=new HomeCompanionAppearance(figure.transform,Model,null);
             ApplyWardrobe();
-            var animator=figure.GetComponent<Animator>();animator.fireEvents=false;
+            var animator=figure.GetComponentInChildren<Animator>(true);
+            if (animator) { animator.fireEvents = false; animator.applyRootMotion = false; }
             figure.SetActive(true);
-            if(FAHClubDancePlayback.CanPlay(Dances))
+            InitializeGuide(animator);
+            if(animator && FAHClubDancePlayback.CanPlay(Dances))
                 playback=new FAHClubDancePlayback(animator,Dances,Seed,Time.time);
             Destroy(staging);
             initialized=true;
@@ -62,14 +67,16 @@ namespace FarAwayHome.Gameplay
         {
             if(!initialized)return;
             if(IsDeveloperVariant!=HomeCompanionComputer.DevelopmentUnlocked)ApplyWardrobe();
+            UpdateGuide();
             playback?.Tick(Time.time);
         }
-        void OnDisable(){playback?.Dispose();playback=null;}
+        void OnDisable(){StopGuide();playback?.Dispose();playback=null;}
         void OnEnable()
         {
             if(!initialized||!figure)return;
+            if (IsPublicGuide && !Guides.Contains(this)) Guides.Add(this);
             if(FAHClubDancePlayback.CanPlay(Dances))
-                playback=new FAHClubDancePlayback(figure.GetComponent<Animator>(),Dances,Seed,Time.time);
+                playback=new FAHClubDancePlayback(figure.GetComponentInChildren<Animator>(),Dances,Seed,Time.time);
         }
         void OnDestroy()
         {

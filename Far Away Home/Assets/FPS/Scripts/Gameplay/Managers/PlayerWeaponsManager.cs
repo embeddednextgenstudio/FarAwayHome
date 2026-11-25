@@ -212,7 +212,8 @@ namespace Unity.FPS.Gameplay
         // Sets the FOV of the main camera and the weapon camera simultaneously
         public void SetFov(float fov)
         {
-            m_PlayerCharacterController.PlayerCamera.fieldOfView = fov;
+            if (!FarAwayHome.Gameplay.DialogueCloseUp.OwnsView(m_PlayerCharacterController.PlayerCamera))
+                m_PlayerCharacterController.PlayerCamera.fieldOfView = fov;
             WeaponCamera.fieldOfView = fov * WeaponFovMultiplier;
         }
 

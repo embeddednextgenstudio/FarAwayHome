@@ -74,8 +74,8 @@ namespace FarAwayHome.Gameplay
             bool open = Time.time - m_LastNearby <= HoldOpenSeconds;
             if (open != m_WasOpen)
             {
-                AudioClip clip = open ? OpenSound : CloseSound;
-                if (clip != null && m_Audio != null) m_Audio.PlayOneShot(clip, SoundVolume);
+                SciFiSoundBank.PlayDoor(this, ref m_Audio, open, SoundVolume, airlock: true,
+                    fallback: open ? OpenSound : CloseSound);
                 m_WasOpen = open;
             }
             float step = SlideSpeed * Time.deltaTime;

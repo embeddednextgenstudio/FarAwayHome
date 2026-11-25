@@ -1,0 +1,13 @@
+Police asset credits
+
+"Alyx" by Zizian1987
+Archive: alyx.zip
+Author: https://sketchfab.com/493caf85284a49b4a090c9c6eb1935
+License supplied with the asset: https://creativecommons.org/licenses/by/4.0/
+Source archive. The supplied mesh has no skeleton or animations.
+
+"2013 Ford Shelby GT500 - Patrol" by Ddiaz Design
+Archive: 2013-ford-shelby-gt500-patrol.zip
+Source: https://skfb.ly/pONP7
+License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Noncommercial reference archive.

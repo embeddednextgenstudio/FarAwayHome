@@ -9,6 +9,9 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         const string MessageSaveKey="FarAwayHome.Messenger.v1";
+        const string MaximeActorName = "MainHub_FemaleSoldier_Companion";
+        const string MaximeLegacyChatKey = "ally:Soldier";
+        const string MaximeChatKey = "ally:Maxime";
         [Serializable] public sealed class PhoneMessage
         {
             public string text,photo,destination;public bool outgoing;public int emoji=-1,playerReaction=-1,allyReaction=-1;
@@ -27,11 +30,13 @@ namespace FarAwayHome.Gameplay
         string portraitKey;
         int portraitFrame;
         string compose="",messageStatus;
-        int replySelection,reacting=-1,pendingIntent;
+        int replySelection,reacting=-1;
+        PhoneMessage pendingMessage;
         float replyAt,nextCasual;
         PhoneThread pendingThread;
-        string pendingName;
+        CompanionBedSleep pendingRecipient;
         readonly Dictionary<string,Texture2D> portraits=new();
+        static Dictionary<string,List<string>> romanticReplies;
         readonly string[] quickMessages={"How are you?","Come here","Can I visit?","Let's go swimming","Jet ski race?"};
 
         void LoadMessages()
@@ -51,15 +56,69 @@ namespace FarAwayHome.Gameplay
         }
         PhoneThread ThreadFor(CompanionBedSleep ally)
         {
-            LoadMessages();string key=ChatKey(ally);var t=messages.threads.Find(x=>x.key==key);
+            LoadMessages();
+            if (ally.name == MaximeActorName) return MaximeThread(messages);
+            string key=ChatKey(ally);var t=messages.threads.Find(x=>x.key==key);
             if(t==null){t=new PhoneThread{key=key,name=ally.CompanionName};messages.threads.Add(t);}
             t.name=ally.CompanionName;return t;
         }
+
+        static bool IsMaximeThread(PhoneThread thread) =>
+            thread != null && (thread.key == MaximeLegacyChatKey || thread.key == MaximeChatKey);
+
+        static PhoneThread MaximeThread(PhoneArchive archive)
+        {
+            var thread = archive.threads.Find(candidate => candidate.key == MaximeLegacyChatKey)
+                ?? archive.threads.Find(candidate => candidate.key == MaximeChatKey);
+            if (thread == null)
+            {
+                thread = new PhoneThread { key = MaximeLegacyChatKey };
+                archive.threads.Add(thread);
+            }
+            thread.name = "Maxime";
+            return thread;
+        }
+
+        CompanionBedSleep FindMaximeActor()
+        {
+            foreach (var ally in CompanionBedSleep.ActiveResidents)
+                if (ally && ally.name == MaximeActorName && ally.isActiveAndEnabled)
+                    return ally;
+            return Array.Find(FindObjectsByType<CompanionBedSleep>(FindObjectsInactive.Include),
+                ally => ally.name == MaximeActorName);
+        }
+
+        List<CompanionBedSleep> OtherMessageContacts()
+        {
+            var contacts = PhoneContacts();
+            contacts.RemoveAll(ally => ally.name == MaximeActorName);
+            return contacts;
+        }
+
+        bool CanComposeChat => openThread != null &&
+            (chatAlly ? !chatAlly.IsSeparated : IsMaximeThread(openThread));
+        bool ChatAllyAvailable => chatAlly && chatAlly.isActiveAndEnabled && !chatAlly.IsSeparated;
+
+        void OpenMaximeChat()
+        {
+            if (HasAnyCall) return;
+            LoadMessages();
+            OpenChat(MaximeThread(messages), FindMaximeActor());
+        }
+
         public void OpenAllyChat(CompanionBedSleep ally)
         {
             if(!ally||ally.IsSeparated||HasAnyCall)return;
-            chatAlly=ally;openThread=ThreadFor(ally);reacting=-1;replySelection=0;chatScroll.y=100000;compose="";SetPage(Page.Phone);
-            if(openThread.messages.Count==0)AddMessage(openThread,false,"Hey! You can call me or leave a message here.");
+            OpenChat(ThreadFor(ally), ally);
+        }
+
+        void OpenChat(PhoneThread thread, CompanionBedSleep ally)
+        {
+            chatAlly=ally;openThread=thread;reacting=-1;replySelection=0;chatScroll.y=100000;compose="";voiceDraft=focusDictatedDraft=false;messageStatus=null;
+            DrawLegacyPhone = showSavedContacts = false;
+            SetPage(Page.Phone);
+            if(openThread.messages.Count==0 && ChatAllyAvailable)
+                AddMessage(openThread,false,"Hey! You can call me or leave a message here.");
         }
         PhoneMessage AddMessage(PhoneThread t,bool outgoing,string text,int emoji=-1,bool invitation=false)
         {
@@ -69,12 +128,23 @@ namespace FarAwayHome.Gameplay
         }
         public void SendAllyMessage(string text,int emoji=-1)
         {
-            if(openThread==null||!chatAlly||pendingThread!=null)return;
+            if (IsMaximeThread(openThread) && !ChatAllyAvailable) chatAlly = FindMaximeActor();
+            if (!CanComposeChat)
+            {
+                messageStatus = "This contact is unavailable.";
+                return;
+            }
+            if (pendingThread != null)
+            {
+                messageStatus = "Waiting for the previous message.";
+                return;
+            }
             text=(text??"").Trim();if(text.Length>240)text=text.Substring(0,240);
             if(text.Length==0&&emoji<0)return;
-            emoji=Mathf.Clamp(emoji,-1,5);AddMessage(openThread,true,text,emoji);compose="";
-            pendingThread=openThread;pendingName=chatAlly.CompanionName;replyAt=Time.unscaledTime+1.4f;
-            pendingIntent=emoji>=0?10+emoji:text.Equals("Come here",StringComparison.OrdinalIgnoreCase)?1:text.Equals("Can I visit?",StringComparison.OrdinalIgnoreCase)?2:text.Contains("swimming")?3:text.Contains("ski")?4:0;
+            emoji=Mathf.Clamp(emoji,-1,5);
+            pendingMessage=AddMessage(openThread,true,text,emoji);compose="";voiceDraft=false;
+            pendingThread=openThread;pendingRecipient=chatAlly;replyAt=Time.unscaledTime+1.4f;
+            messageStatus = ChatAllyAvailable ? null : "Message saved. " + openThread.name + " is away right now.";
         }
         public void ReactToAllyMessage(int index,int emoji)
         {
@@ -84,10 +154,21 @@ namespace FarAwayHome.Gameplay
         public bool AcceptAllyInvitation(int index)
         {
             if(openThread==null||index<0||index>=openThread.messages.Count)return false;
-            var m=openThread.messages[index];if(!m.invitation||m.handled||!chatAlly)return false;
+            var m=openThread.messages[index];if(!m.invitation||m.handled)return false;
+            if (!ChatAllyAvailable)
+            {
+                messageStatus = openThread.name + " is unavailable right now.";
+                return false;
+            }
             if(!string.IsNullOrEmpty(m.destination)){if(!TravelToActivity(chatAlly,m.destination))return false;}
             else if(!MoveForInvitation(chatAlly,true))return false;
-            m.handled=true;SaveMessages();SetPage(Page.Closed);return true;
+            m.handled=true;
+            SaveMessages();
+            Social.SocialWorld.Instance?.CancelHelpForTravel();
+            previousLock = CursorLockMode.Locked;
+            previousCursor = false;
+            SetPage(Page.Closed);
+            return true;
         }
         void TickMessages()
         {
@@ -96,32 +177,208 @@ namespace FarAwayHome.Gameplay
             if(Time.unscaledTime>=nextPhotoPrune){nextPhotoPrune=Time.unscaledTime+300;PruneChatPhotos();}
             if(pendingThread!=null&&Time.unscaledTime>=replyAt)
             {
-                var t=pendingThread;pendingThread=null;var ally=FindPhoneContact(pendingName);
-                if(!ally){AddMessage(t,false,"I'm unavailable right now. Try me again later.");return;}
-                var last=t.messages.Count>0?t.messages[t.messages.Count-1]:null;
-                if(last!=null&&last.outgoing)last.allyReaction=pendingIntent>=10?(pendingIntent-10):4;
-                if(pendingIntent>=10)AddMessage(t,false,"",pendingIntent==12?2:pendingIntent==11?1:0);
-                else if(pendingIntent==1)AddMessage(t,false,MoveForInvitation(ally,false)?"I'm here. What shall we do?":messageStatus);
-                else if(pendingIntent==2)AddMessage(t,false,"Come over when you're ready. Shall I send you my location?",-1,true);
-                else AddMessage(t,false,CharacterMessage(ally,pendingIntent),pendingIntent==0?0:-1);
-                SaveMessages();
+                var t = pendingThread;
+                var sent = pendingMessage;
+                pendingThread = null;
+                pendingMessage = null;
+                var ally = pendingRecipient;
+                pendingRecipient = null;
+                if (!ally && IsMaximeThread(t)) ally = FindMaximeActor();
+                if (!ally || !ally.isActiveAndEnabled || ally.IsSeparated)
+                {
+                    if (t == openThread) messageStatus = "Message saved. " + t.name + " is unavailable right now.";
+                    if (sent != null && IsMaximeThread(t) && (!ally || !ally.IsSeparated))
+                    {
+                        string reply = CommlinkIntent.Read(sent.text) == CommlinkIntent.Kind.ComeHere
+                            ? "I got your message. I can't get to you right now."
+                            : "I got your message. I'm tied up right now.";
+                        AddMessage(t,false,reply);
+                    }
+                }
+                else if (sent != null)
+                {
+                    if (sent.emoji >= 0)
+                    {
+                        sent.allyReaction = sent.emoji;
+                        AddMessage(t,false,"",sent.emoji == 2 ? 2 : sent.emoji == 1 ? 1 : 0);
+                    }
+                    else ReplyToText(t, ally, sent.text);
+                }
             }
             if(Time.unscaledTime<nextCasual||HasAnyCall||PhotoMode.IsActive)return;
             nextCasual=Time.unscaledTime+UnityEngine.Random.Range(150,240);var contacts=PhoneContacts();if(contacts.Count==0)return;
             var resident=contacts[UnityEngine.Random.Range(0,contacts.Count)];var thread=ThreadFor(resident);
+            if (LatestInvitation(thread) >= 0) return;
+            var lastSent = thread.messages.FindLast(message => message.outgoing && !string.IsNullOrWhiteSpace(message.text));
+            if (lastSent != null && !resident.VehicleSeated && UnityEngine.Random.value < .32f &&
+                CommlinkIntent.Read(lastSent.text) is CommlinkIntent.Kind.Affection or CommlinkIntent.Kind.Intimacy or CommlinkIntent.Kind.BedIntimacy)
+            {
+                AddMessage(thread,false,RomanticReply(thread, "reunion", "I miss your kiss. Come to me when you're free.",
+                    "I miss having you close. Come see me.", "I miss your body next to mine."),2);
+                return;
+            }
             if(UnityEngine.Random.value<.35f&&CanSendPhoto(resident)&&CaptureChatPhoto(thread,resident,false))return;
             int activity=UnityEngine.Random.Range(0,4);var place=ActivityLocation(activity);
             var invite=AddMessage(thread,false,place.HasValue?"Want to meet at "+place.Value.Name+"?":"Got a moment? Come say hello when you're free.",5,true);
             if(place.HasValue){invite.destination=place.Value.Name;SaveMessages();}
         }
-        string CharacterMessage(CompanionBedSleep ally,int intent)
+        static int LatestInvitation(PhoneThread thread) =>
+            thread?.messages.FindLastIndex(m => m.invitation && !m.handled) ?? -1;
+
+        void ReplyToText(PhoneThread thread, CompanionBedSleep ally, string text)
         {
-            var dialogue=ally.GetComponent<CompanionDialogue>();var profile=dialogue?dialogue.Profile:null;
-            string id=intent==3?"phone_swim":intent==4?"phone_race":"phone_mood";
-            if(profile&&profile.GameplayLines!=null)foreach(var line in profile.GameplayLines)
-                if(line!=null&&line.Id==id&&!string.IsNullOrWhiteSpace(line.Text))return line.Text;
-            return intent==3?"A swim sounds great. Meet me and we'll head to the pool.":intent==4?"You're on! Let's meet at the lake dock.":"I'm doing well. It's good to hear from you.";
+            var intent = CommlinkIntent.Read(text);
+            string matchedReply = null;
+            if (intent is CommlinkIntent.Kind.Unknown or CommlinkIntent.Kind.Affection or CommlinkIntent.Kind.Intimacy)
+                intent = CommlinkCorpus.Match(text,intent,out matchedReply);
+            int openInvite = LatestInvitation(thread);
+            var invite = openInvite >= 0 ? thread.messages[openInvite] : null;
+            string place = invite?.destination;
+            string reply;
+            switch (intent)
+            {
+                case CommlinkIntent.Kind.ComeHere:
+                    reply = MoveForInvitation(ally,false)
+                        ? "I'm here. I missed you, too. Come sit with me."
+                        : "I want to see you, too. " + messageStatus;
+                    break;
+                case CommlinkIntent.Kind.Visit:
+                    if (invite != null) { reply = "My invitation's still open. Tap Accept when you're ready."; break; }
+                    AddMessage(thread,false,"Come see me. I've got time for you.",-1,true);
+                    return;
+                case CommlinkIntent.Kind.Swim:
+                case CommlinkIntent.Kind.Beach:
+                case CommlinkIntent.Kind.Race:
+                case CommlinkIntent.Kind.Concert:
+                case CommlinkIntent.Kind.Workout:
+                case CommlinkIntent.Kind.Club:
+                    int activity = intent switch
+                    {
+                        CommlinkIntent.Kind.Workout => 0,
+                        CommlinkIntent.Kind.Club => 1,
+                        CommlinkIntent.Kind.Race => 2,
+                        CommlinkIntent.Kind.Concert => 4,
+                        _ => 3
+                    };
+                    var location = ActivityLocation(activity);
+                    if (!location.HasValue) { reply = "I'd like that. I can't get directions to that spot right now."; break; }
+                    if (place == location.Value.Name) { reply = "We're still on for " + place + ". The invitation is right here in our chat."; break; }
+                    if (invite != null) invite.handled = true;
+                    var plan = AddMessage(thread,false,"Let's do it. Meet me at " + location.Value.Name + "?",-1,true);
+                    plan.destination = location.Value.Name;
+                    SaveMessages();
+                    return;
+                case CommlinkIntent.Kind.Affection:
+                    reply = matchedReply ?? RomanticReply(thread, "affection", "I miss you too. Come to me when you're free.", "I miss your kiss. Come see me.",
+                        "I miss your body next to mine. Don't be a stranger.");
+                    break;
+                case CommlinkIntent.Kind.BedIntimacy:
+                    reply = ally.IsAtHomeForVoice
+                        ? FreshReply(thread, "Let's make love in bed. Come to me when you're ready. I love you.",
+                            "I love you. Come to bed with me when you're ready.")
+                        : "I love you. Let's make love in bed when we're both home.";
+                    break;
+                case CommlinkIntent.Kind.Boundary:
+                    reply = "Of course. There's no rush. Tell me what feels right for you.";
+                    break;
+                case CommlinkIntent.Kind.Intimacy:
+                    reply = matchedReply ?? RomanticReply(thread, "intimacy", "Come to me. I miss you, and I want some time alone with you.",
+                        "I miss your kiss. Let's talk when we're together.", "I'd rather whisper that to you in person. Come find me.");
+                    break;
+                case CommlinkIntent.Kind.PrivatePhoto:
+                    reply = "I'll send you a regular photo if you'd like. I'd rather save the flirting for when you're here.";
+                    break;
+                case CommlinkIntent.Kind.Photo:
+                    if (CanSendPhoto(ally) && CaptureChatPhoto(thread,ally,false)) return;
+                    reply = "I'd like to. Let me send you one when I get a quiet moment.";
+                    break;
+                case CommlinkIntent.Kind.FollowUp:
+                    reply = invite != null ? (string.IsNullOrEmpty(place) ? "Use Accept and I'll share my location."
+                        : "At " + place + ". Tap Accept when you want to head over.")
+                        : PreviousMessageWasIntimate(thread)
+                            ? "When we're both home and have time to ourselves. I love you."
+                            : "I'm free to make a plan. Where would you like to meet?";
+                    break;
+                case CommlinkIntent.Kind.Cancel:
+                    if (invite != null) invite.handled = true;
+                    reply = invite != null ? "No rush. We'll find another time." : "Okay. Message me when you feel like talking.";
+                    break;
+                case CommlinkIntent.Kind.Greeting:
+                    reply = FreshReply(thread,"Hey, you. What are you up to?", "I was hoping you'd text. What's on your mind?");
+                    break;
+                case CommlinkIntent.Kind.Mood:
+                    reply = FreshReply(thread,ally.VehicleSeated ? "I'm on the move right now. How's your day going?"
+                        : "Doing alright. It's nice hearing from you. How are you holding up?", "Better now that you've checked in.");
+                    break;
+                case CommlinkIntent.Kind.CheckIn:
+                    reply = !string.IsNullOrEmpty(place) ? "I'm still thinking about " + place + ". Ready when you are."
+                        : ally.IsAtHomeForVoice ? "I'm at home. Come see me if you're nearby." : "I'm out and about. Want me to come find you?";
+                    break;
+                case CommlinkIntent.Kind.Thanks: reply = "Anytime. You know where to find me."; break;
+                case CommlinkIntent.Kind.Apology: reply = "Thanks for telling me. Want to talk about it when we see each other?"; break;
+                default:
+                    reply = !string.IsNullOrEmpty(place) ? "Did you mean our plan for " + place + "? Tell me if you want to change it."
+                        : FreshReply(thread,"Tell me a little more. Is there something you want to do together?",
+                            "I'm listening. What did you have in mind?");
+                    break;
+            }
+            AddMessage(thread,false,reply);
         }
+
+        static bool PreviousMessageWasIntimate(PhoneThread thread)
+        {
+            bool latest = true;
+            for (int i = thread.messages.Count - 1; i >= 0; i--)
+            {
+                var message = thread.messages[i];
+                if (!message.outgoing || string.IsNullOrWhiteSpace(message.text)) continue;
+                if (latest) { latest = false; continue; }
+                return CommlinkIntent.Read(message.text) is CommlinkIntent.Kind.Intimacy or CommlinkIntent.Kind.BedIntimacy;
+            }
+            return false;
+        }
+
+        static string RomanticReply(PhoneThread thread, string topic, params string[] authored)
+        {
+            if (romanticReplies == null)
+            {
+                romanticReplies = new Dictionary<string,List<string>>();
+                var source = Resources.Load<TextAsset>("Commlink/RomanticReplies");
+                if (source)
+                    foreach (var line in source.text.Split('\n'))
+                    {
+                        int separator = line.IndexOf('|');
+                        if (separator < 1 || line[0] == '#') continue;
+                        string category = line.Substring(0,separator).Trim();
+                        string reply = line.Substring(separator+1).Trim();
+                        if (reply.Length == 0) continue;
+                        if (!romanticReplies.TryGetValue(category,out var pool))
+                            romanticReplies.Add(category,pool = new List<string>());
+                        if (!pool.Contains(reply)) pool.Add(reply);
+                    }
+            }
+            if (!romanticReplies.TryGetValue(topic,out var options) || UnityEngine.Random.value < .45f)
+                return FreshReply(thread,authored);
+
+            int index = UnityEngine.Random.Range(0,options.Count);
+            var previous = thread.messages.FindLast(message => !message.outgoing && !string.IsNullOrEmpty(message.text));
+            if (previous != null && options[index] == previous.text) index = (index+1) % options.Count;
+            return options[index];
+        }
+
+        static string FreshReply(PhoneThread thread, params string[] options)
+        {
+            for (int i = thread.messages.Count - 1; i >= 0; i--)
+            {
+                var message = thread.messages[i];
+                if (message.outgoing) continue;
+                int last = Array.IndexOf(options, message.text);
+                if (last >= 0) return options[(last+1) % options.Length];
+                break;
+            }
+            return options[0];
+        }
+
         bool MoveForInvitation(CompanionBedSleep ally,bool playerVisits)
         {
             if(!Player||!Player.isActiveAndEnabled||Player.IsDead||Player.IsSwimming||HasAnyCall||!ally||ally.IsSeparated||ally.VehicleSeated){messageStatus="Let's meet when we're both on foot and available.";return false;}
@@ -152,17 +409,37 @@ namespace FarAwayHome.Gameplay
             bool down=p?.dpad.down.wasPressedThisFrame==true||k?.downArrowKey.wasPressedThisFrame==true;
             bool up=p?.dpad.up.wasPressedThisFrame==true||k?.upArrowKey.wasPressedThisFrame==true;
             bool accept=p?.buttonSouth.wasPressedThisFrame==true;
+            if (accept && voiceDraft && ChatCanDictate && dictation == null && !string.IsNullOrWhiteSpace(compose))
+            {
+                SendAllyMessage(compose);
+                return;
+            }
             if(openThread==null)
             {
-                var list=PhoneContacts();if(list.Count==0)return;
-                contactSelection=Mathf.Clamp(contactSelection+(down?1:up?-1:0),0,list.Count-1);
-                if(accept||k?.enterKey.wasPressedThisFrame==true)OpenAllyChat(list[contactSelection]);
+                var list=OtherMessageContacts();
+                contactSelection=Mathf.Clamp(contactSelection+(down?1:up?-1:0),0,list.Count);
+                if (accept || k?.enterKey.wasPressedThisFrame == true)
+                {
+                    if (contactSelection == 0) OpenMaximeChat();
+                    else OpenAllyChat(list[contactSelection-1]);
+                }
             }
             else
             {
-                replySelection=(replySelection+(down?1:up?16:0))%17;
-                if(accept){if(replySelection<5)SendAllyMessage(quickMessages[replySelection]);else if(replySelection<11)SendAllyMessage("",replySelection-5);else if(replySelection<15)SendActivityInvitation(replySelection-11);else if(replySelection==15)SendChatPhoto(true);else ClearThreadPhotos();}
-                if(p?.buttonWest.wasPressedThisFrame==true&&chatAlly)CallAlly(chatAlly);
+                int invite = LatestInvitation(openThread);
+                int count = invite >= 0 ? 19 : 17;
+                replySelection = (replySelection + (down ? 1 : up ? count-1 : 0)) % count;
+                if (accept)
+                {
+                    if (replySelection < 5) SendAllyMessage(quickMessages[replySelection]);
+                    else if (replySelection < 11) SendAllyMessage("",replySelection-5);
+                    else if (replySelection < 15) SendActivityInvitation(replySelection-11);
+                    else if (replySelection == 15) SendChatPhoto(true);
+                    else if (replySelection == 16) ClearThreadPhotos();
+                    else if (replySelection == 17) { if (AcceptAllyInvitation(invite)) return; }
+                    else if (invite >= 0) { openThread.messages[invite].handled = true; SaveMessages(); }
+                }
+                if(p?.buttonWest.wasPressedThisFrame==true&&ChatAllyAvailable)CallAlly(chatAlly);
                 if(p?.buttonNorth.wasPressedThisFrame==true&&openThread.messages.Count>0)ReactToAllyMessage(openThread.messages.Count-1,replySelection>=5?replySelection-5:0);
             }
             if(p?.buttonEast.wasPressedThisFrame==true){if(openThread!=null){openThread=null;chatAlly=null;}else SetPage(Page.Closed);}
@@ -206,26 +483,25 @@ namespace FarAwayHome.Gameplay
         }
         void DrawMessenger()
         {
-            LoadMessages();var list=PhoneContacts();
+            LoadMessages();var list=OtherMessageContacts();
             GUI.Label(new Rect(30,83,135,32),"CHATS",selected);
             if(Social.SocialWorld.Instance&&GUI.Button(new Rect(166,83,134,32),"Neighbors · F6",button))
             {
                 SetPage(Page.Closed);Social.SocialWorld.Instance.OpenDirectory();return;
             }
-            contactScroll=GUI.BeginScrollView(new Rect(30,123,270,460),contactScroll,new Rect(0,0,248,Mathf.Max(455,list.Count*57)));
+            contactScroll=GUI.BeginScrollView(new Rect(30,123,270,460),contactScroll,new Rect(0,0,248,Mathf.Max(455,(list.Count+1)*57)));
+            var maxime = IsMaximeThread(openThread) ? chatAlly : null;
+            if (DrawChatContact(0,"Maxime",maxime,IsMaximeThread(openThread))) OpenMaximeChat();
             for(int i=0;i<list.Count;i++)
             {
-                var ally=list[i];float y=i*57;
-                if(GUI.Button(new Rect(0,y,245,52),"       "+ally.CompanionName,ally==chatAlly?selected:button))OpenAllyChat(ally);
-                if(portraits.TryGetValue(ChatKey(ally),out var photo)&&photo)GUI.DrawTexture(new Rect(5,y+5,42,42),photo,ScaleMode.ScaleToFit);
-                else GUI.Label(new Rect(9,y+7,40,38),ally.CompanionName.Length>0?ally.CompanionName.Substring(0,1).ToUpperInvariant():"?",title);
+                var ally=list[i];
+                if (DrawChatContact(i+1,ally.CompanionName,ally,ally==chatAlly)) OpenAllyChat(ally);
             }
             GUI.EndScrollView();
-            if(list.Count==0)GUI.Label(new Rect(32,130,250,150),"Recruit an ally or invite a saved companion from your home terminal.",body);
             if(GUI.Button(new Rect(30,592,262,38),"Saved contacts",button)){showSavedContacts=true;openThread=null;DrawLegacyPhone=true;}
             if(openThread==null){GUI.Label(new Rect(325,150,600,120),"Select an ally to message.\nP / View: phone · D-pad: select · A: open",body);return;}
             GUI.Label(new Rect(320,85,450,40),openThread.name,title);
-            if(GUI.Button(new Rect(798,86,164,37),"Call · X",button)&&chatAlly)CallAlly(chatAlly);
+            if(ChatAllyAvailable && GUI.Button(new Rect(798,86,164,37),"Call · X",button))CallAlly(chatAlly);
             float height=0;foreach(var m in openThread.messages)height+=ValidPhotoId(m.photo)?270:m.invitation&&!m.handled?126:90;
             chatScroll=GUI.BeginScrollView(new Rect(316,133,650,304),chatScroll,new Rect(0,0,625,Mathf.Max(300,height)));
             float top=0;
@@ -241,8 +517,9 @@ namespace FarAwayHome.Gameplay
                 if(reacting==i)for(int e=0;e<6;e++)if(GUI.Button(new Rect(x+157+e*42,top+46,40,32),new GUIContent(PhoneEmojiIcons.Get(e),PhoneEmojiIcons.Names[e])))ReactToAllyMessage(i,e);
                 if(m.invitation&&!m.handled)
                 {
-                    if(GUI.Button(new Rect(x+10,top+82,270,30),"Accept invitation & travel",button))AcceptAllyInvitation(i);
-                    if(GUI.Button(new Rect(x+290,top+82,195,30),"Maybe later",button)){m.handled=true;SaveMessages();}
+                    bool focused = i == LatestInvitation(openThread);
+                    if(GUI.Button(new Rect(x+10,top+82,270,30),"Accept invitation & travel",focused && replySelection==17 ? selected : button))AcceptAllyInvitation(i);
+                    if(GUI.Button(new Rect(x+290,top+82,195,30),"Maybe later",focused && replySelection==18 ? selected : button)){m.handled=true;SaveMessages();}
                 }
                 if(ValidPhotoId(m.photo)&&top+h>=chatScroll.y&&top<=chatScroll.y+304){var image=ChatPhoto(m.photo);if(image)GUI.DrawTexture(new Rect(x+10,top+82,480,174),image,ScaleMode.ScaleToFit);else GUI.Label(new Rect(x+10,top+90,480,50),"Photo expired or unavailable",body);}
                 top+=h+8;
@@ -256,11 +533,23 @@ namespace FarAwayHome.Gameplay
                 if(GUI.Button(new Rect(320+e*54,557,49,21),new GUIContent(PhoneEmojiIcons.Get(e),PhoneEmojiIcons.Names[e])))SendAllyMessage("",e);
                 GUI.color=previous;
             }
-            GUI.SetNextControlName("Commlink compose");compose=GUI.TextField(new Rect(320,579,489,34),compose,240,button);
+            GUI.SetNextControlName("Commlink compose");compose=GUI.TextField(new Rect(320,579,421,34),compose,240,button);
+            if (focusDictatedDraft) { GUI.FocusControl("Commlink compose"); focusDictatedDraft = false; }
+            if (GUI.Button(new Rect(747,579,62,34),dictation == null ? "Mic" : "Stop",button)) ToggleChatMic();
             typingMessage=GUI.GetNameOfFocusedControl()=="Commlink compose";
             if(typingMessage&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Return){SendAllyMessage(compose);Event.current.Use();}
             if(GUI.Button(new Rect(818,579,144,34),"Send",button))SendAllyMessage(compose);
-            GUI.Label(new Rect(320,615,650,27),messageStatus??"A: send selected · X: call · Y: react to latest · B: back",GUI.skin.label);
+            GUI.Label(new Rect(320,615,650,27),CurrentVoiceNotice??messageStatus??(replySelection == 17 ? "A: Accept invitation" : replySelection == 18 ? "A: Maybe later" : "F8 / LB+RB: speak · A: send selected · B: back"),GUI.skin.label);
+        }
+        bool DrawChatContact(int index, string name, CompanionBedSleep ally, bool active)
+        {
+            float y=index*57;
+            bool clicked = GUI.Button(new Rect(0,y,245,52),"       "+name,
+                active||(openThread==null&&index==contactSelection)?selected:button);
+            if(ally&&portraits.TryGetValue(ChatKey(ally),out var photo)&&photo)
+                GUI.DrawTexture(new Rect(5,y+5,42,42),photo,ScaleMode.ScaleToFit);
+            else GUI.Label(new Rect(9,y+7,40,38),name.Length>0?name.Substring(0,1).ToUpperInvariant():"?",title);
+            return clicked;
         }
         bool DrawLegacyPhone;
     }

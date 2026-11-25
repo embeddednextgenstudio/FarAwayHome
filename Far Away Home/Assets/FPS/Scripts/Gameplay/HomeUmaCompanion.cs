@@ -109,6 +109,26 @@ namespace FarAwayHome.Gameplay
             RequestBuild();
         }
 
+        internal System.Action BeginWaterOutfit()
+        {
+            if (m_Design==null||m_Settings==null||m_Settings.Outfits==null)return null;
+            int best=-1,score=0;
+            for(int i=0;i<m_Settings.Outfits.Length;i++)
+            {
+                var outfit=m_Settings.Outfits[i];
+                if(outfit==null||!outfit.Top||!outfit.Bottom||string.IsNullOrEmpty(outfit.Label))continue;
+                string label=outfit.Label.ToLowerInvariant();
+                int rank=label.Contains("bikini")||label.Contains("swim") ? 3 : label.Contains("tank") ? 2 : label=="loungewear"?1:0;
+                if(rank<=score)continue;
+                best=i;score=rank;
+            }
+            if(best<0)return null;
+            int previous=m_Design.Outfit;
+            bool previousShoes=m_Shoes;
+            SetOutfit(best,false);
+            return ()=>{if(this)SetOutfit(previous,previousShoes);};
+        }
+
         public void ToggleShoes()
         {
             if (m_Design != null) SetOutfit(m_Design.Outfit, !m_Shoes);

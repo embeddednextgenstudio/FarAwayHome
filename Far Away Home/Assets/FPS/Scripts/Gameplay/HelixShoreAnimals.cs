@@ -24,6 +24,12 @@ namespace FarAwayHome.Gameplay
             internal AnimationClipPlayable Motion;
             internal Transform[] Flippers;
             internal Quaternion[] Rest;
+            internal Transform LeftLeg, RightLeg;
+            internal Quaternion LeftRest, RightRest;
+            internal Vector3 SwimPoint;
+            internal int SwimPhase;
+            internal float Gait;
+            internal bool Moving, InWater;
         }
 
         readonly List<Animal> animals = new();
@@ -112,7 +118,14 @@ namespace FarAwayHome.Gameplay
                 animal.Motion.SetTime(animals.Count * .85f);
                 AnimationPlayableOutput.Create(animal.Graph, "Dodo", animator).SetSourcePlayable(animal.Motion);
             }
-            else if (turtle)
+            if (!turtle)
+            {
+                animal.LeftLeg = FindJoint(visual, "Bone.006");
+                animal.RightLeg = FindJoint(visual, "Bone.007");
+                if (animal.LeftLeg) animal.LeftRest = animal.LeftLeg.localRotation;
+                if (animal.RightLeg) animal.RightRest = animal.RightLeg.localRotation;
+            }
+            else
             {
                 var fins = new List<Transform>(4);
                 foreach (var joint in visual.GetComponentsInChildren<Transform>())
@@ -122,9 +135,18 @@ namespace FarAwayHome.Gameplay
                 animal.Flippers = fins.ToArray();
                 animal.Rest = new Quaternion[fins.Count];
                 for (int i = 0; i < fins.Count; i++) animal.Rest[i] = fins[i].localRotation;
+                animal.SwimPoint = lake.ClampToWater(home, .90f);
+                animal.RetargetAt = Time.time + 4f + animals.Count * 2f;
             }
             animals.Add(animal);
             root.gameObject.SetActive(false);
+        }
+
+        static Transform FindJoint(Transform visual, string name)
+        {
+            foreach (var bone in visual.GetComponentsInChildren<Transform>())
+                if (bone.name == name) return bone;
+            return null;
         }
 
         bool NearbyAnimal(Vector3 point)
@@ -176,7 +198,11 @@ namespace FarAwayHome.Gameplay
                 }
             }
             foreach (var animal in animals)
-                if (animal.Visible) Walk(animal);
+                if (animal.Visible)
+                {
+                    if (animal.Turtle) TickTurtle(animal);
+                    else Walk(animal);
+                }
         }
 
         void Walk(Animal animal)
@@ -211,10 +237,92 @@ namespace FarAwayHome.Gameplay
                 if (animal.Motion.GetTime() >= duration) animal.Motion.SetTime(animal.Motion.GetTime() % duration);
                 animal.Motion.SetSpeed(moving ? 1f : .58f);
             }
-            if (animal.Flippers != null)
+            animal.Moving = moving;
+            if (moving) animal.Gait += Time.deltaTime * 9f;
+        }
+
+        void TickTurtle(Animal animal)
+        {
+            if (Time.time >= animal.RetargetAt && (animal.Root.position - animal.Destination).sqrMagnitude < .16f)
+            {
+                switch (animal.SwimPhase)
+                {
+                    case 0:
+                        Vector3 alongShore = animal.Home + Vector3.forward * (animal.Home.z < lake.transform.position.z - 25f ? 3f : -3f);
+                        animal.Destination = DryFoot(alongShore, out var sand) ? sand : animal.Home;
+                        animal.RetargetAt = Time.time + 3f;
+                        break;
+                    case 1:
+                        animal.Destination = animal.SwimPoint;
+                        animal.RetargetAt = Time.time + 4f;
+                        break;
+                    case 2:
+                        animal.Destination = lake.ClampToWater(animal.SwimPoint + Vector3.forward * 6f, .91f);
+                        animal.RetargetAt = Time.time + 3f;
+                        break;
+                    case 3:
+                        animal.Destination = animal.SwimPoint;
+                        break;
+                    default:
+                        animal.Destination = animal.Home;
+                        animal.RetargetAt = Time.time + 12f;
+                        break;
+                }
+                animal.Destination.y = animal.Root.position.y;
+                animal.SwimPhase = (animal.SwimPhase + 1) % 5;
+            }
+
+            Vector3 heading = Vector3.ProjectOnPlane(animal.Destination - animal.Root.position, Vector3.up);
+            animal.Moving = heading.sqrMagnitude > .12f;
+            float speed = animal.InWater ? 1.25f : .45f;
+            Vector3 next = animal.Root.position + Vector3.ClampMagnitude(heading, speed * Time.deltaTime);
+            float water = lake.HeightAt(next);
+            bool dry = TrySandHeight(next, out float ground);
+            Vector3 offset = next - lake.transform.position;
+            float radius = new Vector2(offset.x / lake.Radius.x, offset.z / lake.Radius.y).sqrMagnitude;
+            animal.InWater = radius < 1f && (!dry || ground < water - .09f);
+            next.y = animal.InWater ? (dry ? Mathf.Max(ground, water - .20f) : water - .20f) : dry ? ground : animal.Root.position.y;
+            animal.Root.position = next;
+            animal.Destination.y = next.y;
+            if (animal.Moving)
+            {
+                animal.Gait += Time.deltaTime * (animal.InWater ? 3.9f : 6f);
+                Quaternion facing = Quaternion.LookRotation(heading);
+                animal.Root.rotation = Quaternion.RotateTowards(animal.Root.rotation, facing, 70f * Time.deltaTime);
+            }
+        }
+
+        bool TrySandHeight(Vector3 point, out float height)
+        {
+            var start = new Vector3(point.x, lake.transform.position.y + 3f, point.z);
+            if (beach.Raycast(new Ray(start, Vector3.down), out var hit, 9f))
+            {
+                height = hit.point.y + .016f;
+                return true;
+            }
+            height = 0f;
+            return false;
+        }
+
+        void LateUpdate()
+        {
+            foreach (var animal in animals)
+            {
+                if (!animal.Visible) continue;
+                float stride = animal.Moving ? Mathf.Sin(animal.Gait) : 0f;
+                if (animal.LeftLeg)
+                    animal.LeftLeg.localRotation = animal.LeftRest * Quaternion.Euler(stride * 27f, 0f, 0f);
+                if (animal.RightLeg)
+                    animal.RightLeg.localRotation = animal.RightRest * Quaternion.Euler(-stride * 27f, 0f, 0f);
+                if (animal.Flippers == null) continue;
                 for (int i = 0; i < animal.Flippers.Length; i++)
-                    animal.Flippers[i].localRotation = animal.Rest[i] *
-                        Quaternion.Euler(0, moving ? Mathf.Sin(now * 5f + i * Mathf.PI) * 11f : 0f, 0);
+                {
+                    float sign = animal.Flippers[i].name.StartsWith("Left") ? 1f : -1f;
+                    animal.Flippers[i].localRotation = animal.Rest[i] * (animal.InWater
+                        ? Quaternion.Euler(stride * 34f * sign, stride * 23f * sign, 0f)
+                        : Quaternion.Euler(0f, stride * 12f * sign, 0f));
+                }
+            }
         }
 
         void OnGUI()

@@ -88,7 +88,7 @@ namespace FarAwayHome.Gameplay
         bool StartHomeDance()
         {
             if (!PlayHomeActivity("Home Dance", HomeActivityAnchor)) return false;
-            if (!HomeDanceMusic) return true;
+            if (!HomeDanceMusic || !MarsScore.MusicEnabled) return true;
             if (!m_HomeMusic)
             {
                 var speaker = new GameObject("Home music");

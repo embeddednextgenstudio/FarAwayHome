@@ -1,0 +1,4 @@
+"Sci-Fi Spaceship Bridge" by dylanheyes
+Source: https://sketchfab.com/3d-models/sci-fi-spaceship-bridge-aaa5259e54e14c79936df3d127644287
+License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/)
+Adaptation: extracted, resized and placed the flight-console and navigator-chair geometry in Far Away Home's existing Command Bridge. Original textures and colors retained.

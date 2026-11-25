@@ -1,0 +1,16 @@
+Nursery asset credits
+
+"Baby" by darksoundlab
+Source: https://sketchfab.com/3d-models/baby-452ee1d9783e49f2a480fca806014b91
+License: https://creativecommons.org/licenses/by/4.0/
+Changes: posed and baked a resting, diapered infant mesh, fitted the mesh to the nursery mattress, and configured its materials for Unity URP.
+
+"Nursery" by Dolores
+Source: https://skfb.ly/69YZB
+License: https://creativecommons.org/licenses/by/4.0/
+Changes: extracted and combined the cot geometry, resized it for Far Away Home, and applied new wood and bedding materials. Far Away Home supplies the room layout.
+
+"Baby" by joekarava
+Source: https://sketchfab.com/3d-models/baby-f05a87806cad49feb75ac7659d55c368
+License: https://creativecommons.org/licenses/by/4.0/
+The supplied floating scan is retained as a source archive.

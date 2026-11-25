@@ -29,7 +29,8 @@ namespace FarAwayHome.Gameplay
             new("Helix City", "City", new Vector3(89, -11.73f, -138), new Vector2(32, -10)),
             new("Lake Helix", "Resort", new Vector3(-130, .65f, -18), new Vector2(46, 19)),
             new("Aurora Relay", "Surface outpost", new Vector3(-88, -12.2f, -264), new Vector2(-108, 24), true),
-            new("Redstone Survey Camp", "Surface outpost", new Vector3(251, -12.3f, -111), new Vector2(127, -24), true)
+            new("Redstone Survey Camp", "Surface outpost", new Vector3(251, -12.3f, -111), new Vector2(127, -24), true),
+            new(AtlantisCityRuntime.CityName, "City", AtlantisCityRuntime.Arrival, new Vector2(-71, 30))
         };
 
         static readonly Color GlobeBackground = new(.025f, .044f, .066f, 1f);
@@ -249,25 +250,27 @@ namespace FarAwayHome.Gameplay
                     SelectMarsStop(i);
             }
 
-            if (mission && GUI.Button(new Rect(612, 380, 344, 40), missionTitle, marsMissionSelected ? selected : button))
+            float destinationBottom = 151 + MarsStops.Length * 44f;
+            if (mission && GUI.Button(new Rect(612, destinationBottom + 5, 344, 40), missionTitle, marsMissionSelected ? selected : button))
                 SelectMarsMission();
             if (marsMissionSelected && mission)
             {
-                GUI.Label(new Rect(612, 427, 344, 74), objective, body);
-                if (GUI.Button(new Rect(612, 509, 344, 41), "Track objective on district map", selected))
+                GUI.Label(new Rect(612, destinationBottom + 50, 344, 66), objective, body);
+                if (GUI.Button(new Rect(612, destinationBottom + 117, 344, 41), "Track objective on district map", selected))
                     InspectMarsObjective(mission);
             }
             else
             {
                 string blocked = MarsTravelBlock();
-                if (blocked == null && GUI.Button(new Rect(612, 435, 344, 40), "Travel to " + MarsStops[marsStop].Name, selected))
+                if (blocked == null && GUI.Button(new Rect(612, destinationBottom + 53, 344, 40), "Travel to " + MarsStops[marsStop].Name, selected))
                     TravelToMarsStop();
-                if (GUI.Button(new Rect(612, 484, 344, 39), "Inspect on district map", button))
+                if (GUI.Button(new Rect(612, destinationBottom + 99, 344, 39), "Inspect on district map", button))
                     InspectMarsDistrict(MarsStops[marsStop].Point);
                 if (travelStatus != null || blocked != null)
-                    GUI.Label(new Rect(612, 535, 344, 61), travelStatus ?? blocked, body);
+                    GUI.Label(new Rect(612, destinationBottom + 145, 344, 54), travelStatus ?? blocked, body);
             }
             GUI.Label(new Rect(42, 604, 440, 26), "Drag to rotate · Scroll / LB / RB to zoom", body);
+            GUI.Label(new Rect(610, 623, 345, 24), "D-pad to select · A to confirm", body);
             if (GUI.Button(new Rect(474, 602, 37, 29), "−", button)) ZoomMars(-1f);
             if (GUI.Button(new Rect(518, 602, 37, 29), "+", button)) ZoomMars(1f);
         }
@@ -303,6 +306,12 @@ namespace FarAwayHome.Gameplay
             travelStatus = MarsTravelBlock();
             if (travelStatus != null) return;
             MarsStop stop = MarsStops[marsStop];
+            bool atlantis = stop.Name == AtlantisCityRuntime.CityName;
+            if (atlantis && !AtlantisCityRuntime.EnsureReady())
+            {
+                travelStatus = "Atlantis City is unavailable.";
+                return;
+            }
             Physics.SyncTransforms();
             Vector3 arrival;
             if (stop.Outpost)
@@ -319,7 +328,9 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            FindAnyObjectByType<FreeRoamSession>().TravelOnMars(arrival);
+            var session = FindAnyObjectByType<FreeRoamSession>();
+            if (atlantis) session.TravelOnMars(arrival, Quaternion.Euler(0f, 90f, 0f));
+            else session.TravelOnMars(arrival);
             destination = null;
             trackIncursion = trackMission = false;
             routeRefresh = 0;

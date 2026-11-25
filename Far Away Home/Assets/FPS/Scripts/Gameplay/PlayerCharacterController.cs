@@ -573,6 +573,7 @@ namespace Unity.FPS.Gameplay
 
         void UpdateCharacterHeight(bool force)
         {
+            if (FarAwayHome.Gameplay.DialogueCloseUp.OwnsView(PlayerCamera)) return;
             // Update height instantly
             if (force)
             {

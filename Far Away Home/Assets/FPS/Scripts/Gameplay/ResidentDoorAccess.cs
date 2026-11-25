@@ -13,6 +13,7 @@ namespace FarAwayHome.Gameplay.Social
         Vector3 original;
         bool held, colliderWasEnabled;
         float nextLink;
+        AudioSource doorAudio;
         void Start(){if(Panel)doorCollider=Panel.GetComponent<Collider>();}
         void Update()
         {
@@ -27,11 +28,21 @@ namespace FarAwayHome.Gameplay.Social
             bool near=(Resident.position-transform.position).sqrMagnitude<20;
             if(near)
             {
-                if(!held){original=Panel.localPosition;colliderWasEnabled=doorCollider&&doorCollider.enabled;held=true;}
+                if (!held)
+                {
+                    original=Panel.localPosition;
+                    colliderWasEnabled=doorCollider&&doorCollider.enabled;
+                    held=true;
+                    SciFiSoundBank.PlayDoor(this,ref doorAudio,true,.39f);
+                }
                 Panel.localPosition=original+Vector3.right*2.45f;
                 if(doorCollider)doorCollider.enabled=false;
             }
-            else Restore();
+            else if (held)
+            {
+                Restore();
+                SciFiSoundBank.PlayDoor(this,ref doorAudio,false,.39f);
+            }
         }
         void Restore(){if(!held)return;if(Panel)Panel.localPosition=original;if(doorCollider)doorCollider.enabled=colliderWasEnabled;held=false;}
         void OnDisable(){Restore();if(link.valid)link.Remove();}

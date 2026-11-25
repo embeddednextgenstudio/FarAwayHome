@@ -25,6 +25,7 @@ namespace FarAwayHome.Gameplay
         Material lockerMaterial, lockerTrim;
         static string ItemTitle(string item, FreeRoamSession session)
         {
+            foreach(var stock in WardrobeStock) if(stock.Id==item)return stock.Label;
             switch (item)
             {
                 case Ration: return "Field ration";
@@ -111,91 +112,185 @@ namespace FarAwayHome.Gameplay
             return ally;
         }
 
+        static readonly (string Id, string Label, int Price)[] WardrobeStock =
+        {
+            ("swim-bikini","Bikini",28), ("wear-skirt","Skirt",26), ("wear-shoes","Shoes",24),
+            ("wear-glasses","Glasses",18), ("wear-sleep","Sleepwear",22), ("wear-base","Underwear",18),
+            (Jacket,"Field jacket",38), (Ration,"Field ration",12), (Water,"Water canister",6)
+        };
+
+        internal static string AllyInventoryId(CompanionBedSleep ally)
+        {
+            var identity=ally.GetComponent<Social.SocialIdentity>();
+            return identity&&!string.IsNullOrEmpty(identity.Id)?identity.Id:Social.SocialWorld.FemaleId(ally.SocialPersistentId);
+        }
+
+        internal static bool OwnsWaterKit(CompanionBedSleep ally)
+        {
+            var economy=FreeRoamEconomy.Instance;
+            if(!economy||!ally||economy.Data.inventory==null)return false;
+            return economy.Data.inventory.Exists(item=>item.Item=="swim-bikini"&&item.Holder=="ally:"+ally.name);
+        }
+
+        void SelectPreview(string id, WeaponController prefab=null)
+        {
+            detailItem=id;
+            detailWeapon=prefab;
+        }
+
         void DrawInventory()
         {
-            var economy = FreeRoamEconomy.Instance;
-            var session = economy ? economy.GetComponent<FreeRoamSession>() : null;
-            var weapons = Player.GetComponent<PlayerWeaponsManager>();
-            if (!economy || !session || !weapons)
+            var economy=FreeRoamEconomy.Instance;
+            var session=economy?economy.GetComponent<FreeRoamSession>():null;
+            var weapons=Player.GetComponent<PlayerWeaponsManager>();
+            if(!economy||!session||!weapons)
             {
-                GUI.Label(new Rect(30, 105, 920, 55), "Inventory is unavailable in this mode.", body);
+                GUI.Label(new Rect(30,105,920,55),"Inventory is unavailable in this mode.",body);
                 return;
             }
-            var items = economy.Data.inventory ??= new List<InventoryItem>();
-            var locker = NearbyLocker();
-            var ally = NearbyAlly();
-            string allyKey = ally ? "ally:" + ally.name : null;
-            if (inventoryPane == 1 && locker == null || inventoryPane == 2 && !ally) inventoryPane = 0;
-            if (GUI.Button(new Rect(28, 88, 250, 40), "Backpack", inventoryPane == 0 ? selected : button)) SetInventoryPane(0);
-            if (InventoryButton(locker == null, new Rect(287, 88, 250, 40), "Home locker", inventoryPane == 1 ? selected : button)) SetInventoryPane(1);
-            if (InventoryButton(!ally, new Rect(546, 88, 404, 40), ally ? "Exchange · " + ally.CompanionName : "Exchange · no ally nearby",
-                    inventoryPane == 2 ? selected : button)) SetInventoryPane(2);
+            var items=economy.Data.inventory??=new List<InventoryItem>();
+            var locker=NearbyLocker();
+            var nearby=NearbyAlly();
+            var companion=nearby?nearby:CompanionBedSleep.CommandOwner;
+            bool market=CityDistrictAmenities.NearMarket(Player.transform.position);
+            string allyKey=nearby?"ally:"+nearby.name:null;
+            if(inventoryPane==1&&locker==null||inventoryPane==2&&!nearby||inventoryPane==3&&!market&&locker==null)
+                inventoryPane=0;
+            if(GUI.Button(new Rect(27,88,145,38),"Backpack",inventoryPane==0?selected:button))SetInventoryPane(0);
+            if(InventoryButton(locker==null,new Rect(179,88,145,38),"Home locker",inventoryPane==1?selected:button))SetInventoryPane(1);
+            if(InventoryButton(!nearby,new Rect(331,88,151,38),"Ally inventory",inventoryPane==2?selected:button))SetInventoryPane(2);
+            if(InventoryButton(!market&&locker==null,new Rect(489,88,140,38),"Shop",inventoryPane==3?selected:button))SetInventoryPane(3);
 
-            string holder = inventoryPane == 1 ? locker : inventoryPane == 2 ? allyKey : null;
-            var visible = items.Where(item => item.Holder == holder || string.IsNullOrEmpty(item.Holder) && holder == null).ToArray();
-            var carriedWeapons = new List<(int Slot, WeaponController Weapon)>();
-            for (int i = 0; i < 9; i++)
+            if(inventoryPane==3)
             {
-                var gun = weapons.GetWeaponAtSlotIndex(i);
-                if (gun) carriedWeapons.Add((i, gun));
-            }
-            var packing = holder == null;
-            float y = 0;
-            scroll = GUI.BeginScrollView(new Rect(28, 147, 923, 390), scroll,
-                new Rect(0, 0, 898, Mathf.Max(386, 49 * (visible.Length + (packing ? carriedWeapons.Count : 0)))));
-            foreach (var item in visible)
-            {
-                GUI.Label(new Rect(8, y+4, 420, 39), ItemTitle(item.Item, session), body);
-                if (!packing)
+                scroll=GUI.BeginScrollView(new Rect(27,144,602,390),scroll,new Rect(0,0,572,Mathf.Max(386,49*WardrobeStock.Length+52)));
+                float row=0;
+                foreach(var stock in WardrobeStock)
                 {
-                    if (GUI.Button(new Rect(450, y+3, 235, 38), "Take to backpack", button))
+                    if(GUI.Button(new Rect(7,row+4,375,38),stock.Label,detailItem==stock.Id?selected:button))
+                        SelectPreview(stock.Id);
+                    if(GUI.Button(new Rect(391,row+4,164,38),$"Buy · {stock.Price}",button))
                     {
-                        item.Holder = null;
-                        Commit(economy, "Moved to backpack.");
+                        BuySupply(stock.Id,stock.Price,economy);
+                        SelectPreview(stock.Id);
+                    }
+                    row+=49;
+                }
+                if(market&&GUI.Button(new Rect(7,row+4,548,38),"Buy a hot meal · 12",button))
+                    inventoryMessage=economy.BuyMeal(Player.GetComponent<Health>())?"Meal served.":"Not enough credits.";
+                GUI.EndScrollView();
+            }
+            else
+            {
+                string holder=inventoryPane==1?locker:inventoryPane==2?allyKey:null;
+                var visible=items.Where(item=>item.Holder==holder||string.IsNullOrEmpty(item.Holder)&&holder==null).ToArray();
+                bool packing=holder==null;
+                var carried=new List<(int Slot,WeaponController Gun)>();
+                if(packing)
+                    for(int slot=0;slot<9;slot++)
+                    {
+                        var weapon=weapons.GetWeaponAtSlotIndex(slot);
+                        if(weapon)carried.Add((slot,weapon));
+                    }
+                scroll=GUI.BeginScrollView(new Rect(27,144,602,390),scroll,
+                    new Rect(0,0,572,Mathf.Max(386,49*(visible.Length+carried.Count))));
+                float y=0;
+                foreach(var item in visible)
+                {
+                    string title=ItemTitle(item.Item,session);
+                    if(GUI.Button(new Rect(7,y+4,235,38),title,detailItem==item.Item?selected:button))
+                    {
+                        var entry=Array.Find(session.WeaponCatalog,x=>x.Id==item.Item);
+                        SelectPreview(item.Item,entry.Prefab);
+                    }
+                    if(!packing)
+                    {
+                        if(GUI.Button(new Rect(257,y+4,283,38),"Take to backpack",button))
+                        {
+                            item.Holder=null;
+                            Commit(economy,"Moved to backpack.");
+                        }
+                    }
+                    else
+                    {
+                        bool garment=Array.Exists(WardrobeStock,x=>x.Id==item.Item&&x.Id!=Ration&&x.Id!=Water);
+                        bool usable=!garment||item.Item==Jacket;
+                        string action=item.Item==Jacket?"Wear":item.Item==Water||item.Item==Ration||
+                            FreeRoamEconomy.IsKitchenFood(item.Item)?"Use":"Equip";
+                        if(InventoryButton(!usable,new Rect(250,y+4,88,38),garment&&item.Item!=Jacket?"Gift":action,button))
+                            UseItem(item,economy,session,weapons);
+                        if(InventoryButton(locker==null,new Rect(343,y+4,94,38),"Store",button))MoveItem(item,locker,economy);
+                        if(InventoryButton(!nearby,new Rect(442,y+4,113,38),"Give",button))MoveItem(item,allyKey,economy);
+                    }
+                    y+=49;
+                }
+                foreach(var entry in carried)
+                {
+                    var weapon=entry.Gun;
+                    if(GUI.Button(new Rect(7,y+4,235,38),weapon.name.Replace("(Clone)","")+"  "+weapon.SavedAmmo+" / "+weapon.SavedReserve,button))
+                        SelectPreview(weapon.name,weapon);
+                    if(GUI.Button(new Rect(250,y+4,88,38),"Select",button))
+                    {
+                        weapons.SwitchToWeaponIndex(entry.Slot);
+                        SelectPreview(weapon.name,weapon);
+                    }
+                    if(InventoryButton(locker==null,new Rect(343,y+4,94,38),"Store",button))TransferWeapon(weapon,locker,economy,session,weapons);
+                    if(InventoryButton(!nearby,new Rect(442,y+4,113,38),"Give",button))TransferWeapon(weapon,allyKey,economy,session,weapons);
+                    y+=49;
+                }
+                if(y==0)GUI.Label(new Rect(7,13,450,42),"No items here.",body);
+                GUI.EndScrollView();
+            }
+
+            DrawInventoryDetails(companion,nearby,economy,session);
+            GUI.Label(new Rect(27,554,605,69),inventoryMessage??
+                (nearby?"Select an item to preview it, or give it to "+nearby.CompanionName+".":"Select an item to see it in 3D."),body);
+        }
+
+        void DrawInventoryDetails(CompanionBedSleep ally,CompanionBedSleep nearby,FreeRoamEconomy economy,FreeRoamSession session)
+        {
+            var health=Player.GetComponent<Health>();
+            GUI.Box(new Rect(643,88,314,530),GUIContent.none);
+            GUI.Label(new Rect(663,105,271,47),$"MAXIMUS   {economy.Data.credits} CR",selected);
+            GUI.Label(new Rect(664,150,269,53),$"Health {(health?health.CurrentHealth:0):0}\nNutrition {economy.Data.hunger:0}%",body);
+            if(ally)
+            {
+                var allyHealth=ally.GetComponent<Health>();
+                string id=AllyInventoryId(ally);
+                var world=Social.SocialWorld.Instance;
+                var relation=world?.Ledger?.State.relationships.Find(x=>x.subject==id&&x.actor=="player");
+                var wallet=economy.Data.allyCredits?.Find(x=>x.id==id);
+                string opinion=relation==null?"Companion":$"Trust {relation.trust:0}  ·  Familiarity {relation.familiarity:0}";
+                GUI.Label(new Rect(664,207,278,33),ally.CompanionName,selected);
+                GUI.Label(new Rect(664,245,278,68),$"{opinion}\nHealth {(allyHealth?allyHealth.CurrentHealth:0):0}  ·  {(wallet?.credits??0)} CR",body);
+                if(InventoryButton(!nearby||nearby!=ally,new Rect(666,305,261,36),"Give 25 credits",button))
+                {
+                    if(economy.Data.credits<25)inventoryMessage="Not enough credits.";
+                    else
+                    {
+                        economy.Data.allyCredits??=new();
+                        if(wallet==null){wallet=new FreeRoamEconomy.AllyWallet{id=id};economy.Data.allyCredits.Add(wallet);}
+                        economy.Data.credits-=25;
+                        wallet.credits+=25;
+                        Commit(economy,"Gave 25 credits to "+ally.CompanionName+".");
                     }
                 }
-                else
+                var waterPrefs=economy.Data.keepWaterClothes??=new();
+                bool keepClothes=waterPrefs.Contains(id);
+                if(InventoryButton(!nearby||nearby!=ally,new Rect(666,345,261,36),
+                    keepClothes?"Water activities · Keep clothes":"Water activities · Auto outfit",button))
                 {
-                    if (GUI.Button(new Rect(347, y+3, 148, 38), item.Item == Jacket ? "Wear" :
-                            item.Item == Water || item.Item == Ration || FreeRoamEconomy.IsKitchenFood(item.Item) ? "Use" : "Equip", button))
-                        UseItem(item, economy, session, weapons);
-                    if (InventoryButton(locker == null, new Rect(506, y+3, 172, 38), "Store at home", button))
-                            MoveItem(item, locker, economy);
-                    if (InventoryButton(!ally, new Rect(687, y+3, 199, 38), "Give to ally", button))
-                            MoveItem(item, allyKey, economy);
+                    if(keepClothes)waterPrefs.Remove(id);else waterPrefs.Add(id);
+                    Commit(economy,"Water outfit preference saved.");
                 }
-                y += 49;
             }
-
-            if (packing)
-                foreach (var carried in carriedWeapons)
-                {
-                    var gun = carried.Weapon;
-                    GUI.Label(new Rect(8, y+4, 420, 39), gun.name.Replace("(Clone)", "") + "  ·  " +
-                        gun.SavedAmmo + " / " + gun.SavedReserve, body);
-                    if (GUI.Button(new Rect(347, y+3, 148, 38), "Select", button))
-                    {
-                        weapons.SwitchToWeaponIndex(carried.Slot);
-                        InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
-                    }
-                    if (InventoryButton(locker == null, new Rect(506, y+3, 172, 38), "Store at home", button))
-                            TransferWeapon(gun, locker, economy, session, weapons);
-                    if (InventoryButton(!ally, new Rect(687, y+3, 199, 38), "Give to ally", button))
-                            TransferWeapon(gun, allyKey, economy, session, weapons);
-                    y += 49;
-                }
-            if (y == 0) GUI.Label(new Rect(8, 13, 400, 42), "No items here.", body);
-            GUI.EndScrollView();
-
-            if (locker != null)
+            if (!string.IsNullOrEmpty(detailItem))
             {
-                GUI.Label(new Rect(29, 548, 145, 40), $"Credits {economy.Data.credits}", body);
-                if (GUI.Button(new Rect(173, 548, 230, 40), "Buy ration · 12", button)) BuySupply(Ration, 12, economy);
-                if (GUI.Button(new Rect(413, 548, 230, 40), "Buy water · 6", button)) BuySupply(Water, 6, economy);
-                if (GUI.Button(new Rect(653, 548, 297, 40), "Buy field jacket · 38", button)) BuySupply(Jacket, 38, economy);
+                string caption=detailWeapon?detailWeapon.name.Replace("(Clone)",""):ItemTitle(detailItem,session);
+                GUI.Label(new Rect(666,384,278,35),caption,selected);
+                if(detailTarget)GUI.DrawTexture(new Rect(666,423,260,176),detailTarget,ScaleMode.ScaleToFit);
             }
-            GUI.Label(new Rect(29, 598, 900, 40), inventoryMessage ??
-                "Use I to open your backpack. Stand near a locker or an ally to transfer items.", body);
+            else GUI.Label(new Rect(666,411,260,58),"Choose an item to inspect.",body);
         }
 
         static bool InventoryButton(bool disabled, Rect rect, string label, GUIStyle style)

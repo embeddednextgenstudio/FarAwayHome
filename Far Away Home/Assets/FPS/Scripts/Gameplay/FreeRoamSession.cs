@@ -17,6 +17,7 @@ namespace FarAwayHome.Gameplay
         [Serializable] public sealed class ShipState
         {
             public bool aboard, inOrbit, secondPort;
+            public string plottedLanding;
             public Vector3 position;
             public Quaternion rotation;
         }
@@ -31,7 +32,7 @@ namespace FarAwayHome.Gameplay
             public float health, stamina, maxStamina;
             public int equipped = -1;
             public int campaignCheckpoint;
-            public bool jetpack, recovery;
+            public bool jetpack, recovery, scaledAtlantis;
             public FreeRoamEconomy.State economy;
             public List<WeaponState> weapons = new();
             public List<WorldPosition> vehicles = new();
@@ -103,6 +104,8 @@ namespace FarAwayHome.Gameplay
             }
             if (gameObject.scene.name == "Main_Scene")
             {
+                CitySecurityPatrol.Install(this);
+                CityDistrictAmenities.Install(this);
                 MarsScore.Install(this);
                 playerBedroom = NeonMoonBedroom.Install(this);
             }
@@ -237,6 +240,7 @@ namespace FarAwayHome.Gameplay
 
         void MovePlayer(Vector3 position, Quaternion rotation)
         {
+            if (AtlantisCityRuntime.IsInSector(position)) AtlantisCityRuntime.EnsureReady();
             var controller = Player.GetComponent<CharacterController>();
             bool wasEnabled = controller && controller.enabled;
             if (controller) controller.enabled = false;
@@ -278,6 +282,7 @@ namespace FarAwayHome.Gameplay
                 campaignCheckpoint = CampaignCheckpoint, ship = CaptureShip?.Invoke(),
                 health = health.CurrentHealth, stamina = Player.Stamina, maxStamina = Player.MaxStamina,
                 recovery = Player.IsDead || returnAt >= 0f, equipped = weapons ? weapons.ActiveWeaponIndex : -1,
+                scaledAtlantis = true,
                 jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
             };
             if (playerBedroom) playerBedroom.ExistingSaveLocation(ref snapshot.position, ref snapshot.rotation);
@@ -339,19 +344,25 @@ namespace FarAwayHome.Gameplay
             try { saved=JsonUtility.FromJson<Snapshot>(raw); }
             catch(ArgumentException) { Notify("Existing free-roam save could not be read."); saveReadOnly=true; return; }
             if(saved==null || saved.version!=1) { saveReadOnly=true; return; }
+            bool upgradeAtlantis = !saved.scaledAtlantis && gameObject.scene.name == "Main_Scene";
+            Vector3 RestorePosition(Vector3 position) => upgradeAtlantis
+                ? AtlantisCityRuntime.UpgradeSavedPosition(position)
+                : position;
+
             CampaignCheckpoint = saved.campaignCheckpoint;
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) economy.Restore(saved.economy);
             foreach(var item in saved.vehicles)
                 if(vehicles.TryGetValue(item.id,out var vehicle))
                 {
-                    vehicle.SetPositionAndRotation(item.position,item.rotation);
+                    var position = RestorePosition(item.position);
+                    vehicle.SetPositionAndRotation(position,item.rotation);
                     if(vehicle.TryGetComponent<Rigidbody>(out var body))
                     {
-                        body.position=item.position;
+                        body.position=position;
                         body.rotation=item.rotation;
                     }
                 }
-            MovePlayer(saved.recovery?ClinicBed.position:saved.position,saved.recovery?ClinicBed.rotation:saved.rotation);
+            MovePlayer(saved.recovery?ClinicBed.position:RestorePosition(saved.position),saved.recovery?ClinicBed.rotation:saved.rotation);
             if (saved.ship != null && !saved.recovery) RestoreShip?.Invoke(saved.ship);
             float maximum=Mathf.Max(100f,saved.maxStamina);
             Player.RestoreFreeRoamVitals(saved.recovery?health.MaxHealth:Mathf.Max(1f,saved.health),
@@ -393,7 +404,7 @@ namespace FarAwayHome.Gameplay
                 if(state==null || !ally.TryGetComponent<Health>(out var hp)) continue;
                 var agent=ally.GetComponent<UnityEngine.AI.NavMeshAgent>();
                 if(agent) agent.enabled=false;
-                ally.transform.position=state.health>0f?state.position:ClinicBed.TransformPoint(new Vector3(2.1f,0f,1.1f));
+                ally.transform.position=state.health>0f?RestorePosition(state.position):ClinicBed.TransformPoint(new Vector3(2.1f,0f,1.1f));
                 hp.Restore(state.health>0f?state.health:hp.MaxHealth);
                 ally.RestoreStamina(state.stamina-ally.Stamina);
                 if(economy && economy.Data.ownAllyClothes && ally.TryGetComponent<CompanionBedSleep>(out var activity))

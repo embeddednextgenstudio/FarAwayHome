@@ -18,6 +18,7 @@ namespace FarAwayHome.Gameplay
             public Quaternion Rotation;
             public Color Hair;
             public GameObject Instance;
+            public int District, PlacementAttempts;
         }
 
         readonly List<Citizen> citizens = new List<Citizen>();
@@ -29,10 +30,21 @@ namespace FarAwayHome.Gameplay
             new Color(.47f,.17f,.075f)
         };
         Transform player;
-        int activeCount;
+        const int ResidentsPerCity = 50;
+        const int CityActiveCap = 10;
+        const float CityStreamIn = 64f, CityStreamOut = 80f, CitySpawnClearance = 8f;
+        int activeCount, activeDistrict = -1;
+        readonly List<Citizen> localResidents = new();
+        MarsDayNightWeather cityClock;
+        LivingWorld.FAHLivingWorldZone[] cityZones;
 
         public IEnumerator Run(MarsUmaPopulation config, List<GameObject> prefabs)
         {
+            if (config.gameObject.scene.name == "Main_Scene")
+            {
+                yield return RunCityPopulation(config, prefabs);
+                yield break;
+            }
             citizens.Clear();
             var rng = new System.Random(config.RandomSeed);
             Vector3 center = config.PopulationCenter != null ?
@@ -82,6 +94,196 @@ namespace FarAwayHome.Gameplay
                 if (player != null) UpdateStreaming(config, prefabs);
                 yield return wait;
             }
+        }
+
+        IEnumerator RunCityPopulation(MarsUmaPopulation config, List<GameObject> prefabs)
+        {
+            citizens.Clear();
+            for (int district = 0; district < CityStreet.Centers.Length; district++)
+            {
+                for (int slot = 0; slot < ResidentsPerCity; slot++)
+                {
+                    int id = citizens.Count + 1;
+                    var rng = new System.Random(config.RandomSeed + (id - 1) * 7907);
+                    Vector3 home = CityStreet.Centers[district] + new Vector3(
+                        (slot % 7 - 3) * 26f + (float)rng.NextDouble() * 8f - 4f, 0f,
+                        (slot / 7 - 2.5f) * 26f + (float)rng.NextDouble() * 8f - 4f);
+                    if (district == 1 && slot >= 34 && slot < 42)
+                    {
+                        int approachSlot = slot - 34;
+                        float along = .38f + (approachSlot % 4) * .16f;
+                        home = Vector3.Lerp(CityStreet.Centers[district], CityStreet.ParkCenters[district], along);
+                        home.z += approachSlot < 4 ? -16f : 16f;
+                    }
+                    else if (slot >= 42)
+                    {
+                        float angle = (slot - 42) * 2.399963f;
+                        float radius = 6f + (slot % 5) * 1.55f;
+                        home = CityStreet.ParkCenters[district] +
+                            new Vector3(Mathf.Sin(angle) * radius, 0f, Mathf.Cos(angle) * radius);
+                    }
+                    citizens.Add(new Citizen
+                    {
+                        Id = id, District = district, Home = home, PrefabIndex = rng.Next(prefabs.Count),
+                        AppearanceSeed = rng.Next(), WanderSeed = rng.Next(),
+                        Hair = HairPalette[rng.Next(HairPalette.Length)],
+                        Rotation = Quaternion.Euler(0f, rng.Next(360), 0f)
+                    });
+                }
+            }
+
+            LivingWorld.FAHLivingWorldInteraction.Ensure();
+            cityClock = FindAnyObjectByType<MarsDayNightWeather>();
+            cityZones = FindObjectsByType<LivingWorld.FAHLivingWorldZone>();
+            Debug.Log($"City roster: {citizens.Count} civilians, with up to {CityActiveCap} active at once.", this);
+            var tick = new WaitForSeconds(.23f);
+            while (config && enabled)
+            {
+                if (!player)
+                {
+                    var controller = FindAnyObjectByType<Unity.FPS.Gameplay.PlayerCharacterController>();
+                    if (controller) player = controller.transform;
+                }
+                if (player) StreamCity(config, prefabs);
+                yield return tick;
+            }
+        }
+
+        void StreamCity(MarsUmaPopulation config, List<GameObject> prefabs)
+        {
+            Vector3 viewer = player.position;
+            Camera camera = Camera.main;
+            if (camera && camera.gameObject.scene == gameObject.scene && !player.gameObject.activeInHierarchy)
+            {
+                var orbit = camera.GetComponent<MarsRoverOrbitCamera>();
+                Vector3 anchor = orbit && orbit.Target ? orbit.Target.position : camera.transform.position;
+                int cameraDistrict = CityStreet.District(anchor);
+                if (Mathf.Abs(anchor.y - CityStreet.Centers[cameraDistrict].y) <= 25f)
+                    viewer = anchor;
+            }
+
+            int district = CityStreet.District(viewer);
+            if (district != activeDistrict)
+            {
+                foreach (var resident in localResidents) RetireCityResident(resident);
+                localResidents.Clear();
+                foreach (var resident in citizens)
+                    if (resident.District == district) localResidents.Add(resident);
+                activeDistrict = district;
+            }
+
+            candidates.Clear();
+            int active = 0;
+            Citizen replace = null;
+            float replacementDistance = 0f;
+            foreach (var resident in localResidents)
+            {
+                if (resident.Instance)
+                {
+                    Vector3 position = resident.Instance.transform.position;
+                    float distance = (position - viewer).sqrMagnitude;
+                    if (distance > CityStreamOut * CityStreamOut)
+                        RetireCityResident(resident);
+                    else
+                    {
+                        active++;
+                        if (distance > replacementDistance && !InCrowdView(camera, position))
+                        {
+                            replace = resident;
+                            replacementDistance = distance;
+                        }
+                        continue;
+                    }
+                }
+
+                if ((resident.Home - viewer).sqrMagnitude <= CityStreamIn * CityStreamIn)
+                    candidates.Add(resident);
+            }
+
+            if (active >= CityActiveCap && replace == null) return;
+
+            candidates.Sort((a, b) => CityCandidateDistance(a, viewer).CompareTo(CityCandidateDistance(b, viewer)));
+            int probes = 0;
+            foreach (var resident in candidates)
+            {
+                Vector3 requested = resident.Home;
+                if ((requested - viewer).sqrMagnitude < CitySpawnClearance * CitySpawnClearance) continue;
+                if (probes++ >= 16) break;
+                int attempt = resident.PlacementAttempts;
+                float angle = attempt * 2.399963f + resident.Id * .71f;
+                float radius = attempt == 0 ? 0f : 4f + ((attempt - 1) % 16) * 1.35f;
+                requested += new Vector3(Mathf.Sin(angle) * radius, 0f, Mathf.Cos(angle) * radius);
+                if (!CityStreet.OpenPoint(requested, out Vector3 position))
+                {
+                    resident.PlacementAttempts++;
+                    continue;
+                }
+
+                float distance = (position - viewer).sqrMagnitude;
+                if (distance < CitySpawnClearance * CitySpawnClearance ||
+                    distance > CityStreamIn * CityStreamIn)
+                {
+                    resident.PlacementAttempts++;
+                    continue;
+                }
+                if (active >= CityActiveCap)
+                {
+                    if (distance + 100f >= replacementDistance) continue;
+                    RetireCityResident(replace);
+                }
+                resident.Home = position;
+                resident.PlacementAttempts = 0;
+                SpawnResident(config, prefabs, resident, position, true);
+                break;
+            }
+        }
+
+        static float CityCandidateDistance(Citizen resident, Vector3 viewer)
+        {
+            return (resident.Home - viewer).sqrMagnitude + Mathf.Min(resident.PlacementAttempts, 16) * 90f;
+        }
+
+        // Keep a margin around the frame so camera turns do not immediately evict nearby residents.
+        static bool InCrowdView(Camera camera, Vector3 position)
+        {
+            if (!camera) return true;
+            Vector3 view = camera.WorldToViewportPoint(position + Vector3.up);
+            return view.z > 0f && view.x > -.15f && view.x < 1.15f &&
+                view.y > -.15f && view.y < 1.15f;
+        }
+
+        void RetireCityResident(Citizen resident)
+        {
+            if (!resident.Instance) return;
+            var actor = resident.Instance;
+            resident.Rotation = actor.transform.rotation;
+            actor.SetActive(false);
+            Destroy(actor);
+            resident.Instance = null;
+        }
+
+        void SpawnResident(MarsUmaPopulation config,List<GameObject> prefabs,Citizen c,Vector3 position,bool city)
+        {
+            GameObject npc=Instantiate(prefabs[c.PrefabIndex],position,c.Rotation,transform);
+            npc.name=(city?"City resident ":"UMA Colony Civilian ")+c.Id.ToString("0000");
+            var civilian=npc.GetComponent<MarsUmaCivilian>() ?? npc.AddComponent<MarsUmaCivilian>();
+            civilian.Home=position;
+            civilian.Role=(MarsUmaCivilian.CivilianRole)((c.Id-1)%5);
+            civilian.WanderRadius=city?8f:Mathf.Min(22f,config.ColonyRadius*.18f);
+            civilian.EnableWandering=config.EnableWandering;
+            civilian.RandomOffset=c.WanderSeed;
+            civilian.StreetFallback=city;
+            if (city)
+            {
+                civilian.CityDistrict = c.District;
+                civilian.CityClock = cityClock;
+                civilian.CityZones = cityZones;
+            }
+            var appearance=npc.GetComponent<MarsUmaAppearance>() ?? npc.AddComponent<MarsUmaAppearance>();
+            appearance.Seed=c.AppearanceSeed;
+            appearance.Variation=.95f;
+            appearance.HairColor=c.Hair;
+            c.Instance=npc;
         }
 
         bool FindGround(MarsUmaPopulation config, Vector3 candidate, out Vector3 point)
@@ -163,22 +365,7 @@ namespace FarAwayHome.Gameplay
                 if (config.PlayerExclusionRadius > 0 &&
                     (c.Home - playerPos).sqrMagnitude <
                     config.PlayerExclusionRadius * config.PlayerExclusionRadius) continue;
-                GameObject npc = Instantiate(prefabs[c.PrefabIndex], c.Home, c.Rotation, transform);
-                npc.name = "UMA Colony Civilian " + c.Id.ToString("0000");
-                // Configure components before their Start methods run.
-                MarsUmaCivilian civilian = npc.GetComponent<MarsUmaCivilian>();
-                if (civilian == null) civilian = npc.AddComponent<MarsUmaCivilian>();
-                civilian.Home = c.Home;
-                civilian.Role = (MarsUmaCivilian.CivilianRole)((c.Id - 1) % 5);
-                civilian.WanderRadius = Mathf.Min(22f, config.ColonyRadius * .18f);
-                civilian.EnableWandering = config.EnableWandering;
-                civilian.RandomOffset = c.WanderSeed;
-                MarsUmaAppearance appearance = npc.GetComponent<MarsUmaAppearance>();
-                if (appearance == null) appearance = npc.AddComponent<MarsUmaAppearance>();
-                appearance.Seed = c.AppearanceSeed;
-                appearance.Variation = .95f;
-                appearance.HairColor = c.Hair;
-                c.Instance = npc;
+                SpawnResident(config,prefabs,c,c.Home,false);
                 activeCount++;
             }
         }
