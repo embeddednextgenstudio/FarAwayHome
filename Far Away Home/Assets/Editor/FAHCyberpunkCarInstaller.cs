@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed class FAHCyberpunkCarInstaller : EditorWindow
 {
     GameObject model;
-    float yaw, wheelbase=2.65f, track=1.65f, radius=.36f;
+    float yaw=90f, wheelbase=2.65f, track=1.65f, radius=.36f;
     [MenuItem("Tools/Far Away Home/Vehicles/Make Cyberpunk Car Drivable")]
     static void Open()
     {
@@ -18,11 +18,45 @@ public sealed class FAHCyberpunkCarInstaller : EditorWindow
     {
         EditorGUILayout.HelpBox("Select the Cyberpunk_Car scene instance. The existing model stays in place under a new physics root. Adjust heading and wheel dimensions to match the model.",MessageType.Info);
         model=(GameObject)EditorGUILayout.ObjectField("Scene car",model,typeof(GameObject),true);
-        yaw=EditorGUILayout.FloatField("Model heading correction",yaw);
+        yaw=EditorGUILayout.FloatField("Physics heading (+90 = +X, -90 = -X)",yaw);
         wheelbase=EditorGUILayout.FloatField("Wheelbase",wheelbase);
         track=EditorGUILayout.FloatField("Track width",track);
         radius=EditorGUILayout.FloatField("Wheel radius",radius);
         if(GUILayout.Button("Convert selected car")) Install();
+        if(GUILayout.Button("Repair existing conversion")) Repair();
+    }
+    void Repair()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !model) return;
+        var drive=model.GetComponentInParent<FAHPhoenixGTController>();
+        if (!drive) return;
+        var root=drive.transform;
+        var lod=root.GetComponentInChildren<LODGroup>(true);
+        if (!lod) return;
+        var visual=lod.transform;
+        Undo.IncrementCurrentGroup();
+        int group=Undo.GetCurrentGroup();
+        Undo.RecordObject(root,"Correct vehicle heading");
+        Undo.RecordObject(visual,"Preserve visual pose");
+        Vector3 pos=visual.position;
+        Quaternion rot=visual.rotation;
+        root.rotation=rot*Quaternion.Euler(0,yaw,0);
+        visual.SetPositionAndRotation(pos,rot);
+        var bounds=ModelBounds(root,visual.GetComponentsInChildren<Renderer>(true));
+        var chassis=root.GetComponent<BoxCollider>();
+        if(chassis){ Undo.RecordObject(chassis,"Align chassis"); chassis.center=new Vector3(bounds.center.x,bounds.min.y+bounds.size.y*.62f,bounds.center.z); chassis.size=new Vector3(bounds.size.x*.88f,bounds.size.y*.65f,bounds.size.z*.88f); }
+        WheelCollider[] wheels={drive.FrontLeft,drive.FrontRight,drive.RearLeft,drive.RearRight};
+        for(int i=0;i<4;i++){var w=wheels[i]; if(!w)continue; Undo.RecordObject(w.transform,"Align wheel"); Undo.RecordObject(w,"Set radius"); w.transform.localPosition=new Vector3(bounds.center.x+(i%2==0?-1:1)*track/2,bounds.min.y+radius+.11f,bounds.center.z+(i<2?1:-1)*wheelbase/2); w.transform.localRotation=Quaternion.identity; w.radius=radius;}
+        if(drive.ExitPoint){Undo.RecordObject(drive.ExitPoint,"Align exit");drive.ExitPoint.localPosition=new Vector3(bounds.min.x-1f,bounds.min.y+.5f,bounds.center.z);}
+        EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
+        Undo.CollapseUndoOperations(group);
+        Selection.activeGameObject=root.gameObject;
+    }
+    static Bounds ModelBounds(Transform root, Renderer[] renderers)
+    {
+        var bounds=new Bounds(root.InverseTransformPoint(renderers[0].bounds.center),Vector3.zero);
+        foreach(var renderer in renderers){var b=renderer.localBounds; for(int i=0;i<8;i++) bounds.Encapsulate(root.InverseTransformPoint(renderer.transform.TransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)))));}
+        return bounds;
     }
     void Install()
     {
@@ -40,13 +74,7 @@ public sealed class FAHCyberpunkCarInstaller : EditorWindow
         Undo.RegisterCreatedObjectUndo(root,"Create vehicle root");
         root.transform.SetPositionAndRotation(model.transform.position,model.transform.rotation*Quaternion.Euler(0,yaw,0));
         Undo.SetTransformParent(model.transform,root.transform,"Preserve imported car model");
-        var bounds=new Bounds(root.transform.InverseTransformPoint(renderers[0].bounds.center),Vector3.zero);
-        foreach(var renderer in renderers)
-        {
-            var b=renderer.bounds;
-            for(int i=0;i<8;i++)
-                bounds.Encapsulate(root.transform.InverseTransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))));
-        }
+        var bounds=ModelBounds(root.transform,renderers);
         foreach(var col in model.GetComponentsInChildren<Collider>(true))
         { Undo.RecordObject(col,"Disable visual collider"); col.enabled=false; }
         var chassis=Undo.AddComponent<BoxCollider>(root);
