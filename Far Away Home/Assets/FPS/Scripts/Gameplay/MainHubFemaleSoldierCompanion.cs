@@ -99,6 +99,10 @@ namespace FarAwayHome.Gameplay
             m_FollowPath = new NavMeshPath();
             m_Home = GetComponent<CompanionBedSleep>();
             m_Health = GetComponent<Health>();
+            var shield = GetComponent<MainHubPlayerShield>();
+            if (!shield) shield = gameObject.AddComponent<MainHubPlayerShield>();
+            shield.IsAlly = true;
+            shield.ShowStatusHUD = false;
             m_Health.OnDamaged += RecordCoverThreat;
             m_AnimatorDriver = GetComponent<MainHubCompanionAnimatorDriver>();
             m_Voice = GetComponent<AudioSource>();
