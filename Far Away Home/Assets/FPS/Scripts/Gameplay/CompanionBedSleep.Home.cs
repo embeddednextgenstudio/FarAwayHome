@@ -1013,7 +1013,9 @@ namespace FarAwayHome.Gameplay
             IsRomanceActive = false;
         }
 
-        void EndHomeVisit()
+        internal void EndResidenceVisit() => EndHomeVisit();
+
+        internal void EndHomeVisit()
         {
             InterruptHomeRoutine();
             StopHomeMusic();
