@@ -257,7 +257,7 @@ namespace FarAwayHome.Gameplay
                     ReturnRotation = ally.transform.rotation, Agent = ally.GetComponent<NavMeshAgent>(),
                     Follower = ally.GetComponent<MainHubFemaleSoldierCompanion>()
                 };
-                ally.EndResidenceVisit();
+                ally.EndHomeVisit();
                 guest.AgentEnabled = guest.Agent && (restoring || guest.Agent.enabled);
                 guest.FollowerEnabled = guest.Follower && (restoring || guest.Follower.enabled);
                 if (guest.Agent) guest.Agent.enabled = false;
@@ -275,7 +275,7 @@ namespace FarAwayHome.Gameplay
             {
                 var ally = guest.Ally;
                 if (!ally || !IsVisiting(ally)) continue;
-                ally.EndResidenceVisit();
+                ally.EndHomeVisit();
                 ally.SetResidence(guest.Interior,guest.Wait,guest.Sleep,guest.Activity);
                 ally.AssignedHomeMattress = guest.Mattress;
                 if (guest.Agent) guest.Agent.enabled = false;
