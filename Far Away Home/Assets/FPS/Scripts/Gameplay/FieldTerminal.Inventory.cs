@@ -57,21 +57,30 @@ namespace FarAwayHome.Gameplay
                 if (Physics.CheckBox(point + Vector3.up * .28f, new Vector3(.46f, .23f, .30f), anchor.rotation,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
 
-                var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                crate.name = "Home inventory locker";
-                crate.transform.SetParent(home.transform, true);
-                crate.transform.SetPositionAndRotation(point + Vector3.up * .255f, anchor.rotation);
-                crate.transform.localScale = new Vector3(.94f, .51f, .61f);
-                PaintLocker(crate, false);
-                var lid = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                lid.name = "Locker lid and latch strip";
-                lid.transform.SetParent(crate.transform, false);
-                lid.transform.localPosition = new Vector3(0, .49f, 0);
-                lid.transform.localScale = new Vector3(1.04f, .13f, 1.04f);
-                lid.GetComponent<Collider>().enabled = false;
-                PaintLocker(lid, true);
-                storage.Add((crate.transform, key));
+                TryPlaceHomeLocker(home.transform, point, anchor.rotation, key);
             }
+        }
+
+        internal bool TryPlaceHomeLocker(Transform parent, Vector3 point, Quaternion rotation, string key)
+        {
+            if (!parent || string.IsNullOrEmpty(key)) return false;
+            storage.RemoveAll(x => !x.Crate);
+            if (storage.Exists(x => x.Key == key)) return true;
+            var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = "Home inventory locker";
+            crate.transform.SetParent(parent, true);
+            crate.transform.SetPositionAndRotation(point + Vector3.up * .255f, rotation);
+            crate.transform.localScale = new Vector3(.94f, .51f, .61f);
+            PaintLocker(crate, false);
+            var lid = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lid.name = "Locker lid and latch strip";
+            lid.transform.SetParent(crate.transform, false);
+            lid.transform.localPosition = new Vector3(0, .49f, 0);
+            lid.transform.localScale = new Vector3(1.04f, .13f, 1.04f);
+            lid.GetComponent<Collider>().enabled = false;
+            PaintLocker(lid, true);
+            storage.Add((crate.transform, key));
+            return true;
         }
 
         void PaintLocker(GameObject item, bool trim)
