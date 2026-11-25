@@ -11,13 +11,15 @@ namespace FarAwayHome.Gameplay
         public float WalkSpeed=1.5f;
         public MeridianStreetWalker ConversationPartner;
         NavMeshAgent nav;
-        readonly NavMeshPath route = new();
+        NavMeshPath route;
         PenalColonyActor animation;
         bool outbound=true;
         float pause, next;
         void Start()
         {
             nav=GetComponent<NavMeshAgent>();
+            route = new NavMeshPath();
+            if (!nav) { enabled = false; return; }
             var animator=GetComponentInChildren<Animator>();
             if(animator)animator.fireEvents=false;
             animation=gameObject.AddComponent<PenalColonyActor>();
@@ -30,7 +32,7 @@ namespace FarAwayHome.Gameplay
         }
         void Choose()
         {
-            if(!nav.enabled||!nav.isOnNavMesh)return;
+            if(!nav || !nav.isActiveAndEnabled || !nav.isOnNavMesh || route == null || !transform.parent)return;
             var destination = transform.parent.TransformPoint(outbound ? EndLocal : StartLocal);
             if (!PrivateResidence.Contains(destination) && nav.CalculatePath(destination, route) &&
                 route.status == NavMeshPathStatus.PathComplete && !PrivateResidence.Crosses(route))
@@ -38,8 +40,8 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
-            if (nav && PrivateResidence.MoveOutside(transform, nav)) Choose();
-            if(!nav||!nav.isOnNavMesh)return;
+            if (nav && nav.isActiveAndEnabled && PrivateResidence.MoveOutside(transform, nav)) Choose();
+            if(!nav || !nav.isActiveAndEnabled || !nav.isOnNavMesh || !animation)return;
             animation.SetLocomotion(nav.velocity.magnitude);
             if(Time.time<next)return;
             next=Time.time+.2f;
