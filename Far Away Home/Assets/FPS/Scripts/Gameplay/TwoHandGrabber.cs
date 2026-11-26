@@ -392,9 +392,9 @@ namespace FarAwayHome.Gameplay
             }
             if (!interactionHands) { handsShown = false; handStatus = "no configured hand prefab"; return; }
             handsShown = interactionHands.PoseGrabInteraction(
-                Left.IsHeld ? Left.WorldPoint : HandPosition(true),
-                Right.IsHeld ? Right.WorldPoint : HandPosition(false), Left.IsHeld, Right.IsHeld);
-            handStatus = handsShown ? "visible" : "rig initialization failed";
+                Left.IsHeld ? ContactPoint(Left) : HandPosition(true),
+                Right.IsHeld ? ContactPoint(Right) : HandPosition(false), Left.IsHeld, Right.IsHeld);
+            handStatus = handsShown ? "visible | wrist error L/R: " + interactionHands.LeftGrabError.ToString("F2") + "/" + interactionHands.RightGrabError.ToString("F2") + "m" : "rig initialization failed";
             if (handsShown && !hiddenWeaponCamera)
             {
                 var weapons = GetComponent<PlayerWeaponsManager>();
@@ -405,6 +405,15 @@ namespace FarAwayHome.Gameplay
                     hiddenWeaponCamera.enabled = false;
                 }
             }
+        }
+
+        Vector3 ContactPoint(Grip grip)
+        {
+            Vector3 point = grip.WorldPoint;
+            if (!grip.Actor) return point;
+            // Keep wrist just outside the animated bone instead of inside the mesh.
+            Vector3 towardCamera = (view.transform.position - point).normalized;
+            return point + towardCamera * .09f;
         }
 
         void RestoreGrabVisuals()
