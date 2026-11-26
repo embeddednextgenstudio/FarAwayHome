@@ -34,6 +34,7 @@ namespace FarAwayHome.Gameplay.Social
         float callUntil;
         Transform handset;
         CompanionRinseMotion.Limb phoneArm;
+        float photographUntil;
         readonly Dictionary<Material,Material> materials=new();
         public void Initialize(SocialWorld owner,string id,Transform home,Transform entrance,Transform work,Transform leisure,
             ResidentProfile customProfile = null, GameObject customModel = null, bool female = false)
@@ -127,6 +128,16 @@ namespace FarAwayHome.Gameplay.Social
         public void SetCalling(float seconds)
         {
             callUntil=Time.time+seconds;
+            EnsureHandset();
+        }
+        internal void SetPhotographing()
+        {
+            if(Time.time<callUntil) return;
+            photographUntil=Time.time+2.1f;
+            EnsureHandset();
+        }
+        void EnsureHandset()
+        {
             if(!handset&&Body)
             {
                 var hand=Body.GetBoneTransform(HumanBodyBones.RightHand);if(!hand)return;
@@ -176,10 +187,14 @@ namespace FarAwayHome.Gameplay.Social
             // Some reused clips key the avatar root's local Y. Navigation owns the wrapper;
             // keep those animation curves from lifting the rendered body off the floor.
             if(visual)visual.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
-            if(handset)handset.gameObject.SetActive(Time.time<callUntil);
-            if(Time.time>=callUntil||!Body||phoneArm==null)return;
+            bool calling=Time.time<callUntil;
+            bool photographing=Time.time<photographUntil;
+            if(handset)handset.gameObject.SetActive(calling||photographing);
+            if((!calling&&!photographing)||!Body||phoneArm==null)return;
             var head=Body.GetBoneTransform(HumanBodyBones.Head);
-            if(head)phoneArm.Reach(head.position+transform.right*.17f-transform.forward*.02f,transform.right-Vector3.up,true);
+            if(!head)return;
+            if(calling) phoneArm.Reach(head.position+transform.right*.17f-transform.forward*.02f,transform.right-Vector3.up,true);
+            else phoneArm.Reach(head.position+transform.forward*.37f+transform.right*.16f-Vector3.up*.13f,transform.right,true);
         }
         public void PauseForConversation(bool pause)
         {if(agent&&agent.enabled&&agent.isOnNavMesh)agent.isStopped=pause;}

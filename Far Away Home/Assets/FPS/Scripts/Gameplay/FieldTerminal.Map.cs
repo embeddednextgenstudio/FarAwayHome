@@ -196,6 +196,19 @@ namespace FarAwayHome.Gameplay
             routePoints = routed ? navRoute.corners : new[] { origin, target };
         }
 
+        internal bool TryVehicleWaypoint(Vector3 origin,out Vector3 waypoint)
+        {
+            waypoint=default;
+            if (!destination.HasValue || Mathf.Abs(destination.Value.y-origin.y)>5f) return false;
+            waypoint=destination.Value;
+            UpdateRoute(origin,waypoint);
+            if (routed)
+                for (int i=1;i<routePoints.Length;i++)
+                    if ((routePoints[i]-origin).sqrMagnitude>49f)
+                    { waypoint=routePoints[i];break; }
+            return true;
+        }
+
         void DrawNavigation()
         {
             if (!RouteTarget(out var target, out var label)) return;

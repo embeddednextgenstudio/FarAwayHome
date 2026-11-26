@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
     {
         const int AlbumCapacity = 10;
         const string LegacyImportKey = "FarAwayHome.Photos.ImportedLegacyScreenshot";
-        static string PhotoFolder => Path.Combine(Application.persistentDataPath, "Photos");
+        internal static string PhotoFolder => Path.Combine(Application.persistentDataPath, "Photos");
 
         readonly List<string> m_Photos = new();
         Texture2D m_Preview;

@@ -1,0 +1,4 @@
+"Parametric high-rise building" by randum
+Source: https://sketchfab.com/3d-models/parametric-high-rise-building-e6188bfc730b4d1092e34392ca25dc13
+License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/)
+Changes: extracted and simplified the parametric exterior, adapted the geometry to the 13 playable floors and skyline windows, and converted it to Unity FBX.

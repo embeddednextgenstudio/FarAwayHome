@@ -1014,6 +1014,8 @@ namespace FarAwayHome.Gameplay
         }
 
         internal void EndResidenceVisit() => EndHomeVisit();
+        internal bool DanceAtResidence(Transform point) => HomeInterior && CanSpeakGameplay &&
+            PlayHomeActivity("Home Dance",point);
 
         internal void EndHomeVisit()
         {

@@ -112,7 +112,9 @@ namespace FarAwayHome.Gameplay
             var pad = Gamepad.current;
             if (pad != null && pad.selectButton.wasPressedThisFrame && !pad.leftShoulder.isPressed &&
                 !PhotoMode.IsActive && !DialogueCloseUp.IsActive)
-                SetPage(page == Page.Phone ? Page.Closed : Page.Phone);
+                SetPage(PhoneOpen ? Page.Closed : Page.Phone);
+            if(PhoneOpen && pad?.rightShoulder.wasPressedThisFrame==true && (page==Page.Trails || !HasAnyCall))
+                SetPage(page == Page.Phone ? Page.Trails : Page.Phone);
             if (page != Page.Phone) return;
             if (caller != null)
             {

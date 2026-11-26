@@ -144,6 +144,17 @@ namespace FarAwayHome.Gameplay
             if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
         }
 
+        internal bool DeployForTeam(MainHubPlayerShield partner)
+        {
+            if (!isActiveAndEnabled || m_IsActive || Time.time < m_ReadyAt || !m_Health || m_Health.CurrentHealth <= 0f)
+                return false;
+            ActivateShield();
+            if (partner && partner != this && partner.isActiveAndEnabled && !partner.m_IsActive &&
+                (partner.transform.position-transform.position).sqrMagnitude < 20.25f)
+                partner.ActivateShield();
+            return true;
+        }
+
         void ActivateShield()
         {
             if (m_Health == null || m_Health.CurrentHealth <= 0f)

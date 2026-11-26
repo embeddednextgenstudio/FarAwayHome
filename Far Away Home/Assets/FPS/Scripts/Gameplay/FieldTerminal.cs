@@ -15,8 +15,9 @@ namespace FarAwayHome.Gameplay
         public static bool CapturesInput { get; private set; }
         public static FieldTerminal Instance { get; private set; }
         public event Action<string,bool> CallResolved;
-        enum Page { Closed, Map, Phone, Inventory, StarMap }
+        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails }
         Page page;
+        bool PhoneOpen => page is Page.Phone or Page.Trails;
 
         Vector2 scroll;
         CursorLockMode previousLock;
@@ -43,6 +44,7 @@ namespace FarAwayHome.Gameplay
             if (lockerMaterial) Destroy(lockerMaterial);
             if (lockerTrim) Destroy(lockerTrim);
             DisposeMessages();EndAllyCall();if(Instance==this)Instance=null;
+            DisposeTrailsImages();
             if(ringClip)Destroy(ringClip);
             if(phoneSpeaker)Destroy(phoneSpeaker);
         }
@@ -78,6 +80,7 @@ namespace FarAwayHome.Gameplay
             UpdateMarsTravel();
             ScanHomeStorage();
             TickMessages();
+            TickTrailsFeed();
             UpdateAllyCalls();
             if(caller!=null&&Time.unscaledTime>=nextRing)
             {
@@ -88,17 +91,19 @@ namespace FarAwayHome.Gameplay
             var pad=Gamepad.current;
             if (pad?.selectButton.wasPressedThisFrame == true && pad.leftShoulder.isPressed && !HasAnyCall)
                 SetPage(page==Page.Map ? Page.Closed : Page.Map);
-            if (pad?.buttonEast.wasPressedThisFrame == true && page!=Page.Closed) SetPage(Page.Closed);
+            if(page==Page.Trails) UpdateTrailsInput(pad);
+            else if (pad?.buttonEast.wasPressedThisFrame == true && page!=Page.Closed) SetPage(Page.Closed);
             UpdateAtlasSelection(pad);
             if(k==null)return;
-            if (!(page == Page.Phone && typingMessage) && k.iKey.wasPressedThisFrame)
+            bool typing = page == Page.Phone && typingMessage || page == Page.Trails && typingTrail;
+            if (!typing && k.iKey.wasPressedThisFrame)
             {
                 inventoryPane = 0;
                 inventoryMessage = null;
                 SetPage(page == Page.Inventory ? Page.Closed : Page.Inventory);
             }
-            if(!(page==Page.Phone&&typingMessage)&&k.mKey.wasPressedThisFrame)SetPage(page==Page.Map?Page.Closed:Page.Map);
-            if(!(page==Page.Phone&&typingMessage)&&k.pKey.wasPressedThisFrame)SetPage(page==Page.Phone?Page.Closed:Page.Phone);
+            if(!typing&&k.mKey.wasPressedThisFrame)SetPage(page==Page.Map?Page.Closed:Page.Map);
+            if(!typing&&k.pKey.wasPressedThisFrame)SetPage(PhoneOpen?Page.Closed:Page.Phone);
             if(k.escapeKey.wasPressedThisFrame&&page!=Page.Closed)SetPage(Page.Closed);
         }
 
@@ -141,6 +146,8 @@ namespace FarAwayHome.Gameplay
             }
             if (page == Page.Map && next != Page.Map) globeOpen = false;
             if (page == Page.StarMap && next != Page.StarMap) ClearShipNavigation();
+            if (page == Page.Trails) { typingTrail=false; DisposeTrailsImages(); }
+            if (next == Page.Trails) LoadTrails();
             if (dictation != null) CancelVoice();
             if (next != Page.Phone) { voiceDraft = false; focusDictatedDraft = false; }
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
@@ -221,16 +228,18 @@ namespace FarAwayHome.Gameplay
             Rect panel=new(0f,0f,1000f,650f);
             Color previousColor=GUI.color;GUI.color=new Color(.025f,.055f,.089f,.97f);
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
-            GUI.Label(new Rect(30f,20f,540f,53f),page==Page.Map?(globeOpen ? "MARS · PLANETARY TRAVEL" : "MARS · DISTRICT MAP"):page==Page.StarMap?"SOL SYSTEM · NAVIGATION":page==Page.Inventory?"INVENTORY":"COMMLINK · MESSAGES",title);
+            GUI.Label(new Rect(30f,20f,540f,53f),page==Page.Map?(globeOpen ? "MARS · PLANETARY TRAVEL" : "MARS · DISTRICT MAP"):page==Page.StarMap?"SOL SYSTEM · NAVIGATION":page==Page.Inventory?"INVENTORY":page==Page.Trails?"TRAILS":"COMMLINK · MESSAGES",title);
             if (page == Page.Map && Player.isActiveAndEnabled && GUI.Button(new Rect(523,26,160,38),
                 globeOpen ? "District map (G / X)" : "Mars globe (G / X)", globeOpen ? selected : button)) ToggleGlobe();
             if (Player.gameObject.activeInHierarchy && page == Page.Map && GUI.Button(new Rect(693,26,147,38),"Inventory (I)",button)) SetPage(Page.Inventory);
             else if (page == Page.Inventory && GUI.Button(new Rect(693,26,147,38),"Map (M)",button)) SetPage(Page.Map);
-            else if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(693,26,147,38),"Map (M)",button)) SetPage(Page.Map);
+            else if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(693,26,147,38),"Trails · RB",button)) SetPage(Page.Trails);
+            else if (page == Page.Trails && GUI.Button(new Rect(693,26,147,38),"Messages · RB",button)) SetPage(Page.Phone);
             if(GUI.Button(new Rect(850f,26f,120f,38f),"Close",button))SetPage(Page.Closed);
             else if (page == Page.Map) { if (globeOpen) DrawMarsGlobe(); else DrawAtlas(); }
             else if (page == Page.StarMap) DrawStarMap();
             else if (page == Page.Phone) DrawPhone();
+            else if (page == Page.Trails) DrawTrails();
             else if (page == Page.Inventory) DrawInventory();
             GUI.matrix=previous;
         }

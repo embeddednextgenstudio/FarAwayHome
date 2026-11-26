@@ -19,6 +19,8 @@ namespace FarAwayHome.Gameplay
     {
         GameObject m_Driver;
         VehicleSeatPose m_DriverSeat;
+        VehicleSeatPose m_OriginalDriverSeat;
+        internal bool AllyDriving { get; private set; }
         bool m_DriverPosed, m_StandingPassenger, m_PlayerDriver;
         float m_StandingBoardedAt;
         Vector3 m_StandingApproach;
@@ -84,6 +86,8 @@ namespace FarAwayHome.Gameplay
             Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null, bool standingPassenger=false, bool playerDriver=true)
         {
             m_BoardingRange=boardingRange;
+            AllyDriving = false;
+            m_OriginalDriverSeat = driverSeat;
             m_StandingPassenger = standingPassenger;
             m_InvitedPassenger=invitedPassenger;
             if (avatar && driverSeat.Seat)
@@ -103,6 +107,28 @@ namespace FarAwayHome.Gameplay
             m_NextBoardingCheck = Time.unscaledTime + .3f;
             m_BoardingDeadline = Time.unscaledTime + 6f;
             TryBoardPassenger(passengerSeat, playerPosition);
+        }
+
+        internal bool SwapSeats()
+        {
+            if (!m_Driver || !m_Passenger || m_StandingPassenger || !m_OriginalDriverSeat.Seat ||
+                !m_RequestedPassengerSeat.Seat || !m_Animator || !m_Animator.isHuman) return false;
+            RestoreGunnerPose();
+            if (m_Chest) m_Chest.localRotation=m_ChestRotation;
+            AllyDriving = !AllyDriving;
+            m_DriverSeat = AllyDriving ? m_RequestedPassengerSeat : m_OriginalDriverSeat;
+            m_PassengerPose = AllyDriving ? m_OriginalDriverSeat : m_RequestedPassengerSeat;
+            m_Driver.transform.SetParent(m_DriverSeat.Seat,true);
+            var driverAnimator = m_Driver.GetComponentInChildren<Animator>();
+            m_DriverPosed = ApplyPose(driverAnimator,m_Driver.transform,m_DriverSeat);
+            m_PassengerSeat = m_PassengerPose.Seat;
+            var passenger = m_Passenger.transform;
+            passenger.SetParent(m_PassengerSeat,true);
+            ApplyPose(m_Animator,passenger,m_PassengerPose,true);
+            m_PassengerLocalPosition = passenger.localPosition;
+            m_PassengerLocalRotation = passenger.localRotation;
+            if (m_PassengerWeapon) m_PassengerWeapon.SetActive(false);
+            return true;
         }
 
         void TryBoardPassenger(VehicleSeatPose passengerSeat, Vector3 playerPosition)
@@ -335,6 +361,7 @@ namespace FarAwayHome.Gameplay
 
         internal void Exit(Transform vehicle, Vector3 destination)
         {
+            AllyDriving=false;
             m_RequestedPassengerSeat = default;
             if (m_Driver && Application.isPlaying) Object.Destroy(m_Driver);
             m_Driver = null;

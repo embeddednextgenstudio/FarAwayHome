@@ -596,6 +596,8 @@ namespace Unity.FPS.Gameplay
         }
 
         // returns false if there was an obstruction
+        internal bool BeginCoverStance() => IsGrounded && SetCrouchingState(true, false);
+
         bool SetCrouchingState(bool crouched, bool ignoreObstructions)
         {
             // set appropriate heights

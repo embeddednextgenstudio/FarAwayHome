@@ -17,6 +17,7 @@ namespace FarAwayHome.Gameplay
         static AtlantisCityRuntime instance;
         GameObject city;
         Transform landing;
+        AtlantisApartment apartment;
         Material foundation, deck, marker;
         PlayerCharacterController player;
         bool registered;
@@ -59,6 +60,10 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
+        internal static bool EnsureApartment(Vector3 position) => EnsureReady() && instance.apartment &&
+            (AtlantisApartment.ContainsSuitePosition(position) ? instance.apartment.EnsureSuite() :
+                instance.apartment.EnsureTowerFloor(position));
+
         void Update()
         {
             if (Time.unscaledTime < nextCheck) return;
@@ -77,10 +82,10 @@ namespace FarAwayHome.Gameplay
                 var terminal = FieldTerminal.Instance;
                 var locations = new List<FieldTerminal.Location>(terminal.Locations ?? System.Array.Empty<FieldTerminal.Location>());
                 if (!locations.Exists(place => place.Name == CityName))
-                {
                     locations.Add(new FieldTerminal.Location { Name = CityName, Point = landing });
-                    terminal.Locations = locations.ToArray();
-                }
+                if (apartment && !locations.Exists(place => place.Name == AtlantisApartment.MapName))
+                    locations.Add(new FieldTerminal.Location { Name = AtlantisApartment.MapName, Point = apartment.Entrance });
+                terminal.Locations = locations.ToArray();
                 registered = true;
             }
         }
@@ -136,6 +141,7 @@ namespace FarAwayHome.Gameplay
             landing = new GameObject("Atlantis arrival").transform;
             landing.SetParent(city.transform, false);
             landing.position = Arrival;
+            apartment = AtlantisApartment.Install(city.transform,player);
             return true;
         }
 

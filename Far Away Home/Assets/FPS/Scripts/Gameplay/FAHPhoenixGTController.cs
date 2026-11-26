@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         public Camera ChaseCamera;
         public GameObject MountedPlayerAvatar;
         public VehicleSeatPose DriverSeat, PassengerSeat;
+        public bool SoloVariant;
         [Header("Engine Audio")]
         public AudioSource EngineAudio;
         [Range(.1f,2f)] public float IdlePitch = .75f;
@@ -43,8 +44,11 @@ namespace FarAwayHome.Gameplay
         bool playerControllerEnabled;
         GameObject player;
         readonly MountedVehicleCrew crew = new MountedVehicleCrew();
+        readonly VehicleTeamTravel team = new();
+        FAHPhoenixGTController escort;
+        bool HasDriver => IsDriving || team.IsEscorting;
         float throttle, steer;
-        bool brake, handbrake;
+        bool brake, handbrake, requestedTakeover;
 
         void Awake()
         {
@@ -73,6 +77,11 @@ namespace FarAwayHome.Gameplay
         {
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             UpdateEngineAudio();
+            if (team.IsEscorting)
+            {
+                team.Read(transform,body.linearVelocity.magnitude,out throttle,out steer,out brake);
+                return;
+            }
             if (!IsDriving)
             {
                 Camera cam = Camera.main;
@@ -86,10 +95,26 @@ namespace FarAwayHome.Gameplay
                 }
                 return;
             }
-            throttle = ForwardAxis();
-            steer = SideAxis();
-            brake = BrakePressed() || GamepadBraking();
-            handbrake = HandbrakePressed();
+            if (VehicleTeamTravel.CommandPressed)
+            {
+                if (crew.AllyDriving) requestedTakeover=true;
+                else if (body.linearVelocity.magnitude < 2.5f && !crew.SwapSeats()) ToggleEscort();
+            }
+            if (requestedTakeover && body.linearVelocity.magnitude < 2.5f)
+            { crew.SwapSeats();requestedTakeover=false; }
+            if (crew.AllyDriving)
+            {
+                team.Read(transform,body.linearVelocity.magnitude,out throttle,out steer,out brake);
+                if (requestedTakeover) {throttle=0f;brake=true;}
+                handbrake = false;
+            }
+            else
+            {
+                throttle = ForwardAxis();
+                steer = SideAxis();
+                brake = BrakePressed() || GamepadBraking();
+                handbrake = HandbrakePressed();
+            }
             if (PressedInteract() && body.linearVelocity.magnitude < 2.5f) Exit();
         }
         void FixedUpdate()
@@ -98,12 +123,12 @@ namespace FarAwayHome.Gameplay
             float speed = body.linearVelocity.magnitude * 3.6f;
             float turn = steer * Mathf.Lerp(SteeringAngle,SteeringAngle*.35f,
                 Mathf.InverseLerp(0,MaxSpeedKmh,speed));
-            FrontLeft.steerAngle = IsDriving ? turn : 0f;
-            FrontRight.steerAngle = IsDriving ? turn : 0f;
-            float torque = IsDriving && speed < MaxSpeedKmh ? throttle * MotorTorque : 0f;
+            FrontLeft.steerAngle = HasDriver ? turn : 0f;
+            FrontRight.steerAngle = HasDriver ? turn : 0f;
+            float torque = HasDriver && speed < (crew.AllyDriving || team.IsEscorting || escort ? 49f : MaxSpeedKmh) ? throttle * MotorTorque : 0f;
             RearLeft.motorTorque = torque;
             RearRight.motorTorque = torque;
-            float stopping = IsDriving && brake ? BrakeTorque : 0f;
+            float stopping = HasDriver && brake ? BrakeTorque : 0f;
             FrontLeft.brakeTorque = stopping;
             FrontRight.brakeTorque = stopping;
             RearLeft.brakeTorque = handbrake && IsDriving ? HandbrakeTorque : stopping;
@@ -116,7 +141,7 @@ namespace FarAwayHome.Gameplay
             WheelVisual(RearLeft,RearLeftVisual);
             WheelVisual(RearRight,RearRightVisual);
             UpdateStockWheels();
-            if (IsDriving) crew.UpdateSeating();
+            if (HasDriver) crew.UpdateSeating();
         }
         void BindStockWheels()
         {
@@ -173,10 +198,11 @@ namespace FarAwayHome.Gameplay
         }
         void Enter(CharacterController controller)
         {
-            if (IsDriving || !controller) return;
+            if (HasDriver || !controller) return;
             player = controller.gameObject;
             playerControllerEnabled = controller.enabled;
-            crew.Board(MountedPlayerAvatar, DriverSeat, PassengerSeat, player.transform.position);
+            var passenger = SoloVariant || VehicleTeamTravel.SoloHeld ? default : PassengerSeat;
+            crew.Board(MountedPlayerAvatar,DriverSeat,passenger,player.transform.position,9f);
             // Deactivate only while driving. Restore on exit, without changing FPS scripts.
             player.SetActive(false);
             IsDriving = true;
@@ -192,7 +218,10 @@ namespace FarAwayHome.Gameplay
         }
         internal void Exit()
         {
+            if (escort) escort.StopEscort();
+            escort=null;
             IsDriving = false;
+            requestedTakeover=false;
             throttle = steer = 0f;
             brake = handbrake = false;
             PhotoMode.EndMounted(ChaseCamera);
@@ -216,12 +245,51 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            if (team.IsEscorting) StopEscort();
             if (IsDriving) Exit();
+        }
+
+        void ToggleEscort()
+        {
+            if (escort) { escort.StopEscort();escort=null;return; }
+            var ally=VehicleTeamTravel.FindDriver(transform.position);
+            if (!ally) return;
+            float distance=29f*29f;
+            foreach (var candidate in FindObjectsByType<FAHPhoenixGTController>())
+            {
+                if (candidate==this || !candidate.SoloVariant || candidate.HasDriver || !candidate.DriverSeat.Seat) continue;
+                float sqr=(candidate.transform.position-ally.transform.position).sqrMagnitude;
+                if (sqr>=distance) continue;
+                escort=candidate;
+                distance=sqr;
+            }
+            if (!escort) return;
+            escort.crew.Board(null,default,escort.DriverSeat,ally.transform.position,29f,ally);
+            if (escort.crew.PassengerCompanion) escort.team.Follow(transform);
+            else escort=null;
+        }
+
+        void StopEscort()
+        {
+            team.Stop();
+            throttle=steer=0f;
+            crew.Exit(transform,transform.TransformPoint(new Vector3(2.8f,.5f,-.5f)));
+            if (EngineAudio) EngineAudio.Stop();
+        }
+
+        void OnGUI()
+        {
+            if (!IsDriving || FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
+            string hint = crew.AllyDriving ? "Ally driving · follows map waypoint · T / Y request the wheel" :
+                crew.PassengerCompanion ? "T / Y · Swap driver when stopped" :
+                escort ? "Ally escort active · T / Y to park escort" : "T / Y · Ask nearby ally to take a spare solo car";
+            GUI.Box(new Rect((Screen.width-510)*.5f,Screen.height-109,510,27),hint);
         }
         void UpdateEngineAudio()
         {
             if (!EngineAudio || !EngineAudio.clip) return;
-            if (!IsDriving) return;
+            if (!HasDriver) return;
+            if (!EngineAudio.isPlaying) EngineAudio.Play();
             float speedFactor = Mathf.Clamp01(body.linearVelocity.magnitude * 3.6f / Mathf.Max(1f,MaxSpeedKmh));
             float load = Mathf.Max(Mathf.Abs(throttle) * .6f,speedFactor);
             EngineAudio.pitch = Mathf.Lerp(EngineAudio.pitch,Mathf.Lerp(IdlePitch,HighRpmPitch,load),Time.deltaTime * 4f);

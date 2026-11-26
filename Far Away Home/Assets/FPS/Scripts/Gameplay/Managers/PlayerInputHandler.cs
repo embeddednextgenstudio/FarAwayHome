@@ -85,6 +85,7 @@ namespace Unity.FPS.Gameplay
             || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
             || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
+            || FarAwayHome.Gameplay.AtlantisTowerKart.Active
             || FarAwayHome.Gameplay.LeisureVenue.IsActive || FarAwayHome.Gameplay.HomeArcade.IsActive || FarAwayHome.Gameplay.HomeFoodStation.CapturesInput;
 
         bool CanProcessGameplayInput() => CanProcessInput() && !ActivityCapturesInput;

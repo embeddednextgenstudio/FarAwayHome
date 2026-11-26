@@ -5,6 +5,7 @@ namespace FarAwayHome.Gameplay
     public sealed partial class CompanionBedSleep
     {
         internal bool IsSeparated => PlayerPrefs.GetInt(AffectionKey + ".Separated") != 0;
+        internal bool HasEstablishedRelationship => PlayerPrefs.GetInt(AffectionKey + ".Established") != 0;
         internal static bool IsDesignerSlotSeparated(int slot) =>
             PlayerPrefs.GetInt("FarAwayHome.Affection.Designer." + slot + ".Separated") != 0;
 

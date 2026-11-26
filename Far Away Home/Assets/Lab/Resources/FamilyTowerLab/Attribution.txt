@@ -1,0 +1,4 @@
+"Sci-fi lab" by Agata Wilczek
+Source: https://sketchfab.com/3d-models/sci-fi-lab-a676e149e343403bb5e57686f3d31da5
+License: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/)
+Changes: extracted and rearranged lab geometry, resized selected base-color textures, rebuilt materials and gameplay collision, and replaced the imported interface graphics with Far Away Home terminals.

@@ -24,6 +24,14 @@ namespace FarAwayHome.Gameplay.Social
         const int HomeFamilyVisualLimit = 5;
         const int ResidentVisualLimit = 8;
 
+        internal bool IsCoParent(CompanionBedSleep ally)
+        {
+            if (Ledger == null) return false;
+            var identity = ally.GetComponent<SocialIdentity>();
+            string id = identity && !string.IsNullOrEmpty(identity.Id) ? identity.Id : FemaleId(ally.SocialPersistentId);
+            return Ledger.State.children.Exists(child => child.mother == id);
+        }
+
         internal bool PlanFamilyChild(CompanionBedSleep mother, out string reason)
         {
             if (Ledger == null || SaveReadOnly)
@@ -42,6 +50,9 @@ namespace FarAwayHome.Gameplay.Social
 
         bool NearFamilyHome(bool meridian)
         {
+            if (Player && (AtlantisFamilyTower.NurseryParent(Player.transform.position) ||
+                AtlantisFamilyTower.ChildrenParent(Player.transform.position) ||
+                AtlantisFamilyTower.LivingChildrenParent(Player.transform.position))) return true;
             var nurseryRoom = FamilyUnitInterior.NurseryFor(Player);
             if (nurseryRoom) return nurseryRoom.NurseryDistrict == meridian;
             if (!Player || (Player.transform.position.x > 500f) != meridian) return false;
@@ -152,9 +163,21 @@ namespace FarAwayHome.Gameplay.Social
         void UpdateNursery()
         {
             var room = FamilyUnitInterior.NurseryFor(Player);
-            var visible = room
+            var highRise = Player ? AtlantisFamilyTower.NurseryParent(Player.transform.position) : null;
+            var childrenFloor = Player ? AtlantisFamilyTower.ChildrenParent(Player.transform.position) : null;
+            var livingFloor = Player ? AtlantisFamilyTower.LivingChildrenParent(Player.transform.position) : null;
+            var visible = highRise
+                ? Ledger.State.children.Where(c => Ledger.Age(c) is >= 0 and < 2)
+                    .OrderBy(c => c.unit).Take(SocialLedger.FamilyLimit).ToArray()
+                : childrenFloor
+                ? Ledger.State.children.Where(c => Ledger.Age(c) is >= 2 and < 18)
+                    .OrderByDescending(c => c.id == familySelection).ThenBy(c => c.unit).Take(AtlantisFamilyTower.ChildBedroomCapacity).ToArray()
+                : room
                 ? Ledger.State.children.Where(c => c.meridian == room.NurseryDistrict && Ledger.Age(c) is >= 0 and < 2)
                     .OrderBy(c => c.unit).Take(SocialLedger.FamilyLimit).ToArray()
+                : livingFloor
+                ? Ledger.State.children.Where(c => Ledger.Age(c) is >= 0 and < 18)
+                    .OrderByDescending(c => c.id == familySelection).ThenBy(c => c.unit).Take(HomeFamilyVisualLimit).ToArray()
                 : Ledger.State.children.Where(c => Ledger.Age(c) is >= 0 and < 18 && NearFamilyHome(c.meridian))
                     .OrderByDescending(c => c.id == familySelection).ThenBy(c => c.unit).Take(HomeFamilyVisualLimit).ToArray();
             var kept = new HashSet<string>(visible.Select(c => c.id));
@@ -168,22 +191,29 @@ namespace FarAwayHome.Gameplay.Social
                 var child = visible[i];
                 int age = Ledger.Age(child);
                 int stage = age < 2 ? 0 : age < 7 ? 1 : age < 13 ? 2 : 3;
-                var parent = room ? room.transform : transform;
+                var parent = highRise ? highRise : childrenFloor ? childrenFloor : room ? room.transform : livingFloor ? livingFloor : transform;
                 if (nursery.TryGetValue(child.id, out var current) && current && current.Stage == stage &&
                     current.transform.parent == parent)
                 {
-                    if (room) room.PlaceInfant(current.transform, i);
+                    if (highRise) AtlantisFamilyTower.PlaceInfant(current.transform,i);
+                    else if (childrenFloor) AtlantisFamilyTower.PlaceChild(current.transform,i);
+                    else if (room) room.PlaceInfant(current.transform, i);
+                    else if (livingFloor) AtlantisFamilyTower.PlaceLivingChild(current.transform,i);
                     continue;
                 }
                 if (current) Destroy(current.gameObject);
                 Vector3 point = default;
-                if (!room && !TryNurseryPoint(child, i, out point)) { nursery.Remove(child.id); continue; }
+                if (!highRise && !childrenFloor && !livingFloor && !room && !TryNurseryPoint(child, i, out point))
+                { nursery.Remove(child.id); continue; }
                 var obj = new GameObject(child.name + " · family");
                 obj.transform.SetParent(parent, false);
-                if (room) room.PlaceInfant(obj.transform, i);
+                if (highRise) AtlantisFamilyTower.PlaceInfant(obj.transform,i);
+                else if (childrenFloor) AtlantisFamilyTower.PlaceChild(obj.transform,i);
+                else if (room) room.PlaceInfant(obj.transform, i);
+                else if (livingFloor) AtlantisFamilyTower.PlaceLivingChild(obj.transform,i);
                 else obj.transform.position = point;
                 var model = obj.AddComponent<FamilyChildVisual>();
-                model.Build(child.name, child.female, stage, child.unit, fixedBassinet: room != null);
+                model.Build(child.name, child.female, stage, child.unit, fixedBassinet: highRise != null || room != null);
                 nursery[child.id] = model;
             }
         }

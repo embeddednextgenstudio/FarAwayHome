@@ -60,8 +60,16 @@ namespace FarAwayHome.Gameplay
             near=false;if(!player||!player.enabled||current||FieldTerminal.CapturesInput||PhotoMode.CapturesInput||HomeCompanionComputer.CapturesInput||Social.SocialWorld.CapturesInput||MarsInvasion.CapturesInput||CompanionDialogue.Current)return;
             var point=UsePoint?UsePoint.position:transform.position+Vector3.up*.7f;var camera=player.PlayerCamera;
             near=camera&&(player.transform.position-point).sqrMagnitude<3*3&&Vector3.Dot(camera.transform.forward,(point-camera.transform.position).normalized)>.75f;
-            if(!near||!Pressed())return;
-            if(unlocked && !dataOnly){Collect();return;}
+            if(near && Pressed()) TryOpenForPlayer(player);
+        }
+
+        internal bool TryOpenForPlayer(PlayerCharacterController actor)
+        {
+            if (!actor || !actor.isActiveAndEnabled || current || !isActiveAndEnabled) return false;
+            var point=UsePoint?UsePoint.position:transform.position+Vector3.up*.7f;
+            if ((actor.transform.position-point).sqrMagnitude>=9f) return false;
+            player=actor;
+            if(unlocked && !dataOnly){Collect();return true;}
             current=this;
             terminal=new WorldHackTerminal(deviceType,unlocked);
             command="";
@@ -69,8 +77,22 @@ namespace FarAwayHome.Gameplay
             selectedCommand=0;
             consoleScroll=Vector2.zero;
             previousLock=Cursor.lockState;previousCursor=Cursor.visible;playerEnabled=player.enabled;player.enabled=false;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            return true;
         }
         static bool Pressed()=>Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true;
+
+        internal bool RecoverWithAlly(CompanionBedSleep ally)
+        {
+            if (!ally || ally.IsSeparated || ally.VehicleSeated || unlocked || current || !isActiveAndEnabled) return false;
+            var point = UsePoint ? UsePoint.position : transform.position + Vector3.up*.7f;
+            if ((ally.transform.position-point).sqrMagnitude > 16f) return false;
+            if (FreeRoamEconomy.Instance && FreeRoamEconomy.Instance.IsPanelUnlocked(PersistentId)) return false;
+            terminal = new WorldHackTerminal(deviceType,false);
+            terminal.Run("cat /data/intel.txt");
+            Submit("recover /data/intel.txt");
+            return unlocked;
+        }
+
         void Submit(string line)
         {
             if (terminal == null) return;

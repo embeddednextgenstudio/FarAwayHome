@@ -11,6 +11,16 @@ namespace FarAwayHome.Gameplay
         Transform coverThreat;
         bool TakingCover => Time.time < coverUntil;
 
+        internal bool OrderCover(Transform obstacle)
+        {
+            if (!m_Agent || !m_Agent.enabled || !m_Agent.isOnNavMesh) return false;
+            var threat = m_CurrentTarget ? m_CurrentTarget.transform : obstacle;
+            if (!CombatCover.TryFind(transform,threat,m_Agent,false,out coverPoint)) return false;
+            coverUntil = Time.time+6f;
+            m_NextPathTime = 0f;
+            return true;
+        }
+
         void RecordCoverThreat(float _, GameObject source)
         {
             if (!source) return;

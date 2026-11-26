@@ -61,6 +61,7 @@ namespace FarAwayHome.Gameplay
             if(OriginalHome.GetComponent<CompanionResidenceRooms>()&&SecondHome.GetComponent<CompanionResidenceRooms>())return;
             foreach(var ally in FindObjectsByType<CompanionBedSleep>(FindObjectsInactive.Include))
             {
+                if (AtlantisApartment.IsVisiting(ally)) continue;
                 if(!original.ContainsKey(ally))original[ally]=new Setup{Interior=OriginalAnchor(ally.HomeInterior?ally.HomeInterior.transform:null)?.GetComponent<BoxCollider>(),Wait=OriginalAnchor(ally.HomeWaitAnchor),Sleep=OriginalAnchor(ally.HomeSleepAnchor),Activity=OriginalAnchor(ally.HomeActivityAnchor)};
                 if(local)
                 {

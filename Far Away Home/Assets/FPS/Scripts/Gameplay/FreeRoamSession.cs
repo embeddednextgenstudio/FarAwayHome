@@ -72,6 +72,11 @@ namespace FarAwayHome.Gameplay
             if (!Player || !ClinicBed) return;
             health = Player.GetComponent<Health>();
             weapons = Player.GetComponent<PlayerWeaponsManager>();
+            if (gameObject.scene.name == "Main_Scene")
+            {
+                VehicleTeamTravel.ParkSoloFleet();
+                AtlantisApartment.InstallExistingHomes(this);
+            }
             foreach (var pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
                 if (pickup.gameObject.scene == gameObject.scene) pickups[SceneKey(pickup.transform)] = pickup;
             foreach (var car in FindObjectsByType<FAHPhoenixGTController>()) AddVehicle(car.transform);
@@ -106,6 +111,7 @@ namespace FarAwayHome.Gameplay
             {
                 CitySecurityPatrol.Install(this);
                 CityDistrictAmenities.Install(this);
+                SquadEquipment.Install(this,Player);
                 MarsScore.Install(this);
                 playerBedroom = NeonMoonBedroom.Install(this);
             }
@@ -240,7 +246,14 @@ namespace FarAwayHome.Gameplay
 
         void MovePlayer(Vector3 position, Quaternion rotation)
         {
-            if (AtlantisCityRuntime.IsInSector(position)) AtlantisCityRuntime.EnsureReady();
+            if (gameObject.scene.name == "Main_Scene" &&
+                (AtlantisApartment.ContainsSuitePosition(position) || AtlantisFamilyTower.IsAtlantisUpperPosition(position)))
+            {
+                if (!AtlantisCityRuntime.EnsureApartment(position)) position = AtlantisCityRuntime.Arrival;
+            }
+            else if (AtlantisFamilyTower.Contains(position) && !AtlantisFamilyTower.EnsureAt(position))
+                position=ClinicBed.position;
+            else if (AtlantisCityRuntime.IsInSector(position)) AtlantisCityRuntime.EnsureReady();
             var controller = Player.GetComponent<CharacterController>();
             bool wasEnabled = controller && controller.enabled;
             if (controller) controller.enabled = false;
@@ -330,9 +343,10 @@ namespace FarAwayHome.Gameplay
 
             foreach(var entry in pickups) if(!entry.Value) snapshot.collected.Add(entry.Key);
             foreach(var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
-                if(ally.TryGetComponent<CompanionBedSleep>(out var activity) && activity.HasCommandFocus &&
+                if(ally.TryGetComponent<CompanionBedSleep>(out var activity) && (activity.HasCommandFocus || AtlantisApartment.IsVisiting(activity)) &&
                     !activity.VehicleSeated && !activity.IsSeparated && ally.TryGetComponent<Health>(out var hp))
-                    snapshot.allies.Add(new AllyState { id=ally.name,position=ally.transform.position,health=hp.CurrentHealth,stamina=ally.Stamina });
+                    snapshot.allies.Add(new AllyState { id=ally.name,position=AtlantisApartment.RegularPosition(activity),
+                        health=hp.CurrentHealth,stamina=ally.Stamina });
             return snapshot;
         }
 

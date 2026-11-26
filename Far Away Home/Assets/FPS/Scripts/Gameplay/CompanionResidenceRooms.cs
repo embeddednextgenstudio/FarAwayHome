@@ -56,6 +56,7 @@ namespace FarAwayHome.Gameplay
                 .OrderBy(c=>c.name,StringComparer.Ordinal).ToArray();
             foreach(var ally in companions)
             {
+                if (AtlantisApartment.IsVisiting(ally)) continue;
                 if(!assigned.TryGetValue(ally,out int index))
                 {
                     var used=new HashSet<int>(assigned.Where(p=>p.Key).Select(p=>p.Value));

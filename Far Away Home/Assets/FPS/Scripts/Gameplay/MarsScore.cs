@@ -6,8 +6,7 @@ namespace FarAwayHome.Gameplay
     [DisallowMultipleComponent]
     internal sealed class MarsScore : MonoBehaviour
     {
-        // Restore music here when development calls for the score and venue tracks again.
-        internal static bool MusicEnabled { get; } = false;
+        internal static bool MusicEnabled { get; } = true;
 
         internal enum Cue { Exploration, Meridian, Approach, Combat, Reinforcements, Transit, Dogfight,
             DogfightPressure, DogfightFinal, Victory, Defeat, Aftermath, Roadside }
@@ -55,7 +54,19 @@ namespace FarAwayHome.Gameplay
                         if (cue.HasValue || source.clip.name == "Reboot My Heart Song") source.mute = true;
                         continue;
                     }
+                    if (world && source.clip.name == "Reboot My Heart Song")
+                    {
+                        source.volume = Mathf.Min(source.volume, .20f);
+                        continue;
+                    }
                     if (!library || !cue.HasValue || IsMediaSource(source.transform)) continue;
+                    // The runtime score owns non-positional music in the main world.
+                    if (world && source.spatialBlend <= .01f)
+                    {
+                        source.playOnAwake = false;
+                        source.Stop();
+                        continue;
+                    }
                     var replacement = library.transform.Find(cue.Value.ToString())?.GetComponent<AudioSource>()?.clip;
                     if (!replacement) continue;
                     bool playing = source.isPlaying;

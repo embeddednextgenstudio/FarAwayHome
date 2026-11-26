@@ -1,0 +1,4 @@
+Mini Catalunya Indoor Karting Track by Dylan Jade
+https://sketchfab.com/3d-models/mini-catalunya-indoor-karting-track-4e7b591913984d1b941e7f1e4b41415e
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Adapted for Far Away Home. Course and original kart meshes extracted, resized, and integrated with the existing race controller. Racing line derived from the asphalt mesh.
