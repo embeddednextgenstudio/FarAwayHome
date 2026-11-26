@@ -17,6 +17,7 @@ namespace FarAwayHome.Gameplay
         static WorldHackPanel current;
         static int closedFrame=-1;
         PlayerCharacterController player;
+        PlayerInputHandler contextInput;
         Quaternion closed;
         CursorLockMode previousLock;
         bool previousCursor,playerEnabled,unlocked,looted,near;
@@ -42,7 +43,23 @@ namespace FarAwayHome.Gameplay
         void Awake(){if(DoorPivot)closed=DoorPivot.localRotation;}
         void Update()
         {
-            if(Time.unscaledTime>=searchAt){searchAt=Time.unscaledTime+1;if(!player)player=FindAnyObjectByType<PlayerCharacterController>();}
+            if(Time.unscaledTime>=searchAt)
+            {
+                searchAt=Time.unscaledTime+1;
+                if(!player)player=FindAnyObjectByType<PlayerCharacterController>();
+                if(player && !contextInput)
+                {
+                    contextInput=player.GetComponent<PlayerInputHandler>();
+                    if(!UsePoint)
+                    {
+                        UsePoint=new GameObject("Terminal interaction").transform;
+                        UsePoint.SetParent(transform,false);
+                        UsePoint.position=transform.position+Vector3.up*.7f;
+                    }
+                    if(contextInput) contextInput.RegisterContextInteraction(this,UsePoint,"Use terminal",3f,35,
+                        ()=>isActiveAndEnabled&&!CapturesInput,()=>TryOpenForPlayer(player));
+                }
+            }
             var economy=FreeRoamEconomy.Instance;
             if(economy&&resolvedId!=PersistentId){resolvedId=PersistentId;unlocked=economy.IsPanelUnlocked(PersistentId);looted=economy.IsCacheLooted(PersistentId);}
             if(DoorPivot)DoorPivot.localRotation=Quaternion.Slerp(DoorPivot.localRotation,closed*Quaternion.Euler(0,unlocked?-105:0,0),1-Mathf.Exp(-Time.deltaTime*5));
@@ -58,9 +75,8 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             near=false;if(!player||!player.enabled||current||FieldTerminal.CapturesInput||PhotoMode.CapturesInput||HomeCompanionComputer.CapturesInput||Social.SocialWorld.CapturesInput||MarsInvasion.CapturesInput||CompanionDialogue.Current)return;
-            var point=UsePoint?UsePoint.position:transform.position+Vector3.up*.7f;var camera=player.PlayerCamera;
-            near=camera&&(player.transform.position-point).sqrMagnitude<3*3&&Vector3.Dot(camera.transform.forward,(point-camera.transform.position).normalized)>.75f;
-            if(near && Pressed()) TryOpenForPlayer(player);
+            near=contextInput&&UsePoint&&(player.transform.position-UsePoint.position).sqrMagnitude<9f&&
+                contextInput.OwnsContextInteraction(this);
         }
 
         internal bool TryOpenForPlayer(PlayerCharacterController actor)
@@ -79,8 +95,6 @@ namespace FarAwayHome.Gameplay
             previousLock=Cursor.lockState;previousCursor=Cursor.visible;playerEnabled=player.enabled;player.enabled=false;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             return true;
         }
-        static bool Pressed()=>Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true;
-
         internal bool RecoverWithAlly(CompanionBedSleep ally)
         {
             if (!ally || ally.IsSeparated || ally.VehicleSeated || unlocked || current || !isActiveAndEnabled) return false;
@@ -135,7 +149,9 @@ namespace FarAwayHome.Gameplay
             }
             else if(near&&!PhotoMode.CapturesInput)
             {
-                string text=dataOnly?"E / X · Open device terminal":Time.unscaledTime<messageUntil?status:looted?"Service cache · empty":unlocked?"E / X · take supplies":"E / X · hack access panel";
+                string hint=contextInput.BindingName(UnifiedControl.Interact,contextInput.UsesGamepad);
+                string text=dataOnly?hint+" · Open device terminal":Time.unscaledTime<messageUntil?status:looted?"Service cache · empty":
+                    unlocked?hint+" · Take supplies":hint+" · Access terminal";
                 var style=new GUIStyle(GUI.skin.box){fontSize=Mathf.Clamp(Screen.height/45,16,25),wordWrap=true};GUI.Box(new Rect((Screen.width-620)*.5f,Screen.height-150,620,62),text,style);
             }
         }

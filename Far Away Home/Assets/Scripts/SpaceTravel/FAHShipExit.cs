@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.FPS.Gameplay;
 
 namespace FarAwayHome.SpaceTravel
 {
@@ -7,22 +8,24 @@ namespace FarAwayHome.SpaceTravel
     {
         public FAHSpaceTravelManager TravelManager;
         [Min(1f)] public float InteractionRange = 5f;
+        PlayerInputHandler input;
 
-        void Update()
+        void Start()
         {
-            if (TravelManager == null || TravelManager.Player == null ||
-                TravelManager.State != FAHSpaceTravelManager.FlightState.Docked) return;
-            if (Vector3.Distance(TravelManager.Player.position, transform.position) <= InteractionRange &&
-                FAHSpaceTravelManager.InteractPressed)
-                TravelManager.Disembark();
+            input=TravelManager && TravelManager.Player ? TravelManager.Player.GetComponent<PlayerInputHandler>() : null;
+            if(input) input.RegisterContextInteraction(this,transform,"Disembark",InteractionRange,25,
+                ()=>TravelManager.Aboard && TravelManager.State==FAHSpaceTravelManager.FlightState.Docked,
+                TravelManager.Disembark);
         }
 
         void OnGUI()
         {
             if (TravelManager == null || TravelManager.Player == null ||
+                !TravelManager.Aboard || FarAwayHome.Gameplay.FieldTerminal.CapturesInput ||
                 TravelManager.State != FAHSpaceTravelManager.FlightState.Docked) return;
-            if (Vector3.Distance(TravelManager.Player.position, transform.position) <= InteractionRange)
-                GUI.Box(new Rect(20, Screen.height - 85, 320, 54), "E / X: Disembark at spaceport");
+            if (input && input.OwnsContextInteraction(this))
+                GUI.Box(new Rect(20, Screen.height - 85, 320, 54),
+                    input.BindingName(UnifiedControl.Interact,input.UsesGamepad)+" · Disembark at spaceport");
         }
     }
 }

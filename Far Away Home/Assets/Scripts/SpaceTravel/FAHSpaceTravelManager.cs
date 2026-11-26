@@ -6,7 +6,7 @@ using FarAwayHome.Gameplay;
 namespace FarAwayHome.SpaceTravel
 {
     /// <summary>
-    /// Two-port travel state machine. The ship interior remains walkable during orbit;
+    /// Spaceport travel state machine. The ship interior remains walkable during orbit;
     /// the external model and camera fly-through are optional scene references.
     /// </summary>
     public sealed partial class FAHSpaceTravelManager : MonoBehaviour
@@ -67,7 +67,8 @@ namespace FarAwayHome.SpaceTravel
                 return false;
             PrepareDeckNavigation();
             Aboard = true;
-            MoveParty(InteriorArrival.position, InteriorArrival.rotation);
+            if(navigationHolograms) MoveParty(navigationHolograms.Approach,navigationHolograms.transform.rotation);
+            else MoveParty(InteriorArrival.position, InteriorArrival.rotation);
             return true;
         }
 
@@ -84,8 +85,6 @@ namespace FarAwayHome.SpaceTravel
             EngageHelm();
             if (!AtHelm) return;
             emergencyReturn = false;
-            var course = NavigationPort(plottedLanding);
-            secondDestination = course ? course == SecondSpaceport : CurrentPort == FirstSpaceport;
             StartCoroutine(LaunchSequence());
         }
 
@@ -122,6 +121,8 @@ namespace FarAwayHome.SpaceTravel
             PlayShipCue(SciFiSoundBank.Cue.Launch,.48f);
             yield return Approach(ExteriorShip.position + Vector3.up * 120f, ExteriorShip.rotation);
             State = FlightState.Landing;
+            if (TravelSector(CurrentPort)!=TravelSector(port))
+                ExteriorShip.SetPositionAndRotation(port.TouchdownPoint+Vector3.up*OrbitHeight,port.LandingAnchor.rotation);
             PlayShipCue(SciFiSoundBank.Cue.Landing,.49f);
             yield return Approach(port.TouchdownPoint + Vector3.up * 120f, port.LandingAnchor.rotation);
             yield return Approach(port.TouchdownPoint + Vector3.up * keelHeight, port.LandingAnchor.rotation);
@@ -141,15 +142,30 @@ namespace FarAwayHome.SpaceTravel
         IEnumerator LandingSequence(FAHSpaceport destination)
         {
             State = FlightState.Landing;
+            approachPort = destination;
             EndOrbitalPatrol();
             EngageHelm();
+            if (TravelSector(CurrentPort)!=TravelSector(destination))
+            {
+                // Stay on the same deck and scene. Switch planetary sectors while the orbital camera hides the surface.
+                SetOrbitalView(false);
+                ExteriorShip.SetPositionAndRotation(destination.TouchdownPoint + Vector3.up * OrbitHeight -
+                    destination.LandingAnchor.forward * 150f,destination.LandingAnchor.rotation);
+                if (AtHelm) UpdateCamera();
+                PlayShipCue(SciFiSoundBank.Cue.Orbit,.43f);
+                yield return new WaitForSeconds(.65f);
+            }
             PlayShipCue(SciFiSoundBank.Cue.Landing,.49f);
             yield return Approach(destination.TouchdownPoint + Vector3.up * 160f, destination.LandingAnchor.rotation);
             yield return Approach(destination.TouchdownPoint + Vector3.up * keelHeight, destination.LandingAnchor.rotation);
             ReleaseHelm();
             CurrentPort = destination;
+            approachPort = null;
             State = FlightState.Docked;
             if (PortId(destination) == plottedLanding) plottedLanding = null;
+            bool disembark=hologramArrival==destination;
+            hologramArrival=null;
+            if(disembark) Disembark();
             if (navigationSession) navigationSession.SaveNow();
         }
 

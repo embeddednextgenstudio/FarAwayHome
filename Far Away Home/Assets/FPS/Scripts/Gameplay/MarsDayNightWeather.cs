@@ -42,6 +42,8 @@ namespace FarAwayHome.Gameplay
         public bool ForceStormForTesting = false;
         [Range(0f,1f)] public float CurrentStormStrength;
 
+        internal float InvasionBlackout { get; set; }
+
         bool stored;
         bool previousFog;
         FogMode previousFogMode;
@@ -267,6 +269,9 @@ namespace FarAwayHome.Gameplay
             float sunHeight = Mathf.Sin(angle * Mathf.Deg2Rad);
             float daylight = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.10f,.23f,sunHeight));
             float twilight = 1f - Mathf.Clamp01(Mathf.Abs(sunHeight) * 3.5f);
+            float blackout = Mathf.Clamp01(InvasionBlackout);
+            daylight *= 1f - blackout;
+            twilight *= 1f - blackout;
             float storm = CurrentStormStrength;
             if (animeSky && skyboxInstance)
             {
@@ -278,7 +283,7 @@ namespace FarAwayHome.Gameplay
             }
             // Keep the original exposure controls available if the anime shader cannot load.
             if (hasSkyExposure && skyboxInstance != null)
-                skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure,originalSkyExposure*.08f,daylight));
+                skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure*.08f,originalSkyExposure,daylight));
             UpdateNightShadows(NightKeyIntensity > 0f && !NightKeyUsesShadows && daylight < .12f);
             if (Sun != null)
             {
@@ -288,7 +293,7 @@ namespace FarAwayHome.Gameplay
                 {
                     Quaternion nightRotation = Quaternion.Euler(34f,SunAzimuth + 125f,0f);
                     Sun.transform.rotation = Quaternion.Slerp(nightRotation,dayRotation,daylight);
-                    Sun.intensity = Mathf.Lerp(NightKeyIntensity,MaxSunIntensity,daylight) * (1f-.8f*storm);
+                    Sun.intensity = Mathf.Lerp(NightKeyIntensity,MaxSunIntensity,daylight) * (1f-.8f*storm) * Mathf.Lerp(1f,.34f,blackout);
                     Sun.color = Color.Lerp(NightKeyColor,dayColor,daylight);
                 }
                 else
@@ -300,10 +305,10 @@ namespace FarAwayHome.Gameplay
                 RenderSettings.sun = Sun;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.Lerp(NightAmbient,DayAmbient,daylight) * (1f-.55f*storm);
+            RenderSettings.ambientLight = Color.Lerp(Color.Lerp(NightAmbient,DayAmbient,daylight) * (1f-.55f*storm), new Color(.052f,.074f,.12f),blackout);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Color.Lerp(Color.Lerp(NightFog,DayFog,daylight),StormFog,storm);
+            RenderSettings.fogColor = Color.Lerp(Color.Lerp(Color.Lerp(NightFog,DayFog,daylight),StormFog,storm),NightFog,blackout);
             RenderSettings.fogDensity = Mathf.Lerp(ClearFogDensity,StormFogDensity,storm);
         }
     }

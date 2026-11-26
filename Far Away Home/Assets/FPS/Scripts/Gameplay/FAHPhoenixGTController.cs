@@ -73,6 +73,27 @@ namespace FarAwayHome.Gameplay
             }
             if (EngineAudio) { EngineAudio.loop = true; EngineAudio.playOnAwake = false; }
         }
+
+        // ==================================================================
+        // Update: input, enter/exit, escort
+        // ==================================================================
+        PlayerInputHandler vehicleInput;
+
+        void Start()
+        {
+            vehicleInput=FindAnyObjectByType<PlayerInputHandler>();
+            if(!vehicleInput) return;
+            var approach=new GameObject("Driver interaction").transform;
+            approach.SetParent(transform,false);
+            approach.localPosition=new Vector3(0,.9f,0);
+            vehicleInput.RegisterContextInteraction(this,approach,"Enter car",EnterDistance+.7f,22,
+                ()=>!HasDriver&&!team.IsEscorting,()=>
+                {
+                    var controller=vehicleInput.GetComponent<CharacterController>();
+                    if(controller) Enter(controller);
+                });
+        }
+
         void Update()
         {
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
@@ -82,20 +103,8 @@ namespace FarAwayHome.Gameplay
                 team.Read(transform,body.linearVelocity.magnitude,out throttle,out steer,out brake);
                 return;
             }
-            if (!IsDriving)
-            {
-                Camera cam = Camera.main;
-                if (cam && PressedInteract() &&
-                    Vector3.Distance(cam.transform.position,transform.position) <= EnterDistance)
-                {
-                    var controller = cam.GetComponentInParent<CharacterController>();
-                    if (controller && controller.TryGetComponent<PlayerInputHandler>(out var input) &&
-                        input.CanProcessInput() && !input.ActivityCapturesInput)
-                        Enter(controller);
-                }
-                return;
-            }
-            if (VehicleTeamTravel.CommandPressed)
+            if (!IsDriving) return;
+            if (vehicleInput?.Pressed(UnifiedControl.Companion)==true || VehicleTeamTravel.CommandPressed)
             {
                 if (crew.AllyDriving) requestedTakeover=true;
                 else if (body.linearVelocity.magnitude < 2.5f && !crew.SwapSeats()) ToggleEscort();
@@ -115,7 +124,7 @@ namespace FarAwayHome.Gameplay
                 brake = BrakePressed() || GamepadBraking();
                 handbrake = HandbrakePressed();
             }
-            if (PressedInteract() && body.linearVelocity.magnitude < 2.5f) Exit();
+            if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) Exit();
         }
         void FixedUpdate()
         {
@@ -200,6 +209,8 @@ namespace FarAwayHome.Gameplay
         {
             if (HasDriver || !controller) return;
             player = controller.gameObject;
+            vehicleInput=controller.GetComponent<PlayerInputHandler>();
+            vehicleInput?.SetMountedControl(this,GameplayControlContext.GroundVehicle);
             playerControllerEnabled = controller.enabled;
             var passenger = SoloVariant || VehicleTeamTravel.SoloHeld ? default : PassengerSeat;
             crew.Board(MountedPlayerAvatar,DriverSeat,passenger,player.transform.position,9f);
@@ -218,6 +229,7 @@ namespace FarAwayHome.Gameplay
         }
         internal void Exit()
         {
+            vehicleInput?.ClearMountedControl(this);
             if (escort) escort.StopEscort();
             escort=null;
             IsDriving = false;
@@ -279,10 +291,19 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (!IsDriving || FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
-            string hint = crew.AllyDriving ? "Ally driving · follows map waypoint · T / Y request the wheel" :
-                crew.PassengerCompanion ? "T / Y · Swap driver when stopped" :
-                escort ? "Ally escort active · T / Y to park escort" : "T / Y · Ask nearby ally to take a spare solo car";
+            if (FieldTerminal.CapturesInput || PhotoMode.IsActive || !vehicleInput) return;
+            string use = vehicleInput.BindingName(UnifiedControl.Interact, vehicleInput.UsesGamepad);
+            if (!IsDriving)
+            {
+                if (vehicleInput.OwnsContextInteraction(this))
+                    GUI.Box(new Rect((Screen.width-240)*.5f,Screen.height-69,240,28),$"{use}  -  Enter car");
+                return;
+            }
+            string crewCommand = vehicleInput.BindingName(UnifiedControl.Companion, vehicleInput.UsesGamepad);
+            GUI.Box(new Rect((Screen.width-240)*.5f,Screen.height-74,240,28),$"{use}  -  Exit when stopped");
+            string hint = crew.AllyDriving ? $"Ally driving · follows map waypoint · {crewCommand} request the wheel" :
+                crew.PassengerCompanion ? $"{crewCommand} · Swap driver when stopped" :
+                escort ? $"Ally escort active · {crewCommand} to park escort" : $"{crewCommand} · Ask nearby ally to take a spare solo car";
             GUI.Box(new Rect((Screen.width-510)*.5f,Screen.height-109,510,27),hint);
         }
         void UpdateEngineAudio()
@@ -294,18 +315,6 @@ namespace FarAwayHome.Gameplay
             float load = Mathf.Max(Mathf.Abs(throttle) * .6f,speedFactor);
             EngineAudio.pitch = Mathf.Lerp(EngineAudio.pitch,Mathf.Lerp(IdlePitch,HighRpmPitch,load),Time.deltaTime * 4f);
             EngineAudio.volume = Mathf.Lerp(EngineAudio.volume,Mathf.Lerp(IdleVolume,DrivingVolume,load),Time.deltaTime * 3f);
-        }
-        static bool PressedInteract()
-        {
-#if ENABLE_INPUT_SYSTEM
-            if (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame) return true;
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.E);
-#else
-            return false;
-#endif
         }
         float bodySpeedForReverse() => body ? body.linearVelocity.magnitude : 0f;
         bool GamepadBraking()

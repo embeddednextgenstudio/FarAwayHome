@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.FPS.Gameplay;
 
 namespace FarAwayHome.SpaceTravel
 {
@@ -17,12 +18,18 @@ namespace FarAwayHome.SpaceTravel
         Collider landingSurface;
         float doorFraction;
         bool atTerminal;
+        PlayerInputHandler input;
 
         void Start()
         {
             if (!LandingAnchor || !InteractionPoint || !TravelManager) return;
+            input=TravelManager.Player?TravelManager.Player.GetComponent<PlayerInputHandler>():null;
+            if(input) input.RegisterContextInteraction(this,InteractionPoint,"Vesper boarding terminal",InteractionRange,30,
+                ()=>!TravelManager.Aboard && !TravelManager.IsBusy && TravelManager.State==FAHSpaceTravelManager.FlightState.Docked,
+                ()=>{if(TravelManager.CurrentPort==this) TravelManager.Board(this); else TravelManager.RequestPickup(this);});
             bool meridian = TravelManager.SecondSpaceport == this;
-            DisplayName = meridian ? "Meridian Spaceport" : "Helix Spaceport";
+            bool martian = meridian || TravelManager.FirstSpaceport == this;
+            if (martian) DisplayName = meridian ? "Meridian Spaceport" : "Helix Spaceport";
             var legacyDeck = transform.Find("Landing Pad");
             var legacyStrip = transform.Find("Dock Light Strip");
             var deckRenderer = legacyDeck ? legacyDeck.GetComponent<Renderer>() : null;
@@ -30,7 +37,7 @@ namespace FarAwayHome.SpaceTravel
             Material steel = deckRenderer ? deckRenderer.sharedMaterial : null;
             Material glow = trimRenderer ? trimRenderer.sharedMaterial : steel;
 
-            var oldPlatform = GameObject.Find(meridian ? "Spaceport 2" : "Spaceport 1");
+            var oldPlatform = martian ? GameObject.Find(meridian ? "Spaceport 2" : "Spaceport 1") : null;
             if (oldPlatform && (oldPlatform.transform.position-transform.position).sqrMagnitude < 4f)
                 DisableSurface(oldPlatform.transform);
             foreach (Transform child in transform)
@@ -170,10 +177,12 @@ namespace FarAwayHome.SpaceTravel
 
         void OnGUI()
         {
-            if (!TravelManager || TravelManager.Aboard || !CanReach(TravelManager.Player)) return;
+            if (!TravelManager || TravelManager.Aboard || FarAwayHome.Gameplay.FieldTerminal.CapturesInput ||
+                !input || !input.OwnsContextInteraction(this)) return;
+            string interact=input.BindingName(UnifiedControl.Interact,input.UsesGamepad);
             string prompt = TravelManager.IsBusy ? "Vesper en route  |  Stand by for docking" :
-                TravelManager.CurrentPort == this ? "E / X   Board and launch     F / Y   Explore ship interior" :
-                "E / X   Call Vesper to this platform";
+                TravelManager.CurrentPort == this ? interact+" · Board Vesper" :
+                interact+" · Call Vesper";
             GUI.Box(new Rect(20, Screen.height - 110, 475, 62), DisplayName + "\n" + prompt);
         }
 
@@ -187,13 +196,6 @@ namespace FarAwayHome.SpaceTravel
                 doorFraction=Mathf.MoveTowards(doorFraction,docked && (atTerminal || TravelManager.Aboard) ? 1f : 0f,Time.deltaTime*1.8f);
                 boardingRamp.localRotation=Quaternion.Slerp(rampClosed,rampOpen,doorFraction);
             }
-            if (!atTerminal || TravelManager.Aboard || TravelManager.IsBusy || Time.timeScale <= 0f) return;
-            if (FAHSpaceTravelManager.InteractPressed)
-            {
-                if (docked) TravelManager.BoardForFlight(this);
-                else TravelManager.RequestPickup(this);
-            }
-            else if (docked && FAHSpaceTravelManager.DeckPressed) TravelManager.Board(this);
         }
     }
 }

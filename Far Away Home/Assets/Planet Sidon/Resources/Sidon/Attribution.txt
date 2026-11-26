@@ -1,0 +1,4 @@
+Lush Alien landscape skybox by Jungle Jim
+https://skfb.ly/pBn9u
+CC Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+Adapted for Far Away Home. The supplied 8192×4096 panorama was resized to 4096×2048 for SDR playback. The accompanying rock color map was resized for terrain tiling.

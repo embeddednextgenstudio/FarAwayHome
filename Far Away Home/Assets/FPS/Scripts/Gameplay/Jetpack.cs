@@ -64,6 +64,7 @@ namespace Unity.FPS.Gameplay
         bool m_FuelDepleted;
 
         float m_LastTimeOfUse;
+        float m_JumpHeldAt = -1f;
         float m_Thrust;
         float m_ThrustVelocity;
         float m_VisualThrust;
@@ -134,12 +135,18 @@ namespace Unity.FPS.Gameplay
 
         void UpdateActivation()
         {
+            if(m_Input.GetJumpInputHeld())
+            {
+                if(m_JumpHeldAt<0f) m_JumpHeldAt=Time.unscaledTime;
+            }
+            else m_JumpHeldAt=-1f;
+
             if (m_Player.IsGrounded)
             {
                 m_CanUseJetpack = false;
             }
-            else if (!m_Player.HasJumpedThisFrame &&
-                     m_Input.GetJumpInputDown())
+            else if (!m_Player.HasJumpedThisFrame && (m_Input.GetJumpInputDown() ||
+                     (m_JumpHeldAt>=0f && Time.unscaledTime-m_JumpHeldAt>=m_Input.HoldDuration)))
             {
                 m_CanUseJetpack = true;
             }

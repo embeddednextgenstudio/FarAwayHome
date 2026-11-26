@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Unity.FPS.Gameplay
 {
-    public class PlayerInputHandler : MonoBehaviour
+    public partial class PlayerInputHandler : MonoBehaviour
     {
         [Tooltip("Sensitivity multiplier for moving the camera around")]
         public float LookSensitivity = 1f;
@@ -20,6 +20,8 @@ namespace Unity.FPS.Gameplay
 
         [Tooltip("Used to flip the horizontal input axis")]
         public bool InvertXAxis = false;
+
+        public System.Func<bool> WorldInteractionUsesJump { get; set; }
 
         GameFlowManager m_GameFlowManager;
         PlayerCharacterController m_PlayerCharacterController;
@@ -65,6 +67,7 @@ namespace Unity.FPS.Gameplay
             m_CrouchAction.Enable();
             m_ReloadAction.Enable();
             m_NextWeaponAction.Enable();
+            InitializeUnifiedControls();
         }
 
         void LateUpdate()
@@ -75,7 +78,7 @@ namespace Unity.FPS.Gameplay
         public bool CanProcessInput()
         {
             return Cursor.lockState == CursorLockMode.Locked && !FarAwayHome.Gameplay.WorldHackPanel.CapturesInput && !FarAwayHome.Gameplay.Social.SocialWorld.CapturesInput && !FarAwayHome.Gameplay.HomePoolGame.IsAnyActive && !m_GameFlowManager.GameIsEnding &&
-                   !FarAwayHome.Gameplay.FieldTerminal.CapturesInput && !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
+                   !FarAwayHome.Gameplay.FieldTerminal.CapturesInput && !FarAwayHome.Gameplay.FieldTerminal.ClosedThisFrame && !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
         }
 
         public bool ActivityCapturesInput => FarAwayHome.LivingWorld.FAHLivingWorldInteraction.GuideCapturesInput || FarAwayHome.Gameplay.WorldHackPanel.CapturesInput || FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
@@ -150,7 +153,7 @@ namespace Unity.FPS.Gameplay
         {
             if (CanProcessGameplayInput())
             {
-                return m_JumpAction.WasPressedThisFrame();
+                return m_JumpAction.WasPressedThisFrame() && WorldInteractionUsesJump?.Invoke()!=true;
             }
 
             return false;
@@ -160,7 +163,7 @@ namespace Unity.FPS.Gameplay
         {
             if (CanProcessGameplayInput())
             {
-                return m_JumpAction.IsPressed();
+                return m_JumpAction.IsPressed() && WorldInteractionUsesJump?.Invoke()!=true;
             }
 
             return false;

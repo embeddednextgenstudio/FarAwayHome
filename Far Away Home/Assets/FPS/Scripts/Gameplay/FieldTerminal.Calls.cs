@@ -110,9 +110,6 @@ namespace FarAwayHome.Gameplay
             if(callCamera && !callingAlly)EndAllyCall();
             if (callingAlly && (!callingAlly.isActiveAndEnabled || contact == null || Player.IsDead || PhotoMode.IsActive)) EndAllyCall();
             var pad = Gamepad.current;
-            if (pad != null && pad.selectButton.wasPressedThisFrame && !pad.leftShoulder.isPressed &&
-                !PhotoMode.IsActive && !DialogueCloseUp.IsActive)
-                SetPage(PhoneOpen ? Page.Closed : Page.Phone);
             if(PhoneOpen && pad?.rightShoulder.wasPressedThisFrame==true && (page==Page.Trails || !HasAnyCall))
                 SetPage(page == Page.Phone ? Page.Trails : Page.Phone);
             if (page != Page.Phone) return;

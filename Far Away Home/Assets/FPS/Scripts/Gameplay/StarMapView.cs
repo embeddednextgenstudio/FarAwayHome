@@ -57,7 +57,7 @@ namespace FarAwayHome.Gameplay
             Image.Create();
         }
 
-        public void Render(float time, Quaternion viewingRotation, float zoom, int selected, string plotted)
+        public void Render(float time, Quaternion viewingRotation, float zoom, int selected, string plotted,string origin="mars")
         {
             rotation = viewingRotation;
             spin = time * 7f;
@@ -104,11 +104,14 @@ namespace FarAwayHome.Gameplay
                 }
             }
 
-            int marsIndex = Array.FindIndex(catalog.bodies, item => item.id == "mars");
-            if (!string.IsNullOrEmpty(plotted) && marsIndex >= 0)
+            var site=catalog.FindSite(plotted);
+            int originIndex=Array.FindIndex(catalog.bodies,item=>item.id==origin);
+            int destination=site==null ? -1 : Array.FindIndex(catalog.bodies,item=>item.id==site.body);
+            if (originIndex>=0 && destination>=0)
             {
-                routeVertices[0] = positions[marsIndex] + new Vector3(.3f, .32f, .2f);
-                routeVertices[1] = positions[marsIndex] + new Vector3(.95f, .44f, .8f);
+                routeVertices[0]=positions[originIndex]+new Vector3(.3f,.32f,.2f);
+                routeVertices[1]=positions[destination]+(destination==originIndex ?
+                    new Vector3(.95f,.44f,.8f) : new Vector3(.15f,.32f,.12f));
                 route.vertices = routeVertices;
                 Draw(route, Matrix4x4.identity, new Color(.3f, 1f, .77f), true);
             }

@@ -83,6 +83,7 @@ namespace Unity.FPS.UI
         {
             if (FarAwayHome.Gameplay.Social.SocialWorld.CapturesInput ||
                 HomeCompanionComputer.CapturesInput || PhotoMode.CapturesInput || FieldTerminal.CapturesInput ||
+                FieldTerminal.ClosedThisFrame || m_PlayerInputsHandler.ControlContext == GameplayControlContext.RadialMenu ||
                 m_PlayerInputsHandler.ActivityCapturesInput) return;
 
             // Lock cursor when clicking outside of menu

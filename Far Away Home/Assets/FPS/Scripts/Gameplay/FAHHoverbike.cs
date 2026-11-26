@@ -52,6 +52,23 @@ namespace FarAwayHome.Gameplay
             if (m_Listener) m_Listener.enabled = false;
         }
 
+        PlayerInputHandler vehicleInput;
+
+        void Start()
+        {
+            vehicleInput=FindAnyObjectByType<PlayerInputHandler>();
+            if(!vehicleInput) return;
+            var approach=new GameObject("Rider interaction").transform;
+            approach.SetParent(transform,false);
+            approach.localPosition=Vector3.up*.72f;
+            vehicleInput.RegisterContextInteraction(this,approach,"Mount hoverbike",EnterDistance+.5f,23,
+                ()=>!HasDriver&&!m_Team.IsEscorting&&Time.frameCount!=m_LastExitFrame,()=>
+                {
+                    var controller=vehicleInput.GetComponent<CharacterController>();
+                    if(controller) Enter(controller);
+                });
+        }
+
         void Update()
         {
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
@@ -63,20 +80,15 @@ namespace FarAwayHome.Gameplay
                 m_Team.Read(transform,Mathf.Abs(m_Speed),out m_Throttle,out m_Steer,out m_Braking);
                 return;
             }
-            bool interact = (keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
-                            (pad != null && pad.buttonSouth.wasPressedThisFrame);
-            if (!IsDriving)
-            {
-                if (interact && TryGetDriver(out var driver)) Enter(driver);
-                return;
-            }
-            if (interact && Mathf.Abs(m_Speed) < 2.5f)
+            if (!IsDriving) return;
+            if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && Mathf.Abs(m_Speed) < 2.5f)
             {
                 Exit();
                 return;
             }
 
-            if (VehicleTeamTravel.CommandPressed && (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this)))
+            if ((vehicleInput?.Pressed(UnifiedControl.Companion)==true || VehicleTeamTravel.CommandPressed) &&
+                (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this)))
             {
                 if(m_Crew.AllyDriving)m_RequestedTakeover=true;
                 else if (Mathf.Abs(m_Speed)<2.5f && !m_Crew.SwapSeats()) ToggleEscort();
@@ -107,21 +119,12 @@ namespace FarAwayHome.Gameplay
 
         static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
 
-        bool TryGetDriver(out CharacterController driver)
-        {
-            driver = null;
-            if (PhotoMode.CapturesInput || Time.frameCount == m_LastExitFrame) return false;
-            var camera = Camera.main;
-            if (!camera || (camera.transform.position - transform.position).sqrMagnitude > EnterDistance * EnterDistance) return false;
-            driver = camera.GetComponentInParent<CharacterController>();
-            return driver && driver.TryGetComponent<PlayerInputHandler>(out var input) &&
-                input.CanProcessInput() && !input.ActivityCapturesInput;
-        }
-
         void Enter(CharacterController driver)
         {
             if (HasDriver || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
             m_Player = driver;
+            vehicleInput=driver.GetComponent<PlayerInputHandler>();
+            vehicleInput?.SetMountedControl(this,GameplayControlContext.Hovercraft);
             if (!m_TunnelFilm) m_TunnelFilm = gameObject.AddComponent<TunnelRideFilm>();
             m_TunnelFilm.BeginRide();
             m_PlayerControllerEnabled = driver.enabled;
@@ -204,6 +207,7 @@ namespace FarAwayHome.Gameplay
         internal void Exit()
         {
             if (!IsDriving) return;
+            vehicleInput?.ClearMountedControl(this);
             if (m_Escort) m_Escort.StopEscort();
             m_Escort=null;
             if (m_TunnelFilm) m_TunnelFilm.EndRide();
@@ -263,17 +267,19 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (m_Team.IsEscorting || FieldTerminal.CapturesInput || (m_TunnelFilm && m_TunnelFilm.Showing) ||
-                PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
+                PhotoMode.IsActive || !vehicleInput || (!IsDriving && !vehicleInput.OwnsContextInteraction(this))) return;
+            string use = vehicleInput.BindingName(UnifiedControl.Interact, vehicleInput.UsesGamepad);
+            string crewCommand = vehicleInput.BindingName(UnifiedControl.Companion, vehicleInput.UsesGamepad);
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             string hint = IsDriving
-                ? "Right mouse / right stick · Orbit    Space / B · Brake    E / A · Dismount"
-                : $"E / A · Ride {VehicleLabel}";
+                ? $"Right mouse / right stick · Orbit    Space / B · Brake    {use} · Dismount"
+                : $"{use} · Ride {VehicleLabel}";
             GUI.Box(new Rect((Screen.width - 560f) * .5f, Screen.height - 70f, 560f, 31f), hint, m_PromptStyle);
             if (IsDriving && (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this)))
                 GUI.Box(new Rect((Screen.width-510)*.5f,Screen.height-105,510,27),
-                    m_Crew.AllyDriving ? "Ally driving to map waypoint · T / Y request the wheel" :
-                    m_Crew.PassengerCompanion ? "T / Y · Swap driver when stopped" :
-                    m_Escort ? "Ally escort active · T / Y to park escort" : "T / Y · Ask nearby ally to take a spare solo hovercraft");
+                    m_Crew.AllyDriving ? $"Ally driving to map waypoint · {crewCommand} request the wheel" :
+                    m_Crew.PassengerCompanion ? $"{crewCommand} · Swap driver when stopped" :
+                    m_Escort ? $"Ally escort active · {crewCommand} to park escort" : $"{crewCommand} · Ask nearby ally to take a spare solo hovercraft");
         }
     }
 }

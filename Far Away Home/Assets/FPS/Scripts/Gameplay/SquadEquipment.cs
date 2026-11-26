@@ -10,7 +10,10 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class SquadEquipment : MonoBehaviour
     {
+        internal static bool CapturesInput { get; private set; }
         enum Action { PulseGrenade, EnergySword, Shield, Cover, Grapple, Jetpack, Carry, Hack }
+        enum CompanionOrder { Follow, Protect, Cover, Rest, More }
+        static readonly string[] CompanionLabels={"Follow me","Protect me","Take cover","Rest at home","More actions"};
         static readonly string[] Labels = { "Pulse grenade", "Energy sword", "Shield both", "Take cover",
             "Grapple to ledge", "Jetpack", "Grab / release prop", "Hack simulated device" };
         readonly Dictionary<Actor,float> nextGrenade = new();
@@ -23,6 +26,10 @@ namespace FarAwayHome.Gameplay
         CompanionBedSleep carrier;
         bool carryGravity, carryKinematic, open, allySelected;
         int selected;
+        bool unifiedWheel, companionWheel;
+        float gadgetPressed=-1f, companionPressed=-1f, nextWheelStep;
+        int equippedGadget=-1, equippedOrder;
+        readonly List<int> availableWheel=new();
         float nextDefense, previousHealth;
         CursorLockMode savedLock;
         bool savedCursor;
@@ -55,13 +62,18 @@ namespace FarAwayHome.Gameplay
             if (!EnvironmentAvailable)
             {
                 CloseMenu();
+                gadgetPressed=companionPressed=-1f;
                 return;
             }
             AutomaticDefense();
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            bool toggle = keyboard?.f7Key.wasPressedThisFrame == true ||
-                (pad?.leftShoulder.isPressed == true && pad.buttonNorth.wasPressedThisFrame);
+            if(open && unifiedWheel)
+            {
+                TickUnifiedWheel(keyboard,pad);
+                return;
+            }
+            bool toggle = keyboard?.f7Key.wasPressedThisFrame == true;
             if (toggle)
             {
                 if (open) CloseMenu();
@@ -72,10 +84,19 @@ namespace FarAwayHome.Gameplay
                     Cursor.lockState = CursorLockMode.None;
                     Cursor.visible = true;
                     open = true;
+                    CapturesInput = true;
                 }
                 return;
             }
-            if (!open) return;
+            if (!open)
+            {
+                if(input.CanProcessInput())
+                {
+                    TickWheelPress(UnifiedControl.Gadget,ref gadgetPressed,false);
+                    if(!open) TickWheelPress(UnifiedControl.Companion,ref companionPressed,true);
+                }
+                return;
+            }
             if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
             { CloseMenu(); return; }
             if (pad?.dpad.left.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
@@ -86,6 +107,112 @@ namespace FarAwayHome.Gameplay
                 selected = (selected+Labels.Length-1)%Labels.Length;
             if (pad?.buttonSouth.wasPressedThisFrame == true || keyboard?.enterKey.wasPressedThisFrame == true)
                 Use((Action)selected);
+        }
+
+        void TickWheelPress(UnifiedControl key,ref float pressed,bool companion)
+        {
+            if(input.Pressed(key)) pressed=Time.unscaledTime;
+            if(pressed<0f) return;
+            if(input.Held(key) && Time.unscaledTime-pressed>=input.HoldDuration)
+            {
+                pressed=-1f;
+                OpenUnifiedWheel(companion);
+                return;
+            }
+            if(!input.Released(key)) return;
+            pressed=-1f;
+            if(companion) UseCompanion((CompanionOrder)equippedOrder);
+            else if(equippedGadget>=0 && GadgetAvailable(equippedGadget))
+            {
+                allySelected=false;
+                Use((Action)equippedGadget);
+            }
+            else OpenUnifiedWheel(false);
+        }
+
+        internal void OpenUnifiedWheel(bool companion)
+        {
+            if(!EnvironmentAvailable || open) return;
+            availableWheel.Clear();
+            if(companion)
+            {
+                var ally=NearbyAlly(8.5f);
+                if(!ally){session.Notify("Go near a companion to give a command.");return;}
+                availableWheel.Add((int)CompanionOrder.Follow);
+                if(ally.GetComponent<MainHubPlayerShield>()) availableWheel.Add((int)CompanionOrder.Protect);
+                availableWheel.Add((int)CompanionOrder.Cover);
+                if(ally.IsAtHomeForVoice) availableWheel.Add((int)CompanionOrder.Rest);
+                availableWheel.Add((int)CompanionOrder.More);
+            }
+            else for(int i=0;i<Labels.Length;i++)
+                if(GadgetAvailable(i)) availableWheel.Add(i);
+            if(availableWheel.Count==0) return;
+            CursorLockMode previous=Cursor.lockState;
+            savedLock=previous;
+            savedCursor=Cursor.visible;
+            Cursor.lockState=CursorLockMode.None;
+            Cursor.visible=true;
+            companionWheel=companion;
+            unifiedWheel=true;
+            CapturesInput=open=true;
+            selected=Mathf.Max(0,availableWheel.IndexOf(companion?equippedOrder:equippedGadget));
+        }
+
+        bool GadgetAvailable(int action) => (Action)action switch
+        {
+            Action.Shield => player.GetComponent<MainHubPlayerShield>(),
+            Action.Jetpack => player.GetComponent<Jetpack>()?.IsJetpackUnlocked==true,
+            Action.Carry => player.GetComponent<TwoHandGrabber>(),
+            Action.Cover => false,
+            Action.Hack => player.PlayerCamera && Physics.Raycast(player.PlayerCamera.transform.position,
+                player.PlayerCamera.transform.forward,out var hit,5f) && hit.collider.GetComponentInParent<WorldHackPanel>(),
+            _ => true
+        };
+
+        void TickUnifiedWheel(Keyboard key,Gamepad pad)
+        {
+            if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
+            { CloseMenu();return; }
+            int count=availableWheel.Count;
+            int step=(pad?.dpad.right.wasPressedThisFrame==true||key?.rightArrowKey.wasPressedThisFrame==true?1:0)-
+                (pad?.dpad.left.wasPressedThisFrame==true||key?.leftArrowKey.wasPressedThisFrame==true?1:0);
+            if(step!=0) { selected=(selected+count+step)%count;nextWheelStep=Time.unscaledTime+.28f; }
+            var stick=pad?.leftStick.ReadValue()??Vector2.zero;
+            if(stick.sqrMagnitude>.44f && Time.unscaledTime>=nextWheelStep)
+                selected=WheelSlot(stick,count);
+            if(pad?.buttonSouth.wasPressedThisFrame==true || key?.enterKey.wasPressedThisFrame==true)
+                ChooseWheel(selected);
+        }
+
+        static int WheelSlot(Vector2 direction,int count) =>
+            Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(direction.x,direction.y),Mathf.PI*2f)*count/(Mathf.PI*2f))%count;
+
+        void ChooseWheel(int slot)
+        {
+            int action=availableWheel[slot];
+            bool companion=companionWheel;
+            CloseMenu();
+            if(companion) { equippedOrder=action; UseCompanion((CompanionOrder)action); }
+            else
+            {
+                equippedGadget=action;
+                session.Notify("Equipped "+Labels[action]+".");
+            }
+            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+        }
+
+        void UseCompanion(CompanionOrder order)
+        {
+            var ally=NearbyAlly(8.5f);
+            if(!ally) { session.Notify("Go near a companion to give a command.");return; }
+            switch(order)
+            {
+                case CompanionOrder.Follow: ally.CommandFollow(); break;
+                case CompanionOrder.Rest: if(ally.IsAtHomeForVoice) ally.CommandRest(); break;
+                case CompanionOrder.Protect: allySelected=true; Use(Action.Shield); break;
+                case CompanionOrder.Cover: allySelected=true; Use(Action.Cover); break;
+                case CompanionOrder.More: ally.OpenUnifiedCommands(); break;
+            }
         }
 
         CompanionBedSleep NearbyAlly(float range)
@@ -384,6 +511,8 @@ namespace FarAwayHome.Gameplay
         {
             if (!open) return;
             open=false;
+            CapturesInput=false;
+            unifiedWheel=false;
             Cursor.lockState=savedLock;
             Cursor.visible=savedCursor;
         }
@@ -391,6 +520,11 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!open) return;
+            if(unifiedWheel)
+            {
+                DrawUnifiedWheel();
+                return;
+            }
             const float width=368f;
             var area=new Rect((Screen.width-width)*.5f,(Screen.height-378f)*.5f,width,378f);
             GUILayout.BeginArea(area,GUI.skin.box);
@@ -404,6 +538,28 @@ namespace FarAwayHome.Gameplay
                 { Use((Action)i); break; }
             GUILayout.Label("D-pad to select · A to use · B to close");
             GUILayout.EndArea();
+        }
+
+        void DrawUnifiedWheel()
+        {
+            float radius=Mathf.Min(Screen.height*.235f,175f);
+            var center=new Vector2(Screen.width*.5f,Screen.height*.5f);
+            GUI.Box(new Rect(center.x-108,center.y-34,216,68),companionWheel?"COMPANION COMMANDS":"GADGETS");
+            var pointer=Event.current.mousePosition-center;
+            if(Event.current.type==EventType.MouseMove && pointer.sqrMagnitude>radius*radius*.28f)
+                selected=WheelSlot(new Vector2(pointer.x,-pointer.y),availableWheel.Count);
+            for(int i=0;i<availableWheel.Count;i++)
+            {
+                float angle=i*2f*Mathf.PI/availableWheel.Count;
+                var point=center+new Vector2(Mathf.Sin(angle),-Mathf.Cos(angle))*radius;
+                var old=GUI.backgroundColor;
+                if(i==selected) GUI.backgroundColor=new Color(.25f,.83f,1f);
+                int action=availableWheel[i];
+                if(GUI.Button(new Rect(point.x-78f,point.y-23f,156f,46f),
+                    companionWheel?CompanionLabels[action]:Labels[action])) { ChooseWheel(i);GUI.backgroundColor=old;break; }
+                GUI.backgroundColor=old;
+            }
+            GUI.Label(new Rect(center.x-139,center.y+radius+42,278,40),"Stick / mouse   ·   A / Enter   ·   B / Esc");
         }
 
         void OnDisable()

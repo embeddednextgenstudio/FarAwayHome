@@ -53,9 +53,10 @@ namespace FarAwayHome.Gameplay
             starDrag = false;
             starNextRender = 0f;
             starOpenedFrame = Time.frameCount;
-            SelectStarBody(Mathf.Max(0, Array.FindIndex(starCatalog.bodies, body => body.id == "mars")), true);
             string desiredSite = starRoute ?? currentPort;
             int matched = Array.FindIndex(starCatalog.sites, site => site.id == desiredSite);
+            string bodyId=matched>=0 ? starCatalog.sites[matched].body : "mars";
+            SelectStarBody(Mathf.Max(0,Array.FindIndex(starCatalog.bodies,body=>body.id==bodyId)),true);
             if (matched >= 0) starSite = matched;
             SetPage(Page.StarMap);
             RenderStarMap();
@@ -126,7 +127,8 @@ namespace FarAwayHome.Gameplay
         void RenderStarMap()
         {
             starZoom = Mathf.Lerp(starZoom, starTargetZoom, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
-            starView.Render(Time.unscaledTime, Quaternion.Euler(starPitch, starYaw, 0f), starZoom, starBody, starRoute);
+            starView.Render(Time.unscaledTime, Quaternion.Euler(starPitch, starYaw, 0f), starZoom, starBody, starRoute,
+                starCatalog.FindSite(starPort)?.body??"mars");
         }
 
         void RotateStarMap(Vector2 movement)
@@ -211,8 +213,10 @@ namespace FarAwayHome.Gameplay
             DrawStarMapLabels(viewport);
             var target = MissionTarget(out var missionName, out var objective);
             string routeName = starCatalog.FindSite(starRoute)?.name;
+            var port=starCatalog.FindSite(starPort);
+            string origin=starCatalog.FindBody(port?.body??"mars")?.name??"Mars";
             GUI.Label(new Rect(35, 60, 790, 31),
-                "VESPER-9   /   " + (starOrbit ? "Mars orbit" : starCatalog.FindSite(starPort)?.name ?? "Mars") +
+                "VESPER-9   /   " + (starOrbit ? origin+" orbit" : port?.name??origin) +
                 (routeName == null ? "" : "   /   Course " + routeName), body);
             if (target) GUI.Label(new Rect(34, 583, 578, 42), missionName + " · " + objective, body);
             else GUI.Label(new Rect(34, 583, 578, 42), "Drag / right stick / WASD orbit · Scroll / LB / RB zoom", body);

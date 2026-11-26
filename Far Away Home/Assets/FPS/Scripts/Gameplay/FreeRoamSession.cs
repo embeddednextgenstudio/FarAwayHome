@@ -17,7 +17,7 @@ namespace FarAwayHome.Gameplay
         [Serializable] public sealed class ShipState
         {
             public bool aboard, inOrbit, secondPort;
-            public string plottedLanding;
+            public string plottedLanding, portId;
             public Vector3 position;
             public Quaternion rotation;
         }
@@ -246,7 +246,15 @@ namespace FarAwayHome.Gameplay
 
         void MovePlayer(Vector3 position, Quaternion rotation)
         {
-            if (gameObject.scene.name == "Main_Scene" &&
+            if (gameObject.scene.name == "Main_Scene" && OrbitalStationHub.Contains(position))
+            {
+                if (!OrbitalStationHub.Ensure()) position = ClinicBed.position;
+            }
+            else if (gameObject.scene.name == "Main_Scene" && SidonSurface.Contains(position))
+            {
+                if (!SidonSurface.Ensure()) position = ClinicBed.position;
+            }
+            else if (gameObject.scene.name == "Main_Scene" &&
                 (AtlantisApartment.ContainsSuitePosition(position) || AtlantisFamilyTower.IsAtlantisUpperPosition(position)))
             {
                 if (!AtlantisCityRuntime.EnsureApartment(position)) position = AtlantisCityRuntime.Arrival;

@@ -204,6 +204,7 @@ namespace FarAwayHome.Gameplay
         {
             CompanionCameraOverlay.SetFlightComms(may, next == Phase.Dogfight || next == Phase.OrbitCruise);
             phase = next;
+            if (next is Phase.Launching or Phase.Debrief or Phase.Recovery) SetRaidBlackout(false);
             if (next == Phase.Launching) Speak("janet_launch", "Maxime", MayLaunch, true);
 
             if (next == Phase.Victory) Speak("janet_victory", "Maxime", MayVictory, true);
@@ -227,6 +228,7 @@ namespace FarAwayHome.Gameplay
                     {
                         EndOrbitalShot();
                         LandPods(true);
+                        SetRaidBlackout(true, true);
                         DamageStreet();
                         DeployAttackers();
                         ShootCivilians();
@@ -358,6 +360,7 @@ namespace FarAwayHome.Gameplay
             EndOrbitalShot();
             time -= 5f;
             LandPods(false, time);
+            if (time >= 2.35f) SetRaidBlackout(true);
             if (time >= 3.35f) DamageStreet();
             if (time >= 3.6f) DeployAttackers();
             if (time >= 3.6f && !civilianShots)
@@ -394,6 +397,17 @@ namespace FarAwayHome.Gameplay
             {
                 focus = civilianCar.transform.position + Vector3.up * 1.1f;
                 offset = new Vector3(-6f, 2.2f, -3f);
+            }
+            if (time >= 7.15f && time < 7.75f && allyVisorHead && allyVisorLight)
+            {
+                var face = allyVisorHead.position + Vector3.up * .025f;
+                var closeup = face + may.forward * .83f - may.right * .27f;
+                if (!Physics.Linecast(face + may.forward * .18f, closeup,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    cinema.transform.SetPositionAndRotation(closeup, Quaternion.LookRotation(face - closeup));
+                    return;
+                }
             }
             if (time >= 8.5f)
             {
@@ -851,6 +865,7 @@ namespace FarAwayHome.Gameplay
                 if (!leftArea && waveCleared && BeginReinforcements()) return;
                 if (leftArea || waveCleared)
                 {
+                    SetRaidBlackout(false);
                     if (!leftArea) Announce("Incursion repelled");
                     Destroy(group);
                     group = null;
@@ -880,6 +895,7 @@ namespace FarAwayHome.Gameplay
                 defender = Instantiate(cast.Guard, Ground(site.Point + Vector3.left * 8), Quaternion.identity, group.transform);
                 defender.name = site.Name + " defender";
             }
+            SetRaidBlackout(true);
             BeginDropship(true);
             Announce(site.Name + " · Earth incursion inbound");
         }
@@ -991,6 +1007,7 @@ namespace FarAwayHome.Gameplay
             if (starMaterial) Destroy(starMaterial);
             if (podHull) Destroy(podHull);
             if (podHeat) Destroy(podHeat);
+            ReleaseRaidVisors();
             ReleaseIncidentMaterials();
             ReleaseCityRecovery();
         }
@@ -1006,6 +1023,7 @@ namespace FarAwayHome.Gameplay
                 DrawVoiceCaption();
                 return;
             }
+            DrawRaidVisor();
             float w = Screen.width, h = Screen.height;
             if (cinema)
             {

@@ -63,9 +63,23 @@ namespace FarAwayHome.SpaceTravel
         void EnsurePlanet()
         {
             if (planet) return;
-            var prefab = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
-            if (!prefab) return;
-            planet = MakeOrbitVisual(prefab, "Mars · orbital globe", 2200f, transform);
+            if (OverSidon && sidon && sidon.OrbitSurface)
+            {
+                var globe=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                globe.name="Sidon · orbital globe";
+                globe.layer=VesperOrbitLayer;
+                planet=globe.transform;
+                planet.SetParent(transform,false);
+                planet.localScale=Vector3.one*2200f;
+                globe.GetComponent<Collider>().enabled=false;
+                globe.GetComponent<Renderer>().sharedMaterial=sidon.OrbitSurface;
+            }
+            else
+            {
+                var prefab = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
+                if (!prefab) return;
+                planet = MakeOrbitVisual(prefab, "Mars · orbital globe", 2200f, transform);
+            }
             Vector3 facing = Vector3.ProjectOnPlane(ExteriorShip.forward, Vector3.up).normalized;
             if (facing == Vector3.zero) facing = Vector3.forward;
             planetDirection = (Quaternion.AngleAxis(11f, Vector3.up) * facing - Vector3.up * .23f).normalized;
@@ -150,8 +164,6 @@ namespace FarAwayHome.SpaceTravel
                 }
             }
             if (hull > 0f || !CurrentPort) return;
-            if (CurrentPort == SecondSpaceport) secondDestination = true;
-            else secondDestination = false;
             emergencyReturn = true;
             Land(CurrentPort);
         }

@@ -153,6 +153,7 @@ namespace FarAwayHome.Gameplay
 
         static string TrailArea(Vector3 position)
         {
+            if(SidonSurface.Contains(position)) return "Sidon";
             if(AtlantisCityRuntime.IsInSector(position)) return "Atlantis City";
             return position.x>500f ? "Glass Meridian" : "Helix City";
         }

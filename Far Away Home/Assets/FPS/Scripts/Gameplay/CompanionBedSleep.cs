@@ -104,7 +104,7 @@ namespace FarAwayHome.Gameplay
             m_Interact.AddBinding("<Keyboard>/e");
             m_Interact.AddBinding("<Gamepad>/buttonWest"); // Xbox X
             m_OpenMenu = new InputAction("CompanionCommands", InputActionType.Button);
-            m_OpenMenu.AddBinding("<Keyboard>/q");
+            m_OpenMenu.AddBinding("<Keyboard>/f");
             m_OpenMenu.AddBinding("<Gamepad>/dpad/up");
             m_NavigateMenu = new InputAction("CompanionCommandNavigate", InputActionType.Value);
             m_NavigateMenu.AddBinding("<Gamepad>/leftStick/y");
@@ -252,16 +252,6 @@ namespace FarAwayHome.Gameplay
             if(!OwnsCommandMenu()){m_MenuOpen=false;return;}
             if(!m_MenuOpen)DialogueCloseUp.End(this);
             if (!m_PlayerInput.CanProcessInput()) { m_MenuOpen = false; return; }
-            // D-pad Up opens the menu only when closed. Once open, it navigates.
-            // Q can still toggle the menu from the keyboard.
-            bool keyboardToggle = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
-            if (keyboardToggle)
-            {
-                m_MenuOpen = !m_MenuOpen;
-                if(!m_MenuOpen)DialogueCloseUp.End(this);
-                if (m_MenuOpen) OpenPrimaryCommandMenu();
-                return;
-            }
             if (!m_MenuOpen)
             {
                 if (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame)
@@ -289,6 +279,8 @@ namespace FarAwayHome.Gameplay
                 RunCommand(m_MenuSelection);
             }
         }
+
+        internal void OpenUnifiedCommands() => OpenPrimaryCommandMenu();
 
         void OpenPrimaryCommandMenu()
         {

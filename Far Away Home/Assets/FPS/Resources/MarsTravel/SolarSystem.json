@@ -85,6 +85,20 @@
       "status": "Available"
     },
     {
+      "id": "sidon",
+      "name": "Sidon",
+      "parent": "sol",
+      "kind": "Planet",
+      "orbit": 17.4,
+      "size": 0.58,
+      "speed": 0.032,
+      "phase": 134,
+      "color": "#69bb91",
+      "description": "A charted world with a survey outpost in Canopy Valley.",
+      "environment": "Temperate valley · lakeside woodland · stable landing weather.",
+      "status": "Available"
+    },
+    {
       "id": "phobos",
       "name": "Phobos",
       "parent": "mars",
@@ -434,6 +448,20 @@
       "body": "mars",
       "name": "Meridian Spaceport",
       "description": "Glass Meridian and its surrounding districts.",
+      "scene": "Main_Scene"
+    },
+    {
+      "id": "sidon-valley",
+      "body": "sidon",
+      "name": "Canopy Valley Outpost",
+      "description": "Walk the marked survey trail and visit the lake overlook. The Vesper can return to either Mars spaceport.",
+      "scene": "Main_Scene"
+    },
+    {
+      "id": "orbital-relay",
+      "body": "mars",
+      "name": "Orbital Station",
+      "description": "Dock at the orbital relay and explore its observation concourse.",
       "scene": "Main_Scene"
     }
   ]

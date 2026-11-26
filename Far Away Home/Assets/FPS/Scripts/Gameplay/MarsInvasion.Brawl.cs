@@ -334,6 +334,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            TickRaidVisors();
             if (phase != Phase.Brawl && phase != Phase.Disarm) return;
             maximRig?.PoseLate(guarding && !maximeFighting);
             maximeRig?.PoseLate(guarding && maximeFighting);
