@@ -39,9 +39,9 @@ namespace FarAwayHome.Gameplay
         public Vector3 RightHandOffset = new Vector3(.28f, -.26f, .85f);
         [Header("Main_Scene testing")]
         public bool ShowDebugHud = true;
-        public Key LeftGrabKey = Key.F;
-        public Key RightGrabKey = Key.G;
-        public Key SpawnTestPropsKey = Key.F8;
+        public Key LeftGrabKey = Key.Insert;
+        public Key RightGrabKey = Key.Home;
+        public Key SpawnTestPropsKey = Key.End;
 
         public readonly Grip Left = new Grip();
         public readonly Grip Right = new Grip();
@@ -49,33 +49,70 @@ namespace FarAwayHome.Gameplay
         public event Action<bool> GrabReleased;
 
         PlayerCharacterController player;
-        PlayerInputHandler input;
+        string status = "Initializing";
         Camera view;
         bool demoSpawned;
+        float leftPending = -1f, rightPending = -1f;
 
         void Awake()
         {
             player = GetComponent<PlayerCharacterController>();
-            input = GetComponent<PlayerInputHandler>();
+            view = player ? player.PlayerCamera : null;
         }
 
         void Update()
         {
-            if (!player || player.IsDead || !input || !input.CanProcessInput() || input.ActivityCapturesInput)
+            status = BlockReason();
+            if (status != null)
             {
                 Release(true);
                 Release(false);
+                leftPending = rightPending = -1f;
                 return;
             }
             if (!view) view = player.PlayerCamera;
-            if (!view || Keyboard.current == null) return;
+            if (!view) { status = "Waiting for player camera"; return; }
+            status = "Ready";
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            bool leftPressed = keyboard != null && keyboard[LeftGrabKey].wasPressedThisFrame;
+            bool rightPressed = keyboard != null && keyboard[RightGrabKey].wasPressedThisFrame;
+            bool spawnPressed = keyboard != null && keyboard[SpawnTestPropsKey].wasPressedThisFrame;
+            // Both bumpers together spawn the test props, without toggling either grip.
+            // Defer individual bumper presses briefly to recognize the chord.
+            if (pad != null)
+            {
+                if (pad.leftShoulder.wasPressedThisFrame) leftPending = Time.unscaledTime;
+                if (pad.rightShoulder.wasPressedThisFrame) rightPending = Time.unscaledTime;
+                if (pad.leftShoulder.isPressed && pad.rightShoulder.isPressed &&
+                    leftPending >= 0f && rightPending >= 0f)
+                {
+                    spawnPressed = true;
+                    leftPending = rightPending = -1f;
+                }
+                if (leftPending >= 0f && Time.unscaledTime - leftPending >= .15f)
+                { leftPressed = true; leftPending = -1f; }
+                if (rightPending >= 0f && Time.unscaledTime - rightPending >= .15f)
+                { rightPressed = true; rightPending = -1f; }
+            }
+            else leftPending = rightPending = -1f;
 
-            if (Keyboard.current[LeftGrabKey].wasPressedThisFrame) Toggle(true);
-            if (Keyboard.current[RightGrabKey].wasPressedThisFrame) Toggle(false);
-            if (Keyboard.current[SpawnTestPropsKey].wasPressedThisFrame && !demoSpawned)
+            if (leftPressed) Toggle(true);
+            if (rightPressed) Toggle(false);
+            if (spawnPressed && !demoSpawned)
                 SpawnTestProps();
             Validate(Left, true);
             Validate(Right, false);
+        }
+
+        string BlockReason()
+        {
+            if (!player) return "Player missing";
+            if (player.IsDead) return "Player dead";
+            if (player.PickupSeat || player.IsSwimming) return "Vehicle or swimming";
+            if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked) return "Paused or menu open";
+            if (PhotoMode.CapturesInput || DialogueCloseUp.IsActive || AnimeStoryPlayback.IsActive || LakeRaceIntroduction.IsActive || RoseyKissCutscene.IsActive) return "Cutscene or photo mode";
+            return null;
         }
 
         public void Toggle(bool left)
@@ -103,7 +140,7 @@ namespace FarAwayHome.Gameplay
                 GrabBodyPart marker = hit.collider.GetComponentInParent<GrabBodyPart>();
                 Animator actor = hit.collider.GetComponentInParent<Animator>();
                 Rigidbody body = hit.rigidbody ? hit.rigidbody : hit.collider.GetComponentInParent<Rigidbody>();
-                if (marker == null && actor == null && body == null) continue;
+                if (marker == null && (actor == null || !actor.isHuman) && body == null) break;
                 if (body && body.transform.IsChildOf(transform)) continue;
 
                 grip.Collider = hit.collider;
@@ -121,14 +158,14 @@ namespace FarAwayHome.Gameplay
         public void Release(bool left)
         {
             Grip grip = left ? Left : Right;
-            if (!grip.IsHeld) return;
+            if (ReferenceEquals(grip.Collider, null)) return;
             grip.Clear();
             GrabReleased?.Invoke(left);
         }
 
         void Validate(Grip grip, bool left)
         {
-            if (!grip.IsHeld) return;
+            if (ReferenceEquals(grip.Collider, null)) return;
             if (!grip.Collider || !grip.Anchor ||
                 Vector3.Distance(grip.WorldPoint, HandPosition(left)) > BreakDistance)
                 Release(left);
@@ -197,9 +234,11 @@ namespace FarAwayHome.Gameplay
         void OnDisable() { Release(true); Release(false); }
         void OnGUI()
         {
-            if (!ShowDebugHud || !enabled || !player || !view) return;
-            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: F = left / G = right (toggle) / F8 = test props");
-            GUI.Label(new Rect(12, 144, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
+            if (!ShowDebugHud || !enabled) return;
+            GUI.Label(new Rect(12, 96, 900, 24), "Grab status: " + status + " | Xbox: " + (Gamepad.current != null ? "connected" : "not detected"));
+            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props");
+            GUI.Label(new Rect(12, 144, 650, 24), "Xbox: LB = left / RB = right / LB + RB = test props");
+            GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
         }
 
