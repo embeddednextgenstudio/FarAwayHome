@@ -285,6 +285,27 @@ namespace FarAwayHome.Gameplay
             rigRoot.localPosition = RigPosition;
             rigRoot.localEulerAngles = RigRotation;
             rigRoot.localScale = Vector3.one * RigScale;
+            var grabber = PlayerWeaponOnly ? GetComponentInParent<TwoHandGrabber>() : null;
+            if (grabber && grabber.GrapplingMode)
+            {
+                leftUpper.localRotation = leftUpperRest * Quaternion.Euler(LeftUpperArmEuler);
+                rightUpper.localRotation = rightUpperRest * Quaternion.Euler(RightUpperArmEuler);
+                if (leftForearm) leftForearm.localRotation = leftForearmRest;
+                if (rightForearm) rightForearm.localRotation = rightForearmRest;
+                if (leftWrist) leftWrist.localRotation = leftWristRest;
+                if (rightWrist) rightWrist.localRotation = rightWristRest;
+                var player = grabber.GetComponent<Unity.FPS.Gameplay.PlayerCharacterController>();
+                if (player && player.PlayerCamera)
+                {
+                    var cam = player.PlayerCamera.transform;
+                    rigRoot.position += cam.TransformPoint(new Vector3(0f, -.38f, -.025f)) - (leftUpper.position + rightUpper.position) * .5f;
+                    SolveGrip(leftUpper, leftForearm, leftWrist, grabber.Left.IsHeld ? grabber.Left.WorldPoint : grabber.HandPosition(true), GripStrength);
+                    SolveGrip(rightUpper, rightForearm, rightWrist, grabber.Right.IsHeld ? grabber.Right.WorldPoint : grabber.HandPosition(false), GripStrength);
+                    PoseFingers(leftFingers, leftFingerRest, leftFingerMultiplier, leftFingerIsThumb, grabber.Left.IsHeld ? 1f : .15f);
+                    PoseFingers(rightFingers, rightFingerRest, rightFingerMultiplier, rightFingerIsThumb, grabber.Right.IsHeld ? 1f : .15f);
+                    return;
+                }
+            }
             bool scan = !PlayerWeaponOnly && (Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.JoystickButton2));
             scanBlend = Mathf.MoveTowards(scanBlend, scan ? 1f : 0f, Time.deltaTime * 3f);
             leftUpper.localRotation = leftUpperRest *
