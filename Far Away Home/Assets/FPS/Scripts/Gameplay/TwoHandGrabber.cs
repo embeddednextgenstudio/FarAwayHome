@@ -56,6 +56,8 @@ namespace FarAwayHome.Gameplay
         string lastAttempt = "None";
         FarAwayHomeRealHands interactionHands;
         bool handsShown;
+        string handStatus = "idle";
+        FarAwayHomeRealHands ownedHands;
         Camera hiddenWeaponCamera;
         bool weaponCameraWasEnabled;
         Camera view;
@@ -365,11 +367,34 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (!GrapplingMode || !view) { RestoreGrabVisuals(); return; }
-            if (!interactionHands) interactionHands = view.GetComponent<FarAwayHomeRealHands>();
-            if (!interactionHands) { handsShown = false; return; }
+            if (!interactionHands)
+            {
+                foreach (var rig in view.GetComponents<FarAwayHomeRealHands>())
+                    if (rig.InteractionOnly && rig.CharacterPrefab && rig.EnableRealHands) { interactionHands = rig; break; }
+                if (!interactionHands)
+                {
+                    foreach (var source in GetComponentsInChildren<FarAwayHomeRealHands>(true))
+                    {
+                        if (!source.CharacterPrefab || !source.EnableRealHands) continue;
+                        ownedHands = view.gameObject.AddComponent<FarAwayHomeRealHands>();
+                        ownedHands.CharacterPrefab = source.CharacterPrefab;
+                        ownedHands.InteractionOnly = true;
+                        ownedHands.SuitMaterialOverride = source.SuitMaterialOverride;
+                        ownedHands.SuitColor = source.SuitColor;
+                        ownedHands.OverrideSuitMaterials = source.OverrideSuitMaterials;
+                        ownedHands.PreserveOriginalTextures = source.PreserveOriginalTextures;
+                        ownedHands.RigScale = source.RigScale;
+                        ownedHands.MinimumArmWeight = source.MinimumArmWeight;
+                        interactionHands = ownedHands;
+                        break;
+                    }
+                }
+            }
+            if (!interactionHands) { handsShown = false; handStatus = "no configured hand prefab"; return; }
             handsShown = interactionHands.PoseGrabInteraction(
                 Left.IsHeld ? Left.WorldPoint : HandPosition(true),
                 Right.IsHeld ? Right.WorldPoint : HandPosition(false), Left.IsHeld, Right.IsHeld);
+            handStatus = handsShown ? "visible" : "rig initialization failed";
             if (handsShown && !hiddenWeaponCamera)
             {
                 var weapons = GetComponent<PlayerWeaponsManager>();
@@ -391,6 +416,7 @@ namespace FarAwayHome.Gameplay
         }
 
         void OnDisable() { Release(true); Release(false); RestoreGrabVisuals(); }
+        void OnDestroy() { if (ownedHands) Destroy(ownedHands); }
         void OnGUI()
         {
             if (!ShowDebugHud || !enabled) return;
@@ -411,7 +437,7 @@ namespace FarAwayHome.Gameplay
                     "GRAB: " + labels[selected] + " (" + (selected + 1) + "/" + parts.Count + ")\nD-pad up/down or PgUp/PgDn: select\nD-pad left/right or Insert/Home: grab");
             }
             GUI.Label(new Rect(12, 216, 900, 24), "Nearby target: " + (HasContext ? target.name + " / " + labels[selected] : "none") + " | D-pad L/R: " + (Gamepad.current != null ? Gamepad.current.dpad.left.isPressed + "/" + Gamepad.current.dpad.right.isPressed : "no pad"));
-            GUI.Label(new Rect(12, 192, 900, 24), "Last grip: " + lastAttempt + " | Interaction hands: " + (handsShown ? "visible" : interactionHands ? "rig not ready" : "camera rig not found"));
+            GUI.Label(new Rect(12, 192, 900, 24), "Last grip: " + lastAttempt + " | Interaction hands: " + (handStatus));
             GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + (Left.Collider ? Left.Collider.name : "bone") + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + (Right.Collider ? Right.Collider.name : "bone") + "]" : "free"));
         }
