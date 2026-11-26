@@ -87,16 +87,20 @@ namespace FarAwayHome.Gameplay
         Quaternion leftWristRest, rightWristRest;
         Vector3 leftPalmNormal, rightPalmNormal;
 
-        void Start()
+        bool initialized;
+        void Start() { EnsureInitialized(); }
+        internal bool EnsureInitialized()
         {
-            if (!EnableRealHands || CharacterPrefab == null) return;
+            if (initialized) return ready;
+            if (!EnableRealHands || CharacterPrefab == null) return false;
             if (PlayerWeaponOnly)
             {
                 var weapon = GetComponent<Unity.FPS.Game.WeaponController>();
                 if (weapon == null || weapon.Owner == null ||
                     !weapon.Owner.TryGetComponent<Unity.FPS.Gameplay.PlayerWeaponsManager>(out _))
-                    return;
+                    return false;
             }
+            initialized = true;
             Transform parent = WeaponVisual != null ? WeaponVisual : transform;
             GameObject clone = Instantiate(CharacterPrefab, parent);
             clone.name = "FAH Real Skinned FPS Arms";
@@ -151,7 +155,7 @@ namespace FarAwayHome.Gameplay
                 clone.SetActive(false);
                 FarAwayHomeWeaponVisor fallback = GetComponent<FarAwayHomeWeaponVisor>();
                 if (fallback != null) fallback.UseProceduralHands = true;
-                return;
+                return false;
             }
             leftUpperRest = leftUpper.localRotation;
             rightUpperRest = rightUpper.localRotation;
@@ -170,6 +174,7 @@ namespace FarAwayHome.Gameplay
             if (InteractionOnly) clone.SetActive(false);
             FarAwayHomeWeaponVisor visor = GetComponent<FarAwayHomeWeaponVisor>();
             if (visor != null) visor.UseProceduralHands = false;
+            return ready;
         }
 
         void RepairUnsupportedMaterials(SkinnedMeshRenderer skin)
@@ -383,7 +388,7 @@ namespace FarAwayHome.Gameplay
 
         internal bool PoseGrabInteraction(Vector3 leftTarget, Vector3 rightTarget, bool leftHeld, bool rightHeld)
         {
-            if (!ready || !InteractionOnly) return false;
+            if (!InteractionOnly || !EnsureInitialized()) return false;
             PoseInteraction(leftTarget, rightTarget, 1f, true, transform.forward, transform.forward, transform.up);
             PoseFingers(leftFingers, leftFingerRest, leftFingerMultiplier, leftFingerIsThumb, leftHeld ? 1f : .15f);
             PoseFingers(rightFingers, rightFingerRest, rightFingerMultiplier, rightFingerIsThumb, rightHeld ? 1f : .15f);
