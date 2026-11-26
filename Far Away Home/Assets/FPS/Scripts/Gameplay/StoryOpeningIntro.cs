@@ -15,6 +15,10 @@ namespace FarAwayHome.Story
         [SerializeField] float wordsPerMinute = 135;
         [SerializeField] bool playOnStart;
         [SerializeField] UnityEvent onFinished = new UnityEvent();
+        [SerializeField] AudioClip fullNarration;
+        [SerializeField] float[] paragraphStartSeconds;
+        float[] starts;
+        bool continuous;
         string[] paragraphs;
         int index;
         float elapsed, duration;
@@ -29,7 +33,28 @@ namespace FarAwayHome.Story
             if (paragraphs.Length == 0) return;
             index = 0; title = false; playing = true;
             if (music) music.Play();
-            BeginParagraph();
+            var clip = fullNarration ? fullNarration : Resources.Load<AudioClip>("Story/OpeningVoice");
+            continuous = clip != null;
+            if (continuous)
+            {
+                if (!voice) voice = gameObject.AddComponent<AudioSource>();
+                voice.playOnAwake = false; voice.loop = false; voice.spatialBlend = 0;
+                voice.clip = clip;
+                starts = new float[paragraphs.Length + 1];
+                float total = 0;
+                for (int i = 0; i < paragraphs.Length; i++)
+                { starts[i] = total; total += paragraphs[i].Split(new[]{' ','\n'},StringSplitOptions.RemoveEmptyEntries).Length + 2; }
+                for (int i = 0; i < paragraphs.Length; i++) starts[i] *= clip.length / total;
+                if (paragraphStartSeconds != null && paragraphStartSeconds.Length == paragraphs.Length)
+                {
+                    bool valid = paragraphStartSeconds[0] == 0;
+                    for (int i = 1; i < paragraphs.Length; i++) valid &= paragraphStartSeconds[i] > paragraphStartSeconds[i-1] && paragraphStartSeconds[i] < clip.length;
+                    if (valid) Array.Copy(paragraphStartSeconds, starts, paragraphs.Length);
+                }
+                starts[paragraphs.Length] = clip.length;
+                elapsed = 0; duration = starts[1]; voice.Play();
+            }
+            else BeginParagraph();
         }
         void BeginParagraph()
         {
@@ -47,6 +72,14 @@ namespace FarAwayHome.Story
             if (!playing) return;
             if ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                 (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame)) { Finish(); return; }
+            if (continuous && !title)
+            {
+                if (!voice.isPlaying) { title = true; elapsed = 0; duration = 5; return; }
+                float t = voice.time;
+                while (index + 1 < paragraphs.Length && t >= starts[index+1]) index++;
+                elapsed = t - starts[index]; duration = starts[index+1] - starts[index];
+                return;
+            }
             elapsed += Time.unscaledDeltaTime;
             if (elapsed < duration) return;
             if (title) { Finish(); return; }
