@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
     /// to existing non-kinematic rigidbodies; NPC animation / AI is never forcibly disabled.
     /// Future MMA moves can query each hand's Grip or subscribe to grip events.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
     public sealed class TwoHandGrabber : MonoBehaviour
     {
@@ -52,7 +53,15 @@ namespace FarAwayHome.Gameplay
         string status = "Initializing";
         Camera view;
         bool demoSpawned;
-        float leftPending = -1f, rightPending = -1f;
+        public bool GrapplingMode { get; private set; }
+        bool stickChord, triggersArmed = true;
+        public bool SuppressWeapons => GrapplingMode || !triggersArmed;
+        void SetMode(bool active)
+        {
+            GrapplingMode = active;
+            triggersArmed = false;
+            if (!active) { Release(true); Release(false); }
+        }
 
         void Awake()
         {
@@ -67,7 +76,7 @@ namespace FarAwayHome.Gameplay
             {
                 Release(true);
                 Release(false);
-                leftPending = rightPending = -1f;
+                if (GrapplingMode) SetMode(false);
                 return;
             }
             if (!view) view = player.PlayerCamera;
@@ -78,25 +87,19 @@ namespace FarAwayHome.Gameplay
             bool leftPressed = keyboard != null && keyboard[LeftGrabKey].wasPressedThisFrame;
             bool rightPressed = keyboard != null && keyboard[RightGrabKey].wasPressedThisFrame;
             bool spawnPressed = keyboard != null && keyboard[SpawnTestPropsKey].wasPressedThisFrame;
-            // Both bumpers together spawn the test props, without toggling either grip.
-            // Defer individual bumper presses briefly to recognize the chord.
-            if (pad != null)
+            bool chord = pad != null && pad.leftStickButton.isPressed && pad.rightStickButton.isPressed;
+            bool modeToggle = (chord && !stickChord) || (keyboard != null && keyboard[Key.PageUp].wasPressedThisFrame);
+            stickChord = chord;
+            if (modeToggle) SetMode(!GrapplingMode);
+            if (pad == null || (!pad.leftTrigger.isPressed && !pad.rightTrigger.isPressed)) triggersArmed = true;
+            if (GrapplingMode && triggersArmed && pad != null)
             {
-                if (pad.leftShoulder.wasPressedThisFrame) leftPending = Time.unscaledTime;
-                if (pad.rightShoulder.wasPressedThisFrame) rightPending = Time.unscaledTime;
-                if (pad.leftShoulder.isPressed && pad.rightShoulder.isPressed &&
-                    leftPending >= 0f && rightPending >= 0f)
-                {
-                    spawnPressed = true;
-                    leftPending = rightPending = -1f;
-                }
-                if (leftPending >= 0f && Time.unscaledTime - leftPending >= .15f)
-                { leftPressed = true; leftPending = -1f; }
-                if (rightPending >= 0f && Time.unscaledTime - rightPending >= .15f)
-                { rightPressed = true; rightPending = -1f; }
+                leftPressed |= pad.leftTrigger.wasPressedThisFrame;
+                rightPressed |= pad.rightTrigger.wasPressedThisFrame;
+                spawnPressed |= pad.leftStickButton.isPressed && pad.rightStickButton.isPressed && pad.buttonSouth.wasPressedThisFrame;
             }
-            else leftPending = rightPending = -1f;
-
+            if (!GrapplingMode && (leftPressed || rightPressed)) SetMode(true);
+            if (!GrapplingMode) { leftPressed = rightPressed = false; }
             if (leftPressed) { Toggle(true); status = Left.IsHeld ? "Left grip acquired" : "Left grip free / no target"; }
             if (rightPressed) { Toggle(false); status = Right.IsHeld ? "Right grip acquired" : "Right grip free / no target"; }
             if (spawnPressed && !demoSpawned)
@@ -235,9 +238,9 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!ShowDebugHud || !enabled) return;
-            GUI.Label(new Rect(12, 96, 900, 24), "Grab status: " + status + " | Xbox: " + (Gamepad.current != null ? "connected" : "not detected"));
-            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props");
-            GUI.Label(new Rect(12, 144, 650, 24), "Xbox: LB = left / RB = right / LB + RB = test props");
+            GUI.Label(new Rect(12, 96, 900, 24), "Grab mode: " + (GrapplingMode ? "ON" : "OFF") + " | " + status + " | Xbox: " + (Gamepad.current != null ? "connected" : "not detected"));
+            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props / PageUp = mode");
+            GUI.Label(new Rect(12, 144, 650, 24), "Xbox: LS + RS = mode / LT = left / RT = right");
             GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
         }
