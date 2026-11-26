@@ -97,8 +97,8 @@ namespace FarAwayHome.Gameplay
             }
             else leftPending = rightPending = -1f;
 
-            if (leftPressed) Toggle(true);
-            if (rightPressed) Toggle(false);
+            if (leftPressed) { Toggle(true); status = Left.IsHeld ? "Left grip acquired" : "Left grip free / no target"; }
+            if (rightPressed) { Toggle(false); status = Right.IsHeld ? "Right grip acquired" : "Right grip free / no target"; }
             if (spawnPressed && !demoSpawned)
                 SpawnTestProps();
             Validate(Left, true);
@@ -110,7 +110,7 @@ namespace FarAwayHome.Gameplay
             if (!player) return "Player missing";
             if (player.IsDead) return "Player dead";
             if (player.PickupSeat || player.IsSwimming) return "Vehicle or swimming";
-            if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked) return "Paused or menu open";
+            if (Time.timeScale <= 0f) return "Paused (time scale is zero)";
             if (PhotoMode.CapturesInput || DialogueCloseUp.IsActive || AnimeStoryPlayback.IsActive || LakeRaceIntroduction.IsActive || RoseyKissCutscene.IsActive) return "Cutscene or photo mode";
             return null;
         }
