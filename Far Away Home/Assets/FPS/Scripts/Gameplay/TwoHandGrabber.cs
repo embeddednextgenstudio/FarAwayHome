@@ -67,7 +67,7 @@ namespace FarAwayHome.Gameplay
         Animator targetActor;
         int selected;
         public bool HasContext => target && parts.Count > 0;
-        public bool CapturesSelection => HasContext && (Gamepad.current != null && (Gamepad.current.dpad.up.isPressed || Gamepad.current.dpad.down.isPressed || Gamepad.current.dpad.left.isPressed || Gamepad.current.dpad.right.isPressed));
+        public bool CapturesSelection => (HasContext || GrapplingMode) && (Gamepad.current != null && (Gamepad.current.dpad.up.isPressed || Gamepad.current.dpad.down.isPressed || Gamepad.current.dpad.left.isPressed || Gamepad.current.dpad.right.isPressed));
         public bool SuppressWeapons => GrapplingMode || !triggersArmed;
         void SetMode(bool active)
         {
@@ -150,6 +150,31 @@ namespace FarAwayHome.Gameplay
                 if (actor && !actor.isHuman) actor = null;
                 if (actor || hit.rigidbody || hit.collider.GetComponentInParent<GrabBodyPart>()) next = hit.collider;
                 break;
+            }
+            // Rays cannot hit a collider containing the camera. Prefer nearby humanoids
+            // in front of the player (including overlapping colliders) as a fallback.
+            if (!next || !actor)
+            {
+                float best = float.PositiveInfinity;
+                foreach (var c in Physics.OverlapSphere(view.transform.position, 1.65f, GrabbableLayers, QueryTriggerInteraction.Collide))
+                {
+                    if (!c || c.transform.IsChildOf(transform)) continue;
+                    var candidate = c.GetComponentInParent<Animator>();
+                    if (!candidate)
+                    {
+                        for (Transform parent = c.transform; parent && !candidate; parent = parent.parent)
+                        {
+                            candidate = parent.GetComponentInChildren<Animator>();
+                            if (parent == c.transform.root) break;
+                        }
+                    }
+                    if (!candidate || !candidate.isHuman || !candidate.avatar || !candidate.avatar.isValid || candidate.transform.IsChildOf(transform)) continue;
+                    Vector3 delta = c.ClosestPoint(view.transform.position) - view.transform.position;
+                    if (delta.sqrMagnitude > .04f && Vector3.Dot(delta.normalized, view.transform.forward) < -.15f) continue;
+                    float score = delta.sqrMagnitude;
+                    if (score >= best) continue;
+                    best = score; next = c; actor = candidate;
+                }
             }
             if (next && actor && actor == targetActor && parts.Count > 0) { target = next; return; }
             if (next == target && actor == targetActor) return;
@@ -370,6 +395,7 @@ namespace FarAwayHome.Gameplay
                 GUI.Box(new Rect(Screen.width * .5f - 190, Screen.height * .68f, 380, 86),
                     "GRAB: " + labels[selected] + " (" + (selected + 1) + "/" + parts.Count + ")\nD-pad up/down or PgUp/PgDn: select\nD-pad left/right or Insert/Home: grab");
             }
+            GUI.Label(new Rect(12, 216, 900, 24), "Nearby target: " + (HasContext ? target.name + " / " + labels[selected] : "none") + " | D-pad L/R: " + (Gamepad.current != null ? Gamepad.current.dpad.left.isPressed + "/" + Gamepad.current.dpad.right.isPressed : "no pad"));
             GUI.Label(new Rect(12, 192, 900, 24), "Last grip: " + lastAttempt + " | Interaction hands: " + (handsShown ? "visible" : "not active"));
             GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
