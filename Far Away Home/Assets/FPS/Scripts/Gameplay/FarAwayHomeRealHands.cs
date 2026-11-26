@@ -381,6 +381,15 @@ namespace FarAwayHome.Gameplay
             rigRoot.gameObject.SetActive(true);
         }
 
+        internal bool PoseGrabInteraction(Vector3 leftTarget, Vector3 rightTarget, bool leftHeld, bool rightHeld)
+        {
+            if (!ready || !InteractionOnly) return false;
+            PoseInteraction(leftTarget, rightTarget, 1f, true, transform.forward, transform.forward, transform.up);
+            PoseFingers(leftFingers, leftFingerRest, leftFingerMultiplier, leftFingerIsThumb, leftHeld ? 1f : .15f);
+            PoseFingers(rightFingers, rightFingerRest, rightFingerMultiplier, rightFingerIsThumb, rightHeld ? 1f : .15f);
+            return true;
+        }
+
         internal void HideInteraction()
         {
             if (InteractionOnly && rigRoot != null) rigRoot.gameObject.SetActive(false);

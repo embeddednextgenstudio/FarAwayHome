@@ -52,6 +52,11 @@ namespace FarAwayHome.Gameplay
 
         PlayerCharacterController player;
         string status = "Initializing";
+        string lastAttempt = "None";
+        FarAwayHomeRealHands interactionHands;
+        bool handsShown;
+        Camera hiddenWeaponCamera;
+        bool weaponCameraWasEnabled;
         Camera view;
         bool demoSpawned;
         public bool GrapplingMode { get; private set; }
@@ -96,7 +101,7 @@ namespace FarAwayHome.Gameplay
             bool leftPressed = keyboard != null && keyboard[LeftGrabKey].wasPressedThisFrame;
             bool rightPressed = keyboard != null && keyboard[RightGrabKey].wasPressedThisFrame;
             bool spawnPressed = keyboard != null && keyboard[SpawnTestPropsKey].wasPressedThisFrame;
-            RefreshTarget();
+            if (!(HasContext && (leftPressed || rightPressed || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame))))) RefreshTarget();
             if (pad == null || (!pad.leftTrigger.isPressed && !pad.rightTrigger.isPressed)) triggersArmed = true;
             if (HasContext)
             {
@@ -146,6 +151,7 @@ namespace FarAwayHome.Gameplay
                 if (actor || hit.rigidbody || hit.collider.GetComponentInParent<GrabBodyPart>()) next = hit.collider;
                 break;
             }
+            if (next && actor && actor == targetActor && parts.Count > 0) { target = next; return; }
             if (next == target && actor == targetActor) return;
             target = next; targetActor = actor; selected = 0; parts.Clear(); labels.Clear();
             if (!target) return;
@@ -190,8 +196,8 @@ namespace FarAwayHome.Gameplay
         public void Toggle(bool left)
         {
             Grip grip = left ? Left : Right;
-            if (grip.IsHeld) Release(left);
-            else TryGrab(left);
+            if (grip.IsHeld) { Release(left); lastAttempt = "Released " + (left ? "left" : "right"); }
+            else { lastAttempt = "No valid target"; if (TryGrab(left)) lastAttempt = "Holding " + grip.BodyPart; }
         }
 
         public bool TryGrab(bool left)
@@ -204,7 +210,7 @@ namespace FarAwayHome.Gameplay
             if (HasContext && targetActor && selected < parts.Count && parts[selected])
             {
                 Transform bone = parts[selected];
-                if (Vector3.Distance(view.transform.position, bone.position) > GrabRange) return false;
+                if (Vector3.Distance(view.transform.position, bone.position) > GrabRange + .75f) { lastAttempt = "Selected limb out of reach"; return false; }
                 grip.Collider = target;
                 grip.Anchor = bone;
                 grip.LocalPoint = Vector3.zero;
@@ -252,7 +258,7 @@ namespace FarAwayHome.Gameplay
         {
             if (ReferenceEquals(grip.Collider, null)) return;
             if (!grip.Collider || !grip.Anchor ||
-                Vector3.Distance(grip.WorldPoint, HandPosition(left)) > BreakDistance)
+                Vector3.Distance(grip.WorldPoint, HandPosition(left)) > BreakDistance + (grip.Body ? 0f : .75f))
                 Release(left);
         }
 
@@ -316,7 +322,35 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        void OnDisable() { Release(true); Release(false); }
+        void LateUpdate()
+        {
+            if (!GrapplingMode || !view) { RestoreGrabVisuals(); return; }
+            if (!interactionHands) interactionHands = view.GetComponent<FarAwayHomeRealHands>();
+            if (!interactionHands) return;
+            handsShown = interactionHands.PoseGrabInteraction(
+                Left.IsHeld ? Left.WorldPoint : HandPosition(true),
+                Right.IsHeld ? Right.WorldPoint : HandPosition(false), Left.IsHeld, Right.IsHeld);
+            if (handsShown && !hiddenWeaponCamera)
+            {
+                var weapons = GetComponent<PlayerWeaponsManager>();
+                if (weapons && weapons.WeaponCamera && weapons.WeaponCamera != view)
+                {
+                    hiddenWeaponCamera = weapons.WeaponCamera;
+                    weaponCameraWasEnabled = hiddenWeaponCamera.enabled;
+                    hiddenWeaponCamera.enabled = false;
+                }
+            }
+        }
+
+        void RestoreGrabVisuals()
+        {
+            if (handsShown && interactionHands) interactionHands.HideInteraction();
+            handsShown = false;
+            if (hiddenWeaponCamera) hiddenWeaponCamera.enabled = weaponCameraWasEnabled;
+            hiddenWeaponCamera = null;
+        }
+
+        void OnDisable() { Release(true); Release(false); RestoreGrabVisuals(); }
         void OnGUI()
         {
             if (!ShowDebugHud || !enabled) return;
@@ -336,6 +370,7 @@ namespace FarAwayHome.Gameplay
                 GUI.Box(new Rect(Screen.width * .5f - 190, Screen.height * .68f, 380, 86),
                     "GRAB: " + labels[selected] + " (" + (selected + 1) + "/" + parts.Count + ")\nD-pad up/down or PgUp/PgDn: select\nD-pad left/right or Insert/Home: grab");
             }
+            GUI.Label(new Rect(12, 192, 900, 24), "Last grip: " + lastAttempt + " | Interaction hands: " + (handsShown ? "visible" : "not active"));
             GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
         }
