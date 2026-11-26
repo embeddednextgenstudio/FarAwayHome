@@ -24,9 +24,10 @@ namespace FarAwayHome.Gameplay
             public Transform Anchor { get; internal set; }
             public string BodyPart { get; internal set; }
             public Vector3 LocalPoint { get; internal set; }
-            public bool IsHeld => Collider != null && Anchor != null;
+            public Animator Actor { get; internal set; }
+            public bool IsHeld => Anchor != null && (Actor != null || Collider != null);
             public Vector3 WorldPoint => Anchor ? Anchor.TransformPoint(LocalPoint) : Vector3.zero;
-            internal void Clear() { Collider = null; Body = null; Anchor = null; BodyPart = null; LocalPoint = Vector3.zero; }
+            internal void Clear() { Actor = null; Collider = null; Body = null; Anchor = null; BodyPart = null; LocalPoint = Vector3.zero; }
         }
 
         [Header("Reach / physics")]
@@ -87,6 +88,7 @@ namespace FarAwayHome.Gameplay
             status = BlockReason();
             if (status != null)
             {
+                if (Left.IsHeld || Right.IsHeld) lastAttempt = "Released: " + status;
                 Release(true);
                 Release(false);
                 if (GrapplingMode) SetMode(false);
@@ -239,7 +241,9 @@ namespace FarAwayHome.Gameplay
                 grip.Collider = target;
                 grip.Anchor = bone;
                 grip.LocalPoint = Vector3.zero;
-                grip.Body = bone.GetComponent<Rigidbody>();
+                grip.Actor = targetActor;
+                // Animated bones follow the existing rig; do not apply prop spring forces.
+                grip.Body = null;
                 grip.BodyPart = labels[selected];
                 GrabStarted?.Invoke(left, grip);
                 return true;
@@ -274,7 +278,7 @@ namespace FarAwayHome.Gameplay
         public void Release(bool left)
         {
             Grip grip = left ? Left : Right;
-            if (ReferenceEquals(grip.Collider, null)) return;
+            if (ReferenceEquals(grip.Anchor, null)) return;
             grip.Clear();
             GrabReleased?.Invoke(left);
         }
@@ -282,9 +286,20 @@ namespace FarAwayHome.Gameplay
         void Validate(Grip grip, bool left)
         {
             if (ReferenceEquals(grip.Collider, null)) return;
-            if (!grip.Collider || !grip.Anchor ||
-                Vector3.Distance(grip.WorldPoint, HandPosition(left)) > BreakDistance + (grip.Body ? 0f : .75f))
+            if (!grip.Anchor || (!grip.Actor && !grip.Collider))
+            {
+                lastAttempt = "Released: target destroyed";
                 Release(left);
+                return;
+            }
+            // NPC grips use distance to the player, not the moving camera hand offset.
+            float distance = Vector3.Distance(grip.WorldPoint, grip.Actor ? transform.position : HandPosition(left));
+            float limit = grip.Actor ? Mathf.Max(5f, BreakDistance) : BreakDistance;
+            if (distance > limit)
+            {
+                lastAttempt = "Released: distance " + distance.ToString("F2") + " / " + limit.ToString("F2");
+                Release(left);
+            }
         }
 
         void FixedUpdate()
@@ -298,7 +313,7 @@ namespace FarAwayHome.Gameplay
             if (!grip.IsHeld || !grip.Body || grip.Body.isKinematic) return;
             Vector3 point = grip.WorldPoint;
             Vector3 delta = HandPosition(left) - point;
-            if (delta.sqrMagnitude > BreakDistance * BreakDistance) { Release(left); return; }
+            if (delta.sqrMagnitude > BreakDistance * BreakDistance) { lastAttempt = "Released: prop spring distance"; Release(left); return; }
             Vector3 velocity = grip.Body.GetPointVelocity(point);
             Vector3 force = Vector3.ClampMagnitude(delta * Spring - velocity * Damping, MaximumForce);
             grip.Body.AddForceAtPosition(force, point, ForceMode.Force);
@@ -351,7 +366,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!GrapplingMode || !view) { RestoreGrabVisuals(); return; }
             if (!interactionHands) interactionHands = view.GetComponent<FarAwayHomeRealHands>();
-            if (!interactionHands) return;
+            if (!interactionHands) { handsShown = false; return; }
             handsShown = interactionHands.PoseGrabInteraction(
                 Left.IsHeld ? Left.WorldPoint : HandPosition(true),
                 Right.IsHeld ? Right.WorldPoint : HandPosition(false), Left.IsHeld, Right.IsHeld);
@@ -396,9 +411,9 @@ namespace FarAwayHome.Gameplay
                     "GRAB: " + labels[selected] + " (" + (selected + 1) + "/" + parts.Count + ")\nD-pad up/down or PgUp/PgDn: select\nD-pad left/right or Insert/Home: grab");
             }
             GUI.Label(new Rect(12, 216, 900, 24), "Nearby target: " + (HasContext ? target.name + " / " + labels[selected] : "none") + " | D-pad L/R: " + (Gamepad.current != null ? Gamepad.current.dpad.left.isPressed + "/" + Gamepad.current.dpad.right.isPressed : "no pad"));
-            GUI.Label(new Rect(12, 192, 900, 24), "Last grip: " + lastAttempt + " | Interaction hands: " + (handsShown ? "visible" : "not active"));
-            GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
-                "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
+            GUI.Label(new Rect(12, 192, 900, 24), "Last grip: " + lastAttempt + " | Interaction hands: " + (handsShown ? "visible" : interactionHands ? "rig not ready" : "camera rig not found"));
+            GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + (Left.Collider ? Left.Collider.name : "bone") + "]" : "free") +
+                "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + (Right.Collider ? Right.Collider.name : "bone") + "]" : "free"));
         }
 
         // Main_Scene can test grabbing without serializing changes into a huge Unity scene.
