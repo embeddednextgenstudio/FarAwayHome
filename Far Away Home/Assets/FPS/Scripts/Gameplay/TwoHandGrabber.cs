@@ -49,7 +49,7 @@ namespace FarAwayHome.Gameplay
         public event Action<bool> GrabReleased;
 
         PlayerCharacterController player;
-        PlayerInputHandler input;
+        string status = "Initializing";
         Camera view;
         bool demoSpawned;
         float leftPending = -1f, rightPending = -1f;
@@ -57,12 +57,13 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             player = GetComponent<PlayerCharacterController>();
-            input = GetComponent<PlayerInputHandler>();
+            view = player ? player.PlayerCamera : null;
         }
 
         void Update()
         {
-            if (!player || player.IsDead || player.IsSwimming || player.PickupSeat || !input || !input.CanProcessInput() || input.ActivityCapturesInput)
+            status = BlockReason();
+            if (status != null)
             {
                 Release(true);
                 Release(false);
@@ -70,7 +71,8 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (!view) view = player.PlayerCamera;
-            if (!view) return;
+            if (!view) { status = "Waiting for player camera"; return; }
+            status = "Ready";
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool leftPressed = keyboard != null && keyboard[LeftGrabKey].wasPressedThisFrame;
@@ -101,6 +103,16 @@ namespace FarAwayHome.Gameplay
                 SpawnTestProps();
             Validate(Left, true);
             Validate(Right, false);
+        }
+
+        string BlockReason()
+        {
+            if (!player) return "Player missing";
+            if (player.IsDead) return "Player dead";
+            if (player.PickupSeat || player.IsSwimming) return "Vehicle or swimming";
+            if (Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked) return "Paused or menu open";
+            if (PhotoMode.CapturesInput || DialogueCloseUp.IsActive || AnimeStoryPlayback.IsActive || LakeRaceIntroduction.IsActive || RoseyKissCutscene.IsActive) return "Cutscene or photo mode";
+            return null;
         }
 
         public void Toggle(bool left)
@@ -222,7 +234,8 @@ namespace FarAwayHome.Gameplay
         void OnDisable() { Release(true); Release(false); }
         void OnGUI()
         {
-            if (!ShowDebugHud || !enabled || !player || !view) return;
+            if (!ShowDebugHud || !enabled) return;
+            GUI.Label(new Rect(12, 96, 900, 24), "Grab status: " + status + " | Xbox: " + (Gamepad.current != null ? "connected" : "not detected"));
             GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props");
             GUI.Label(new Rect(12, 144, 650, 24), "Xbox: LB = left / RB = right / LB + RB = test props");
             GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
