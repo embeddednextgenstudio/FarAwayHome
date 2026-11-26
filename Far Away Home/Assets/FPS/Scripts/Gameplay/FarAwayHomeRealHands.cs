@@ -386,13 +386,45 @@ namespace FarAwayHome.Gameplay
             rigRoot.gameObject.SetActive(true);
         }
 
+        internal float LeftGrabError { get; private set; }
+        internal float RightGrabError { get; private set; }
         internal bool PoseGrabInteraction(Vector3 leftTarget, Vector3 rightTarget, bool leftHeld, bool rightHeld)
         {
             if (!InteractionOnly || !EnsureInitialized()) return false;
+            if (!leftWrist || !rightWrist || !leftForearm || !rightForearm) return false;
+            rigRoot.gameObject.SetActive(true);
             PoseInteraction(leftTarget, rightTarget, 1f, true, transform.forward, transform.forward, transform.up);
+            // Explicit world-space solve after the rig is active. Keep the free hand
+            // in its guard pose; held hands track their own contact independently.
+            if (leftHeld) SolveContact(leftUpper, leftForearm, leftWrist, leftMiddle, leftPalmNormal, leftTarget, -1f);
+            if (rightHeld) SolveContact(rightUpper, rightForearm, rightWrist, rightMiddle, rightPalmNormal, rightTarget, 1f);
+            LeftGrabError = leftHeld ? Vector3.Distance(leftWrist.position, leftTarget) : 0f;
+            RightGrabError = rightHeld ? Vector3.Distance(rightWrist.position, rightTarget) : 0f;
             PoseFingers(leftFingers, leftFingerRest, leftFingerMultiplier, leftFingerIsThumb, leftHeld ? 1f : .15f);
             PoseFingers(rightFingers, rightFingerRest, rightFingerMultiplier, rightFingerIsThumb, rightHeld ? 1f : .15f);
             return true;
+        }
+
+        void SolveContact(Transform shoulder, Transform elbow, Transform wrist, Transform middle,
+            Vector3 palmNormal, Vector3 target, float side)
+        {
+            // Two-bone analytic IK, with a camera-relative elbow pole.
+            Vector3 origin = shoulder.position;
+            float upper = Vector3.Distance(origin, elbow.position);
+            float lower = Vector3.Distance(elbow.position, wrist.position);
+            Vector3 delta = target - origin;
+            if (upper < .001f || lower < .001f || delta.sqrMagnitude < .000001f) return;
+            Vector3 axis = delta.normalized;
+            float distance = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper - lower) + .001f, upper + lower - .001f);
+            Vector3 pole = Vector3.ProjectOnPlane(transform.right * side - transform.up, axis).normalized;
+            if (pole.sqrMagnitude < .001f) pole = Vector3.Cross(axis, transform.forward).normalized;
+            float along = (upper * upper - lower * lower + distance * distance) / (2f * distance);
+            float bend = Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+            Vector3 elbowGoal = origin + axis * along + pole * bend;
+            shoulder.rotation = Quaternion.FromToRotation(elbow.position - origin, elbowGoal - origin) * shoulder.rotation;
+            Vector3 wristGoal = origin + axis * distance;
+            elbow.rotation = Quaternion.FromToRotation(wrist.position - elbow.position, wristGoal - elbow.position) * elbow.rotation;
+            AimHand(wrist, middle, palmNormal, transform.up, axis);
         }
 
         internal void HideInteraction()
