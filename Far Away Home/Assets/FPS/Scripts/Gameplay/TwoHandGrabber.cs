@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -54,7 +55,14 @@ namespace FarAwayHome.Gameplay
         Camera view;
         bool demoSpawned;
         public bool GrapplingMode { get; private set; }
-        bool stickChord, triggersArmed = true;
+        bool triggersArmed = true;
+        readonly List<Transform> parts = new List<Transform>();
+        readonly List<string> labels = new List<string>();
+        Collider target;
+        Animator targetActor;
+        int selected;
+        public bool HasContext => target && parts.Count > 0;
+        public bool CapturesSelection => HasContext && (Gamepad.current != null && (Gamepad.current.dpad.up.isPressed || Gamepad.current.dpad.down.isPressed || Gamepad.current.dpad.left.isPressed || Gamepad.current.dpad.right.isPressed));
         public bool SuppressWeapons => GrapplingMode || !triggersArmed;
         void SetMode(bool active)
         {
@@ -77,6 +85,7 @@ namespace FarAwayHome.Gameplay
                 Release(true);
                 Release(false);
                 if (GrapplingMode) SetMode(false);
+                target = null; parts.Clear(); labels.Clear();
                 return;
             }
             if (!view) view = player.PlayerCamera;
@@ -87,25 +96,85 @@ namespace FarAwayHome.Gameplay
             bool leftPressed = keyboard != null && keyboard[LeftGrabKey].wasPressedThisFrame;
             bool rightPressed = keyboard != null && keyboard[RightGrabKey].wasPressedThisFrame;
             bool spawnPressed = keyboard != null && keyboard[SpawnTestPropsKey].wasPressedThisFrame;
-            bool chord = pad != null && pad.leftStickButton.isPressed && pad.rightStickButton.isPressed;
-            bool modeToggle = (chord && !stickChord) || (keyboard != null && keyboard[Key.PageUp].wasPressedThisFrame);
-            stickChord = chord;
-            if (modeToggle) SetMode(!GrapplingMode);
+            RefreshTarget();
             if (pad == null || (!pad.leftTrigger.isPressed && !pad.rightTrigger.isPressed)) triggersArmed = true;
-            if (GrapplingMode && triggersArmed && pad != null)
+            if (HasContext)
             {
-                leftPressed |= pad.leftTrigger.wasPressedThisFrame;
-                rightPressed |= pad.rightTrigger.wasPressedThisFrame;
-                spawnPressed |= pad.leftStickButton.isPressed && pad.rightStickButton.isPressed && pad.buttonSouth.wasPressedThisFrame;
+                if (pad != null)
+                {
+                    if (pad.dpad.up.wasPressedThisFrame) selected = (selected + parts.Count - 1) % parts.Count;
+                    if (pad.dpad.down.wasPressedThisFrame) selected = (selected + 1) % parts.Count;
+                    leftPressed |= pad.dpad.left.wasPressedThisFrame;
+                    rightPressed |= pad.dpad.right.wasPressedThisFrame;
+                }
+                if (keyboard != null)
+                {
+                    if (keyboard[Key.PageUp].wasPressedThisFrame) selected = (selected + parts.Count - 1) % parts.Count;
+                    if (keyboard[Key.PageDown].wasPressedThisFrame) selected = (selected + 1) % parts.Count;
+                    Key[] numbers = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
+                    for (int i = 0; i < numbers.Length && i < parts.Count; i++)
+                        if (keyboard[numbers[i]].wasPressedThisFrame) selected = i;
+                }
+            }
+            else if (pad != null && GrapplingMode)
+            {
+                leftPressed |= Left.IsHeld && pad.dpad.left.wasPressedThisFrame;
+                rightPressed |= Right.IsHeld && pad.dpad.right.wasPressedThisFrame;
             }
             if (!GrapplingMode && (leftPressed || rightPressed)) SetMode(true);
-            if (!GrapplingMode) { leftPressed = rightPressed = false; }
             if (leftPressed) { Toggle(true); status = Left.IsHeld ? "Left grip acquired" : "Left grip free / no target"; }
             if (rightPressed) { Toggle(false); status = Right.IsHeld ? "Right grip acquired" : "Right grip free / no target"; }
             if (spawnPressed && !demoSpawned)
                 SpawnTestProps();
             Validate(Left, true);
             Validate(Right, false);
+            if (GrapplingMode && !Left.IsHeld && !Right.IsHeld) SetMode(false);
+        }
+
+        void RefreshTarget()
+        {
+            Collider next = null;
+            Animator actor = null;
+            var hits = Physics.RaycastAll(view.transform.position, view.transform.forward, GrabRange, GrabbableLayers, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a,b) => a.distance.CompareTo(b.distance));
+            foreach (var hit in hits)
+            {
+                if (hit.collider.transform.IsChildOf(transform)) continue;
+                actor = hit.collider.GetComponentInParent<Animator>();
+                if (!actor) actor = hit.collider.transform.root.GetComponentInChildren<Animator>();
+                if (actor && !actor.isHuman) actor = null;
+                if (actor || hit.rigidbody || hit.collider.GetComponentInParent<GrabBodyPart>()) next = hit.collider;
+                break;
+            }
+            if (next == target && actor == targetActor) return;
+            target = next; targetActor = actor; selected = 0; parts.Clear(); labels.Clear();
+            if (!target) return;
+            if (actor)
+            {
+                AddBone(actor, HumanBodyBones.Head, "Head");
+                AddBone(actor, HumanBodyBones.Chest, "Chest");
+                AddBone(actor, HumanBodyBones.LeftUpperArm, "Left upper arm");
+                AddBone(actor, HumanBodyBones.RightUpperArm, "Right upper arm");
+                AddBone(actor, HumanBodyBones.LeftLowerArm, "Left forearm");
+                AddBone(actor, HumanBodyBones.RightLowerArm, "Right forearm");
+                AddBone(actor, HumanBodyBones.LeftHand, "Left wrist");
+                AddBone(actor, HumanBodyBones.RightHand, "Right wrist");
+                AddBone(actor, HumanBodyBones.Hips, "Hips");
+                AddBone(actor, HumanBodyBones.LeftUpperLeg, "Left thigh");
+                AddBone(actor, HumanBodyBones.RightUpperLeg, "Right thigh");
+                AddBone(actor, HumanBodyBones.LeftLowerLeg, "Left shin");
+                AddBone(actor, HumanBodyBones.RightLowerLeg, "Right shin");
+                AddBone(actor, HumanBodyBones.LeftFoot, "Left ankle");
+                AddBone(actor, HumanBodyBones.RightFoot, "Right ankle");
+            }
+            if (parts.Count == 0) { parts.Add(target.transform); labels.Add(target.name); }
+        }
+
+        void AddBone(Animator actor, HumanBodyBones bone, string label)
+        {
+            if (!actor.avatar || !actor.avatar.isValid) return;
+            Transform t = actor.GetBoneTransform(bone);
+            if (t) { parts.Add(t); labels.Add(label); }
         }
 
         string BlockReason()
@@ -131,6 +200,19 @@ namespace FarAwayHome.Gameplay
             if (!view) return false;
             Grip grip = left ? Left : Right;
             if (grip.IsHeld) return false;
+
+            if (HasContext && targetActor && selected < parts.Count && parts[selected])
+            {
+                Transform bone = parts[selected];
+                if (Vector3.Distance(view.transform.position, bone.position) > GrabRange) return false;
+                grip.Collider = target;
+                grip.Anchor = bone;
+                grip.LocalPoint = Vector3.zero;
+                grip.Body = bone.GetComponent<Rigidbody>();
+                grip.BodyPart = labels[selected];
+                GrabStarted?.Invoke(left, grip);
+                return true;
+            }
 
             RaycastHit[] hits = Physics.RaycastAll(view.transform.position, view.transform.forward,
                 GrabRange, GrabbableLayers, QueryTriggerInteraction.Ignore);
@@ -239,8 +321,21 @@ namespace FarAwayHome.Gameplay
         {
             if (!ShowDebugHud || !enabled) return;
             GUI.Label(new Rect(12, 96, 900, 24), "Grab mode: " + (GrapplingMode ? "ON" : "OFF") + " | " + status + " | Xbox: " + (Gamepad.current != null ? "connected" : "not detected"));
-            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props / PageUp = mode");
-            GUI.Label(new Rect(12, 144, 650, 24), "Xbox: LS + RS = mode / LT = left / RT = right");
+            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props / PgUp/PgDn = select");
+            GUI.Label(new Rect(12, 144, 650, 24), "Xbox: D-pad up/down select, left/right grab or release");
+            if (HasContext && view && parts[selected])
+            {
+                Vector3 screen = view.WorldToScreenPoint(parts[selected].position);
+                if (screen.z > 0)
+                {
+                    var old = GUI.color;
+                    GUI.color = Color.yellow;
+                    GUI.Box(new Rect(screen.x - 18, Screen.height - screen.y - 18, 36, 36), "+");
+                    GUI.color = old;
+                }
+                GUI.Box(new Rect(Screen.width * .5f - 190, Screen.height * .68f, 380, 86),
+                    "GRAB: " + labels[selected] + " (" + (selected + 1) + "/" + parts.Count + ")\nD-pad up/down or PgUp/PgDn: select\nD-pad left/right or Insert/Home: grab");
+            }
             GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
         }
