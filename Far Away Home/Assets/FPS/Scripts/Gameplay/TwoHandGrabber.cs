@@ -52,6 +52,7 @@ namespace FarAwayHome.Gameplay
         PlayerInputHandler input;
         Camera view;
         bool demoSpawned;
+        float leftPending = -1f, rightPending = -1f;
 
         void Awake()
         {
@@ -65,14 +66,38 @@ namespace FarAwayHome.Gameplay
             {
                 Release(true);
                 Release(false);
+                leftPending = rightPending = -1f;
                 return;
             }
             if (!view) view = player.PlayerCamera;
-            if (!view || Keyboard.current == null) return;
+            if (!view) return;
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            bool leftPressed = keyboard != null && keyboard[LeftGrabKey].wasPressedThisFrame;
+            bool rightPressed = keyboard != null && keyboard[RightGrabKey].wasPressedThisFrame;
+            bool spawnPressed = keyboard != null && keyboard[SpawnTestPropsKey].wasPressedThisFrame;
+            // Both bumpers together spawn the test props, without toggling either grip.
+            // Defer individual bumper presses briefly to recognize the chord.
+            if (pad != null)
+            {
+                if (pad.leftShoulder.wasPressedThisFrame) leftPending = Time.unscaledTime;
+                if (pad.rightShoulder.wasPressedThisFrame) rightPending = Time.unscaledTime;
+                if (pad.leftShoulder.isPressed && pad.rightShoulder.isPressed &&
+                    leftPending >= 0f && rightPending >= 0f)
+                {
+                    spawnPressed = true;
+                    leftPending = rightPending = -1f;
+                }
+                if (leftPending >= 0f && Time.unscaledTime - leftPending >= .15f)
+                { leftPressed = true; leftPending = -1f; }
+                if (rightPending >= 0f && Time.unscaledTime - rightPending >= .15f)
+                { rightPressed = true; rightPending = -1f; }
+            }
+            else leftPending = rightPending = -1f;
 
-            if (Keyboard.current[LeftGrabKey].wasPressedThisFrame) Toggle(true);
-            if (Keyboard.current[RightGrabKey].wasPressedThisFrame) Toggle(false);
-            if (Keyboard.current[SpawnTestPropsKey].wasPressedThisFrame && !demoSpawned)
+            if (leftPressed) Toggle(true);
+            if (rightPressed) Toggle(false);
+            if (spawnPressed && !demoSpawned)
                 SpawnTestProps();
             Validate(Left, true);
             Validate(Right, false);
@@ -199,7 +224,8 @@ namespace FarAwayHome.Gameplay
         {
             if (!ShowDebugHud || !enabled || !player || !view) return;
             GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props");
-            GUI.Label(new Rect(12, 144, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
+            GUI.Label(new Rect(12, 144, 650, 24), "Xbox: LB = left / RB = right / LB + RB = test props");
+            GUI.Label(new Rect(12, 168, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
         }
 
