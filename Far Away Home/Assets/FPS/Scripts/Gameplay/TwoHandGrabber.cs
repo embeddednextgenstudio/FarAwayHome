@@ -39,9 +39,9 @@ namespace FarAwayHome.Gameplay
         public Vector3 RightHandOffset = new Vector3(.28f, -.26f, .85f);
         [Header("Main_Scene testing")]
         public bool ShowDebugHud = true;
-        public Key LeftGrabKey = Key.F;
-        public Key RightGrabKey = Key.G;
-        public Key SpawnTestPropsKey = Key.F8;
+        public Key LeftGrabKey = Key.Insert;
+        public Key RightGrabKey = Key.Home;
+        public Key SpawnTestPropsKey = Key.End;
 
         public readonly Grip Left = new Grip();
         public readonly Grip Right = new Grip();
@@ -61,7 +61,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!player || player.IsDead || !input || !input.CanProcessInput() || input.ActivityCapturesInput)
+            if (!player || player.IsDead || player.IsSwimming || player.PickupSeat || !input || !input.CanProcessInput() || input.ActivityCapturesInput)
             {
                 Release(true);
                 Release(false);
@@ -103,7 +103,7 @@ namespace FarAwayHome.Gameplay
                 GrabBodyPart marker = hit.collider.GetComponentInParent<GrabBodyPart>();
                 Animator actor = hit.collider.GetComponentInParent<Animator>();
                 Rigidbody body = hit.rigidbody ? hit.rigidbody : hit.collider.GetComponentInParent<Rigidbody>();
-                if (marker == null && actor == null && body == null) continue;
+                if (marker == null && (actor == null || !actor.isHuman) && body == null) break;
                 if (body && body.transform.IsChildOf(transform)) continue;
 
                 grip.Collider = hit.collider;
@@ -121,14 +121,14 @@ namespace FarAwayHome.Gameplay
         public void Release(bool left)
         {
             Grip grip = left ? Left : Right;
-            if (!grip.IsHeld) return;
+            if (ReferenceEquals(grip.Collider, null)) return;
             grip.Clear();
             GrabReleased?.Invoke(left);
         }
 
         void Validate(Grip grip, bool left)
         {
-            if (!grip.IsHeld) return;
+            if (ReferenceEquals(grip.Collider, null)) return;
             if (!grip.Collider || !grip.Anchor ||
                 Vector3.Distance(grip.WorldPoint, HandPosition(left)) > BreakDistance)
                 Release(left);
@@ -198,7 +198,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!ShowDebugHud || !enabled || !player || !view) return;
-            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: F = left / G = right (toggle) / F8 = test props");
+            GUI.Label(new Rect(12, 120, 650, 24), "Two-Hand Grab: " + LeftGrabKey + " = left / " + RightGrabKey + " = right / " + SpawnTestPropsKey + " = test props");
             GUI.Label(new Rect(12, 144, 650, 24), "Left: " + (Left.IsHeld ? Left.BodyPart + " [" + Left.Collider.name + "]" : "free") +
                 "    Right: " + (Right.IsHeld ? Right.BodyPart + " [" + Right.Collider.name + "]" : "free"));
         }
