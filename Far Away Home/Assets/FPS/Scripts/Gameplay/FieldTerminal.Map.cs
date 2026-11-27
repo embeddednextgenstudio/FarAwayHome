@@ -420,9 +420,12 @@ namespace FarAwayHome.Gameplay
                 holoRoot.transform.position = new Vector3(0,-10000,0);
                 holoMaterial = new Material(shader);
                 holoMaterial.color = new Color(.10f,.72f,.91f);
+                holoMaterial.SetColor("_BaseColor", new Color(.10f,.72f,.91f));
+                holoMaterial.SetFloat("_Cull", 0f);
                 holoGround = new Material(shader);
                 holoGround.color = new Color(.12f,.35f,.45f);
-                if (atlas) { holoGround.mainTexture = atlas; }
+                holoGround.SetColor("_BaseColor", new Color(.025f,.14f,.19f));
+                holoGround.SetFloat("_Cull", 0f);
                 var cameraObject = new GameObject("Projection camera");
                 cameraObject.transform.SetParent(holoRoot.transform,false);
                 holoCamera = cameraObject.AddComponent<Camera>();
@@ -464,10 +467,10 @@ namespace FarAwayHome.Gameplay
                     if (!renderer.enabled || renderer.transform.IsChildOf(holoRoot.transform)) continue;
                     var bounds = renderer.bounds;
                     var size = bounds.size;
-                    if (size.y < 3f || size.x < 2f || size.z < 2f || size.x > 150f || size.z > 150f) continue;
+                    if (size.y < 2f || size.x < 1f || size.z < 1f || size.x > 350f || size.z > 350f) continue;
                     if (Mathf.Abs(bounds.center.x-mapCenter.x)>radius || Mathf.Abs(bounds.center.z-mapCenter.y)>radius) continue;
                     float x = bounds.min.x, z = bounds.min.z, X = bounds.max.x, Z = bounds.max.z;
-                    float h = Mathf.Min(size.y,100f)*.65f;
+                    float h = Mathf.Min(size.y,150f)*1.1f;
                     int i = vertices.Count;
                     vertices.AddRange(new[]{new Vector3(x,0,z),new Vector3(X,0,z),new Vector3(X,0,Z),new Vector3(x,0,Z),
                         new Vector3(x,h,z),new Vector3(X,h,z),new Vector3(X,h,Z),new Vector3(x,h,Z)});
@@ -476,12 +479,17 @@ namespace FarAwayHome.Gameplay
                 }
                 holoMesh.Clear();
                 holoMesh.SetVertices(vertices);
+                // Reverse the original inward-facing winding for visible exterior faces.
+                for (int t = 0; t < triangles.Count; t += 3)
+                { int swap = triangles[t+1]; triangles[t+1] = triangles[t+2]; triangles[t+2] = swap; }
                 holoMesh.SetTriangles(triangles,0);
+                holoMesh.RecalculateBounds();
                 holoMesh.RecalculateNormals();
             }
             float angle = Mathf.Asin(.68f)*Mathf.Rad2Deg;
             holoCamera.transform.localRotation = Quaternion.Euler(angle,0,0);
             holoCamera.transform.localPosition = new Vector3(mapCenter.x,0,mapCenter.y) - holoCamera.transform.forward*2500f;
+            holoCamera.aspect = chart.width / chart.height;
             holoCamera.orthographicSize = chart.height / factor * .5f;
             // URP renders enabled target-texture cameras in its normal frame loop.
             // Never invoke Camera.Render from IMGUI.
