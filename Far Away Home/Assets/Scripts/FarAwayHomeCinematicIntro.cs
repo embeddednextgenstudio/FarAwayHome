@@ -24,7 +24,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     [Header("Opening story (after the studio logos)")]
     public VideoClip OpeningStoryVideo;
     VideoPlayer m_StoryVideo;
-    bool m_StoryCinematic, m_StoryHandled;
+    bool m_StoryCinematic, m_StoryHandled, m_StoryPrepared;
     float LogoEnd => FirstLogoSeconds + SecondLogoSeconds;
     float m_StoryPrepareDeadline;
     VideoPlayer m_Video;
@@ -99,7 +99,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             bool skip = AllowSkip && (keys?.escapeKey.wasPressedThisFrame == true ||
                 keys?.enterKey.wasPressedThisFrame == true || controller?.startButton.wasPressedThisFrame == true ||
                 controller?.buttonSouth.wasPressedThisFrame == true);
-            bool stalled = !m_StoryVideo || (m_StoryVideo.frame < 0 &&
+            bool stalled = !m_StoryVideo || (!m_StoryPrepared &&
                 Time.realtimeSinceStartup > m_StoryPrepareDeadline);
             if (skip || stalled) CompleteStoryVideo();
             return;
@@ -179,6 +179,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void BeginStoryVideo()
     {
         m_StoryCinematic = true;
+        m_StoryPrepared = false;
         if (m_Video != null) m_Video.Pause();
 
         m_StoryVideo = gameObject.AddComponent<VideoPlayer>();
@@ -205,7 +206,9 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void OnStoryPrepared(VideoPlayer player)
     {
-        if (m_StoryCinematic) player.Play();
+        if (!m_StoryCinematic) return;
+        m_StoryPrepared = true;
+        player.Play();
     }
 
     void OnStoryEnded(VideoPlayer player) { CompleteStoryVideo(); }
@@ -220,6 +223,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         if (!m_StoryCinematic) return;
         m_StoryCinematic = false;
+        m_StoryPrepared = false;
         if (m_StoryVideo != null)
         {
             m_StoryVideo.prepareCompleted -= OnStoryPrepared;
