@@ -665,7 +665,7 @@ MonoBehaviour:
   TitleRevealSeconds: 2
   AllowSkip: 1
   FlythroughVideo: {fileID: 0}
-  OpeningStoryVideo: {fileID: 32900000, guid: c5da18c97baf4e29a2e3b4c77e9f8512, type: 3}
+  OpeningStoryVideo: {fileID: 32900000, guid: e2d82e1ed04fa3144b5b89711a9126bd, type: 3}
 --- !u!4 &735390023
 Transform:
   m_ObjectHideFlags: 0
