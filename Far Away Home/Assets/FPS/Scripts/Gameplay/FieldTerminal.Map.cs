@@ -398,113 +398,73 @@ namespace FarAwayHome.Gameplay
                 { destination = null; trackMission = false; trackIncursion = false; routePoints = null; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
         }
 
-        // Isolated miniature scene: actual meshes rendered by an orthographic camera.
-        GameObject holoRoot;
-        Camera holoCamera;
-        RenderTexture holoTexture;
-        Material holoMaterial, holoGround;
-        Mesh holoMesh;
+        readonly List<Bounds> hologramBuildings = new();
+        float holoRefresh;
         Vector2 holoCenter;
         float holoZoom;
-        float holoRefresh;
 
         void DrawHologram(Rect chart, float factor)
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (!holoRoot)
-            {
-                var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                if (!shader) return;
-                holoRoot = new GameObject("Navigation hologram");
-                holoRoot.hideFlags = HideFlags.HideAndDontSave;
-                holoRoot.transform.position = new Vector3(0,-10000,0);
-                holoMaterial = new Material(shader);
-                holoMaterial.color = new Color(.10f,.72f,.91f);
-                holoMaterial.SetColor("_BaseColor", new Color(.10f,.72f,.91f));
-                holoMaterial.SetFloat("_Cull", 0f);
-                holoGround = new Material(shader);
-                holoGround.color = new Color(.12f,.35f,.45f);
-                holoGround.SetColor("_BaseColor", new Color(.025f,.14f,.19f));
-                holoGround.SetFloat("_Cull", 0f);
-                var cameraObject = new GameObject("Projection camera");
-                cameraObject.transform.SetParent(holoRoot.transform,false);
-                holoCamera = cameraObject.AddComponent<Camera>();
-                holoCamera.enabled = true;
-                holoCamera.depth = -100f;
-                holoCamera.orthographic = true;
-                holoCamera.clearFlags = CameraClearFlags.SolidColor;
-                holoCamera.backgroundColor = new Color(.008f,.035f,.055f);
-                holoCamera.cullingMask = 1 << 31;
-                holoCamera.nearClipPlane = .1f;
-                holoCamera.farClipPlane = 6000f;
-                holoTexture = new RenderTexture(1024,740,24);
-                holoCamera.targetTexture = holoTexture;
-                var surface = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Destroy(surface.GetComponent<Collider>());
-                surface.layer = 31;
-                surface.transform.SetParent(holoRoot.transform,false);
-                surface.transform.localPosition = new Vector3(AtlasMinX+AtlasWidth*.5f,0,AtlasMinZ+AtlasHeight*.5f);
-                surface.transform.localRotation = Quaternion.Euler(90,0,0);
-                surface.transform.localScale = new Vector3(AtlasWidth,AtlasHeight,1);
-                surface.GetComponent<Renderer>().sharedMaterial = holoGround;
-                var geometry = new GameObject("Raised city geometry");
-                geometry.layer = 31;
-                geometry.transform.SetParent(holoRoot.transform,false);
-                holoMesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                geometry.AddComponent<MeshFilter>().sharedMesh = holoMesh;
-                geometry.AddComponent<MeshRenderer>().sharedMaterial = holoMaterial;
-            }
-            if (Time.unscaledTime >= holoRefresh || (holoCenter-mapCenter).sqrMagnitude > 400 || Mathf.Abs(holoZoom-mapZoom)>.1f)
+            if (Time.unscaledTime >= holoRefresh || (holoCenter-mapCenter).sqrMagnitude > 400f || Mathf.Abs(holoZoom-mapZoom)>.1f)
             {
                 holoRefresh = Time.unscaledTime + 3f;
                 holoCenter = mapCenter;
                 holoZoom = mapZoom;
-                var vertices = new List<Vector3>();
-                var triangles = new List<int>();
+                hologramBuildings.Clear();
                 float radius = AtlasWidth / mapZoom;
-                foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
-                    if (!renderer.enabled || renderer.transform.IsChildOf(holoRoot.transform)) continue;
+                    if (!(renderer is MeshRenderer) || !renderer.enabled) continue;
                     var bounds = renderer.bounds;
                     var size = bounds.size;
-                    if (size.y < 2f || size.x < 1f || size.z < 1f || size.x > 350f || size.z > 350f) continue;
+                    if (size.y < 3f || size.x < 2f || size.z < 2f || size.x > 350f || size.z > 350f) continue;
                     if (Mathf.Abs(bounds.center.x-mapCenter.x)>radius || Mathf.Abs(bounds.center.z-mapCenter.y)>radius) continue;
-                    float x = bounds.min.x, z = bounds.min.z, X = bounds.max.x, Z = bounds.max.z;
-                    float h = Mathf.Min(size.y,150f)*1.1f;
-                    int i = vertices.Count;
-                    vertices.AddRange(new[]{new Vector3(x,0,z),new Vector3(X,0,z),new Vector3(X,0,Z),new Vector3(x,0,Z),
-                        new Vector3(x,h,z),new Vector3(X,h,z),new Vector3(X,h,Z),new Vector3(x,h,Z)});
-                    foreach (int j in new[]{0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0,4,7,6,4,6,5}) triangles.Add(i+j);
-                    if (vertices.Count >= 24000) break;
+                    hologramBuildings.Add(bounds);
                 }
-                holoMesh.Clear();
-                holoMesh.SetVertices(vertices);
-                // Reverse the original inward-facing winding for visible exterior faces.
-                for (int t = 0; t < triangles.Count; t += 3)
-                { int swap = triangles[t+1]; triangles[t+1] = triangles[t+2]; triangles[t+2] = swap; }
-                holoMesh.SetTriangles(triangles,0);
-                holoMesh.RecalculateBounds();
-                holoMesh.RecalculateNormals();
+                hologramBuildings.Sort((a,b) => b.size.y.CompareTo(a.size.y));
             }
-            float angle = Mathf.Asin(.68f)*Mathf.Rad2Deg;
-            holoCamera.transform.localRotation = Quaternion.Euler(angle,0,0);
-            holoCamera.transform.localPosition = new Vector3(mapCenter.x,0,mapCenter.y) - holoCamera.transform.forward*2500f;
-            holoCamera.aspect = chart.width / chart.height;
-            holoCamera.orthographicSize = chart.height / factor * .5f;
-            // URP renders enabled target-texture cameras in its normal frame loop.
-            // Never invoke Camera.Render from IMGUI.
-            GUI.DrawTexture(chart,holoTexture);
+            Vector2 Project(float x,float z,float h=0f) => chart.center +
+                new Vector2(x-mapCenter.x,(mapCenter.y-z)*.68f-h*.73f)*factor;
+            void Line(Vector2 a,Vector2 b,Color color,float width=1f)
+            {
+                var delta=b-a;
+                if(delta.sqrMagnitude<.01f)return;
+                var matrix=GUI.matrix;
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg,a);
+                FillMap(new Rect(a.x,a.y-width*.5f,delta.magnitude,width),color);
+                GUI.matrix=matrix;
+            }
+            float span=AtlasWidth/mapZoom;
+            float step=span>1000f?100f:span>400f?50f:20f;
+            float x0=Mathf.Floor((mapCenter.x-span)/step)*step;
+            float z0=Mathf.Floor((mapCenter.y-span)/step)*step;
+            var grid=new Color(.12f,.65f,.85f,.25f);
+            for(float x=x0;x<mapCenter.x+span;x+=step)
+                Line(Project(x,z0),Project(x,mapCenter.y+span),grid);
+            for(float z=z0;z<mapCenter.y+span;z+=step)
+                Line(Project(x0,z),Project(mapCenter.x+span,z),grid);
+            var roof=new Color(.30f,.95f,1f,.85f);
+            var wall=new Color(.08f,.65f,.95f,.65f);
+            int count=Mathf.Min(900,hologramBuildings.Count);
+            for(int i=0;i<count;i++)
+            {
+                var box=hologramBuildings[i];
+                float x=box.min.x,X=box.max.x,z=box.min.z,Z=box.max.z,h=Mathf.Min(box.size.y,150f);
+                var a=Project(x,z);var b=Project(X,z);var d=Project(x,Z);var e=Project(X,Z);
+                var A=Project(x,z,h);var B=Project(X,z,h);var D=Project(x,Z,h);var E=Project(X,Z,h);
+                Line(a,b,wall);Line(b,e,wall);Line(e,d,wall);Line(d,a,wall);
+                Line(a,A,wall);Line(b,B,wall);Line(d,D,wall);Line(e,E,wall);
+                Line(A,B,roof,1.5f);Line(B,E,roof,1.5f);Line(E,D,roof,1.5f);Line(D,A,roof,1.5f);
+            }
+            GUI.Label(new Rect(12,chart.height-28,chart.width-24,24),
+                "HOLOGRAPHIC SCAN  /  "+count+" structures",body);
         }
 
         void DisposeHologram()
         {
-            if (holoCamera) { holoCamera.enabled = false; holoCamera.targetTexture = null; }
-            if (holoTexture) { holoTexture.Release(); Destroy(holoTexture); }
-            if (holoMesh) Destroy(holoMesh);
-            if (holoMaterial) Destroy(holoMaterial);
-            if (holoGround) Destroy(holoGround);
-            if (holoRoot) Destroy(holoRoot);
-            holoRoot = null;
+            hologramBuildings.Clear();
+            holoRefresh=0f;
         }
 
         bool Pin(Vector2 point, string label, Color color, bool clickable)
