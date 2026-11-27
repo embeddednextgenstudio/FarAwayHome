@@ -1039,6 +1039,7 @@ namespace UMA
                                     ValidationStart =
                                         validationStart
                                 }.Schedule(copyBatchCount, 1);
+                        source.submeshes[subMesh].RegisterTriangleReader(handle);
                         CombineScheduledJob(handle);
                         subWrite[destination] += writeCount;
                     }
@@ -1108,6 +1109,7 @@ namespace UMA
                                     ValidationIndex =
                                         indexValidationCount++
                                 }.Schedule();
+                        source.submeshes[subMesh].RegisterTriangleReader(handle);
                         CombineScheduledJob(handle);
                         subWrite[destination] += writeCount;
                     }

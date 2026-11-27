@@ -2147,6 +2147,7 @@ namespace UMA
                             {
                                 indexHandle = new CopyIndicesJobInt { Src = srcTris, Dst = ibInt, DstStart = dstStart, Count = writeCount, Add = add, SourceVertexCount = src.vertexCount, Validation = indexValidation, ValidationStart = validationStart }.Schedule(copyBatchCount, 1);
                             }
+                            src.submeshes[sm].RegisterTriangleReader(indexHandle);
                             scheduledJobs = JobHandle.CombineDependencies(scheduledJobs, indexHandle);
                             jobsScheduled = true;
                             subWrite[dstSub] += writeCount;
@@ -2182,6 +2183,7 @@ namespace UMA
                             {
                                 indexHandle = new MaskedCopyIndicesJobInt { Src = srcTris, Mask = nativeMask, Dst = ibInt, DstStart = dstStart, Add = add, SourceVertexCount = src.vertexCount, Validation = indexValidation, ValidationIndex = indexValidationCount++ }.Schedule();
                             }
+                            src.submeshes[sm].RegisterTriangleReader(indexHandle);
                             scheduledJobs = JobHandle.CombineDependencies(scheduledJobs, indexHandle);
                             jobsScheduled = true;
                             subWrite[dstSub] += writeCount;
