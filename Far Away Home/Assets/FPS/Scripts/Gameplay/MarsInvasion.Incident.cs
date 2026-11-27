@@ -118,7 +118,7 @@ namespace FarAwayHome.Gameplay
                 Time.unscaledDeltaTime * (blackoutRequested ? 1.6f : 1.15f));
             if (raidWeather) raidWeather.InvasionBlackout = blackoutStrength;
             else ApplyRaidLighting();
-            bool openingStreet = phase == Phase.Cutscene && Time.unscaledTime - since >= 12f;
+            bool openingStreet = phase == Phase.Cutscene && Time.unscaledTime - since >= OpeningStreetAt + 7f;
             bool groundPlay = phase is Phase.Battle or Phase.Patrol or Phase.Disarm or Phase.Brawl or Phase.HoverIntro or
                 Phase.HoverPursuit or Phase.Runway;
             bool active = blackoutRequested && blackoutStrength >= .7f && (openingStreet || phase is Phase.Battle or Phase.Patrol) &&
@@ -397,7 +397,7 @@ namespace FarAwayHome.Gameplay
             }
             GUI.color = Color.white;
             raidVisorCaption.normal.textColor = amber;
-            var kind = visorContact.Drone ? "DRONE" : visorContact.Heavy ? "HEAVY" : visorContact.Commander ? "COMMANDER" : "CYBORG";
+            var kind = visorContact.Commander ? "EARTH COMMANDER" : "EARTH TROOPER";
             GUI.Label(new Rect(center.x - 110, center.y - radius - 26, 220, 24),
                 $"{kind}   {Mathf.RoundToInt(point.z)} m", raidVisorCaption);
         }

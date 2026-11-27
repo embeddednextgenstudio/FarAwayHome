@@ -8,6 +8,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed class SidonSurface : MonoBehaviour
     {
+        // Existing ship saves and plotted routes use this key for the same sector.
         public const string SiteId = "sidon-valley";
         public static readonly Vector3 Landing = new(12800f,82f,11200f);
         const float Span = 700f, BaseOffset = 21f, VerticalSpan = 70f;
@@ -40,7 +41,7 @@ namespace FarAwayHome.Gameplay
             var panoramic=Shader.Find("Skybox/Panoramic");
             var lit=Shader.Find("Universal Render Pipeline/Lit");
             if(!panorama || !stone || !panoramic || !lit) return null;
-            var root=new GameObject("Sidon · Canopy Valley");
+            var root=new GameObject("Earth · Canopy Landing");
             root.transform.position=Landing;
             instance=root.AddComponent<SidonSurface>();
             instance.Build(panorama,stone,panoramic,lit);
@@ -74,7 +75,19 @@ namespace FarAwayHome.Gameplay
             Sky.SetFloat("_ImageType",0f);
             Sky.SetFloat("_Rotation",28f);
             Sky.SetColor("_Tint",Color.grey);
-            var data=Own(new TerrainData { name="Canopy Valley surface",heightmapResolution=HeightResolution,
+            var terrestrial = Shader.Find("Skybox/Procedural");
+            if (terrestrial)
+            {
+                Sky = Own(new Material(terrestrial) { name = "Canopy Landing blue sky" });
+                Sky.SetFloat("_SunDisk", 0f);
+                Sky.DisableKeyword("_SUNDISK_SIMPLE");
+                Sky.DisableKeyword("_SUNDISK_HIGH_QUALITY");
+                Sky.SetFloat("_AtmosphereThickness", 1.15f);
+                Sky.SetFloat("_Exposure", 1.08f);
+                Sky.SetColor("_SkyTint", new Color(.48f,.61f,.73f));
+                Sky.SetColor("_GroundColor", new Color(.30f,.37f,.35f));
+            }
+            var data=Own(new TerrainData { name="Earth Canopy Landing surface",heightmapResolution=HeightResolution,
                 alphamapResolution=PaintResolution,size=new Vector3(Span,VerticalSpan,Span) });
             var height=new float[HeightResolution,HeightResolution];
             for(int z=0;z<HeightResolution;z++)
@@ -85,7 +98,7 @@ namespace FarAwayHome.Gameplay
             {
                 Layer(stone,"Valley moss",new Color(.53f,.62f,.34f),12f),
                 Layer(stone,"Walking trail",new Color(.82f,.73f,.53f),9f),
-                Layer(stone,"Sidon stone",new Color(.46f,.51f,.49f),16f)
+                Layer(stone,"Earth valley stone",new Color(.46f,.51f,.49f),16f)
             };
             var weights=new float[PaintResolution,PaintResolution,3];
             for(int z=0;z<PaintResolution;z++)
@@ -101,17 +114,17 @@ namespace FarAwayHome.Gameplay
             }
             data.SetAlphamaps(0,0,weights);
             var ground=Terrain.CreateTerrainGameObject(data);
-            ground.name="Sidon terrain and collision";
+            ground.name="Earth terrain and collision";
             ground.transform.SetParent(transform,false);
             ground.transform.localPosition=new Vector3(-Span*.5f,-BaseOffset,-Span*.5f);
             var terrain=ground.GetComponent<Terrain>();
             terrain.drawInstanced=true;
             terrain.heightmapPixelError=11f;
             var terrainShader=Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if(terrainShader) terrain.materialTemplate=Own(new Material(terrainShader) { name="Sidon terrain" });
+            if(terrainShader) terrain.materialTemplate=Own(new Material(terrainShader) { name="Earth terrain" });
 
             Deck=Paint(lit,"Survey outpost steel",new Color(.075f,.16f,.17f));
-            OrbitSurface=Paint(lit,"Sidon orbital surface",new Color(.37f,.60f,.38f));
+            OrbitSurface=Paint(lit,"Earth orbital surface",new Color(.37f,.60f,.38f));
             OrbitSurface.mainTexture=stone;
             Accent=Paint(lit,"Survey guidance lights",new Color(.17f,.75f,.66f));
             Accent.EnableKeyword("_EMISSION");
@@ -121,7 +134,7 @@ namespace FarAwayHome.Gameplay
             Shape(PrimitiveType.Cylinder,"Canopy Lake water",new Vector3(Lake.x,-2.45f,Lake.y),
                 new Vector3(81f,.065f,115f),water,false);
 
-            Sign("SIDON\nCANOPY VALLEY",OnGround(12f,30f),2.7f);
+            Sign("EARTH\nCANOPY LANDING",OnGround(12f,30f),2.7f);
             for(int i=0;i<8;i++)
             {
                 float z=33f+i*17f;
@@ -152,7 +165,7 @@ namespace FarAwayHome.Gameplay
 
         void PlantValley(Shader lit,Texture2D stone)
         {
-            var rock=Paint(lit,"Sidon outcrop",new Color(.36f,.43f,.38f));
+            var rock=Paint(lit,"Earth outcrop",new Color(.36f,.43f,.38f));
             rock.mainTexture=stone;
             var bark=Paint(lit,"Canopy bark",new Color(.29f,.21f,.13f));
             var green=Paint(lit,"Olive canopy",new Color(.39f,.50f,.17f));
@@ -174,7 +187,7 @@ namespace FarAwayHome.Gameplay
                     boulder.localRotation=Quaternion.Euler(7f,i*37f,14f);
                     continue;
                 }
-                var tree=new GameObject("Sidon umbrella tree");
+                var tree=new GameObject("Earth shade tree");
                 tree.transform.SetParent(transform,false);
                 tree.transform.localPosition=at;
                 tree.transform.localRotation=Quaternion.Euler(0,i*79f,0);
@@ -247,7 +260,7 @@ namespace FarAwayHome.Gameplay
                 Crown(tip,.28f,i);
             }
             Crown(new Vector3(.02f,.98f,0),.49f,8);
-            var mesh=Own(new Mesh { name="Sidon umbrella canopy" });
+            var mesh=Own(new Mesh { name="Earth tree canopy" });
             mesh.SetVertices(vertices);
             mesh.subMeshCount=2;
             mesh.SetTriangles(twigs,0);
@@ -301,7 +314,7 @@ namespace FarAwayHome.Gameplay
             var session=FindAnyObjectByType<FreeRoamSession>();
             if(!session) return;
             session.TravelOnMars(Landing+new Vector3(-13f,.1f,-4f),Quaternion.identity);
-            session.Notify("Back at the Sidon survey outpost.");
+            session.Notify("Back at Canopy Landing on Earth.");
         }
 
         void ApplyCamera(Camera camera)

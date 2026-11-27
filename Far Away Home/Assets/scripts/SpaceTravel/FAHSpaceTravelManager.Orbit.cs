@@ -66,7 +66,7 @@ namespace FarAwayHome.SpaceTravel
             if (OverSidon && sidon && sidon.OrbitSurface)
             {
                 var globe=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                globe.name="Sidon · orbital globe";
+                globe.name="Earth · orbital globe";
                 globe.layer=VesperOrbitLayer;
                 planet=globe.transform;
                 planet.SetParent(transform,false);
@@ -180,7 +180,7 @@ namespace FarAwayHome.SpaceTravel
             int count = Mathf.Min(5, 1 + wave);
             for (int i = 0; i < count; i++)
             {
-                var craft = MakeOrbitVisual(prefab, "Earth patrol interceptor", 16f, transform);
+                var craft = MakeOrbitVisual(prefab, "Earth military interceptor", 16f, transform);
                 craft.SetPositionAndRotation(ExteriorShip.position + ExteriorShip.forward * (180f + i * 24f) +
                     ExteriorShip.right * ((i - (count - 1) * .5f) * 48f) + Vector3.up * ((i % 2 == 0 ? 1f : -1f) * 27f),
                     Quaternion.LookRotation(-ExteriorShip.forward));

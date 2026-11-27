@@ -10,12 +10,12 @@ namespace FarAwayHome.SpaceTravel
     {
         const float Reach=8f, TargetRadius=.68f;
         static readonly string[] Ports={"helix","meridian","sidon-valley","orbital-relay"};
-        static readonly string[] Names={"Mars · Helix","Mars · Meridian","Sidon","Orbital Station"};
-        static readonly Color[] Colors={new(1f,.47f,.24f),new(1f,.66f,.29f),new(.38f,.92f,.64f),new(.39f,.81f,1f)};
+        static readonly string[] Names={"Mars · Helix","Mars · Meridian","Earth","Orbital Station"};
+        static readonly Color[] Colors={new(1f,.47f,.24f),new(1f,.66f,.29f),new(.34f,.76f,1f),new(.39f,.81f,1f)};
         static readonly string[] DestinationInfo={
             "SURFACE PAD\nHelix City",
             "SURFACE PAD\nGlass Meridian",
-            "SURFACE PAD\nSidon Valley",
+            "SURFACE PAD\nCanopy Landing",
             "ORBITAL DOCK\nRelay concourse"
         };
         readonly List<Material> owned=new();

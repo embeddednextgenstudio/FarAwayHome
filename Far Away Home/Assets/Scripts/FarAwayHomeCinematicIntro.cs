@@ -21,8 +21,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     [Header("Optional recorded flythrough behind title and Press Start")]
     public VideoClip FlythroughVideo;
-    VideoPlayer m_Video, m_StoryFilm;
-    float m_PrepareStarted;
+    VideoPlayer m_Video;
     Texture2D m_White;
     Texture2D m_EndlessFloor;
     GUIStyle m_Title, m_Subtitle, m_Prompt, m_Small;
@@ -35,7 +34,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     float m_PrologueAt;
     int m_PrologueCharacters;
     GUIStyle m_OpeningCopy;
-    AudioSource m_PrologueVoice;
     float m_PrologueRevealSeconds;
 
     void Awake()
@@ -99,18 +97,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
         if (m_Prologue)
         {
-            if (m_StoryFilm)
-            {
-                if (AllowSkip && confirm && Time.unscaledTime > m_PrologueAt + .4f) LoadSelectedMode();
-                else if (!m_StoryFilm.isPrepared && Time.realtimeSinceStartup - m_PrepareStarted > 8f) UseTextPrologue();
-                return;
-            }
             float progress = Mathf.Clamp01((Time.unscaledTime - m_PrologueAt) / m_PrologueRevealSeconds);
             int shown = Mathf.FloorToInt(progress * HomecomingPrologue.Length);
             if (shown > m_PrologueCharacters)
             {
                 m_PrologueCharacters = shown;
-                InterfaceAudio.TypeTick(m_PrologueVoice && m_PrologueVoice.isPlaying ? .045f : .16f);
+                InterfaceAudio.TypeTick(.13f);
             }
             if (confirm && Time.unscaledTime > m_PrologueAt + .4f) AdvancePrologue();
             return;
@@ -143,69 +135,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
             m_Prologue = true;
             m_PrologueAt = Time.unscaledTime;
-            StartStoryFilm();
+            if (m_Video) m_Video.Pause();
+            m_PrologueCharacters = 0;
+            m_PrologueRevealSeconds = HomecomingPrologue.Length / 38f;
             return;
         }
         LoadSelectedMode();
-    }
-
-    void StartStoryFilm()
-    {
-        if (m_Video) m_Video.Pause();
-        m_StoryFilm = gameObject.AddComponent<VideoPlayer>();
-        m_StoryFilm.playOnAwake = false;
-        m_StoryFilm.renderMode = VideoRenderMode.APIOnly;
-        m_StoryFilm.audioOutputMode = VideoAudioOutputMode.Direct;
-        m_StoryFilm.waitForFirstFrame = true;
-        m_StoryFilm.url = Application.streamingAssetsPath + "/Homecoming/Exodus.mp4";
-        m_StoryFilm.prepareCompleted += PlayStory;
-        m_StoryFilm.loopPointReached += FinishStory;
-        m_StoryFilm.errorReceived += StoryError;
-        m_PrepareStarted = Time.realtimeSinceStartup;
-        m_StoryFilm.Prepare();
-    }
-
-    void PlayStory(VideoPlayer video)
-    {
-        if (m_Prologue && !m_Loading) { video.SetDirectAudioVolume(0,.9f); video.Play(); }
-    }
-
-    void FinishStory(VideoPlayer video) { if (m_Prologue && !m_Loading) LoadSelectedMode(); }
-    void StoryError(VideoPlayer video, string error) { if (m_Prologue && !m_Loading) UseTextPrologue(); }
-
-    void StopStory()
-    {
-        if (!m_StoryFilm) return;
-        m_StoryFilm.prepareCompleted -= PlayStory;
-        m_StoryFilm.loopPointReached -= FinishStory;
-        m_StoryFilm.errorReceived -= StoryError;
-        m_StoryFilm.Stop();
-        Destroy(m_StoryFilm);
-        m_StoryFilm = null;
-    }
-
-    void UseTextPrologue()
-    {
-        StopStory();
-        m_PrologueAt = Time.unscaledTime;
-        StartPrologueNarration();
-    }
-
-    void StartPrologueNarration()
-    {
-        m_PrologueCharacters = 0;
-        var clip = Resources.Load<AudioClip>("InvasionDialogue/homecoming_prologue");
-        m_PrologueRevealSeconds = clip ? Mathf.Max(1f, clip.length) : HomecomingPrologue.Length / 38f;
-        if (!clip) return;
-        if (!m_PrologueVoice)
-        {
-            m_PrologueVoice = gameObject.AddComponent<AudioSource>();
-            m_PrologueVoice.playOnAwake = false;
-            m_PrologueVoice.spatialBlend = 0f;
-            m_PrologueVoice.volume = .9f;
-        }
-        m_PrologueVoice.clip = clip;
-        m_PrologueVoice.Play();
     }
 
     void AdvancePrologue()
@@ -223,8 +158,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
         m_Prologue = false;
-        StopStory();
-        if (m_PrologueVoice) m_PrologueVoice.Stop();
         PenalColonyCampaign.Selected = false;
         FreeRoamSession.RequestHomecoming(m_Homecoming);
         m_Loading = true;
@@ -297,13 +230,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         float w = Screen.width, h = Screen.height;
         if (m_Prologue)
         {
-            if (m_StoryFilm)
-            {
-                Fill(new Rect(0,0,w,h),Color.black);
-                if (m_StoryFilm.texture) GUI.DrawTexture(new Rect(0,0,w,h),m_StoryFilm.texture,ScaleMode.ScaleToFit,false);
-                if (AllowSkip && GUI.Button(new Rect(w-132,14,118,28),"Skip  ·  Enter / A")) LoadSelectedMode();
-                return;
-            }
             if (HomecomingPrologue.Draw(ref m_OpeningCopy, m_PrologueCharacters)) AdvancePrologue();
             return;
         }

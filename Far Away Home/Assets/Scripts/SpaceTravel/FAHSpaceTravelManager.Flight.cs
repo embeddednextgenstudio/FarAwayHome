@@ -82,7 +82,7 @@ namespace FarAwayHome.SpaceTravel
         {
             if (!NavigationReady()) return "Navigation is unavailable in the current mission or flight state.";
             if (id==SidonSurface.SiteId && !sidonPort)
-                return Resources.Load<Texture2D>("Sidon/AlienLandscape") ? null : "Sidon’s landing data is unavailable.";
+                return Resources.Load<Texture2D>("Sidon/AlienLandscape") ? null : "Earth landing data is unavailable.";
             if (id==OrbitalStationHub.SiteId && !relayPort)
                 return Resources.Load<Material>("WorldAdditions/invasion-galaxy-sky") ? null : "Orbital docking data is unavailable.";
             var port = NavigationPort(id);
@@ -107,7 +107,7 @@ namespace FarAwayHome.SpaceTravel
             if (sidonPort) return sidonPort;
             sidon=SidonSurface.Ensure();
             if (!sidon) return null;
-            sidonPort=CreateRemotePort(sidon.transform,"Canopy Valley Outpost",sidon.Deck,sidon.Accent);
+            sidonPort=CreateRemotePort(sidon.transform,"Canopy Landing · Earth",sidon.Deck,sidon.Accent);
             return sidonPort;
         }
 

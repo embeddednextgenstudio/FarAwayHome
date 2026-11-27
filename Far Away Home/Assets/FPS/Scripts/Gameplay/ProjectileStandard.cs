@@ -238,6 +238,8 @@ namespace Unity.FPS.Gameplay
             Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
             float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
+            var human = hitHealth ? hitHealth.GetComponent<FarAwayHome.Gameplay.FAHHumanCombatImpact>() : null;
+            var region = human ? human.RegionAt(collider, point) : FarAwayHome.Gameplay.HumanHitRegion.Body;
 
             // damage
             if (AreaOfDamage)
@@ -252,7 +254,8 @@ namespace Unity.FPS.Gameplay
                 Damageable damageable = hitDamageable;
                 if (damageable)
                 {
-                    damageable.InflictDamage(Damage, false, m_ProjectileBase.Owner);
+                    float multiplier = FarAwayHome.Gameplay.FAHHumanCombatImpact.Multiplier(region);
+                    damageable.InflictDamage(Damage * multiplier, false, m_ProjectileBase.Owner);
                 }
             }
 
@@ -268,8 +271,11 @@ namespace Unity.FPS.Gameplay
                     $"point={point}, flightTime={Time.time - m_ShootTime:F3}s", this);
             }
 
+            if (human && hitHealth && healthBefore > hitHealth.CurrentHealth)
+                human.ShowHit(region, point, -normal, hitHealth.CurrentHealth <= 0f);
+
             // impact vfx
-            if (ImpactVfx)
+            if (ImpactVfx && !human)
             {
                 GameObject impactVfxInstance = Instantiate(ImpactVfx, point + (normal * ImpactVfxSpawnOffset),
                     Quaternion.LookRotation(normal));

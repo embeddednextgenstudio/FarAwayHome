@@ -54,14 +54,14 @@ namespace FarAwayHome.Gameplay
                 var postPosition = Ground(new Vector3(1028f, -5.83f, -62f));
                 Instantiate(post, postPosition, Quaternion.Euler(0f, 180f, 0f), city ? city.transform : transform);
             }
-            recorder = Marker("Cyborg flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
+            recorder = Marker("Earth military flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
             MakeRecorder(recorder);
             recorderVisual.SetActive(false);
 
             attackers = new[]
             {
                 SpawnEnemy("Earth holdout · guard", soldierModel, Ground(new Vector3(1046f, -5.96f, -68f)), 110f, 1.65f),
-                SpawnEnemy("Earth holdout · assault cyborg", commanderModel, raidCenter, 190f, 2.5f),
+                SpawnEnemy("Earth holdout · squad leader", commanderModel, raidCenter, 190f, 1.78f),
                 SpawnEnemy("Earth holdout · sentry", soldierModel, Ground(new Vector3(1039f, -5.96f, -62f)), 110f, 1.65f)
             };
             foreach (var hostile in attackers)

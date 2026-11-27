@@ -47,7 +47,7 @@ namespace FarAwayHome.Gameplay
             }
             model=Instantiate(source.Model,root);
             ImportedFPSLibrary.RemoveAuthoringCameras(model);
-            model.name="BarcodeGames · animated M4";
+            model.name="Far Away Home · animated weapon and hands";
             model.transform.localPosition=playerWeapon ? new Vector3(.06f,-1.54f,.18f) : new Vector3(-.06f,-1.45f,-.12f);
             model.transform.localRotation=Quaternion.identity;
             model.transform.localScale=Vector3.one;
@@ -67,9 +67,12 @@ namespace FarAwayHome.Gameplay
             // Keep existing muzzle object and projectile logic; move it to the new barrel tip.
             if(main && weapon.WeaponMuzzle)
             {
-                weapon.WeaponMuzzle.SetParent(main,false);
-                weapon.WeaponMuzzle.localPosition=new Vector3(0,-.015f,.51f);
-                weapon.WeaponMuzzle.localRotation=Quaternion.identity;
+                if (FAHArmoryPresentation.TryBuild(main, weapon.WeaponName, out var aperture))
+                {
+                    weapon.WeaponMuzzle.SetParent(main,false);
+                    weapon.WeaponMuzzle.localPosition=aperture;
+                    weapon.WeaponMuzzle.localRotation=Quaternion.identity;
+                }
             }
             weapon.OnShootProcessed+=Shot;
             Play(source.Idle,true);

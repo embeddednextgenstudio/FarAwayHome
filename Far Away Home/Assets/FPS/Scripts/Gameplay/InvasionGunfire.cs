@@ -9,14 +9,14 @@ namespace FarAwayHome.Gameplay
         internal PlayerWeaponsManager Player;
         internal AudioClip Report { get; private set; }
         WeaponController bound;
-        AudioClip originalReport;
+
         GameObject originalFlash;
         ParticleSystem flashes, smoke, sparks;
         Material particleMaterial;
         Light kickLight;
         float lightUntil;
 
-        void Awake() => Report = Resources.Load<AudioClip>("GroundRifleReport");
+        void Awake() => Report = FAHArmoryPresentation.CombatReport(true);
 
         void Update()
         {
@@ -27,9 +27,9 @@ namespace FarAwayHome.Gameplay
                 if (current && IsRifle(current.WeaponName))
                 {
                     bound = current;
-                    originalReport = bound.ShootSfx;
+
                     originalFlash = bound.MuzzleFlashPrefab;
-                    if (Report && !current.WeaponName.ToLowerInvariant().Contains("shotgun")) bound.ShootSfx = Report;
+
                     bound.MuzzleFlashPrefab = null;
                     bound.OnShootProcessed += OnPlayerShot;
                 }
@@ -153,7 +153,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!bound) return;
             bound.OnShootProcessed -= OnPlayerShot;
-            bound.ShootSfx = originalReport;
+
             bound.MuzzleFlashPrefab = originalFlash;
             bound = null;
         }

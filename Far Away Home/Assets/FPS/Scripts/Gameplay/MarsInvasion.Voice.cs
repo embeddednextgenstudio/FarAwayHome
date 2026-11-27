@@ -11,7 +11,7 @@ namespace FarAwayHome.Gameplay
         string activeSubtitle;
         float subtitleUntil;
         bool allySpeaking, streetLinePlayed, debriefLinePlayed, pursuitLinePlayed, finalThreatPlayed;
-        const string MayStreet = "Maxim! Get those people inside. I'll keep it looking at me.";
+        const string MayStreet = "Maxim, those are people in those suits. Earth command sent them. Get the civilians inside!";
         const string MayLaunch = "I've got your wing, Maxim. Don't let that fighter reach the carrier.";
         const string MayVictory = "Commander down. Let's take these birds back to Mars.";
         const string MayDebrief = "That wreck is still transmitting. This was only the first attack.";
@@ -31,14 +31,14 @@ namespace FarAwayHome.Gameplay
                 radio = emitter.AddComponent<AudioHighPassFilter>();
                 radio.cutoffFrequency = 295f;
                 grit = emitter.AddComponent<AudioDistortionFilter>();
-                grit.distortionLevel = .17f;
+                grit.distortionLevel = .055f;
             }
             StopStoryDialogue();
             if (clip)
             {
                 radio.enabled = !ally;
                 grit.enabled = !ally;
-                dialogue.pitch = ally ? 1f : .91f;
+                dialogue.pitch = 1f;
                 dialogue.clip = clip;
                 dialogue.Play();
                 if (ally && may)
@@ -63,30 +63,21 @@ namespace FarAwayHome.Gameplay
             if (dialogue) dialogue.Stop();
         }
 
-        int combatTauntWave;
-        bool combatReplyPending;
+        bool combatTauntPlayed, combatReplyPending;
 
         void TickCombatDialogue()
         {
             if (!may || Time.unscaledTime < subtitleUntil) return;
-
             if (combatReplyPending)
             {
                 combatReplyPending = false;
-                if (combatTauntWave == 1)
-                    Speak("janet_motherfuckers", "Maxime", "You motherfuckers!", true);
-                else
-                    Speak("janet_cyborgs", "Maxime", "Fuck these cyborgs!", true);
+                Speak("janet_motherfuckers", "Maxime", "You motherfuckers!", true);
                 return;
             }
-
-            if (combatTauntWave == groundWave) return;
-            combatTauntWave = groundWave;
+            if (combatTauntPlayed) return;
+            combatTauntPlayed = true;
             combatReplyPending = true;
-            if (groundWave == 1)
-                Speak("norman_inferior_ants", "Cyborg radio", "Eliminate these inferior ants.");
-            else
-                Speak("norman_ants", "Cyborg radio", "You are nothing but ants.");
+            Speak("norman_eliminate", "Earth command", "Eliminate all resistance forces.");
         }
 
         void DrawVoiceCaption()
