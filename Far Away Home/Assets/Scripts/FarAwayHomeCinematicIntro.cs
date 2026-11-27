@@ -21,6 +21,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     [Header("Optional recorded flythrough behind title and Press Start")]
     public VideoClip FlythroughVideo;
+    [Header("Opening story (after selecting Free Roam or Homecoming)")]
+    public VideoClip OpeningStoryVideo;
+    VideoPlayer m_StoryVideo;
+    bool m_StoryCinematic;
+    float m_StoryPrepareDeadline;
     VideoPlayer m_Video;
     Texture2D m_White;
     Texture2D m_EndlessFloor;
@@ -70,12 +75,28 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void OnDestroy()
     {
+        if (m_StoryVideo != null)
+        {
+            m_StoryVideo.prepareCompleted -= OnStoryPrepared;
+            m_StoryVideo.loopPointReached -= OnStoryEnded;
+            m_StoryVideo.errorReceived -= OnStoryError;
+        }
         if (m_White != null) Destroy(m_White);
     }
 
     void Update()
     {
         m_Elapsed += Time.unscaledDeltaTime;
+        // The story cinematic owns input until it ends or is skipped.
+        if (m_StoryCinematic)
+        {
+            bool skip = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+                        (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
+            if (skip || (m_StoryVideo != null && !m_StoryVideo.isPrepared &&
+                         Time.realtimeSinceStartup > m_StoryPrepareDeadline))
+                CompleteStoryVideo();
+            return;
+        }
         float introEnd = FirstLogoSeconds + SecondLogoSeconds + TitleRevealSeconds;
         if (m_Elapsed >= introEnd) m_Menu = true;
         var keyboard = Keyboard.current;
@@ -124,12 +145,75 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void StartGame()
     {
-        if (m_Loading) return;
+        if (m_Loading || m_StoryCinematic) return;
         if (!Application.CanStreamedLevelBeLoaded(StartScene))
         {
             Debug.LogError("Far Away Home intro: scene '" + StartScene + "' is not in Build Settings.");
             return;
         }
+
+        // Preserve the established Free Roam and Homecoming flow, including
+        // the Homecoming briefing: insert the user's full MP4 before it.
+        if (OpeningStoryVideo != null)
+        {
+            BeginStoryVideo();
+            return;
+        }
+        BeginSelectedMode();
+    }
+
+    void BeginStoryVideo()
+    {
+        m_StoryCinematic = true;
+        if (m_Video != null) m_Video.Pause();
+
+        m_StoryVideo = gameObject.AddComponent<VideoPlayer>();
+        m_StoryVideo.playOnAwake = false;
+        m_StoryVideo.isLooping = false;
+        m_StoryVideo.source = VideoSource.VideoClip;
+        m_StoryVideo.clip = OpeningStoryVideo;
+        m_StoryVideo.renderMode = VideoRenderMode.APIOnly;
+        m_StoryVideo.audioOutputMode = VideoAudioOutputMode.Direct;
+        m_StoryVideo.controlledAudioTrackCount = 1;
+        m_StoryVideo.EnableAudioTrack(0, true);
+        m_StoryVideo.prepareCompleted += OnStoryPrepared;
+        m_StoryVideo.loopPointReached += OnStoryEnded;
+        m_StoryVideo.errorReceived += OnStoryError;
+        m_StoryPrepareDeadline = Time.realtimeSinceStartup + 20f;
+        m_StoryVideo.Prepare();
+    }
+
+    void OnStoryPrepared(VideoPlayer player)
+    {
+        if (m_StoryCinematic) player.Play();
+    }
+
+    void OnStoryEnded(VideoPlayer player) { CompleteStoryVideo(); }
+
+    void OnStoryError(VideoPlayer player, string error)
+    {
+        Debug.LogWarning("Far Away Home story intro video failed: " + error, this);
+        CompleteStoryVideo();
+    }
+
+    void CompleteStoryVideo()
+    {
+        if (!m_StoryCinematic) return;
+        m_StoryCinematic = false;
+        if (m_StoryVideo != null)
+        {
+            m_StoryVideo.prepareCompleted -= OnStoryPrepared;
+            m_StoryVideo.loopPointReached -= OnStoryEnded;
+            m_StoryVideo.errorReceived -= OnStoryError;
+            m_StoryVideo.Stop();
+            Destroy(m_StoryVideo);
+            m_StoryVideo = null;
+        }
+        BeginSelectedMode();
+    }
+
+    void BeginSelectedMode()
+    {
         if (m_Homecoming)
         {
             InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
@@ -228,6 +312,18 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         EnsureStyles();
         float w = Screen.width, h = Screen.height;
+        if (m_StoryCinematic)
+        {
+            int oldDepth = GUI.depth;
+            GUI.depth = -10000;
+            Fill(new Rect(0, 0, w, h), Color.black);
+            if (m_StoryVideo != null && m_StoryVideo.isPrepared && m_StoryVideo.texture != null)
+                GUI.DrawTexture(new Rect(0, 0, w, h), m_StoryVideo.texture, ScaleMode.ScaleToFit);
+            if (GUI.Button(new Rect(w - 160, 16, 144, 40), "Skip cinematic"))
+                CompleteStoryVideo();
+            GUI.depth = oldDepth;
+            return;
+        }
         if (m_Prologue)
         {
             if (HomecomingPrologue.Draw(ref m_OpeningCopy, m_PrologueCharacters)) AdvancePrologue();
