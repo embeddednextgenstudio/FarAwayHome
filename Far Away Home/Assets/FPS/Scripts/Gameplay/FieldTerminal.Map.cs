@@ -282,15 +282,16 @@ namespace FarAwayHome.Gameplay
             if (viewport.Contains(ev.mousePosition) && ev.type == EventType.ScrollWheel)
             {
                 var atInput = (ev.mousePosition - viewport.center) / factor;
+                atInput.y /= .68f;
                 var before = mapCenter + new Vector2(atInput.x, -atInput.y);
                 mapZoom = Mathf.Clamp(mapZoom * Mathf.Exp(-ev.delta.y * .15f), .75f, 15f);
                 float afterFactor = chart.width / (AtlasWidth / mapZoom);
-                mapCenter = before - new Vector2(ev.mousePosition.x - viewport.center.x, viewport.center.y - ev.mousePosition.y) / afterFactor;
+                mapCenter = before - new Vector2(ev.mousePosition.x - viewport.center.x, (viewport.center.y - ev.mousePosition.y) / .68f) / afterFactor;
                 ev.Use();
             }
             if (viewport.Contains(ev.mousePosition) && ev.type == EventType.MouseDrag && ev.button == 0)
             {
-                mapCenter -= new Vector2(ev.delta.x, -ev.delta.y) / factor;
+                mapCenter -= new Vector2(ev.delta.x, -ev.delta.y / .68f) / factor;
                 ev.Use();
             }
             mapCenter.x = Mathf.Clamp(mapCenter.x, AtlasMinX, AtlasMinX + AtlasWidth);
@@ -302,20 +303,8 @@ namespace FarAwayHome.Gameplay
             Vector3 position = NavigationPosition;
             GUI.BeginGroup(viewport);
             FillMap(chart, new Color(.015f, .075f, .10f));
-            Vector2 At(Vector3 p) => chart.center + new Vector2(p.x - mapCenter.x, mapCenter.y - p.z) * factor;
-            if (atlas)
-            {
-                var upper = At(new Vector3(AtlasMinX, 0f, AtlasMinZ + AtlasHeight));
-                var oldColor = GUI.color;
-                GUI.color = new Color(.40f, .90f, 1f, .86f);
-                GUI.DrawTexture(new Rect(upper.x, upper.y, AtlasWidth * factor, AtlasHeight * factor), atlas);
-                GUI.color = oldColor;
-            }
-
-            for (float x = 0; x < chart.width; x += 32f)
-                FillMap(new Rect(x, 0, 1, chart.height), new Color(.2f,.85f,1f,.12f));
-            for (float y = 0; y < chart.height; y += 32f)
-                FillMap(new Rect(0, y, chart.width, 1), new Color(.2f,.85f,1f,.12f));
+            Vector2 At(Vector3 p) => chart.center + new Vector2(p.x - mapCenter.x, (mapCenter.y - p.z) * .68f) * factor;
+            DrawHologram(chart, factor);
             if (RouteTarget(out var goal, out _))
             {
                 UpdateRoute(position, goal);
@@ -339,7 +328,7 @@ namespace FarAwayHome.Gameplay
             if (chart.Contains(ev.mousePosition) && ev.type == EventType.MouseDown && ev.button == 1)
             {
                 var offset = (ev.mousePosition - chart.center) / factor;
-                var point = new Vector3(mapCenter.x + offset.x, position.y, mapCenter.y - offset.y);
+                var point = new Vector3(mapCenter.x + offset.x, position.y, mapCenter.y - offset.y / .68f);
                 if (Physics.Raycast(point + Vector3.up * 170f, Vector3.down, out var floor, 320f,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     point.y = floor.point.y;
@@ -407,6 +396,105 @@ namespace FarAwayHome.Gameplay
                 { mapCenter = new Vector2(position.x, position.z); mapZoom = 5f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
             if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))
                 { destination = null; trackMission = false; trackIncursion = false; routePoints = null; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
+        }
+
+        // Isolated miniature scene: actual meshes rendered by an orthographic camera.
+        GameObject holoRoot;
+        Camera holoCamera;
+        RenderTexture holoTexture;
+        Material holoMaterial, holoGround;
+        Mesh holoMesh;
+        Vector2 holoCenter;
+        float holoZoom;
+        float holoRefresh;
+
+        void DrawHologram(Rect chart, float factor)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (!holoRoot)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                if (!shader) return;
+                holoRoot = new GameObject("Navigation hologram");
+                holoRoot.hideFlags = HideFlags.HideAndDontSave;
+                holoRoot.transform.position = new Vector3(0,-10000,0);
+                holoMaterial = new Material(shader);
+                holoMaterial.color = new Color(.10f,.72f,.91f);
+                holoGround = new Material(shader);
+                holoGround.color = new Color(.12f,.35f,.45f);
+                if (atlas) { holoGround.mainTexture = atlas; }
+                var cameraObject = new GameObject("Projection camera");
+                cameraObject.transform.SetParent(holoRoot.transform,false);
+                holoCamera = cameraObject.AddComponent<Camera>();
+                holoCamera.enabled = false;
+                holoCamera.orthographic = true;
+                holoCamera.clearFlags = CameraClearFlags.SolidColor;
+                holoCamera.backgroundColor = new Color(.008f,.035f,.055f);
+                holoCamera.cullingMask = 1 << 31;
+                holoCamera.nearClipPlane = .1f;
+                holoCamera.farClipPlane = 6000f;
+                holoTexture = new RenderTexture(1024,740,24);
+                holoCamera.targetTexture = holoTexture;
+                var surface = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Destroy(surface.GetComponent<Collider>());
+                surface.layer = 31;
+                surface.transform.SetParent(holoRoot.transform,false);
+                surface.transform.localPosition = new Vector3(AtlasMinX+AtlasWidth*.5f,0,AtlasMinZ+AtlasHeight*.5f);
+                surface.transform.localRotation = Quaternion.Euler(90,0,0);
+                surface.transform.localScale = new Vector3(AtlasWidth,AtlasHeight,1);
+                surface.GetComponent<Renderer>().sharedMaterial = holoGround;
+                var geometry = new GameObject("Raised city geometry");
+                geometry.layer = 31;
+                geometry.transform.SetParent(holoRoot.transform,false);
+                holoMesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                geometry.AddComponent<MeshFilter>().sharedMesh = holoMesh;
+                geometry.AddComponent<MeshRenderer>().sharedMaterial = holoMaterial;
+            }
+            if (Time.unscaledTime >= holoRefresh || (holoCenter-mapCenter).sqrMagnitude > 400 || Mathf.Abs(holoZoom-mapZoom)>.1f)
+            {
+                holoRefresh = Time.unscaledTime + 3f;
+                holoCenter = mapCenter;
+                holoZoom = mapZoom;
+                var vertices = new List<Vector3>();
+                var triangles = new List<int>();
+                float radius = AtlasWidth / mapZoom;
+                foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    if (!renderer.enabled || renderer.transform.IsChildOf(holoRoot.transform)) continue;
+                    var bounds = renderer.bounds;
+                    var size = bounds.size;
+                    if (size.y < 3f || size.x < 2f || size.z < 2f || size.x > 150f || size.z > 150f) continue;
+                    if (Mathf.Abs(bounds.center.x-mapCenter.x)>radius || Mathf.Abs(bounds.center.z-mapCenter.y)>radius) continue;
+                    float x = bounds.min.x, z = bounds.min.z, X = bounds.max.x, Z = bounds.max.z;
+                    float h = Mathf.Min(size.y,100f)*.65f;
+                    int i = vertices.Count;
+                    vertices.AddRange(new[]{new Vector3(x,0,z),new Vector3(X,0,z),new Vector3(X,0,Z),new Vector3(x,0,Z),
+                        new Vector3(x,h,z),new Vector3(X,h,z),new Vector3(X,h,Z),new Vector3(x,h,Z)});
+                    foreach (int j in new[]{0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0,4,7,6,4,6,5}) triangles.Add(i+j);
+                    if (vertices.Count >= 24000) break;
+                }
+                holoMesh.Clear();
+                holoMesh.SetVertices(vertices);
+                holoMesh.SetTriangles(triangles,0);
+                holoMesh.RecalculateNormals();
+            }
+            float angle = Mathf.Asin(.68f)*Mathf.Rad2Deg;
+            holoCamera.transform.localRotation = Quaternion.Euler(angle,0,0);
+            holoCamera.transform.localPosition = new Vector3(mapCenter.x,0,mapCenter.y) - holoCamera.transform.forward*2500f;
+            holoCamera.orthographicSize = chart.height / factor * .5f;
+            holoCamera.Render();
+            GUI.DrawTexture(chart,holoTexture);
+        }
+
+        void DisposeHologram()
+        {
+            if (holoCamera) holoCamera.targetTexture = null;
+            if (holoTexture) { holoTexture.Release(); Destroy(holoTexture); }
+            if (holoMesh) Destroy(holoMesh);
+            if (holoMaterial) Destroy(holoMaterial);
+            if (holoGround) Destroy(holoGround);
+            if (holoRoot) Destroy(holoRoot);
+            holoRoot = null;
         }
 
         bool Pin(Vector2 point, string label, Color color, bool clickable)
