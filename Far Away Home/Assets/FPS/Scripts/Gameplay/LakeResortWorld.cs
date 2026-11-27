@@ -230,7 +230,33 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         land = pool.Waves.ClampToWater(promenade, .974f);
         if (!SandAt(land, out land)) return;
         entry = land;
-        var center = pool.transform.InverseTransformPoint(pool.Waves.ClampToWater(land, .949f));
+        // The outer lake ellipse includes the shallow sand ramp. Find a route
+        // whose entire swimming footprint has clearance above the beach.
+        Vector3 swimCenter = default;
+        bool foundWater = false;
+        for (float limit = .86f; limit >= .55f; limit -= .04f)
+        {
+            var candidate = pool.Waves.ClampToWater(land, limit);
+            bool clear = true;
+            for (int sample = 0; sample < 16; sample++)
+            {
+                float angle = sample * Mathf.PI * 2f / 16f;
+                var point = candidate + pool.transform.TransformDirection(
+                    new Vector3(Mathf.Cos(angle) * 2.8f, 0f, Mathf.Sin(angle) * 2.1f));
+                if ((pool.Waves.ClampToWater(point, .90f) - point).sqrMagnitude > .001f ||
+                    (SandAt(point, out var bottom) && pool.Waves.HeightAt(point) - bottom.y < 1.4f))
+                {
+                    clear = false;
+                    break;
+                }
+            }
+            if (!clear) continue;
+            swimCenter = candidate;
+            foundWater = true;
+            break;
+        }
+        if (!foundWater) return;
+        var center = pool.transform.InverseTransformPoint(swimCenter);
         visual = Instantiate(model, transform, false);
         ResortHumanMotion.PrepareVisual(visual);
         var capsule = gameObject.AddComponent<CapsuleCollider>();
