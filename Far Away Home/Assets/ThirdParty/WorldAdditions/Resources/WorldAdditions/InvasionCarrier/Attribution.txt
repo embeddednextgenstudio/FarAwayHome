@@ -1,0 +1,4 @@
+Spaceship 4 | re1monsen | https://skfb.ly/oCHzo | CC BY 4.0
+Sci-Fi Spaceship Corridor Interior | di_ley7 | https://skfb.ly/pPRvR | CC BY 4.0
+License text: https://creativecommons.org/licenses/by/4.0/
+Adaptations: FBX conversion, material and texture conversion, and scale for Spaceship 4. Mesh reduction, materials, collision alignment and scale for the corridor.

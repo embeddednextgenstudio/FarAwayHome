@@ -86,7 +86,7 @@ namespace FarAwayHome.Gameplay
                     "\"M4 - FPS Weapon Animations Pack (v.1)\" (https://skfb.ly/pNQJN) by BarcodeGames is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).\n\n"+
                     "Adaptations: Unity URP materials, camera alignment and animation integration.\n\n"+
                     "Music clips: Claudia by anabology\nhttps://claudia.gallery/use/\n\n"+
-                    (Resources.Load<TextAsset>("CommunityEnvironmentCredits")?.text??"") + "\n\n" + (Resources.Load<TextAsset>("CommunityCharacterCredits")?.text??"") + "\n\n" + (Resources.Load<TextAsset>("WorldAdditionCredits")?.text??""), style);
+                    (Resources.Load<TextAsset>("CommunityEnvironmentCredits")?.text??"") + "\n\n" + (Resources.Load<TextAsset>("CommunityCharacterCredits")?.text??"") + "\n\n" + (Resources.Load<TextAsset>("WorldAdditionCredits")?.text??"") + "\n\n" + (Resources.Load<TextAsset>("WorldAdditions/InvasionCarrier/Attribution")?.text??""), style);
                 GUILayout.EndScrollView();GUILayout.EndArea();
                 if (GUI.Button(new Rect(area.x+285,area.y+385,170,35), "Close")) credits=false;
             }

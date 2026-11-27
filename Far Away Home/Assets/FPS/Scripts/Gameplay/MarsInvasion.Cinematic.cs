@@ -112,17 +112,20 @@ namespace FarAwayHome.Gameplay
             }
 
             var globeAsset = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
-            var shipAsset = Resources.Load<GameObject>("WorldAdditions/invasion-luminaris");
-            if (!shipAsset) shipAsset = Resources.Load<GameObject>("WorldAdditions/invasion-orbital-carrier");
-            if (!cinema || !globeAsset || !shipAsset) return;
+            if (!cinema || !globeAsset) return;
             orbit = new GameObject("Orbital approach");
             orbit.transform.SetParent(group.transform, false);
             orbit.transform.position = Vector3.up * 2400f;
             globe = Instantiate(globeAsset, orbit.transform, false);
             globe.transform.localPosition = new Vector3(14, -6, 95);
             globe.transform.localScale = Vector3.one * .105f;
-            carrier = Instantiate(shipAsset, orbit.transform, false);
-            carrier.transform.localScale = Vector3.one;
+            var orbitalHull = MakeCarrierHull(orbit.transform, 25f);
+            if (!orbitalHull)
+            {
+                Destroy(orbit);
+                return;
+            }
+            carrier = orbitalHull.gameObject;
             AddShipEngine(carrier.transform, carrierEngine, .18f);
             PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Flyby),carrier.transform.position,.26f,1f,.15f);
             carrier.transform.localRotation = Quaternion.Euler(9f, 33f, -13f);
@@ -131,7 +134,7 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < 3; i++)
             {
                 var pod = MakePod(orbitalPods, .48f);
-                pod.localPosition = new Vector3((i - 1) * 2.3f, -1, -2f + i);
+                pod.localPosition = new Vector3((i - 1) * 2.3f, -3.65f, -2f + i);
                 pod.localRotation = Quaternion.Euler(34, 0, 12);
             }
             AddStarField(orbit.transform, 185f);
@@ -236,13 +239,13 @@ namespace FarAwayHome.Gameplay
         {
             if (!orbitalView || !cinema) return;
             float t = Mathf.Clamp01(time / 5f);
-            carrier.transform.localPosition = Vector3.Lerp(new Vector3(-12, 5, 10), new Vector3(0, 1, 50), t);
+            carrier.transform.localPosition = Vector3.Lerp(new Vector3(-9, 5, 24), new Vector3(0, 1, 57), t);
             globe.transform.localRotation = Quaternion.Euler(9f, 110f + time * 1.5f, 11f);
             for (int i = 0; i < orbitalPods.childCount; i++)
             {
                 var p = orbitalPods.GetChild(i);
                 float drop = Mathf.Max(0, time - 2.2f - i * .28f);
-                p.localPosition = new Vector3((i - 1) * (2.3f + drop), -1 - 2f * drop, -2 + i + 9f * drop);
+                p.localPosition = new Vector3((i - 1) * (2.3f + drop), -3.65f - 2f * drop, -2 + i + 9f * drop);
             }
             cinema.transform.SetPositionAndRotation(orbit.transform.position + new Vector3(-3, 2.8f, 0),
                 Quaternion.Euler(0f, 5f, 0f));

@@ -24,15 +24,15 @@ namespace FarAwayHome.Gameplay
             carrierFlightStart = leadJet.position;
             carrierWingStart = mayJet.position;
             var heading = Quaternion.LookRotation(direction);
-            var carrierPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-orbital-carrier");
             carrierBay = new GameObject("Earth carrier docking approach").transform;
             carrierBay.SetParent(orbit.transform);
             carrierBay.SetPositionAndRotation(leadJet.position + direction * 145f, heading);
-            if (carrierPrefab)
+            const float carrierLength = 136f;
+            carrierHull = MakeCarrierHull(carrierBay, carrierLength);
+            if (carrierHull)
             {
-                carrierHull = Instantiate(carrierPrefab, carrierBay, false).transform;
-                carrierHull.localPosition = new Vector3(0f, -7f, 75f);
-                carrierHull.localScale *= 6f;
+                // The jets reach the hangar mouth just aft of the exterior hull.
+                carrierHull.localPosition = new Vector3(0f, -7f, 41f + carrierLength * .5f);
                 SetRenderLayer(carrierHull, OrbitalLayer);
             }
             var dockingTrim = CarrierPaint("Docking guide lights", new Color(.25f, .78f, 1f), true);
@@ -59,8 +59,10 @@ namespace FarAwayHome.Gameplay
             Vector3 port = carrierBay.TransformPoint(new Vector3(0f, 0f, 36f));
             leadJet.SetPositionAndRotation(Vector3.Lerp(carrierFlightStart, port - carrierBay.right * 5f, arrival), heading);
             mayJet.SetPositionAndRotation(Vector3.Lerp(carrierWingStart, port + carrierBay.right * 5f, arrival), heading);
-            SetStreetFlightCamera(leadJet.position + heading * Vector3.forward * 16f,
-                heading * new Vector3(-14f, 7f, -31f));
+            Vector3 flightCenter = Vector3.Lerp(leadJet.position, mayJet.position, .5f);
+            Vector3 focus = flightCenter + heading * Vector3.forward * Mathf.Lerp(7f, 15f, arrival);
+            SetStreetFlightCamera(focus, heading * Vector3.Lerp(new Vector3(-19f, 10f, -23f),
+                new Vector3(-9f, 6f, -28f), arrival));
             if (arrival >= 1f) EnterCarrierDeck();
         }
 
@@ -86,14 +88,17 @@ namespace FarAwayHome.Gameplay
                 Plate("Hangar forward bulkhead", new Vector3(side * 9.5f, 5f, 20f), new Vector3(5f, 10f, .8f), hull);
             }
 
+            bool importedCorridor = BuildImportedCorridor(floor, hull, blue);
             for (int room = 0; room < 6; room++)
             {
                 float z = 27f + room * 12f;
-                Plate("Carrier passage deck", new Vector3(0f, -.35f, z), new Vector3(14f, .7f, 12f), floor);
-                Plate("Carrier passage ceiling", new Vector3(0f, 6.5f, z), new Vector3(14f, .6f, 12f), hull);
+                Plate("Carrier passage deck", new Vector3(0f, -.35f, z), new Vector3(14f, .7f, 12f), floor, visible: !importedCorridor);
+                Plate("Carrier passage ceiling", new Vector3(0f, 6.5f, z), new Vector3(14f, .6f, 12f), hull, visible: !importedCorridor);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Plate("Reinforced bulkhead", new Vector3(side * 7f, 3.2f, z), new Vector3(.62f, 6.4f, 12f), hull);
+                    Plate("Reinforced bulkhead", new Vector3(side * (importedCorridor ? 6.35f : 7f), 3.2f, z),
+                        new Vector3(.62f, 6.4f, 12f), hull, visible: !importedCorridor);
+                    if (importedCorridor) continue;
                     Plate("Conduit", new Vector3(side * 6.62f, 4.85f, z), new Vector3(.12f, .15f, 11f), blue, false);
                     Plate("Passage rib", new Vector3(side * 6.35f, 2.8f, z - 5.8f), new Vector3(.34f, 5.6f, .77f), hull);
                 }
@@ -169,10 +174,9 @@ namespace FarAwayHome.Gameplay
 
             void ParkJet(Vector3 position)
             {
-                var ship = Instantiate(humanFighterPrefab, carrierDeck, false);
-                ship.name = "Docked interceptor";
-                ship.transform.localPosition = position;
-                ship.transform.localScale *= .82f;
+                var ship = Fighter(humanFighterPrefab, carrierDeck, "Docked interceptor");
+                ship.localPosition = position;
+                ship.localScale *= .82f;
                 foreach (var part in ship.GetComponentsInChildren<Collider>(true)) part.enabled = false;
             }
         }
@@ -217,7 +221,7 @@ namespace FarAwayHome.Gameplay
             if (!friend || (troop != null && !troop.Alive)) return;
             float side = index % 2 == 0 ? -1f : 1f;
             Vector3 playerLocal = carrierDeck.InverseTransformPoint(player.transform.position);
-            var goal = carrierDeck.TransformPoint(new Vector3(Mathf.Clamp(playerLocal.x + side * (1.65f + index * .32f), -5.8f, 5.8f),
+            var goal = carrierDeck.TransformPoint(new Vector3(Mathf.Clamp(playerLocal.x + side * (1.65f + index * .32f), -5.75f, 5.75f),
                 .05f, Mathf.Clamp(playerLocal.z - (index > 1 ? 4.1f : 1.8f), 12f, 83f)));
             if ((goal - friend.position).sqrMagnitude > 3.2f &&
                 CityStreet.Step(friend, goal, Time.deltaTime * 4.4f))
@@ -321,14 +325,16 @@ namespace FarAwayHome.Gameplay
             return surface;
         }
 
-        void Plate(string label, Vector3 at, Vector3 size, Material paint, bool solid = true, Transform parent = null)
+        void Plate(string label, Vector3 at, Vector3 size, Material paint, bool solid = true, Transform parent = null, bool visible = true)
         {
             var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
             block.name = label;
             block.transform.SetParent(parent ? parent : carrierDeck, false);
             block.transform.localPosition = at;
             block.transform.localScale = size;
-            if (paint) block.GetComponent<Renderer>().sharedMaterial = paint;
+            var renderer = block.GetComponent<Renderer>();
+            if (paint) renderer.sharedMaterial = paint;
+            renderer.enabled = visible;
             if (!solid) block.GetComponent<Collider>().enabled = false;
         }
 

@@ -38,16 +38,35 @@ namespace FarAwayHome.Gameplay
             carrierMech.gameObject.AddComponent<Damageable>();
 
             mechTorso = Pivot("Armored torso", Vector3.up * 2.56f, carrierMech);
-            Shell("Torso armor", Vector3.up * .28f, new Vector3(2.45f, 1.45f, 1.88f), armor, mechTorso);
-            Shell("Piloted cockpit", new Vector3(0f, .53f, .96f), new Vector3(1.16f, .52f, .18f), glass, mechTorso);
-            Shell("Cockpit hood", new Vector3(0f, .92f, .88f), new Vector3(1.52f, .20f, .45f), steel, mechTorso);
-            Shell("Power indicator", new Vector3(0f, -.27f, .98f), new Vector3(.68f, .22f, .13f), hot, mechTorso);
-            Shell("Hip actuator", new Vector3(0f, 1.83f, 0f), new Vector3(2.13f, .54f, 1.25f), steel, carrierMech);
+            var model = Resources.Load<GameObject>("WorldAdditions/invasion-neurokron");
+            if (model)
+            {
+                var shell = Instantiate(model, mechTorso, false).transform;
+                if (TryGetModelBounds(shell, out var bounds))
+                {
+                    float scale = 4.05f / Mathf.Max(.01f, bounds.size.y);
+                    shell.localScale *= scale;
+                    shell.localPosition = new Vector3(-bounds.center.x * scale,
+                        -mechTorso.localPosition.y - bounds.min.y * scale, -bounds.center.z * scale);
+                    hitbox.size = bounds.size * scale;
+                    hitbox.center = Vector3.up * hitbox.size.y * .5f;
+                }
+                mechLeftMuzzle = Pivot("Left cannon muzzle", new Vector3(-1.38f, -.04f, 1.35f), mechTorso);
+                mechRightMuzzle = Pivot("Right cannon muzzle", new Vector3(1.38f, -.04f, 1.35f), mechTorso);
+            }
+            else
+            {
+                Shell("Torso armor", Vector3.up * .28f, new Vector3(2.45f, 1.45f, 1.88f), armor, mechTorso);
+                Shell("Piloted cockpit", new Vector3(0f, .53f, .96f), new Vector3(1.16f, .52f, .18f), glass, mechTorso);
+                Shell("Cockpit hood", new Vector3(0f, .92f, .88f), new Vector3(1.52f, .20f, .45f), steel, mechTorso);
+                Shell("Power indicator", new Vector3(0f, -.27f, .98f), new Vector3(.68f, .22f, .13f), hot, mechTorso);
+                Shell("Hip actuator", new Vector3(0f, 1.83f, 0f), new Vector3(2.13f, .54f, 1.25f), steel, carrierMech);
 
-            mechLeftLeg = BuildLeg(-1);
-            mechRightLeg = BuildLeg(1);
-            mechLeftMuzzle = BuildGun(-1);
-            mechRightMuzzle = BuildGun(1);
+                mechLeftLeg = BuildLeg(-1);
+                mechRightLeg = BuildLeg(1);
+                mechLeftMuzzle = BuildGun(-1);
+                mechRightMuzzle = BuildGun(1);
+            }
 
             mechCharge = mechTorso.gameObject.AddComponent<Light>();
             mechCharge.type = LightType.Point;
@@ -118,8 +137,13 @@ namespace FarAwayHome.Gameplay
                 float step = Mathf.MoveTowards(local.x, desired, (mechSecondPhase ? 2.4f : 1.45f) * Time.deltaTime);
                 if (Mathf.Abs(step - local.x) > .001f) mechGait += Time.deltaTime * 8.4f;
                 carrierMech.localPosition = new Vector3(step, local.y, local.z);
-                mechLeftLeg.localRotation = Quaternion.Euler(Mathf.Sin(mechGait) * 14f, 0f, 0f);
-                mechRightLeg.localRotation = Quaternion.Euler(-Mathf.Sin(mechGait) * 14f, 0f, 0f);
+                float stride = Mathf.Sin(mechGait);
+                if (mechLeftLeg && mechRightLeg)
+                {
+                    mechLeftLeg.localRotation = Quaternion.Euler(stride * 14f, 0f, 0f);
+                    mechRightLeg.localRotation = Quaternion.Euler(-stride * 14f, 0f, 0f);
+                }
+                else mechTorso.localRotation = Quaternion.Euler(0f, 0f, stride * 1.8f);
             }
             mechCharge.enabled = charging;
             if (charging && now >= mechShotAt)
