@@ -87,7 +87,7 @@ namespace FarAwayHome.Gameplay
             var invasion = mappedInvasion;
             if (invasion && invasion.CurrentObjective(out var anchor, out objective))
             {
-                title = "Glass Meridian invasion";
+                title = "Mission 01 · Invasion";
                 return anchor;
             }
             if (Time.unscaledTime >= nextMissionSearch)
@@ -96,7 +96,7 @@ namespace FarAwayHome.Gameplay
                 mappedMission = FindAnyObjectByType<HomecomingMission>();
             }
             if (!mappedMission || !mappedMission.isActiveAndEnabled || mappedMission.Finished) return null;
-            title = "Mission 01 · Homecoming";
+            title = "Mission 01 · Invasion";
             objective = mappedMission.Objective();
             return mappedMission.Target();
         }

@@ -10,80 +10,24 @@ namespace FarAwayHome.Gameplay
         Transform newYork, strikeCloud, strikeStem, strikeCap, strikeRing;
         readonly List<Material> newYorkMaterials = new();
         bool strikeSound;
+        float nextResidentAlarm;
+
+        readonly System.Collections.Generic.List<Vector3> residentAlarmOrigins = new(10);
+
+        void RaiseResidentAlarm()
+        {
+            if (Time.time < nextResidentAlarm) return;
+            nextResidentAlarm = Time.time + 1.35f;
+            residentAlarmOrigins.Clear();
+            if (attackers != null)
+                foreach (var attacker in attackers)
+                    if (attacker.Alive && attacker.Body.activeInHierarchy)
+                        residentAlarmOrigins.Add(attacker.Body.transform.position);
+            if (residentAlarmOrigins.Count > 0) CivilianEvacuation.RaiseAlarm(residentAlarmOrigins, 54f);
+        }
         CameraClearFlags approachClear;
         Color approachBackground;
         float approachFar, approachFov;
-
-        Transform SelectDefenseTarget(int index, Transform companion)
-        {
-            if (defenders == null || defenders.Length == 0) return player.transform;
-            if ((index == 0 || index == 3) && !player.IsDead && player.gameObject.activeInHierarchy)
-                return player.transform;
-            if (index == 1 && companion && (companion.position - raidCenter).sqrMagnitude < 40f * 40f)
-                return companion;
-            for (int i = 0; i < defenders.Length; i++)
-            {
-                var candidate = defenders[(index + i) % defenders.Length];
-                if (candidate.Alive && candidate.Body.activeInHierarchy) return candidate.Body.transform;
-            }
-            return player.transform;
-        }
-
-        void HurtDefender(Transform target, Combatant source)
-        {
-            if (target == player.transform || defenders == null) return;
-            foreach (var ally in defenders)
-            {
-                if (!ally.Alive || ally.Body.transform != target) continue;
-                ally.Health.TakeDamage(source.Commander ? 34f : 18f, source.Body);
-                FAHHumanCombatImpact.EmitBlood(ally.Aim, (ally.Aim - source.Aim).normalized, 4);
-                return;
-            }
-        }
-
-        void TickDefenders()
-        {
-            if (defenders == null) return;
-            float now = Time.time;
-            for (int i = 0; i < defenders.Length; i++)
-            {
-                var ally = defenders[i];
-                if (!ally.Alive || !ally.Body.activeInHierarchy) continue;
-                if (ally.Reactions && ally.Reactions.Interrupted) continue;
-                Combatant target = null;
-                float closest = float.PositiveInfinity;
-                for (int offset = 0; offset < attackers.Length; offset++)
-                {
-                    var candidate = attackers[(i + offset) % attackers.Length];
-                    if (!candidate.Alive || !candidate.Body.activeInHierarchy || candidate.Body.transform == escapeCommander) continue;
-                    float distance = (candidate.Aim - ally.Aim).sqrMagnitude + offset * 13f;
-                    if (distance < closest) { closest = distance; target = candidate; }
-                }
-                if (target == null) continue;
-                Face(ally.Body.transform, target.Aim);
-                AdvanceEnemy(ally, target.Body.transform.position, i);
-                if (now < ally.NextShot) continue;
-                ally.NextShot = now + (closest > 28f * 28f ? .55f : 1.25f + (i % 3) * .21f);
-                var muzzle = ally.Aim + ally.Body.transform.forward * .42f;
-                if (closest > 28f * 28f || !LineOfFire(muzzle, target.Aim, ally.Body.transform, target.Body.transform)) continue;
-                if (++ally.BurstCount % 5 == 0)
-                {
-                    ally.Motion?.Reload();
-                    ally.NextShot += .7f;
-                    continue;
-                }
-                ally.Motion?.Fire();
-                Beam(muzzle, target.Aim, true);
-                if (target.Commander && phase == Phase.Battle)
-                {
-                    // The player's last burst triggers the commander’s existing pursuit sequence.
-                    float damage = Mathf.Min(9f, Mathf.Max(0f, target.Health.CurrentHealth - target.Health.MaxHealth * .4f));
-                    if (damage > 0f) target.Health.TakeDamage(damage, ally.Body);
-                }
-                else target.Health.TakeDamage(14f, ally.Body);
-                FAHHumanCombatImpact.EmitBlood(target.Aim, (target.Aim - muzzle).normalized, 4);
-            }
-        }
 
         void ShowNewYorkStrike(float time)
         {

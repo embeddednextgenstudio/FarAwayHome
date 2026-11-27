@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         int hubSelection;
         bool bindController;
         string bindingNotice;
+        GUIStyle hubButton, hubSelected;
 
         internal GameplayControlContext? ControlContext => page switch
         {
@@ -105,6 +106,8 @@ namespace FarAwayHome.Gameplay
 
         void DrawPlayerHub()
         {
+            hubButton ??= new GUIStyle(button) { fontSize = 28, fontStyle = FontStyle.Bold };
+            hubSelected ??= new GUIStyle(selected) { fontSize = 28 };
             if(page==Page.ControlSettings)
             {
                 if(GUI.Button(new Rect(32,91,245,40),"Keyboard",bindController?button:selected)) bindController=false;
@@ -112,10 +115,10 @@ namespace FarAwayHome.Gameplay
                 for(int i=0;i<ControlNames.Length;i++)
                 {
                     string binding=unifiedInput?unifiedInput.BindingName((UnifiedControl)i,bindController):"Unbound";
-                    if(GUI.Button(new Rect(32,146+i*53,645,45),ControlNames[i]+"    "+binding,i==hubSelection?selected:button))
+                    if(GUI.Button(new Rect(32,146+i*53,645,45),ControlNames[i]+"    "+binding,i==hubSelection?hubSelected:hubButton))
                         ActivateHubItem(i);
                 }
-                GUI.Label(new Rect(32,433,690,42),bindingNotice??"Select an action to remap. LB / RB switches device, D-pad left / right sets hold duration.",body);
+                GUI.Label(new Rect(32,423,900,55),bindingNotice??"Select an action to remap.\nLB / RB switches device · D-pad left / right sets hold duration.",body);
                 if(unifiedInput)
                 {
                     GUI.Label(new Rect(32,482,648,26),"Hold duration "+unifiedInput.HoldDuration.ToString("0.00")+" s",body);
@@ -132,7 +135,7 @@ namespace FarAwayHome.Gameplay
             for(int i=0;i<count;i++)
             {
                 string label=contextual?hubChoices[i].Label:HubItems[i];
-                if(GUI.Button(new Rect(32,102+i*61,640,50),label,i==hubSelection?selected:button))
+                if(GUI.Button(new Rect(32,102+i*61,640,50),label,i==hubSelection?hubSelected:hubButton))
                 { ActivateHubItem(i); break; }
             }
         }

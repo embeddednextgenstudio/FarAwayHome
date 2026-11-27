@@ -15,10 +15,11 @@ namespace FarAwayHome.Gameplay
     {
         Animator animator;
         Transform head, leftArm, rightArm;
-        bool severeImpact;
+        bool severeImpact, shattered;
+        static GameObject breakupEffect;
         static Material blood, earthMark, marsMark;
 
-        internal void Configure(Animator rig, bool friendly, bool officer)
+        internal void Configure(Animator rig, bool friendly, bool officer, bool factionBadge = true)
         {
             animator = rig;
             if (!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid) return;
@@ -29,6 +30,7 @@ namespace FarAwayHome.Gameplay
             AddZone(leftArm, HumanHitRegion.LeftArm, .115f, 0);
             AddZone(rightArm, HumanHitRegion.RightArm, .115f, 0);
 
+            if (!factionBadge) return;
             Color faction = friendly ? new Color(.09f,.58f,.91f) : new Color(.9f,.18f,.15f);
             var material = friendly ? marsMark : earthMark;
             if (!material)
@@ -85,6 +87,7 @@ namespace FarAwayHome.Gameplay
 
         internal void ShowHit(HumanHitRegion region, Vector3 point, Vector3 direction, bool fatal)
         {
+            if (shattered) return;
             if (direction.sqrMagnitude < .001f) direction = -transform.forward;
             direction.Normalize();
             bool critical = fatal && region != HumanHitRegion.Body && !severeImpact;
@@ -112,6 +115,41 @@ namespace FarAwayHome.Gameplay
                 if (skin.enabled && skin.sharedMesh)
                     DetachMesh(skin, joint, direction, false, region == HumanHitRegion.Head ? null : hand);
             joint.localScale *= .025f;
+        }
+
+        internal void BreakHostile(GameObject model, Vector3 forward)
+        {
+            if (shattered) return;
+            shattered = true;
+            Vector3 center = transform.position + Vector3.up * 1.05f;
+            if (!breakupEffect) breakupEffect = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
+            if (breakupEffect)
+            {
+                var burst = Instantiate(breakupEffect, center, Quaternion.identity);
+                burst.transform.localScale *= .48f;
+                foreach (var emitter in burst.GetComponentsInChildren<ParticleSystem>())
+                    if (!emitter.isPlaying) emitter.Play(false);
+                Destroy(burst, 2.6f);
+            }
+            EmitBlood(center, -forward, 24);
+            if (!model) return;
+
+            // Bake the authored helmet, torso, legs and weapon meshes in the last hit pose.
+            int pieces = 0;
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.enabled || !skin.sharedMesh || pieces >= 8) continue;
+                Vector3 origin = skin.bounds.center;
+                Vector3 outward = (origin - center + Random.insideUnitSphere * .56f).normalized;
+                if (outward.sqrMagnitude < .01f) outward = -forward;
+                var mesh = new Mesh();
+                skin.BakeMesh(mesh);
+                if (mesh.vertexCount == 0) { Destroy(mesh); continue; }
+                SpawnFragment(skin, mesh, origin, outward, Random.Range(3.8f, 6.4f));
+                pieces++;
+            }
+
+            model.SetActive(false);
         }
 
         void DetachMesh(SkinnedMeshRenderer source, Transform joint, Vector3 direction, bool whole, Transform endpoint = null)
@@ -146,8 +184,13 @@ namespace FarAwayHome.Gameplay
                 if (!any) { Destroy(mesh); return; }
                 mesh.bounds = bounds;
             }
+            SpawnFragment(source, mesh, joint.position, direction, 3.3f);
+        }
+
+        static void SpawnFragment(SkinnedMeshRenderer source, Mesh mesh, Vector3 origin, Vector3 direction, float speed)
+        {
             var fragment = new GameObject("Combat fragment");
-            fragment.transform.SetPositionAndRotation(joint.position, source.transform.rotation);
+            fragment.transform.SetPositionAndRotation(origin, source.transform.rotation);
             var geometry = new GameObject("Baked character skin");
             geometry.transform.SetParent(fragment.transform, false);
             geometry.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
@@ -158,7 +201,7 @@ namespace FarAwayHome.Gameplay
             shape.radius = .115f;
             var body = fragment.AddComponent<Rigidbody>();
             body.mass = .35f;
-            body.linearVelocity = direction * 3.3f + Vector3.up * 2.2f;
+            body.linearVelocity = direction * speed + Vector3.up * 2.2f;
             body.angularVelocity = Random.insideUnitSphere * 9f;
             Destroy(fragment, 4f);
             Destroy(mesh, 4.1f);

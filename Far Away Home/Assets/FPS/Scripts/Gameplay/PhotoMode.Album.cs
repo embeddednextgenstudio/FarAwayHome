@@ -113,10 +113,11 @@ namespace FarAwayHome.Gameplay
             int browse = held != m_HeldBrowseDirection ? held : 0;
             m_HeldBrowseDirection = held;
 
-            if (toggle || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
-                (pad != null && pad.buttonEast.wasPressedThisFrame))
+            bool cancel = keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true;
+            if (toggle || cancel)
             {
                 if (m_ConfirmDelete) m_ConfirmDelete = false;
+                else if (cancel) Close();
                 else CloseAlbum();
                 return;
             }
@@ -171,7 +172,13 @@ namespace FarAwayHome.Gameplay
             GUI.BeginGroup(box);
             string selected = VisiblePhotos == 0 ? "No photos" : $"Photo {m_SelectedPhoto + 1} of {VisiblePhotos}";
             GUI.Label(new Rect(20f, 10f, width - 180f, 28f), $"Photo album   {selected}   ·   {VisiblePhotos}/{AlbumCapacity} slots");
-            if (GUI.Button(new Rect(width - 132f, 10f, 112f, 28f), "Back to camera")) CloseAlbum();
+            if (GUI.Button(new Rect(width - 242f, 10f, 112f, 28f), "Back to camera")) CloseAlbum();
+            if (GUI.Button(new Rect(width - 126f, 10f, 106f, 28f), "Resume game"))
+            {
+                Close();
+                GUI.EndGroup();
+                return;
+            }
 
             var image = new Rect(20f, 48f, width - 40f, Mathf.Max(10f, height - 153f));
             GUI.Box(image, VisiblePhotos == 0 ? "No photos yet. Take a picture in Photo Mode to add one." :

@@ -127,7 +127,7 @@ namespace FarAwayHome.Gameplay
         }
         void Say(AudioClip clip,string text)
         {
-            subtitle="Rosey: "+text;messageUntil=Time.unscaledTime+Mathf.Max(2.5f,clip?clip.length+.5f:3);
+            subtitle=text;messageUntil=Time.unscaledTime+Mathf.Max(2.5f,clip?clip.length+.5f:3);
             if(!clip)return;voice.clip=clip;voice.Play();
             rosey.GetComponent<CompanionAudioLipSync>()?.NotifyVoiceStarted(voice,clip);
         }
@@ -216,7 +216,7 @@ namespace FarAwayHome.Gameplay
             {
                 if(elapsed>=26){var s=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(Screen.height*.055f),alignment=TextAnchor.MiddleCenter};GUI.Label(new Rect(0,Screen.height*.65f,Screen.width,80),"TAKE THE CONTROLS",s);}
                 if(!string.IsNullOrEmpty(subtitle)&&Time.unscaledTime<messageUntil)
-                    GUI.Box(new Rect(Screen.width*.2f,Screen.height*.83f,Screen.width*.6f,40),subtitle);
+                    ReadableGameText.DrawSubtitle(subtitle, "Rosey", .87f);
                 GUI.Label(new Rect(24,Screen.height-40,360,28),"Esc / B · Skip to the race");
                 if(elapsed>29){var c=GUI.color;GUI.color=new Color(0,0,0,Mathf.Clamp01(elapsed-29));GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=c;}
             }

@@ -21,6 +21,11 @@ namespace FarAwayHome.Gameplay
             instance=root.AddComponent<CityDistrictAmenities>();
         }
 
+        internal static Vector3 MeridianCommonsPosition =>
+            instance && instance.meridianCommons ? instance.meridianCommons.position : CityStreet.ParkCenters[1];
+
+        Transform meridianCommons;
+
         internal static bool NearMarket(Vector3 location)
         {
             if(!instance)return false;
@@ -161,6 +166,7 @@ namespace FarAwayHome.Gameplay
             var lobby=new GameObject("Park arrival").transform;
             lobby.SetParent(park,false);lobby.localPosition=new Vector3(0,.1f,-7.3f);
             entries.Add(new FieldTerminal.Location{Name=label+" · Park and market",Point=lobby});
+            if (label == "Meridian Commons") meridianCommons = lobby;
             Part(park,"Level park footing",PrimitiveType.Cube,new Vector3(0,-.09f,0),new Vector3(19,.25f,16),paving,true);
             Part(park,"Main garden path",PrimitiveType.Cube,new Vector3(0,.061f,-2.1f),new Vector3(2.2f,.038f,11.7f),paving);
             for(int side=-1;side<=1;side+=2)

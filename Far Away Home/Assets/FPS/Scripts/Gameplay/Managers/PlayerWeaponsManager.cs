@@ -125,9 +125,7 @@ namespace Unity.FPS.Gameplay
             if(m_PlayerCharacterController&&m_PlayerCharacterController.IsSwimming)return;
             if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
 
-            var grabber = GetComponent<FarAwayHome.Gameplay.TwoHandGrabber>();
-            if (grabber && grabber.SuppressWeapons) { IsAiming = false; return; }
-
+ 
             // shoot handling
             WeaponController activeWeapon = GetActiveWeapon();
 
@@ -160,7 +158,7 @@ namespace Unity.FPS.Gameplay
             }
 
             // weapon switch handling
-            if (!(grabber && grabber.CapturesSelection) && !IsAiming &&
+            if (!IsAiming &&
                 (activeWeapon == null || !activeWeapon.IsCharging) &&
                 (m_WeaponSwitchState == WeaponSwitchState.Up || m_WeaponSwitchState == WeaponSwitchState.Down))
             {
@@ -202,13 +200,7 @@ namespace Unity.FPS.Gameplay
         {
             if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
 
-            var grabber = GetComponent<FarAwayHome.Gameplay.TwoHandGrabber>();
-            if (grabber && grabber.GrapplingMode)
-            {
-                IsAiming = false;
-                WeaponParentSocket.localPosition = Vector3.Lerp(WeaponParentSocket.localPosition, DownWeaponPosition.localPosition, Time.deltaTime * 12f);
-                return;
-            }
+
             UpdateWeaponAiming();
             UpdateWeaponBob();
             UpdateWeaponRecoil();

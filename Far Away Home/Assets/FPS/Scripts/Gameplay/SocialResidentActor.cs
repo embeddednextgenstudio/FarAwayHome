@@ -124,7 +124,7 @@ namespace FarAwayHome.Gameplay.Social
             if(clip&&Voice){Voice.spatialBlend=phone?0:1;Voice.clip=clip;Voice.Play();if(Lips)Lips.NotifyVoiceStarted(Voice,clip);}
         }
         public void GoTo(Vector3 point,string activity)
-        {if(PrivateResidence.Contains(point))return;if((Destination-point).sqrMagnitude<.04f&&CurrentActivity==activity)return;Destination=point;CurrentActivity=activity;nextRoute=0;if(agent.enabled&&agent.isOnNavMesh)agent.isStopped=false;}
+        {if(CivilianEvacuation.IsAlarmed(transform)||PrivateResidence.Contains(point))return;if((Destination-point).sqrMagnitude<.04f&&CurrentActivity==activity)return;Destination=point;CurrentActivity=activity;nextRoute=0;if(agent.enabled&&agent.isOnNavMesh)agent.isStopped=false;}
         public void SetCalling(float seconds)
         {
             callUntil=Time.time+seconds;
@@ -154,6 +154,14 @@ namespace FarAwayHome.Gameplay.Social
             }
             phoneArm?.Restore();
             if(!world||!Home)return;
+            if (CivilianEvacuation.Tick(transform, agent, out float escapeSpeed))
+            {
+                CurrentActivity = escapeSpeed > .1f ? "Fleeing the attack" : "Sheltering";
+                callUntil = photographUntil = 0f;
+                if (ready && motion) motion.SetLocomotion(escapeSpeed);
+                nextRoute = 0f;
+                return;
+            }
             if (PrivateResidence.MoveOutside(transform, agent)) nextRoute = 0;
             if(Time.time>=nextRoute)
             {

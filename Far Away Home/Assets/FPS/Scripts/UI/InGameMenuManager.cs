@@ -54,6 +54,7 @@ namespace Unity.FPS.UI
             m_FramerateCounter = FindAnyObjectByType<FramerateCounter>();
             DebugUtility.HandleErrorIfNullFindObject<FramerateCounter, InGameMenuManager>(m_FramerateCounter, this);
 
+            ResizePauseLabels();
             MenuRoot.SetActive(false);
 
             LookSensitivitySlider.value = m_PlayerInputsHandler.LookSensitivity;
@@ -77,6 +78,24 @@ namespace Unity.FPS.UI
             m_CancelAction.Enable();
             m_NavigateAction.Enable();
             m_MenuAction.Enable();
+        }
+
+        void ResizePauseLabels()
+        {
+            if (!MenuRoot) return;
+            foreach (var label in MenuRoot.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true))
+            {
+                float originalSize = label.fontSize;
+                if (originalSize >= 34f) continue;
+                if (label.text == "Framerate Counter") label.text = "Frame rate";
+                float targetSize = originalSize <= 18f ? 21f : 36f;
+                label.fontSize = targetSize;
+                float width = label.rectTransform.rect.width;
+                if (width <= 1f) continue;
+                float preferred = label.GetPreferredValues(label.text.Trim(), float.PositiveInfinity, float.PositiveInfinity).x;
+                if (preferred > width)
+                    label.fontSize = Mathf.Max(originalSize, targetSize * width / preferred);
+            }
         }
 
         void Update()

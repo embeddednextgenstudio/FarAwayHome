@@ -119,9 +119,8 @@ namespace FarAwayHome.Gameplay
             if (raidWeather) raidWeather.InvasionBlackout = blackoutStrength;
             else ApplyRaidLighting();
             bool openingStreet = phase == Phase.Cutscene && Time.unscaledTime - since >= OpeningStreetAt + 7f;
-            bool groundPlay = phase is Phase.Battle or Phase.Patrol or Phase.Disarm or Phase.Brawl or Phase.HoverIntro or
-                Phase.HoverPursuit or Phase.Runway;
-            bool active = blackoutRequested && blackoutStrength >= .7f && (openingStreet || phase is Phase.Battle or Phase.Patrol) &&
+            bool groundPlay = phase is Phase.Battle or Phase.Portals or Phase.Patrol or Phase.Runway;
+            bool active = blackoutRequested && blackoutStrength >= .7f && (openingStreet || phase is Phase.Battle or Phase.Portals or Phase.Patrol) &&
                 player && !player.IsDead;
             if (active != visorActive)
             {
@@ -298,7 +297,7 @@ namespace FarAwayHome.Gameplay
             reflectionCamera = new GameObject("Visor reflection camera").AddComponent<Camera>();
             reflectionCamera.transform.SetParent(reflectionRig, true);
             reflectionCamera.enabled = false;
-            reflectionCamera.fieldOfView = 32f;
+            reflectionCamera.fieldOfView = 26f;
             reflectionCamera.nearClipPlane = .08f;
             reflectionCamera.farClipPlane = 1.15f;
             reflectionCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -331,16 +330,50 @@ namespace FarAwayHome.Gameplay
                 if (skin.sharedMesh && skin.sharedMesh.vertexCount > 0) { ready = true; break; }
             if (!ready) return;
             var animator = reflectionAvatar.GetComponentInChildren<Animator>();
-            Transform head = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
-            Vector3 eyes = head ? head.position + Vector3.up * .045f :
-                reflectionAvatar.transform.position + Vector3.up * 1.62f;
-            var rotation = Quaternion.LookRotation(-reflectionAvatar.transform.forward);
-            var position = eyes + reflectionAvatar.transform.forward * .55f;
+            if (!TryGetReflectionPose(animator, out var position, out var rotation)) return;
             reflectionCamera.transform.SetPositionAndRotation(position, rotation);
             reflectionLight.transform.SetPositionAndRotation(position, rotation);
             reflectionLight.enabled = true;
-            reflectionCamera.enabled = true;
+            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = reflectionTexture };
+            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(reflectionCamera, request);
+            reflectionLight.enabled = false;
             reflectionFrame = Time.frameCount;
+            reflectionRig.gameObject.SetActive(false);
+        }
+
+        internal static bool TryGetReflectionPose(Animator animator, out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = Quaternion.identity;
+            if (!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid) return false;
+
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (!head) return false;
+            var left = animator.GetBoneTransform(HumanBodyBones.LeftEye);
+            var right = animator.GetBoneTransform(HumanBodyBones.RightEye);
+            bool hasEyes = left && right && (right.position - left.position).sqrMagnitude > .0001f;
+            if (!hasEyes)
+            {
+                left = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                right = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                if (!left || !right) return false;
+            }
+
+            Vector3 eyeLine = right.position - left.position;
+            if (eyeLine.sqrMagnitude <= .0001f) return false;
+            Vector3 across = eyeLine.normalized;
+            Vector3 up = Vector3.ProjectOnPlane(Vector3.up, across).normalized;
+            if (up.sqrMagnitude < .5f) return false;
+            Vector3 front = Vector3.Cross(across, up).normalized;
+            Vector3 eyes = hasEyes ? (left.position + right.position) * .5f :
+                head.position + up * .07f + front * .06f;
+            // UMA's animated head can face away from its enclosing transform. The eye line
+            // gives the facial plane, and the eyes in front of the head resolve its facing.
+            if (hasEyes && Vector3.Dot(eyes - head.position, front) < -.015f) front = -front;
+            float distance = hasEyes ? Mathf.Clamp(Vector3.Distance(left.position, right.position) * 6.2f, .38f, .52f) : .45f;
+            position = eyes - up * .021f + front * distance;
+            rotation = Quaternion.LookRotation(-front, up);
+            return true;
         }
 
         void DrawRaidVisor()
@@ -493,7 +526,7 @@ namespace FarAwayHome.Gameplay
             return Ground(raidCenter + new Vector3(offset, 0f, 8.4f)) + Vector3.up * height;
         }
 
-        void Burn(Vector3 position, float size)
+        void Burn(Vector3 position, float size, float duration = 0f)
         {
             if (!flameMaterial)
             {
@@ -519,6 +552,7 @@ namespace FarAwayHome.Gameplay
             void Emitter(bool flame)
             {
                 var go = new GameObject(flame ? "Street fire" : "Rising smoke");
+                if (duration > 0f) Destroy(go, duration);
                 go.transform.SetParent(group.transform, false);
                 go.transform.SetPositionAndRotation(position, Quaternion.Euler(-90f, 0f, 0f));
                 var ps = go.AddComponent<ParticleSystem>();

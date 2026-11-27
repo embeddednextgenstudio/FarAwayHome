@@ -40,6 +40,11 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
+            if (CivilianEvacuation.Tick(transform, nav, out float escapeSpeed))
+            {
+                animation?.SetLocomotion(escapeSpeed);
+                return;
+            }
             if (nav && nav.isActiveAndEnabled && PrivateResidence.MoveOutside(transform, nav)) Choose();
             if(!nav || !nav.isActiveAndEnabled || !nav.isOnNavMesh || !animation)return;
             animation.SetLocomotion(nav.velocity.magnitude);

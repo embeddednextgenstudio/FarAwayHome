@@ -13,6 +13,7 @@ namespace Unity.FPS.Game
         public UnityAction<float, GameObject> OnDamaged;
         public UnityAction<float> OnHealed;
         public UnityAction OnDie;
+        public static System.Func<Health, GameObject, bool> IgnoreDamage;
 
         public float CurrentHealth { get; set; }
         public bool Invincible { get; set; }
@@ -52,7 +53,7 @@ namespace Unity.FPS.Game
 
         public void TakeDamage(float damage, GameObject damageSource)
         {
-            if (Invincible)
+            if (Invincible || IgnoreDamage?.Invoke(this, damageSource) == true)
                 return;
 
             float healthBefore = CurrentHealth;

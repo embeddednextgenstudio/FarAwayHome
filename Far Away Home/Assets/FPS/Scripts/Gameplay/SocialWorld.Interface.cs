@@ -100,23 +100,22 @@ namespace FarAwayHome.Gameplay.Social
         void EnsureStyles()
         {
             if(body!=null)return;
-            body=new GUIStyle(GUI.skin.label){fontSize=18,wordWrap=true};
-            small=new GUIStyle(body){fontSize=15};
-            heading=new GUIStyle(body){fontSize=24,fontStyle=FontStyle.Bold};
-            button=new GUIStyle(GUI.skin.button){fontSize=17,wordWrap=true,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(12,12,8,8)};
+            body=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true};
+            small=new GUIStyle(body){fontSize=19};
+            heading=new GUIStyle(body){fontSize=32,fontStyle=FontStyle.Bold};
+            button=new GUIStyle(GUI.skin.button){fontSize=22,wordWrap=true,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(11,11,5,5)};
         }
         void OnGUI()
         {
             if(!Player||PhotoMode.IsActive||MarsInvasion.CapturesInput)return;
             EnsureStyles();var matrix=GUI.matrix;
-            float scale=Mathf.Clamp(Screen.height/900f,.7f,2);GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
+            if (!panelOpen && subtitle != null && Time.unscaledTime < subtitleUntil && !FieldTerminal.CapturesInput &&
+                !CompanionDialogue.Current && !MarsInvasion.HasStoryCaption && !PoliceOfficerVoice.HasCaption && !RoseyGameplayVoice.HasCaption)
+                ReadableGameText.DrawSubtitle(subtitle, bottom: .83f);
+            float scale=panelOpen ? Mathf.Min((Screen.width-24f)/1000f,(Screen.height-24f)/700f,1.65f) : Mathf.Clamp(Screen.height/900f,.7f,2f);GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
             float w=Screen.width/scale,h=Screen.height/scale;
             if(!panelOpen)
             {
-                if(subtitle!=null&&Time.unscaledTime<subtitleUntil)
-                {
-                    GUI.Box(new Rect(w*.18f,h-165,w*.64f,95),"");GUI.Label(new Rect(w*.18f+15,h-157,w*.64f-30,83),subtitle,body);
-                }
                 if(helpSubject!=null)GUI.Box(new Rect(w*.25f,h-210,w*.5f,36),"Helping · "+Mathf.Max(0,Mathf.CeilToInt(helpUntil-Time.time))+" seconds remaining");
                 DrawResidentGuidance(w,h);
                 if (Gamepad.current != null && CanUseNurseryShortcut())
@@ -128,14 +127,14 @@ namespace FarAwayHome.Gameplay.Social
             float left=(w-1000)*.5f,top=(h-700)*.5f;
             var background=GUI.color;GUI.color=new Color(.09f,.14f,.19f,.98f);GUI.DrawTexture(new Rect(left,top,1000,700),Texture2D.whiteTexture);GUI.color=background;
             GUI.Label(new Rect(left+22,top+17,810,40),"MERIDIAN NEIGHBORS  ·  "+((float)(Ledger.State.hours%24)).ToString("00.0"),heading);
-            if(GUI.Button(new Rect(left+875,top+15,100,36),"Close"))ClosePanel();
+            if(GUI.Button(new Rect(left+875,top+15,100,40),"Close",button))ClosePanel();
             directoryScroll=GUI.BeginScrollView(new Rect(left+20,top+70,245,592),directoryScroll,new Rect(0,0,220,Residents.Count*48+285));
             float y=0;
             foreach(var resident in Residents)
             {
                 if(GUI.Button(new Rect(0,y,218,43),resident.Profile.Name,button))OpenContact(resident.ResidentId,false);y+=48;
             }
-            if(GUI.Button(new Rect(0,y+10,218,48),"NPC calls & encounters",button)){selected="journal";detailScroll=Vector2.zero;}
+            if(GUI.Button(new Rect(0,y+10,218,48),"Calls & encounters",button)){selected="journal";detailScroll=Vector2.zero;}
             if(GUI.Button(new Rect(0,y+68,218,48),"Allies & neighbors",button)){selected="neighbors";detailScroll=Vector2.zero;}
             if(GUI.Button(new Rect(0,y+126,218,48),"Family",button)){selected="family";detailScroll=Vector2.zero;}
             GUI.EndScrollView();

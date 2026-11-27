@@ -481,8 +481,26 @@ namespace FarAwayHome.Gameplay
         {
             if(portraitCamera)portraitCamera.enabled=false;portraitKey=null;
         }
+        GUIStyle phoneHeading;
+        readonly GUIContent chatBodyMeasure = new();
+
+        float ChatBodyHeight(PhoneMessage message)
+        {
+            chatBodyMeasure.text = message.text ?? "";
+            return Mathf.Max(message.emoji >= 0 ? 44f : 30f,
+                body.CalcHeight(chatBodyMeasure, message.emoji >= 0 ? 420f : 477f) + 8f);
+        }
+
+        float ChatBubbleHeight(PhoneMessage message, float textHeight)
+        {
+            float image = ValidPhotoId(message.photo) ? 182f : 0f;
+            float invitation = message.invitation && !message.handled ? 36f : 0f;
+            return textHeight + 41f + image + invitation;
+        }
+
         void DrawMessenger()
         {
+            phoneHeading ??= new GUIStyle(title) { fontSize = 32 };
             LoadMessages();var list=OtherMessageContacts();
             GUI.Label(new Rect(30,83,135,32),"CHATS",selected);
             if(Social.SocialWorld.Instance&&GUI.Button(new Rect(166,83,134,32),"Neighbors · F6",button))
@@ -500,28 +518,31 @@ namespace FarAwayHome.Gameplay
             GUI.EndScrollView();
             if(GUI.Button(new Rect(30,592,262,38),"Saved contacts",button)){showSavedContacts=true;openThread=null;DrawLegacyPhone=true;}
             if(openThread==null){GUI.Label(new Rect(325,150,600,120),"Select an ally to message.\nP / View: phone · D-pad: select · A: open",body);return;}
-            GUI.Label(new Rect(320,85,450,40),openThread.name,title);
+            GUI.Label(new Rect(320,82,450,43),openThread.name,phoneHeading);
             if(ChatAllyAvailable && GUI.Button(new Rect(798,86,164,37),"Call · X",button))CallAlly(chatAlly);
-            float height=0;foreach(var m in openThread.messages)height+=ValidPhotoId(m.photo)?270:m.invitation&&!m.handled?126:90;
+            float height=0; foreach (var message in openThread.messages) height += ChatBubbleHeight(message, ChatBodyHeight(message)) + 8f;
             chatScroll=GUI.BeginScrollView(new Rect(316,133,650,304),chatScroll,new Rect(0,0,625,Mathf.Max(300,height)));
             float top=0;
             for(int i=0;i<openThread.messages.Count;i++)
             {
-                var m=openThread.messages[i];float x=m.outgoing?110:4;float h=ValidPhotoId(m.photo)?262:m.invitation&&!m.handled?118:82;
+                var m=openThread.messages[i]; float x=m.outgoing?110:4;
+                float textHeight=ChatBodyHeight(m), h=ChatBubbleHeight(m,textHeight);
+                float actions=top+textHeight+2f, attachment=actions+38f;
                 var old=GUI.color;GUI.color=m.outgoing?new Color(.08f,.3f,.29f):new Color(.12f,.18f,.24f);GUI.DrawTexture(new Rect(x,top,500,h-4),Texture2D.whiteTexture);GUI.color=old;
                 if(m.emoji>=0)GUI.DrawTexture(new Rect(x+12,top+5,38,38),PhoneEmojiIcons.Get(m.emoji));
-                GUI.Label(new Rect(x+(m.emoji>=0?58:10),top+3,m.emoji>=0?420:477,49),m.text,body);
-                if(GUI.Button(new Rect(x+10,top+52,68,23),"React"))reacting=reacting==i?-1:i;
-                if(m.playerReaction>=0)GUI.DrawTexture(new Rect(x+85,top+50,25,25),PhoneEmojiIcons.Get(m.playerReaction));
-                if(m.allyReaction>=0)GUI.DrawTexture(new Rect(x+116,top+50,25,25),PhoneEmojiIcons.Get(m.allyReaction));
-                if(reacting==i)for(int e=0;e<6;e++)if(GUI.Button(new Rect(x+157+e*42,top+46,40,32),new GUIContent(PhoneEmojiIcons.Get(e),PhoneEmojiIcons.Names[e])))ReactToAllyMessage(i,e);
+                GUI.Label(new Rect(x+(m.emoji>=0?58:10),top+3,m.emoji>=0?420:477,textHeight),m.text,body);
+                if(GUI.Button(new Rect(x+10,actions,78,31),"React",button))reacting=reacting==i?-1:i;
+                if(m.playerReaction>=0)GUI.DrawTexture(new Rect(x+94,actions+3,25,25),PhoneEmojiIcons.Get(m.playerReaction));
+                if(m.allyReaction>=0)GUI.DrawTexture(new Rect(x+123,actions+3,25,25),PhoneEmojiIcons.Get(m.allyReaction));
+                if(reacting==i)for(int e=0;e<6;e++)if(GUI.Button(new Rect(x+157+e*42,actions,40,31),new GUIContent(PhoneEmojiIcons.Get(e),PhoneEmojiIcons.Names[e])))ReactToAllyMessage(i,e);
                 if(m.invitation&&!m.handled)
                 {
                     bool focused = i == LatestInvitation(openThread);
-                    if(GUI.Button(new Rect(x+10,top+82,270,30),"Accept invitation & travel",focused && replySelection==17 ? selected : button))AcceptAllyInvitation(i);
-                    if(GUI.Button(new Rect(x+290,top+82,195,30),"Maybe later",focused && replySelection==18 ? selected : button)){m.handled=true;SaveMessages();}
+                    if(GUI.Button(new Rect(x+10,attachment,270,32),"Accept invitation & travel",focused && replySelection==17 ? selected : button))AcceptAllyInvitation(i);
+                    if(GUI.Button(new Rect(x+290,attachment,195,32),"Maybe later",focused && replySelection==18 ? selected : button)){m.handled=true;SaveMessages();}
+                    attachment += 36f;
                 }
-                if(ValidPhotoId(m.photo)&&top+h>=chatScroll.y&&top<=chatScroll.y+304){var image=ChatPhoto(m.photo);if(image)GUI.DrawTexture(new Rect(x+10,top+82,480,174),image,ScaleMode.ScaleToFit);else GUI.Label(new Rect(x+10,top+90,480,50),"Photo expired or unavailable",body);}
+                if(ValidPhotoId(m.photo)&&top+h>=chatScroll.y&&top<=chatScroll.y+304){var image=ChatPhoto(m.photo);if(image)GUI.DrawTexture(new Rect(x+10,attachment,480,174),image,ScaleMode.ScaleToFit);else GUI.Label(new Rect(x+10,attachment+8,480,50),"Photo expired or unavailable",body);}
                 top+=h+8;
             }
             GUI.EndScrollView();
@@ -539,7 +560,7 @@ namespace FarAwayHome.Gameplay
             typingMessage=GUI.GetNameOfFocusedControl()=="Commlink compose";
             if(typingMessage&&Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Return){SendAllyMessage(compose);Event.current.Use();}
             if(GUI.Button(new Rect(818,579,144,34),"Send",button))SendAllyMessage(compose);
-            GUI.Label(new Rect(320,615,650,27),CurrentVoiceNotice??messageStatus??(replySelection == 17 ? "A: Accept invitation" : replySelection == 18 ? "A: Maybe later" : "F8 / LB+RB: speak · A: send selected · B: back"),GUI.skin.label);
+            GUI.Label(new Rect(320,615,650,27),CurrentVoiceNotice??messageStatus??(replySelection == 17 ? "A: Accept invitation" : replySelection == 18 ? "A: Maybe later" : "F8 / LB+RB: speak · A: send · B: back"),body);
         }
         bool DrawChatContact(int index, string name, CompanionBedSleep ally, bool active)
         {
@@ -548,7 +569,7 @@ namespace FarAwayHome.Gameplay
                 active||(openThread==null&&index==contactSelection)?selected:button);
             if(ally&&portraits.TryGetValue(ChatKey(ally),out var photo)&&photo)
                 GUI.DrawTexture(new Rect(5,y+5,42,42),photo,ScaleMode.ScaleToFit);
-            else GUI.Label(new Rect(9,y+7,40,38),name.Length>0?name.Substring(0,1).ToUpperInvariant():"?",title);
+            else GUI.Label(new Rect(9,y+7,40,38),name.Length>0?name.Substring(0,1).ToUpperInvariant():"?",phoneHeading);
             return clicked;
         }
         bool DrawLegacyPhone;

@@ -159,11 +159,13 @@ namespace FarAwayHome.Gameplay
 
         public void StopSpeech() { if (voice) voice.Stop(); lip?.StopVoice(); Subtitle = null; }
         void OnDisable() { StopSpeech(); if (speaking == this) speaking = null; }
+        internal static bool HasCaption => speaking && Time.unscaledTime <= speaking.subtitleUntil && !string.IsNullOrEmpty(speaking.Subtitle);
+
         void OnGUI()
         {
-            if (speaking != this || Time.unscaledTime > subtitleUntil || PhotoMode.IsActive || CompanionDialogue.Current || (FieldTerminal.Instance && FieldTerminal.Instance.HasAnyCall)) return;
-            float w = Mathf.Min(Screen.width - 32, 860); var style = new GUIStyle(GUI.skin.box) { fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height / 48f)), wordWrap = true };
-            GUI.Box(new Rect((Screen.width - w) / 2, Screen.height * .78f, w, 68), (home ? home.CompanionName : "Rosey") + ": " + Subtitle, style);
+            if (speaking != this || Time.unscaledTime > subtitleUntil || PhotoMode.IsActive || CompanionDialogue.Current ||
+                FieldTerminal.CapturesInput || MarsInvasion.HasStoryCaption || PoliceOfficerVoice.HasCaption || (FieldTerminal.Instance && FieldTerminal.Instance.HasAnyCall)) return;
+            ReadableGameText.DrawSubtitle(Subtitle, home ? home.CompanionName : "Rosey");
         }
     }
 }

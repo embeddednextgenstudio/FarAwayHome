@@ -242,12 +242,127 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        void OnGUI(){if(PhotoMode.IsActive||!IsOpen||Current!=this)return;float scale=Mathf.Clamp(Screen.height/900f,.65f,1.35f);int count=m_Topic<0?Topics.Length:Topics[m_Topic].Choices?.Length??0;int first=m_Selection/6*6,rows=Mathf.Min(6,count-first);float width=Mathf.Min(Screen.width-36*scale,1020*scale),height=(136+rows*44)*scale;var panel=new Rect((Screen.width-width)*.5f,Screen.height-height-18*scale,width,height);
-            m_Label??=new GUIStyle(GUI.skin.label){wordWrap=true};m_Button??=new GUIStyle(GUI.skin.button){alignment=TextAnchor.MiddleLeft,wordWrap=true,padding=new RectOffset(14,10,4,4)};m_Box??=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold};m_Label.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_Button.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_Box.fontSize=Mathf.Max(19,Mathf.RoundToInt(24*scale));Color old=GUI.color;GUI.color=new Color(.012f,.027f,.048f,.97f);GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=new Color(.2f,.8f,1);GUI.DrawTexture(new Rect(panel.x,panel.y,4*scale,panel.height),Texture2D.whiteTexture);GUI.color=old;
-            if(count>6){int pages=(count+5)/6;float top=panel.y+7*scale;if(GUI.Button(new Rect(panel.xMax-162*scale,top,42*scale,30*scale),"‹",m_Button))m_Selection=first>=6?first-6:((count-1)/6)*6;if(GUI.Button(new Rect(panel.xMax-50*scale,top,34*scale,30*scale),"›",m_Button))m_Selection=first+6<count?first+6:0;GUI.Label(new Rect(panel.xMax-112*scale,top,60*scale,30*scale),((first/6)+1)+" / "+pages,m_Label);}
-            GUI.Label(new Rect(panel.x+18*scale,panel.y+7*scale,width-(count>6?190:36)*scale,32*scale),SpeakerName.ToUpperInvariant(),m_Box);GUI.Label(new Rect(panel.x+18*scale,panel.y+40*scale,width-36*scale,62*scale),m_Subtitle??"",m_Label);
-            for(int row=0;row<rows;row++){int i=first+row;string label=m_Topic<0?Topics[i]?.Title:Topics[m_Topic].Choices[i]?.PlayerLine;var bg=GUI.backgroundColor;if(i==m_Selection)GUI.backgroundColor=new Color(.2f,.7f,1);bool enabled=GUI.enabled;GUI.enabled=m_ReplyRoutine==null;if(GUI.Button(new Rect(panel.x+16*scale,panel.y+(108+row*44)*scale,width-32*scale,39*scale),(i==m_Selection?"›  ":"   ")+label,m_Button)){m_Selection=i;Select(i);}GUI.enabled=enabled;GUI.backgroundColor=bg;}
-            GUI.Label(new Rect(panel.x+18*scale,panel.yMax-26*scale,width-36*scale,25*scale),"↑ ↓ / stick · Choose     Enter / A · Select     Esc / B · Back / goodbye",m_Label);
+        const int DialoguePageSize = 6;
+        readonly float[] choiceTops = new float[DialoguePageSize + 1];
+        readonly string[] choiceLabels = new string[DialoguePageSize];
+        readonly GUIContent measuredText = new();
+        Vector2 choiceScroll;
+        int scrolledSelection = -1, scrolledTopic = int.MinValue;
+
+        void OnGUI()
+        {
+            if (PhotoMode.IsActive || !IsOpen || Current != this) return;
+
+            float w = Screen.width, h = Screen.height;
+            float unit = Mathf.Clamp(h / 720f, .72f, 1.6f);
+            float width = Mathf.Min(w * .94f, 1200f * unit);
+            float padding = 18f * unit;
+            m_Label ??= new GUIStyle(GUI.skin.label)
+            {
+                wordWrap = true,
+                richText = false,
+                normal = { textColor = new Color(.96f, .98f, 1f) }
+            };
+            m_Box ??= new GUIStyle(m_Label)
+            {
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(.57f, .92f, 1f) }
+            };
+            m_Button ??= new GUIStyle(GUI.skin.button)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                wordWrap = true,
+                padding = new RectOffset(12, 9, 4, 4)
+            };
+            m_Label.fontSize = ReadableGameText.SubtitleFontSize(w, h);
+            m_Box.fontSize = Mathf.Max(23, m_Label.fontSize - 2);
+            m_Button.fontSize = Mathf.Max(18, m_Label.fontSize - 6);
+
+            int count = m_Topic < 0 ? Topics.Length : Topics[m_Topic].Choices?.Length ?? 0;
+            int first = m_Selection / DialoguePageSize * DialoguePageSize;
+            int rows = Mathf.Clamp(count - first, 0, DialoguePageSize);
+            float choiceWidth = width - padding * 2f - 19f;
+            float gap = 5f * unit;
+            for (int row = 0; row < rows; row++)
+            {
+                int i = first + row;
+                string label = m_Topic < 0 ? Topics[i]?.Title : Topics[m_Topic].Choices[i]?.PlayerLine;
+                choiceLabels[row] = (i == m_Selection ? "›  " : "   ") + label;
+                measuredText.text = choiceLabels[row];
+                choiceTops[row + 1] = choiceTops[row] + Mathf.Max(39f * unit, m_Button.CalcHeight(measuredText, choiceWidth) + 6f) + gap;
+            }
+
+            float headingHeight = m_Box.lineHeight + 12f * unit;
+            measuredText.text = m_Subtitle ?? "";
+            float subtitleHeight = m_Label.CalcHeight(measuredText, width - padding * 2f) + padding * .7f;
+            const string hint = "↑ ↓ / stick · Choose     Enter / A · Select     Esc / B · Back";
+            measuredText.text = hint;
+            float hintHeight = m_Button.CalcHeight(measuredText, width - padding * 2f) + 5f;
+            float listHeight = Mathf.Min(choiceTops[rows], Mathf.Max(35f, h * .84f - headingHeight - subtitleHeight - hintHeight - padding * 2f));
+            float panelHeight = headingHeight + subtitleHeight + listHeight + hintHeight + padding * 1.5f;
+            var panel = new Rect((w - width) * .5f, Mathf.Max(12f, h - panelHeight - padding), width, panelHeight);
+
+            Color previous = GUI.color;
+            GUI.color = new Color(.012f, .027f, .048f, .98f);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            GUI.color = new Color(.24f, .82f, 1f);
+            GUI.DrawTexture(new Rect(panel.x, panel.y, 4f * unit, panel.height), Texture2D.whiteTexture);
+            GUI.color = previous;
+
+            float top = panel.y + padding * .45f;
+            GUI.Label(new Rect(panel.x + padding, top, width - padding * 2f - (count > DialoguePageSize ? 175f * unit : 0f),
+                headingHeight), SpeakerName.ToUpperInvariant(), m_Box);
+            if (count > DialoguePageSize)
+            {
+                int pages = (count + DialoguePageSize - 1) / DialoguePageSize;
+                int page = first / DialoguePageSize;
+                if (GUI.Button(new Rect(panel.xMax - 158f * unit, top, 38f * unit, headingHeight), "‹", m_Button))
+                    m_Selection = ((page + pages - 1) % pages) * DialoguePageSize;
+                GUI.Label(new Rect(panel.xMax - 111f * unit, top, 66f * unit, headingHeight),
+                    $"{page + 1} / {pages}", m_Box);
+                if (GUI.Button(new Rect(panel.xMax - 48f * unit, top, 38f * unit, headingHeight), "›", m_Button))
+                    m_Selection = ((page + 1) % pages) * DialoguePageSize;
+            }
+            top += headingHeight;
+            GUI.Label(new Rect(panel.x + padding, top, width - padding * 2f, subtitleHeight), m_Subtitle ?? "", m_Label);
+
+            top += subtitleHeight;
+            if (rows > 0)
+            {
+                bool topicChanged = scrolledTopic != m_Topic;
+                if (topicChanged || scrolledSelection / DialoguePageSize != first / DialoguePageSize)
+                    choiceScroll = Vector2.zero;
+                if (topicChanged || scrolledSelection != m_Selection)
+                {
+                    int row = Mathf.Clamp(m_Selection - first, 0, rows - 1);
+                    if (choiceTops[row] < choiceScroll.y) choiceScroll.y = choiceTops[row];
+                    else if (choiceTops[row + 1] > choiceScroll.y + listHeight)
+                        choiceScroll.y = Mathf.Max(0f, choiceTops[row + 1] - listHeight);
+                    scrolledTopic = m_Topic;
+                    scrolledSelection = m_Selection;
+                }
+                choiceScroll = GUI.BeginScrollView(new Rect(panel.x + padding, top, width - padding * 2f, listHeight),
+                    choiceScroll, new Rect(0f, 0f, choiceWidth, choiceTops[rows]));
+                int clicked = -1;
+                for (int i = 0; i < rows; i++)
+                {
+                    Color background = GUI.backgroundColor;
+                    if (first + i == m_Selection) GUI.backgroundColor = new Color(.2f, .7f, 1f);
+                    bool enabled = GUI.enabled;
+                    GUI.enabled = m_ReplyRoutine == null;
+                    if (GUI.Button(new Rect(0f, choiceTops[i], choiceWidth, choiceTops[i + 1] - choiceTops[i] - gap),
+                        choiceLabels[i], m_Button)) clicked = first + i;
+                    GUI.enabled = enabled;
+                    GUI.backgroundColor = background;
+                }
+                GUI.EndScrollView();
+                if (clicked >= 0) { m_Selection = clicked; Select(clicked); }
+            }
+
+            var hintSize = m_Label.fontSize;
+            m_Label.fontSize = m_Button.fontSize;
+            GUI.Label(new Rect(panel.x + padding, top + listHeight + gap, width - padding * 2f, hintHeight), hint, m_Label);
+            m_Label.fontSize = hintSize;
         }
     }
 }

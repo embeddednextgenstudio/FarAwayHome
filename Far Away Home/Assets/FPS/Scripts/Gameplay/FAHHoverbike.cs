@@ -126,9 +126,9 @@ namespace FarAwayHome.Gameplay
             vehicleInput=driver.GetComponent<PlayerInputHandler>();
             vehicleInput?.SetMountedControl(this,GameplayControlContext.Hovercraft);
             if (!m_TunnelFilm) m_TunnelFilm = gameObject.AddComponent<TunnelRideFilm>();
-            m_TunnelFilm.BeginRide();
-            m_PlayerControllerEnabled = driver.enabled;
             mountedInvasion = FindAnyObjectByType<MarsInvasion>();
+            if (!mountedInvasion || !mountedInvasion.IsInvasionTransport(this)) m_TunnelFilm.BeginRide();
+            m_PlayerControllerEnabled = driver.enabled;
             var invited = mountedInvasion ? mountedInvasion.PickupAlly : null;
             if (invited && (invited.transform.position - driver.transform.position).sqrMagnitude < 8.5f * 8.5f &&
                 MountedVehicleCrew.CanBoard(invited, invited: true))
@@ -200,8 +200,26 @@ namespace FarAwayHome.Gameplay
                     Quaternion.Euler(0f, 0f, bank), 1f - Mathf.Exp(-8f * Time.deltaTime));
             }
             m_Crew.UpdateSeating();
+            if (IsDriving && mountedInvasion && mountedInvasion.IsInvasionTransport(this)) UpdateInvasionView();
             if (IsDriving && !m_Crew.AllyDriving && (!m_TunnelFilm || !m_TunnelFilm.Showing) && !PhotoMode.CapturesInput && Time.timeScale > 0f &&
                 (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this))) TickPassengerGunner();
+        }
+
+        void UpdateInvasionView()
+        {
+            if (!ChaseCamera || PhotoMode.IsActive) return;
+            var view = MarsInvasion.SelectedView;
+            bool chase = view == MarsInvasion.MissionView.ThirdPerson ||
+                (view == MarsInvasion.MissionView.Auto && !mountedInvasion.GroundCrowdView);
+            if (m_Orbit && m_Orbit.enabled != chase) m_Orbit.enabled = chase;
+            if (chase) return;
+            if (view == MarsInvasion.MissionView.FirstPerson)
+                ChaseCamera.transform.SetPositionAndRotation(DriverSeat.Seat.position + transform.up * .86f + transform.forward * .22f, transform.rotation);
+            else
+            {
+                Vector3 offset = new(0f, 17f, -10f);
+                ChaseCamera.transform.SetPositionAndRotation(transform.position + offset, Quaternion.LookRotation(-offset));
+            }
         }
 
         internal void Exit()

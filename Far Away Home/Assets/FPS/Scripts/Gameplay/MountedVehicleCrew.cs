@@ -283,7 +283,7 @@ namespace FarAwayHome.Gameplay
             if (!companion.TryGetComponent<Health>(out var health) || health.CurrentHealth <= 0f) return false;
             if (companion.TryGetComponent<CompanionBedSleep>(out var home) &&
                 (!home.isActiveAndEnabled || (!invited && !home.HasCommandFocus) || home.IsSeparated || home.VehicleSeated)) return false;
-            if (!companion.enabled && !home) return false;
+            if (!companion.enabled && !home && !invited) return false;
             var animator = companion.GetComponentInChildren<Animator>();
             return animator && animator.isHuman && animator.avatar && animator.avatar.isValid;
         }

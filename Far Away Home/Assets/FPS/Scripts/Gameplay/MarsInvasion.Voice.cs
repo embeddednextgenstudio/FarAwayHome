@@ -8,8 +8,10 @@ namespace FarAwayHome.Gameplay
         CompanionAudioLipSync maximeLipSync;
         AudioHighPassFilter radio;
         AudioDistortionFilter grit;
-        string activeSubtitle;
+        string activeSubtitle, activeSpeaker;
         float subtitleUntil;
+        static float storyCaptionUntil;
+        internal static bool HasStoryCaption => Time.unscaledTime < storyCaptionUntil;
         bool allySpeaking, streetLinePlayed, debriefLinePlayed, pursuitLinePlayed, finalThreatPlayed;
         const string MayStreet = "Maxim, those are people in those suits. Earth command sent them. Get the civilians inside!";
         const string MayLaunch = "I've got your wing, Maxim. Don't let that fighter reach the carrier.";
@@ -19,7 +21,7 @@ namespace FarAwayHome.Gameplay
         void Speak(string key, string speaker, string line, bool ally = false)
         {
             if (!ally && allySpeaking && Time.unscaledTime < subtitleUntil) return;
-            var clip = Resources.Load<AudioClip>("InvasionDialogue/" + key);
+            var clip = string.IsNullOrEmpty(key) ? null : Resources.Load<AudioClip>("InvasionDialogue/" + key);
             if (!dialogue)
             {
                 var emitter = new GameObject("Invasion dialogue");
@@ -52,12 +54,16 @@ namespace FarAwayHome.Gameplay
             }
 
             allySpeaking = ally;
-            activeSubtitle = speaker + ": " + line;
-            subtitleUntil = Time.unscaledTime + Mathf.Max(2.65f, clip ? clip.length / dialogue.pitch + .15f : 0f);
+            activeSubtitle = line;
+            activeSpeaker = speaker;
+            float readingTime = Mathf.Clamp(line.Length / 17f, 3.1f, 7.5f);
+            subtitleUntil = Time.unscaledTime + Mathf.Max(readingTime, clip ? clip.length / dialogue.pitch + .15f : 0f);
+            storyCaptionUntil = subtitleUntil;
         }
 
         void StopStoryDialogue()
         {
+            storyCaptionUntil = 0f;
             if (maximeLipSync) maximeLipSync.ClearStoryVoice(dialogue);
             maximeLipSync = null;
             if (dialogue) dialogue.Stop();
@@ -83,10 +89,7 @@ namespace FarAwayHome.Gameplay
         void DrawVoiceCaption()
         {
             if (string.IsNullOrEmpty(activeSubtitle) || Time.unscaledTime >= subtitleUntil) return;
-            float w = Screen.width, h = Screen.height;
-            caption ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleCenter };
-            caption.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .016f, 14f, 23f));
-            GUI.Box(new Rect(w * .17f, h * .705f, w * .66f, 55f), activeSubtitle, caption);
+            ReadableGameText.DrawSubtitle(activeSubtitle, activeSpeaker, cinema ? .79f : .86f);
         }
     }
 }

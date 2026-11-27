@@ -79,7 +79,7 @@ namespace FarAwayHome.Gameplay
             EndConversation();
         }
 
-        internal bool CanTalk => isActiveAndEnabled && simulate && Time.time >= dangerUntil &&
+        internal bool CanTalk => isActiveAndEnabled && simulate && Time.time >= dangerUntil && !CivilianEvacuation.IsAlarmed(transform) &&
             !GetComponent<Social.SocialIdentity>() && !GetComponent<FAHLivingWorldAgent>();
 
         internal static MarsUmaCivilian FindTalkTarget(Camera view, float range)
@@ -105,7 +105,7 @@ namespace FarAwayHome.Gameplay
         {
             foreach (var civilian in speakers)
             {
-                if (!civilian || !civilian.StreetFallback || Time.time < civilian.dangerUntil) continue;
+                if (!civilian || !civilian.StreetFallback || Time.time < civilian.dangerUntil || CivilianEvacuation.IsAlarmed(civilian.transform)) continue;
                 Vector3 away = Vector3.ProjectOnPlane(civilian.transform.position - danger, Vector3.up);
                 if (away.sqrMagnitude > 26f * 26f) continue;
                 civilian.EndConversation();
@@ -234,7 +234,10 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!simulate || PassiveDialogue) return;
+            if (PassiveDialogue) return;
+            if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
+            if (CivilianEvacuation.Tick(transform, agent, out _)) return;
+            if (!simulate) return;
             if (PrivateResidence.MoveOutside(transform, agent))
             {
                 walkingTo = null;
@@ -476,7 +479,10 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            if (!simulate || PassiveDialogue) return;
+            if (PassiveDialogue) return;
+            if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
+            if (CivilianEvacuation.Tick(transform, agent, out _)) return;
+            if (!simulate) return;
             if (!animator) animator = GetComponentInChildren<Animator>();
             Vector3 delta = transform.position - lastPosition;
             lastPosition = transform.position;

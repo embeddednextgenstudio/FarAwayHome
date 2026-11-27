@@ -9,7 +9,7 @@ namespace FarAwayHome.Gameplay
     public sealed class HomecomingMission : MonoBehaviour
     {
         public enum Stage { Briefing, Prepare, Deploy, ClearStation, RetrieveCore, ReturnHome, Debrief, Complete }
-        [Header("Mission 01 - Homecoming")]
+        [Header("Mission 01 - Invasion")]
         public Stage CurrentStage = Stage.Briefing;
         public Transform Player;
         public Transform Companion;
@@ -203,7 +203,7 @@ namespace FarAwayHome.Gameplay
                     Stage.ClearStation => $"Clear the pod crash site ({HostilesDefeated}/{HostilesRequired})",
                     Stage.RetrieveCore => "Recover the flight recorder",
                     Stage.Debrief => "Bring the flight recorder to May",
-                    Stage.Complete => "HOMECOMING COMPLETE",
+                    Stage.Complete => "INVASION COMPLETE",
                     _ => "Secure the crash site"
                 };
             }
@@ -216,7 +216,7 @@ namespace FarAwayHome.Gameplay
                 case Stage.RetrieveCore: return "Retrieve the research data core";
                 case Stage.ReturnHome: return "Return to the spaceship";
                 case Stage.Debrief: return "Return to May to debrief";
-                default: return "MISSION COMPLETE - HOMECOMING";
+                default: return "MISSION COMPLETE - INVASION";
             }
         }
 
@@ -246,7 +246,7 @@ namespace FarAwayHome.Gameplay
             }
             float width = Mathf.Min(480f, Screen.width - 24f);
             float x = Mathf.Max(12f, Screen.width - width - 12f);
-            GUI.Box(new Rect(x, 75f, width, 54f), "HOMECOMING  |  " + Objective(), hudStyle);
+            GUI.Box(new Rect(x, 75f, width, 54f), "INVASION  |  " + Objective(), hudStyle);
             if (CurrentStage == Stage.Complete || CurrentStage == Stage.ClearStation || !Near(Target())) return;
             string action = meridianRecovery && CurrentStage == Stage.RetrieveCore ? "Take the flight recorder" :
                 meridianRecovery && CurrentStage == Stage.Debrief ? "Hand the recorder to May" : "Interact";

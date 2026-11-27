@@ -11,20 +11,17 @@ namespace FarAwayHome.Gameplay
     internal sealed class SquadEquipment : MonoBehaviour
     {
         internal static bool CapturesInput { get; private set; }
-        enum Action { PulseGrenade, EnergySword, Shield, Cover, Grapple, Jetpack, Carry, Hack }
+        enum Action { PulseGrenade, EnergySword, Shield, Cover, Grapple, Jetpack, Hack }
         enum CompanionOrder { Follow, Protect, Cover, Rest, More }
         static readonly string[] CompanionLabels={"Follow me","Protect me","Take cover","Rest at home","More actions"};
         static readonly string[] Labels = { "Pulse grenade", "Energy sword", "Shield both", "Take cover",
-            "Grapple to ledge", "Jetpack", "Grab / release prop", "Hack simulated device" };
+            "Grapple to ledge", "Jetpack", "Hack simulated device" };
         readonly Dictionary<Actor,float> nextGrenade = new();
         readonly Dictionary<Actor,float> nextSword = new();
         PlayerCharacterController player;
         PlayerInputHandler input;
         FreeRoamSession session;
-        Rigidbody carried;
-        Transform carryParent;
-        CompanionBedSleep carrier;
-        bool carryGravity, carryKinematic, open, allySelected;
+        bool open, allySelected;
         int selected;
         bool unifiedWheel, companionWheel;
         float gadgetPressed=-1f, companionPressed=-1f, nextWheelStep;
@@ -57,8 +54,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (carried && (!player || !carrier || !carrier.isActiveAndEnabled || carrier.IsSeparated || carrier.VehicleSeated ||
-                (carrier.transform.position-player.transform.position).sqrMagnitude > 144f)) DropObject();
+
             if (!EnvironmentAvailable)
             {
                 CloseMenu();
@@ -162,7 +158,7 @@ namespace FarAwayHome.Gameplay
         {
             Action.Shield => player.GetComponent<MainHubPlayerShield>(),
             Action.Jetpack => player.GetComponent<Jetpack>()?.IsJetpackUnlocked==true,
-            Action.Carry => player.GetComponent<TwoHandGrabber>(),
+
             Action.Cover => false,
             Action.Hack => player.PlayerCamera && Physics.Raycast(player.PlayerCamera.transform.position,
                 player.PlayerCamera.transform.forward,out var hit,5f) && hit.collider.GetComponentInParent<WorldHackPanel>(),
@@ -267,7 +263,7 @@ namespace FarAwayHome.Gameplay
                 Action.Grapple => didHit && Traverse(acting,hit.point -
                     Vector3.ProjectOnPlane(hit.normal,Vector3.up)*.65f,true),
                 Action.Jetpack => allySelected ? Traverse(acting,target,false) : JetpackReady(),
-                Action.Carry => allySelected ? Carry(ally,didHit ? hit.rigidbody : null) : GrabPlayer(),
+
                 Action.Hack => didHit && TryHack(allySelected ? ally : null,hit.collider),
                 _ => false
             };
@@ -461,46 +457,6 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
-        bool GrabPlayer()
-        {
-            if (!player.TryGetComponent<TwoHandGrabber>(out var grabber)) return false;
-            grabber.Toggle(false);
-            return true;
-        }
-
-        bool Carry(CompanionBedSleep ally,Rigidbody item)
-        {
-            if (carried) { DropObject(); return true; }
-            if (!item || item.isKinematic || item.GetComponentInParent<Actor>() ||
-                item.GetComponentInParent<FAHPhoenixGTController>() || item.GetComponentInParent<FAHHoverbike>() ||
-                (item.position-ally.transform.position).sqrMagnitude > 9f) return false;
-            var animator=ally.GetComponentInChildren<Animator>();
-            var hand=animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
-            if (!hand) return false;
-            carried=item;
-            carrier=ally;
-            carryParent=item.transform.parent;
-            carryKinematic=item.isKinematic;
-            carryGravity=item.useGravity;
-            item.linearVelocity=Vector3.zero;
-            item.angularVelocity=Vector3.zero;
-            item.isKinematic=true;
-            item.useGravity=false;
-            item.transform.SetParent(hand,true);
-            item.transform.localPosition=new Vector3(0,.11f,0);
-            return true;
-        }
-
-        void DropObject()
-        {
-            if (!carried) return;
-            carried.transform.SetParent(carryParent,true);
-            carried.isKinematic=carryKinematic;
-            carried.useGravity=carryGravity;
-            carried=null;
-            carrier=null;
-        }
-
         bool TryHack(CompanionBedSleep ally,Collider target)
         {
             var panel=target.GetComponentInParent<WorldHackPanel>();
@@ -540,11 +496,21 @@ namespace FarAwayHome.Gameplay
             GUILayout.EndArea();
         }
 
+        GUIStyle wheelEntry, wheelTitle, wheelHint;
+
         void DrawUnifiedWheel()
         {
-            float radius=Mathf.Min(Screen.height*.235f,175f);
+            wheelEntry ??= new GUIStyle(GUI.skin.button) { wordWrap = true, fontStyle = FontStyle.Bold };
+            wheelTitle ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            wheelHint ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            wheelEntry.fontSize = Mathf.RoundToInt(Mathf.Clamp(Screen.height * .026f, 17f, 30f));
+            wheelTitle.fontSize = wheelEntry.fontSize;
+            wheelHint.fontSize = Mathf.Max(17, wheelEntry.fontSize - 2);
+            float width = Mathf.Clamp(Screen.width * .19f, 128f, 218f);
+            float height = Mathf.Clamp(Screen.height * .083f, 38f, 66f);
+            float radius=Mathf.Min(Screen.height*.285f,Screen.width*.30f,325f);
             var center=new Vector2(Screen.width*.5f,Screen.height*.5f);
-            GUI.Box(new Rect(center.x-108,center.y-34,216,68),companionWheel?"COMPANION COMMANDS":"GADGETS");
+            GUI.Box(new Rect(center.x-width*.56f,center.y-height*.5f,width*1.12f,height),companionWheel?"COMPANION COMMANDS":"GADGETS",wheelTitle);
             var pointer=Event.current.mousePosition-center;
             if(Event.current.type==EventType.MouseMove && pointer.sqrMagnitude>radius*radius*.28f)
                 selected=WheelSlot(new Vector2(pointer.x,-pointer.y),availableWheel.Count);
@@ -555,17 +521,17 @@ namespace FarAwayHome.Gameplay
                 var old=GUI.backgroundColor;
                 if(i==selected) GUI.backgroundColor=new Color(.25f,.83f,1f);
                 int action=availableWheel[i];
-                if(GUI.Button(new Rect(point.x-78f,point.y-23f,156f,46f),
-                    companionWheel?CompanionLabels[action]:Labels[action])) { ChooseWheel(i);GUI.backgroundColor=old;break; }
+                if(GUI.Button(new Rect(point.x-width*.5f,point.y-height*.5f,width,height),
+                    companionWheel?CompanionLabels[action]:Labels[action],wheelEntry)) { ChooseWheel(i);GUI.backgroundColor=old;break; }
                 GUI.backgroundColor=old;
             }
-            GUI.Label(new Rect(center.x-139,center.y+radius+42,278,40),"Stick / mouse   ·   A / Enter   ·   B / Esc");
+            GUI.Label(new Rect(center.x-210,center.y+radius+height*.6f,420,50),"Stick / mouse · A / Enter · B / Esc",wheelHint);
         }
 
         void OnDisable()
         {
             CloseMenu();
-            DropObject();
+
             if (traversal != null) { StopCoroutine(traversal);PlaceTraveler(traversalStart);RestoreTraversal(); }
         }
 

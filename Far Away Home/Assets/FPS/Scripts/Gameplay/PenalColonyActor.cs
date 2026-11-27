@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
     {
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
-        AnimationClipPlayable idle, walk;
+        AnimationClipPlayable idle, walk, run;
         float weight;
         float footstepTimer, motion;
         AudioSource speaker;
@@ -57,11 +57,19 @@ namespace FarAwayHome.Gameplay
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             graph = PlayableGraph.Create(name);
             graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-            mixer = AnimationMixerPlayable.Create(graph, 2);
+            var locomotion = animator.isHuman ? Resources.Load<CityLocomotionProfile>("CityLocomotion") : null;
+            var sprint = locomotion ? locomotion.Run : null;
+            bool canRun = sprint && sprint.isHumanMotion;
+            mixer = AnimationMixerPlayable.Create(graph, canRun ? 3 : 2);
             idle = AnimationClipPlayable.Create(graph, stand);
             walk = AnimationClipPlayable.Create(graph, stride);
             graph.Connect(idle, 0, mixer, 0);
             graph.Connect(walk, 0, mixer, 1);
+            if (canRun)
+            {
+                run = AnimationClipPlayable.Create(graph, sprint);
+                graph.Connect(run, 0, mixer, 2);
+            }
             mixer.SetInputWeight(0, 1f);
             AnimationPlayableOutput.Create(graph, "Campaign animation", animator).SetSourcePlayable(mixer);
             footstep = step;
@@ -89,7 +97,13 @@ namespace FarAwayHome.Gameplay
             if (!graph.IsValid()) return;
             weight = Mathf.MoveTowards(weight, motion > .05f ? 1f : 0f, Time.deltaTime * 5f);
             mixer.SetInputWeight(0, 1f - weight);
-            mixer.SetInputWeight(1, weight);
+            float sprintWeight = run.IsValid() ? Mathf.InverseLerp(2.5f, 4.2f, motion) * weight : 0f;
+            mixer.SetInputWeight(1, weight - sprintWeight);
+            if (run.IsValid())
+            {
+                mixer.SetInputWeight(2, sprintWeight);
+                Loop(run);
+            }
             Loop(idle);
             Loop(walk);
             if (!speaker || weight < .55f) { footstepTimer = .1f; return; }

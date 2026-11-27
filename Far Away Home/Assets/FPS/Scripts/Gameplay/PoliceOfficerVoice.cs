@@ -17,7 +17,6 @@ namespace FarAwayHome.Gameplay
         int previous=-1;
         static PoliceOfficerVoice talking;
         static float globalUntil;
-        GUIStyle caption;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetVoices(){talking=null;globalUntil=0;}
         void Awake()
@@ -50,11 +49,12 @@ namespace FarAwayHome.Gameplay
             return true;
         }
         void OnDisable(){if(voice)voice.Stop();if(talking==this){talking=null;globalUntil=0;}}
+        internal static bool HasCaption => talking && Time.unscaledTime <= talking.subtitleUntil;
+
         void OnGUI()
         {
-            if(talking!=this||Time.unscaledTime>subtitleUntil||PhotoMode.IsActive||CompanionDialogue.Current||FieldTerminal.CapturesInput)return;
-            caption??=new GUIStyle(GUI.skin.box){wordWrap=true};caption.fontSize=Mathf.Max(18,Mathf.RoundToInt(Screen.height/48f));
-            float width=Mathf.Min(Screen.width-40,820);GUI.Box(new Rect((Screen.width-width)/2,Screen.height*.72f,width,60),"POLICE: "+LastLine,caption);
+            if(talking!=this||Time.unscaledTime>subtitleUntil||PhotoMode.IsActive||CompanionDialogue.Current||FieldTerminal.CapturesInput||MarsInvasion.HasStoryCaption)return;
+            ReadableGameText.DrawSubtitle(LastLine, "Police");
         }
     }
 }

@@ -52,7 +52,7 @@ namespace FarAwayHome.Gameplay
             pads[2] = Ground(new Vector3(1066f, -5.96f, -72f));
             leadJet = Fighter(humanFighterPrefab, group.transform, "Maxim's interceptor");
             mayJet = Fighter(humanFighterPrefab, group.transform, "Maxime's interceptor");
-            enemyJet = Fighter(earthFighterPrefab, group.transform, "Commander escape fighter");
+            enemyJet = Fighter(earthFighterPrefab, group.transform, "Earth squadron leader");
             alternateLanding = false;
             PlaceInterceptorPads();
             AddShipEngine(leadJet, shipEngine, .14f, .55f);
@@ -83,7 +83,7 @@ namespace FarAwayHome.Gameplay
                 escapeCommander.GetComponent<InvasionCombatMotion>()?.Step(InvasionCombatMotion.Pose.Walk);
                 if (departure > .2f) escapeCommander.gameObject.SetActive(false);
             }
-            if (FieldTerminal.CapturesInput || !NearLaunch()) return;
+            if (!player.isActiveAndEnabled || FieldTerminal.CapturesInput || PhotoMode.IsActive || !NearLaunch()) return;
             bool board = Keyboard.current?.eKey.wasPressedThisFrame == true ||
                 Gamepad.current?.buttonWest.wasPressedThisFrame == true;
             if (!board) return;
@@ -106,8 +106,7 @@ namespace FarAwayHome.Gameplay
             TrackStreetFighters(lift, false);
             if (lift >= 1f)
             {
-                PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Orbit),leadJet.position,.36f,1f,0f);
-                BeginDogfight();
+                BeginCitySortie();
             }
         }
 
@@ -201,7 +200,7 @@ namespace FarAwayHome.Gameplay
         {
             ClearBolts();
             ownHull = FighterHull;
-            enemyHull = CommanderHull;
+            enemyHull = urbanSortie ? 310f : CommanderHull;
             flightTime = turnPitch = 0f;
             turnYaw = RunwayYaw;
             velocity = 37f;
@@ -221,11 +220,13 @@ namespace FarAwayHome.Gameplay
             enemyJet.localRotation = arrivalHeading * Quaternion.Euler(8f, 7f, 0f);
             leadJet.gameObject.SetActive(true);
             enemyJet.gameObject.SetActive(true);
+            RestartAssaultFlight();
             SetFlightCamera(arrivalHeading);
         }
 
         void TickDogfight()
         {
+            if (!cinema || PhotoMode.IsActive || FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
             var keys = Keyboard.current;
             var pad = Gamepad.current;
             if (fighterDestroyed)
@@ -234,11 +235,14 @@ namespace FarAwayHome.Gameplay
                     (keys?.rKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)) ResetDogfight();
                 return;
             }
-            if (keys?.vKey.wasPressedThisFrame == true || pad?.rightStickButton.wasPressedThisFrame == true)
-                SetCockpitMode(!cockpitView);
+
+            bool firstPerson = SelectedView == MissionView.FirstPerson;
+            if (cockpitView != (firstPerson && cockpitAvailable)) SetCockpitMode(firstPerson);
+            UpdateFlightCrowd();
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             flightTime += dt;
-            var steer = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
+            bool twin = FlightTwinStick;
+            var steer = pad != null ? (twin ? pad.leftStick.ReadValue() : pad.rightStick.ReadValue()) : Vector2.zero;
             if (keys != null)
             {
                 steer.x += (keys.dKey.isPressed || keys.rightArrowKey.isPressed ? 1 : 0) -
@@ -248,23 +252,42 @@ namespace FarAwayHome.Gameplay
             }
             var mouse = Mouse.current;
             var m = mouse != null ? Vector2.ClampMagnitude(mouse.delta.ReadValue(), 120f) : Vector2.zero;
-            turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
-            turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
+            if (twin) { TwinFlightInput(pad, mouse); m = Vector2.zero; }
+            if (twin && steer.sqrMagnitude > .04f)
+            {
+                float wanted = Mathf.Atan2(steer.x, steer.y) * Mathf.Rad2Deg;
+                turnYaw = Mathf.MoveTowardsAngle(turnYaw, wanted, 190f * dt);
+                turnPitch = Mathf.MoveTowards(turnPitch, 0f, 75f * dt);
+            }
+            else if (!twin)
+            {
+                turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
+                turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
+            }
 
             bool boost = keys?.leftShiftKey.isPressed == true || pad?.leftShoulder.isPressed == true;
             bool brake = keys?.leftCtrlKey.isPressed == true || pad?.leftTrigger.ReadValue() > .4f;
             velocity = Mathf.MoveTowards(velocity, boost ? 85f : brake ? 23f : 41f, 67f * dt);
             var heading = Quaternion.Euler(turnPitch, turnYaw, 0);
-            Vector3 travel = leadJet.localPosition + heading * Vector3.forward * velocity * dt;
-            if (travel.magnitude > FlightRadius || Mathf.Abs(travel.y) > FlightCeiling)
+            bool coasting = !twin || steer.sqrMagnitude > .04f;
+            Vector3 travel = leadJet.localPosition + heading * Vector3.forward * (coasting ? velocity * dt : 0f);
+            Vector3 airCenter = urbanSortie ? new Vector3(66f, 84f, 0f) : Vector3.zero;
+            if ((travel - airCenter).magnitude > FlightRadius || (!urbanSortie && Mathf.Abs(travel.y) > FlightCeiling))
             {
-                var home = Quaternion.LookRotation(-leadJet.localPosition.normalized);
+                var home = Quaternion.LookRotation((airCenter - leadJet.localPosition).normalized);
                 heading = Quaternion.RotateTowards(heading, home, 145f * dt);
                 turnYaw = heading.eulerAngles.y;
                 turnPitch = Mathf.DeltaAngle(0, heading.eulerAngles.x);
                 travel = leadJet.localPosition + heading * Vector3.forward * velocity * dt;
-                travel = Vector3.ClampMagnitude(travel, FlightRadius);
-                travel.y = Mathf.Clamp(travel.y, -FlightCeiling, FlightCeiling);
+                travel = airCenter + Vector3.ClampMagnitude(travel - airCenter, FlightRadius);
+                if (!urbanSortie) travel.y = Mathf.Clamp(travel.y, -FlightCeiling, FlightCeiling);
+            }
+            if (urbanSortie)
+            {
+                if (Physics.Raycast(orbit.transform.TransformPoint(travel + Vector3.up * 10f), Vector3.down, out var roof,
+                    65f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && !roof.transform.IsChildOf(orbit.transform))
+                    travel.y = Mathf.Max(travel.y, roof.point.y - orbit.transform.position.y + 13f);
+                travel.y = Mathf.Clamp(travel.y, 69f, 118f);
             }
             leadJet.localPosition = travel;
             leadJet.rotation = heading * Quaternion.Euler(0f, 0f, Mathf.Clamp(-steer.x * 16f - m.x * .08f, -24, 24));
@@ -295,18 +318,43 @@ namespace FarAwayHome.Gameplay
             {
                 ownFire = t + .24f;
                 var launch = leadJet.position + leadJet.forward * 4.9f + leadJet.up * .66f;
-                FireBolt(launch, PlayerAim(launch), true, BoltSpeed, 34f, playerShot: true);
+                FireBolt(launch, SelectFlightAim(launch), true, BoltSpeed, 34f, playerShot: true);
             }
 
-            MoveCommander(dt);
-            FlyWingman(dt);
+            if (enemyHull > 0f)
+            {
+                MoveCommander(dt);
+                FlyWingman(dt);
+                if (urbanSortie)
+                {
+                    var position = enemyJet.localPosition;
+                    position.y = Mathf.Clamp(position.y, 71f, 105f);
+                    enemyJet.localPosition = position;
+                    position = mayJet.localPosition;
+                    position.y = Mathf.Clamp(position.y, 71f, 110f);
+                    mayJet.localPosition = position;
+                }
+            }
+            else FollowCruiseWing(dt);
+            if (!focusJet || !focusJet.gameObject.activeInHierarchy)
+            {
+                var closest = airSquad.Find(plane => plane.Hull > 0f && plane.Ship);
+                focusJet = closest != null ? closest.Ship : null;
+            }
+            TickAssaultJets(dt);
+            if (urbanSortie) TickStreetBattle();
             TickBolts(dt);
 
-            if (enemyHull <= 0f)
+            if (enemyHull <= 0f && !flightLeaderLost)
             {
+                flightLeaderLost = true;
                 ExplodeFighter(enemyJet, true);
                 enemyJet.gameObject.SetActive(false);
+            }
+            if (enemyHull <= 0f && ActiveEscortCount() == 0)
+            {
                 ClearBolts();
+                if (urbanSortie) { LeaveCitySortie(); return; }
                 SetPhase(Phase.Victory);
                 return;
             }
@@ -325,9 +373,16 @@ namespace FarAwayHome.Gameplay
 
         void SetFlightCamera(Quaternion heading)
         {
-            if (cockpitView && waspCockpit)
+            if (FlightTwinStick)
             {
-                cinema.transform.SetPositionAndRotation(waspCockpit.transform.position, leadJet.rotation);
+                Vector3 offset = urbanSortie ? new(0f, 46f, -21f) : new(0f, 91f, -56f);
+                cinema.transform.SetPositionAndRotation(leadJet.position + offset, Quaternion.LookRotation(-offset));
+                return;
+            }
+            if (SelectedView == MissionView.FirstPerson)
+            {
+                                var eyePoint = cockpitView && waspCockpit ? waspCockpit.transform.position : leadJet.position + leadJet.up * 2f + leadJet.forward * 4f;
+                cinema.transform.SetPositionAndRotation(eyePoint, leadJet.rotation);
                 return;
             }
             var cameraPoint = leadJet.position - (heading * Vector3.forward) * 16f + Vector3.up * 6.3f;
@@ -386,7 +441,7 @@ namespace FarAwayHome.Gameplay
         {
             PlayEnemySound(shipCannon, position, playerShot ? .23f : .14f, friendly ? 1.15f : .84f, playerShot ? .15f : 1f);
             var pulse = new GameObject(friendly ? "Interceptor cannon pulse" : "Earth fighter cannon pulse");
-            pulse.layer = OrbitalLayer;
+            pulse.layer = urbanSortie ? 0 : OrbitalLayer;
             pulse.transform.SetParent(orbit.transform, false);
             var line = pulse.AddComponent<LineRenderer>();
             if (!flightBeam)
@@ -412,16 +467,17 @@ namespace FarAwayHome.Gameplay
             {
                 var bolt = bolts[i];
                 var next = bolt.Position + bolt.Direction * bolt.Speed * dt;
-                bool hit = bolt.Friendly ? EnemyHullHit(bolt.Position, next) :
+                bool escortHit = bolt.Friendly && HitFlightEscort(bolt, next);
+                bool hit = bolt.Friendly ? escortHit || (enemyHull > 0f && EnemyHullHit(bolt.Position, next)) :
                     SegmentHits(bolt.Position, next, leadJet.position + Vector3.up, 6.1f);
                 if (hit)
                 {
-                    if (bolt.Friendly)
+                    if (bolt.Friendly && !escortHit)
                     {
                         enemyHull -= bolt.Damage;
                         if (bolt.PlayerShot) hitFlashUntil = Time.unscaledTime + .21f;
                     }
-                    else { ownHull -= bolt.Damage; lastDamage = flightTime; }
+                    else if (!bolt.Friendly && bolt.Damage > 0f) { ownHull -= bolt.Damage; lastDamage = flightTime; }
                 }
                 if (hit || flightTime >= bolt.Expires)
                 {
@@ -458,7 +514,7 @@ namespace FarAwayHome.Gameplay
             if (!effect) return;
             var instance = Instantiate(effect, target.position, Quaternion.identity, orbit.transform);
             instance.transform.localScale = Vector3.one * 2.9f;
-            foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = OrbitalLayer;
+            foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = urbanSortie ? target.gameObject.layer : OrbitalLayer;
             foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>()) if (!ps.isPlaying) ps.Play(false);
             Destroy(instance, 4f);
         }
@@ -530,7 +586,7 @@ namespace FarAwayHome.Gameplay
             {
                 GUI.Box(new Rect(Screen.width * .5f - 242f, Screen.height - 96f, 484f, 60f),
                     "ORBIT CLEAR · " + (alternateLanding ? "Meridian auxiliary apron" : "Meridian departure strip") +
-                    "\nE / X Land · Tab / Y Select site · V / R3 Switch view");
+                    "\nE / X Land · Tab / Y Select site · F5 / R3 Switch view");
                 DrawPhaseCard("ORBIT CLEAR", "Maxime is holding formation", 2.4f);
                 return true;
             }
@@ -540,18 +596,32 @@ namespace FarAwayHome.Gameplay
             if (fighterDestroyed)
             {
                 GUI.Box(new Rect(w * .29f, h * .35f, w * .42f, 125f),
-                    "INTERCEPTOR LOST\nR / A  ·  Retry from orbit", caption);
+                    "INTERCEPTOR LOST\nR / A  ·  Retry this sortie", caption);
                 return true;
             }
-            GUI.Box(new Rect(w * .26f, 38, w * .48f, 61), "EARTH COMMANDER  ·  " + Mathf.CeilToInt(enemyHull / CommanderHull * 100f) + "% HULL", caption);
+            string theater = urbanSortie ? "GLASS MERIDIAN AIR DEFENSE" : "ORBITAL INTERCEPT";
+            GUI.Box(new Rect(w * .26f, 38, w * .48f, 61),
+                $"{theater}\nLeader {Mathf.CeilToInt(Mathf.Max(0f, enemyHull) / (urbanSortie ? 310f : CommanderHull) * 100f)}% · {ActiveEscortCount()} {(urbanSortie ? "strike jets" : "escorts")} remaining", caption);
             GUI.Box(new Rect(22, h - 136, 210, 48), "INTERCEPTOR  ·  " + Mathf.CeilToInt(ownHull / FighterHull * 100f) + "%", caption);
             GUI.Box(new Rect(w * .14f, h - 75, w * .72f, 50),
-                "Mouse / right stick / WASD · Steer   |   Click / Space / RT · Fire   |   Shift / LB · Boost   |   V / right-stick click · View", caption);
-            if (cinema && enemyJet) DrawFlightReticle(w, h);
-            if (cinema && enemyJet)
+                (FlightTwinStick ? "WASD / left stick · Move   |   Mouse / right stick · Aim" : "Mouse / right stick / WASD · Steer") +
+                $"   |   Click / RT · Fire   |   F5 / R3 · {ViewLabel}", caption);
+            if (cinema && FlightTwinStick)
+                GUI.Label(new Rect(flightAim.x * w - 16f, (1f - flightAim.y) * h - 16f, 32f, 32f), "+", caption);
+            else if (cinema && enemyHull > 0f) DrawFlightReticle(w, h);
+            else if (cinema) GUI.Label(new Rect(w * .5f - 16f, h * .5f - 16f, 32f, 32f), "+", caption);
+            foreach (var plane in airSquad)
             {
-                var screen = cinema.WorldToScreenPoint(EnemyFlightCenter);
-                var local = cinema.transform.InverseTransformPoint(EnemyFlightCenter);
+                if (plane.Hull <= 0f || !plane.Ship) continue;
+                Vector3 marker = cinema.WorldToScreenPoint(plane.Ship.position + Vector3.up * 2.4f);
+                if (marker.z <= 0f || marker.x < 18f || marker.x > w - 18f || marker.y < 78f || marker.y > h - 105f) continue;
+                GUI.Label(new Rect(marker.x - 15f, h - marker.y - 13f, 30f, 26f), "◇", caption);
+            }
+            if (cinema && focusJet && focusJet.gameObject.activeInHierarchy)
+            {
+                Vector3 targetPoint = focusJet == enemyJet ? EnemyFlightCenter : focusJet.position;
+                var screen = cinema.WorldToScreenPoint(targetPoint);
+                var local = cinema.transform.InverseTransformPoint(targetPoint);
                 bool visible = screen.z > 0f && screen.x > 44f && screen.x < w - 44f &&
                     screen.y > 90f && screen.y < h - 109f;
                 float x = Mathf.Clamp(screen.x, 62f, w - 62f);
@@ -572,7 +642,7 @@ namespace FarAwayHome.Gameplay
                     }
                 }
                 GUI.Box(new Rect(x - 55, y - 23, 110, 39),
-                    $"{arrow}{Vector3.Distance(leadJet.position, EnemyFlightCenter):0} m", caption);
+                    $"{arrow}{Vector3.Distance(leadJet.position, targetPoint):0} m", caption);
             }
             return true;
         }

@@ -200,11 +200,11 @@ namespace FarAwayHome.Gameplay
         void Styles()
         {
             if(title!=null)return;
-            title=new GUIStyle(GUI.skin.label){fontSize=32,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
+            title=new GUIStyle(GUI.skin.label){fontSize=40,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
             title.normal.textColor=new Color(.80f,.95f,1f);
-            body=new GUIStyle(GUI.skin.label){fontSize=19,wordWrap=true};
+            body=new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true};
             body.normal.textColor=new Color(.86f,.93f,1f);
-            button=new GUIStyle(GUI.skin.button){fontSize=18,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(15,9,4,4)};
+            button=new GUIStyle(GUI.skin.button){fontSize=20,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(10,8,3,3)};
             selected=new GUIStyle(button){fontStyle=FontStyle.Bold};
             selected.normal.textColor=cyan;
         }
@@ -231,7 +231,7 @@ namespace FarAwayHome.Gameplay
                     GUI.Box(new Rect(22f, Screen.height-169f, 260f, 42f), "I  ·  Home inventory locker", button);
                 return;
             }
-            float scale=page is Page.Map or Page.StarMap ? Mathf.Min(Screen.width/1015f,Screen.height/662f) : Mathf.Min(Screen.width/1060f,Screen.height/720f,1.25f);
+            float scale=Mathf.Min((Screen.width-24f)/1000f,(Screen.height-24f)/650f,1.65f);
             Matrix4x4 previous=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1000f*scale)*.5f,(Screen.height-650f*scale)*.5f,0f),Quaternion.identity,Vector3.one*scale);
             Rect panel=new(0f,0f,1000f,650f);
@@ -239,14 +239,14 @@ namespace FarAwayHome.Gameplay
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
             string heading=page switch
             {
-                Page.Map => globeOpen ? "MARS · PLANETARY TRAVEL" : "MARS · DISTRICT MAP",
-                Page.StarMap => "SOL SYSTEM · NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
+                Page.Map => globeOpen ? "MARS · GLOBE" : "MARS · MAP",
+                Page.StarMap => "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.Hub => "PLAYER MENU", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
                 _ => "COMMLINK · MESSAGES"
             };
             GUI.Label(new Rect(30f,20f,540f,53f),heading,title);
             if (page == Page.Map && Player.isActiveAndEnabled && GUI.Button(new Rect(523,26,160,38),
-                globeOpen ? "District map (G / X)" : "Mars globe (G / X)", globeOpen ? selected : button)) ToggleGlobe();
+                globeOpen ? "Map · G/X" : "Globe · G/X", globeOpen ? selected : button)) ToggleGlobe();
             if (Player.gameObject.activeInHierarchy && page == Page.Map && GUI.Button(new Rect(693,26,147,38),"Inventory (I)",button)) SetPage(Page.Inventory);
             else if (page == Page.Inventory && GUI.Button(new Rect(693,26,147,38),"Map (M)",button)) SetPage(Page.Map);
             else if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(693,26,147,38),"Trails · RB",button)) SetPage(Page.Trails);

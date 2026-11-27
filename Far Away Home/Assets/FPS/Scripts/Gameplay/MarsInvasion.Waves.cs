@@ -68,9 +68,8 @@ namespace FarAwayHome.Gameplay
                 attackers[i].NextShot = Time.time + .5f + i * .1f;
             }
             foreach (var position in waveTargets) PodImpact(position);
-            DeployDefenders();
             reinforcementsIncoming = false;
-            Announce("Earth infantry have landed · Fight alongside the Martian defenders");
+            Announce("Earth infantry have landed · Protect the residents");
             return true;
         }
 

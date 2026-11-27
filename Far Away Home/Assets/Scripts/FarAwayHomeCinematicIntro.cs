@@ -21,10 +21,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     [Header("Optional recorded flythrough behind title and Press Start")]
     public VideoClip FlythroughVideo;
-    [Header("Opening story (after selecting Free Roam or Homecoming)")]
+    [Header("Opening story (after the studio logos)")]
     public VideoClip OpeningStoryVideo;
     VideoPlayer m_StoryVideo;
-    bool m_StoryCinematic;
+    bool m_StoryCinematic, m_StoryHandled;
+    float LogoEnd => FirstLogoSeconds + SecondLogoSeconds;
     float m_StoryPrepareDeadline;
     VideoPlayer m_Video;
     Texture2D m_White;
@@ -60,6 +61,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_White.Apply();
         m_White.hideFlags = HideFlags.DontSave;
         m_Elapsed = 0f;
+        if (!OpeningStoryVideo)
+        {
+            var opening = Resources.Load<OpeningStoryVideoAsset>("IntroMenu/OpeningStory");
+            if (opening) OpeningStoryVideo = opening.Clip;
+        }
         m_EndlessFloor = Resources.Load<Texture2D>("IntroMenu/EndlessFloor");
         if (!m_EndlessFloor && FlythroughVideo != null)
         {
@@ -86,18 +92,29 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void Update()
     {
-        m_Elapsed += Time.unscaledDeltaTime;
-        // The story cinematic owns input until it ends or is skipped.
         if (m_StoryCinematic)
         {
-            bool skip = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
-                        (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
-            if (skip || (m_StoryVideo != null && !m_StoryVideo.isPrepared &&
-                         Time.realtimeSinceStartup > m_StoryPrepareDeadline))
-                CompleteStoryVideo();
+            var keys = Keyboard.current;
+            var controller = Gamepad.current;
+            bool skip = AllowSkip && (keys?.escapeKey.wasPressedThisFrame == true ||
+                keys?.enterKey.wasPressedThisFrame == true || controller?.startButton.wasPressedThisFrame == true ||
+                controller?.buttonSouth.wasPressedThisFrame == true);
+            bool stalled = !m_StoryVideo || (m_StoryVideo.frame < 0 &&
+                Time.realtimeSinceStartup > m_StoryPrepareDeadline);
+            if (skip || stalled) CompleteStoryVideo();
             return;
         }
-        float introEnd = FirstLogoSeconds + SecondLogoSeconds + TitleRevealSeconds;
+        m_Elapsed += Time.unscaledDeltaTime;
+        if (!m_StoryHandled && m_Elapsed >= LogoEnd)
+        {
+            m_StoryHandled = true;
+            if (OpeningStoryVideo)
+            {
+                BeginStoryVideo();
+                return;
+            }
+        }
+        float introEnd = LogoEnd + TitleRevealSeconds;
         if (m_Elapsed >= introEnd) m_Menu = true;
         var keyboard = Keyboard.current;
         var pad = Gamepad.current;
@@ -131,7 +148,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (!confirm) return;
         if (!m_Menu)
         {
-            if (AllowSkip) { m_Elapsed = introEnd; m_Menu = true; }
+            if (AllowSkip)
+            {
+                if (!m_StoryHandled && OpeningStoryVideo) m_Elapsed = LogoEnd;
+                else { m_Elapsed = introEnd; m_Menu = true; }
+            }
         }
         else if (m_ModeSelection) StartGame();
         else OpenModeSelection();
@@ -152,13 +173,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             return;
         }
 
-        // Preserve the established Free Roam and Homecoming flow, including
-        // the Homecoming briefing: insert the user's full MP4 before it.
-        if (OpeningStoryVideo != null)
-        {
-            BeginStoryVideo();
-            return;
-        }
         BeginSelectedMode();
     }
 
@@ -174,8 +188,14 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_StoryVideo.clip = OpeningStoryVideo;
         m_StoryVideo.renderMode = VideoRenderMode.APIOnly;
         m_StoryVideo.audioOutputMode = VideoAudioOutputMode.Direct;
-        m_StoryVideo.controlledAudioTrackCount = 1;
-        m_StoryVideo.EnableAudioTrack(0, true);
+        m_StoryVideo.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+        m_StoryVideo.waitForFirstFrame = true;
+        if (OpeningStoryVideo.audioTrackCount > 0)
+        {
+            m_StoryVideo.controlledAudioTrackCount = 1;
+            m_StoryVideo.EnableAudioTrack(0, true);
+            m_StoryVideo.SetDirectAudioVolume(0, 1f);
+        }
         m_StoryVideo.prepareCompleted += OnStoryPrepared;
         m_StoryVideo.loopPointReached += OnStoryEnded;
         m_StoryVideo.errorReceived += OnStoryError;
@@ -209,7 +229,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             Destroy(m_StoryVideo);
             m_StoryVideo = null;
         }
-        BeginSelectedMode();
+        m_Elapsed = LogoEnd;
+        if (m_Video) m_Video.Play();
     }
 
     void BeginSelectedMode()
@@ -243,6 +264,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
         m_Prologue = false;
         PenalColonyCampaign.Selected = false;
+        Time.timeScale = 1f;
         FreeRoamSession.RequestHomecoming(m_Homecoming);
         m_Loading = true;
         StartCoroutine(LoadGame());
@@ -259,9 +281,9 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         if (m_Title != null) return;
         m_Title = Style(72, FontStyle.Bold, Color.white);
-        m_Subtitle = Style(22, FontStyle.Normal, new Color(.47f, .88f, 1f));
-        m_Prompt = Style(26, FontStyle.Bold, Color.white);
-        m_Small = Style(15, FontStyle.Normal, new Color(.65f, .83f, .95f));
+        m_Subtitle = Style(27, FontStyle.Normal, new Color(.47f, .88f, 1f));
+        m_Prompt = Style(36, FontStyle.Bold, Color.white);
+        m_Small = Style(22, FontStyle.Normal, new Color(.65f, .83f, .95f));
     }
 
     static GUIStyle Style(int size, FontStyle weight, Color color)
@@ -319,7 +341,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             Fill(new Rect(0, 0, w, h), Color.black);
             if (m_StoryVideo != null && m_StoryVideo.isPrepared && m_StoryVideo.texture != null)
                 GUI.DrawTexture(new Rect(0, 0, w, h), m_StoryVideo.texture, ScaleMode.ScaleToFit);
-            if (GUI.Button(new Rect(w - 160, 16, 144, 40), "Skip cinematic"))
+            if (AllowSkip && GUI.Button(new Rect(w - 160, 16, 144, 40), "Skip cinematic"))
                 CompleteStoryVideo();
             GUI.depth = oldDepth;
             return;
@@ -378,20 +400,21 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             return;
         }
 
-        m_Prompt.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .024f, 14f, 26f));
+        m_Prompt.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .035f, 23f, 48f));
+        m_Small.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .021f, 17f, 30f));
         if (!m_ModeSelection)
         {
-            var start = new Rect(w * .35f, h * .64f, w * .30f, h * .085f);
+            var start = new Rect(w * .30f, h * .62f, w * .40f, h * .11f);
             Fill(start, new Color(.02f, .20f, .30f, .92f));
             Fill(new Rect(start.x, start.y, start.width, 2f), new Color(.2f, .9f, 1f));
             if (GUI.Button(start, "PRESS START", m_Prompt)) OpenModeSelection();
-            GUI.Label(new Rect(w * .08f, h * .83f, w * .84f, h * .06f), "ENTER / A / START", m_Small);
+            GUI.Label(new Rect(w * .08f, h * .81f, w * .84f, h * .12f), "ENTER / A / START", m_Small);
             return;
         }
 
-        DrawMode(new Rect(w * .17f, h * .64f, w * .31f, h * .085f), "FREE ROAM", false);
-        DrawMode(new Rect(w * .52f, h * .64f, w * .31f, h * .085f), "MISSION 01 · HOMECOMING", true);
-        GUI.Label(new Rect(w * .08f, h * .83f, w * .84f, h * .06f),
+        DrawMode(new Rect(w * .085f, h * .61f, w * .395f, h * .16f), "FREE ROAM", false);
+        DrawMode(new Rect(w * .52f, h * .61f, w * .395f, h * .16f), "INVASION\nMISSION 01", true);
+        GUI.Label(new Rect(w * .08f, h * .81f, w * .84f, h * .12f),
             "← / → OR D-PAD TO SELECT   ·   ENTER / SPACE / A TO START", m_Small);
     }
 

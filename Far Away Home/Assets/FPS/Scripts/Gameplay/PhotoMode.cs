@@ -19,6 +19,11 @@ namespace FarAwayHome.Gameplay
         static int s_ClosedFrame = -1;
 
         internal static bool IsActive => s_Open != null;
+
+        internal static void CloseForCinematic()
+        {
+            if (s_Open) s_Open.Close();
+        }
         internal static bool TryGetCompanionGazeTarget(out Vector3 position, out bool enabled)
         {
             position = s_Open && s_Open.m_View ? s_Open.m_View.transform.position : Vector3.zero;
@@ -81,12 +86,17 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput)
+            {
+                if (s_Open == this) Close();
+                return;
+            }
             if (LakeRaceIntroduction.IsActive) return;
             if (s_Mounted ? s_Mounted != this : !m_Player) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             bool toggle = (keyboard != null && keyboard.f10Key.wasPressedThisFrame) ||
-                          (pad != null && pad.rightStickButton.wasPressedThisFrame);
+                          (pad != null && pad.rightStickButton.wasPressedThisFrame && (!MarsInvasion.ViewControlActive || IsActive));
             if (s_Open != this)
             {
                 if (toggle) Open();
@@ -141,7 +151,8 @@ namespace FarAwayHome.Gameplay
 
         void Open()
         {
-            if (IsActive || DriverUnavailable || (!m_MountedCamera && (!m_Input || !m_Input.CanProcessInput())) ||
+            if (IsActive || DriverUnavailable || FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput ||
+                (!m_MountedCamera && (!m_Input || !m_Input.CanProcessInput() || m_Input.ActivityCapturesInput)) ||
                 Time.timeScale <= 0f || DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive)
                 return;
 

@@ -60,7 +60,7 @@ namespace FarAwayHome.Gameplay
             {
                 waspCockpit = Instantiate(cockpitPrefab, leadJet, false);
                 waspCockpit.transform.localPosition = new Vector3(0f, 1.19f, .48f);
-                SetRenderLayer(waspCockpit.transform, OrbitalLayer);
+                SetRenderLayer(waspCockpit.transform, urbanSortie ? leadJet.gameObject.layer : OrbitalLayer);
             }
 
             CacheEnemyFlightBounds();

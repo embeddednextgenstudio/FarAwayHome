@@ -50,7 +50,9 @@ namespace FarAwayHome.Gameplay
                 for (int i = 0; i < slots.Length; i++)
                 {
                     var source = slots[i];
-                    if (!source || source.shader.name != "Sci-Fi Space Station/PBR Basic") continue;
+                    if (!source) continue;
+                    var originalShader = source.shader;
+                    if (!originalShader || originalShader.name != "Sci-Fi Space Station/PBR Basic") continue;
                     if (!guardSurfaces.TryGetValue(source, out var surface))
                     {
                         surface = new Material(Shader.Find("Universal Render Pipeline/Lit"))

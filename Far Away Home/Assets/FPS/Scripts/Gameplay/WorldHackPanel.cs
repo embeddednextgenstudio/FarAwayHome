@@ -156,41 +156,46 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        GUIStyle terminalTitle, terminalBody, terminalButton, terminalField;
+
         void DrawTerminal()
         {
+            terminalBody ??= new GUIStyle(GUI.skin.label) { fontSize = 21, wordWrap = true, richText = false };
+            terminalBody.normal.textColor = new Color(.73f,.96f,.91f);
+            terminalTitle ??= new GUIStyle(terminalBody) { fontSize = 33, fontStyle = FontStyle.Bold };
+            terminalButton ??= new GUIStyle(GUI.skin.button) { fontSize = 21, wordWrap = true };
+            terminalField ??= new GUIStyle(GUI.skin.textField) { fontSize = 22 };
             var old = GUI.matrix;
-            float scale = Mathf.Clamp(Screen.height / 900f, .6f, 1.6f);
+            float scale = Mathf.Min((Screen.width-24f)/850f,(Screen.height-24f)/562f,1.65f);
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float width = Mathf.Min(850f, Screen.width / scale - 32f), height = 562f;
             float x = (Screen.width / scale - width) * .5f, y = (Screen.height / scale - height) * .5f;
             GUILayout.BeginArea(new Rect(x,y,width,height), GUI.skin.box);
-            GUILayout.Label("DEVICE RECOVERY · " + deviceType.ToString().ToUpperInvariant());
+            GUILayout.Label("DEVICE RECOVERY · " + deviceType.ToString().ToUpperInvariant(), terminalTitle);
             GUILayout.BeginHorizontal();
             consoleScroll = GUILayout.BeginScrollView(consoleScroll, GUILayout.Height(301f));
-            var style = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, richText = false };
-            style.normal.textColor = new Color(.59f,.94f,.81f);
-            GUILayout.Label(terminal.Output, style);
+            GUILayout.Label(terminal.Output, terminalBody);
             GUILayout.EndScrollView();
             GUILayout.BeginVertical(GUILayout.Width(260f));
             var commands = WorldHackTerminal.Suggested;
             for (int i = 0; i < commands.Length; i++)
-                if (GUILayout.Button((i == selectedCommand ? "> " : "  ") + commands[i]))
+                if (GUILayout.Button((i == selectedCommand ? "> " : "  ") + commands[i], terminalButton))
                 { selectedCommand = i; Submit(commands[i]); }
-            GUILayout.Label("Xbox · D-pad Up/Down   A Run   B Close");
+            GUILayout.Label("Xbox · D-pad selects\nA runs · B closes", terminalBody);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            GUILayout.Label(terminal.Prompt);
+            GUILayout.Label(terminal.Prompt, terminalBody);
             GUILayout.BeginHorizontal();
             GUI.SetNextControlName("Device command");
-            command = GUILayout.TextField(command, 132);
+            command = GUILayout.TextField(command, 132, terminalField);
             if (focusCommand) { GUI.FocusControl("Device command"); focusCommand = false; }
             bool enter = Event.current.type == EventType.KeyDown &&
                 (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
             if (enter) Event.current.Use();
-            if (GUILayout.Button("Run", GUILayout.Width(76f)) || enter)
+            if (GUILayout.Button("Run", terminalButton, GUILayout.Width(76f)) || enter)
             { Submit(command); command = ""; focusCommand = true; }
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("Close · Esc / B")) Close();
+            if (GUILayout.Button("Close · Esc / B", terminalButton)) Close();
             GUILayout.EndArea();
             GUI.matrix = old;
         }

@@ -297,7 +297,7 @@ namespace FarAwayHome.Gameplay
                 return "Disembark before travelling.";
             var session = FindAnyObjectByType<FreeRoamSession>();
             if (!session || session.Player != Player) return "Travel is unavailable here.";
-            if (session.OpeningInProgress) return "Complete Homecoming before using planetary travel.";
+            if (session.OpeningInProgress) return "Complete Invasion before using planetary travel.";
             return null;
         }
 

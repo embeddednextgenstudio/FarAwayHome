@@ -182,6 +182,8 @@ namespace FarAwayHome.Gameplay
             flash.enabled = false;
         }
 
+        internal bool IsPolice => police;
+
         void Update()
         {
             if (!player || !agent || riding) return;
@@ -204,8 +206,9 @@ namespace FarAwayHome.Gameplay
             Vector3 eye = transform.position + Vector3.up * 1.52f;
             Vector3 target = stolen ? stolen.position + Vector3.up * 1.22f : player.PlayerCamera.transform.position;
             Vector3 toward = target - eye;
-            bool tracking = now < lastSeen;
-            bool hostile = !police || now < retaliateUntil;
+            bool assault = police && MarsInvasion.StreetBattleAt(transform.position);
+            bool tracking = !assault && now < lastSeen;
+            bool hostile = !police || (!assault && now < retaliateUntil);
             if(police && voice)
             {
                 if(voiceWasHostile && !hostile)voice.TrySpeak(PoliceVoiceContext.Clear,true);
@@ -260,7 +263,7 @@ namespace FarAwayHome.Gameplay
 
         void OnHit(float damage, GameObject source)
         {
-            if (!source || !source.transform.IsChildOf(player.transform)) return;
+            if (!source || !source.transform.IsChildOf(player.transform) || (police && MarsInvasion.StreetBattleAt(transform.position))) return;
             if (police)
             {
                 Provoke();
@@ -290,7 +293,8 @@ namespace FarAwayHome.Gameplay
             if (lengthSquared < .0001f) return;
             foreach (var officer in Police)
             {
-                if (officer.respawnAt > 0f || !officer.player || source != officer.player.gameObject) continue;
+                if (officer.respawnAt > 0f || !officer.player || source != officer.player.gameObject ||
+                    MarsInvasion.StreetBattleAt(officer.transform.position)) continue;
                 Vector3 center = officer.transform.position + Vector3.up;
                 Vector3 nearest = from + Mathf.Clamp01(Vector3.Dot(center - from, segment) / lengthSquared) * segment;
                 if ((nearest - center).sqrMagnitude > 1.25f * 1.25f) continue;

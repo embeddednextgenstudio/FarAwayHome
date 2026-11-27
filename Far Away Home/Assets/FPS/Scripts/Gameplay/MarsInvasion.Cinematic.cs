@@ -4,15 +4,19 @@ namespace FarAwayHome.Gameplay
 {
     public static class HomecomingPrologue
     {
+        static GUIStyle continueButton;
         public static int Length => MarsInvasion.Prologue.Length;
         public static bool Draw(ref GUIStyle style, int characterCount)
         {
             float w = Screen.width, h = Screen.height;
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.blackTexture);
             style ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.MiddleLeft };
-            style.fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(w / 42f, h / 25f), 12f, 29f));
-            GUI.Label(new Rect(w * .15f, h * .1f, w * .7f, h * .74f), MarsInvasion.Prologue.Substring(0, Mathf.Clamp(characterCount, 0, Length)), style);
-            return GUI.Button(new Rect(w * .33f, h * .88f, w * .34f, 34f), characterCount < Length ? "Enter / A  ·  Reveal text" : "Enter / A  ·  Continue");
+            style.fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(w / 32f, h / 26f), 20f, 42f));
+            GUI.Label(new Rect(w * .09f, h * .07f, w * .82f, h * .77f), MarsInvasion.Prologue.Substring(0, Mathf.Clamp(characterCount, 0, Length)), style);
+            continueButton ??= new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, wordWrap = true };
+            continueButton.fontSize = Mathf.RoundToInt(Mathf.Clamp(h * .031f, 18f, 34f));
+            return GUI.Button(new Rect(w * .25f, h * .875f, w * .5f, Mathf.Max(36f, h * .07f)),
+                characterCount < Length ? "Enter / A · Reveal text" : "Enter / A · Continue", continueButton);
         }
     }
 

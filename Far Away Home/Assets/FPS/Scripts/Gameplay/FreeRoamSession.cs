@@ -56,6 +56,7 @@ namespace FarAwayHome.Gameplay
         Health health;
         bool ready, resetting, confirmReset, saveReadOnly, homecomingRun;
         static bool homecomingRequested;
+        internal static bool InvasionLaunchRequested => homecomingRequested;
 
         public static void RequestHomecoming(bool selected) => homecomingRequested = selected;
 
@@ -121,6 +122,7 @@ namespace FarAwayHome.Gameplay
 
         void StartHomecoming()
         {
+            PhotoMode.CloseForCinematic();
             foreach (var mission in FindObjectsByType<HomecomingMission>(FindObjectsInactive.Include))
             {
                 if (mission.gameObject.scene != gameObject.scene) continue;

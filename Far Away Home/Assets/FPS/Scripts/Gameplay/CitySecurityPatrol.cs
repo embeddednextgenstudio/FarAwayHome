@@ -56,9 +56,17 @@ namespace FarAwayHome.Gameplay
             active.shot = owner.WeaponCatalog.Select(w=>w.Prefab?w.Prefab.ShootSfx:null).FirstOrDefault(c=>c);
         }
 
+        internal static bool IsOfficer(Health health)
+        {
+            if (!active || !health) return false;
+            foreach (var unit in active.units)
+                if (unit.Health == health) return true;
+            return false;
+        }
+
         internal static void ReportPoliceHit(Vector3 point, GameObject source)
         {
-            if (!active || !source || !active.player ||
+            if (!active || !source || !active.player || MarsInvasion.StreetBattleAt(point) ||
                 source.GetComponentInParent<PlayerCharacterController>() != active.player) return;
             bool newAlert = Time.time >= active.alertUntil || active.alertDistrict != CityStreet.District(point);
             active.alertDistrict = CityStreet.District(point);
@@ -94,7 +102,7 @@ namespace FarAwayHome.Gameplay
                         a.name=="MainHub_FemaleSoldier_Companion");
                 allyHealth = ally && ally.isActiveAndEnabled ? ally.GetComponent<Health>() : null;
             }
-            if (session.OpeningInProgress)
+            if (session.OpeningInProgress || MarsInvasion.StreetBattleAt(viewer))
             {
                 if (suspect != null) EndStreetIncident();
                 nextStreetIncident = now + 22f;
@@ -450,14 +458,17 @@ namespace FarAwayHome.Gameplay
                 unit.RestoreAt=0f;
             }
 
-            Health target=null;
+            bool assault = MarsInvasion.StreetBattleAt(unit.Body.position);
+            Health target = assault ? MarsInvasion.AssaultThreat(unit.Body.position, 36f) : null;
+            if (!CanSee(unit, target)) target = null;
+            searching &= !assault;
             if (searching && unit.IsBot)
             {
                 if (CanSee(unit,playerHealth)) target=playerHealth;
                 else if (CanSee(unit,allyHealth)) target=allyHealth;
             }
             else if (searching && CanSee(unit,playerHealth)) target=playerHealth;
-            if (!target && !unit.IsBot && !carToSteal)
+            if (!target && !assault && !unit.IsBot && !carToSteal)
             {
                 if (Alive(suspect) && CanSee(unit, suspect.Health)) target = suspect.Health;
                 else if (Alive(rival) && CanSee(unit, rival.Health)) target = rival.Health;

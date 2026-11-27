@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion : MonoBehaviour
     {
-        enum Phase { Waiting, Cutscene, Battle, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Dogfight, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol }
+        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol }
         internal const string Prologue =
             "When a nuclear strike hit New York, millions lost their homes. Some left Earth for Mars, hoping to start over.\n\n" +
             "They built cities under a red sky. For a time, the colonies believed the war was behind them.\n\n" +
@@ -26,6 +26,8 @@ namespace FarAwayHome.Gameplay
             ("Redstone", new Vector3(192, -12.31f, -93))
         };
         internal static bool CapturesInput { get; private set; }
+        internal static bool PresentationOwnsInput => CapturesInput ||
+            (streetDirector && streetDirector.mission && streetDirector.phase == Phase.Waiting);
 
         sealed class Combatant
         {
@@ -38,9 +40,12 @@ namespace FarAwayHome.Gameplay
             internal float ReloadAt;
             internal float FireAt;
             internal Transform Target;
-            internal Vector3 AimAt;
-            internal bool Friendly;
-            internal bool Commander => Health.MaxHealth >= 300f && !Friendly;
+            internal Vector3 AimAt, RoamGoal, PathGoal;
+            internal HumanHitRegion AimedRegion;
+            internal float RoamUntil, NextPath;
+            internal int RoamTurn;
+            internal NavMeshPath Path;
+            internal bool Friendly, Commander;
             internal bool Alive => Body && Health.CurrentHealth > 0f;
             internal Vector3 Aim => Body.transform.position + Vector3.up * 1.28f;
         }
@@ -62,7 +67,7 @@ namespace FarAwayHome.Gameplay
         PenalColonyCast cast;
         GameObject commanderModel, soldierModel, civilianModel;
         GameObject group;
-        Combatant[] defenders;
+
         AudioClip commanderShot, soldierShot, commanderDeath, soldierDeath;
         GameObject[] men;
         Combatant[] attackers;
@@ -81,7 +86,7 @@ namespace FarAwayHome.Gameplay
         GUIStyle caption;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => CapturesInput = false;
+        static void ResetStatics() { CapturesInput = false; storyCaptionUntil = 0f; ResetMissionView(); }
 
         internal static bool Install(FreeRoamSession session, HomecomingMission mission = null, Action beginMission = null)
         {
@@ -105,6 +110,8 @@ namespace FarAwayHome.Gameplay
             director.beginMission = beginMission;
             director.SetPhase(mission ? Phase.Waiting : Phase.Patrol);
             director.nextRaid = Time.time + 95f;
+            RegisterStreetBattle(director);
+            if (mission) director.AttachMissionView();
             return true;
         }
 
@@ -122,14 +129,10 @@ namespace FarAwayHome.Gameplay
                 }
                 var enemy = attackers.FirstOrDefault(a => a.Alive);
                 if (enemy == null) return false;
-                point = enemy.Body.transform;
-                label = enemy.Commander ? "Stop the Earth commander" : "Repel the Earth assault force";
+                point = ClosestAssaultTarget(player.transform.position)?.Body.transform ?? enemy.Body.transform;
+                label = "Eliminate Earth forces · protect residents";
             }
-            else if (phase == Phase.HoverPursuit && pursuitCraft)
-            {
-                point = pursuitCraft.IsDriving ? pursuitMarker : pursuitCraft.transform;
-                label = pursuitCraft.IsDriving ? "Pursue the commander's hovercraft" : "Mount the tandem hovercraft with Maxime";
-            }
+            else if (phase == Phase.Portals) return PortalObjective(out point, out label);
             else if (phase == Phase.Runway && leadJet)
             {
                 point = landingBoardingMarker ? landingBoardingMarker : leadJet;
@@ -155,15 +158,11 @@ namespace FarAwayHome.Gameplay
                 case Phase.Runway:
                     cue = MarsScore.Cue.Approach;
                     return true;
-                case Phase.Disarm:
-                case Phase.Brawl:
-                case Phase.HoverIntro:
-                case Phase.HoverPursuit:
-                    cue = MarsScore.Cue.Combat;
-                    return true;
+                case Phase.Portals:
                 case Phase.Battle:
                     cue = groundWave > 1 ? MarsScore.Cue.Reinforcements : MarsScore.Cue.Combat;
                     return true;
+                case Phase.Ascent:
                 case Phase.Launching:
                     cue = MarsScore.Cue.Transit;
                     return true;
@@ -200,6 +199,8 @@ namespace FarAwayHome.Gameplay
         {
             CompanionCameraOverlay.SetFlightComms(may, next == Phase.Dogfight || next == Phase.OrbitCruise);
             phase = next;
+            if (next == Phase.Runway && tacticalCamera) tacticalCamera.ResetCrowd();
+            if (next is Phase.Recovery or Phase.Debrief) RetireStreetBattle();
             if (next is Phase.Launching or Phase.Debrief or Phase.Recovery) SetRaidBlackout(false);
             if (next == Phase.Launching) Speak("janet_launch", "Maxime", MayLaunch, true);
 
@@ -210,13 +211,14 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!player) return;
+            if (mission) UpdateMissionView();
             float elapsed = Time.unscaledTime - since;
             bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true ||
                         Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
             switch (phase)
             {
                 case Phase.Waiting:
-                    if (elapsed > .3f) BeginOpening();
+                    if (elapsed > .3f) StartOpeningOnce();
                     break;
                 case Phase.Cutscene:
                     StageCutscene(elapsed);
@@ -228,18 +230,15 @@ namespace FarAwayHome.Gameplay
                         SetRaidBlackout(true, true);
                         DamageStreet();
                         DeployAttackers();
-                        DeployDefenders();
                         ReleaseCamera();
                         SetPhase(Phase.Battle);
                     }
                     break;
                 case Phase.Battle: TickBattle(); break;
-                case Phase.Disarm: TickDisarm(elapsed); break;
-                case Phase.Brawl: TickBrawl(); break;
-                case Phase.HoverIntro: TickHoverIntro(elapsed); break;
-                case Phase.HoverPursuit: TickHoverPursuit(); break;
+                case Phase.Portals: TickPortalCampaign(); break;
                 case Phase.Runway: TickRunway(elapsed); break;
                 case Phase.Launching: TickLaunch(elapsed); break;
+                case Phase.Ascent: TickInvasionAscent(elapsed); break;
                 case Phase.Dogfight: TickDogfight(); break;
                 case Phase.Victory:
                     TickOrbitalVictory(elapsed);
@@ -265,9 +264,33 @@ namespace FarAwayHome.Gameplay
 
         bool NearMay() => may && (may.position - player.transform.position).sqrMagnitude <= 20.25f;
 
+        void StartOpeningOnce()
+        {
+            try
+            {
+                BeginOpening();
+            }
+            catch (Exception error)
+            {
+                SetPhase(Phase.OpeningFailed);
+                ReleaseCamera();
+                EndMayCombatMotion();
+                RestoreMayInMeridian();
+                RetireStreetBattle();
+                if (group)
+                {
+                    group.SetActive(false);
+                    Destroy(group);
+                    group = null;
+                }
+                Debug.LogException(error, this);
+            }
+        }
+
         void BeginOpening()
         {
             may = mission ? mission.Companion : null;
+            KeepSingleMaxime();
             if (!may || !player.PlayerCamera)
             {
                 FinishOpening();
@@ -306,6 +329,8 @@ namespace FarAwayHome.Gameplay
 
         void TakeCamera()
         {
+            PhotoMode.CloseForCinematic();
+            tacticalCamera?.Suspend();
             CapturesInput = true;
             var camera = player.PlayerCamera;
             playerViewEnabled = camera.enabled;
@@ -363,7 +388,11 @@ namespace FarAwayHome.Gameplay
             EndOrbitalShot();
             time -= OpeningStreetAt;
             LandPods(false, time);
-            if (time >= 2.35f) SetRaidBlackout(true);
+            if (time >= 2.35f)
+            {
+                SetRaidBlackout(true);
+                RaiseResidentAlarm();
+            }
             if (time >= 3.35f) DamageStreet();
             if (time >= 3.6f) DeployAttackers();
             if (time >= 3.6f && time < 7f)
@@ -375,7 +404,6 @@ namespace FarAwayHome.Gameplay
                     civilian.GetComponent<PenalColonyActor>()?.SetLocomotion(2.2f);
                 }
             }
-            if (time >= 4.25f) DeployDefenders();
             if (time >= 6f) Support(may, true);
             if (time >= 7f && !streetLinePlayed)
             {
@@ -467,36 +495,15 @@ namespace FarAwayHome.Gameplay
                 float spread = (i / 2 - 2) * 2.4f;
                 Vector3 spot = i == 0 ? raidCenter : Ground(raidCenter + new Vector3(depth, 0f, spread));
                 attackers[i] = SpawnEnemy(i == 0 ? "Earth field commander" : $"Earth infantry {i:00}",
-                    i == 0 ? commanderModel : soldierModel, spot, i == 0 ? 420f : 120f, 1.78f);
+                    i == 0 ? commanderModel : soldierModel, spot, i == 0 ? 120f : 75f, 1.78f, commander: i == 0);
                 attackers[i].NextShot += i * .12f;
             }
 
-            var alliedCompanion = phase == Phase.Patrol ? CompanionBedSleep.CommandOwner : null;
-            bool accompanied = phase != Phase.Patrol || (alliedCompanion &&
-                (alliedCompanion.transform.position - player.transform.position).sqrMagnitude < 30f * 30f);
-            defenders = new Combatant[accompanied ? 8 : 9];
-            for (int i = 0; i < defenders.Length; i++)
-            {
-                float spread = (i / 2 - 1.5f) * 2.8f;
-                Vector3 spot = Ground(raidCenter + new Vector3(-11f - (i % 2) * 3f, 0f, spread));
-                var volunteer = i != 0 && i % 3 == 0 && cast.Mara ? cast.Mara : cast.Guard;
-                defenders[i] = SpawnEnemy($"Mars defender {i + 1:00}", volunteer, spot, 135f, 1.75f, true);
-                defenders[i].Body.SetActive(false);
-            }
-        }
-
-        void DeployDefenders()
-        {
-            foreach (var ally in defenders)
-            {
-                if (ally.Body.activeSelf) continue;
-                ally.Body.SetActive(true);
-                ally.NextShot = Time.time + .4f + UnityEngine.Random.Range(0f, .7f);
-            }
+            BeginStreetBattle();
         }
 
         Combatant SpawnEnemy(string label, GameObject prefab, Vector3 point, float hp, float height,
-            bool friendly = false)
+            bool friendly = false, bool commander = false)
         {
             var root = new GameObject(label);
             root.transform.SetParent(group.transform, false);
@@ -507,7 +514,7 @@ namespace FarAwayHome.Gameplay
             HeroCelLighting.Attach(model);
             var animator = model.GetComponentInChildren<Animator>(true);
             var presentation = root.AddComponent<FAHHumanCombatImpact>();
-            presentation.Configure(animator, friendly, hp >= 300f);
+            presentation.Configure(animator, friendly, commander);
             var motion = InvasionCombatMotion.Attach(root, model.transform);
             var box = root.AddComponent<CapsuleCollider>();
             box.height = height;
@@ -528,32 +535,28 @@ namespace FarAwayHome.Gameplay
                 actor.AimPoint = marker;
             }
             var reactions = root.AddComponent<FAHEnemyCombatReactions>();
-            // The mission commander survives the ground encounter to launch the pursuit.
-            reactions.EnableFinisher = hp < 300 || friendly || phase != Phase.Battle;
+            reactions.EnableFinisher = true;
             health.OnDamaged += (amount, source) =>
             {
                 motion?.Flinch(amount / Mathf.Max(1f,hp),
                     source ? root.transform.InverseTransformDirection(root.transform.position - source.transform.position).normalized : Vector3.back);
-                if (phase != Phase.Battle || hp < 300f || friendly || health.GetRatio() > .30f || escapeCommander) return;
-                health.CurrentHealth = Mathf.Max(1f, health.CurrentHealth);
-                health.Invincible = true;
-                escapeCommander = root.transform;
-                root.name = "Disarmed Earth commander";
-                DropCommanderWeapon(root.transform);
             };
             health.OnDie += () =>
             {
                 foreach (var shape in root.GetComponentsInChildren<Collider>()) shape.enabled = false;
-                if (hp >= 300 && !friendly && phase == Phase.Battle)
+                if (root.TryGetComponent<Actor>(out var targetActor)) targetActor.enabled = false;
+                reactions.enabled = false;
+                PlayEnemySound(commander ? commanderDeath : soldierDeath, root.transform.position + Vector3.up, .7f, 1f);
+                if (!friendly)
                 {
-                    escapeCommander = root.transform;
+                    if (motion) motion.enabled = false;
+                    presentation.BreakHostile(model, root.transform.forward);
                     return;
                 }
-                PlayEnemySound(hp >= 260 ? commanderDeath : soldierDeath, root.transform.position + Vector3.up, .95f, 1f);
                 motion?.Fall();
                 if (motion && motion.HasRig) motion.BeginRagdoll();
             };
-            return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Friendly = friendly, Motion = motion, Reactions = reactions };
+            return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Friendly = friendly, Commander = commander, Motion = motion, Reactions = reactions };
         }
 
         void TickBattle()
@@ -564,12 +567,14 @@ namespace FarAwayHome.Gameplay
                 playerWasDown = false;
                 MovePlayer(battleStart, Quaternion.Euler(0f, 90f, 0f));
             }
+            RaiseResidentAlarm();
             TickCombatDialogue();
+            TickStreetBattle();
             if (TickReinforcements()) return;
-            if (attackers.All(a => !a.Alive || a.Body.transform == escapeCommander))
+            if (attackers.All(a => !a.Alive))
             {
                 mayAnimator?.SetShooting(false);
-                BeginDisarm();
+                BeginPortalCampaign();
                 return;
             }
             if (!MayInPickup)
@@ -578,13 +583,12 @@ namespace FarAwayHome.Gameplay
                 TickMayFootwork();
                 Support(may, true);
             }
-            TickDefenders();
             TickAttackers(may);
         }
 
         bool MayInPickup => may && (may.GetComponentInParent<CombatPickupTruck>() || may.GetComponentInParent<FAHHoverbike>());
 
-        internal MainHubFemaleSoldierCompanion PickupAlly => phase == Phase.Battle || phase == Phase.Recovery || phase == Phase.HoverPursuit ? mayAI : null;
+        internal MainHubFemaleSoldierCompanion PickupAlly => phase is Phase.Battle or Phase.Portals or Phase.Recovery ? mayAI : null;
 
         internal void BoardPickupAlly(MainHubFemaleSoldierCompanion ally)
         {
@@ -597,7 +601,7 @@ namespace FarAwayHome.Gameplay
             target = null;
             aim = default;
             close = 0;
-            if (phase != Phase.Battle && phase != Phase.Recovery && phase != Phase.Patrol || attackers == null) return false;
+            if (phase is not (Phase.Battle or Phase.Portals or Phase.Recovery or Phase.Patrol) || attackers == null) return false;
             float nearest = 75f * 75f;
             foreach (var enemy in attackers)
             {
@@ -609,12 +613,35 @@ namespace FarAwayHome.Gameplay
                 target = enemy.Body.transform;
                 aim = enemy.Aim;
             }
+            if (phase == Phase.Portals)
+            {
+                foreach (var gate in gates)
+                {
+                    if (gate.Closed) continue;
+                    float range = (gate.Core.position - center).sqrMagnitude;
+                    if (range > 31f * 31f || range >= nearest || (canAim != null && !canAim(gate.Core.position))) continue;
+                    nearest = range;
+                    target = gate.Core;
+                    aim = gate.Core.position;
+                }
+            }
             return target;
         }
 
         internal bool ShootFromPickup(Transform target, Transform gunner, Vector3 muzzle)
         {
             if (!target || !gunner || attackers == null) return false;
+            if (phase == Phase.Portals)
+            {
+                var gate = gates.Find(candidate => !candidate.Closed && candidate.Core == target);
+                if (gate != null && (gate.Core.position - muzzle).sqrMagnitude < 33f * 33f &&
+                    LineOfFire(muzzle, gate.Core.position, gunner, gate.Core))
+                {
+                    Beam(muzzle, gate.Core.position, true);
+                    gate.Health.TakeDamage(18f, gunner.gameObject);
+                    return true;
+                }
+            }
             foreach (var enemy in attackers)
             {
                 if (!enemy.Alive || enemy.Body.transform != target || (enemy.Aim - muzzle).sqrMagnitude > 38f * 38f ||
@@ -749,7 +776,7 @@ namespace FarAwayHome.Gameplay
                     var lockedTarget = enemy.Target;
                     enemy.Target = null;
                     if (!lockedTarget.gameObject.activeInHierarchy) continue;
-                    var liveAim = lockedTarget.position + Vector3.up * 1.2f;
+                    var liveAim = StreetTargetPoint(lockedTarget, enemy.AimedRegion);
                     bool hit = (liveAim - enemy.AimAt).sqrMagnitude <= (enemy.Commander ? 2.4f : 1.3f);
                     var aim = hit ? liveAim : enemy.AimAt;
                     if (LineOfFire(enemy.Aim, aim, enemy.Body.transform, lockedTarget))
@@ -760,16 +787,21 @@ namespace FarAwayHome.Gameplay
                         Beam(enemy.Aim, aim, false, enemy.Commander);
                         if (lockedTarget == player.transform && hit && !player.IsDead)
                             playerHealth?.TakeDamage(enemy.Commander ? 48f : 21f, enemy.Body);
-                        else if (hit) HurtDefender(lockedTarget, enemy);
+                        else if (hit) DamageStreetTarget(lockedTarget, enemy);
                     }
                     continue;
                 }
 
-                var target = SelectDefenseTarget(i, support);
-                if (!target || !target.gameObject.activeInHierarchy) continue;
-                var aimAt = target.position + Vector3.up * 1.2f;
+                var target = SelectStreetTarget(enemy, i, support);
+                if (!target)
+                {
+                    PatrolAssaultRoute(enemy, i);
+                    continue;
+                }
+                var region = ChooseStreetRegion(target);
+                var aimAt = StreetTargetPoint(target, region);
                 float distance = (aimAt - enemy.Aim).magnitude;
-                if (distance > 60f) continue;
+                if (distance > 60f) { PatrolAssaultRoute(enemy, i); continue; }
                 Face(enemy.Body.transform, aimAt);
                 AdvanceEnemy(enemy, target.position, i);
                 if (now < enemy.NextShot || distance > 36f ||
@@ -777,6 +809,7 @@ namespace FarAwayHome.Gameplay
 
                 enemy.Motion?.Charge();
                 enemy.Target = target;
+                enemy.AimedRegion = region;
                 var prediction = target == player.transform
                     ? Vector3.ClampMagnitude(player.CharacterVelocity * (enemy.Commander ? .36f : .20f), 3.5f) : Vector3.zero;
                 enemy.AimAt = aimAt + Vector3.ProjectOnPlane(prediction, Vector3.up);
@@ -797,6 +830,7 @@ namespace FarAwayHome.Gameplay
         void AdvanceEnemy(Combatant enemy, Vector3 target, int lane)
         {
             var body = enemy.Body.transform;
+            target = AssaultRouteSteering(enemy, target);
             var heading = Vector3.ProjectOnPlane(target - body.position, Vector3.up).normalized;
             if (heading.sqrMagnitude < .1f) return;
             var lateral = Vector3.Cross(Vector3.up, heading) * (lane == 1 ? -.38f : lane == 2 ? .38f : 0f);
@@ -813,7 +847,7 @@ namespace FarAwayHome.Gameplay
             if (Mathf.Abs(foot.y - body.position.y) > .29f ||
                 Physics.SphereCast(body.position + Vector3.up * .9f, .31f, step.normalized,
                     out _, step.magnitude + .48f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-            if ((foot - raidCenter).sqrMagnitude > 42f * 42f) return;
+            if ((foot - raidCenter).sqrMagnitude > StreetAssaultRadius * StreetAssaultRadius) return;
             body.position = foot;
             var local = body.InverseTransformDirection(step);
             enemy.Motion?.Step(rushing ? InvasionCombatMotion.Pose.Run :
@@ -824,20 +858,22 @@ namespace FarAwayHome.Gameplay
         {
             if (group)
             {
-                bool leftArea = (player.transform.position - raidCenter).sqrMagnitude > 130 * 130;
+                bool leftArea = (player.transform.position - raidCenter).sqrMagnitude > (AssaultRadius + 70f) * (AssaultRadius + 70f);
+                if (!leftArea) RaiseResidentAlarm();
                 if (!leftArea && TickReinforcements()) return;
                 bool waveCleared = attackers.All(a => !a.Alive);
 
                 if (leftArea || waveCleared)
                 {
                     SetRaidBlackout(false);
-                    if (!leftArea) Announce("Incursion repelled");
+                    RetireStreetBattle();
+                    if (!leftArea) Announce("Incursion repelled · " + SurvivorReport());
                     Destroy(group);
                     group = null;
                     nextRaid = Time.time + UnityEngine.Random.Range(95f, 175f);
                     return;
                 }
-                TickDefenders();
+                TickStreetBattle();
                 TickAttackers(CompanionBedSleep.CommandOwner?.transform);
                 return;
             }
@@ -955,6 +991,8 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            ResetMissionView();
+            UnregisterStreetBattle();
             ReleaseBrawl();
             ReleasePursuit();
             EndMayCombatMotion();
@@ -973,14 +1011,16 @@ namespace FarAwayHome.Gameplay
             ReleaseRaidVisors();
             ReleaseIncidentMaterials();
             ReleaseCityRecovery();
+            ReleasePortalCampaign();
         }
 
         void OnGUI()
         {
             if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
-            else if (phase == Phase.Victory) DrawPhaseCard("COMMANDER DOWN", "The city is clear", 2.7f);
+            else if (phase == Phase.Ascent) DrawPhaseCard("BREAK ORBIT", "Earth’s fleet is retreating", 2.6f);
+            else if (phase == Phase.Victory) DrawPhaseCard("COMMANDER DOWN", "The fleet is withdrawing", 2.7f);
             else if (phase == Phase.Landing) DrawPhaseCard("MARS APPROACH", "Returning to Glass Meridian", 3.2f);
-            if (DrawBrawlAndPursuit() || DrawDogfight())
+            if (DrawDogfight())
             {
                 DrawAtmosphereTransition();
                 DrawVoiceCaption();
@@ -996,27 +1036,32 @@ namespace FarAwayHome.Gameplay
             float cutsceneTime = Time.unscaledTime - since;
             string line = phase switch
             {
+                Phase.OpeningFailed => "Invasion could not start. Return to the title screen and select Mission 01 again.",
                 Phase.Cutscene when cutsceneTime >= OpeningStreetAt + 7f => null,
                 Phase.Cutscene when cutsceneTime < NewYorkSeconds => "NEW YORK  ·  EARTH",
                 Phase.Cutscene when cutsceneTime < OpeningStreetAt => "MARS ORBIT  ·  EARTH ASSAULT FLEET",
                 Phase.Cutscene when cutsceneTime < OpeningStreetAt + 3.5f => "MERIDIAN EMERGENCY BROADCAST\nIncoming objects. Take shelter immediately.",
                 Phase.Cutscene => "MERIDIAN EMERGENCY BROADCAST\nMultiple landings confirmed. Stay off the streets.",
                 Phase.Battle when reinforcementsIncoming => "EARTH DROPSHIP INBOUND · Take cover.",
-                Phase.Battle => $"EARTH ASSAULT FORCE · {attackers.Count(a => a.Alive && a.Body.transform != escapeCommander)}/10 remaining\nFight alongside Maxime and the Martian defenders.",
-                Phase.Runway => NearLaunch() ? "E / X  ·  Board the interceptor. Maxime will fly on your wing." : "The commander is escaping · Follow the waypoint to the interceptors.",
+                Phase.Battle => $"EARTH ASSAULT FORCE · {attackers.Count(a => a.Alive && a.Body.transform != escapeCommander)}/10 remaining\nProtect residents with Maxime · {SurvivorReport()}",
+                Phase.Portals when invasionBike && invasionBike.IsDriving && GatesRemaining == 0 && attackers.All(enemy => !enemy.Alive) =>
+                    "Pull over and dismount to continue to the airstrip.",
+                Phase.Portals => $"INVASION · BREACH GATES {gates.Count - GatesRemaining}/{gates.Count}\nEarth troops remaining {attackers.Count(enemy => enemy.Alive)} · {SurvivorReport()}",
+                Phase.Runway => NearLaunch() ? "E / X  ·  Board the interceptor. Maxime will fly on your wing." : "Earth strike jets are over Meridian · Reach the interceptors.",
                 Phase.Launching => "INTERCEPTORS · Launching",
                 Phase.Victory => "EARTH COMMANDER DEFEATED",
-                Phase.RecorderReveal => "Crash site secured. The flight recorder is still transmitting.",
+                Phase.RecorderReveal => "EARTH FLIGHT RECORDER · Mars relay authorization found",
                 Phase.Landing => "GLASS MERIDIAN · Returning to the streets",
                 Phase.Debrief => NearMay() ? "E / X  ·  Speak to Maxime" : "Attack repelled · Follow the waypoint back to Maxime.",
                 _ => Time.unscaledTime < announcementUntil ? announcement : null
             };
-            if (FieldTerminal.CapturesInput) return;
+            if (FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
             DrawVoiceCaption();
+            if (ViewControlActive) DrawInvasionWaypoint();
+            if (ViewControlActive)
+                GUI.Box(new Rect(w * .383f, h - 47f, w * .234f, 27f), $"F5 / R3  ·  View: {ViewLabel}");
             if (line == null) return;
-            caption ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleCenter };
-            caption.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .017f, 14f, 24f));
-            GUI.Box(new Rect(w * .16f, h * (phase == Phase.Battle ? .15f : .8f), w * .68f, 58f), line, caption);
+            ReadableGameText.DrawNotice(line, (phase is Phase.Battle or Phase.Portals) ? .145f : .81f);
             DrawAtmosphereTransition();
         }
     }

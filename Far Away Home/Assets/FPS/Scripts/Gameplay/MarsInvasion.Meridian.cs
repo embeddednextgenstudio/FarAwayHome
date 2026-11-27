@@ -17,7 +17,8 @@ namespace FarAwayHome.Gameplay
 
         internal bool TryGetOpeningCheckpoint(out Vector3 position, out Quaternion rotation)
         {
-            position = battleStart;
+            position = phase == Phase.Portals && portalCheckpoint != Vector3.zero ? portalCheckpoint : battleStart;
+            if (phase == Phase.Runway && landingBoardingMarker) position = Ground(landingBoardingMarker.position);
             rotation = Quaternion.Euler(0f, 90f, 0f);
             return OpeningActive && battleStart != Vector3.zero;
         }
@@ -60,16 +61,17 @@ namespace FarAwayHome.Gameplay
 
             attackers = new[]
             {
-                SpawnEnemy("Earth holdout · guard", soldierModel, Ground(new Vector3(1046f, -5.96f, -68f)), 110f, 1.65f),
-                SpawnEnemy("Earth holdout · squad leader", commanderModel, raidCenter, 190f, 1.78f),
-                SpawnEnemy("Earth holdout · sentry", soldierModel, Ground(new Vector3(1039f, -5.96f, -62f)), 110f, 1.65f)
+                SpawnEnemy("Earth holdout · guard", soldierModel, Ground(new Vector3(1046f, -5.96f, -68f)), 75f, 1.65f),
+                SpawnEnemy("Earth holdout · squad leader", commanderModel, raidCenter, 100f, 1.78f),
+                SpawnEnemy("Earth holdout · sentry", soldierModel, Ground(new Vector3(1039f, -5.96f, -62f)), 75f, 1.65f)
             };
+
             foreach (var hostile in attackers)
                 hostile.Health.OnDie += mission.ReportMeridianHostileDefeated;
             mission.ConfigureMeridianRecovery(may, aidPoint, wreckPoint, recorder, attackers.Length);
             mission.StageChanged += OnMeridianStageChanged;
             SetPhase(Phase.Recovery);
-            Announce("Homecoming · Clear the crash site and recover the flight recorder");
+            Announce("Invasion · Clear the crash site and recover the flight recorder");
         }
 
         GameObject FindCity()
@@ -115,13 +117,20 @@ namespace FarAwayHome.Gameplay
 
         void TickMeridianRecovery()
         {
-            if (!mission || !player || player.IsDead || mission.CurrentStage != HomecomingMission.Stage.ClearStation) return;
+            if (!mission || !player || player.IsDead || mission.CurrentStage != HomecomingMission.Stage.ClearStation)
+            {
+                if (streetBattle) RetireStreetBattle();
+                return;
+            }
+            if (!streetBattle) BeginStreetBattle();
             if (!MayInPickup)
             {
                 BeginMayCombatMotion();
                 TickMayFootwork();
                 Support(may, true);
             }
+            RaiseResidentAlarm();
+            TickStreetBattle();
             TickAttackers(may);
         }
 
@@ -131,6 +140,7 @@ namespace FarAwayHome.Gameplay
             {
                 EndMayCombatMotion();
                 if (recorderVisual) recorderVisual.SetActive(true);
+                Speak(null, "Maxime", "Look at the routing log. The orders came from Earth, but a relay on Mars let the fleet through. We need to get this to command.", true);
                 TakeCamera();
                 SetPhase(Phase.RecorderReveal);
                 TickRecorderReveal(0f, false);
