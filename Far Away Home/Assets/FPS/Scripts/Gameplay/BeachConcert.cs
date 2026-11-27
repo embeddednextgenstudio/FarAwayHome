@@ -133,7 +133,9 @@ namespace FarAwayHome.Gameplay
         {
             actors=new GameObject("Concert performers and audience");actors.transform.SetParent(transform,false);
             singers=new BeachConcertActor[2];
-            var alternateSinger = ResortHumanMotion.ClothedModel("Freya");
+            // Prefer known dressed companion models over UMA fallback models for the stage.
+            var leadSingerModel = ResortHumanMotion.ClothedModel("Joy") ?? ResortHumanMotion.ClothedModel("Molly") ?? SingerModel;
+            var alternateSinger = ResortHumanMotion.ClothedModel("Freya") ?? ResortHumanMotion.ClothedModel("Diana") ?? leadSingerModel;
             var population = FindAnyObjectByType<MarsUmaPopulation>();
             var women = new[]
             {
@@ -141,15 +143,15 @@ namespace FarAwayHome.Gameplay
                 ResortHumanMotion.ClothedModel("Diana"), ResortHumanMotion.ClothedModel("Adventurer 1"),
                 ResortHumanMotion.ClothedModel("Adventurer 2"), ResortHumanMotion.ClothedModel("Lili")
             };
-            for(int i=0;i<2;i++) singers[i]=SpawnActor(i == 1 && alternateSinger ? alternateSinger : SingerModel,
+            for(int i=0;i<2;i++) singers[i]=SpawnActor(i == 1 ? alternateSinger : leadSingerModel,
                 new Vector3(i==0?-3:3,.36f,0),Quaternion.Euler(0,180,0),i==0?"Vesper Vale":"Nova Sol",true,i,true);
             int femaleIndex = 0;
             for(int i=0;i<AudienceCount;i++)
             {
                 bool female = i % 3 != 0;
                 var prefab = female ? women[femaleIndex++ % women.Length] :
-                    ResortHumanMotion.PopulationModel(population, false, i / 3);
-                if (!prefab) prefab = female ? ResortHumanMotion.ClothedModel("Freya") : MaleAudienceModel;
+                    (MaleAudienceModel ? MaleAudienceModel : ResortHumanMotion.PopulationModel(population, false, i / 3));
+                if (!prefab) prefab = ResortHumanMotion.ClothedModel("Freya") ?? leadSingerModel;
                 string label = prefab && (prefab.name == "Joy" || prefab.name == "Molly")
                     ? prefab.name : "Shore fan " + (i + 1).ToString("00");
                 var actor=SpawnActor(prefab,new Vector3((i%4-1.5f)*2.1f,-.12f,-13.5f-(i/4)*2.8f),Quaternion.identity,

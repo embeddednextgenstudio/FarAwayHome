@@ -49,6 +49,7 @@ namespace FarAwayHome.Gameplay
             // poses current when the player turns toward the stage or takes a photo.
             Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             Animator.Rebind();
+            Animator.Update(0f); // Establish the imported humanoid rest pose before measuring its height.
             boundAnimator = Animator;
             boundAvatar = Animator.avatar;
             ResortHumanMotion.FitStandingRig(Animator, Animator.transform);
@@ -87,7 +88,7 @@ namespace FarAwayHome.Gameplay
         void BeginDance()
         {
             if (FAHClubDancePlayback.CanPlay(Dances))
-                playback = new FAHClubDancePlayback(Animator, Dances, Seed, Time.time, applyFootIK: false);
+                playback = new FAHClubDancePlayback(Animator, Dances, Seed, Time.time, applyFootIK: true);
         }
 
         void OnEnable() => nextBind = 0f;
