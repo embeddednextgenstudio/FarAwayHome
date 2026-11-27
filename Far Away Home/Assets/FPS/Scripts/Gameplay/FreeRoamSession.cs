@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Security.Cryptography;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
@@ -285,6 +288,36 @@ namespace FarAwayHome.Gameplay
         public void SuspendAutosaveForVerification() => saveReadOnly=true;
 #endif
 
+        // Keep each existing mode/key isolated, including custom campaign keys.
+        string SavePath
+        {
+            get
+            {
+                using var hash = SHA256.Create();
+                string id = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(SaveKey))).Replace("-", "");
+                return Path.Combine(Application.persistentDataPath, "Saves", id + ".json");
+            }
+        }
+
+        bool recoveredBackup;
+
+        static bool TryDecode(string raw, out Snapshot snapshot)
+        {
+            snapshot = null;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            try { snapshot = JsonUtility.FromJson<Snapshot>(raw); }
+            catch (ArgumentException) { return false; }
+            return snapshot != null && snapshot.version == 1 &&
+                Finite(snapshot.position.x) && Finite(snapshot.position.y) && Finite(snapshot.position.z) &&
+                Finite(snapshot.rotation.x) && Finite(snapshot.rotation.y) &&
+                Finite(snapshot.rotation.z) && Finite(snapshot.rotation.w) &&
+                Quaternion.Dot(snapshot.rotation, snapshot.rotation) > .5f &&
+                Finite(snapshot.health) && Finite(snapshot.stamina) && Finite(snapshot.maxStamina) &&
+                snapshot.maxStamina > 0f;
+        }
+
+        static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
         void Save()
         {
 #if UNITY_EDITOR
@@ -292,9 +325,33 @@ namespace FarAwayHome.Gameplay
             if (UnityEditor.SessionState.GetBool("FAH.CompanionRepair.Verification", false)) return;
 #endif
             if (!ready || resetting || saveReadOnly || !Player) return;
-            var snapshot = Capture();
-            PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(snapshot));
-            PlayerPrefs.Save();
+            try
+            {
+                string raw = JsonUtility.ToJson(Capture());
+                if (!TryDecode(raw, out _)) throw new InvalidDataException("Invalid snapshot.");
+                string path = SavePath;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                string temp = path + ".tmp";
+                using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    byte[] bytes = Encoding.UTF8.GetBytes(raw);
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                if (File.Exists(path))
+                {
+                    // Do not rotate a corrupt primary over the last good backup.
+                    bool validPrimary = !recoveredBackup && TryDecode(File.ReadAllText(path), out _);
+                    File.Replace(temp, path, validPrimary ? path + ".bak" : null);
+                }
+                else File.Move(temp, path);
+                recoveredBackup = false;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                Debug.LogWarning("Save failed; previous progress retained: " + ex.Message, this);
+                Notify("Save failed. Previous save retained.");
+            }
         }
 
         Snapshot Capture()
@@ -362,12 +419,37 @@ namespace FarAwayHome.Gameplay
 
         void RestoreSaved()
         {
-            string raw=PlayerPrefs.GetString(SaveKey,string.Empty);
-            if(string.IsNullOrEmpty(raw)) return;
-            Snapshot saved;
-            try { saved=JsonUtility.FromJson<Snapshot>(raw); }
-            catch(ArgumentException) { Notify("Existing free-roam save could not be read."); saveReadOnly=true; return; }
-            if(saved==null || saved.version!=1) { saveReadOnly=true; return; }
+            Snapshot saved = null;
+            try
+            {
+                string path = SavePath;
+                bool primary = File.Exists(path), backup = File.Exists(path + ".bak");
+                if (primary && TryDecode(File.ReadAllText(path), out saved)) { }
+                else if (backup && TryDecode(File.ReadAllText(path + ".bak"), out saved))
+                {
+                    recoveredBackup = true;
+                    Notify("Recovered previous save backup.");
+                }
+                else if (!primary && !backup)
+                {
+                    string legacy = PlayerPrefs.GetString(SaveKey, string.Empty);
+                    if (string.IsNullOrEmpty(legacy)) return;
+                    if (!TryDecode(legacy, out saved)) saved = null;
+                    // Legacy data is retained; the next successful autosave migrates it.
+                }
+                else saved = null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                Debug.LogWarning("Save read failed: " + ex.Message, this);
+                saved = null;
+            }
+            if (saved == null)
+            {
+                Notify("Save unreadable. Autosave disabled to protect progress.");
+                saveReadOnly = true;
+                return;
+            }
             // JsonUtility can produce null collections from older or partially written saves.
             // Avoid crashing halfway through restoring a valid player snapshot.
             saved.weapons ??= new List<WeaponState>();
@@ -473,6 +555,20 @@ namespace FarAwayHome.Gameplay
         void ResetProgress()
         {
             resetting=true;
+            try
+            {
+                string path = SavePath;
+                File.Delete(path + ".tmp");
+                File.Delete(path + ".bak");
+                File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                resetting = false;
+                Notify("Could not reset save files.");
+                Debug.LogWarning("Save reset failed: " + ex.Message, this);
+                return;
+            }
             PlayerPrefs.DeleteKey(SaveKey);
             PlayerPrefs.DeleteKey("FarAwayHome.CompanionComputer.Roster.v1");
             PlayerPrefs.DeleteKey("FAH_Homecoming_Rewards_v1");
