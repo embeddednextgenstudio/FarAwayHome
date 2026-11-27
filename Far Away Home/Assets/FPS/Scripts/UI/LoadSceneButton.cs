@@ -19,8 +19,8 @@ namespace Unity.FPS.UI
         
         void Start()
         {
-            m_SubmitAction = InputSystem.actions.FindAction("UI/Submit");
-            m_SubmitAction.Enable();
+            m_SubmitAction = InputSystem.actions?.FindAction("UI/Submit");
+            if (m_SubmitAction != null && !m_SubmitAction.enabled) m_SubmitAction.Enable();
         }
         
         void Update()
@@ -34,7 +34,7 @@ namespace Unity.FPS.UI
                 return;
             }
             if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject
-                && m_SubmitAction.WasPressedThisFrame())
+                && m_SubmitAction != null && m_SubmitAction.WasPressedThisFrame())
             {
                 LoadTargetScene();
             }

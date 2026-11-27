@@ -368,6 +368,12 @@ namespace FarAwayHome.Gameplay
             try { saved=JsonUtility.FromJson<Snapshot>(raw); }
             catch(ArgumentException) { Notify("Existing free-roam save could not be read."); saveReadOnly=true; return; }
             if(saved==null || saved.version!=1) { saveReadOnly=true; return; }
+            // JsonUtility can produce null collections from older or partially written saves.
+            // Avoid crashing halfway through restoring a valid player snapshot.
+            saved.weapons ??= new List<WeaponState>();
+            saved.vehicles ??= new List<WorldPosition>();
+            saved.allies ??= new List<AllyState>();
+            saved.collected ??= new List<string>();
             bool upgradeAtlantis = !saved.scaledAtlantis && gameObject.scene.name == "Main_Scene";
             Vector3 RestorePosition(Vector3 position) => upgradeAtlantis
                 ? AtlantisCityRuntime.UpgradeSavedPosition(position)
