@@ -428,12 +428,19 @@ namespace FarAwayHome.Gameplay
                 new Vector2(x-mapCenter.x,(mapCenter.y-z)*.68f-h*.73f)*factor;
             void Line(Vector2 a,Vector2 b,Color color,float width=1f)
             {
-                var delta=b-a;
-                if(delta.sqrMagnitude<.01f)return;
-                var matrix=GUI.matrix;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg,a);
-                FillMap(new Rect(a.x,a.y-width*.5f,delta.magnitude,width),color);
-                GUI.matrix=matrix;
+                // Rasterize in group-local coordinates; rotating GUI.matrix uses
+                // screen-space pivots and breaks nested/scaled IMGUI groups.
+                var delta = b-a;
+                float length = delta.magnitude;
+                if (length < .01f) return;
+                int steps = Mathf.CeilToInt(length / 1.5f);
+                for (int j = 0; j <= steps; j++)
+                {
+                    Vector2 point = Vector2.Lerp(a,b,j/(float)steps);
+                    if (!chart.Contains(point)) continue;
+                    FillMap(new Rect(point.x-width*.5f,point.y-width*.5f,
+                        Mathf.Max(width,1.6f),Mathf.Max(width,1.6f)),color);
+                }
             }
             float span=AtlasWidth/mapZoom;
             float step=span>1000f?100f:span>400f?50f:20f;
@@ -446,7 +453,7 @@ namespace FarAwayHome.Gameplay
                 Line(Project(x0,z),Project(mapCenter.x+span,z),grid);
             var roof=new Color(.30f,.95f,1f,.85f);
             var wall=new Color(.08f,.65f,.95f,.65f);
-            int count=Mathf.Min(900,hologramBuildings.Count);
+            int count=Mathf.Min(300,hologramBuildings.Count);
             for(int i=0;i<count;i++)
             {
                 var box=hologramBuildings[i];
