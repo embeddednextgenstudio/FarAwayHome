@@ -71,7 +71,7 @@ namespace FarAwayHome.Gameplay
         {
             atlas ??= Resources.Load<Texture2D>("WorldAdditions/terrain-atlas");
             mapCenter = new Vector2(NavigationPosition.x, NavigationPosition.z);
-            mapZoom = 4f;
+            mapZoom = 9f;
             routeRefresh = 0;
             controllerRow = 0;
             revealControllerRow = false;
@@ -281,17 +281,15 @@ namespace FarAwayHome.Gameplay
 
             if (viewport.Contains(ev.mousePosition) && ev.type == EventType.ScrollWheel)
             {
-                var atInput = (ev.mousePosition - viewport.center) / factor;
-                atInput.y /= .68f;
-                var before = mapCenter + new Vector2(atInput.x, -atInput.y);
+                var before = mapCenter + IsoInverse((ev.mousePosition - viewport.center) / factor);
                 mapZoom = Mathf.Clamp(mapZoom * Mathf.Exp(-ev.delta.y * .15f), .75f, 15f);
                 float afterFactor = chart.width / (AtlasWidth / mapZoom);
-                mapCenter = before - new Vector2(ev.mousePosition.x - viewport.center.x, (viewport.center.y - ev.mousePosition.y) / .68f) / afterFactor;
+                mapCenter = before - IsoInverse((ev.mousePosition - viewport.center) / afterFactor);
                 ev.Use();
             }
             if (viewport.Contains(ev.mousePosition) && ev.type == EventType.MouseDrag && ev.button == 0)
             {
-                mapCenter -= new Vector2(ev.delta.x, -ev.delta.y / .68f) / factor;
+                mapCenter -= IsoInverse(ev.delta / factor);
                 ev.Use();
             }
             mapCenter.x = Mathf.Clamp(mapCenter.x, AtlasMinX, AtlasMinX + AtlasWidth);
@@ -303,7 +301,7 @@ namespace FarAwayHome.Gameplay
             Vector3 position = NavigationPosition;
             GUI.BeginGroup(viewport);
             FillMap(chart, new Color(.015f, .075f, .10f));
-            Vector2 At(Vector3 p) => chart.center + new Vector2(p.x - mapCenter.x, (mapCenter.y - p.z) * .68f) * factor;
+            Vector2 At(Vector3 p) => chart.center + IsoProject(p.x-mapCenter.x,p.z-mapCenter.y) * factor;
             DrawHologram(chart, factor);
             if (RouteTarget(out var goal, out _))
             {
@@ -327,8 +325,8 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(12, 8, 44, 30), "N ↑", selected);
             if (chart.Contains(ev.mousePosition) && ev.type == EventType.MouseDown && ev.button == 1)
             {
-                var offset = (ev.mousePosition - chart.center) / factor;
-                var point = new Vector3(mapCenter.x + offset.x, position.y, mapCenter.y - offset.y / .68f);
+                var offset = IsoInverse((ev.mousePosition - chart.center) / factor);
+                var point = new Vector3(mapCenter.x + offset.x, position.y, mapCenter.y + offset.y);
                 if (Physics.Raycast(point + Vector3.up * 170f, Vector3.down, out var floor, 320f,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     point.y = floor.point.y;
@@ -393,9 +391,16 @@ namespace FarAwayHome.Gameplay
                     ? "Waypoint set · " + destinationName
                     : "Drag to pan · Scroll to zoom · Right-click to mark", body);
             if (GUI.Button(new Rect(544, 608, 177, 32), "Center on player", button))
-                { mapCenter = new Vector2(position.x, position.z); mapZoom = 5f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
+                { mapCenter = new Vector2(position.x, position.z); mapZoom = 9f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
             if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))
                 { destination = null; trackMission = false; trackIncursion = false; routePoints = null; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
+        }
+
+        static Vector2 IsoProject(float x,float z) => new Vector2(.8660254f*x-.5f*z,-(.5f*x+.8660254f*z)*.68f);
+        static Vector2 IsoInverse(Vector2 p)
+        {
+            float v=-p.y/.68f;
+            return new Vector2(.8660254f*p.x+.5f*v,-.5f*p.x+.8660254f*v);
         }
 
         readonly List<Bounds> hologramBuildings = new();
@@ -422,10 +427,10 @@ namespace FarAwayHome.Gameplay
                     if (Mathf.Abs(bounds.center.x-mapCenter.x)>radius || Mathf.Abs(bounds.center.z-mapCenter.y)>radius) continue;
                     hologramBuildings.Add(bounds);
                 }
-                hologramBuildings.Sort((a,b) => b.size.y.CompareTo(a.size.y));
+                hologramBuildings.Sort((a,b) => (a.center-new Vector3(mapCenter.x,a.center.y,mapCenter.y)).sqrMagnitude.CompareTo((b.center-new Vector3(mapCenter.x,b.center.y,mapCenter.y)).sqrMagnitude));
             }
             Vector2 Project(float x,float z,float h=0f) => chart.center +
-                new Vector2(x-mapCenter.x,(mapCenter.y-z)*.68f-h*.73f)*factor;
+                (IsoProject(x-mapCenter.x,z-mapCenter.y) + new Vector2(0,-h*.85f))*factor;
             void Line(Vector2 a,Vector2 b,Color color,float width=1f)
             {
                 // Rasterize in group-local coordinates; rotating GUI.matrix uses
