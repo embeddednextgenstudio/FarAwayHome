@@ -54,7 +54,7 @@ namespace FarAwayHome.Gameplay
             if (!ownsPause && Time.timeScale <= 0f) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            if (keyboard?.mKey.wasPressedThisFrame == true || pad?.selectButton.wasPressedThisFrame == true)
+            if (keyboard?.mKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true)
                 SetPage(page == Page.Map ? Page.Closed : Page.Map);
             else if (page == Page.Map && (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true))
                 SetPage(Page.Closed);
@@ -70,6 +70,8 @@ namespace FarAwayHome.Gameplay
         void OpenMap()
         {
             atlas ??= Resources.Load<Texture2D>("WorldAdditions/terrain-atlas");
+            mapCenter = new Vector2(NavigationPosition.x, NavigationPosition.z);
+            mapZoom = 4f;
             routeRefresh = 0;
             controllerRow = 0;
             revealControllerRow = false;
@@ -299,14 +301,21 @@ namespace FarAwayHome.Gameplay
             if (mappedInvasion) mappedInvasion.TryGetIncursion(out incursion, out _);
             Vector3 position = NavigationPosition;
             GUI.BeginGroup(viewport);
-            FillMap(chart, new Color(.055f, .076f, .094f));
+            FillMap(chart, new Color(.015f, .075f, .10f));
             Vector2 At(Vector3 p) => chart.center + new Vector2(p.x - mapCenter.x, mapCenter.y - p.z) * factor;
             if (atlas)
             {
                 var upper = At(new Vector3(AtlasMinX, 0f, AtlasMinZ + AtlasHeight));
+                var oldColor = GUI.color;
+                GUI.color = new Color(.40f, .90f, 1f, .86f);
                 GUI.DrawTexture(new Rect(upper.x, upper.y, AtlasWidth * factor, AtlasHeight * factor), atlas);
+                GUI.color = oldColor;
             }
 
+            for (float x = 0; x < chart.width; x += 32f)
+                FillMap(new Rect(x, 0, 1, chart.height), new Color(.2f,.85f,1f,.12f));
+            for (float y = 0; y < chart.height; y += 32f)
+                FillMap(new Rect(0, y, chart.width, 1), new Color(.2f,.85f,1f,.12f));
             if (RouteTarget(out var goal, out _))
             {
                 UpdateRoute(position, goal);
