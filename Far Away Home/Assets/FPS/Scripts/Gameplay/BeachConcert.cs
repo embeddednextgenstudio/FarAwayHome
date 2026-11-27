@@ -153,6 +153,7 @@ namespace FarAwayHome.Gameplay
                 if (!prefab) prefab = leadSingerModel;
                 string label = prefab && (prefab.name == "Joy" || prefab.name == "Molly")
                     ? prefab.name : "Shore fan " + (i + 1).ToString("00");
+                if (i == 4) continue; // Shore fan 05 intentionally removed.
                 var actor=SpawnActor(prefab,new Vector3((i%4-1.5f)*2.1f,-.12f,-13.5f-(i/4)*2.8f),Quaternion.identity,
                     label,false,i,female);
                 if(actor)AudienceSpawned++;
