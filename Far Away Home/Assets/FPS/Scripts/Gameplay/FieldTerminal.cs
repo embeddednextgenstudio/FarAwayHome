@@ -246,7 +246,7 @@ namespace FarAwayHome.Gameplay
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
             string heading=page switch
             {
-                Page.Map => globeOpen ? "MARS · GLOBE" : "MARS · HOLOGRAPHIC MAP",
+                Page.Map => globeOpen ? "MARS · GLOBE" : "MARS · 3D MAP",
                 Page.StarMap => starFromHub ? "PLANETS" : "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.SaveLoad => "SAVE & LOAD", Page.Hub => "FIELD COMMAND", Page.Companion => "COMPANION", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
                 _ => "COMMLINK · MESSAGES"
