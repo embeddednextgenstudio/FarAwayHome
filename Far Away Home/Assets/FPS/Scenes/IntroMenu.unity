@@ -479,6 +479,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   SceneName: Main_Scene
+  OpeningVideo: {fileID: 32900000, guid: c5da18c97baf4e29a2e3b4c77e9f8512, type: 3}
 --- !u!1 &160263376
 GameObject:
   m_ObjectHideFlags: 0
