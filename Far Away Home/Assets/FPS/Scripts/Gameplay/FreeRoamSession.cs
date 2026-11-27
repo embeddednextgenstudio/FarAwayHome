@@ -318,6 +318,74 @@ namespace FarAwayHome.Gameplay
 
         static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
+        static void WriteSnapshot(string path, string raw, bool preserveBackup = false)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp = path + ".tmp";
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(raw);
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(true);
+            }
+            if (File.Exists(path))
+            {
+                // Do not rotate a corrupt primary over the last good backup.
+                bool validPrimary = !preserveBackup && TryDecode(File.ReadAllText(path), out _);
+                File.Replace(temp, path, validPrimary ? path + ".bak" : null);
+            }
+            else File.Move(temp, path);
+        }
+
+        internal bool CanManageSaves => ready && !resetting && !saveReadOnly && !homecomingRun && Player && !Player.IsDead;
+        string SlotPath(int slot) => SavePath + ".slot" + slot;
+        internal string SaveDescription(int slot)
+        {
+            try
+            {
+                string path = slot == 0 ? SavePath : slot == 6 ? SavePath + ".bak" : SlotPath(slot);
+                if (!File.Exists(path)) return "Empty";
+                if (!TryDecode(File.ReadAllText(path), out var snapshot)) return "Unreadable";
+                return File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm:ss") +
+                    "  ·  Position " + snapshot.position.ToString("F0");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            { return "Unavailable"; }
+        }
+
+        internal string ManualSave(int slot)
+        {
+            if (!CanManageSaves || slot < 0 || slot > 5) return "Saving unavailable in this mode.";
+            try
+            {
+                string raw = JsonUtility.ToJson(Capture());
+                if (!TryDecode(raw, out _)) return "Invalid snapshot; nothing changed.";
+                WriteSnapshot(slot == 0 ? SavePath : SlotPath(slot), raw, slot == 0 && recoveredBackup);
+                if (slot == 0) recoveredBackup = false;
+                return "Game saved.";
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            { return "Save failed: " + ex.Message; }
+        }
+
+        internal string ManualLoad(int slot)
+        {
+            if (!CanManageSaves || slot < 0 || slot > 6) return "Loading unavailable in this mode.";
+            try
+            {
+                string path = slot == 0 ? SavePath : slot == 6 ? SavePath + ".bak" : SlotPath(slot);
+                if (!File.Exists(path) || !TryDecode(File.ReadAllText(path), out var snapshot))
+                    return "No valid save in this slot.";
+                if (slot != 0) WriteSnapshot(SavePath, JsonUtility.ToJson(snapshot), slot == 6 || recoveredBackup);
+                resetting = true; // Prevent the outgoing scene from overwriting the selected save.
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(gameObject.scene.name);
+                return "Loading...";
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            { return "Load failed: " + ex.Message; }
+        }
+
         void Save()
         {
 #if UNITY_EDITOR
@@ -330,21 +398,7 @@ namespace FarAwayHome.Gameplay
                 string raw = JsonUtility.ToJson(Capture());
                 if (!TryDecode(raw, out _)) throw new InvalidDataException("Invalid snapshot.");
                 string path = SavePath;
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                string temp = path + ".tmp";
-                using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    byte[] bytes = Encoding.UTF8.GetBytes(raw);
-                    stream.Write(bytes, 0, bytes.Length);
-                    stream.Flush(true);
-                }
-                if (File.Exists(path))
-                {
-                    // Do not rotate a corrupt primary over the last good backup.
-                    bool validPrimary = !recoveredBackup && TryDecode(File.ReadAllText(path), out _);
-                    File.Replace(temp, path, validPrimary ? path + ".bak" : null);
-                }
-                else File.Move(temp, path);
+                WriteSnapshot(path, raw, recoveredBackup);
                 recoveredBackup = false;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
@@ -558,6 +612,12 @@ namespace FarAwayHome.Gameplay
             try
             {
                 string path = SavePath;
+                for (int slot = 1; slot <= 5; slot++)
+                {
+                    File.Delete(SlotPath(slot));
+                    File.Delete(SlotPath(slot) + ".bak");
+                    File.Delete(SlotPath(slot) + ".tmp");
+                }
                 File.Delete(path + ".tmp");
                 File.Delete(path + ".bak");
                 File.Delete(path);
