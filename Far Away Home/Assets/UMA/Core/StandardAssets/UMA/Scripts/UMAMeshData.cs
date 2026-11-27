@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UMA.Dynamics;
 using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine.Serialization;
 using System.Runtime.InteropServices;
 using UnityEngine.Rendering;
@@ -62,6 +63,12 @@ namespace UMA
     private int[] triangles;
     [NonSerialized]
     public NativeArray<int> nativeTriangles;
+    [NonSerialized] private JobHandle triangleReaders;
+
+    internal void RegisterTriangleReader(JobHandle reader)
+    {
+        triangleReaders = JobHandle.CombineDependencies(triangleReaders, reader);
+    }
 
     public SubMeshTriangles()
 		{
@@ -190,6 +197,9 @@ namespace UMA
 
 		public void DisposeNativeTriangles(bool remove)
 		{
+            // Cached triangles may be borrowed by multiple incremental mesh combines.
+            triangleReaders.Complete();
+            triangleReaders = default;
 			if (nativeTriangles.IsCreated)
 			{
 #if DEBUG_UNITY_MESHDATA
