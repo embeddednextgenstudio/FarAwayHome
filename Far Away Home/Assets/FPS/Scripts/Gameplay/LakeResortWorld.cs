@@ -40,8 +40,6 @@ public sealed class LakeResortWorld:MonoBehaviour {
  var mirror=Box("Fitness reflection mirror",new Vector3(-5,2,-10.78f),new Vector3(14,2.8f,.04f),metal,building);mirror.AddComponent<ResortMirror>();
  for(int i=0;i<2;i++){var light=Point("Fitness ceiling light",new Vector3(-8+i*11,3.8f,0),building).gameObject.AddComponent<Light>();light.type=LightType.Point;light.range=12;light.intensity=2.5f;light.color=new Color(.7f,.88f,1);light.shadows=LightShadows.None;Box("Ceiling light diffuser",new Vector3(-8+i*11,4.4f,0),new Vector3(4,.08f,.4f),cyan,building,false);}
  var population = FindAnyObjectByType<MarsUmaPopulation>();
- var gymPatron = ResortHumanMotion.ClothedModel("Freya");
- AddGymPatron(gymPatron, new Vector3(-9,.10f,7), 0, true, false);
  AddGymPatron(ResortHumanMotion.PopulationModel(population, false, 0) ?? PlayerAvatar,
      new Vector3(-9,.36f,-2.8f), 1, false, true);
  AddGymPatron(ResortHumanMotion.PopulationModel(population, true, 1) ?? ResortHumanMotion.ClothedModel("Adventurer 1"),
