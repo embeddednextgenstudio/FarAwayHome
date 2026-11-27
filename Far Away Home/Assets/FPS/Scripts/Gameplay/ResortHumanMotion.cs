@@ -127,8 +127,8 @@ namespace FarAwayHome.Gameplay
                 pose=original;pose.muscles=(float[])original.muscles.Clone();
                 // Imported rider clips can leave a large root translation in the
                 // sampled pose. Activities supply their own grounded body origin.
-                pose.bodyPosition=new Vector3(0,1,0);
-                pose.bodyRotation=Quaternion.identity;
+                pose.bodyPosition=original.bodyPosition;
+                pose.bodyRotation=original.bodyRotation;
                 leftFoot=animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 rightFoot=animator.GetBoneTransform(HumanBodyBones.RightFoot);
                 hips=animator.GetBoneTransform(HumanBodyBones.Hips);
@@ -145,7 +145,7 @@ namespace FarAwayHome.Gameplay
             }
             if(!nearby)return;
             float cycle=(1-Mathf.Cos((Time.time+Phase)*1.7f))*.5f;
-            float bend=Seated?.68f:0;
+            float bend=Seated?.48f:0;
             for(int i=0;i<pose.muscles.Length;i++)
             {
                 string name=HumanTrait.MuscleName[i];float v=0;
