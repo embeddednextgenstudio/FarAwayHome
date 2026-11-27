@@ -317,7 +317,7 @@ namespace FarAwayHome.Gameplay
                 for (int i = 0; i < Locations.Length; i++)
                 {
                     var place = Locations[i];
-                    if (place.Point && Pin(At(place.Point.position), mapZoom >= 2f ? place.Name : null, MapInk, true))
+                    if (place.Point && Pin(At(place.Point.position), mapZoom >= 2f && !place.Name.Contains(" · home") && !place.Name.Contains(" - home") ? place.Name : null, MapInk, true))
                         PointTo(place.Point.position, place.Name);
                 }
             }
@@ -426,7 +426,8 @@ namespace FarAwayHome.Gameplay
                 var cameraObject = new GameObject("Projection camera");
                 cameraObject.transform.SetParent(holoRoot.transform,false);
                 holoCamera = cameraObject.AddComponent<Camera>();
-                holoCamera.enabled = false;
+                holoCamera.enabled = true;
+                holoCamera.depth = -100f;
                 holoCamera.orthographic = true;
                 holoCamera.clearFlags = CameraClearFlags.SolidColor;
                 holoCamera.backgroundColor = new Color(.008f,.035f,.055f);
@@ -482,13 +483,14 @@ namespace FarAwayHome.Gameplay
             holoCamera.transform.localRotation = Quaternion.Euler(angle,0,0);
             holoCamera.transform.localPosition = new Vector3(mapCenter.x,0,mapCenter.y) - holoCamera.transform.forward*2500f;
             holoCamera.orthographicSize = chart.height / factor * .5f;
-            holoCamera.Render();
+            // URP renders enabled target-texture cameras in its normal frame loop.
+            // Never invoke Camera.Render from IMGUI.
             GUI.DrawTexture(chart,holoTexture);
         }
 
         void DisposeHologram()
         {
-            if (holoCamera) holoCamera.targetTexture = null;
+            if (holoCamera) { holoCamera.enabled = false; holoCamera.targetTexture = null; }
             if (holoTexture) { holoTexture.Release(); Destroy(holoTexture); }
             if (holoMesh) Destroy(holoMesh);
             if (holoMaterial) Destroy(holoMaterial);
