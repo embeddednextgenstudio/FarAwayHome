@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         static readonly string[] HubItems={"Equipment & wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer"};
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load"};
         public static event System.Action OpenOptionsRequested;
         static readonly string[] ControlNames={"Use / interact","Destination confirmation","Equipped gadget",
             "Companion command","Player menu"};
@@ -50,11 +50,11 @@ namespace FarAwayHome.Gameplay
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
                 return true;
             }
-            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings)) return false;
+            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad)) return false;
             if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
             {
                 hubSelection=0;
-                SetPage(page==Page.ControlSettings?Page.Hub:Page.Closed);
+                SetPage(page is Page.ControlSettings or Page.SaveLoad ? Page.Hub : Page.Closed);
                 return true;
             }
             if(page==Page.ControlSettings && (pad?.leftShoulder.wasPressedThisFrame==true ||
@@ -63,6 +63,17 @@ namespace FarAwayHome.Gameplay
             {
                 if(pad?.dpad.left.wasPressedThisFrame==true) unifiedInput.HoldDuration-=.05f;
                 if(pad?.dpad.right.wasPressedThisFrame==true) unifiedInput.HoldDuration+=.05f;
+            }
+            if (page == Page.SaveLoad)
+            {
+                int delta = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
+                    (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? 1 : 0);
+                saveSelection = (saveSelection + delta + 7) % 7;
+                if (key?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true) saveLoading = false;
+                if (key?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true) saveLoading = true;
+                if (key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                    SaveAction(saveSelection, saveLoading || saveSelection == 6);
+                return true;
             }
             int count=page==Page.Hub ? HubItems.Length : page==Page.ContextChoices ? hubChoices.Count : ControlNames.Length;
             if(count==0) return true;
@@ -117,6 +128,7 @@ namespace FarAwayHome.Gameplay
                 case 7: hubSelection=0; bindController=unifiedInput && unifiedInput.UsesGamepad; SetPage(Page.ControlSettings); break;
                 case 8: SetPage(Page.Closed); OpenOptionsRequested?.Invoke(); break;
                 case 9: SetPage(Page.Closed); PhotoMode.OpenFromMenu(Player); break;
+                case 11: saveSelection = 0; saveLoading = false; saveNotice = null; pendingLoad = -1; SetPage(Page.SaveLoad); break;
                 case 10:
                     var designer = CompanionComputer ? CompanionComputer : FindAnyObjectByType<HomeCompanionComputer>();
                     if (!designer || MarsInvasion.PreventsRest(Player.transform.position))
@@ -129,6 +141,44 @@ namespace FarAwayHome.Gameplay
                     if (!returnToHubAfterDesigner) SetPage(Page.Hub);
                     break;
             }
+        }
+
+        int saveSelection, pendingLoad = -1;
+        bool saveLoading;
+        string saveNotice;
+        void SaveAction(int slot, bool load)
+        {
+            var session = FindAnyObjectByType<FreeRoamSession>();
+            if (!session || !session.CanManageSaves) { saveNotice = "Save management unavailable in this mode."; return; }
+            if (load && pendingLoad != slot)
+            {
+                pendingLoad = slot;
+                saveNotice = "Select Load again to confirm. Unsaved progress will be lost.";
+                return;
+            }
+            pendingLoad = -1;
+            saveNotice = load ? session.ManualLoad(slot) : session.ManualSave(slot);
+        }
+
+        void DrawSaveLoad()
+        {
+            var session = FindAnyObjectByType<FreeRoamSession>();
+            GUI.Label(new Rect(32,83,930,35), "Autosave every 8 seconds · Manual slots are separate", body);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && session && session.CanManageSaves;
+            for (int i = 0; i < 7; i++)
+            {
+                float y = 130 + i * 58;
+                string name = i == 0 ? "Autosave" : i == 6 ? "Backup" : "Slot " + i;
+                GUI.Label(new Rect(32,y,650,28), name + " · " + (session ? session.SaveDescription(i) : "Unavailable"), i == saveSelection ? selected : body);
+                if (i != 6 && GUI.Button(new Rect(690,y,120,40), "Save", i == saveSelection && !saveLoading ? selected : button))
+                { saveSelection = i; saveLoading = false; SaveAction(i,false); }
+                if (GUI.Button(new Rect(820,y,145,40), i == 6 ? "Recover" : "Load", i == saveSelection && saveLoading ? selected : button))
+                { saveSelection = i; saveLoading = true; SaveAction(i,true); }
+            }
+            GUI.enabled = enabled;
+            GUI.Label(new Rect(32,545,930,55), saveNotice ?? "Up/down: slot · Left/right: Save/Load · Enter/A: confirm", body);
+            if (GUI.Button(new Rect(32,605,190,32), "Back", button)) SetPage(Page.Hub);
         }
 
         void DrawPlayerHub()
