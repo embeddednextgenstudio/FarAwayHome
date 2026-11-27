@@ -238,11 +238,9 @@ namespace FarAwayHome.Gameplay
 
             bool firstPerson = SelectedView == MissionView.FirstPerson;
             if (cockpitView != (firstPerson && cockpitAvailable)) SetCockpitMode(firstPerson);
-            UpdateFlightCrowd();
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             flightTime += dt;
-            bool twin = FlightTwinStick;
-            var steer = pad != null ? (twin ? pad.leftStick.ReadValue() : pad.rightStick.ReadValue()) : Vector2.zero;
+            var steer = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
             if (keys != null)
             {
                 steer.x += (keys.dKey.isPressed || keys.rightArrowKey.isPressed ? 1 : 0) -
@@ -252,25 +250,13 @@ namespace FarAwayHome.Gameplay
             }
             var mouse = Mouse.current;
             var m = mouse != null ? Vector2.ClampMagnitude(mouse.delta.ReadValue(), 120f) : Vector2.zero;
-            if (twin) { TwinFlightInput(pad, mouse); m = Vector2.zero; }
-            if (twin && steer.sqrMagnitude > .04f)
-            {
-                float wanted = Mathf.Atan2(steer.x, steer.y) * Mathf.Rad2Deg;
-                turnYaw = Mathf.MoveTowardsAngle(turnYaw, wanted, 190f * dt);
-                turnPitch = Mathf.MoveTowards(turnPitch, 0f, 75f * dt);
-            }
-            else if (!twin)
-            {
-                turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
-                turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
-            }
-
+            turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
+            turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
             bool boost = keys?.leftShiftKey.isPressed == true || pad?.leftShoulder.isPressed == true;
             bool brake = keys?.leftCtrlKey.isPressed == true || pad?.leftTrigger.ReadValue() > .4f;
             velocity = Mathf.MoveTowards(velocity, boost ? 85f : brake ? 23f : 41f, 67f * dt);
             var heading = Quaternion.Euler(turnPitch, turnYaw, 0);
-            bool coasting = !twin || steer.sqrMagnitude > .04f;
-            Vector3 travel = leadJet.localPosition + heading * Vector3.forward * (coasting ? velocity * dt : 0f);
+            Vector3 travel = leadJet.localPosition + heading * Vector3.forward * velocity * dt;
             Vector3 airCenter = urbanSortie ? new Vector3(66f, 84f, 0f) : Vector3.zero;
             if ((travel - airCenter).magnitude > FlightRadius || (!urbanSortie && Mathf.Abs(travel.y) > FlightCeiling))
             {
@@ -373,12 +359,6 @@ namespace FarAwayHome.Gameplay
 
         void SetFlightCamera(Quaternion heading)
         {
-            if (FlightTwinStick)
-            {
-                Vector3 offset = urbanSortie ? new(0f, 46f, -21f) : new(0f, 91f, -56f);
-                cinema.transform.SetPositionAndRotation(leadJet.position + offset, Quaternion.LookRotation(-offset));
-                return;
-            }
             if (SelectedView == MissionView.FirstPerson)
             {
                                 var eyePoint = cockpitView && waspCockpit ? waspCockpit.transform.position : leadJet.position + leadJet.up * 2f + leadJet.forward * 4f;
@@ -604,11 +584,8 @@ namespace FarAwayHome.Gameplay
                 $"{theater}\nLeader {Mathf.CeilToInt(Mathf.Max(0f, enemyHull) / (urbanSortie ? 310f : CommanderHull) * 100f)}% · {ActiveEscortCount()} {(urbanSortie ? "strike jets" : "escorts")} remaining", caption);
             GUI.Box(new Rect(22, h - 136, 210, 48), "INTERCEPTOR  ·  " + Mathf.CeilToInt(ownHull / FighterHull * 100f) + "%", caption);
             GUI.Box(new Rect(w * .14f, h - 75, w * .72f, 50),
-                (FlightTwinStick ? "WASD / left stick · Move   |   Mouse / right stick · Aim" : "Mouse / right stick / WASD · Steer") +
-                $"   |   Click / RT · Fire   |   F5 / R3 · {ViewLabel}", caption);
-            if (cinema && FlightTwinStick)
-                GUI.Label(new Rect(flightAim.x * w - 16f, (1f - flightAim.y) * h - 16f, 32f, 32f), "+", caption);
-            else if (cinema && enemyHull > 0f) DrawFlightReticle(w, h);
+                $"Mouse / right stick / WASD · Steer   |   Click / RT · Fire   |   F5 / R3 · {ViewLabel}", caption);
+            if (cinema && enemyHull > 0f) DrawFlightReticle(w, h);
             else if (cinema) GUI.Label(new Rect(w * .5f - 16f, h * .5f - 16f, 32f, 32f), "+", caption);
             foreach (var plane in airSquad)
             {

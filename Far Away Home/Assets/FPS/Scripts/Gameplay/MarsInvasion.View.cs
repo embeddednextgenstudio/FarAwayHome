@@ -5,15 +5,14 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion
     {
-        internal enum MissionView { Auto, FirstPerson, ThirdPerson, TwinStick }
+        internal enum MissionView { Default, FirstPerson, ThirdPerson }
         internal static MissionView SelectedView { get; private set; }
         internal static bool ViewControlActive { get; private set; }
         internal static string ViewLabel => SelectedView switch
         {
             MissionView.FirstPerson => "First person",
             MissionView.ThirdPerson => "Third person",
-            MissionView.TwinStick => "Twin-stick",
-            _ => "Auto"
+            _ => "Default"
         };
 
         void UpdateMissionView()
@@ -23,7 +22,11 @@ namespace FarAwayHome.Gameplay
             if (!ViewControlActive || PhotoMode.IsActive || FieldTerminal.CapturesInput || DialogueCloseUp.IsActive ||
                 Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked) return;
             if (Keyboard.current?.f5Key.wasPressedThisFrame == true || Gamepad.current?.rightStickButton.wasPressedThisFrame == true)
-                SelectedView = (MissionView)(((int)SelectedView + 1) % 4);
+            {
+                bool vehicle = phase is Phase.Dogfight or Phase.OrbitCruise || (invasionBike && invasionBike.IsDriving);
+                bool firstPerson = SelectedView == MissionView.FirstPerson || (SelectedView == MissionView.Default && !vehicle);
+                SelectedView = firstPerson ? MissionView.ThirdPerson : MissionView.FirstPerson;
+            }
         }
 
         static GUIStyle objectiveMarkerStyle;
@@ -79,7 +82,7 @@ namespace FarAwayHome.Gameplay
         static void ResetMissionView()
         {
             ViewControlActive = false;
-            SelectedView = MissionView.Auto;
+            SelectedView = MissionView.Default;
         }
     }
 }

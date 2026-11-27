@@ -17,7 +17,6 @@ namespace FarAwayHome.Gameplay
         int residentsLost, residentsSeen;
         bool streetBattle;
         InvasionTacticalCamera tacticalCamera;
-        internal bool GroundCrowdView => tacticalCamera && tacticalCamera.CrowdViewRequested;
 
         sealed class ProtectedResident
         {
@@ -108,7 +107,6 @@ namespace FarAwayHome.Gameplay
             foreach (var state in streetResidents.Values)
                 if (state.Sidearm) Destroy(state.Sidearm.gameObject);
             streetBattle = false;
-            if (tacticalCamera) tacticalCamera.ResetCrowd();
             streetResidents.Clear();
             foreach (var duplicate in suppressedMaxime)
                 if (duplicate) duplicate.SetActive(true);
@@ -134,22 +132,6 @@ namespace FarAwayHome.Gameplay
 
             foreach (var pair in streetResidents)
                 TickResidentDefense(pair.Key, pair.Value);
-
-            if (player)
-            {
-                Vector3 position = phase == Phase.Portals ? InvasionGroundPosition : player.transform.position;
-                float aspect = player.PlayerCamera ? player.PlayerCamera.aspect : 16f / 9f;
-                int nearbyAttackers = 0;
-                int nearbyPeople = 0;
-                foreach (var enemy in attackers)
-                    if (enemy.Alive && enemy.Body.activeInHierarchy &&
-                        InvasionTacticalCamera.InCrowdFrame(enemy.Aim - position, aspect)) nearbyAttackers++;
-                foreach (var pair in streetResidents)
-                    if (!pair.Value.Lost && pair.Key && pair.Key.gameObject.activeInHierarchy &&
-                        InvasionTacticalCamera.InCrowdFrame(pair.Key.position + Vector3.up - position, aspect)) nearbyPeople++;
-                if (!tacticalCamera) tacticalCamera = gameObject.AddComponent<InvasionTacticalCamera>();
-                tacticalCamera.UpdateCrowd(player, nearbyPeople + nearbyAttackers + (may ? 1 : 0), nearbyAttackers);
-            }
 
             void Track(MonoBehaviour resident)
             {

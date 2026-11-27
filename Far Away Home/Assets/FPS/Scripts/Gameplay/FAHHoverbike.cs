@@ -208,18 +208,10 @@ namespace FarAwayHome.Gameplay
         void UpdateInvasionView()
         {
             if (!ChaseCamera || PhotoMode.IsActive) return;
-            var view = MarsInvasion.SelectedView;
-            bool chase = view == MarsInvasion.MissionView.ThirdPerson ||
-                (view == MarsInvasion.MissionView.Auto && !mountedInvasion.GroundCrowdView);
+            bool chase = MarsInvasion.SelectedView != MarsInvasion.MissionView.FirstPerson;
             if (m_Orbit && m_Orbit.enabled != chase) m_Orbit.enabled = chase;
-            if (chase) return;
-            if (view == MarsInvasion.MissionView.FirstPerson)
+            if (!chase)
                 ChaseCamera.transform.SetPositionAndRotation(DriverSeat.Seat.position + transform.up * .86f + transform.forward * .22f, transform.rotation);
-            else
-            {
-                Vector3 offset = new(0f, 17f, -10f);
-                ChaseCamera.transform.SetPositionAndRotation(transform.position + offset, Quaternion.LookRotation(-offset));
-            }
         }
 
         internal void Exit()

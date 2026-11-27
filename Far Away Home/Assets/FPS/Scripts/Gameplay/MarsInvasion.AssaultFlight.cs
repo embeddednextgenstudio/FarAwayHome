@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Unity.FPS.Game;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
@@ -14,14 +13,13 @@ namespace FarAwayHome.Gameplay
         }
 
         readonly List<AssaultJet> airSquad = new(6);
-        bool urbanSortie, flightCrowd, flightLeaderLost;
+        bool urbanSortie, flightLeaderLost;
         float nextCityStrike;
         int strikeIndex;
         CameraClearFlags urbanClear;
         Vector3 ascentFrom, ascentWing;
         Quaternion ascentOrientation;
         int strikeSequence;
-        Vector2 flightAim;
         Transform focusJet;
         readonly Vector2[] urbanTargets = { new(43, -48), new(102, 4), new(154, -38), new(202, 12) };
 
@@ -50,8 +48,6 @@ namespace FarAwayHome.Gameplay
             foreach (var aircraft in airSquad)
                 if (aircraft.Ship) Destroy(aircraft.Ship.gameObject);
             airSquad.Clear();
-            flightAim = new Vector2(.5f, .5f);
-            flightCrowd = false;
             nextCityStrike = 4f;
             strikeIndex = 0;
             strikeSequence++;
@@ -83,71 +79,8 @@ namespace FarAwayHome.Gameplay
             return count;
         }
 
-        bool FlightTwinStick => SelectedView == MissionView.TwinStick ||
-            (SelectedView == MissionView.Auto && flightCrowd);
-
-        void UpdateFlightCrowd()
-        {
-            int count = 0;
-            if (enemyHull > 0f && FlightInFrame(enemyJet.position)) count++;
-            foreach (var plane in airSquad)
-                if (plane.Hull > 0f && plane.Ship && FlightInFrame(plane.Ship.position)) count++;
-            flightCrowd = flightCrowd ? count >= 3 : count >= 5;
-        }
-
-        bool FlightInFrame(Vector3 point)
-        {
-            if ((point - leadJet.position).sqrMagnitude > 110f * 110f) return false;
-            Vector3 viewport = cinema.WorldToViewportPoint(point);
-            return viewport.z > 0f && viewport.x > -.12f && viewport.x < 1.12f &&
-                viewport.y > -.12f && viewport.y < 1.12f || FlightTwinStick;
-        }
-
-        Vector2 TwinFlightInput(Gamepad pad, Mouse mouse)
-        {
-            var stick = pad?.rightStick.ReadValue() ?? Vector2.zero;
-            if (stick.sqrMagnitude > .05f)
-                flightAim = new Vector2(.5f, .5f) + Vector2.ClampMagnitude(stick, 1f) * .36f;
-            else if (mouse != null)
-            {
-                Vector2 delta = mouse.delta.ReadValue();
-                flightAim += new Vector2(delta.x / Mathf.Max(1, Screen.width), delta.y / Mathf.Max(1, Screen.height));
-                flightAim.x = Mathf.Clamp(flightAim.x, .07f, .93f);
-                flightAim.y = Mathf.Clamp(flightAim.y, .08f, .91f);
-            }
-            return flightAim;
-        }
-
-        Vector3 TwinFlightAim(Vector3 muzzle)
-        {
-            var ray = cinema.ViewportPointToRay(flightAim);
-            var plane = new Plane(Vector3.up, leadJet.position);
-            if (!plane.Raycast(ray, out float depth)) return leadJet.forward;
-            var point = ray.GetPoint(depth);
-            float best = 10f * 10f;
-            Transform candidate = null;
-            if (enemyHull > 0f) Consider(enemyJet);
-            foreach (var jet in airSquad)
-                if (jet.Hull > 0f && jet.Ship) Consider(jet.Ship);
-            if (candidate)
-            {
-                focusJet = candidate;
-                return ((candidate == enemyJet ? EnemyFlightCenter : candidate.position + Vector3.up) - muzzle).normalized;
-            }
-            return (point - muzzle).normalized;
-
-            void Consider(Transform ship)
-            {
-                float range = Vector3.ProjectOnPlane(ship.position - point, Vector3.up).sqrMagnitude;
-                if (range >= best) return;
-                best = range;
-                candidate = ship;
-            }
-        }
-
         Vector3 SelectFlightAim(Vector3 muzzle)
         {
-            if (FlightTwinStick) return TwinFlightAim(muzzle);
             var ray = cinema.ViewportPointToRay(new Vector3(.5f, .5f));
             float best = enemyHull > 0f ? Vector3.Angle(ray.direction, EnemyFlightCenter - ray.origin) : 180f;
             Transform closest = null;

@@ -199,7 +199,6 @@ namespace FarAwayHome.Gameplay
         {
             CompanionCameraOverlay.SetFlightComms(may, next == Phase.Dogfight || next == Phase.OrbitCruise);
             phase = next;
-            if (next == Phase.Runway && tacticalCamera) tacticalCamera.ResetCrowd();
             if (next is Phase.Recovery or Phase.Debrief) RetireStreetBattle();
             if (next is Phase.Launching or Phase.Debrief or Phase.Recovery) SetRaidBlackout(false);
             if (next == Phase.Launching) Speak("janet_launch", "Maxime", MayLaunch, true);

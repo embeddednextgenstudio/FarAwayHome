@@ -413,12 +413,6 @@ namespace Unity.FPS.Gameplay
 
         void HandleCharacterLook()
         {
-            if (FarAwayHome.Gameplay.InvasionTacticalCamera.Aim(this))
-            {
-                PlayerCamera.transform.localRotation = Quaternion.identity;
-                return;
-            }
-
             // horizontal character rotation
             {
                 // rotate the transform with the input speed around its local Y axis
@@ -463,8 +457,7 @@ namespace Unity.FPS.Gameplay
                 float speedModifier = isSprinting ? SprintSpeedModifier : 1f;
 
                 // converts move input to a worldspace vector based on our character's transform orientation
-                Vector3 worldspaceMoveInput = FarAwayHome.Gameplay.InvasionTacticalCamera.Controls(this)
-                    ? moveInput : transform.TransformVector(moveInput);
+                Vector3 worldspaceMoveInput = transform.TransformVector(moveInput);
 
                 // handle grounded movement
                 if (IsGrounded)
