@@ -241,6 +241,16 @@ namespace FarAwayHome.Gameplay
         void UpdateAtlasSelection(Gamepad pad)
         {
             if (page != Page.Map || globeOpen || pad == null) return;
+            // Right stick pans in screen space, using the same inverse projection as mouse drag.
+            Vector2 pan = pad.rightStick.ReadValue();
+            if (pan.sqrMagnitude > .04f)
+            {
+                float metersPerPixel = AtlasWidth / (mapZoom * 706f);
+                mapCenter += IsoInverse(new Vector2(pan.x, -pan.y)) *
+                    (420f * metersPerPixel * Time.unscaledDeltaTime);
+                mapCenter.x = Mathf.Clamp(mapCenter.x, AtlasMinX, AtlasMinX + AtlasWidth);
+                mapCenter.y = Mathf.Clamp(mapCenter.y, AtlasMinZ, AtlasMinZ + AtlasHeight);
+            }
             mapZoom = Mathf.Clamp(mapZoom * Mathf.Exp((pad.rightTrigger.ReadValue()-pad.leftTrigger.ReadValue()) * Time.unscaledDeltaTime * 1.8f), .75f, 15f);
             bool up = pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame;
             bool down = pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame;
@@ -409,7 +419,7 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(22, 612, 510, 30),
                 !string.IsNullOrEmpty(destinationName) && destination.HasValue
                     ? "Waypoint set · " + destinationName
-                    : "Drag to pan · Scroll to zoom · Right-click to mark", body);
+                    : "Drag / RS: pan · Scroll / LT/RT: zoom · Right-click: mark", body);
             if (GUI.Button(new Rect(544, 608, 177, 32), "Center on player", button))
                 { mapCenter = new Vector2(position.x, position.z); mapZoom = 9f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
             if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))
