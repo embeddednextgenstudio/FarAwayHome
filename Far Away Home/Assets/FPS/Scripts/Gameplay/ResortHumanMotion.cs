@@ -77,6 +77,7 @@ namespace FarAwayHome.Gameplay
                 string ns=behaviour.GetType().Namespace??"";
                 if(!ns.StartsWith("UMA")&&!(behaviour is ResortHumanMotion) && !(behaviour is HeroCelLighting))behaviour.enabled=false;
             }
+            foreach(var agent in visual.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true))agent.enabled=false;
             foreach(var collider in visual.GetComponentsInChildren<Collider>(true))collider.enabled=false;
             foreach(var audio in visual.GetComponentsInChildren<AudioSource>(true))audio.enabled=false;
         }

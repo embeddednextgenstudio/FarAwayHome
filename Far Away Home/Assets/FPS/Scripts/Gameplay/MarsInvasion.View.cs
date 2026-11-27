@@ -17,13 +17,13 @@ namespace FarAwayHome.Gameplay
 
         void UpdateMissionView()
         {
-            ViewControlActive = OpeningActive && phase is
-                Phase.Battle or Phase.Portals or Phase.Runway or Phase.Dogfight or Phase.OrbitCruise or Phase.Debrief or Phase.Recovery;
+            ViewControlActive = phase == Phase.Patrol || OpeningActive && phase is
+                Phase.Battle or Phase.Portals or Phase.Runway or Phase.Dogfight or Phase.CarrierDeck or Phase.OrbitCruise or Phase.Debrief or Phase.Recovery;
             if (!ViewControlActive || PhotoMode.IsActive || FieldTerminal.CapturesInput || DialogueCloseUp.IsActive ||
                 Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked) return;
             if (Keyboard.current?.f5Key.wasPressedThisFrame == true || Gamepad.current?.rightStickButton.wasPressedThisFrame == true)
             {
-                bool vehicle = phase is Phase.Dogfight or Phase.OrbitCruise || (invasionBike && invasionBike.IsDriving);
+                bool vehicle = phase is Phase.Dogfight or Phase.OrbitCruise || FAHHoverbike.PlayerRide;
                 bool firstPerson = SelectedView == MissionView.FirstPerson || (SelectedView == MissionView.Default && !vehicle);
                 SelectedView = firstPerson ? MissionView.ThirdPerson : MissionView.FirstPerson;
             }
@@ -35,7 +35,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!CurrentObjective(out var marker, out var label) || !marker) return;
             Camera view = InvasionTacticalCamera.WorldView;
-            if (!view && invasionBike && invasionBike.IsDriving) view = invasionBike.ChaseCamera;
+            if (!view && FAHHoverbike.PlayerRide) view = FAHHoverbike.PlayerRide.ChaseCamera;
             if (!view) view = player.PlayerCamera;
             if (!view || !view.isActiveAndEnabled) view = Camera.main;
             if (!view || !view.isActiveAndEnabled) return;

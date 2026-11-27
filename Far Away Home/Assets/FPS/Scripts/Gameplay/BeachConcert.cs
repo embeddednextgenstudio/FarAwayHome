@@ -214,19 +214,46 @@ namespace FarAwayHome.Gameplay
         }
         public bool NextSong()
         {
-            if(Songs==null||Songs.Length==0)return false;
-            SongIndex=(SongIndex+1)%Songs.Length;PlaySong();return true;
+            if (!Music || Songs == null || Songs.Length == 0) return false;
+            for (int offset = 1; offset <= Songs.Length; offset++)
+            {
+                int index = (SongIndex + offset) % Songs.Length;
+                if (!Songs[index]) continue;
+                SongIndex = index;
+                PlaySong();
+                return true;
+            }
+            return false;
         }
+
+        bool SingerAvailable(int index) =>
+            singers != null && index >= 0 && index < singers.Length && singers[index] &&
+            singers[index].gameObject.activeInHierarchy;
+
+        void SelectLead(int preferred)
+        {
+            LeadSinger = SingerAvailable(preferred) ? preferred
+                : singers == null ? -1 : System.Array.FindIndex(singers, singer => singer && singer.gameObject.activeInHierarchy);
+        }
+
         void PlaySong()
         {
-            if(Songs==null||Songs.Length==0||!Songs[SongIndex])return;
-            Music.clip=Songs[SongIndex];Music.loop=false;Music.Play();started=Time.unscaledTime;
-            LeadSinger=SongIndex%2;
-            if(singers!=null&&(!singers[LeadSinger]||!singers[LeadSinger].gameObject.activeSelf))LeadSinger=1-LeadSinger;
-            if(title)title.text="NOW LIVE · "+TrackTitle.ToUpperInvariant();
-            if(applause&&Performing)applause.Play();
-            nextApplause=Time.time+6;
+            if (!Music || Songs == null || SongIndex < 0 || SongIndex >= Songs.Length) return;
+            if (!Songs[SongIndex])
+            {
+                NextSong();
+                return;
+            }
+            Music.clip = Songs[SongIndex];
+            Music.loop = false;
+            Music.Play();
+            started = Time.unscaledTime;
+            SelectLead(SongIndex % 2);
+            if (title) title.text = "NOW LIVE · " + TrackTitle.ToUpperInvariant();
+            if (applause && Performing) applause.Play();
+            nextApplause = Time.time + 6f;
         }
+
         void Update()
         {
             if(!lake||!Music)return;if(!player)player=FindAnyObjectByType<PlayerCharacterController>();if(!player)return;
@@ -240,16 +267,15 @@ namespace FarAwayHome.Gameplay
                 {
                     actors.SetActive(near);
                     if(near){if(pausedByRange)Music.UnPause();pausedByRange=false;}
-                    else{Music.Pause();applause.Stop();pausedByRange=true;}
+                    else{Music.Pause();if(applause)applause.Stop();pausedByRange=true;}
                 }
-                prompt=near&&player.enabled&&(player.transform.position-console.position).sqrMagnitude<12;
-                if(singers!=null&&(LeadSinger<0||!singers[LeadSinger]||!singers[LeadSinger].gameObject.activeInHierarchy))
-                    LeadSinger=singers[0]&&singers[0].gameObject.activeInHierarchy?0:singers[1]&&singers[1].gameObject.activeInHierarchy?1:-1;
+                prompt=near&&console&&player.enabled&&(player.transform.position-console.position).sqrMagnitude<12;
+                if (!SingerAvailable(LeadSinger)) SelectLead(0);
             }
             if(!Performing)return;
             if(!Music.isPlaying&&!pausedByRange&&Music.clip&&Music.clip.loadState==AudioDataLoadState.Loaded&&Time.unscaledTime-started>2)NextSong();
-            if(Time.time>=nextApplause){nextApplause=Time.time+Random.Range(18,30);applause.Play();}
-            if(prompt&&!FieldTerminal.CapturesInput&&!PhotoMode.CapturesInput&&player.GetComponent<PlayerInputHandler>().CanProcessInput()&&
+            if(applause&&Time.time>=nextApplause){nextApplause=Time.time+Random.Range(18,30);applause.Play();}
+            if(prompt&&!FieldTerminal.CapturesInput&&!PhotoMode.CapturesInput&&player.TryGetComponent<PlayerInputHandler>(out var input)&&input.CanProcessInput()&&
                 (Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true))NextSong();
         }
         AudioClip CreateApplause()

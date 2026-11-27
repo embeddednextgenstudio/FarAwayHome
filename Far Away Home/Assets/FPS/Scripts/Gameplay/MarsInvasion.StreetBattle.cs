@@ -48,11 +48,18 @@ namespace FarAwayHome.Gameplay
         static bool IgnoreFriendlyStreetDamage(Health target, GameObject source)
         {
             var director = streetDirector;
-            if (!director || !target || !source || !StreetBattleAt(target.transform.position)) return false;
+            if (!director || !target || !source) return false;
+            if (director.phase == Phase.CarrierDeck)
+            {
+                bool targetIsBoarder = (director.may && target.transform.IsChildOf(director.may)) ||
+                    director.boardingTeam.Exists(member => member.Health == target);
+                return targetIsBoarder && director.player && source.transform.IsChildOf(director.player.transform);
+            }
+            if (!StreetBattleAt(target.transform.position)) return false;
             bool sourceIsPlayer = director.player && source.transform.IsChildOf(director.player.transform);
             bool sourceIsAlly = source.GetComponentInParent<MainHubFemaleSoldierCompanion>();
             bool targetIsAlly = target.GetComponentInParent<MainHubFemaleSoldierCompanion>();
-            bool targetIsPolice = CitySecurityPatrol.IsOfficer(target) ||
+            bool targetIsPolice = CitySecurityPatrol.IsHumanOfficer(target) ||
                 (target.TryGetComponent<MainHubGuard>(out var guard) && guard.IsPolice);
             return (sourceIsPlayer || sourceIsAlly) && (targetIsPolice || targetIsAlly);
         }
@@ -217,6 +224,16 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (target) return target;
+            if (phase == Phase.CarrierDeck && lane % 3 == 1)
+            {
+                foreach (var guard in boardingTeam)
+                {
+                    if (!guard.Alive) continue;
+                    float range = (guard.Aim - origin).sqrMagnitude;
+                    if (range < nearest) { nearest = range; target = guard.Body.transform; }
+                }
+                if (target) return target;
+            }
             if (companion && lane % 4 == 2 && (companion.position - origin).sqrMagnitude < 45f * 45f) return companion;
             return player && !player.IsDead && (player.transform.position - origin).sqrMagnitude < 45f * 45f ?
                 player.transform : null;

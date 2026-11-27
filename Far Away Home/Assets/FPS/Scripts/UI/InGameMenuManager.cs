@@ -44,6 +44,7 @@ namespace Unity.FPS.UI
 
         void Start()
         {
+            FieldTerminal.OpenOptionsRequested += OpenOptionsFromPlayerMenu;
             m_PlayerInputsHandler = FindAnyObjectByType<PlayerInputHandler>();
             DebugUtility.HandleErrorIfNullFindObject<PlayerInputHandler, InGameMenuManager>(m_PlayerInputsHandler,
                 this);
@@ -112,14 +113,15 @@ namespace Unity.FPS.UI
                 Cursor.visible = false;
             }
 
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (!FieldTerminal.Instance && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
 
-            if (m_MenuAction.WasPressedThisFrame()
-                || (MenuRoot.activeSelf && m_CancelAction.WasPressedThisFrame()))
+            if ((!FieldTerminal.Instance && m_MenuAction.WasPressedThisFrame()) ||
+                (MenuRoot.activeSelf && (m_CancelAction.WasPressedThisFrame() ||
+                    m_PlayerInputsHandler.Pressed(UnifiedControl.Hub))))
             {
                 if (ControlImage.activeSelf)
                 {
@@ -140,6 +142,10 @@ namespace Unity.FPS.UI
                 }
             }
         }
+
+        void OpenOptionsFromPlayerMenu() => SetPauseMenuActivation(true);
+
+        void OnDestroy() => FieldTerminal.OpenOptionsRequested -= OpenOptionsFromPlayerMenu;
 
         public void ClosePauseMenu()
         {

@@ -1,4 +1,5 @@
 using System;
+using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,7 +15,68 @@ namespace FarAwayHome.Gameplay
         Action<string> starPlot;
         Action<string> starConfirm;
         string starPort, starRoute;
-        bool starOrbit;
+        bool starOrbit, starFromHub;
+
+        void OpenDirectPlanetNavigation()
+        {
+            var session = FindAnyObjectByType<FreeRoamSession>();
+            if (!session || session.Player != Player) return;
+            string current = SidonSurface.Contains(Player.transform.position) ? "sidon-valley" :
+                OrbitalStationHub.Contains(Player.transform.position) ? OrbitalStationHub.SiteId :
+                CityStreet.District(Player.transform.position) == 1 ? "meridian" : "helix";
+            OpenShipNavigation(this, () => Player && Player.isActiveAndEnabled && !Player.IsDead, current,
+                false, null, DirectTravelBlock, null, site => TravelFromHub(session, site), true);
+        }
+
+        string DirectTravelBlock(string destination)
+        {
+            if (!Player || !Player.isActiveAndEnabled || Player.IsDead || UsingMountedView || Player.PickupSeat)
+                return "Disembark before travelling.";
+            if (MarsInvasion.CapturesInput || MarsInvasion.PreventsRest(Player.transform.position))
+                return "Clear the current battle before travelling.";
+            return destination is "helix" or "meridian" or "sidon-valley" or OrbitalStationHub.SiteId
+                ? null : "No public route is available.";
+        }
+
+        void TravelFromHub(FreeRoamSession session, string site)
+        {
+            if (!session || DirectTravelBlock(site) != null) return;
+            Vector3 arrival;
+            string name;
+            switch (site)
+            {
+                case "sidon-valley":
+                    if (!SidonSurface.Ensure()) { session.Notify("Canopy Landing is unavailable."); return; }
+                    arrival = SidonSurface.Landing + new Vector3(-13f, .1f, -4f);
+                    name = "Canopy Landing · Earth";
+                    break;
+                case OrbitalStationHub.SiteId:
+                    if (!OrbitalStationHub.Ensure()) { session.Notify("The orbital station is unavailable."); return; }
+                    arrival = OrbitalStationHub.Dock + Vector3.up * .25f;
+                    name = "Orbital Station";
+                    break;
+                default:
+                    int index = site == "meridian" ? 0 : 1;
+                    var stop = MarsStops[index];
+                    Physics.SyncTransforms();
+                    if (!TryMarsGround(stop.Point, out arrival))
+                    {
+                        session.Notify("No safe arrival point at " + stop.Name + ".");
+                        return;
+                    }
+                    name = stop.Name + " · Mars";
+                    break;
+            }
+
+            session.TravelOnMars(arrival, Quaternion.Euler(0f, 90f, 0f));
+            destination = null;
+            trackIncursion = trackMission = false;
+            routeRefresh = 0f;
+            routePoints = null;
+            mapCenter = new Vector2(arrival.x, arrival.z);
+            session.Notify("Arrived at " + name);
+            session.SaveNow();
+        }
         float starZoom = 1f, starTargetZoom = 1f, starYaw, starPitch = 51f, starNextRender;
         int starBody, starSite = -1, starOpenedFrame;
         Vector2 starList;
@@ -26,9 +88,10 @@ namespace FarAwayHome.Gameplay
         public bool ShipNavigationOpen => page == Page.StarMap;
 
         public bool OpenShipNavigation(MonoBehaviour owner, Func<bool> ready, string currentPort, bool inOrbit,
-            string plotted, Func<string, string> siteBlock, Action<string> plot, Action<string> confirm)
+            string plotted, Func<string, string> siteBlock, Action<string> plot, Action<string> confirm, bool fromHub = false)
         {
-            if (!owner || ready == null || !ready() || page != Page.Closed || Time.timeScale <= 0f ||
+                        if (!owner || ready == null || !ready() || (page != Page.Closed && !(fromHub && page == Page.Hub)) ||
+                (!ownsPause && Time.timeScale <= 0f) ||
                 DialogueCloseUp.IsActive || PhotoMode.CapturesInput || HomeCompanionComputer.CapturesInput ||
                 Social.SocialWorld.CapturesInput || MarsInvasion.CapturesInput || HomeArcade.IsActive ||
                 HomePoolGame.IsAnyActive || LeisureVenue.IsActive) return false;
@@ -41,6 +104,7 @@ namespace FarAwayHome.Gameplay
                 starView = new StarMapView(starCatalog, shader);
             }
 
+            starFromHub = fromHub;
             starOwner = owner;
             starReady = ready;
             starSiteBlock = siteBlock;
@@ -71,6 +135,7 @@ namespace FarAwayHome.Gameplay
         void ClearShipNavigation()
         {
             starOwner = null;
+            starFromHub = false;
             starReady = null;
             starSiteBlock = null;
             starPlot = null;
@@ -89,10 +154,11 @@ namespace FarAwayHome.Gameplay
             }
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            if (keyboard?.escapeKey.wasPressedThisFrame == true || keyboard?.nKey.wasPressedThisFrame == true ||
-                pad?.buttonEast.wasPressedThisFrame == true || pad?.selectButton.wasPressedThisFrame == true)
+            if (keyboard?.escapeKey.wasPressedThisFrame == true || (!starFromHub && keyboard?.nKey.wasPressedThisFrame == true) ||
+                pad?.buttonEast.wasPressedThisFrame == true || (starFromHub
+                    ? unifiedInput && unifiedInput.Pressed(UnifiedControl.Hub) : pad?.selectButton.wasPressedThisFrame == true))
             {
-                SetPage(Page.Closed);
+                SetPage(starFromHub ? Page.Hub : Page.Closed);
                 return;
             }
             int count = starCatalog.bodies.Length;
@@ -182,7 +248,7 @@ namespace FarAwayHome.Gameplay
             var site = starCatalog.sites[starSite];
             starStatus = starSiteBlock(site.id);
             if (starStatus != null) return;
-            if (starRoute == site.id)
+            if (starFromHub || starRoute == site.id)
             {
                 var confirm = starConfirm;
                 SetPage(Page.Closed);
@@ -245,7 +311,7 @@ namespace FarAwayHome.Gameplay
             {
                 var site = starCatalog.sites[i];
                 if (site.body != entry.id) continue;
-                if (GUI.Button(new Rect(657f, at, 303f, 31f), site.name + (site.id == starPort && !starOrbit ? " · docked" : ""),
+                if (GUI.Button(new Rect(657f, at, 303f, 31f), site.name + (site.id == starPort && !starOrbit ? (starFromHub ? " · current" : " · docked") : ""),
                     i == starSite ? selected : button)) SelectStarSite(i);
                 at += 33f;
             }
@@ -257,7 +323,7 @@ namespace FarAwayHome.Gameplay
                 bool oldEnabled = GUI.enabled;
                 GUI.enabled = oldEnabled && block == null;
                 if (GUI.Button(new Rect(657f, at + 4f, 303f, 33f),
-                    starRoute == site.id ? "Confirm flight" : "Plot course", selected)) ActivateStarSite();
+                    starFromHub ? "Travel to " + site.name : starRoute == site.id ? "Confirm flight" : "Plot course", selected)) ActivateStarSite();
                 GUI.enabled = oldEnabled;
                 if (!ShipNavigationOpen) return;
                 GUI.Label(new Rect(658f, at + 41f, 304f, 54f), starStatus ?? block ?? site.description, body);

@@ -101,22 +101,26 @@ namespace FarAwayHome.Gameplay
             score.invasion = session.GetComponent<MarsInvasion>();
             score.library = library;
             for (int i = 0; i < score.decks.Length; i++)
-            {
-                var channel = new GameObject("Score playback " + (i + 1));
-                channel.transform.SetParent(score.transform, false);
-                var deck = channel.AddComponent<AudioSource>();
-                deck.playOnAwake = false;
-                deck.spatialBlend = 0;
-                deck.volume = 0;
-                score.decks[i] = deck;
-            }
+                score.GetOrCreateDeck(i);
+        }
+
+        AudioSource GetOrCreateDeck(int index)
+        {
+            if (decks[index]) return decks[index];
+            var channel = new GameObject("Score playback " + (index + 1));
+            channel.transform.SetParent(transform, false);
+            var deck = channel.AddComponent<AudioSource>();
+            deck.playOnAwake = false;
+            deck.spatialBlend = 0f;
+            deck.volume = 0f;
+            return decks[index] = deck;
         }
 
         void Update()
         {
             if (!session || !session.Player || !library) return;
             var cue = DecideCue();
-            if (!hasCue || cue != current) Switch(cue);
+            if (!hasCue || cue != current || !decks[lead]) Switch(cue);
 
             float baseVolume = current == Cue.Meridian || current == Cue.Exploration || current == Cue.Roadside
                 ? WorldVolume : CombatVolume;
@@ -126,6 +130,7 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < decks.Length; i++)
             {
                 var deck = decks[i];
+                if (!deck) continue;
                 bool dominant = hasCue && i == lead;
                 deck.volume = Mathf.MoveTowards(deck.volume, dominant ? baseVolume : 0f, speed * CombatVolume);
                 if (!dominant && deck.volume <= .001f && deck.isPlaying) deck.Stop();
@@ -154,7 +159,7 @@ namespace FarAwayHome.Gameplay
             }
 
             int next = hasCue ? 1 - lead : lead;
-            var target = decks[next];
+            var target = GetOrCreateDeck(next);
             target.Stop();
             target.clip = source.clip;
             target.loop = source.loop;

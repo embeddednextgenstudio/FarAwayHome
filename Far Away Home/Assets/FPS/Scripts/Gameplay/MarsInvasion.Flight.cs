@@ -341,7 +341,7 @@ namespace FarAwayHome.Gameplay
             {
                 ClearBolts();
                 if (urbanSortie) { LeaveCitySortie(); return; }
-                SetPhase(Phase.Victory);
+                BeginCarrierBoarding();
                 return;
             }
             if (ownHull <= 0f)

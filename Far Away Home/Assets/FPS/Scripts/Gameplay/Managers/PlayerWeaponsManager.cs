@@ -73,6 +73,7 @@ namespace Unity.FPS.Gameplay
         public LayerMask FpsWeaponLayer;
 
         public bool IsAiming { get; private set; }
+        public float LastFiredAt { get; private set; } = float.NegativeInfinity;
         public WeaponSwitchState CurrentSwitchState => m_WeaponSwitchState;
         public bool IsPointingAtEnemy { get; private set; }
         public int ActiveWeaponIndex { get; private set; }
@@ -152,6 +153,7 @@ namespace Unity.FPS.Gameplay
                 // Handle accumulating recoil
                 if (hasFired)
                 {
+                    LastFiredAt = Time.time;
                     m_AccumulatedRecoil += Vector3.back * activeWeapon.RecoilForce;
                     m_AccumulatedRecoil = Vector3.ClampMagnitude(m_AccumulatedRecoil, MaxRecoilDistance);
                 }

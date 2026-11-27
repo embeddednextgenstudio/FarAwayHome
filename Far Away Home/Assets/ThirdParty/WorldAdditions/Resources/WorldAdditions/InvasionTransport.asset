@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7de70441da124343aa6b5a6383ce9fda, type: 3}
+  m_Name: InvasionTransport
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.InvasionTransportAsset
+  tandem: {fileID: 9036909645857879923, guid: 50e07d72feaf9004b8e414ee58da6715, type: 3}

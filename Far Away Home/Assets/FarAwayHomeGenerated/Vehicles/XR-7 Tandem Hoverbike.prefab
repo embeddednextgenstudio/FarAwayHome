@@ -76,6 +76,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cfca7ba609f1544eaa74b9781e8e6de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FAHHoverbike
+  VehicleLabel: XR-7 Tandem
   MountedPlayerAvatar: {fileID: 9081747047359035228, guid: 0bf0a6f640d1c654d865e06c1b87d157, type: 3}
   DriverSeat:
     Seat: {fileID: 8727898937833127163}

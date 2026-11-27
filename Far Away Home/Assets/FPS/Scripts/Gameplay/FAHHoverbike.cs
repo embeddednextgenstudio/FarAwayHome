@@ -1,5 +1,7 @@
 using Unity.FPS.Gameplay;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
@@ -25,6 +27,8 @@ namespace FarAwayHome.Gameplay
         Rigidbody m_Body;
         AudioListener m_Listener;
         MarsRoverOrbitCamera m_Orbit;
+        readonly Dictionary<Renderer, ShadowCastingMode> m_RiderShadows = new();
+        float m_NextRiderVisibilityCheck;
         CharacterController m_Player;
         float m_Speed, m_Throttle, m_Steer;
         bool m_Braking, m_PlayerControllerEnabled, m_RequestedTakeover;
@@ -32,6 +36,7 @@ namespace FarAwayHome.Gameplay
         GUIStyle m_PromptStyle;
         TunnelRideFilm m_TunnelFilm;
 
+        internal static FAHHoverbike PlayerRide { get; private set; }
         public bool IsDriving => m_Player != null;
         public float CurrentSpeed => m_Speed;
         public float CurrentThrottle => m_Throttle;
@@ -61,7 +66,7 @@ namespace FarAwayHome.Gameplay
             var approach=new GameObject("Rider interaction").transform;
             approach.SetParent(transform,false);
             approach.localPosition=Vector3.up*.72f;
-            vehicleInput.RegisterContextInteraction(this,approach,"Mount hoverbike",EnterDistance+.5f,23,
+            vehicleInput.RegisterContextInteraction(this, approach, "Mount " + VehicleLabel, EnterDistance + .5f, 23,
                 ()=>!HasDriver&&!m_Team.IsEscorting&&Time.frameCount!=m_LastExitFrame,()=>
                 {
                     var controller=vehicleInput.GetComponent<CharacterController>();
@@ -123,22 +128,25 @@ namespace FarAwayHome.Gameplay
         {
             if (HasDriver || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
             m_Player = driver;
+            PlayerRide = this;
             vehicleInput=driver.GetComponent<PlayerInputHandler>();
             vehicleInput?.SetMountedControl(this,GameplayControlContext.Hovercraft);
             if (!m_TunnelFilm) m_TunnelFilm = gameObject.AddComponent<TunnelRideFilm>();
             mountedInvasion = FindAnyObjectByType<MarsInvasion>();
             if (!mountedInvasion || !mountedInvasion.IsInvasionTransport(this)) m_TunnelFilm.BeginRide();
             m_PlayerControllerEnabled = driver.enabled;
-            var invited = mountedInvasion ? mountedInvasion.PickupAlly : null;
+            bool hasPassengerSeat = !SoloVariant && PassengerSeat.Seat && PassengerSeat.Seat != DriverSeat.Seat &&
+                (PassengerSeat.Seat.position - DriverSeat.Seat.position).sqrMagnitude >= .65f * .65f;
+            var invited = mountedInvasion && hasPassengerSeat ? mountedInvasion.PickupAlly : null;
             if (invited && (invited.transform.position - driver.transform.position).sqrMagnitude < 8.5f * 8.5f &&
                 MountedVehicleCrew.CanBoard(invited, invited: true))
                 mountedInvasion.BoardPickupAlly(invited);
             else invited = null;
             nextMountedScan = nextMountedShot = lastMountedShot = 0f;
-            var passenger = invited || (!SoloVariant && !VehicleTeamTravel.SoloHeld) ? PassengerSeat : default;
+            var passenger = hasPassengerSeat && (invited || !VehicleTeamTravel.SoloHeld) ? PassengerSeat : default;
             m_Crew.Board(MountedPlayerAvatar, DriverSeat, passenger, driver.transform.position, 8.5f, invited);
             driver.gameObject.SetActive(false);
-            if (m_Orbit) m_Orbit.enabled = true;
+            UpdateRiderView();
             ChaseCamera.tag = "MainCamera";
             ChaseCamera.enabled = true;
             PhotoMode.BeginMounted(ChaseCamera, driver.GetComponent<PlayerCharacterController>());
@@ -200,18 +208,53 @@ namespace FarAwayHome.Gameplay
                     Quaternion.Euler(0f, 0f, bank), 1f - Mathf.Exp(-8f * Time.deltaTime));
             }
             m_Crew.UpdateSeating();
-            if (IsDriving && mountedInvasion && mountedInvasion.IsInvasionTransport(this)) UpdateInvasionView();
+            if (IsDriving) UpdateRiderView();
             if (IsDriving && !m_Crew.AllyDriving && (!m_TunnelFilm || !m_TunnelFilm.Showing) && !PhotoMode.CapturesInput && Time.timeScale > 0f &&
                 (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this))) TickPassengerGunner();
         }
 
-        void UpdateInvasionView()
+        void UpdateRiderView()
         {
-            if (!ChaseCamera || PhotoMode.IsActive) return;
-            bool chase = MarsInvasion.SelectedView != MarsInvasion.MissionView.FirstPerson;
-            if (m_Orbit && m_Orbit.enabled != chase) m_Orbit.enabled = chase;
-            if (!chase)
-                ChaseCamera.transform.SetPositionAndRotation(DriverSeat.Seat.position + transform.up * .86f + transform.forward * .22f, transform.rotation);
+            if (!ChaseCamera) return;
+            if (PhotoMode.IsActive)
+            {
+                RestoreRiderVisibility();
+                return;
+            }
+            bool firstPerson = MarsInvasion.SelectedView == MarsInvasion.MissionView.FirstPerson;
+            if (m_Orbit && m_Orbit.enabled == firstPerson) m_Orbit.enabled = !firstPerson;
+            if (!firstPerson)
+            {
+                RestoreRiderVisibility();
+                return;
+            }
+
+            var rider = m_Crew.Driver;
+            if (rider && Time.unscaledTime >= m_NextRiderVisibilityCheck)
+            {
+                // UMA can finish building or replace the rider's meshes while mounted.
+                m_NextRiderVisibilityCheck = Time.unscaledTime + .15f;
+                foreach (var renderer in rider.GetComponentsInChildren<Renderer>())
+                {
+                    if (m_RiderShadows.TryAdd(renderer, renderer.shadowCastingMode))
+                        renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
+            }
+
+            var seat = m_Crew.AllyDriving && PassengerSeat.Seat ? PassengerSeat.Seat : DriverSeat.Seat;
+            var head = m_Crew.DriverHead;
+            Vector3 eyes = head
+                ? head.position + transform.up * .06f + transform.forward * .14f
+                : seat.position + transform.up * .74f + transform.forward * .22f;
+            ChaseCamera.transform.SetPositionAndRotation(eyes, transform.rotation);
+        }
+
+        void RestoreRiderVisibility()
+        {
+            foreach (var entry in m_RiderShadows)
+                if (entry.Key) entry.Key.shadowCastingMode = entry.Value;
+            m_RiderShadows.Clear();
+            m_NextRiderVisibilityCheck = 0f;
         }
 
         internal void Exit()
@@ -225,9 +268,11 @@ namespace FarAwayHome.Gameplay
             m_LastExitFrame = Time.frameCount;
             mountedInvasion = null;
             m_Player = null;
+            if (PlayerRide == this) PlayerRide = null;
             m_RequestedTakeover=false;
             m_Speed = m_Throttle = m_Steer = 0f;
             m_Braking = false;
+            RestoreRiderVisibility();
             PhotoMode.EndMounted(ChaseCamera);
             if (m_Orbit) m_Orbit.enabled = false;
             if (m_Listener) m_Listener.enabled = false;

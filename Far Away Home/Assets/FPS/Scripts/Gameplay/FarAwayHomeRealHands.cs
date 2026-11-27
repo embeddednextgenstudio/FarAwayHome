@@ -116,7 +116,7 @@ namespace FarAwayHome.Gameplay
             foreach (Collider collider in clone.GetComponentsInChildren<Collider>(true))
                 collider.enabled = false;
             foreach (Behaviour behaviour in clone.GetComponentsInChildren<Behaviour>(true))
-                if (!(behaviour is Animator) && !(behaviour is SkinnedMeshRenderer))
+                if (behaviour is not Animator)
                     behaviour.enabled = false;
 
             int visible = 0;

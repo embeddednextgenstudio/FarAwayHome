@@ -100,6 +100,15 @@ namespace FarAwayHome.Gameplay.Social
                 return;
             }
             if (Time.timeScale <= 0f) return;
+            if (dog && !graph.IsValid())
+            {
+                HideDog();
+                Destroy(dog.gameObject);
+                if (coat) Destroy(coat);
+                dog = null;
+                coat = null;
+                agent = null;
+            }
             Vector3 viewer = world.Player.transform.position;
             bool nearby = (viewer - transform.position).sqrMagnitude < VisitRange * VisitRange;
             if (!nearby || (ownerHealth && ownerHealth.CurrentHealth <= 0f))
@@ -117,7 +126,7 @@ namespace FarAwayHome.Gameplay.Social
                 if (agent.enabled) agent.enabled = false;
                 dog.SetPositionAndRotation(foot, transform.rotation);
                 dog.gameObject.SetActive(true);
-                graph.Play();
+                if (graph.IsValid()) graph.Play();
                 lastPosition = foot;
                 goal = FollowPoint(transform, side);
                 motionSpeed = 0f;

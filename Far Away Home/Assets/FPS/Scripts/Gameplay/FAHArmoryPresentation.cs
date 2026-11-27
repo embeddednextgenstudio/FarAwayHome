@@ -7,32 +7,58 @@ namespace FarAwayHome.Gameplay
 {
     public static class FAHArmoryPresentation
     {
-        enum Frame { Carbine, Sidearm, Scattergun, Rail, Support, Launcher, Torch }
+        enum Frame { Carbine, Sidearm, Scattergun, Rail, Support, Launcher, Torch, Breacher }
         static readonly Dictionary<(Frame, bool), AudioClip> Clips = new();
+        internal static readonly Vector3 HandGrip = new(.009f, -.118f, -.175f);
         static Mesh bevel, bore;
         static Material ceramic, graphite, metal;
-        static readonly Material[] Accents = new Material[7];
-        static readonly Color[] Colors =
-        {
-            new(.10f,.85f,1f), new(.24f,.95f,.65f), new(1f,.51f,.15f), new(.57f,.39f,1f),
-            new(1f,.75f,.27f), new(.98f,.25f,.53f), new(1f,.36f,.19f)
-        };
-
         static Frame Select(string name)
         {
             name = (name ?? "").ToLowerInvariant();
+            if (name.Contains("cinderbreaker") || name.Contains("thunderforge")) return Frame.Breacher;
             if (name.Contains("flamethrower")) return Frame.Torch;
             if (name.Contains("launcher") || name.Contains("rocket")) return Frame.Launcher;
             if (name.Contains("shotgun")) return Frame.Scattergun;
             if (name.Contains("rail") || name.Contains("sniper")) return Frame.Rail;
             if (name.Contains("sidearm") || name.Contains("pistol") || name.Contains("smg")) return Frame.Sidearm;
-            if (name.Contains("lmg") || name.Contains("overdrive")) return Frame.Support;
+            if (name.Contains("lmg") || name.Contains("overdrive") || name.Contains("support")) return Frame.Support;
             return Frame.Carbine;
         }
 
+        internal static string DisplayName(string source) => source switch
+        {
+            "Blaster" => "Glassline Carbine",
+            "AK74" => "Rook Carbine",
+            "Alien Blaster" => "Quasar Carbine",
+            "Fireworks Rocket" => "Festival Launcher",
+            "Disc Launcher" => "Orbital Disc Launcher",
+            "Neon Hexa-Blaster" => "Sixfold Carbine",
+            "Nova Sidearm" => "Wisp Sidearm",
+            "Overdrive Blaster" => "Furnace Support Rifle",
+            "Overdrive LMG" => "Bulwark LMG",
+            "Own Sci-Fi Gun" => "Horizon Carbine",
+            "Sci-Fi Flamethrower" => "Furnace Flamethrower",
+            "Neon Pulse Rifle" => "Signal Carbine",
+            "Railstorm Sniper" => "Longglass Rail Rifle",
+            "Shotgun" => "Sundown Shotgun",
+            "Thunderforge Shotgun" => "Cinderbreaker",
+            "Viper SMG" => "Sparrow SMG",
+            _ => source
+        };
+
         internal static void ApplyAudio(WeaponController weapon)
         {
+            weapon.WeaponName = DisplayName(weapon.WeaponName);
             var frame = Select(weapon.WeaponName);
+            if (frame == Frame.Breacher)
+            {
+                weapon.ShootType = WeaponShootType.Manual;
+                weapon.BulletsPerShot = 12;
+                weapon.BulletSpreadAngle = 11f;
+                weapon.DelayBetweenShots = .86f;
+                weapon.RecoilForce = 2.1f;
+                weapon.UseContinuousShootSound = false;
+            }
             if (weapon.UseContinuousShootSound) return;
             weapon.ShootSfx = Clip(frame, false);
             weapon.ChangeWeaponSfx = Clip(frame, true);
@@ -46,7 +72,7 @@ namespace FarAwayHome.Gameplay
             if (Clips.TryGetValue(key, out var existing) && existing) return existing;
             const int rate = 24000;
             int kind = (int)frame;
-            float mass = frame is Frame.Scattergun or Frame.Rail or Frame.Launcher ? 1.22f : frame == Frame.Sidearm ? .75f : 1f;
+            float mass = frame is Frame.Breacher ? 1.65f : frame is Frame.Scattergun or Frame.Rail or Frame.Launcher ? 1.22f : frame == Frame.Sidearm ? .75f : 1f;
             var samples = new float[(int)(rate * (handling ? .17f : .44f))];
             var random = new System.Random(8103 + kind * 659 + (handling ? 521 : 0));
             float slow = 0f, fast = 0f, phase = 0f;
@@ -91,31 +117,27 @@ namespace FarAwayHome.Gameplay
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader) return new Vector3(0f, -.015f, .51f);
             Prepare(shader);
-            int kind = (int)frame;
-            if (!Accents[kind])
-            {
-                var accent = new Material(shader) { name = $"FAH {frame} illuminated inlay", color = Colors[kind] };
-                accent.EnableKeyword("_EMISSION");
-                accent.SetColor("_EmissionColor", Colors[kind] * 1.65f);
-                Accents[kind] = accent;
-            }
-
+            uint signature = 5381;
+            foreach (char letter in DisplayName(weaponName) ?? "")
+                signature = unchecked(signature * 33 + char.ToUpperInvariant(letter));
+            int variant = (int)(signature % 11);
             var root = new GameObject($"Far Away Home · {frame}").transform;
             root.gameObject.layer = anchor.gameObject.layer;
             root.SetParent(anchor, false);
-            var highlight = Accents[kind];
-            bool large = frame is Frame.Support or Frame.Scattergun or Frame.Launcher or Frame.Torch;
-            float width = large ? .114f : .082f;
+
+            bool large = frame is Frame.Support or Frame.Scattergun or Frame.Launcher or Frame.Torch or Frame.Breacher;
+            float width = frame == Frame.Breacher ? .174f : large ? .114f : .082f;
             float muzzle = frame switch
             {
                 Frame.Sidearm => .365f, Frame.Rail => .675f, Frame.Scattergun => .485f,
-                Frame.Support => .56f, Frame.Launcher => .475f, Frame.Torch => .46f,
+                Frame.Support => .56f, Frame.Launcher => .475f, Frame.Torch => .46f, Frame.Breacher => .56f,
                 _ => .52f
             };
 
-            Part("Receiver", new(0,-.024f,-.045f), new(width,.103f,.34f), ceramic);
+            float receiverLength = .30f + variant * .009f;
+            Part("Receiver", new(0,-.024f,-.045f), new(width,.103f,receiverLength), ceramic);
             Part("Upper spine", new(0,.039f,-.029f), new(width*.71f,.035f,.36f), graphite);
-            Part("Hand grip", new(.009f,-.118f,-.175f), new(.055f,.117f,.077f), graphite,
+            Part("Hand grip", HandGrip, new(.055f,.117f,.077f), graphite,
                 Quaternion.Euler(-18f,0,0));
             Part("Rear counterbalance", new(0,-.020f,-.294f), new(width*.75f,.068f,.18f), graphite);
             Part("Power latch", new(0,-.094f,.054f), new(width*.65f,.056f,.14f), metal);
@@ -126,7 +148,6 @@ namespace FarAwayHome.Gameplay
                 float x = side * width * .49f;
                 Part("Sloped ceramic shoulder", new(x,-.015f,.116f), new(.022f,.074f,.28f), ceramic,
                     Quaternion.Euler(0,side*4f,0));
-                Part("Charge line", new(x + side*.012f,.008f,.107f), new(.004f,.012f,.146f), highlight);
                 for (int vent = 0; vent < 3; vent++)
                     Part("Recess vent", new(x + side*.014f,-.037f,.076f+vent*.036f),
                         new(.0045f,.038f,.014f), graphite, Quaternion.Euler(-22f,0,0));
@@ -136,9 +157,9 @@ namespace FarAwayHome.Gameplay
             {
                 Part("Long pulse throat", new(0,-.01f,.428f), new(.047f,.054f,.44f), metal);
                 for (int side = -1; side <= 1; side += 2)
-                    Part("Rail element", new(.045f*side,-.012f,.432f), new(.018f,.034f,.41f), highlight);
+                    Part("Rail element", new(.045f*side,-.012f,.432f), new(.018f,.034f,.41f), graphite);
                 Part("Range optic", new(0,.072f,-.035f), new(.059f,.062f,.207f), graphite);
-                Part("Optic glass", new(0,.072f,.064f), new(.041f,.037f,.013f), highlight);
+                Part("Optic glass", new(0,.072f,.064f), new(.041f,.037f,.013f), graphite);
             }
             else if (large)
             {
@@ -146,19 +167,29 @@ namespace FarAwayHome.Gameplay
                 Part("Heat exchanger", new(0,.038f,.309f), new(width,.046f,.152f), graphite);
                 for (int i = 0; i < 4; i++)
                     Part("Cooling vane", new(0,.059f,.249f+i*.039f), new(width*.84f,.019f,.022f),
-                        i == 2 ? highlight : ceramic);
+                        ceramic);
             }
             else
             {
                 Part("Forked shroud", new(0,-.014f,muzzle-.107f), new(.059f,.072f,.18f), ceramic);
                 Part("Sight bridge", new(0,.063f,-.075f), new(.052f,.028f,.12f), graphite);
-                Part("Sight dot", new(0,.075f,-.013f), new(.026f,.008f,.012f), highlight);
+            }
+
+            if (frame == Frame.Breacher)
+            {
+                Part("Wedge forearm shield", new(0,-.066f,.327f), new(.17f,.067f,.278f), ceramic);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float x = side * .049f;
+                    Part("Breach barrel", new(x,-.016f,.47f), new(.082f,.084f,.16f), graphite, mesh:bore);
+                    Part("Armored muzzle lip", new(x,-.016f,muzzle-.022f), new(.087f,.087f,.036f), metal, mesh:bore);
+                }
+                return new Vector3(0f,-.016f,muzzle+.014f);
             }
 
             float nozzle = large ? .085f : .061f;
             Part("Hollow Crown", new(0,-.015f,muzzle-.054f), new(nozzle,nozzle,.104f), graphite, mesh:bore);
             Part("Ceramic baffle", new(0,-.015f,muzzle-.012f), new(nozzle*.94f,nozzle*.94f,.024f), metal, mesh:bore);
-            Part("Charge aperture", new(0,-.015f,muzzle+.001f), new(nozzle*.71f,nozzle*.71f,.006f), highlight, mesh:bore);
             return new Vector3(0,-.015f,muzzle+.014f);
 
             void Part(string name, Vector3 at, Vector3 size, Material material,

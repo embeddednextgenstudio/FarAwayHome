@@ -39,7 +39,7 @@ namespace FarAwayHome.Gameplay
             internal ImportedFPSWorldGun Weapon;
             internal Light MuzzleFlash;
             internal bool IsBot;
-            internal CapsuleCollider Collider;
+            internal Collider Collider;
             internal Vector3 Home, Destination;
             internal float AttackAt, NextStep, RestoreAt;
         }
@@ -56,11 +56,11 @@ namespace FarAwayHome.Gameplay
             active.shot = owner.WeaponCatalog.Select(w=>w.Prefab?w.Prefab.ShootSfx:null).FirstOrDefault(c=>c);
         }
 
-        internal static bool IsOfficer(Health health)
+        internal static bool IsHumanOfficer(Health health)
         {
             if (!active || !health) return false;
             foreach (var unit in active.units)
-                if (unit.Health == health) return true;
+                if (!unit.IsBot && unit.Health == health) return true;
             return false;
         }
 
@@ -185,10 +185,32 @@ namespace FarAwayHome.Gameplay
                 motion.Bind(animator,cast.GuardIdle,cast.GuardWalk,cast.Footstep);
                 HeroCelLighting.Attach(model);
             }
-            var body=parent.AddComponent<CapsuleCollider>();
-            body.center=Vector3.up*(bot?1.25f:.89f);
-            body.radius=bot?.44f:.30f;
-            body.height=bot?.96f:1.78f;
+            Collider body;
+            if (bot)
+            {
+                var shape = model.AddComponent<BoxCollider>();
+                var meshBounds = new Bounds(Vector3.zero, new Vector3(.85f, .6f, .85f));
+                foreach (var part in model.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var bounds = part.bounds;
+                    var center = model.transform.InverseTransformPoint(bounds.center);
+                    var size = model.transform.InverseTransformVector(bounds.extents);
+                    size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+                    meshBounds.Encapsulate(center - size);
+                    meshBounds.Encapsulate(center + size);
+                }
+                shape.center = meshBounds.center;
+                shape.size = meshBounds.size;
+                body = shape;
+            }
+            else
+            {
+                var capsule = parent.AddComponent<CapsuleCollider>();
+                capsule.center = Vector3.up * .89f;
+                capsule.radius = .30f;
+                capsule.height = 1.78f;
+                body = capsule;
+            }
             var health=parent.AddComponent<Health>();
             health.MaxHealth=bot?75f:65f;
             health.Restore(health.MaxHealth);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.Animations;
@@ -21,6 +22,12 @@ namespace FarAwayHome.Gameplay
         string prompt;
         PlayerCharacterController player;
         PlayerInputHandler input;
+        PlayerWeaponsManager playerWeapons;
+        Health playerHealth;
+        float lastDamageAt = float.NegativeInfinity;
+        internal bool CanUseLeisure => player && !player.IsDead && !MarsInvasion.CapturesInput &&
+            !MarsInvasion.PreventsRest(transform.position) && Time.time - lastDamageAt > 6f &&
+            (!playerWeapons || Time.time - playerWeapons.LastFiredAt > 4f);
         Camera view;
         CompanionBedSleep ally;
         Activity current;
@@ -44,6 +51,9 @@ namespace FarAwayHome.Gameplay
         {
             player = GetComponent<PlayerCharacterController>();
             input = GetComponent<PlayerInputHandler>();
+            playerWeapons = GetComponent<PlayerWeaponsManager>();
+            playerHealth = GetComponent<Health>();
+            if (playerHealth) playerHealth.OnDamaged += OnPlayerDamaged;
             view = player.PlayerCamera;
         }
 
@@ -52,9 +62,15 @@ namespace FarAwayHome.Gameplay
             if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) || PhotoMode.CapturesInput || LeisureVenue.IsActive || HomeArcade.IsActive) return;
             var k = Keyboard.current;
             var pad = Gamepad.current;
-            bool dance = (k != null && k.jKey.wasPressedThisFrame) || (pad != null && pad.dpad.left.wasPressedThisFrame);
-            bool sit = (k != null && k.kKey.wasPressedThisFrame) || (pad != null && pad.dpad.down.wasPressedThisFrame);
-            bool sleep = (k != null && k.uKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame);
+            bool dance = k?.jKey.wasPressedThisFrame == true;
+            bool sit = k?.kKey.wasPressedThisFrame == true;
+            bool sleep = k?.uKey.wasPressedThisFrame == true;
+            if (!CanUseLeisure)
+            {
+                prompt = null;
+                if (current != Activity.None) Stop();
+                return;
+            }
             if (current != Activity.None)
             {
                 if (player.IsDead || dance || sit || sleep ||
@@ -67,8 +83,8 @@ namespace FarAwayHome.Gameplay
             {
                 nextPrompt = Time.unscaledTime + .5f;
                 var nearby = FindNearbyAlly();
-                prompt = nearby ? (IsDancing(nearby.GetComponent<Animator>()) ? "J / D-pad Left · Dance together    " : "") +
-                    "K / D-pad Down · Sit and rest" + (nearby.IsInHomeBed ? "    U / D-pad Right · Sleep beside ally" : "") : null;
+                prompt = nearby ? (IsDancing(nearby.GetComponent<Animator>()) ? "J · Dance together    " : "") +
+                    "K · Sit and rest" + (nearby.IsInHomeBed ? "    U · Sleep beside ally" : "") : null;
             }
             if ((!dance && !sit && !sleep) || !input || !input.CanProcessInput() || player.IsDead ||
                 DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive) return;
@@ -92,9 +108,13 @@ namespace FarAwayHome.Gameplay
             return nearest;
         }
 
+        internal void StartCompanionRest() => StartActivity(Activity.Sit);
+        internal void StartCompanionDance() => StartActivity(Activity.Dance);
+        internal void StartCompanionSleep() => StartActivity(Activity.Sleep);
+
         void StartActivity(Activity activity)
         {
-            if (current != Activity.None || !Avatar || !view || !view.isActiveAndEnabled) return;
+            if (!CanUseLeisure || current != Activity.None || !Avatar || !view || !view.isActiveAndEnabled) return;
             ally = FindNearbyAlly();
             if (!ally) return;
             allyAnimator = ally.GetComponent<Animator>();
@@ -160,7 +180,7 @@ namespace FarAwayHome.Gameplay
             candidate.HasCommandFocus && !candidate.VehicleSeated && !candidate.IsSeparated && !candidate.ActivityMenuOpen &&
             (candidate.transform.position - transform.position).sqrMagnitude <= 16f;
 
-        static bool IsDancing(Animator candidate) => candidate && candidate.isInitialized &&
+        internal static bool IsDancing(Animator candidate) => candidate && candidate.isInitialized &&
             candidate.GetCurrentAnimatorStateInfo(0).IsName("Home Dance");
 
         void LateUpdate()
@@ -300,7 +320,13 @@ namespace FarAwayHome.Gameplay
             if (player) player.enabled = playerEnabled;
         }
 
+        void OnPlayerDamaged(float amount, GameObject source) => lastDamageAt = Time.time;
+
         void OnDisable() => Stop();
+        void OnDestroy()
+        {
+            if (playerHealth) playerHealth.OnDamaged -= OnPlayerDamaged;
+        }
 
         void OnGUI()
         {
@@ -309,7 +335,7 @@ namespace FarAwayHome.Gameplay
                 GUI.Box(new Rect((Screen.width-630f)*.5f, Screen.height-88f,630f,30f), prompt);
             else if (current != Activity.None)
                 GUI.Box(new Rect((Screen.width-350f)*.5f, Screen.height-88f,350f,30f),
-                    "J / K / U or D-pad Left / Down / Right · Finish");
+                    "J / K / U or Xbox B · Finish");
         }
     }
 }

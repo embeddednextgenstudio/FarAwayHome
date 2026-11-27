@@ -53,6 +53,9 @@ namespace FarAwayHome.Gameplay
         Quaternion m_SeatedChestRotation;
 
         internal GameObject Driver => m_Driver;
+        internal Transform DriverHead => m_DriverAnimator && m_DriverAnimator.isHuman &&
+            m_DriverAnimator.avatar && m_DriverAnimator.avatar.isValid
+                ? m_DriverAnimator.GetBoneTransform(HumanBodyBones.Head) : null;
         internal Transform Passenger => m_Passenger ? m_Passenger.transform : null;
         internal MainHubFemaleSoldierCompanion PassengerCompanion => m_Passenger;
 

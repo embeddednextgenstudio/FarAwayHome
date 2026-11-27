@@ -20,6 +20,11 @@ namespace FarAwayHome.Gameplay
 
         internal static bool IsActive => s_Open != null;
 
+        internal static void OpenFromMenu(PlayerCharacterController actor)
+        {
+            if (actor) actor.GetComponent<PhotoMode>()?.Open();
+        }
+
         internal static void CloseForCinematic()
         {
             if (s_Open) s_Open.Close();
@@ -99,7 +104,7 @@ namespace FarAwayHome.Gameplay
                           (pad != null && pad.rightStickButton.wasPressedThisFrame && (!MarsInvasion.ViewControlActive || IsActive));
             if (s_Open != this)
             {
-                if (toggle) Open();
+                if (toggle && !FieldTerminal.Instance) Open();
                 return;
             }
 

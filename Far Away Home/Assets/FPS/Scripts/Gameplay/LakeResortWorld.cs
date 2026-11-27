@@ -52,6 +52,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
      if (!prefab) return;
      var npc = Point("Fitness patron " + (index + 1), at, building);
      if (cardio) npc.localRotation = Quaternion.Euler(0f, 180f, 0f);
+     npc.gameObject.SetActive(false);
      var visual = Instantiate(prefab, npc, false);
      ResortHumanMotion.PrepareVisual(visual);
      var motion = npc.gameObject.AddComponent<ResortHumanMotion>();
@@ -63,6 +64,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
      ResortHumanMotion.EnablePatronDialogue(npc.gameObject, index, female);
      var hours = npc.gameObject.AddComponent<ResortPatronHours>();
      hours.SetHours(7f + index, 20f + index, npc.position);
+     npc.gameObject.SetActive(true);
  }
  void AddBeachVisitors(MeshCollider beach)
  {
@@ -115,8 +117,8 @@ internal sealed class ResortPatronHours : MonoBehaviour
         if (visible == show) return;
         visible = show;
         visual.gameObject.SetActive(show);
-        GetComponent<ResortHumanMotion>().enabled = show;
-        GetComponent<MarsUmaCivilian>().enabled = show;
+        if (TryGetComponent<ResortHumanMotion>(out var motion)) motion.enabled = show;
+        if (TryGetComponent<MarsUmaCivilian>(out var dialogue)) dialogue.enabled = show;
     }
 }
 

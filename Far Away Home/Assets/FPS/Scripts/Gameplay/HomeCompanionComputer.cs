@@ -67,7 +67,7 @@ namespace FarAwayHome.Gameplay
         InputAction m_Use, m_Close;
         CursorLockMode m_OldLock;
         bool m_OldCursor;
-        bool m_ShowPrompt;
+        bool m_ShowPrompt, m_OpenedFromMenu;
         bool m_ColorPreview;
         string m_Status;
         public string StatusMessage=>m_Status;
@@ -183,7 +183,8 @@ namespace FarAwayHome.Gameplay
             if (m_PhoneSummon && m_PendingUma) UpdatePendingUma();
             if (IsOpen)
             {
-                if (!PlayerIsInside())
+                if (m_OpenedFromMenu ? (!m_Player || MarsInvasion.CapturesInput ||
+                    MarsInvasion.PreventsRest(m_Player.transform.position)) : !PlayerIsInside())
                     CloseTerminal();
                 else if (UpdateDevelopmentPrompt()) return;
                 else if (m_Close.WasPressedThisFrame())
@@ -229,9 +230,21 @@ namespace FarAwayHome.Gameplay
             return view.z > 0f && Mathf.Abs(view.x - .5f) < .28f && Mathf.Abs(view.y - .5f) < .34f;
         }
 
-        void OpenTerminal()
+        internal bool OpenFromPlayerMenu(PlayerCharacterController actor)
         {
-            if (!CanOpen()) return;
+            if (!actor || actor.IsDead || CapturesInput || !HologramPoint || !HologramMaterial ||
+                Models == null || Models.Length == 0 || MarsInvasion.PreventsRest(actor.transform.position)) return false;
+            m_Player = actor.GetComponent<PlayerInputHandler>();
+            m_PlayerCamera = actor.PlayerCamera;
+            if (!m_Player || !m_PlayerCamera) return false;
+            OpenTerminal(true);
+            return IsOpen;
+        }
+
+        void OpenTerminal(bool fromMenu = false)
+        {
+            if (!fromMenu && !CanOpen()) return;
+            m_OpenedFromMenu = fromMenu;
             LoadRoster();
             m_OldLock = Cursor.lockState;
             m_OldCursor = Cursor.visible;
@@ -253,6 +266,7 @@ namespace FarAwayHome.Gameplay
             CancelPendingUma();
             CloseDevelopmentPrompt();
             s_Open = null;
+            m_OpenedFromMenu = false;
             s_ClosedFrame = Time.frameCount;
             Cursor.lockState = m_OldLock;
             Cursor.visible = m_OldCursor;

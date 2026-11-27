@@ -246,6 +246,7 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             UpdateItemDetail();
+            UpdateCompanionPreview();
             if (!IsAllyCallActive || !callCamera) return;
             var anim = callingAlly.GetComponent<Animator>(); var head = anim && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
             Vector3 focus = head ? head.position : callingAlly.transform.position + Vector3.up * 1.6f;

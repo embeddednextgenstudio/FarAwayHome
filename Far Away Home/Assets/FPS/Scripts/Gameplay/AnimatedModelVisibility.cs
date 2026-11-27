@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
             {
                 // Respect other owners of forceRenderingOff, including lake wildlife.
                 if (!skin || tracked.Contains(skin) || skin.forceRenderingOff || skin.GetComponentInParent<LakeResortWildlife>()) continue;
+                if (skin.GetComponentInParent<InvasionTacticalCamera>() is { } view && view.OwnsAvatar(skin.transform)) continue;
                 // UMA can replace a mesh before assigning its new skeleton. Do not ask
                 // Unity to evaluate skinned world bounds during that intermediate state.
                 if (!skin.sharedMesh || (skin.sharedMesh.bindposeCount > 0 && skin.bones.Length != skin.sharedMesh.bindposeCount)) continue;

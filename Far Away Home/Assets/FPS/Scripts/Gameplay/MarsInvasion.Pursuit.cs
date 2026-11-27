@@ -15,7 +15,7 @@ namespace FarAwayHome.Gameplay
 
         void BeginHoverPursuit()
         {
-            var craftPrefab = Resources.Load<GameObject>("WorldAdditions/helix-player-hovercraft");
+            var craftPrefab = InvasionTransportAsset.LoadTandem();
             var enemyPrefab = Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
             if (!craftPrefab || !enemyPrefab || !escapeCommander || !FindPursuitRoad())
             {
@@ -25,19 +25,10 @@ namespace FarAwayHome.Gameplay
             }
 
             var rotation = Quaternion.LookRotation(pursuitDirection);
-            var craft = Instantiate(craftPrefab, pursuitStart + Vector3.up * .62f, rotation, group.transform);
-            craft.name = "Pursuit tandem hovercraft";
-            pursuitCraft = craft.GetComponent<FAHHoverbike>();
-            if (!pursuitCraft || !pursuitCraft.PassengerSeat.Seat || !pursuitCraft.ChaseCamera)
-            {
-                Destroy(craft);
-                pursuitCraft = null;
-                PreparePursuit();
-                return;
-            }
+            pursuitCraft = Instantiate(craftPrefab, pursuitStart + Vector3.up * craftPrefab.HoverHeight,
+                rotation, group.transform);
 
             pursuitCraft.TopSpeed = 25f;
-            pursuitCraft.VehicleLabel = "pursuit hovercraft";
             pursuitCraft.EnterDistance = 4.5f;
             pursuitEnemy = new GameObject("Commander hovercraft").transform;
             pursuitEnemy.SetParent(group.transform);

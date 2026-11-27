@@ -48,7 +48,7 @@ namespace FarAwayHome.Gameplay
             if(Time.time<next)return;
             next=Time.time+.65f;
             if(!player)player=FindAnyObjectByType<PlayerCharacterController>();
-            if(!player||Bedrooms==null||Bedrooms.Length==0)return;
+            if(!player||!Interior||Bedrooms==null||Bedrooms.Length==0)return;
             bool useSecond=player.transform.position.x>500;
             if(useSecond!=SecondCity)return;
             var companions=CompanionBedSleep.ActiveResidents
@@ -61,12 +61,17 @@ namespace FarAwayHome.Gameplay
                 {
                     var used=new HashSet<int>(assigned.Where(p=>p.Key).Select(p=>p.Value));
                     int saved=PlayerPrefs.GetInt("FarAwayHome.Bedroom."+ally.name,-1);
-                    index=saved>=0&&saved<Bedrooms.Length&&!used.Contains(saved)?saved:
-                        Enumerable.Range(0,Bedrooms.Length).Where(i=>!used.Contains(i)).DefaultIfEmpty(-1).First();
+                    index=saved>=0&&saved<Bedrooms.Length&&Bedrooms[saved]!=null&&!used.Contains(saved)?saved:
+                        Enumerable.Range(0,Bedrooms.Length).Where(i=>Bedrooms[i]!=null&&!used.Contains(i)).DefaultIfEmpty(-1).First();
                     if(index<0)continue;
                     assigned[ally]=index;
                     PlayerPrefs.SetInt("FarAwayHome.Bedroom."+ally.name,index);
                     PlayerPrefs.Save();
+                }
+                if (index < 0 || index >= Bedrooms.Length || Bedrooms[index] == null)
+                {
+                    assigned.Remove(ally);
+                    continue;
                 }
                 var room=Bedrooms[index];
                 ally.SetResidence(Interior,room.Wait,room.Sleep,room.Activity);
@@ -81,7 +86,7 @@ namespace FarAwayHome.Gameplay
                 {
                     nextSocial[ally]=Time.time+UnityEngine.Random.Range(65,110);
                     int gathering=(Mathf.FloorToInt(Time.time/120)%2)*Bedrooms.Length;
-                    var social=CommonSpots.Length>index+gathering?CommonSpots[index+gathering]:null;
+                    var social=CommonSpots!=null&&CommonSpots.Length>index+gathering?CommonSpots[index+gathering]:null;
                     if(social&&Interior.bounds.Contains(player.transform.position))
                         ally.TryVisitCommonRoom(social);
                 }

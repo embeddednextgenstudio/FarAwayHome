@@ -7,13 +7,15 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FieldTerminal
     {
-        static readonly string[] HubItems={"Inventory", "Map and mission objectives", "Messages", "Trails",
-            "Gadget wheel", "Companion wheel", "Control settings"};
+        static readonly string[] HubItems={"Equipment & wardrobe", "Map & missions", "Messages", "Trails",
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer"};
+        public static event System.Action OpenOptionsRequested;
         static readonly string[] ControlNames={"Use / interact","Destination confirmation","Equipped gadget",
             "Companion command","Player menu"};
         PlayerInputHandler unifiedInput;
         readonly List<PlayerInputHandler.ContextInteraction> hubChoices=new();
         int hubSelection;
+        bool returnToHubAfterDesigner;
         bool bindController;
         string bindingNotice;
         GUIStyle hubButton, hubSelected;
@@ -42,7 +44,7 @@ namespace FarAwayHome.Gameplay
             if(!unifiedInput) unifiedInput=Player.GetComponent<PlayerInputHandler>();
             var pad=Gamepad.current;
             var key=Keyboard.current;
-            if(unifiedInput && unifiedInput.Pressed(UnifiedControl.Hub) && pad?.leftShoulder.isPressed!=true)
+            if(unifiedInput && unifiedInput.Pressed(UnifiedControl.Hub))
             {
                 hubSelection=0;
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
@@ -64,9 +66,18 @@ namespace FarAwayHome.Gameplay
             }
             int count=page==Page.Hub ? HubItems.Length : page==Page.ContextChoices ? hubChoices.Count : ControlNames.Length;
             if(count==0) return true;
-            int step=(key?.downArrowKey.wasPressedThisFrame==true||pad?.dpad.down.wasPressedThisFrame==true?1:0)-
-                (key?.upArrowKey.wasPressedThisFrame==true||pad?.dpad.up.wasPressedThisFrame==true?1:0);
-            hubSelection=(Mathf.Clamp(hubSelection,0,count-1)+step+count)%count;
+            int vertical = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
+                (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? 1 : 0);
+            hubSelection = Mathf.Clamp(hubSelection, 0, count - 1);
+            if (page == Page.Hub)
+            {
+                int horizontal = (key?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true ? 1 : 0) -
+                    (key?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true ? 1 : 0);
+                int row = Mathf.Clamp(hubSelection / 2 + vertical, 0, (count - 1) / 2);
+                int column = Mathf.Clamp(hubSelection % 2 + horizontal, 0, 1);
+                hubSelection = Mathf.Min(count - 1, row * 2 + column);
+            }
+            else hubSelection = (hubSelection + vertical + count) % count;
             if(key?.enterKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true)
                 ActivateHubItem(hubSelection);
             return true;
@@ -91,16 +102,32 @@ namespace FarAwayHome.Gameplay
             }
             switch(index)
             {
-                case 0: SetPage(Page.Inventory); break;
+                case 0: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
                 case 1: SetPage(Page.Map); break;
                 case 2: SetPage(Page.Phone); break;
                 case 3: SetPage(Page.Trails); break;
                 case 4:
-                case 5:
                     SetPage(Page.Closed);
-                    FindAnyObjectByType<SquadEquipment>()?.OpenUnifiedWheel(index==5);
+                    FindAnyObjectByType<SquadEquipment>()?.OpenUnifiedWheel(false);
                     break;
-                case 6: hubSelection=0; bindController=unifiedInput && unifiedInput.UsesGamepad; SetPage(Page.ControlSettings); break;
+                case 5:
+                    OpenCompanionMenu();
+                    break;
+                case 6: OpenDirectPlanetNavigation(); break;
+                case 7: hubSelection=0; bindController=unifiedInput && unifiedInput.UsesGamepad; SetPage(Page.ControlSettings); break;
+                case 8: SetPage(Page.Closed); OpenOptionsRequested?.Invoke(); break;
+                case 9: SetPage(Page.Closed); PhotoMode.OpenFromMenu(Player); break;
+                case 10:
+                    var designer = CompanionComputer ? CompanionComputer : FindAnyObjectByType<HomeCompanionComputer>();
+                    if (!designer || MarsInvasion.PreventsRest(Player.transform.position))
+                    {
+                        FindAnyObjectByType<FreeRoamSession>()?.Notify("Companion design is unavailable right now.");
+                        break;
+                    }
+                    SetPage(Page.Closed);
+                    returnToHubAfterDesigner = designer.OpenFromPlayerMenu(Player);
+                    if (!returnToHubAfterDesigner) SetPage(Page.Hub);
+                    break;
             }
         }
 
@@ -128,6 +155,20 @@ namespace FarAwayHome.Gameplay
                     if(GUI.Button(new Rect(458,507,45,32),"+",button)) unifiedInput.HoldDuration+=.05f;
                 }
                 if(GUI.Button(new Rect(32,574,239,38),"Back to Player Menu",button)) SetPage(Page.Hub);
+                return;
+            }
+            if (page == Page.Hub)
+            {
+                for (int i = 0; i < HubItems.Length; i++)
+                {
+                    var tile = new Rect(34f + i % 2 * 468f, 100f + i / 2 * 79f, 447f, 65f);
+                    if (GUI.Button(tile, HubItems[i], i == hubSelection ? hubSelected : hubButton))
+                    {
+                        ActivateHubItem(i);
+                        break;
+                    }
+                }
+                GUI.Label(new Rect(36f, 592f, 901f, 39f), "Arrows / D-pad · Select     Enter / A · Open     Esc / B · Resume", body);
                 return;
             }
             bool contextual=page==Page.ContextChoices;

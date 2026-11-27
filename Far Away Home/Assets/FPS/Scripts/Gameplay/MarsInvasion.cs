@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion : MonoBehaviour
     {
-        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol }
+        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Boarding, CarrierDeck, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol }
         internal const string Prologue =
             "When a nuclear strike hit New York, millions lost their homes. Some left Earth for Mars, hoping to start over.\n\n" +
             "They built cities under a red sky. For a time, the colonies believed the war was behind them.\n\n" +
@@ -26,6 +26,9 @@ namespace FarAwayHome.Gameplay
             ("Redstone", new Vector3(192, -12.31f, -93))
         };
         internal static bool CapturesInput { get; private set; }
+        internal static bool PreventsRest(Vector3 position) =>
+            StreetBattleAt(position) || (streetDirector && streetDirector.phase == Phase.CarrierDeck &&
+                streetDirector.reactorHealth && streetDirector.reactorHealth.Invincible);
         internal static bool PresentationOwnsInput => CapturesInput ||
             (streetDirector && streetDirector.mission && streetDirector.phase == Phase.Waiting);
 
@@ -111,7 +114,7 @@ namespace FarAwayHome.Gameplay
             director.SetPhase(mission ? Phase.Waiting : Phase.Patrol);
             director.nextRaid = Time.time + 95f;
             RegisterStreetBattle(director);
-            if (mission) director.AttachMissionView();
+            director.AttachMissionView();
             return true;
         }
 
@@ -133,6 +136,7 @@ namespace FarAwayHome.Gameplay
                 label = "Eliminate Earth forces · protect residents";
             }
             else if (phase == Phase.Portals) return PortalObjective(out point, out label);
+            else if (phase == Phase.CarrierDeck) return CarrierObjective(out point, out label);
             else if (phase == Phase.Runway && leadJet)
             {
                 point = landingBoardingMarker ? landingBoardingMarker : leadJet;
@@ -158,10 +162,12 @@ namespace FarAwayHome.Gameplay
                 case Phase.Runway:
                     cue = MarsScore.Cue.Approach;
                     return true;
+                case Phase.CarrierDeck:
                 case Phase.Portals:
                 case Phase.Battle:
                     cue = groundWave > 1 ? MarsScore.Cue.Reinforcements : MarsScore.Cue.Combat;
                     return true;
+                case Phase.Boarding:
                 case Phase.Ascent:
                 case Phase.Launching:
                     cue = MarsScore.Cue.Transit;
@@ -210,7 +216,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!player) return;
-            if (mission) UpdateMissionView();
+            UpdateMissionView();
             float elapsed = Time.unscaledTime - since;
             bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true ||
                         Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
@@ -239,6 +245,8 @@ namespace FarAwayHome.Gameplay
                 case Phase.Launching: TickLaunch(elapsed); break;
                 case Phase.Ascent: TickInvasionAscent(elapsed); break;
                 case Phase.Dogfight: TickDogfight(); break;
+                case Phase.Boarding: TickCarrierBoarding(elapsed); break;
+                case Phase.CarrierDeck: TickCarrierDeck(); break;
                 case Phase.Victory:
                     TickOrbitalVictory(elapsed);
                     if (elapsed >= 2.7f) SetPhase(Phase.OrbitCruise);
@@ -991,6 +999,7 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             ResetMissionView();
+            if (tacticalCamera) tacticalCamera.Suspend();
             UnregisterStreetBattle();
             ReleaseBrawl();
             ReleasePursuit();
@@ -1000,7 +1009,7 @@ namespace FarAwayHome.Gameplay
             if (orbitalView) EndOrbitalShot();
             foreach (var material in newYorkMaterials) if (material) Destroy(material);
             newYorkMaterials.Clear();
-            if (cinema) ReleaseCamera();
+            ReleaseCamera();
             if (beamMaterial) Destroy(beamMaterial);
             foreach (var material in infantryArmor.Values) if (material) Destroy(material);
             if (flightBeam) Destroy(flightBeam);
@@ -1011,13 +1020,16 @@ namespace FarAwayHome.Gameplay
             ReleaseIncidentMaterials();
             ReleaseCityRecovery();
             ReleasePortalCampaign();
+            if (maxCarrierGun) Destroy(maxCarrierGun.gameObject);
+            foreach (var material in carrierSurfaces) if (material) Destroy(material);
         }
 
         void OnGUI()
         {
             if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
             else if (phase == Phase.Ascent) DrawPhaseCard("BREAK ORBIT", "Earth’s fleet is retreating", 2.6f);
-            else if (phase == Phase.Victory) DrawPhaseCard("COMMANDER DOWN", "The fleet is withdrawing", 2.7f);
+            else if (phase == Phase.Boarding) DrawPhaseCard("BOARD THE CARRIER", "Maxime is on your wing", 3.4f);
+            else if (phase == Phase.Victory) DrawPhaseCard("CARRIER DOWN", "The fleet is withdrawing", 2.7f);
             else if (phase == Phase.Landing) DrawPhaseCard("MARS APPROACH", "Returning to Glass Meridian", 3.2f);
             if (DrawDogfight())
             {
@@ -1048,7 +1060,12 @@ namespace FarAwayHome.Gameplay
                 Phase.Portals => $"INVASION · BREACH GATES {gates.Count - GatesRemaining}/{gates.Count}\nEarth troops remaining {attackers.Count(enemy => enemy.Alive)} · {SurvivorReport()}",
                 Phase.Runway => NearLaunch() ? "E / X  ·  Board the interceptor. Maxime will fly on your wing." : "Earth strike jets are over Meridian · Reach the interceptors.",
                 Phase.Launching => "INTERCEPTORS · Launching",
-                Phase.Victory => "EARTH COMMANDER DEFEATED",
+                Phase.CarrierDeck when reactorDestroyed => "REACTOR DESTROYED · Return to the flight deck",
+                Phase.CarrierDeck when MechFightActive => $"REACTOR GUARD MECH · {Mathf.CeilToInt(carrierMechHealth.GetRatio() * 100f)}% hull",
+                Phase.CarrierDeck when carrierReward && !reactorHealth.Invincible =>
+                    "CINDERBREAKER · Pick up the scattergun beside the mech wreck",
+                Phase.CarrierDeck => $"CARRIER BOARDING · Earth guards remaining {attackers.Count(enemy => enemy.Alive)}",
+                Phase.Victory => "EARTH CARRIER DISABLED",
                 Phase.RecorderReveal => "EARTH FLIGHT RECORDER · Mars relay authorization found",
                 Phase.Landing => "GLASS MERIDIAN · Returning to the streets",
                 Phase.Debrief => NearMay() ? "E / X  ·  Speak to Maxime" : "Attack repelled · Follow the waypoint back to Maxime.",
@@ -1060,7 +1077,7 @@ namespace FarAwayHome.Gameplay
             if (ViewControlActive)
                 GUI.Box(new Rect(w * .383f, h - 47f, w * .234f, 27f), $"F5 / R3  ·  View: {ViewLabel}");
             if (line == null) return;
-            ReadableGameText.DrawNotice(line, (phase is Phase.Battle or Phase.Portals) ? .145f : .81f);
+            ReadableGameText.DrawNotice(line, (phase is Phase.Battle or Phase.Portals or Phase.CarrierDeck) ? .145f : .81f);
             DrawAtmosphereTransition();
         }
     }

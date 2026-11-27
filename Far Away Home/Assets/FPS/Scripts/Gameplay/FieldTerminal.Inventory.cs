@@ -35,7 +35,7 @@ namespace FarAwayHome.Gameplay
                 case string food when FreeRoamEconomy.IsKitchenFood(food): return FreeRoamEconomy.FoodName(item);
                 default:
                     var entry = Array.Find(session.WeaponCatalog, x => x.Id == item);
-                    return entry.Prefab ? entry.Prefab.name : "Stored weapon";
+                    return entry.Prefab ? FAHArmoryPresentation.DisplayName(entry.Prefab.WeaponName) : "Stored weapon";
             }
         }
 
@@ -236,7 +236,7 @@ namespace FarAwayHome.Gameplay
                 foreach(var entry in carried)
                 {
                     var weapon=entry.Gun;
-                    if(GUI.Button(new Rect(7,y+4,235,38),weapon.name.Replace("(Clone)","")+"  "+weapon.SavedAmmo+" / "+weapon.SavedReserve,button))
+                    if(GUI.Button(new Rect(7,y+4,235,38),weapon.WeaponName+"  "+weapon.SavedAmmo+" / "+weapon.SavedReserve,button))
                         SelectPreview(weapon.name,weapon);
                     if(GUI.Button(new Rect(250,y+4,88,38),"Select",button))
                     {
@@ -262,6 +262,12 @@ namespace FarAwayHome.Gameplay
             GUI.Box(new Rect(643,88,314,530),GUIContent.none);
             GUI.Label(new Rect(663,105,271,47),$"MAXIMUS   {economy.Data.credits} CR",selected);
             GUI.Label(new Rect(664,150,269,53),$"Health {(health?health.CurrentHealth:0):0}\nNutrition {economy.Data.hunger:0}%",body);
+            if (economy.Data.ownPlayerJacket && GUI.Button(new Rect(666, 384, 261, 36),
+                economy.Data.playerOutfit == 1 ? "Wear standard kit" : "Wear field jacket", button))
+                economy.BuyPlayerJacket();
+            if (nearby && economy.Data.ownAllyClothes && GUI.Button(new Rect(666, 424, 261, 36),
+                economy.Data.allyOutfit == 1 ? "Ally: wear uniform" : "Ally: wear casual clothes", button))
+                economy.BuyAllyClothes(nearby);
             if(ally)
             {
                 var allyHealth=ally.GetComponent<Health>();
@@ -295,11 +301,14 @@ namespace FarAwayHome.Gameplay
             }
             if (!string.IsNullOrEmpty(detailItem))
             {
-                string caption=detailWeapon?detailWeapon.name.Replace("(Clone)",""):ItemTitle(detailItem,session);
-                GUI.Label(new Rect(666,384,278,35),caption,selected);
-                if(detailTarget)GUI.DrawTexture(new Rect(666,423,260,176),detailTarget,ScaleMode.ScaleToFit);
+                                bool wardrobeAvailable = economy.Data.ownPlayerJacket || (nearby && economy.Data.ownAllyClothes);
+                float captionY = wardrobeAvailable ? 468f : 384f;
+                string caption=detailWeapon?FAHArmoryPresentation.DisplayName(detailWeapon.WeaponName):ItemTitle(detailItem,session);
+                GUI.Label(new Rect(666,captionY,278,35),caption,selected);
+                if(detailTarget)GUI.DrawTexture(new Rect(666,captionY+39f,260,599f-captionY-39f),detailTarget,ScaleMode.ScaleToFit);
             }
-            else GUI.Label(new Rect(666,411,260,58),"Choose an item to inspect.",body);
+                        else if (!economy.Data.ownPlayerJacket && (!nearby || !economy.Data.ownAllyClothes))
+                GUI.Label(new Rect(666,411,260,58),"Choose an item to inspect.",body);
         }
 
         static bool InventoryButton(bool disabled, Rect rect, string label, GUIStyle style)

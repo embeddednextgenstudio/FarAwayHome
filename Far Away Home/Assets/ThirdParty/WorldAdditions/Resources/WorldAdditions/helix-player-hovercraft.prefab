@@ -9218,6 +9218,7 @@ MonoBehaviour:
     RightFoot: {x: 0.38, y: -0.58, z: 0.2}
     Lean: 7
     SteeringWheel: 0
+  SoloVariant: 1
   LeaningFrame: {fileID: 2141855443675910652}
   ChaseCamera: {fileID: 2917077483083664484}
   TopSpeed: 23

@@ -12,8 +12,8 @@ namespace FarAwayHome.Gameplay
     {
         internal static bool CapturesInput { get; private set; }
         enum Action { PulseGrenade, EnergySword, Shield, Cover, Grapple, Jetpack, Hack }
-        enum CompanionOrder { Follow, Protect, Cover, Rest, More }
-        static readonly string[] CompanionLabels={"Follow me","Protect me","Take cover","Rest at home","More actions"};
+        enum CompanionOrder { Follow, Protect, Cover, Rest, More, SitTogether, DanceTogether, SleepTogether }
+        static readonly string[] CompanionLabels={"Follow me","Protect me","Take cover","Rest at home","More actions","Sit and rest","Dance together","Sleep together"};
         static readonly string[] Labels = { "Pulse grenade", "Energy sword", "Shield both", "Take cover",
             "Grapple to ledge", "Jetpack", "Hack simulated device" };
         readonly Dictionary<Actor,float> nextGrenade = new();
@@ -23,7 +23,7 @@ namespace FarAwayHome.Gameplay
         FreeRoamSession session;
         bool open, allySelected;
         int selected;
-        bool unifiedWheel, companionWheel;
+        bool companionWheel;
         float gadgetPressed=-1f, companionPressed=-1f, nextWheelStep;
         int equippedGadget=-1, equippedOrder;
         readonly List<int> availableWheel=new();
@@ -64,66 +64,29 @@ namespace FarAwayHome.Gameplay
             AutomaticDefense();
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            if(open && unifiedWheel)
+            if (open)
             {
-                TickUnifiedWheel(keyboard,pad);
+                TickUnifiedWheel(keyboard, pad);
                 return;
             }
-            bool toggle = keyboard?.f7Key.wasPressedThisFrame == true;
-            if (toggle)
-            {
-                if (open) CloseMenu();
-                else if (input.CanProcessInput())
-                {
-                    savedLock = Cursor.lockState;
-                    savedCursor = Cursor.visible;
-                    Cursor.lockState = CursorLockMode.None;
-                    Cursor.visible = true;
-                    open = true;
-                    CapturesInput = true;
-                }
-                return;
-            }
-            if (!open)
-            {
-                if(input.CanProcessInput())
-                {
-                    TickWheelPress(UnifiedControl.Gadget,ref gadgetPressed,false);
-                    if(!open) TickWheelPress(UnifiedControl.Companion,ref companionPressed,true);
-                }
-                return;
-            }
-            if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
-            { CloseMenu(); return; }
-            if (pad?.dpad.left.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
-                allySelected = !allySelected;
-            if (pad?.dpad.down.wasPressedThisFrame == true || keyboard?.downArrowKey.wasPressedThisFrame == true)
-                selected = (selected+1)%Labels.Length;
-            if (pad?.dpad.up.wasPressedThisFrame == true || keyboard?.upArrowKey.wasPressedThisFrame == true)
-                selected = (selected+Labels.Length-1)%Labels.Length;
-            if (pad?.buttonSouth.wasPressedThisFrame == true || keyboard?.enterKey.wasPressedThisFrame == true)
-                Use((Action)selected);
+            if (!input.CanProcessInput()) return;
+            TickWheelPress(UnifiedControl.Gadget, ref gadgetPressed, false);
+            TickWheelPress(UnifiedControl.Companion, ref companionPressed, true);
         }
 
-        void TickWheelPress(UnifiedControl key,ref float pressed,bool companion)
+        void TickWheelPress(UnifiedControl key, ref float pressed, bool companion)
         {
-            if(input.Pressed(key)) pressed=Time.unscaledTime;
-            if(pressed<0f) return;
-            if(input.Held(key) && Time.unscaledTime-pressed>=input.HoldDuration)
+            if (input.Pressed(key)) pressed = Time.unscaledTime;
+            if (pressed < 0f || !input.Released(key)) return;
+            bool quick = Time.unscaledTime - pressed < input.HoldDuration;
+            pressed = -1f;
+            if (!quick) return;
+            if (companion) UseCompanion((CompanionOrder)equippedOrder);
+            else if (equippedGadget >= 0 && GadgetAvailable(equippedGadget))
             {
-                pressed=-1f;
-                OpenUnifiedWheel(companion);
-                return;
-            }
-            if(!input.Released(key)) return;
-            pressed=-1f;
-            if(companion) UseCompanion((CompanionOrder)equippedOrder);
-            else if(equippedGadget>=0 && GadgetAvailable(equippedGadget))
-            {
-                allySelected=false;
+                allySelected = false;
                 Use((Action)equippedGadget);
             }
-            else OpenUnifiedWheel(false);
         }
 
         internal void OpenUnifiedWheel(bool companion)
@@ -139,6 +102,13 @@ namespace FarAwayHome.Gameplay
                 availableWheel.Add((int)CompanionOrder.Cover);
                 if(ally.IsAtHomeForVoice) availableWheel.Add((int)CompanionOrder.Rest);
                 availableWheel.Add((int)CompanionOrder.More);
+                if (player.TryGetComponent<PlayerCompanionActivities>(out var activities) && activities.CanUseLeisure)
+                {
+                    availableWheel.Add((int)CompanionOrder.SitTogether);
+                    if (ally.IsInHomeBed) availableWheel.Add((int)CompanionOrder.SleepTogether);
+                    var dancer = ally.GetComponent<Animator>();
+                    if (PlayerCompanionActivities.IsDancing(dancer)) availableWheel.Add((int)CompanionOrder.DanceTogether);
+                }
             }
             else for(int i=0;i<Labels.Length;i++)
                 if(GadgetAvailable(i)) availableWheel.Add(i);
@@ -149,7 +119,6 @@ namespace FarAwayHome.Gameplay
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
             companionWheel=companion;
-            unifiedWheel=true;
             CapturesInput=open=true;
             selected=Mathf.Max(0,availableWheel.IndexOf(companion?equippedOrder:equippedGadget));
         }
@@ -208,6 +177,9 @@ namespace FarAwayHome.Gameplay
                 case CompanionOrder.Protect: allySelected=true; Use(Action.Shield); break;
                 case CompanionOrder.Cover: allySelected=true; Use(Action.Cover); break;
                 case CompanionOrder.More: ally.OpenUnifiedCommands(); break;
+                case CompanionOrder.SitTogether: player.GetComponent<PlayerCompanionActivities>()?.StartCompanionRest(); break;
+                case CompanionOrder.DanceTogether: player.GetComponent<PlayerCompanionActivities>()?.StartCompanionDance(); break;
+                case CompanionOrder.SleepTogether: player.GetComponent<PlayerCompanionActivities>()?.StartCompanionSleep(); break;
             }
         }
 
@@ -468,32 +440,13 @@ namespace FarAwayHome.Gameplay
             if (!open) return;
             open=false;
             CapturesInput=false;
-            unifiedWheel=false;
             Cursor.lockState=savedLock;
             Cursor.visible=savedCursor;
         }
 
         void OnGUI()
         {
-            if (!open) return;
-            if(unifiedWheel)
-            {
-                DrawUnifiedWheel();
-                return;
-            }
-            const float width=368f;
-            var area=new Rect((Screen.width-width)*.5f,(Screen.height-378f)*.5f,width,378f);
-            GUILayout.BeginArea(area,GUI.skin.box);
-            GUILayout.Label("SQUAD EQUIPMENT");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(!allySelected,"Maximus",GUI.skin.button)) allySelected=false;
-            if (GUILayout.Toggle(allySelected,"Companion",GUI.skin.button)) allySelected=true;
-            GUILayout.EndHorizontal();
-            for(int i=0;i<Labels.Length;i++)
-                if (GUILayout.Button((selected==i ? "›  " : "   ")+Labels[i],GUILayout.Height(34)))
-                { Use((Action)i); break; }
-            GUILayout.Label("D-pad to select · A to use · B to close");
-            GUILayout.EndArea();
+            if (open) DrawUnifiedWheel();
         }
 
         GUIStyle wheelEntry, wheelTitle, wheelHint;

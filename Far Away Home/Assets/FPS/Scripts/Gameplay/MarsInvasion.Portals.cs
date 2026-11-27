@@ -29,20 +29,11 @@ namespace FarAwayHome.Gameplay
         void BeginPortalCampaign()
         {
             EndMayCombatMotion();
-            var transport = Resources.Load<GameObject>("WorldAdditions/helix-player-hovercraft");
+            var transport = InvasionTransportAsset.LoadTandem();
             Vector3 road = SelectInvasionGround(battleStart + new Vector3(4f, 0f, -8f));
             if (transport)
-            {
-                var vehicle = Instantiate(transport, road + Vector3.up * .66f, Quaternion.Euler(0f, 90f, 0f), group.transform);
-                invasionBike = vehicle.GetComponent<FAHHoverbike>();
-                if (invasionBike)
-                {
-                    invasionBike.SoloVariant = false;
-                    invasionBike.VehicleLabel = "Invasion tandem hovercraft";
-                    invasionBike.EnterDistance = 4.5f;
-                }
-                else Destroy(vehicle);
-            }
+                invasionBike = Instantiate(transport, road + Vector3.up * transport.HoverHeight,
+                    Quaternion.Euler(0f, 90f, 0f), group.transform);
             if (invasionBike && may)
                 PlaceBrawler(may, SelectInvasionGround(road + new Vector3(-2.4f, 0f, 1.8f)), road);
 
@@ -201,7 +192,7 @@ namespace FarAwayHome.Gameplay
             if (invasionBike && !enteredInvasionBike && !invasionBike.IsDriving)
             {
                 point = invasionBike.transform;
-                label = "Board the tandem hovercraft with Maxime";
+                label = "Board the " + invasionBike.VehicleLabel + " with Maxime";
                 return true;
             }
             if (trackedGate != null && !trackedGate.Closed)

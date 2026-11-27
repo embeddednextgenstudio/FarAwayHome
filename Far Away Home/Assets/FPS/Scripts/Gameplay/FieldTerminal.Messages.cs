@@ -517,7 +517,7 @@ namespace FarAwayHome.Gameplay
             }
             GUI.EndScrollView();
             if(GUI.Button(new Rect(30,592,262,38),"Saved contacts",button)){showSavedContacts=true;openThread=null;DrawLegacyPhone=true;}
-            if(openThread==null){GUI.Label(new Rect(325,150,600,120),"Select an ally to message.\nP / View: phone · D-pad: select · A: open",body);return;}
+            if(openThread==null){GUI.Label(new Rect(325,150,600,120),"Select an ally to message.\nPlayer Menu: Messages · D-pad: select · A: open",body);return;}
             GUI.Label(new Rect(320,82,450,43),openThread.name,phoneHeading);
             if(ChatAllyAvailable && GUI.Button(new Rect(798,86,164,37),"Call · X",button))CallAlly(chatAlly);
             float height=0; foreach (var message in openThread.messages) height += ChatBubbleHeight(message, ChatBodyHeight(message)) + 8f;

@@ -21,13 +21,20 @@ namespace FarAwayHome.Gameplay
         bool initialized;
         float started;
         WaterActivityWardrobe clothing;
+        GameObject stowedWeapon;
+        bool restoreWeaponVisibility;
         public void BeginCompanion(CompanionBedSleep ally)
         {
             companion=ally;
             ally.WakeUp();
             companionEnabled=ally.enabled;ally.enabled=false;
             follower=GetComponent<MainHubFemaleSoldierCompanion>();
-            if(follower){followerEnabled=follower.enabled;follower.enabled=false;}
+            if (follower)
+            {
+                followerEnabled = follower.enabled;
+                StowWeapon();
+                follower.enabled = false;
+            }
             driver=GetComponent<MainHubCompanionAnimatorDriver>();
             if(driver){driverEnabled=driver.enabled;driver.enabled=false;}
             nav=GetComponent<NavMeshAgent>();
@@ -37,6 +44,8 @@ namespace FarAwayHome.Gameplay
         void Start()
         {
             clothing=WaterActivityWardrobe.Acquire(transform);
+            if (!follower) follower = GetComponent<MainHubFemaleSoldierCompanion>();
+            StowWeapon();
             if(!initialized)Bind();
         }
         void Bind()
@@ -59,6 +68,7 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if(!Pool)return;
+            StowWeapon();
             if(!leftArm||!rightArm||!leftLeg||!rightLeg){Bind();if(!leftArm||!rightArm||!leftLeg||!rightLeg)return;}
             if(!initialized)return;
             float t=(Time.time-started)*.15f+Phase;
@@ -86,7 +96,31 @@ namespace FarAwayHome.Gameplay
             leftArm = rightArm = leftLeg = rightLeg = null;
         }
 
-        void OnDestroy() => clothing?.Dispose();
+        void StowWeapon()
+        {
+            var weapon = follower ? follower.VisibleWeapon : null;
+            if (stowedWeapon != weapon)
+            {
+                RestoreWeapon();
+                stowedWeapon = weapon;
+                restoreWeaponVisibility = weapon && weapon.activeSelf;
+            }
+            if (stowedWeapon && stowedWeapon.activeSelf) stowedWeapon.SetActive(false);
+        }
+
+        void RestoreWeapon()
+        {
+            if (stowedWeapon && restoreWeaponVisibility) stowedWeapon.SetActive(true);
+            stowedWeapon = null;
+            restoreWeaponVisibility = false;
+        }
+
+        void OnDisable() => RestoreWeapon();
+        void OnDestroy()
+        {
+            RestoreWeapon();
+            clothing?.Dispose();
+        }
         public void EndSwim()
         {
             if(!companion)return;

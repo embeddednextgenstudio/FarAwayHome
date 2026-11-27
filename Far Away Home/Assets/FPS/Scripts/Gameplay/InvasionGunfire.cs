@@ -21,10 +21,11 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             var current = Player ? Player.GetActiveWeapon() : null;
+            if (current && !IsRifle(current.WeaponName) && !InvasionTacticalCamera.VisualMuzzle(current)) current = null;
             if (current != bound)
             {
                 Unbind();
-                if (current && IsRifle(current.WeaponName))
+                if (current)
                 {
                     bound = current;
 
@@ -49,7 +50,9 @@ namespace FarAwayHome.Gameplay
         {
             if (!bound || !bound.WeaponMuzzle) return;
             var muzzle = bound.WeaponMuzzle;
-            Flash(muzzle.position, muzzle.forward, 1.05f);
+            var visualMuzzle = InvasionTacticalCamera.VisualMuzzle(bound);
+            if (!visualMuzzle) visualMuzzle = muzzle;
+            Flash(visualMuzzle.position, visualMuzzle.forward, 1.05f);
             if (Physics.Raycast(muzzle.position + muzzle.forward * .25f, muzzle.forward, out var hit, 120f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.distance > .5f &&
                 !hit.transform.IsChildOf(Player.transform)) Impact(hit.point, hit.normal);
