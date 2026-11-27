@@ -90,6 +90,12 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (SquadEquipment.CapturesInput || HandlePlayerHub()) return;
+            if ((Keyboard.current?.mKey.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true)
+                && (page == Page.Closed || page == Page.Map))
+            {
+                SetPage(page == Page.Map ? Page.Closed : Page.Map);
+                return;
+            }
             if (page == Page.Companion) { UpdateCompanionMenu(); return; }
             TickVoiceInput();
             DiscoverMarsOutposts();
