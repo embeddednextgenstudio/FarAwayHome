@@ -40,6 +40,7 @@ namespace FarAwayHome.Gameplay
             DisposeItemDetail();
             DisposeCompanionPreview();
             DisposeMarsGlobe();
+            DisposeHologram();
             if (ShipNavigationOpen) SetPage(Page.Closed);
             starView?.Dispose();
             RestoreMapClock();
@@ -159,7 +160,7 @@ namespace FarAwayHome.Gameplay
                 Cursor.lockState=previousLock;Cursor.visible=previousCursor;
             }
             if (page == Page.Companion && next != Page.Companion) DisposeCompanionPreview();
-            if (page == Page.Map && next != Page.Map) globeOpen = false;
+            if (page == Page.Map && next != Page.Map) { globeOpen = false; DisposeHologram(); }
             if (page == Page.StarMap && next != Page.StarMap) ClearShipNavigation();
             if (page == Page.Trails) { typingTrail=false; DisposeTrailsImages(); }
             if (next == Page.Trails) LoadTrails();
@@ -245,7 +246,7 @@ namespace FarAwayHome.Gameplay
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
             string heading=page switch
             {
-                Page.Map => globeOpen ? "MARS · GLOBE" : "MARS · MAP",
+                Page.Map => globeOpen ? "MARS · GLOBE" : "MARS · HOLOGRAPHIC MAP",
                 Page.StarMap => starFromHub ? "PLANETS" : "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.SaveLoad => "SAVE & LOAD", Page.Hub => "FIELD COMMAND", Page.Companion => "COMPANION", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
                 _ => "COMMLINK · MESSAGES"
