@@ -241,6 +241,7 @@ namespace FarAwayHome.Gameplay
         void UpdateAtlasSelection(Gamepad pad)
         {
             if (page != Page.Map || globeOpen || pad == null) return;
+            mapZoom = Mathf.Clamp(mapZoom * Mathf.Exp((pad.rightTrigger.ReadValue()-pad.leftTrigger.ReadValue()) * Time.unscaledDeltaTime * 1.8f), .75f, 15f);
             bool up = pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame;
             bool down = pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame;
             bool confirm = pad.buttonSouth.wasPressedThisFrame;
@@ -310,18 +311,37 @@ namespace FarAwayHome.Gameplay
                 Pin(At(goal), "WAYPOINT", RouteInk, false);
             }
 
+            var occupiedLabels = new List<Rect>();
             if (Locations != null)
             {
                 for (int i = 0; i < Locations.Length; i++)
                 {
                     var place = Locations[i];
-                    if (place.Point && Pin(At(place.Point.position), mapZoom >= 2f && !place.Name.Contains(" · home") && !place.Name.Contains(" - home") ? place.Name : null, MapInk, true))
+                    if (!place.Point) continue;
+                    var at = At(place.Point.position);
+                    if (!chart.Contains(at)) continue;
+                    string name = place.Name ?? "";
+                    var labelRect = new Rect(at.x+8,at.y-12,Mathf.Min(195, name.Length*8+12),26);
+                    bool show = mapZoom >= 2f && !name.Contains(" · home") && !name.Contains(" - home") && chart.Contains(labelRect.max) && !occupiedLabels.Exists(r=>r.Overlaps(labelRect));
+                    if (show) occupiedLabels.Add(labelRect);
+                    if (Pin(at, show ? name : null, MapInk, true))
                         PointTo(place.Point.position, place.Name);
                 }
             }
             if (missionAnchor && Pin(At(missionAnchor.position), "OBJECTIVE", MissionInk, true)) TrackActiveMission();
             if (incursion && Pin(At(incursion.position), "INCURSION", MissionInk, true)) TrackActiveIncursion();
-            Pin(At(position), "YOU", Color.white, false);
+            var playerAt = At(position);
+            var forward = UsingMountedView ? Camera.main.transform.forward : Player.transform.forward;
+            var heading = IsoProject(forward.x,forward.z).normalized;
+            if (heading.sqrMagnitude < .01f) heading = Vector2.up;
+            var side = new Vector2(-heading.y,heading.x);
+            if (chart.Contains(playerAt))
+            {
+                DrawLocalLine(playerAt+heading*16,playerAt-heading*7+side*7,Color.white,3,chart);
+                DrawLocalLine(playerAt+heading*16,playerAt-heading*7-side*7,Color.white,3,chart);
+                DrawLocalLine(playerAt-heading*7+side*7,playerAt-heading*7-side*7,Color.white,2,chart);
+                GUI.Label(new Rect(playerAt.x+18,playerAt.y-12,70,26),"YOU",selected);
+            }
             GUI.Label(new Rect(12, 8, 44, 30), "N ↑", selected);
             if (chart.Contains(ev.mousePosition) && ev.type == EventType.MouseDown && ev.button == 1)
             {
@@ -385,7 +405,7 @@ namespace FarAwayHome.Gameplay
                 }
             GUI.EndScrollView();
             if (Gamepad.current != null)
-                GUI.Label(new Rect(745, 65, 237, 22), "D-pad / stick · A to set route", body);
+                GUI.Label(new Rect(745, 65, 237, 22), "D-pad · A route · LT/RT zoom", body);
             GUI.Label(new Rect(22, 612, 510, 30),
                 !string.IsNullOrEmpty(destinationName) && destination.HasValue
                     ? "Waypoint set · " + destinationName
@@ -456,7 +476,8 @@ namespace FarAwayHome.Gameplay
                 Line(Project(x,z0),Project(x,mapCenter.y+span),grid);
             for(float z=z0;z<mapCenter.y+span;z+=step)
                 Line(Project(x0,z),Project(mapCenter.x+span,z),grid);
-            var roof=new Color(.30f,.95f,1f,.85f);
+            float pulse = .85f + .15f*Mathf.Sin(Time.unscaledTime*2f);
+            var roof=new Color(.30f,.95f,1f,.85f*pulse);
             var wall=new Color(.08f,.65f,.95f,.65f);
             int count=Mathf.Min(300,hologramBuildings.Count);
             for(int i=0;i<count;i++)
@@ -469,8 +490,9 @@ namespace FarAwayHome.Gameplay
                 Line(a,A,wall);Line(b,B,wall);Line(d,D,wall);Line(e,E,wall);
                 Line(A,B,roof,1.5f);Line(B,E,roof,1.5f);Line(E,D,roof,1.5f);Line(D,A,roof,1.5f);
             }
-            GUI.Label(new Rect(12,chart.height-28,chart.width-24,24),
-                "HOLOGRAPHIC SCAN  /  "+count+" structures",body);
+            float scan = Mathf.Repeat(Time.unscaledTime*45f,chart.height);
+            FillMap(new Rect(0,scan,chart.width,2),new Color(.2f,.9f,1f,.12f));
+            GUI.Label(new Rect(12,chart.height-28,chart.width-24,24), "LIVE NAVIGATION  /  "+count+" structures",body);
         }
 
         void DisposeHologram()
@@ -495,16 +517,24 @@ namespace FarAwayHome.Gameplay
             GUI.color = old;
         }
 
+        static void DrawLocalLine(Vector2 a,Vector2 b,Color color,float width,Rect clip,bool dashed=false)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float length=Vector2.Distance(a,b);
+            int steps=Mathf.Max(1,Mathf.CeilToInt(length/1.5f));
+            for(int i=0;i<=steps;i++)
+            {
+                if(dashed && (i/5)%2!=0) continue;
+                var point=Vector2.Lerp(a,b,i/(float)steps);
+                if(clip.Contains(point)) FillMap(new Rect(point.x-width*.5f,point.y-width*.5f,width,width),color);
+            }
+        }
+
         static void DrawRouteLine(Vector2 start, Vector2 end, bool actual)
         {
-            var delta = end - start;
-            var previous = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, start);
-            float length = delta.magnitude;
-            if (actual) FillMap(new Rect(start.x, start.y - 1.4f, length, 3f), RouteInk);
-            else for (float i = 0; i < length; i += 12f)
-                FillMap(new Rect(start.x + i, start.y - 1f, Mathf.Min(6f, length - i), 2f), RouteInk);
-            GUI.matrix = previous;
+            var clip=new Rect(0,0,706,510);
+            DrawLocalLine(start,end,new Color(.15f,1f,.45f,.18f),8,clip,!actual);
+            DrawLocalLine(start,end,new Color(.45f,1f,.55f,1f),3,clip,!actual);
         }
     }
 }
