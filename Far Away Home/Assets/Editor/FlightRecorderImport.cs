@@ -59,6 +59,7 @@ internal static class FlightRecorderImport
         if (AssetDatabase.LoadAssetAtPath<GameObject>(Destination))
         {
             if (Destination.EndsWith("drop-pod-open.prefab")) RepairOpenPodMaterial(Source, Destination);
+        if (Destination.EndsWith("drop-pod-closed.prefab")) RepairClosedPodMaterial(Source, Destination);
             return;
         }
         try { ExtractArchives(Source); AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport); }
@@ -94,6 +95,7 @@ internal static class FlightRecorderImport
         }
         finally { UnityEngine.Object.DestroyImmediate(instance); }
         if (Destination.EndsWith("drop-pod-open.prefab")) RepairOpenPodMaterial(Source, Destination);
+        if (Destination.EndsWith("drop-pod-closed.prefab")) RepairClosedPodMaterial(Source, Destination);
     }
     static void RepairOpenPodMaterial(string source, string destination)
     {
@@ -135,6 +137,82 @@ internal static class FlightRecorderImport
             PrefabUtility.SaveAsPrefabAsset(root, destination);
             AssetDatabase.SaveAssets();
             Debug.Log("Repaired opened pod material: " + destination);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+    static void RepairClosedPodMaterial(string source, string destination)
+    {
+        if (!AssetDatabase.LoadAssetAtPath<GameObject>(destination)) return;
+        var files = Directory.GetFiles(source, "*", SearchOption.AllDirectories);
+        string Find(string suffix) => files.FirstOrDefault(p => Path.GetFileName(p).Equals("spaceship02_default_" + suffix + ".png", StringComparison.OrdinalIgnoreCase))?.Replace('\\', '/');
+        Texture2D Load(string suffix, bool normal = false)
+        {
+            var path = Find(suffix);
+            if (path == null) return null;
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (normal && imp != null && imp.textureType != TextureImporterType.NormalMap)
+            { imp.textureType = TextureImporterType.NormalMap; imp.SaveAndReimport(); }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+        var color = Load("BaseColor");
+        var normal = Load("Normal", true);
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (!color || !shader) { Debug.LogWarning("Closed pod color or shader missing"); return; }
+        const string matPath = "Assets/Resources/WorldAdditions/drop-pod-closed.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (!mat) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, matPath); }
+        mat.SetTexture("_BaseMap", color);
+        mat.SetColor("_BaseColor", Color.white);
+        if (normal) { mat.SetTexture("_BumpMap", normal); mat.EnableKeyword("_NORMALMAP"); }
+        var metalPath = Find("Metallic");
+        var roughPath = Find("Roughness");
+        if (metalPath != null && roughPath != null)
+        {
+            var metal = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            var rough = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            Texture2D packed = null;
+            try
+            {
+                if (ImageConversion.LoadImage(metal, File.ReadAllBytes(metalPath)) && ImageConversion.LoadImage(rough, File.ReadAllBytes(roughPath)))
+                {
+                    packed = new Texture2D(metal.width, metal.height, TextureFormat.RGBA32, false, true);
+                    var pixels = metal.GetPixels();
+                    for (int y = 0; y < metal.height; y++)
+                    for (int x = 0; x < metal.width; x++)
+                    {
+                        int i = y * metal.width + x;
+                        pixels[i].a = 1f - rough.GetPixelBilinear((x + .5f) / metal.width, (y + .5f) / metal.height).r;
+                    }
+                    packed.SetPixels(pixels); packed.Apply();
+                    const string path = "Assets/Resources/WorldAdditions/drop-pod-closed-metallic.png";
+                    File.WriteAllBytes(path, packed.EncodeToPNG());
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                    var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+                    if (imp != null && (imp.sRGBTexture || imp.alphaSource != TextureImporterAlphaSource.FromInput))
+                    { imp.sRGBTexture = false; imp.alphaSource = TextureImporterAlphaSource.FromInput; imp.SaveAndReimport(); }
+                    mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+                    mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+                    mat.SetFloat("_Metallic", 1f);
+                    mat.SetFloat("_Smoothness", 1f);
+                    mat.SetFloat("_SmoothnessTextureChannel", 0f);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(metal); UnityEngine.Object.DestroyImmediate(rough); if (packed) UnityEngine.Object.DestroyImmediate(packed); }
+        }
+        EditorUtility.SetDirty(mat);
+        var root = PrefabUtility.LoadPrefabContents(destination);
+        try
+        {
+            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                    if (slots.Length == 1 || (slots[i] && slots[i].name.IndexOf("default", StringComparison.OrdinalIgnoreCase) >= 0)) slots[i] = mat;
+                renderer.sharedMaterials = slots;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, destination);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Repaired descending pod material: " + destination);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
