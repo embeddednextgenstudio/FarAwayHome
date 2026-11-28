@@ -71,7 +71,7 @@ namespace FarAwayHome.Gameplay
 
         bool OpenDevelopmentPrompt()
         {
-            if (DevelopmentUnlocked || m_ShowDevelopmentPrompt || m_PendingUma) return false;
+            if ((!Application.isEditor && !Debug.isDebugBuild) || DevelopmentUnlocked || m_ShowDevelopmentPrompt || m_PendingUma) return false;
             m_PickerRow = -1;
             m_ShowDevelopmentPrompt = true;
             m_DevelopmentInput = "";
@@ -109,6 +109,7 @@ namespace FarAwayHome.Gameplay
 
         public static bool TryDevelopmentCode(string input)
         {
+            if (!Application.isEditor && !Debug.isDebugBuild) return false;
             if (!string.Equals(input?.Trim(), DevelopmentCode, StringComparison.OrdinalIgnoreCase)) return false;
             DevelopmentUnlocked = true;
             return true;
