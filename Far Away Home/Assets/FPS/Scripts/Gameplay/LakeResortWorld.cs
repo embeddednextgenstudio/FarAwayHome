@@ -78,6 +78,27 @@ public sealed class LakeResortWorld:MonoBehaviour {
          var visitor = host.gameObject.AddComponent<ResortBeachVisitor>();
          visitor.Setup(prefab, pool, beach, i);
      }
+     // Adopt the authored scene instance, not a second copy of Diana.
+     var diana = GameObject.Find("Diana");
+     if (!diana || diana.GetComponentInParent<ResortBeachVisitor>()) return;
+     var animator = diana.GetComponentInChildren<Animator>(true);
+     var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
+     if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman ||
+         !locomotion || !locomotion.Idle || !locomotion.Walk)
+     {
+         Debug.LogWarning("Diana: a valid Humanoid Animator and CityLocomotion clips are required.");
+         return;
+     }
+     var position = diana.transform.position;
+     // Keep the authored shore position when dry; otherwise use the resort's dry promenade.
+     var ray = new Ray(new Vector3(position.x, pool.transform.position.y + 4f, position.z), Vector3.down);
+     if (!beach.Raycast(ray, out var sandHit, 9f) || !pool.Waves ||
+         sandHit.point.y < pool.Waves.HeightAt(position) + .08f)
+         position = transform.TransformPoint(new Vector3(-126f, .45f, -48f));
+     var anchor = Point("Diana beach NPC", transform.InverseTransformPoint(position));
+     anchor.rotation = diana.transform.rotation;
+     var controller = anchor.gameObject.AddComponent<ResortBeachVisitor>();
+     controller.Setup(diana, pool, beach, 2, true);
  }
  void Wildlife(){for(int i=0;i<18;i++){bool dolphin=i>=16;var prefab=dolphin?Dolphin:Fish!=null&&Fish.Length>0?Fish[i%Fish.Length]:null;if(!prefab)continue;var root=Point(dolphin?"Lake dolphin":"Lake schooling fish",Vector3.zero);var model=Instantiate(prefab,root);var bounds=new Bounds();bool first=true;foreach(var r in model.GetComponentsInChildren<Renderer>()){if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);r.shadowCastingMode=ShadowCastingMode.Off;}float length=Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);float scale=(dolphin?2.5f:.38f)/Mathf.Max(.01f,length);model.transform.localScale=Vector3.one*scale;model.transform.localPosition=-root.InverseTransformPoint(bounds.center)*scale;foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;var w=root.gameObject.AddComponent<LakeResortWildlife>();w.Lake=lake;w.Dolphin=dolphin;w.Phase=i*2.399f;w.SwimClip=dolphin?DolphinSwim:FishSwim!=null&&FishSwim.Length>0?FishSwim[i%FishSwim.Length]:null;}}
  void BakeNavigation(){var sources=new List<NavMeshBuildSource>();foreach(var c in GetComponentsInChildren<BoxCollider>())if(c.enabled)sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Box,transform=c.transform.localToWorldMatrix*Matrix4x4.Translate(c.center),size=c.size});foreach(var c in GetComponentsInChildren<MeshCollider>())sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Mesh,transform=c.transform.localToWorldMatrix,sourceObject=c.sharedMesh});var settings=NavMesh.GetSettingsByIndex(0);settings.overrideVoxelSize=true;settings.voxelSize=.15f;var data=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(transform.TransformPoint(new Vector3(-116,2,-42)),new Vector3(70,15,100)),Vector3.zero,Quaternion.identity);if(data){owned.Add(data);navigation.Add(NavMesh.AddNavMeshData(data));links.Add(NavMesh.AddLink(new NavMeshLinkData{startPosition=transform.TransformPoint(new Vector3(-123,.72f,-4)),endPosition=transform.TransformPoint(new Vector3(-123,.54f,-10)),width=2,bidirectional=true,agentTypeID=settings.agentTypeID,costModifier=-1,area=0}));}}
@@ -133,11 +154,12 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
     Vector3 land, promenade, entry;
     float next, until;
     int phase, index;
-    bool visible;
+    bool visible, adoptSceneModel, evacuating;
 
-    internal void Setup(GameObject prefab, CommunalPool venue, MeshCollider sand, int slot)
+    internal void Setup(GameObject prefab, CommunalPool venue, MeshCollider sand, int slot, bool adopt = false)
     {
         model = prefab;
+        adoptSceneModel = adopt;
         pool = venue;
         beach = sand;
         index = slot;
@@ -170,10 +192,27 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         {
             body = visual.GetComponentInChildren<Animator>();
             var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
-            if (!body || !body.isHuman || !body.avatar || !locomotion) return;
+            if (!body || !body.isHuman || !body.avatar || !body.avatar.isValid || !locomotion || !locomotion.Idle || !locomotion.Walk) return;
             ResortHumanMotion.FitStandingRig(body, visual.transform);
             stride = gameObject.AddComponent<PenalColonyActor>();
             stride.Bind(body, locomotion.Idle, locomotion.Walk, null, groundFeet: true);
+        }
+
+        if (adoptSceneModel && phase != 2)
+        {
+            if (CivilianEvacuation.Tick(transform, null, out var escapeSpeed))
+            {
+                evacuating = true;
+                stride.SetLocomotion(escapeSpeed);
+                return;
+            }
+            if (evacuating)
+            {
+                evacuating = false;
+                phase = 3;
+                // Evacuation may leave the beach mesh; return to a known safe anchor.
+                if (!SandAt(transform.position, out _)) transform.position = promenade;
+            }
         }
 
         if (phase == 2)
@@ -257,7 +296,14 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         }
         if (!foundWater) return;
         var center = pool.transform.InverseTransformPoint(swimCenter);
-        visual = Instantiate(model, transform, false);
+        if (adoptSceneModel)
+        {
+            visual = model;
+            visual.transform.SetParent(transform, true);
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+        }
+        else visual = Instantiate(model, transform, false);
         ResortHumanMotion.PrepareVisual(visual);
         var capsule = gameObject.AddComponent<CapsuleCollider>();
         capsule.isTrigger = true;
@@ -265,7 +311,7 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         capsule.radius = .26f;
         capsule.center = Vector3.up * .88f;
         transform.position = promenade;
-        ResortHumanMotion.EnablePatronDialogue(gameObject, index, true, model.name == "Lili" ? "Lili" : null);
+        ResortHumanMotion.EnablePatronDialogue(gameObject, index, true, adoptSceneModel ? "Diana" : model.name == "Lili" ? "Lili" : null);
         speech = GetComponent<MarsUmaCivilian>();
         swimmer = gameObject.AddComponent<PoolActorSwimmer>();
         swimmer.enabled = false;
