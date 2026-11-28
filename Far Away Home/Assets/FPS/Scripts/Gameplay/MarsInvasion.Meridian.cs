@@ -73,37 +73,10 @@ namespace FarAwayHome.Gameplay
                 analysisComputer = console.transform;
                 foreach(var collider in console.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             }
-            var profile = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
-            var roseyModel = profile ? profile.DressedRosey : null;
-            if (roseyModel)
-            {
-                var actor = new GameObject("Rosey - intelligence specialist");
-                actor.SetActive(false);
-                actor.transform.SetParent(group.transform, false);
-                actor.transform.position = Ground(MeridianPost + new Vector3(-2,0,-1.5f));
-                var visual = Instantiate(roseyModel, actor.transform, false);
-                ResortHumanMotion.PrepareVisual(visual);
-                roseyAnalyst = actor.transform;
-                if (analysisComputer)
-                {
-                    var facing = analysisComputer.position - roseyAnalyst.position;
-                    facing.y = 0;
-                    if (facing.sqrMagnitude > .01f) roseyAnalyst.rotation = Quaternion.LookRotation(facing);
-                }
-                actor.SetActive(true);
-                var animator = visual.GetComponentInChildren<Animator>();
-                if (animator && animator.avatar && animator.avatar.isValid && profile.Idle)
-                {
-                    animator.runtimeAnimatorController = null;
-                    animator.applyRootMotion = false;
-                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    analystGraph = PlayableGraph.Create("Rosey mission idle");
-                    var idle = AnimationClipPlayable.Create(analystGraph, profile.Idle);
-                    AnimationPlayableOutput.Create(analystGraph, "Rosey", animator).SetSourcePlayable(idle);
-                    analystGraph.Play();
-                }
-            }
-            else Debug.LogError("Mission 1: dressed Rosey model not found in Imported Options.");
+            // The cinematic prefab has failed visual wardrobe QA. Do not spawn it
+            // until a verified dressed replacement is available.
+            roseyAnalyst = Marker("Rosey intelligence terminal", Ground(MeridianPost + new Vector3(-2,0,-1.5f)));
+            if (analysisComputer) analysisComputer.gameObject.SetActive(false);
             recorder = Marker("Earth military flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
             MakeRecorder(recorder);
             recorderVisual.SetActive(false);
@@ -222,7 +195,7 @@ namespace FarAwayHome.Gameplay
             else if (stage == HomecomingMission.Stage.Debrief)
             {
                 if (recorderVisual) recorderVisual.SetActive(false);
-                Announce("Flight recorder recovered · Return to Rosey and press E / X to hand it over");
+                Announce("Flight recorder recovered · Return to the intelligence terminal and press E / X to upload it");
             }
             else if (stage == HomecomingMission.Stage.RecorderAnalysis)
             {
@@ -282,7 +255,11 @@ namespace FarAwayHome.Gameplay
             lamp.transform.SetParent(analysisRoom,false); lamp.transform.localPosition = new Vector3(0,2.9f,1);
             lamp.type = LightType.Point; lamp.range = 10; lamp.intensity = 4; lamp.color = new Color(.85f,.93f,1);
             roseyAnalyst.position = analysisRoom.position + new Vector3(0,0,-.8f);
-            if (analysisComputer) analysisComputer.position = analysisRoom.position + new Vector3(0,0,.65f);
+            if (analysisComputer)
+            {
+                analysisComputer.position = analysisRoom.position + new Vector3(0,0,.65f);
+                analysisComputer.gameObject.SetActive(true);
+            }
         }
 
         void TickRecorderAnalysis()
@@ -301,7 +278,7 @@ namespace FarAwayHome.Gameplay
             if (!analysisSpeaking && elapsed >= 3f)
             {
                 analysisSpeaking = true;
-                Speak("rosey_recorder_analysis", "Rosey", AnalysisLine, true, roseyAnalyst);
+                Speak("rosey_recorder_analysis", "Rosey · remote briefing", AnalysisLine, false);
                 subtitleUntil = Mathf.Max(subtitleUntil, Time.unscaledTime + 22f);
                 storyCaptionUntil = subtitleUntil;
             }
