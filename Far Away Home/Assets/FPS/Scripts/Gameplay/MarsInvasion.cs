@@ -1078,8 +1078,6 @@ namespace FarAwayHome.Gameplay
             if (FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
             DrawVoiceCaption();
             if (ViewControlActive) DrawInvasionWaypoint();
-            if (ViewControlActive)
-                GUI.Box(new Rect(w * .383f, h - 47f, w * .234f, 27f), $"F5 / R3  ·  View: {ViewLabel}");
             if (line == null) return;
             ReadableGameText.DrawNotice(line, (phase is Phase.Battle or Phase.Portals or Phase.CarrierDeck) ? .145f : .81f);
             DrawAtmosphereTransition();
