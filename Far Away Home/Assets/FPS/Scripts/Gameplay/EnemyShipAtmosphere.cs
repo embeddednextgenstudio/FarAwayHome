@@ -58,6 +58,16 @@ namespace FarAwayHome.Gameplay
             vapor.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             vapor.renderQueue=3000;
             block = new MaterialPropertyBlock();
+            if (name == "Earth carrier boarding deck")
+            {
+                for(int i=0;i<6;i++)
+                {
+                    float z=27f+i*12f;
+                    for(int side=-1;side<=1;side+=2)
+                        BuildVent(transform,new Vector3(side*5.25f,3.8f,z),true);
+                }
+                return;
+            }
             foreach(Transform area in transform)
             {
                 bool passage=area.name.StartsWith("Passage ");
@@ -65,6 +75,11 @@ namespace FarAwayHome.Gameplay
                 if(!passage && !machinery) continue;
                 bool east=area.name.EndsWith(" East");
                 Vector3 p=passage ? (east?new Vector3(0,5.8f,2.4f):new Vector3(2.4f,5.8f,0)) : new Vector3(8,5.8f,-9.8f);
+                BuildVent(area,p,false);
+            }
+        }
+        void BuildVent(Transform area,Vector3 p,bool carrier)
+        {
                 var root=new GameObject("Industrial atmosphere").transform;
                 root.SetParent(area,false);
                 root.localPosition=p;
@@ -80,7 +95,7 @@ namespace FarAwayHome.Gameplay
                 lenses.Add(lens.GetComponent<Renderer>());
                 var light=lens.gameObject.AddComponent<Light>();
                 light.type=LightType.Point; light.color=new Color(1,.35f,.08f);
-                light.range=5; light.intensity=0; light.shadows=LightShadows.None;
+                light.range=carrier?12:5; light.intensity=0; light.shadows=LightShadows.None;
                 lamps.Add(light);
                 var emitter=new GameObject("Pressure steam");
                 emitter.transform.SetParent(root,false);
@@ -90,10 +105,10 @@ namespace FarAwayHome.Gameplay
                 ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main=ps.main; main.loop=true; main.startLifetime=new ParticleSystem.MinMaxCurve(1.2f,2.6f);
                 main.startSpeed=new ParticleSystem.MinMaxCurve(.5f,1.5f);
-                main.startSize=new ParticleSystem.MinMaxCurve(.22f,.55f);
-                main.startColor=new Color(.8f,.87f,.92f,.35f);
-                main.maxParticles=48; main.simulationSpace=ParticleSystemSimulationSpace.World;
-                var emission=ps.emission; emission.rateOverTime=12;
+                main.startSize=carrier?new ParticleSystem.MinMaxCurve(.65f,1.15f):new ParticleSystem.MinMaxCurve(.22f,.55f);
+                main.startColor=new Color(.8f,.87f,.92f,carrier?.72f:.35f);
+                main.maxParticles=carrier?80:48; main.simulationSpace=ParticleSystemSimulationSpace.World;
+                var emission=ps.emission; emission.rateOverTime=carrier?22:12;
                 var shape=ps.shape; shape.shapeType=ParticleSystemShapeType.Cone; shape.angle=17; shape.radius=.08f;
                 var size=ps.sizeOverLifetime; size.enabled=true; size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.4f),new Keyframe(1,2.4f)));
                 var color=ps.colorOverLifetime; color.enabled=true;
@@ -102,7 +117,6 @@ namespace FarAwayHome.Gameplay
                 var noise=ps.noise; noise.enabled=true; noise.strength=.22f;
                 ps.GetComponent<ParticleSystemRenderer>().sharedMaterial=vapor;
                 vents.Add(ps);
-            }
         }
         static Transform Primitive(Transform parent,string name,PrimitiveType type,Vector3 pos,Vector3 scale,Material material)
         {
@@ -124,7 +138,7 @@ namespace FarAwayHome.Gameplay
                 float t=Time.time+i*3.71f;
                 float pulse=Mathf.PerlinNoise(i*2.7f,t*2.1f);
                 float power=pulse<.25f?.15f:.65f+pulse*.65f;
-                lamps[i].enabled=near; lamps[i].intensity=power;
+                lamps[i].enabled=near; lamps[i].intensity=power*(name=="Earth carrier boarding deck"?5f:1f);
                 block.SetColor("_EmissionColor",new Color(2,.45f,.04f)*power);
                 lenses[i].SetPropertyBlock(block);
                 bool steam=near && Mathf.Repeat(t,9f)<5f;
