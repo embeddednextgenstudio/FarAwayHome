@@ -3,6 +3,7 @@
     "com.unity.ai.assistant": "2.21.0-pre.2",
     "com.unity.ai.inference": "2.6.1",
     "com.unity.ai.navigation": "2.0.14",
+    "com.unity.cloud.gltfast": "6.21.0",
     "com.unity.connect.share": "4.2.4",
     "com.unity.editorcoroutines": "6.6.0",
     "com.unity.ide.rider": "3.0.40",
