@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Playables;
+using UnityEngine.Animations;
 
 namespace FarAwayHome.Gameplay
 {
@@ -14,6 +16,9 @@ namespace FarAwayHome.Gameplay
         bool cityRecoveryConfigured;
         Transform analysisComputer, roseyAnalyst;
         float analysisStart;
+        PlayableGraph analystGraph;
+        Transform analysisRoom;
+        Material roomMaterial;
         bool analysisSpeaking;
         const string AnalysisLine = "These attackers are from earth and they may not be the last, it's the beginning of a massive campaign against our colonies on Mars. They seem to be after natural resources on Mars. If we don't stop them, they will destroy our planet, just like they did on earth.";
 
@@ -68,7 +73,8 @@ namespace FarAwayHome.Gameplay
                 analysisComputer = console.transform;
                 foreach(var collider in console.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             }
-            var roseyModel = ResortHumanMotion.ClothedModel("Rosey");
+            var profile = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
+            var roseyModel = profile ? profile.DressedRosey : null;
             if (roseyModel)
             {
                 var actor = new GameObject("Rosey - intelligence specialist");
@@ -85,6 +91,17 @@ namespace FarAwayHome.Gameplay
                     if (facing.sqrMagnitude > .01f) roseyAnalyst.rotation = Quaternion.LookRotation(facing);
                 }
                 actor.SetActive(true);
+                var animator = visual.GetComponentInChildren<Animator>();
+                if (animator && animator.avatar && animator.avatar.isValid && profile.Idle)
+                {
+                    animator.runtimeAnimatorController = null;
+                    animator.applyRootMotion = false;
+                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    analystGraph = PlayableGraph.Create("Rosey mission idle");
+                    var idle = AnimationClipPlayable.Create(analystGraph, profile.Idle);
+                    AnimationPlayableOutput.Create(analystGraph, "Rosey", animator).SetSourcePlayable(idle);
+                    analystGraph.Play();
+                }
             }
             else Debug.LogError("Mission 1: dressed Rosey model not found in Imported Options.");
             recorder = Marker("Earth military flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
@@ -209,6 +226,7 @@ namespace FarAwayHome.Gameplay
             }
             else if (stage == HomecomingMission.Stage.RecorderAnalysis)
             {
+                BuildAnalysisRoom();
                 analysisStart = Time.unscaledTime;
                 analysisSpeaking = false;
                 if (!cinema) TakeCamera();
@@ -232,9 +250,39 @@ namespace FarAwayHome.Gameplay
                 SetPhase(Phase.Patrol);
                 Announce("MISSION 1 COMPLETE · Flight recorder delivered to Rosey");
                 nextRaid = Time.time + 95f;
+                if (analystGraph.IsValid()) analystGraph.Destroy();
+                if (roomMaterial) Destroy(roomMaterial);
                 if (group) Destroy(group);
                 group = null;
             }
+        }
+
+        void BuildAnalysisRoom()
+        {
+            if (!roseyAnalyst) return;
+            analysisRoom = new GameObject("Intelligence briefing room").transform;
+            analysisRoom.SetParent(group.transform, false);
+            analysisRoom.position = new Vector3(1032, 350, -64);
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader) roomMaterial = new Material(shader) { color = new Color(.22f,.28f,.34f) };
+            void Panel(string label, Vector3 pos, Vector3 size)
+            {
+                var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                panel.name = label; panel.transform.SetParent(analysisRoom,false);
+                panel.transform.localPosition = pos; panel.transform.localScale = size;
+                if (roomMaterial) panel.GetComponent<Renderer>().sharedMaterial = roomMaterial;
+            }
+            Panel("Floor",new Vector3(0,-.15f,0),new Vector3(8,.3f,8));
+            Panel("Ceiling",new Vector3(0,3.4f,0),new Vector3(8,.2f,8));
+            Panel("Rear wall",new Vector3(0,1.65f,-4),new Vector3(8,3.5f,.2f));
+            Panel("Front wall",new Vector3(0,1.65f,4),new Vector3(8,3.5f,.2f));
+            Panel("Left wall",new Vector3(-4,1.65f,0),new Vector3(.2f,3.5f,8));
+            Panel("Right wall",new Vector3(4,1.65f,0),new Vector3(.2f,3.5f,8));
+            var lamp = new GameObject("Briefing key light").AddComponent<Light>();
+            lamp.transform.SetParent(analysisRoom,false); lamp.transform.localPosition = new Vector3(0,2.9f,1);
+            lamp.type = LightType.Point; lamp.range = 10; lamp.intensity = 4; lamp.color = new Color(.85f,.93f,1);
+            roseyAnalyst.position = analysisRoom.position + new Vector3(0,0,-.8f);
+            if (analysisComputer) analysisComputer.position = analysisRoom.position + new Vector3(0,0,.65f);
         }
 
         void TickRecorderAnalysis()
@@ -290,6 +338,8 @@ namespace FarAwayHome.Gameplay
         void ReleaseCityRecovery()
         {
             if (mission) mission.StageChanged -= OnMeridianStageChanged;
+            if (analystGraph.IsValid()) analystGraph.Destroy();
+            if (roomMaterial) Destroy(roomMaterial);
             if (recorderMaterial) Destroy(recorderMaterial);
         }
     }
