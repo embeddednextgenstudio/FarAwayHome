@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using UMA.CharacterSystem;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -7,6 +9,58 @@ using UnityEngine.AI;
 internal sealed class FAHCharacterStudio : EditorWindow
 {
     GameObject source, weapon;
+    DynamicCharacterAvatar avatar;
+    Editor avatarEditor;
+    string dnaFilter = "", wardrobeSlot = "Chest", wardrobeRecipe = "";
+    Color skin = Color.white, hair = Color.black, eyes = Color.gray;
+    bool showInspector;
+    void OnDisable() { if (avatarEditor) DestroyImmediate(avatarEditor); }
+    void Appearance()
+    {
+        EditorGUILayout.LabelField("UMA Appearance Workshop", EditorStyles.boldLabel);
+        var selected = (DynamicCharacterAvatar)EditorGUILayout.ObjectField("Scene avatar", avatar, typeof(DynamicCharacterAvatar), true);
+        if (selected != avatar) { avatar = selected; if (avatarEditor) DestroyImmediate(avatarEditor); avatarEditor = null; }
+        using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+        {
+            if (GUILayout.Button("Create male UMA")) CreateAvatar("Human Male 3.0");
+            if (GUILayout.Button("Create female UMA")) CreateAvatar("Human Female 3.0");
+        }
+        if (!avatar) return;
+        if (GUILayout.Button("Focus character in Scene view")) { Selection.activeGameObject = avatar.gameObject; if (SceneView.lastActiveSceneView) SceneView.lastActiveSceneView.FrameSelected(); }
+        if (GUILayout.Button("Male race")) avatar.ChangeRace("Human Male 3.0");
+        if (GUILayout.Button("Female race")) avatar.ChangeRace("Human Female 3.0");
+        dnaFilter = EditorGUILayout.TextField("Filter facial/body DNA", dnaFilter);
+        var values = avatar.GetDNAValues();
+        if (values != null)
+        foreach (var pair in values.OrderBy(x => x.Key))
+        {
+            if (pair.Key.IndexOf(dnaFilter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+            EditorGUI.BeginChangeCheck();
+            float v = EditorGUILayout.Slider(ObjectNames.NicifyVariableName(pair.Key), pair.Value, 0, 1);
+            if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(avatar, "Edit character DNA"); avatar.SetDNA(pair.Key, v, true); EditorUtility.SetDirty(avatar); }
+        }
+        skin = EditorGUILayout.ColorField("Skin", skin); hair = EditorGUILayout.ColorField("Hair", hair); eyes = EditorGUILayout.ColorField("Eyes", eyes);
+        if (GUILayout.Button("Apply colors")) { avatar.SetColorValue("Skin", skin); avatar.SetColorValue("Hair", hair); avatar.SetColorValue("Eyes", eyes); avatar.UpdateColors(true); }
+        wardrobeSlot = EditorGUILayout.TextField("Wardrobe slot", wardrobeSlot);
+        wardrobeRecipe = EditorGUILayout.TextField("Indexed recipe name", wardrobeRecipe);
+        if (GUILayout.Button("Equip wardrobe recipe") && !string.IsNullOrWhiteSpace(wardrobeRecipe)) { avatar.SetSlot(wardrobeSlot, wardrobeRecipe); avatar.BuildCharacter(); }
+        showInspector = EditorGUILayout.Foldout(showInspector, "Full UMA wardrobe, DNA and preview controls");
+        if (showInspector) { Editor.CreateCachedEditor(avatar, null, ref avatarEditor); if (avatarEditor) avatarEditor.OnInspectorGUI(); }
+        if (GUILayout.Button("Save editable UMA definition")) { string p = EditorUtility.SaveFilePanelInProject("Save UMA definition", characterName, "txt", "Save appearance preset"); if (!string.IsNullOrEmpty(p)) { System.IO.File.WriteAllText(p, avatar.GetAvatarDefinitionString(false, false)); AssetDatabase.Refresh(); } }
+        if (GUILayout.Button("Load editable UMA definition")) { string p = EditorUtility.OpenFilePanel("Load UMA definition", Application.dataPath, "txt"); if (!string.IsNullOrEmpty(p)) avatar.LoadAvatarDefinition(System.IO.File.ReadAllText(p)); }
+    }
+    void CreateAvatar(string race)
+    {
+        const string path = "Assets/UMA/Core/Defaults/UMADynamicCharacterAvatar.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (!prefab) { Debug.LogError("UMA starter prefab missing: " + path); return; }
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        if (!go) return;
+        Undo.RegisterCreatedObjectUndo(go, "Create UMA character"); go.name = characterName;
+        avatar = go.GetComponentInChildren<DynamicCharacterAvatar>();
+        if (!avatar) { Debug.LogError("Starter prefab has no DynamicCharacterAvatar"); return; }
+        avatar.ChangeRace(race); Selection.activeGameObject = go;
+    }
     string characterName = "Rosey";
     AnimationClip idle, walk, run, aim, fire, reload;
     float health = 100, speed = 3.5f, accuracy = .75f;
@@ -20,6 +74,9 @@ internal sealed class FAHCharacterStudio : EditorWindow
         EditorGUILayout.LabelField("Far Away Home Character Studio", EditorStyles.boldLabel);
         EditorGUILayout.HelpBox("Customize an UMA avatar using its wardrobe and DNA tools, then bake it with UMA Prefab Maker. Assign the baked humanoid prefab here.", MessageType.Info);
         characterName = EditorGUILayout.TextField("Character name", characterName);
+        Appearance();
+        EditorGUILayout.Space(12);
+        EditorGUILayout.LabelField("Baked character export", EditorStyles.boldLabel);
         source = (GameObject)EditorGUILayout.ObjectField("Baked UMA prefab", source, typeof(GameObject), false);
         if (source)
         {
