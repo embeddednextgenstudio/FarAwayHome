@@ -104,7 +104,7 @@ namespace FarAwayHome.Gameplay
                           (pad != null && pad.rightStickButton.wasPressedThisFrame && (!MarsInvasion.ViewControlActive || IsActive));
             if (s_Open != this)
             {
-                if (toggle && !FieldTerminal.Instance) Open();
+                if (toggle && !FieldTerminal.CapturesInput) Open();
                 return;
             }
 
@@ -156,7 +156,7 @@ namespace FarAwayHome.Gameplay
 
         void Open()
         {
-            if (IsActive || DriverUnavailable || FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput ||
+            if (IsActive || DriverUnavailable || FieldTerminal.CapturesInput || FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput ||
                 (!m_MountedCamera && (!m_Input || !m_Input.CanProcessInput() || m_Input.ActivityCapturesInput)) ||
                 Time.timeScale <= 0f || DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive)
                 return;
