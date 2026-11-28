@@ -192,7 +192,8 @@ namespace FarAwayHome.Gameplay
             {
                 analysisStart = Time.unscaledTime;
                 analysisSpeaking = false;
-                TakeCamera();
+                if (!cinema) TakeCamera();
+                SetPhase(Phase.RecorderAnalysis);
                 if (may && analysisComputer)
                 {
                     var direction = analysisComputer.position - may.position;
@@ -219,12 +220,16 @@ namespace FarAwayHome.Gameplay
 
         void TickRecorderAnalysis()
         {
+            if (!cinema) TakeCamera();
+            if (player && player.PlayerCamera) player.PlayerCamera.enabled = false;
+            if (cinema) { cinema.enabled = true; cinema.depth = 100f; cinema.targetTexture = null; }
             float elapsed = Time.unscaledTime - analysisStart;
             if (cinema && may)
             {
                 Vector3 focus = may.position + Vector3.up * 1.35f;
                 if (elapsed < 3f && analysisComputer) focus = Vector3.Lerp(focus, analysisComputer.position + Vector3.up, .5f);
-                SetStreetFlightCamera(focus, Vector3.Lerp(new Vector3(3,1.3f,-3),new Vector3(2,.65f,-2),Mathf.Clamp01(elapsed/20f)));
+                Vector3 offset = may.forward * Mathf.Lerp(3.2f, 1.8f, Mathf.Clamp01(elapsed/20f)) + may.right * 1.4f + Vector3.up * .45f;
+                cinema.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
             }
             if (!analysisSpeaking && elapsed >= 3f)
             {
