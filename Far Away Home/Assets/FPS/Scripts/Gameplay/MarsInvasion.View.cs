@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
@@ -19,14 +18,9 @@ namespace FarAwayHome.Gameplay
         {
             ViewControlActive = phase == Phase.Patrol || OpeningActive && phase is
                 Phase.Battle or Phase.Portals or Phase.Runway or Phase.Dogfight or Phase.CarrierDeck or Phase.OrbitCruise or Phase.Debrief or Phase.Recovery;
-            if (!ViewControlActive || PhotoMode.IsActive || FieldTerminal.CapturesInput || DialogueCloseUp.IsActive ||
-                Time.timeScale <= 0f || Cursor.lockState != CursorLockMode.Locked) return;
-            if (Keyboard.current?.f5Key.wasPressedThisFrame == true || Gamepad.current?.rightStickButton.wasPressedThisFrame == true)
-            {
-                bool vehicle = phase is Phase.Dogfight or Phase.OrbitCruise || FAHHoverbike.PlayerRide;
-                bool firstPerson = SelectedView == MissionView.FirstPerson || (SelectedView == MissionView.Default && !vehicle);
-                SelectedView = firstPerson ? MissionView.ThirdPerson : MissionView.FirstPerson;
-            }
+            // Default uses first-person on foot and the existing vehicle chase cameras.
+            // Never enable the on-foot tactical third-person camera.
+            SelectedView = MissionView.Default;
         }
 
         static GUIStyle objectiveMarkerStyle;
