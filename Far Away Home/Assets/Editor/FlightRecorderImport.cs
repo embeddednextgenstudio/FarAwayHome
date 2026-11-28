@@ -5,11 +5,15 @@ using UnityEngine;
 [InitializeOnLoad]
 internal static class FlightRecorderImport
 {
-    const string Source = "Assets/Flight recorder";
-    const string Destination = "Assets/Resources/WorldAdditions/flight-recorder.prefab";
+
     static FlightRecorderImport() { EditorApplication.delayCall += Prepare; }
     [MenuItem("Far Away Home/Prepare Flight Recorder")]
     static void Prepare()
+    {
+        PrepareModel("Assets/Flight recorder", "Assets/Resources/WorldAdditions/flight-recorder.prefab");
+        PrepareModel("Assets/Scifi Computer", "Assets/Resources/WorldAdditions/scifi-computer.prefab");
+    }
+    static void PrepareModel(string Source, string Destination)
     {
         if (!AssetDatabase.IsValidFolder(Source)) { Debug.LogWarning("Flight recorder source folder missing: " + Source); return; }
         if (AssetDatabase.LoadAssetAtPath<GameObject>(Destination)) return;
