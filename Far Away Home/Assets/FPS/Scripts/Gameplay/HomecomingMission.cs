@@ -210,8 +210,8 @@ namespace FarAwayHome.Gameplay
                 {
                     Stage.ClearStation => $"Clear the pod crash site ({HostilesDefeated}/{HostilesRequired})",
                     Stage.RetrieveCore => "Recover the flight recorder",
-                    Stage.Debrief => "Bring the flight recorder to May",
-                    Stage.RecorderAnalysis => "May is analyzing the flight recorder",
+                    Stage.Debrief => "Bring the flight recorder to Rosey",
+                    Stage.RecorderAnalysis => "Rosey is analyzing the flight recorder",
                     Stage.Complete => "INVASION COMPLETE",
                     _ => "Secure the crash site"
                 };
@@ -258,7 +258,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(new Rect(x, 75f, width, 54f), "INVASION  |  " + Objective(), hudStyle);
             if (CurrentStage == Stage.Complete || CurrentStage == Stage.ClearStation || !Near(Target())) return;
             string action = meridianRecovery && CurrentStage == Stage.RetrieveCore ? "Take the flight recorder" :
-                meridianRecovery && CurrentStage == Stage.Debrief ? "Hand the recorder to May" : "Interact";
+                meridianRecovery && CurrentStage == Stage.Debrief ? "Hand the recorder to Rosey" : "Interact";
             GUI.Label(new Rect((Screen.width - 480f) * .5f, Screen.height - 110f, 480f, 40f), "E / Xbox X · " + action, promptStyle);
         }
     }
