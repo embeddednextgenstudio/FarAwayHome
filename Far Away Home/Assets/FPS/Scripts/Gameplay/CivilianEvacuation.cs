@@ -51,7 +51,7 @@ namespace FarAwayHome.Gameplay
             foreach (var walker in Object.FindObjectsByType<MeridianStreetWalker>())
                 TryAlert(walker, (walker.GetEntityId().GetHashCode() & 1) == 0);
             foreach (var civilian in Object.FindObjectsByType<MarsUmaCivilian>())
-                if (!civilian.PassiveDialogue && !civilian.GetComponent<Social.SocialResidentActor>() &&
+                if (!civilian.GetComponent<Social.SocialResidentActor>() &&
                     !civilian.GetComponent<FAHLivingWorldAgent>()) TryAlert(civilian, civilian.DialogueFemale);
             foreach (var walker in Object.FindObjectsByType<FAHLivingWorldAgent>())
                 if (!walker.GetComponent<Social.SocialResidentActor>()) TryAlert(walker, (walker.GetEntityId().GetHashCode() & 1) == 0);
@@ -81,7 +81,7 @@ namespace FarAwayHome.Gameplay
                     Active[actor.transform] = state = new Escape { female = female, cryAt = Time.time + Random.Range(.035f,.75f) };
                 }
                 state.threat = threat;
-                state.expires = Time.time + 9f;
+                state.expires = Time.time + 30f;
             }
         }
 
@@ -110,7 +110,8 @@ namespace FarAwayHome.Gameplay
                 var view = Camera.main;
                 if (view && (view.transform.position - actor.position).sqrMagnitude < 40f * 40f)
                 {
-                    AudioSource.PlayClipAtPoint(Cry(state.female), actor.position + Vector3.up * 1.45f, .78f);
+                    var clip = Cry(state.female);
+                    if (clip) AudioSource.PlayClipAtPoint(clip, actor.position + Vector3.up * 1.45f, .78f);
                     nextCry = Time.time + .38f;
                     state.cried = true;
                 }
@@ -211,23 +212,7 @@ namespace FarAwayHome.Gameplay
         {
             var cached = female ? femaleCry : maleCry;
             if (cached) return cached;
-            const int sampleRate = 22050;
-            var samples = new float[18743];
-            var noise = new System.Random(female ? 7921 : 2701);
-            float phase = 0f;
-            for (int i = 0; i < samples.Length; i++)
-            {
-                float t = i / (float)sampleRate;
-                float envelope = Mathf.Clamp01(t / .043f) * Mathf.Clamp01((.85f - t) / .26f);
-                float pitch = (female ? 395f : 254f) + 57f * Mathf.Sin(t * 5.5f) + 13f * Mathf.Sin(t * 62f);
-                phase += 2f * Mathf.PI * pitch / sampleRate;
-                float voice = Mathf.Sin(phase) * .33f + Mathf.Sin(phase * 2f) * .32f + Mathf.Sin(phase * 3f) * .2f +
-                    Mathf.Sin(phase * 5f) * .065f;
-                samples[i] = (voice + ((float)noise.NextDouble() - .5f) * .19f) * envelope *
-                    (.8f + Mathf.Sin(t * 36f) * .12f);
-            }
-            cached = AudioClip.Create(female ? "Resident alarm · high" : "Resident alarm · low", samples.Length, 1, sampleRate, false);
-            cached.SetData(samples, 0);
+            cached = Resources.Load<AudioClip>(female ? "InvasionDialogue/civilian_female_alarm" : "InvasionDialogue/civilian_male_alarm");
             if (female) femaleCry = cached;
             else maleCry = cached;
             return cached;
