@@ -138,6 +138,17 @@ namespace FarAwayHome.Gameplay
                 }
             attackers = defenders.ToArray();
             BuildCarrierMech(hull, floor, red, blue);
+            carrierDeck.gameObject.AddComponent<EnemyShipAtmosphere>();
+            var warning = CarrierPaint("Amber hazard strips", new Color(1f,.45f,.06f), true);
+            for(int i=0;i<6;i++)
+            {
+                float z=27f+i*12f;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    Plate("Amber bulkhead marker",new Vector3(side*5.65f,2.7f,z),new Vector3(.12f,.25f,2.4f),warning,false);
+                    Plate("Deck edge marker",new Vector3(side*2.7f,.045f,z),new Vector3(.12f,.035f,4f),warning,false);
+                }
+            }
 
             string[] names = { "Joy", "Lili", "Molly", "Spirit" };
             for (int i = 0; i < names.Length; i++)
@@ -314,6 +325,7 @@ namespace FarAwayHome.Gameplay
             lamp.color = color;
             lamp.range = range;
             lamp.intensity = intensity;
+            lamp.shadows = LightShadows.None;
         }
 
         Material CarrierPaint(string label, Color color, bool emissive = false)
