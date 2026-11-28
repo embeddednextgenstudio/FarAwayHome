@@ -31,7 +31,12 @@ namespace FarAwayHome.Gameplay
         public Character[] Characters;
         public Voice[] Voices;
         public static bool IsCharacterAvailable(Character character,bool developmentUnlocked) =>
-            character==null||developmentUnlocked||!character.DevelopmentOnly;
+            character == null || ((developmentUnlocked && (Application.isEditor || Debug.isDebugBuild)) ||
+            (!character.DevelopmentOnly && !RestrictedIdentity(character.Label) && !RestrictedIdentity(character.ResourceName) &&
+             (!character.Model || !RestrictedIdentity(character.Model.name))));
+
+        internal static bool RestrictedIdentity(string value) => !string.IsNullOrEmpty(value) &&
+            value.IndexOf("Undressed", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     public sealed partial class HomeCompanionComputer
