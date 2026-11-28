@@ -121,10 +121,11 @@ namespace FarAwayHome.Gameplay
             }
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            // Entry is through the menu; R3 belongs to FPS/TPS and F10 to editor/OS.
-            bool toggle = false;
+            // R3 is dedicated to Picture Mode; F10 remains unassigned.
+            bool toggle = pad != null && pad.rightStickButton.wasPressedThisFrame;
             if (s_Open != this)
             {
+                if (toggle && !FieldTerminal.CapturesInput) Open();
                 return;
             }
 
@@ -346,7 +347,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
                 "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
-                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    Esc / B · Exit", m_Text);
+                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    Esc / B / R3 · Exit", m_Text);
         }
 
         void OnDisable()
