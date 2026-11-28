@@ -24,6 +24,9 @@ namespace FarAwayHome.Gameplay
         bool alternateLanding, alternateLandingAvailable;
         float ownHull, enemyHull, ownFire, enemyFire, wingFire, lastDamage, flightTime;
         float turnYaw, turnPitch, velocity, stumbleUntil, nextEnemyBurst;
+        float flightShield, rollAt = -10f, reverseAt = -10f, reverseYaw;
+        int rollDirection;
+        const float FlightShieldMax = 150f;
         int burstRemaining;
         bool fighterDestroyed;
         class FlightBolt
@@ -200,6 +203,8 @@ namespace FarAwayHome.Gameplay
         {
             ClearBolts();
             ownHull = FighterHull;
+            flightShield = FlightShieldMax;
+            rollAt = reverseAt = -10f;
             enemyHull = urbanSortie ? 310f : CommanderHull;
             flightTime = turnPitch = 0f;
             turnYaw = RunwayYaw;
@@ -252,6 +257,16 @@ namespace FarAwayHome.Gameplay
             var m = mouse != null ? Vector2.ClampMagnitude(mouse.delta.ReadValue(), 120f) : Vector2.zero;
             turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
             turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
+            if (phase == Phase.Dogfight)
+            {
+                if (flightTime > rollAt + 1.5f && (keys?.qKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true))
+                { rollAt = flightTime; rollDirection = steer.x < 0 ? 1 : -1; }
+                if (flightTime > reverseAt + 2f && (keys?.xKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true))
+                { reverseAt = flightTime; reverseYaw = turnYaw; }
+                if (flightTime - reverseAt < .65f) turnYaw = reverseYaw + 180f * Mathf.SmoothStep(0,1,(flightTime-reverseAt)/.65f);
+                else if (flightTime - reverseAt < .65f + dt) turnYaw = reverseYaw + 180f;
+                if (flightTime > lastDamage + 3f) flightShield = Mathf.Min(FlightShieldMax, flightShield + 24f*dt);
+            }
             bool boost = keys?.leftShiftKey.isPressed == true || pad?.leftShoulder.isPressed == true;
             bool brake = keys?.leftCtrlKey.isPressed == true || pad?.leftTrigger.ReadValue() > .4f;
             velocity = Mathf.MoveTowards(velocity, boost ? 85f : brake ? 23f : 41f, 67f * dt);
@@ -276,7 +291,7 @@ namespace FarAwayHome.Gameplay
                 travel.y = Mathf.Clamp(travel.y, 69f, 118f);
             }
             leadJet.localPosition = travel;
-            leadJet.rotation = heading * Quaternion.Euler(0f, 0f, Mathf.Clamp(-steer.x * 16f - m.x * .08f, -24, 24));
+            leadJet.rotation = heading * Quaternion.Euler(0f, 0f, Mathf.Clamp(-steer.x * 16f - m.x * .08f, -24, 24) + (flightTime-rollAt < .65f ? rollDirection*360f*Mathf.SmoothStep(0,1,(flightTime-rollAt)/.65f) : 0f));
 
             SetFlightCamera(heading);
             if (phase == Phase.OrbitCruise)
@@ -299,12 +314,13 @@ namespace FarAwayHome.Gameplay
                 finalThreatPlayed = true;
                 Speak("norman_final", "Commander", "I'll kill you all.");
             }
+            SelectFlightAim(leadJet.position);
             bool shoot = mouse?.leftButton.isPressed == true || keys?.spaceKey.isPressed == true || pad?.rightTrigger.ReadValue() > .35f;
             if (shoot && t >= ownFire)
             {
-                ownFire = t + .24f;
+                ownFire = t + .14f;
                 var launch = leadJet.position + leadJet.forward * 4.9f + leadJet.up * .66f;
-                FireBolt(launch, SelectFlightAim(launch), true, BoltSpeed, 34f, playerShot: true);
+                FireBolt(launch, SelectFlightAim(launch), true, Mathf.Max(BoltSpeed, 420f), 24f, playerShot: true);
             }
 
             if (enemyHull > 0f)
@@ -431,8 +447,9 @@ namespace FarAwayHome.Gameplay
             }
             if (flightBeam) line.sharedMaterial = flightBeam;
             line.startColor = line.endColor = friendly ? new Color(.3f, .89f, 1f) : new Color(1f, .25f, .05f);
-            line.startWidth = friendly ? .25f : .41f;
-            line.endWidth = .09f;
+            line.startWidth = friendly ? .65f : .55f;
+            line.numCapVertices = 4;
+            line.endWidth = .04f;
             line.positionCount = 2;
             line.SetPosition(0, position);
             line.SetPosition(1, position);
@@ -457,7 +474,12 @@ namespace FarAwayHome.Gameplay
                         enemyHull -= bolt.Damage;
                         if (bolt.PlayerShot) hitFlashUntil = Time.unscaledTime + .21f;
                     }
-                    else if (!bolt.Friendly && bolt.Damage > 0f) { ownHull -= bolt.Damage; lastDamage = flightTime; }
+                    else if (!bolt.Friendly && bolt.Damage > 0f && flightTime-rollAt >= .65f)
+                    {
+                        float absorbed = Mathf.Min(flightShield,bolt.Damage);
+                        flightShield -= absorbed; ownHull -= bolt.Damage-absorbed; lastDamage = flightTime;
+                    }
+                    if (bolt.Damage > 0f) FlightSparks(next, bolt.Friendly);
                 }
                 if (hit || flightTime >= bolt.Expires)
                 {
@@ -468,9 +490,31 @@ namespace FarAwayHome.Gameplay
                 {
                     bolt.Position = next;
                     bolt.Line.SetPosition(0, next);
-                    bolt.Line.SetPosition(1, next - bolt.Direction * 5.5f);
+                    bolt.Line.SetPosition(1, next - bolt.Direction * (bolt.PlayerShot ? 15f : 8f));
                 }
             }
+        }
+
+        void FlightSparks(Vector3 at, bool friendly)
+        {
+            if (!flightBeam || !orbit) return;
+            var fx = new GameObject("Cannon impact sparks");
+            fx.transform.SetParent(orbit.transform,true);
+            fx.transform.position=at;
+            fx.layer=urbanSortie?0:OrbitalLayer;
+            var ps=fx.AddComponent<ParticleSystem>();
+            ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=ps.main; main.loop=false; main.duration=.3f;
+            main.startLifetime=new ParticleSystem.MinMaxCurve(.15f,.45f);
+            main.startSpeed=new ParticleSystem.MinMaxCurve(8f,25f);
+            main.startSize=new ParticleSystem.MinMaxCurve(.15f,.45f);
+            main.startColor=new ParticleSystem.MinMaxGradient(friendly?Color.cyan:Color.red,Color.yellow);
+            main.maxParticles=24;
+            var emission=ps.emission; emission.rateOverTime=0; emission.SetBursts(new[]{new ParticleSystem.Burst(0f,(short)24)});
+            var shape=ps.shape; shape.shapeType=ParticleSystemShapeType.Sphere; shape.radius=.15f;
+            var renderer=ps.GetComponent<ParticleSystemRenderer>(); renderer.sharedMaterial=flightBeam;
+            renderer.renderMode=ParticleSystemRenderMode.Stretch; renderer.lengthScale=3f;
+            ps.Play(); Destroy(fx,1f);
         }
 
         internal static bool SegmentHits(Vector3 from, Vector3 to, Vector3 target, float radius)
@@ -582,9 +626,9 @@ namespace FarAwayHome.Gameplay
             string theater = urbanSortie ? "GLASS MERIDIAN AIR DEFENSE" : "ORBITAL INTERCEPT";
             GUI.Box(new Rect(w * .26f, 38, w * .48f, 61),
                 $"{theater}\nLeader {Mathf.CeilToInt(Mathf.Max(0f, enemyHull) / (urbanSortie ? 310f : CommanderHull) * 100f)}% · {ActiveEscortCount()} {(urbanSortie ? "strike jets" : "escorts")} remaining", caption);
-            GUI.Box(new Rect(22, h - 136, 210, 48), "INTERCEPTOR  ·  " + Mathf.CeilToInt(ownHull / FighterHull * 100f) + "%", caption);
+            GUI.Box(new Rect(22, h - 136, 210, 48), "HULL " + Mathf.CeilToInt(ownHull / FighterHull * 100f) + "%  ·  SHIELD " + Mathf.CeilToInt(flightShield / FlightShieldMax * 100f) + "%", caption);
             GUI.Box(new Rect(w * .14f, h - 75, w * .72f, 50),
-                $"Mouse / right stick / WASD · Steer   |   Click / RT · Fire   |   F5 / R3 · {ViewLabel}", caption);
+                $"Mouse / right stick / WASD · Steer   |   Click / RT Fire · Q / RB Roll · X / B U-turn · F5 / R3 {ViewLabel}", caption);
             if (cinema && enemyHull > 0f) DrawFlightReticle(w, h);
             else if (cinema) GUI.Label(new Rect(w * .5f - 16f, h * .5f - 16f, 32f, 32f), "+", caption);
             foreach (var plane in airSquad)
