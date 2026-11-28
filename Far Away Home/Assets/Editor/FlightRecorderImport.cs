@@ -56,7 +56,11 @@ internal static class FlightRecorderImport
     {
         if (!AssetDatabase.IsValidFolder(Source)) { Debug.LogWarning("Flight recorder source folder missing: " + Source); return; }
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(Destination)) return;
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(Destination))
+        {
+            if (Destination.EndsWith("drop-pod-open.prefab")) RepairOpenPodMaterial(Source, Destination);
+            return;
+        }
         try { ExtractArchives(Source); AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport); }
         catch (Exception ex) { Debug.LogError("Cannot extract mission assets from " + Source + ": " + ex); return; }
         var files = Directory.GetFiles(Source, "*", SearchOption.AllDirectories)
@@ -89,5 +93,49 @@ internal static class FlightRecorderImport
             else Debug.LogError("Prefab save failed: " + Destination);
         }
         finally { UnityEngine.Object.DestroyImmediate(instance); }
+        if (Destination.EndsWith("drop-pod-open.prefab")) RepairOpenPodMaterial(Source, Destination);
+    }
+    static void RepairOpenPodMaterial(string source, string destination)
+    {
+        var files = Directory.GetFiles(source, "*", SearchOption.AllDirectories);
+        string FindTexture(string name) => files.FirstOrDefault(p => Path.GetFileName(p).Equals(name, StringComparison.OrdinalIgnoreCase))?.Replace('\\', '/');
+        var colorPath = FindTexture("materials_astro_drop_pod_pod_02out.jpg");
+        var normalPath = FindTexture("materials_astro_drop_pod_pod_02_nout.jpg");
+        if (colorPath == null) { Debug.LogWarning("Opened pod base texture not found"); return; }
+        var color = AssetDatabase.LoadAssetAtPath<Texture2D>(colorPath);
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (!color || !shader) { Debug.LogError("Opened pod texture or URP shader unavailable"); return; }
+        const string materialPath = "Assets/Resources/WorldAdditions/drop-pod-open.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if (!material) { material = new Material(shader); AssetDatabase.CreateAsset(material, materialPath); }
+        material.SetTexture("_BaseMap", color);
+        material.SetColor("_BaseColor", Color.white);
+        if (normalPath != null)
+        {
+            var importer = AssetImporter.GetAtPath(normalPath) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.NormalMap)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.SaveAndReimport();
+            }
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
+            if (normal) { material.SetTexture("_BumpMap", normal); material.EnableKeyword("_NORMALMAP"); }
+        }
+        EditorUtility.SetDirty(material);
+        var root = PrefabUtility.LoadPrefabContents(destination);
+        try
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                    if (slots[i] && slots[i].name.StartsWith("Pod_02", StringComparison.OrdinalIgnoreCase)) slots[i] = material;
+                renderer.sharedMaterials = slots;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, destination);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Repaired opened pod material: " + destination);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 }
