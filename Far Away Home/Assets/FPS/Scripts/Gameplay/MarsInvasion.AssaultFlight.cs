@@ -81,20 +81,28 @@ namespace FarAwayHome.Gameplay
 
         Vector3 SelectFlightAim(Vector3 muzzle)
         {
-            var ray = cinema.ViewportPointToRay(new Vector3(.5f, .5f));
-            float best = enemyHull > 0f ? Vector3.Angle(ray.direction, EnemyFlightCenter - ray.origin) : 180f;
-            Transform closest = null;
-            foreach (var jet in airSquad)
+            var ray = cinema.ViewportPointToRay(new Vector3(.5f,.5f));
+            float best = float.PositiveInfinity;
+            Transform target = null;
+            Vector3 aim = ray.direction;
+            void Consider(Transform ship, Vector3 point, Vector3 motion)
             {
-                if (jet.Hull <= 0f || !jet.Ship) continue;
-                float angle = Vector3.Angle(ray.direction, jet.Ship.position - ray.origin);
-                if (angle >= best || angle > 10f) continue;
-                best = angle;
-                closest = jet.Ship;
+                if (!ship || !ship.gameObject.activeInHierarchy) return;
+                Vector3 delta = point - muzzle;
+                float angle = Vector3.Angle(leadJet.forward, delta);
+                if (angle > 35f || delta.sqrMagnitude > 230f*230f) return;
+                float score = angle + delta.magnitude*.035f - (ship == focusJet ? 4f : 0f);
+                if (score >= best) return;
+                best = score;
+                target = ship;
+                aim = (delta + motion * (delta.magnitude / Mathf.Max(BoltSpeed,420f))).normalized;
             }
-            focusJet = closest ? closest : enemyHull > 0f ? enemyJet : focusJet;
-            return closest ? (closest.position + Vector3.up - muzzle).normalized :
-                enemyHull > 0f ? PlayerAim(muzzle) : ray.direction;
+            if (enemyHull > 0f) Consider(enemyJet,EnemyFlightCenter,enemyVelocity);
+            foreach (var jet in airSquad)
+                if (jet.Hull > 0f && jet.Ship)
+                    Consider(jet.Ship,jet.Ship.position+Vector3.up,jet.Ship.forward*(urbanSortie?26f:31f));
+            focusJet = target;
+            return aim;
         }
 
         bool HitFlightEscort(FlightBolt bolt, Vector3 end)
