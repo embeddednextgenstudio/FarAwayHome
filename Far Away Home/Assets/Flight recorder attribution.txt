@@ -1,0 +1,2 @@
+(МСРП-12-96) MSFP-12-96 Flight Recorder (https://skfb.ly/pCEPM) by Juliko Banditto is licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Game adaptation: scaled and positioned for the mission pickup.
