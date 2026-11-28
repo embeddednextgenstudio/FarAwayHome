@@ -67,6 +67,7 @@ namespace FarAwayHome.Gameplay
                 attackers[i].Body.SetActive(true);
                 attackers[i].NextShot = Time.time + .5f + i * .1f;
             }
+            foreach (var pod in dropPods) if (pod) OpenImportedPod(pod);
             foreach (var position in waveTargets) PodImpact(position);
             reinforcementsIncoming = false;
             Announce("Earth infantry have landed · Protect the residents");
