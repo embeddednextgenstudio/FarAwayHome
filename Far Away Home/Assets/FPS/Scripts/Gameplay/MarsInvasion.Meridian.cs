@@ -98,6 +98,26 @@ namespace FarAwayHome.Gameplay
 
         void MakeRecorder(Transform anchor)
         {
+            var model = Resources.Load<GameObject>("WorldAdditions/flight-recorder");
+            if (model)
+            {
+                var imported = Instantiate(model, anchor, false);
+                imported.name = "MSFP-12-96 Flight recorder";
+                foreach (var collider in imported.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+                var renderers = imported.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length > 0)
+                {
+                    var bounds = renderers[0].bounds;
+                    foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+                    float extent = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+                    if (extent > .001f) imported.transform.localScale *= .65f / extent;
+                    bounds = renderers[0].bounds;
+                    foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+                    imported.transform.position += anchor.position + Vector3.up * (bounds.extents.y + .035f) - bounds.center;
+                }
+                recorderVisual = imported;
+                return;
+            }
             var item = GameObject.CreatePrimitive(PrimitiveType.Cube);
             item.name = "Flight recorder";
             item.transform.SetParent(anchor, false);
@@ -149,12 +169,14 @@ namespace FarAwayHome.Gameplay
             else if (stage == HomecomingMission.Stage.Debrief)
             {
                 if (recorderVisual) recorderVisual.SetActive(false);
+                Announce("Flight recorder recovered · Return to May and press E / X to hand it over");
             }
             else if (stage == HomecomingMission.Stage.Complete)
             {
                 mission.StageChanged -= OnMeridianStageChanged;
                 RestoreMayInMeridian();
                 SetPhase(Phase.Patrol);
+                Announce("MISSION 1 COMPLETE · Flight recorder delivered to May");
                 nextRaid = Time.time + 95f;
                 if (group) Destroy(group);
                 group = null;
