@@ -12,7 +12,7 @@ namespace FarAwayHome.Gameplay
         Material mechRewardMaterial;
         Transform carrierReward;
         Vector3 mechLockedPoint;
-        float mechShotAt, mechNextAttack, mechGait;
+        float mechShotAt, mechNextAttack, mechGait, mechRecoilUntil;
         int mechSalvo;
         bool mechSecondPhase;
 
@@ -46,6 +46,7 @@ namespace FarAwayHome.Gameplay
                 {
                     float scale = 4.05f / Mathf.Max(.01f, bounds.size.y);
                     shell.localScale *= scale;
+                    foreach (var collider in shell.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
                     shell.localPosition = new Vector3(-bounds.center.x * scale,
                         -mechTorso.localPosition.y - bounds.min.y * scale, -bounds.center.z * scale);
                     hitbox.size = bounds.size * scale;
@@ -133,10 +134,14 @@ namespace FarAwayHome.Gameplay
             if (!charging && flat.sqrMagnitude < 38f * 38f)
             {
                 var local = carrierMech.localPosition;
-                float desired = Mathf.Clamp(carrierDeck.InverseTransformPoint(player.transform.position).x * .72f, -3.15f, 3.15f);
+                float desired = Mathf.Clamp(carrierDeck.InverseTransformPoint(player.transform.position).x * .55f + Mathf.Sin(now * .9f) * 1.8f, -3.15f, 3.15f);
                 float step = Mathf.MoveTowards(local.x, desired, (mechSecondPhase ? 2.4f : 1.45f) * Time.deltaTime);
                 if (Mathf.Abs(step - local.x) > .001f) mechGait += Time.deltaTime * 8.4f;
-                carrierMech.localPosition = new Vector3(step, local.y, local.z);
+                float playerZ = carrierDeck.InverseTransformPoint(player.transform.position).z;
+                float desiredZ = Mathf.Clamp(playerZ + (playerZ < local.z ? 7f : -7f), 72f, 84f);
+                float z = Mathf.MoveTowards(local.z, desiredZ, (mechSecondPhase ? 2.2f : 1.2f) * Time.deltaTime);
+                carrierMech.localPosition = new Vector3(step, local.y, z);
+                mechGait += Time.deltaTime * 4f;
                 float stride = Mathf.Sin(mechGait);
                 if (mechLeftLeg && mechRightLeg)
                 {
@@ -145,18 +150,21 @@ namespace FarAwayHome.Gameplay
                 }
                 else mechTorso.localRotation = Quaternion.Euler(0f, 0f, stride * 1.8f);
             }
+            float recoil = Mathf.Clamp01((mechRecoilUntil - now) / .32f);
+            mechTorso.localRotation = Quaternion.Euler(charging ? -7f : recoil * 12f, 0f, Mathf.Sin(mechGait) * 2.5f);
             mechCharge.enabled = charging;
+            if (charging) mechCharge.intensity = 4f + Mathf.PingPong(now * 12f, 4f);
             if (charging && now >= mechShotAt)
             {
                 FireMechCannon(mechSalvo % 2 == 0 ? mechLeftMuzzle : mechRightMuzzle, target);
                 if (mechSecondPhase) FireMechCannon(mechSalvo % 2 == 0 ? mechRightMuzzle : mechLeftMuzzle, target);
+                mechRecoilUntil = now + .32f;
                 mechSalvo++;
                 mechShotAt = 0f;
                 mechNextAttack = now + (mechSecondPhase ? 1.15f : 1.9f);
                 return true;
             }
-            if (!charging && now >= mechNextAttack && flat.sqrMagnitude < 35f * 35f &&
-                LineOfFire(CarrierMechAim, target, carrierMech, player.transform))
+            if (!charging && now >= mechNextAttack && flat.sqrMagnitude < 35f * 35f)
             {
                 mechLockedPoint = target + Vector3.ClampMagnitude(player.CharacterVelocity * .18f, 1.5f);
                 mechShotAt = now + (mechSecondPhase ? .52f : .88f);
@@ -168,9 +176,17 @@ namespace FarAwayHome.Gameplay
 
         void FireMechCannon(Transform muzzle, Vector3 playerPoint)
         {
-            if (!LineOfFire(muzzle.position, mechLockedPoint, carrierMech, player.transform)) return;
-            Beam(muzzle.position, mechLockedPoint, false, true);
-            if ((playerPoint - mechLockedPoint).sqrMagnitude < 1.2f)
+            Vector3 start = muzzle.position;
+            Vector3 delta = mechLockedPoint - start;
+            Vector3 end = mechLockedPoint;
+            bool blocked = false;
+            foreach (var hit in Physics.RaycastAll(start, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(carrierMech) || hit.transform.IsChildOf(player.transform)) continue;
+                if ((hit.point - start).sqrMagnitude < (end - start).sqrMagnitude) { end = hit.point; blocked = true; }
+            }
+            Beam(start, end, false, true);
+            if (!blocked && (playerPoint - mechLockedPoint).sqrMagnitude < 2.25f)
                 playerHealth?.TakeDamage(mechSecondPhase ? 28f : 42f, carrierMech.gameObject);
         }
 
