@@ -212,9 +212,27 @@ namespace FarAwayHome.Gameplay
             var root = new GameObject("Earth assault pod").transform;
             root.SetParent(parent, false);
             root.localScale = Vector3.one * scale;
-            Part(PrimitiveType.Capsule, new Vector3(0, 2.8f, 0), new Vector3(3.1f, 2.85f, 3.25f), podHull);
-            Part(PrimitiveType.Cylinder, new Vector3(0, .76f, 0), new Vector3(3.48f, .34f, 3.48f), podHeat);
-            Part(PrimitiveType.Cube, new Vector3(0, 1.94f, -1.5f), new Vector3(1.2f, 2.72f, .32f), podHeat);
+            Part(PrimitiveType.Cylinder, new Vector3(0, 2.5f, 0), new Vector3(2.85f, 2.05f, 2.85f), podHull);
+            Part(PrimitiveType.Sphere, new Vector3(0, 4.5f, 0), new Vector3(2.85f, 1.65f, 2.85f), podHull);
+            for (int i = 0; i < 8; i++)
+            {
+                var radial = Quaternion.Euler(0, i * 45f, 0);
+                var armor = Part(PrimitiveType.Cube, radial * new Vector3(0,2.7f,1.42f), new Vector3(.92f,3.15f,.22f),podHull);
+                armor.localRotation = radial;
+                var rib = Part(PrimitiveType.Cube,radial * new Vector3(.43f,2.7f,1.56f),new Vector3(.12f,3.4f,.16f),podHull);
+                rib.localRotation = radial;
+                var vent = Part(PrimitiveType.Cube,radial * new Vector3(0,1.15f,1.57f),new Vector3(.48f,.12f,.09f),podHeat);
+                vent.localRotation = radial;
+                for(int j=0;j<4;j++)
+                {
+                    var grille=Part(PrimitiveType.Cube,radial*new Vector3(0,3.15f+j*.19f,1.57f),new Vector3(.55f,.07f,.12f),podHull);
+                    grille.localRotation=radial;
+                }
+            }
+            Part(PrimitiveType.Cylinder,new Vector3(0,.35f,0),new Vector3(2.1f,.32f,2.1f),podHull);
+            Part(PrimitiveType.Cylinder,new Vector3(0,4.7f,0),new Vector3(1.7f,.12f,1.7f),podHull);
+            Part(PrimitiveType.Cylinder, new Vector3(0, .76f, 0), new Vector3(3.15f, .12f, 3.15f), podHeat);
+            Part(PrimitiveType.Cube, new Vector3(0, 1.94f, -1.5f), new Vector3(1.2f, 2.72f, .32f), podHull);
             for (int i = 0; i < 4; i++)
             {
                 var arm = Quaternion.Euler(0, i * 90f, 0);
