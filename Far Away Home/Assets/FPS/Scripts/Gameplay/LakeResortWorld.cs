@@ -345,6 +345,7 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         if (adoptSceneModel)
         {
             visual = model;
+            CaptureDianaHands(visual.GetComponentInChildren<Animator>(true));
             visual.transform.SetParent(transform, true);
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
@@ -359,6 +360,29 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         transform.position = promenade;
         ResortHumanMotion.EnablePatronDialogue(gameObject, index, true, adoptSceneModel ? "Diana" : model.name == "Lili" ? "Lili" : null);
         speech = GetComponent<MarsUmaCivilian>();
+    }
+
+    // Preserve the imported neutral finger rotations after humanoid retargeting.
+    readonly List<Transform> relaxedFingers = new();
+    readonly List<Quaternion> relaxedFingerRotations = new();
+
+    void CaptureDianaHands(Animator animator)
+    {
+        if (!adoptSceneModel || !animator || !animator.isHuman) return;
+        for (int i = (int)HumanBodyBones.LeftThumbProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
+        {
+            var finger = animator.GetBoneTransform((HumanBodyBones)i);
+            if (!finger) continue;
+            relaxedFingers.Add(finger);
+            relaxedFingerRotations.Add(finger.localRotation);
+        }
+    }
+
+    void LateUpdate()
+    {
+        if (!adoptSceneModel) return;
+        for (int i = 0; i < relaxedFingers.Count; i++)
+            if (relaxedFingers[i]) relaxedFingers[i].localRotation = relaxedFingerRotations[i];
     }
 
     bool SandAt(Vector3 point, out Vector3 foot)
