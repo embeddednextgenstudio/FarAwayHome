@@ -22,7 +22,14 @@ namespace FarAwayHome.Gameplay
 
         internal static void OpenFromMenu(PlayerCharacterController actor)
         {
-            if (actor) actor.GetComponent<PhotoMode>()?.Open();
+            if (!actor) return;
+            var mode = s_Mounted;
+            if (!mode)
+            {
+                mode = actor.GetComponent<PhotoMode>();
+                if (!mode) mode = actor.gameObject.AddComponent<PhotoMode>();
+            }
+            mode.RequestMenuOpen();
         }
 
         internal static void CloseForCinematic()
@@ -89,6 +96,13 @@ namespace FarAwayHome.Gameplay
             m_Input = GetComponent<PlayerInputHandler>();
         }
 
+        int m_MenuOpenFrame = -1;
+
+        void RequestMenuOpen()
+        {
+            m_MenuOpenFrame = Time.frameCount + 2;
+        }
+
         void Update()
         {
             if (FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput)
@@ -98,13 +112,19 @@ namespace FarAwayHome.Gameplay
             }
             if (LakeRaceIntroduction.IsActive) return;
             if (s_Mounted ? s_Mounted != this : !m_Player) return;
+            if (m_MenuOpenFrame >= 0 && Time.frameCount >= m_MenuOpenFrame)
+            {
+                m_MenuOpenFrame = -1;
+                Open();
+                if (s_Open != this) Debug.LogWarning("Picture Mode: menu request blocked by current gameplay state.", this);
+                return;
+            }
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            bool toggle = (keyboard != null && keyboard.f10Key.wasPressedThisFrame) ||
-                          (pad != null && pad.rightStickButton.wasPressedThisFrame && (!MarsInvasion.ViewControlActive || IsActive));
+            // Entry is through the menu; R3 belongs to FPS/TPS and F10 to editor/OS.
+            bool toggle = false;
             if (s_Open != this)
             {
-                if (toggle && !FieldTerminal.CapturesInput) Open();
                 return;
             }
 
@@ -245,10 +265,13 @@ namespace FarAwayHome.Gameplay
             if (!mode)
                 foreach (var candidate in FindObjectsByType<PhotoMode>(FindObjectsSortMode.None))
                     if (candidate.m_Player) { mode = candidate; break; }
-            if (!mode) return false;
-            mode.Open();
-            if (s_Open != mode) return false;
-            mode.BeginCapture(true);
+            if (!mode)
+            {
+                var actor = FindAnyObjectByType<PlayerCharacterController>();
+                if (!actor) return false;
+                mode = actor.gameObject.AddComponent<PhotoMode>();
+            }
+            mode.RequestMenuOpen();
             return true;
         }
 
@@ -323,7 +346,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
                 "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
-                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    F10 / R3 · Exit", m_Text);
+                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    Esc / B · Exit", m_Text);
         }
 
         void OnDisable()
