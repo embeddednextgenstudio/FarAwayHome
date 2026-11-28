@@ -257,10 +257,10 @@ namespace FarAwayHome.Gameplay
         bool AddImportedPod(Transform root, string resource)
         {
             var prefab = Resources.Load<GameObject>("WorldAdditions/" + resource);
-            if (!prefab) return false;
+            if (!prefab) { Debug.LogError("Missing imported pod prefab: Resources/WorldAdditions/" + resource); return false; }
             var model = Instantiate(prefab, root, false);
             var renderers = model.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0) { Destroy(model); return false; }
+            if (renderers.Length == 0) { Debug.LogError("Pod has no renderers: " + resource); Destroy(model); return false; }
             var bounds = renderers[0].bounds;
             foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
             float height = bounds.size.y / Mathf.Max(.001f, root.lossyScale.y);
