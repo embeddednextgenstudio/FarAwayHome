@@ -255,6 +255,24 @@ namespace FarAwayHome.Gameplay
             lamp.transform.SetParent(analysisRoom,false); lamp.transform.localPosition = new Vector3(0,2.9f,1);
             lamp.type = LightType.Point; lamp.range = 10; lamp.intensity = 4; lamp.color = new Color(.85f,.93f,1);
             roseyAnalyst.position = analysisRoom.position + new Vector3(0,0,-.8f);
+            var replacement = Resources.Load<GameObject>("WorldAdditions/rosey-uma");
+            if (replacement)
+            {
+                var actor = Instantiate(replacement, roseyAnalyst, false);
+                actor.transform.localPosition = Vector3.zero;
+                actor.transform.localRotation = Quaternion.identity;
+                foreach (var collider in actor.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+                var animator = actor.GetComponentInChildren<Animator>();
+                var profile = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
+                if (animator && !animator.runtimeAnimatorController && profile && profile.Idle)
+                {
+                    analystGraph = UnityEngine.Playables.PlayableGraph.Create("Rosey UMA idle");
+                    var output = UnityEngine.Animations.AnimationPlayableOutput.Create(analystGraph, "Rosey", animator);
+                    var clip = UnityEngine.Animations.AnimationClipPlayable.Create(analystGraph, profile.Idle);
+                    output.SetSourcePlayable(clip);
+                    analystGraph.Play();
+                }
+            }
             if (analysisComputer)
             {
                 analysisComputer.position = analysisRoom.position + new Vector3(0,0,.65f);
@@ -278,7 +296,7 @@ namespace FarAwayHome.Gameplay
             if (!analysisSpeaking && elapsed >= 3f)
             {
                 analysisSpeaking = true;
-                Speak("rosey_recorder_analysis", "Rosey · remote briefing", AnalysisLine, false);
+                Speak("rosey_recorder_analysis", (roseyAnalyst && roseyAnalyst.childCount > 0) ? "Rosey" : "Rosey · remote briefing", AnalysisLine, false);
                 subtitleUntil = Mathf.Max(subtitleUntil, Time.unscaledTime + 22f);
                 storyCaptionUntil = subtitleUntil;
             }
