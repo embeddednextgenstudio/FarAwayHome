@@ -63,7 +63,7 @@ namespace FarAwayHome.Gameplay
                 Stage.Deploy => !deployed && Near(AirlockPoint),
                 Stage.RetrieveCore => Near(DataCorePoint),
                 Stage.ReturnHome => HasDataCore && Near(ReturnPoint),
-                Stage.Debrief => Near(meridianRecovery ? ReturnPoint : Companion),
+                Stage.Debrief => (!meridianRecovery || HasDataCore) && Near(Companion),
                 _ => false
             };
         }
@@ -171,6 +171,7 @@ namespace FarAwayHome.Gameplay
                     Advance(Stage.Debrief);
                     break;
                 case Stage.Debrief:
+                    if (meridianRecovery) HasDataCore = false;
                     Advance(Stage.Complete);
                     break;
             }
@@ -225,7 +226,7 @@ namespace FarAwayHome.Gameplay
             switch (CurrentStage)
             {
                 case Stage.Briefing:
-                case Stage.Debrief: return meridianRecovery ? ReturnPoint : Companion;
+                case Stage.Debrief: return Companion;
                 case Stage.ClearStation: return StationPoint;
                 case Stage.Prepare: return PreparationPoint;
                 case Stage.Deploy: return deployed ? StationPoint : AirlockPoint;
