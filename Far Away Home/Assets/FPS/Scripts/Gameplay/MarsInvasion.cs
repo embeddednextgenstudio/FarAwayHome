@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion : MonoBehaviour
     {
-        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Boarding, CarrierDeck, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol }
+        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Boarding, CarrierDeck, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol, RecorderAnalysis }
         internal const string Prologue =
             "When a nuclear strike hit New York, millions lost their homes. Some left Earth for Mars, hoping to start over.\n\n" +
             "They built cities under a red sky. For a time, the colonies believed the war was behind them.\n\n" +
@@ -181,6 +181,7 @@ namespace FarAwayHome.Gameplay
                 case Phase.Landing:
                     cue = MarsScore.Cue.Victory;
                     return true;
+                case Phase.RecorderAnalysis:
                 case Phase.RecorderReveal:
                     cue = MarsScore.Cue.Aftermath;
                     return true;
@@ -263,6 +264,7 @@ namespace FarAwayHome.Gameplay
                         Gamepad.current?.buttonWest.wasPressedThisFrame == true;
                     if (!FieldTerminal.CapturesInput && interact && NearMay()) FinishOpening();
                     break;
+                case Phase.RecorderAnalysis: TickRecorderAnalysis(); break;
                 case Phase.Recovery: TickMeridianRecovery(); break;
                 case Phase.RecorderReveal: TickRecorderReveal(elapsed, skip); break;
                 case Phase.Patrol: TickPatrol(); break;
@@ -349,6 +351,8 @@ namespace FarAwayHome.Gameplay
             shot.transform.SetParent(transform, false);
             cinema = shot.AddComponent<Camera>();
             cinema.CopyFrom(camera);
+            cinema.targetTexture = null;
+            cinema.depth = camera.depth + 10f;
             ApplyEditorMarsSky();
             cinema.enabled = true;
             cinema.tag = "MainCamera";
