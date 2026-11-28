@@ -24,7 +24,7 @@ namespace FarAwayHome.Gameplay
             var options = Resources.Load<HomeCompanionImports>("CompanionDesigner/Imported Options");
             if (!options || options.Characters == null) return null;
             foreach (var entry in options.Characters)
-                if (entry != null && entry.Label == label && !entry.PreviewOnly && !entry.HologramOnly && !entry.Stationary)
+                if (entry != null && HomeCompanionImports.IsCharacterAvailable(entry, false) && entry.Label == label && !entry.PreviewOnly && !entry.HologramOnly && !entry.Stationary)
                     return entry.Model ? entry.Model : string.IsNullOrEmpty(entry.ResourceName)
                         ? null : Resources.Load<GameObject>(entry.ResourceName);
             return null;
@@ -36,7 +36,7 @@ namespace FarAwayHome.Gameplay
             var matches = new System.Collections.Generic.List<GameObject>();
             foreach (var model in population.CharacterPrefabs)
             {
-                if (!model) continue;
+                if (!model || HomeCompanionImports.RestrictedIdentity(model.name)) continue;
                 var avatar = model.GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>(true);
                 string race = avatar ? avatar.activeRace.name : null;
                 if (!string.IsNullOrEmpty(race) &&
