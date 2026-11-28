@@ -259,6 +259,9 @@ namespace FarAwayHome.Gameplay
             var prefab = Resources.Load<GameObject>("WorldAdditions/" + resource);
             if (!prefab) { Debug.LogError("Missing imported pod prefab: Resources/WorldAdditions/" + resource); return false; }
             var model = Instantiate(prefab, root, false);
+            // The opened Astro Drop Pod is authored horizontally.
+            if (resource == "drop-pod-open")
+                model.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f) * model.transform.localRotation;
             var renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0) { Debug.LogError("Pod has no renderers: " + resource); Destroy(model); return false; }
             var bounds = renderers[0].bounds;
