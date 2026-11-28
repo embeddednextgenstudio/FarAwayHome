@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
         const string MayVictory = "Commander down. Let's take these birds back to Mars.";
         const string MayDebrief = "That wreck is still transmitting. This was only the first attack.";
 
-        void Speak(string key, string speaker, string line, bool ally = false)
+        void Speak(string key, string speaker, string line, bool ally = false, Transform actor = null)
         {
             if (!ally && allySpeaking && Time.unscaledTime < subtitleUntil) return;
             var clip = string.IsNullOrEmpty(key) ? null : Resources.Load<AudioClip>("InvasionDialogue/" + key);
@@ -43,12 +43,13 @@ namespace FarAwayHome.Gameplay
                 dialogue.pitch = 1f;
                 dialogue.clip = clip;
                 dialogue.Play();
-                if (ally && may)
+                var speakerActor = actor ? actor : may;
+                if (ally && speakerActor)
                 {
-                    if (!may.TryGetComponent(out maximeLipSync))
-                        maximeLipSync = may.gameObject.AddComponent<CompanionAudioLipSync>();
+                    if (!speakerActor.TryGetComponent(out maximeLipSync))
+                        maximeLipSync = speakerActor.gameObject.AddComponent<CompanionAudioLipSync>();
                     if (maximeLipSync.Jaw)
-                        maximeLipSync.JawLocalAxis = maximeLipSync.Jaw.InverseTransformDirection(may.right);
+                        maximeLipSync.JawLocalAxis = maximeLipSync.Jaw.InverseTransformDirection(speakerActor.right);
                     maximeLipSync.SetStoryVoice(dialogue);
                 }
             }
