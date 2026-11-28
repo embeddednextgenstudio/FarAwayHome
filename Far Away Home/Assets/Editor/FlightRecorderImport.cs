@@ -243,6 +243,20 @@ internal static class FlightRecorderImport
                         string k = Key(Path.GetFileNameWithoutExtension(p).Replace("_BaseColor", ""));
                         return key == k || (key.Length >= 4 && (k.Contains(key) || key.Contains(k)));
                     }).ToArray();
+                    if (matches.Length != 1 && destination.EndsWith("flight-recorder.prefab"))
+                    {
+                        string meshKey = Key(renderer.name);
+                        var groups = new[] { "bottomhemisphere", "upperhemisphere", "centraldetails", "bolt", "disk", "ground" };
+                        string group = groups.FirstOrDefault(g => key.Contains(g)) ?? groups.FirstOrDefault(g => meshKey.Contains(g));
+                        if (group != null) matches = bases.Where(p => Key(Path.GetFileNameWithoutExtension(p)).StartsWith(group)).ToArray();
+                    }
+                    if (matches.Length > 1)
+                    {
+                        var exact = matches.Where(p => Key(Path.GetFileNameWithoutExtension(p).Replace("_BaseColor", "")) == key).ToArray();
+                        if (exact.Length == 1) matches = exact;
+                        else if (matches.Select(p => Path.GetFileName(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1)
+                            matches = new[] { matches.OrderBy(p => p.Contains("/textures/") ? 0 : 1).ThenBy(p => p).First() };
+                    }
                     if (matches.Length != 1) { Debug.LogWarning("Mission material unmatched: " + slots[i].name + " on " + renderer.name); continue; }
                     string basePath = matches[0];
                     string stem = Path.GetFileNameWithoutExtension(basePath);
@@ -285,6 +299,7 @@ internal static class FlightRecorderImport
                         finally { UnityEngine.Object.DestroyImmediate(m); UnityEngine.Object.DestroyImmediate(q); if(packed) UnityEngine.Object.DestroyImmediate(packed); }
                     }
                     EditorUtility.SetDirty(mat); slots[i]=mat;
+                    Debug.Log("Mission material mapped: " + renderer.name + " -> " + stem);
                 }
                 renderer.sharedMaterials=slots;
             }
