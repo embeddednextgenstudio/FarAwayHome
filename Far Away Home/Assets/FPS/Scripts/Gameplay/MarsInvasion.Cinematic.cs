@@ -212,6 +212,7 @@ namespace FarAwayHome.Gameplay
             var root = new GameObject("Earth assault pod").transform;
             root.SetParent(parent, false);
             root.localScale = Vector3.one * scale;
+            if (AddImportedPod(root, "drop-pod-closed")) return root;
             Part(PrimitiveType.Cylinder, new Vector3(0, 2.5f, 0), new Vector3(2.85f, 2.05f, 2.85f), podHull);
             Part(PrimitiveType.Sphere, new Vector3(0, 4.5f, 0), new Vector3(2.85f, 1.65f, 2.85f), podHull);
             for (int i = 0; i < 8; i++)
@@ -250,6 +251,37 @@ namespace FarAwayHome.Gameplay
                 part.GetComponent<Collider>().enabled = false;
                 if (material) part.GetComponent<Renderer>().sharedMaterial = material;
                 return part.transform;
+            }
+        }
+
+        bool AddImportedPod(Transform root, string resource)
+        {
+            var prefab = Resources.Load<GameObject>("WorldAdditions/" + resource);
+            if (!prefab) return false;
+            var model = Instantiate(prefab, root, false);
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) { Destroy(model); return false; }
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            float height = bounds.size.y / Mathf.Max(.001f, root.lossyScale.y);
+            if (height < .001f) { Destroy(model); return false; }
+            model.transform.localScale *= 5.3f / height;
+            bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            model.transform.position += root.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            return true;
+        }
+
+        void OpenImportedPod(Transform root)
+        {
+            int oldCount = root.childCount;
+            if (!AddImportedPod(root, "drop-pod-open")) return;
+            for (int i = 0; i < oldCount; i++)
+            {
+                var old = root.GetChild(i).gameObject;
+                old.SetActive(false);
+                Destroy(old);
             }
         }
 
@@ -322,6 +354,7 @@ namespace FarAwayHome.Gameplay
                 if (progress >= 1f && !impactPlayed[i])
                 {
                     impactPlayed[i] = true;
+                    OpenImportedPod(pod);
                     if (!instantly) PodImpact(touchdown[i]);
                 }
                 allLanded &= progress >= 1f;
