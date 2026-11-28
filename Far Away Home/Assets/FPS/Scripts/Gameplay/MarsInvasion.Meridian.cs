@@ -12,7 +12,7 @@ namespace FarAwayHome.Gameplay
         GameObject recorderVisual;
         Material recorderMaterial;
         bool cityRecoveryConfigured;
-        Transform analysisComputer;
+        Transform analysisComputer, roseyAnalyst;
         float analysisStart;
         bool analysisSpeaking;
         const string AnalysisLine = "These attackers are from earth and they may not be the last, it's the beginning of a massive campaign against our colonies on Mars. They seem to be after natural resources on Mars. If we don't stop them, they will destroy our planet, just like they did on earth.";
@@ -68,6 +68,25 @@ namespace FarAwayHome.Gameplay
                 analysisComputer = console.transform;
                 foreach(var collider in console.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             }
+            var roseyModel = ResortHumanMotion.ClothedModel("Rosey");
+            if (roseyModel)
+            {
+                var actor = new GameObject("Rosey - intelligence specialist");
+                actor.SetActive(false);
+                actor.transform.SetParent(group.transform, false);
+                actor.transform.position = Ground(MeridianPost + new Vector3(-2,0,-1.5f));
+                var visual = Instantiate(roseyModel, actor.transform, false);
+                ResortHumanMotion.PrepareVisual(visual);
+                roseyAnalyst = actor.transform;
+                if (analysisComputer)
+                {
+                    var facing = analysisComputer.position - roseyAnalyst.position;
+                    facing.y = 0;
+                    if (facing.sqrMagnitude > .01f) roseyAnalyst.rotation = Quaternion.LookRotation(facing);
+                }
+                actor.SetActive(true);
+            }
+            else Debug.LogError("Mission 1: dressed Rosey model not found in Imported Options.");
             recorder = Marker("Earth military flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
             MakeRecorder(recorder);
             recorderVisual.SetActive(false);
@@ -81,7 +100,7 @@ namespace FarAwayHome.Gameplay
 
             foreach (var hostile in attackers)
                 hostile.Health.OnDie += mission.ReportMeridianHostileDefeated;
-            mission.ConfigureMeridianRecovery(may, aidPoint, wreckPoint, recorder, attackers.Length);
+            mission.ConfigureMeridianRecovery(roseyAnalyst, aidPoint, wreckPoint, recorder, attackers.Length);
             mission.StageChanged += OnMeridianStageChanged;
             SetPhase(Phase.Recovery);
             Announce("Invasion · Clear the crash site and recover the flight recorder");
@@ -186,7 +205,7 @@ namespace FarAwayHome.Gameplay
             else if (stage == HomecomingMission.Stage.Debrief)
             {
                 if (recorderVisual) recorderVisual.SetActive(false);
-                Announce("Flight recorder recovered · Return to May and press E / X to hand it over");
+                Announce("Flight recorder recovered · Return to Rosey and press E / X to hand it over");
             }
             else if (stage == HomecomingMission.Stage.RecorderAnalysis)
             {
@@ -194,11 +213,11 @@ namespace FarAwayHome.Gameplay
                 analysisSpeaking = false;
                 if (!cinema) TakeCamera();
                 SetPhase(Phase.RecorderAnalysis);
-                if (may && analysisComputer)
+                if (roseyAnalyst && analysisComputer)
                 {
-                    var direction = analysisComputer.position - may.position;
+                    var direction = analysisComputer.position - roseyAnalyst.position;
                     direction.y = 0;
-                    if (direction.sqrMagnitude > .01f) may.rotation = Quaternion.LookRotation(direction);
+                    if (direction.sqrMagnitude > .01f) roseyAnalyst.rotation = Quaternion.LookRotation(direction);
                     if (recorderVisual)
                     {
                         recorderVisual.transform.position = analysisComputer.position + Vector3.up * 1.05f;
@@ -211,7 +230,7 @@ namespace FarAwayHome.Gameplay
                 mission.StageChanged -= OnMeridianStageChanged;
                 RestoreMayInMeridian();
                 SetPhase(Phase.Patrol);
-                Announce("MISSION 1 COMPLETE · Flight recorder delivered to May");
+                Announce("MISSION 1 COMPLETE · Flight recorder delivered to Rosey");
                 nextRaid = Time.time + 95f;
                 if (group) Destroy(group);
                 group = null;
@@ -224,17 +243,17 @@ namespace FarAwayHome.Gameplay
             if (player && player.PlayerCamera) player.PlayerCamera.enabled = false;
             if (cinema) { cinema.enabled = true; cinema.depth = 100f; cinema.targetTexture = null; }
             float elapsed = Time.unscaledTime - analysisStart;
-            if (cinema && may)
+            if (cinema && roseyAnalyst)
             {
-                Vector3 focus = may.position + Vector3.up * 1.35f;
+                Vector3 focus = roseyAnalyst.position + Vector3.up * 1.35f;
                 if (elapsed < 3f && analysisComputer) focus = Vector3.Lerp(focus, analysisComputer.position + Vector3.up, .5f);
-                Vector3 offset = may.forward * Mathf.Lerp(3.2f, 1.8f, Mathf.Clamp01(elapsed/20f)) + may.right * 1.4f + Vector3.up * .45f;
+                Vector3 offset = roseyAnalyst.forward * Mathf.Lerp(3.2f, 1.8f, Mathf.Clamp01(elapsed/20f)) + roseyAnalyst.right * 1.4f + Vector3.up * .45f;
                 cinema.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
             }
             if (!analysisSpeaking && elapsed >= 3f)
             {
                 analysisSpeaking = true;
-                Speak("may_recorder_analysis", "May", AnalysisLine, true);
+                Speak("rosey_recorder_analysis", "Rosey", AnalysisLine, true, roseyAnalyst);
                 subtitleUntil = Mathf.Max(subtitleUntil, Time.unscaledTime + 22f);
                 storyCaptionUntil = subtitleUntil;
             }
