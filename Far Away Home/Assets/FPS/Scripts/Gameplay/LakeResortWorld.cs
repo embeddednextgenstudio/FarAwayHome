@@ -164,6 +164,13 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         beach = sand;
         index = slot;
         clock = FindAnyObjectByType<MarsDayNightWeather>();
+        if (adoptSceneModel)
+        {
+            if (!SandAt(transform.position, out promenade)) promenade = transform.position;
+            CreateVisual();
+            Spawn();
+            Debug.Log("Diana: beach NPC initialized; swimming route " + (swimmer ? "ready" : "unavailable"));
+        }
     }
 
     void Update()
@@ -173,8 +180,8 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
             next = Time.unscaledTime + .6f;
             var camera = Camera.main;
             float hour = clock ? clock.TimeOfDay : 12f;
-            visible = camera && pool && hour >= 9f + index && hour < 18.5f &&
-                (camera.transform.position - transform.position).sqrMagnitude < 85f * 85f;
+            visible = adoptSceneModel || (camera && pool && hour >= 9f + index && hour < 18.5f &&
+                (camera.transform.position - transform.position).sqrMagnitude < 85f * 85f);
             if (visible && !visual) Spawn();
             if (visual && visual.activeSelf != visible) visual.SetActive(visible);
             if (swimmer && !visible && phase == 2)
@@ -193,6 +200,8 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
             body = visual.GetComponentInChildren<Animator>();
             var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
             if (!body || !body.isHuman || !body.avatar || !body.avatar.isValid || !locomotion || !locomotion.Idle || !locomotion.Walk) return;
+            body.applyRootMotion = false;
+            body.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             ResortHumanMotion.FitStandingRig(body, visual.transform);
             stride = gameObject.AddComponent<PenalColonyActor>();
             stride.Bind(body, locomotion.Idle, locomotion.Walk, null, groundFeet: true);
@@ -213,6 +222,31 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
                 // Evacuation may leave the beach mesh; return to a known safe anchor.
                 if (!SandAt(transform.position, out _)) transform.position = promenade;
             }
+        }
+
+        if (adoptSceneModel && !swimmer)
+        {
+            // Dry-land patrol if no safe swimming route exists.
+            if (Time.time >= until)
+            {
+                until = Time.time + 8f;
+                land = promenade;
+                for (int attempt = 0; attempt < 12; attempt++)
+                {
+                    var offset = Random.insideUnitCircle * 5f;
+                    if (SandAt(promenade + new Vector3(offset.x, 0, offset.y), out var foot) &&
+                        pool.Waves && foot.y > pool.Waves.HeightAt(foot) + .08f)
+                    { land = foot; break; }
+                }
+            }
+            var delta = Vector3.ProjectOnPlane(land - transform.position, Vector3.up);
+            if (delta.sqrMagnitude > .05f && SandAt(transform.position + Vector3.ClampMagnitude(delta, 1.15f * Time.deltaTime), out var step))
+            {
+                transform.SetPositionAndRotation(step, Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(delta), 240f * Time.deltaTime));
+                stride.SetLocomotion(1.15f);
+            }
+            else stride.Hold();
+            return;
         }
 
         if (phase == 2)
@@ -296,6 +330,18 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         }
         if (!foundWater) return;
         var center = pool.transform.InverseTransformPoint(swimCenter);
+        if (!visual) CreateVisual();
+        swimmer = gameObject.AddComponent<PoolActorSwimmer>();
+        swimmer.enabled = false;
+        swimmer.Pool = pool;
+        swimmer.ShorelineRoute = true;
+        swimmer.ShoreCenter = new Vector2(center.x, center.z);
+        swimmer.Phase = Mathf.PI;
+        until = Time.time + 3f + index * 5f;
+    }
+
+    void CreateVisual()
+    {
         if (adoptSceneModel)
         {
             visual = model;
@@ -313,13 +359,6 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         transform.position = promenade;
         ResortHumanMotion.EnablePatronDialogue(gameObject, index, true, adoptSceneModel ? "Diana" : model.name == "Lili" ? "Lili" : null);
         speech = GetComponent<MarsUmaCivilian>();
-        swimmer = gameObject.AddComponent<PoolActorSwimmer>();
-        swimmer.enabled = false;
-        swimmer.Pool = pool;
-        swimmer.ShorelineRoute = true;
-        swimmer.ShoreCenter = new Vector2(center.x, center.z);
-        swimmer.Phase = Mathf.PI;
-        until = Time.time + 3f + index * 5f;
     }
 
     bool SandAt(Vector3 point, out Vector3 foot)
