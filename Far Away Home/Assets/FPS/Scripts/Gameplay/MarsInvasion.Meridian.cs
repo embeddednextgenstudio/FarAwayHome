@@ -12,6 +12,10 @@ namespace FarAwayHome.Gameplay
         GameObject recorderVisual;
         Material recorderMaterial;
         bool cityRecoveryConfigured;
+        Transform analysisComputer;
+        float analysisStart;
+        bool analysisSpeaking;
+        const string AnalysisLine = "These attackers are from earth and they may not be the last, it's the beginning of a massive campaign against our colonies on Mars. They seem to be after natural resources on Mars. If we don't stop them, they will destroy our planet, just like they did on earth.";
 
         internal bool OpeningActive => mission && phase != Phase.Patrol;
 
@@ -55,6 +59,14 @@ namespace FarAwayHome.Gameplay
             {
                 var postPosition = Ground(new Vector3(1028f, -5.83f, -62f));
                 Instantiate(post, postPosition, Quaternion.Euler(0f, 180f, 0f), city ? city.transform : transform);
+            }
+            var computer = Resources.Load<GameObject>("WorldAdditions/scifi-computer");
+            if (computer)
+            {
+                var console = Instantiate(computer, group.transform);
+                console.transform.position = Ground(MeridianPost + new Vector3(-2,0,0));
+                analysisComputer = console.transform;
+                foreach(var collider in console.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             }
             recorder = Marker("Earth military flight recorder", Ground(new Vector3(1047f, -5.83f, -62f)));
             MakeRecorder(recorder);
@@ -138,6 +150,11 @@ namespace FarAwayHome.Gameplay
 
         void TickMeridianRecovery()
         {
+            if (mission && mission.CurrentStage == HomecomingMission.Stage.RecorderAnalysis)
+            {
+                TickRecorderAnalysis();
+                return;
+            }
             if (!mission || !player || player.IsDead || mission.CurrentStage != HomecomingMission.Stage.ClearStation)
             {
                 if (streetBattle) RetireStreetBattle();
@@ -171,6 +188,23 @@ namespace FarAwayHome.Gameplay
                 if (recorderVisual) recorderVisual.SetActive(false);
                 Announce("Flight recorder recovered · Return to May and press E / X to hand it over");
             }
+            else if (stage == HomecomingMission.Stage.RecorderAnalysis)
+            {
+                analysisStart = Time.unscaledTime;
+                analysisSpeaking = false;
+                TakeCamera();
+                if (may && analysisComputer)
+                {
+                    var direction = analysisComputer.position - may.position;
+                    direction.y = 0;
+                    if (direction.sqrMagnitude > .01f) may.rotation = Quaternion.LookRotation(direction);
+                    if (recorderVisual)
+                    {
+                        recorderVisual.transform.position = analysisComputer.position + Vector3.up * 1.05f;
+                        recorderVisual.SetActive(true);
+                    }
+                }
+            }
             else if (stage == HomecomingMission.Stage.Complete)
             {
                 mission.StageChanged -= OnMeridianStageChanged;
@@ -181,6 +215,28 @@ namespace FarAwayHome.Gameplay
                 if (group) Destroy(group);
                 group = null;
             }
+        }
+
+        void TickRecorderAnalysis()
+        {
+            float elapsed = Time.unscaledTime - analysisStart;
+            if (cinema && may)
+            {
+                Vector3 focus = may.position + Vector3.up * 1.35f;
+                if (elapsed < 3f && analysisComputer) focus = Vector3.Lerp(focus, analysisComputer.position + Vector3.up, .5f);
+                SetStreetFlightCamera(focus, Vector3.Lerp(new Vector3(3,1.3f,-3),new Vector3(2,.65f,-2),Mathf.Clamp01(elapsed/20f)));
+            }
+            if (!analysisSpeaking && elapsed >= 3f)
+            {
+                analysisSpeaking = true;
+                Speak("may_recorder_analysis", "May", AnalysisLine, true);
+                subtitleUntil = Mathf.Max(subtitleUntil, Time.unscaledTime + 22f);
+                storyCaptionUntil = subtitleUntil;
+            }
+            if (!analysisSpeaking || Time.unscaledTime < subtitleUntil) return;
+            StopStoryDialogue();
+            ReleaseCamera();
+            mission.CompleteRecorderAnalysis();
         }
 
         void RestoreMayInMeridian()
