@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
     /// <summary>Mission 01 vertical-slice objective controller. No scene transitions or destructive setup.</summary>
     public sealed class HomecomingMission : MonoBehaviour
     {
-        public enum Stage { Briefing, Prepare, Deploy, ClearStation, RetrieveCore, ReturnHome, Debrief, Complete }
+        public enum Stage { Briefing, Prepare, Deploy, ClearStation, RetrieveCore, ReturnHome, Debrief, Complete, RecorderAnalysis }
         [Header("Mission 01 - Invasion")]
         public Stage CurrentStage = Stage.Briefing;
         public Transform Player;
@@ -171,10 +171,17 @@ namespace FarAwayHome.Gameplay
                     Advance(Stage.Debrief);
                     break;
                 case Stage.Debrief:
-                    if (meridianRecovery) HasDataCore = false;
-                    Advance(Stage.Complete);
+                    if (meridianRecovery) Advance(Stage.RecorderAnalysis);
+                    else Advance(Stage.Complete);
                     break;
             }
+        }
+
+        internal void CompleteRecorderAnalysis()
+        {
+            if (!meridianRecovery || CurrentStage != Stage.RecorderAnalysis) return;
+            HasDataCore = false;
+            Advance(Stage.Complete);
         }
 
         bool Near(Transform target) =>
@@ -204,6 +211,7 @@ namespace FarAwayHome.Gameplay
                     Stage.ClearStation => $"Clear the pod crash site ({HostilesDefeated}/{HostilesRequired})",
                     Stage.RetrieveCore => "Recover the flight recorder",
                     Stage.Debrief => "Bring the flight recorder to May",
+                    Stage.RecorderAnalysis => "May is analyzing the flight recorder",
                     Stage.Complete => "INVASION COMPLETE",
                     _ => "Secure the crash site"
                 };
