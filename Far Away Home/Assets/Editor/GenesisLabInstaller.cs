@@ -23,7 +23,8 @@ public static class GenesisLabInstaller {
  const string folder="Assets/Resources/Genesis";
  const string modelPath="Assets/Dinosaurs/T-Rex/source/FemaleGorgo.glb";
  var source=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
- if(!source){Debug.LogWarning("Genesis: Gorgosaurus GLB not imported yet.");return;}
+ if(!source){AssetDatabase.ImportAsset(modelPath,ImportAssetOptions.ForceSynchronousImport);source=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);}
+ if(!source){Debug.LogError("Genesis: Gorgosaurus GLB import failed. Check glTFast and model import errors: "+modelPath);return;}
  if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
  if(!AssetDatabase.IsValidFolder(folder))AssetDatabase.CreateFolder("Assets/Resources","Genesis");
  var root=new GameObject("Gorgosaurus Alpha");
@@ -45,7 +46,7 @@ public static class GenesisLabInstaller {
  animator.runtimeAnimatorController=controller;animator.applyRootMotion=false;
  }else Debug.LogWarning("Genesis: Gorgosaurus has no identified walk/run clip; dedicated animation required.");
  PrefabUtility.SaveAsPrefabAsset(root,folder+"/Alpha.prefab");Object.DestroyImmediate(root);AssetDatabase.SaveAssets();
- Debug.Log("Genesis: Gorgosaurus Alpha installed.");
+ Debug.Log("Genesis: Gorgosaurus Alpha installed at "+folder+"/Alpha.prefab");
  }
  [MenuItem("Tools/Far Away Home/Missions/Assign Genesis Scientist")]
  public static void AssignScientist(){
@@ -66,6 +67,7 @@ public static class GenesisLabInstaller {
  static void AutoAssign(){
  EditorApplication.delayCall+=()=>{
  if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)return;
+ if(!AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Genesis/Alpha.prefab")&&AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Dinosaurs/T-Rex/source/FemaleGorgo.glb"))InstallAlpha();
  if(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Genesis/Scientist.prefab"))return;
  var source=FindVoss();if(source)Assign(source,false);
  };
