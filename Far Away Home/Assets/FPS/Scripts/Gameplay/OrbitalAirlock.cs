@@ -13,6 +13,8 @@ namespace FarAwayHome.Gameplay
   PlayerCharacterController player;
   int open=1,target=1;
   float cycle=-1;
+  float failureUntil;
+  bool Inside(Vector3 p)=>Mathf.Abs(p.x)<=4 && p.y>=-.5f && p.y<=4 && p.z>=12.1f && p.z<=23.9f;
   float[] lift={0,1};
   ParticleSystem mist;
   Material vapor;
@@ -68,9 +70,8 @@ namespace FarAwayHome.Gameplay
     else {lift[open]=0;if(t>=4.5f&&target==1)lift[target]=Mathf.MoveTowards(lift[target],1,Time.deltaTime/1.2f);}
     if(t>=6f){
      if(target==0){
-      var director=FindAnyObjectByType<MarsInvasion>();
-      if(director&&director.TryCallFreeJet(true)){open=1;lift[1]=1;cycle=-1;}
-      else {open=1;lift[1]=1;cycle=-1;Debug.LogWarning("[Airlock] Departure unavailable; inner door reopened.");}
+      if(MarsInvasion.DepartOrbitalStation()){open=1;lift[1]=1;cycle=-1;}
+      else {failureUntil=Time.unscaledTime+8;open=1;lift[1]=1;cycle=-1;Debug.LogWarning("[Airlock] Departure unavailable; inner door reopened.");}
      }else{open=target;lift[open]=1;cycle=-1;}
     }
     Apply();return;
@@ -83,14 +84,14 @@ namespace FarAwayHome.Gameplay
    // Do not close a door while the player occupies either threshold.
    if(Mathf.Abs(p.z-11)<1.1f||Mathf.Abs(p.z-25)<1.1f)return;
    if(p.z<12.1f||p.z>23.9f)return;
-   target=1-open;cycle=Time.time;if(mist)mist.Play();
+   target=1-open;cycle=Time.time;failureUntil=0;Debug.Log("[Airlock] Departure pressure cycle started.");if(mist)mist.Play();
   }
   void OnGUI()
   {
    if(!player||!player.isActiveAndEnabled)return;
    var p=transform.InverseTransformPoint(player.transform.position);
    if(Mathf.Abs(p.x)>4||p.y<-.5f||p.y>4||p.z<9||p.z>28)return;
-   GUI.Box(new Rect(Screen.width*.25f,Screen.height*.78f,Screen.width*.5f,38),cycle>=0?"AIRLOCK · PRESSURE EQUALIZATION":"AIRLOCK · E / A : cycle pressure doors");
+   GUI.Box(new Rect(Screen.width*.25f,Screen.height*.78f,Screen.width*.5f,38),cycle>=0?"AIRLOCK · PRESSURE EQUALIZATION":Time.unscaledTime<failureUntil?"DEPARTURE UNAVAILABLE · INNER DOOR REOPENED":Inside(p)?"AIRLOCK · E / A : depart in fighter":"AIRLOCK · STEP INSIDE THE CHAMBER");
   }
   void OnDestroy(){foreach(var m in new[]{metal,red,green,vapor})if(m)Destroy(m);}
  }
