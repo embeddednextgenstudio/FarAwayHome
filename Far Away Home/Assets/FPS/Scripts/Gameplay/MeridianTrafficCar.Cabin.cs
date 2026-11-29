@@ -116,12 +116,15 @@ namespace FarAwayHome.Gameplay
         }
 
         static bool Interact() => Keyboard.current?.eKey.wasPressedThisFrame == true ||
-            Gamepad.current?.buttonWest.wasPressedThisFrame == true;
+            (Gamepad.current?.buttonWest.wasPressedThisFrame == true || Gamepad.current?.buttonSouth.wasPressedThisFrame == true);
 
         bool CanTakeCar(out PlayerCharacterController player)
         {
             var view = Camera.main;
             player = view ? view.GetComponentInParent<PlayerCharacterController>() : null;
+            if (!player) player = FindAnyObjectByType<PlayerCharacterController>();
+            if (player && player.PlayerCamera) view = player.PlayerCamera;
+            if (!view) return false;
             if (!player || player.IsDead || Mathf.Abs(currentSpeed) > 2.25f || Time.timeScale <= 0f ||
                 HomecomingMission.HasNearbyInteraction) return false;
             var input = player.GetComponent<PlayerInputHandler>();
@@ -133,10 +136,16 @@ namespace FarAwayHome.Gameplay
                     QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(transform) || hit.transform.IsChildOf(player.transform));
         }
 
+        void ResolveDonor()
+        {
+            if (donor && donor.MountedPlayerAvatar) return;
+            donor = FindObjectsByType<FAHPhoenixGTController>(FindObjectsSortMode.None).FirstOrDefault(c => c && c.MountedPlayerAvatar);
+        }
+
         void CreateOccupants()
         {
             if(occupant || !seat) return;
-            if (!donor) donor = FindAnyObjectByType<FAHPhoenixGTController>();
+            ResolveDonor();
             if (!donor || !donor.MountedPlayerAvatar) return;
             driverPose = donor.DriverSeat;
             driverPose.Seat = seat;
@@ -247,7 +256,7 @@ namespace FarAwayHome.Gameplay
 
         IEnumerator TakeCar(PlayerCharacterController player)
         {
-            if (!donor) donor = FindAnyObjectByType<FAHPhoenixGTController>();
+            ResolveDonor();
             if (!donor || !donor.MountedPlayerAvatar) yield break;
             activeInteraction = this;
             takeover = true;
@@ -419,7 +428,7 @@ namespace FarAwayHome.Gameplay
             if (controllingPlayer)
             {
                 if (!PhotoMode.IsActive) GUI.Box(new Rect(Screen.width*.5f-192,Screen.height-113,384,34),
-                    $"{Mathf.Abs(currentSpeed)*3.6f:0} km/h   ·   Space / B brake   ·   E / X exit when stopped");
+                    $"{Mathf.Abs(currentSpeed)*3.6f:0} km/h   ·   Space / B brake   ·   E / A / X exit when stopped");
                 return;
             }
             if (PoliceCar || ambientStolen || waitingForThief || activeInteraction || !CanTakeCar(out _)) return;
