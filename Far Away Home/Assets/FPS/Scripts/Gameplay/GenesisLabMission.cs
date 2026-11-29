@@ -17,7 +17,8 @@ public sealed class GenesisLabMission : MonoBehaviour {
  Light alarm; float start; int phase;
  readonly List<Canvas> hiddenHud=new();
  readonly List<Transform> tasks=new(); int taskIndex; bool ambush; int remaining;
- int sector; Transform[] doors=new Transform[3], panels=new Transform[3];
+ readonly List<Light> flickerLights=new(); readonly List<float> baseIntensity=new();
+ readonly List<AudioClip> sounds=new(); AudioSource siren; AudioClip doorSound; float doorStarted=-1; int sector; Transform[] doors=new Transform[3], panels=new Transform[3];
  GameObject raptorPrefab; PenalColonyActor scientistMotion; float nextBind;
  static readonly string[] objectives={"Restore emergency power","Recover genetic research data","Override containment security","Clear final laboratory and rescue Dr. Voss"};
  float SectorCenter(int n)=>-132f+n*44f;
@@ -88,6 +89,8 @@ public sealed class GenesisLabMission : MonoBehaviour {
   alarm=new GameObject("Containment alarm").AddComponent<Light>();alarm.transform.SetParent(transform,false);alarm.transform.localPosition=new Vector3(0,4,12);alarm.type=LightType.Point;alarm.color=Color.red;alarm.range=18;alarm.intensity=5;
   BuildWings(floor,wall,red,cyan);
   DressFacility(floor,wall,red,cyan);
+  foreach(var l in GetComponentsInChildren<Light>())if(l!=alarm&&!l.name.Contains("Central fill")){flickerLights.Add(l);baseIntensity.Add(l.intensity);}
+  StartAlarm();
   var model=Resources.Load<GameObject>("Genesis/Scientist");
   scientist=Instantiate(model,transform).transform;
   ResortHumanMotion.PrepareVisual(scientist.gameObject);
@@ -128,6 +131,23 @@ public sealed class GenesisLabMission : MonoBehaviour {
   }
   Box("Entry bulkhead",new Vector3(0,3,-154),new Vector3(24,6,.6f),wall);
  }
+ void SetRaptorMotion(Transform d,float speed){
+  foreach(var anim in d.GetComponentsInChildren<Animator>())if(anim.enabled)anim.speed=speed;
+ }
+ AudioClip MakeSound(bool isAlarm){
+  const int rate=22050;float duration=isAlarm?2f:1.8f;var samples=new float[Mathf.RoundToInt(rate*duration)];
+  float angle=0;var random=new System.Random(731);
+  for(int i=0;i<samples.Length;i++){
+   float t=i/(float)rate;
+   if(isAlarm){float hz=620+280*Mathf.PingPong(t*2,1);angle+=2*Mathf.PI*hz/rate;samples[i]=.22f*(Mathf.Sin(angle)+.25f*Mathf.Sin(angle*2))*Mathf.Clamp01(Mathf.Min(t,2-t)*20);}
+   else{float envelope=Mathf.Sin(Mathf.PI*t/duration);samples[i]=envelope*(.15f*Mathf.Sin(2*Mathf.PI*(85*t+12*t*t))+.09f*((float)random.NextDouble()*2-1));}
+  }
+  var clip=AudioClip.Create(isAlarm?"Containment siren":"Hydraulic bulkhead",samples.Length,1,rate,false);clip.SetData(samples,0);sounds.Add(clip);return clip;
+ }
+ void StartAlarm(){
+  siren=gameObject.AddComponent<AudioSource>();siren.clip=MakeSound(true);siren.loop=true;siren.spatialBlend=0;siren.volume=.22f;siren.Play();doorSound=MakeSound(false);
+ }
+ void PlayDoor(Vector3 position){if(doorSound)AudioSource.PlayClipAtPoint(doorSound,position,.65f);}
  void HideHud(){
   foreach(var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
    if(c.enabled&&c.renderMode!=RenderMode.WorldSpace){hiddenHud.Add(c);c.enabled=false;}
@@ -152,7 +172,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
     else if(n==1){Box("Research workbench",new Vector3(-5.8f,.9f,at),new Vector3(1.5f,.15f,2.8f),white);Box("Microscope base",new Vector3(-5.8f,1.15f,at),new Vector3(.4f,.35f,.4f),wall,false);}
     else {for(int k=0;k<7;k++)Box("Damaged containment bars",new Vector3(8,1.7f,at-1.5f+k*.5f),new Vector3(.12f,3.4f,.12f),white).localRotation=Quaternion.Euler(0,0,k==3?24:0);}
    }
-   if(n<3)for(int j=0;j<2;j++){
+   if(false)for(int j=0;j<2;j++){
     var task=Box(names[n*2+j],new Vector3(j==0?-5:5,1,z+(j==0?-9:9)),new Vector3(.8f,1.8f,.65f),red);
     Box("Objective beacon",task.localPosition+Vector3.up*1.05f,new Vector3(.3f,.2f,.3f),cyan,false);tasks.Add(task);
    }
@@ -165,7 +185,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
    var visual=Instantiate(raptorPrefab,root.transform);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
    foreach(var c in visual.GetComponentsInChildren<Collider>(true))c.enabled=false;
    foreach(var rb in visual.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.useGravity=false;}
-   foreach(var anim in visual.GetComponentsInChildren<Animator>(true))anim.applyRootMotion=false;
+   foreach(var anim in visual.GetComponentsInChildren<Animator>(true)){anim.applyRootMotion=false;anim.speed=0;}
    var col=root.AddComponent<CapsuleCollider>();col.height=2.2f;col.radius=.65f;col.center=Vector3.up*1.1f;
    var h=root.AddComponent<Health>();h.MaxHealth=100+sector*25;h.Restore(h.MaxHealth);root.AddComponent<Damageable>();
    var actor=root.AddComponent<Actor>();var pa=player.GetComponent<Actor>();actor.Affiliation=pa&&pa.Affiliation==1?2:1;
@@ -192,9 +212,11 @@ public sealed class GenesisLabMission : MonoBehaviour {
   if(Time.timeScale<=0)return;
   UpdateScientist();
   alarm.intensity=2+Mathf.PingPong(Time.time*5,5);
+  for(int j=0;j<flickerLights.Count;j++)if(flickerLights[j]){float noise=Mathf.PerlinNoise(j*3.71f,Time.time*7);flickerLights[j].intensity=baseIntensity[j]*(noise<.34f?.08f:noise<.44f?.45f:1f);}
   if(phase==0){
    float t=Time.time-start;scientist.localPosition=new Vector3(0,0,Mathf.Lerp(2,19,Mathf.Clamp01(t/5)));
    scientist.rotation=Quaternion.identity;
+   SetRaptorMotion(creatures[0],t<5?1.3f:0);creatures[0].rotation=Quaternion.identity;
    creatures[0].localPosition=new Vector3(0,0,Mathf.Lerp(-5,13,Mathf.Clamp01(t/5)));
    cam.transform.position=lab+new Vector3(5,2.4f,Mathf.Lerp(-2,14,Mathf.Clamp01(t/5)));
    cam.transform.rotation=Quaternion.LookRotation(scientist.position+Vector3.up-cam.transform.position);
@@ -208,29 +230,35 @@ public sealed class GenesisLabMission : MonoBehaviour {
    if(i==0&&sector<3)continue;
    if(Mathf.Abs(creatures[i].position.z-lab.z-SectorCenter(sector))>24)continue;remaining++;
    if(Mathf.Abs(player.transform.position.z-lab.z-SectorCenter(sector))>24)continue;
-   var d=creatures[i];Vector3 target=player.transform.position;target.y=lab.y;
-   Vector3 delta=target-d.position;delta.y=0;
-   if(delta.sqrMagnitude>(d.localScale.x>1.5f?6f:2.6f)){d.rotation=Quaternion.RotateTowards(d.rotation,Quaternion.LookRotation(delta),180*Time.deltaTime);Vector3 next=Vector3.MoveTowards(d.position,target,(d.localScale.x>1.5f?3.5f:2.5f)*Time.deltaTime);Vector3 local=next-lab;local.x=Mathf.Clamp(local.x,-7,7);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));d.position=lab+local;}
-   else if(Time.time>attacks[i]){attacks[i]=Time.time+1.3f;player.GetComponent<Health>()?.TakeDamage(d.localScale.x>1.5f?38:18,d.gameObject);}
+   var d=creatures[i];var targetActor=player.gameObject;
+   if(ally&&EligibleAlly(ally)&&Mathf.Abs(ally.transform.position.z-lab.z-SectorCenter(sector))<20&&
+      (ally.transform.position-d.position).sqrMagnitude<(player.transform.position-d.position).sqrMagnitude)targetActor=ally.gameObject;
+   Vector3 delta=targetActor.transform.position-d.position;delta.y=0;
+   bool boss=d.localScale.x>1.5f;float reach=boss?2.45f:1.6f;
+   if(delta.sqrMagnitude>.001f)d.rotation=Quaternion.RotateTowards(d.rotation,Quaternion.LookRotation(delta),240*Time.deltaTime);
+   bool aligned=delta.sqrMagnitude>.001f&&Vector3.Angle(d.forward,delta)<25;
+   float moved=0;
+   if(delta.magnitude>reach&&aligned){
+    float speed=boss?3.5f:2.5f;
+    Vector3 step=d.forward*Mathf.Min(speed*Time.deltaTime,delta.magnitude-reach);
+    Vector3 local=d.position+step-lab;local.x=Mathf.Clamp(local.x,-7,7);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));
+    Vector3 next=lab+local;moved=Vector3.Distance(next,d.position);d.position=next;
+   }else if(delta.magnitude<=reach&&aligned&&Time.time>attacks[i]){
+    attacks[i]=Time.time+1.3f;targetActor.GetComponent<Health>()?.TakeDamage(boss?38:18,d.gameObject);
+   }
+   SetRaptorMotion(d,moved>.0001f?(boss?1.35f:1f):0);
   }
   if(phase==1&&remaining==0){
    if(sector<3){
-    if(taskIndex<2){
-     var task=tasks[sector*2+taskIndex];
-     if(Vector3.Distance(player.transform.position,task.position)<3.5f&&Interact()){
-      task.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.1f,.8f,.3f),true);taskIndex++;
-      if(taskIndex==2&&!ambush){ambush=true;SpawnWave(2,SectorCenter(sector));}
-     }
-     return;
-    }
-    if(Vector3.Distance(player.transform.position,panels[sector].position)<3.5f&&Interact()){
-     doors[sector].gameObject.SetActive(false);panels[sector].GetComponent<Renderer>().sharedMaterial=Mat(new Color(.1f,.8f,.3f),true);
-     sector++;taskIndex=0;ambush=false;SpawnWave(sector==3?4:4+sector,SectorCenter(sector));if(sector==3){SpawnWave(1,0);var boss=creatures[creatures.Count-1];boss.name="Alpha specimen";boss.localScale=Vector3.one*1.85f;var hp=enemies[enemies.Count-1];hp.MaxHealth=650;hp.Restore(650);}
-    }
+    if(!ambush){ambush=true;SpawnWave(2,SectorCenter(sector));return;}
+    if(doorStarted<0){doorStarted=Time.time;PlayDoor(doors[sector].position);panels[sector].GetComponent<Renderer>().sharedMaterial=Mat(new Color(.1f,.8f,.3f),true);}
+    float progress=Mathf.Clamp01((Time.time-doorStarted)/1.8f);
+    var door=doors[sector];var pos=door.localPosition;pos.y=3+6.2f*Mathf.SmoothStep(0,1,progress);door.localPosition=pos;
+    if(progress>=1){door.gameObject.SetActive(false);doorStarted=-1;sector++;ambush=false;SpawnWave(sector==3?4:4+sector,SectorCenter(sector));if(sector==3){SpawnWave(1,0);var boss=creatures[creatures.Count-1];boss.name="Alpha specimen";boss.localScale=Vector3.one*1.85f;var hp=enemies[enemies.Count-1];hp.MaxHealth=650;hp.Restore(650);}}
    }else phase=2;
   }
   if(phase==2&&(player.transform.position-(lab+new Vector3(0,0,15))).sqrMagnitude<16&&
-   (Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true)){gate.gameObject.SetActive(false);phase=3;start=Time.time;player.enabled=false;ally.enabled=false;if(weaponCamera)weaponCamera.SetActive(false);HideHud();}
+   (Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true)){PlayDoor(gate.position);gate.gameObject.SetActive(false);if(siren)siren.Stop();phase=3;start=Time.time;player.enabled=false;ally.enabled=false;if(weaponCamera)weaponCamera.SetActive(false);HideHud();}
   if(phase==3){
    float t=Time.time-start;scientist.localPosition=new Vector3(0,0,Mathf.Lerp(19,12,Mathf.Clamp01(t/4)));
    scientist.rotation=Quaternion.Euler(0,180,0);
@@ -241,7 +269,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
  }
  void OnGUI(){
   if(launchError!=null){var style=new GUIStyle(GUI.skin.box){wordWrap=true,alignment=TextAnchor.MiddleCenter,fontSize=18};GUI.Box(new Rect(Screen.width*.15f,Screen.height*.35f,Screen.width*.7f,100),launchError,style);return;}
-  if(!Active)return;string line=phase==0?(Time.time-start<5?"DR. VOSS: The containment system has failed!":"DR. VOSS: I'm trapped! Clear the lab and get me out!"):phase==1?"PROJECT GENESIS · Wing "+(sector+1)+"/4 · "+(remaining>0?"Hostiles remaining: "+remaining:sector<3&&taskIndex<2?tasks[sector*2+taskIndex].name+" (E / X)":objectives[sector]+" (E / X)"):phase==2?"All dinosaurs eliminated · Approach refuge and press E / X to release scientist":(Time.time-start<6?"DR. VOSS: We accelerated their growth. We never anticipated this aggression.":"DR. VOSS: You saved my life. The research must never leave this facility. · MISSION COMPLETE");
+  if(!Active)return;string line=phase==0?(Time.time-start<5?"DR. VOSS: The containment system has failed!":"DR. VOSS: I'm trapped! Clear the lab and get me out!"):phase==1?"PROJECT GENESIS · Wing "+(sector+1)+"/4 · "+(remaining>0?"Hostiles remaining: "+remaining:sector<3?"Security bulkhead opening automatically":"Approach scientist refuge"):phase==2?"All dinosaurs eliminated · Approach refuge and press E / X to release scientist":(Time.time-start<6?"DR. VOSS: We accelerated their growth. We never anticipated this aggression.":"DR. VOSS: You saved my life. The research must never leave this facility. · MISSION COMPLETE");
   GUI.Box(new Rect(Screen.width*.15f,Screen.height*.82f,Screen.width*.7f,54),line);
  }
  void Finish(bool success){
@@ -254,6 +282,6 @@ public sealed class GenesisLabMission : MonoBehaviour {
   Active=false;if(session)session.Notify(success?"Project Genesis complete. Scientist rescued.":"Project Genesis ended.");
   Destroy(gameObject);
  }
- void OnDestroy(){if(launchError!=null)return;Active=false;foreach(var m in materials)if(m)Destroy(m);}
+ void OnDestroy(){if(launchError!=null)return;Active=false;foreach(var m in materials)if(m)Destroy(m);foreach(var clip in sounds)if(clip)Destroy(clip);}
 }
 }
