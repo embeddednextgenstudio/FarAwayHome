@@ -210,8 +210,44 @@ public sealed class GenesisLabMission : MonoBehaviour {
    var h=root.AddComponent<Health>();h.MaxHealth=100+sector*25;h.Restore(h.MaxHealth);root.AddComponent<Damageable>();
    var actor=root.AddComponent<Actor>();var pa=player.GetComponent<Actor>();actor.Affiliation=pa&&pa.Affiliation==1?2:1;
    var aim=new GameObject("Aim point").transform;aim.SetParent(root.transform,false);aim.localPosition=Vector3.up*1.2f;actor.AimPoint=aim;
-   h.OnDie+=()=>{col.enabled=false;root.transform.rotation*=Quaternion.Euler(0,0,80);foreach(var anim in root.GetComponentsInChildren<Animator>())anim.enabled=false;};
+   if(!alpha){
+    h.OnDamaged+=(amount,source)=>{if(root)RaptorBlood(root.transform,source,h.CurrentHealth<=0);};
+   }
+   h.OnDie+=()=>{col.enabled=false;root.transform.rotation*=Quaternion.Euler(0,0,80);foreach(var anim in root.GetComponentsInChildren<Animator>())anim.enabled=false;if(!alpha)DetachRaptorParts(visual.transform);};
    enemies.Add(h);creatures.Add(root.transform);attacks.Add(0);
+  }
+ }
+ Material bloodMaterial;
+ float nextBlood;
+ int bloodStains;
+ void RaptorBlood(Transform victim,GameObject source,bool lethal){
+  if(!lethal&&Time.time<nextBlood)return;
+  nextBlood=Time.time+.045f;
+  if(!bloodMaterial)bloodMaterial=Mat(new Color(.29f,.015f,.012f));
+  Vector3 point=victim.position+Vector3.up*.85f;
+  Vector3 direction=source?point-source.transform.position:Vector3.up;
+  direction.y=.45f;direction.Normalize();
+  for(int i=0;i<(lethal?14:5);i++){
+   var drop=GameObject.CreatePrimitive(PrimitiveType.Sphere);drop.name="Raptor blood particle";drop.transform.SetParent(transform,true);drop.transform.position=point;
+   drop.transform.localScale=Vector3.one*Random.Range(.035f,.09f);drop.GetComponent<Renderer>().sharedMaterial=bloodMaterial;drop.GetComponent<Collider>().enabled=false;
+   var rb=drop.AddComponent<Rigidbody>();rb.linearVelocity=(direction+Random.insideUnitSphere*.65f)*Random.Range(1.5f,4f);Destroy(drop,1.1f);
+  }
+  if(bloodStains>=100)return;
+  bloodStains++;
+  var stain=GameObject.CreatePrimitive(PrimitiveType.Sphere);stain.name="Raptor blood stain";stain.transform.SetParent(transform,true);stain.transform.position=new Vector3(point.x+Random.Range(-.3f,.3f),lab.y+.018f,point.z+Random.Range(-.3f,.3f));
+  float size=lethal?Random.Range(.7f,1.25f):Random.Range(.15f,.35f);
+  stain.transform.localScale=new Vector3(size,.015f,size*.65f);stain.GetComponent<Renderer>().sharedMaterial=bloodMaterial;stain.GetComponent<Collider>().enabled=false;
+ }
+ void DetachRaptorParts(Transform visual){
+  // Optional authored detachable meshes only. Never detach bones from a continuous skinned mesh.
+  foreach(var part in visual.GetComponentsInChildren<MeshRenderer>(true)){
+   if(!part.name.StartsWith("Gib_",System.StringComparison.OrdinalIgnoreCase)||!part.GetComponent<MeshFilter>())continue;
+   part.transform.SetParent(transform,true);
+   var rb=part.GetComponent<Rigidbody>();if(!rb)rb=part.gameObject.AddComponent<Rigidbody>();
+   rb.isKinematic=false;rb.useGravity=true;
+   var collider=part.GetComponent<BoxCollider>();if(!collider)collider=part.gameObject.AddComponent<BoxCollider>();
+   collider.enabled=true;rb.linearVelocity=Random.insideUnitSphere*2+Vector3.up*2;rb.angularVelocity=Random.insideUnitSphere*5;
+   Destroy(part.gameObject,15);
   }
  }
  bool Interact()=>Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true;
