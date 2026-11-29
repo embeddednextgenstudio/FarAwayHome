@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
         [Min(1f)] public float DryingSeconds = 45f;
         [Range(0f,1f)] public float SurfaceWetness;
         readonly System.Collections.Generic.Dictionary<Renderer, WetSurface> wetRenderers = new();
-        readonly MaterialPropertyBlock wetBlock = new();
+        MaterialPropertyBlock wetBlock;
         float nextWetScan, nextWetUpdate;
         sealed class WetSurface
         {
@@ -53,6 +53,7 @@ namespace FarAwayHome.Gameplay
             if (!m.HasProperty("_BaseColor") || !m.HasProperty("_Smoothness") ||
                 (m.HasProperty("_Surface") && m.GetFloat("_Surface") > .5f) ||
                 m.IsKeywordEnabled("_EMISSION")) return;
+            wetBlock ??= new MaterialPropertyBlock();
             renderer.GetPropertyBlock(wetBlock);
             wetRenderers.Add(renderer,new WetSurface {
                 material=m, road=road,
@@ -85,6 +86,7 @@ namespace FarAwayHome.Gameplay
         void ApplyWet(Renderer renderer,WetSurface state,float amount)
         {
             if(!renderer||renderer.sharedMaterial!=state.material)return;
+            wetBlock ??= new MaterialPropertyBlock();
             renderer.GetPropertyBlock(wetBlock);
             wetBlock.SetColor("_BaseColor",Color.Lerp(state.color,state.color*(state.road?.55f:.86f),amount));
             // Preserve alpha, including any authored paint tint.
