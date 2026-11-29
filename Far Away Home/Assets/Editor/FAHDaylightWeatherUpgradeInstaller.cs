@@ -68,6 +68,8 @@ public static class FAHDaylightWeatherUpgradeInstaller
             flash.enabled = false;
             controller.LightningLight = flash;
         }
+        RepairMaterial(controller.RainParticles);
+        RepairMaterial(controller.SnowParticles);
         Selection.activeGameObject = controller.gameObject;
         EditorSceneManager.MarkSceneDirty(scene);
         EditorUtility.DisplayDialog("Daylight and weather ready",
@@ -76,6 +78,43 @@ public static class FAHDaylightWeatherUpgradeInstaller
             "with Automatic Weather OFF to preview in Play Mode. " +
             "For automated regional precipitation, enable Automatic Weather and the desired Allow options. " +
             "Save Main_Scene after inspecting the result.","OK");
+    }
+
+    [MenuItem("Tools/Far Away Home/World/Repair Weather Materials")]
+    static void RepairWeather()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogWarning("Stop Play Mode before repairing weather.");return;}
+        foreach(var controller in Object.FindObjectsByType<FAHRegionalPrecipitation>(FindObjectsSortMode.None))
+        {
+            RepairMaterial(controller.RainParticles);
+            RepairMaterial(controller.SnowParticles);
+            EditorSceneManager.MarkSceneDirty(controller.gameObject.scene);
+        }
+        AssetDatabase.SaveAssets();
+    }
+    static void RepairMaterial(ParticleSystem particles)
+    {
+        if(!particles)return;
+        var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if(!shader){Debug.LogError("Weather: URP particle shader unavailable.");return;}
+        const string path="Assets/FAH_WeatherParticles.mat";
+        var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(!mat){mat=new Material(shader);AssetDatabase.CreateAsset(mat,path);}
+        mat.shader=shader;
+        mat.SetFloat("_Surface",1);
+        mat.SetFloat("_Blend",0);
+        mat.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetFloat("_ZWrite",0);
+        mat.SetColor("_BaseColor",Color.white);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.SetOverrideTag("RenderType","Transparent");
+        mat.renderQueue=3000;
+        EditorUtility.SetDirty(mat);
+        var renderer=particles.GetComponent<ParticleSystemRenderer>();
+        Undo.RecordObject(renderer,"Repair weather material");
+        renderer.sharedMaterial=mat;
+        EditorUtility.SetDirty(renderer);
     }
 
     static ParticleSystem CreatePrecipitation(Transform parent,string name,bool snow)
