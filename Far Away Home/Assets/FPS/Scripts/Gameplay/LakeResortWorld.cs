@@ -43,13 +43,16 @@ public sealed class LakeResortWorld:MonoBehaviour {
                  yield return null;
              }
          }
+         var player=FindAnyObjectByType<Unity.FPS.Gameplay.PlayerCharacterController>();
          var camera=Camera.main;
-         if(camera){
-             Vector3 eye=camera.transform.position;
+         if(player||camera){
+             Vector3 eye=player?player.transform.position:camera.transform.position;
              foreach(var ps in effects){
                  if(!ps)continue;
-                 bool near=(ps.transform.position-eye).sqrMagnitude<100f*100f;
-                 if(near&&!ps.isPlaying)ps.Play();
+                 Vector3 offset=ps.transform.position-eye;
+                 offset.y=0f;
+                 bool near=offset.sqrMagnitude<220f*220f;
+                 if(near&&!ps.isPlaying){ps.Play();}
                  else if(!near&&ps.isPlaying)ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
              }
              foreach(var lamp in lamps)if(lamp)lamp.enabled=(lamp.transform.position-eye).sqrMagnitude<45f*45f;
@@ -157,7 +160,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
  Material citySteamMaterial;
  void TowerSteam(Transform root,Vector3 at){
      var t=Point("Pressure exhaust steam",at,root);var ps=t.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.55f,1.05f);main.startColor=new Color(.8f,.85f,.88f,.48f);main.maxParticles=48;main.simulationSpace=ParticleSystemSimulationSpace.World;
+     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.55f,1.05f);main.startColor=new Color(.8f,.85f,.88f,.48f);main.maxParticles=48;main.cullingMode=ParticleSystemCullingMode.AlwaysSimulate;main.simulationSpace=ParticleSystemSimulationSpace.World;
      var emission=ps.emission;emission.rateOverTime=8f;
      var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=16f;shape.radius=.15f;shape.rotation=new Vector3(-90,0,0);
      var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1f,AnimationCurve.Linear(0,.5f,1,3.8f));
