@@ -1,3 +1,4 @@
+using Unity.FPS.Gameplay;
 using System.Collections.Generic;
 using Unity.FPS.Game;
 using UnityEngine;
