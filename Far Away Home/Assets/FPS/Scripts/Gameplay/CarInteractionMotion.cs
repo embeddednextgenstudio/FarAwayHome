@@ -28,6 +28,33 @@ namespace FarAwayHome.Gameplay
             motion.graph.Play();
             return motion;
         }
+        internal static void HitPedestrian(Collider collider, float speed)
+        {
+            if (!collider || speed < 3f) return;
+            var civilian=collider.GetComponentInParent<MarsUmaCivilian>();
+            if (!civilian || !civilian.enabled || IsPlaying(civilian.gameObject)) return;
+            var motion=Play(civilian.gameObject,"Hit By Car");
+            if (!motion) return;
+            motion.StartCoroutine(motion.React(civilian));
+        }
+        System.Collections.IEnumerator React(MarsUmaCivilian civilian)
+        {
+            var agent=civilian.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            bool wasEnabled=agent && agent.enabled;
+            var locomotion=civilian.GetComponent<PenalColonyActor>();
+            bool wasMoving=locomotion && locomotion.enabled;
+            civilian.enabled=false;
+            if(wasEnabled)agent.enabled=false;
+            if(wasMoving)locomotion.enabled=false;
+            yield return new WaitForSeconds(Duration);
+            if(graph.IsValid())graph.Stop();
+            yield return new WaitForSeconds(2f);
+            Restore();
+            if(wasMoving && locomotion)locomotion.enabled=true;
+            if(wasEnabled && agent)agent.enabled=true;
+            if(civilian)civilian.enabled=true;
+            Destroy(this);
+        }
         internal void Dispose(){Restore();Destroy(this);}
         void Restore(){if(graph.IsValid())graph.Destroy();if(animator){animator.applyRootMotion=oldRoot;animator.cullingMode=oldCulling;animator.enabled=oldEnabled;animator=null;}}
         void OnDestroy(){Restore();}
