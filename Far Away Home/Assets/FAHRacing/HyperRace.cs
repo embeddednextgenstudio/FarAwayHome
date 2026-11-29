@@ -48,6 +48,7 @@ namespace FAH.Racing
     return;
    }
    UpgradeRacePresentation();
+   SetCircuitVisibility(false);
    CreateEntranceMarker();
    RegisterMapLocation();
   }
@@ -168,6 +169,7 @@ namespace FAH.Racing
    var economy=FreeRoamEconomy.Instance;
    if(!economy || economy.Data.credits<TicketPrice){notice="A race ticket costs 10 credits.";return;}
    economy.Data.credits-=TicketPrice;economy.Commit();cockpit=false;
+   SetCircuitVisibility(true);
    player=actor;previousCamera=view;vehicles=new GameObject("Hyper Racing | Active grid");vehicles.transform.SetParent(world.transform);
    string[] names={"Player","Main Ally","Asuna","Helix rival"};
    for(int i=0;i<4;i++)
@@ -244,7 +246,7 @@ namespace FAH.Racing
     if(r.gates==Gates*Laps){r.finish=Time.time-startTime;r.speed=0;r.boosting=false;}
     Place(r);
    }
-   if(racers.TrueForAll(r=>r.finish>=0)){results=true;menuFocus=0;pendingSelection=-1;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+   if(racers[0].finish>=0){results=true;menuFocus=0;pendingSelection=-1;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
   }
   void LateUpdate()
   {
@@ -267,11 +269,11 @@ namespace FAH.Racing
     return;
    }
    if(racers.Count==0)return;var p=racers[0];
-   GUILayout.BeginArea(new Rect(20,20,360,results?280:150),GUI.skin.box);
+   GUILayout.BeginArea(new Rect(20,20,360,results?340:150),GUI.skin.box);
    GUILayout.Label(tracks[selected].name+" | HYPER RACING");
    GUILayout.Label(Time.time<startTime?"START IN "+Mathf.CeilToInt(startTime-Time.time):$"P{Rank(p)}/4 | Lap {Mathf.Min(Laps,p.gates/Gates+1)}/{Laps} | Checkpoint {p.gates}/{Gates*Laps}");
    GUILayout.Label($"{p.speed*3.6f:F0} km/h | {(p.finish>=0?p.finish:Mathf.Max(0,Time.time-startTime)):F1}s");
-   if(results){foreach(var r in racers)GUILayout.Label($"P{Rank(r)} {r.name} — {r.finish:F1}s");if(GUILayout.Button("Race again",menuFocus==0?FocusedMenuButton:MenuButton))pendingSelection=0;if(GUILayout.Button("Return to city",menuFocus==1?FocusedMenuButton:MenuButton))pendingSelection=1;}
+   if(results){foreach(var r in racers)GUILayout.Label($"P{Rank(r)} {r.name} — {(r.finish>=0?r.finish.ToString("F1")+"s":"DNF")}");if(GUILayout.Button("Race again",menuFocus==0?FocusedMenuButton:MenuButton))pendingSelection=0;if(GUILayout.Button("Return to city",menuFocus==1?FocusedMenuButton:MenuButton))pendingSelection=1;}
    else {GUILayout.Label("W / RT accelerate · A/D / stick steer · Shift / RB boost\nSpace / LT brake · Esc / B return\nV / R3 camera");if(p.finish>=0)GUILayout.Label("Finished — waiting for opponents");}
    GUILayout.EndArea();
    if(!results && Event.current.type==EventType.Repaint)DrawRaceInstrumentation(tracks[selected],p);
@@ -345,17 +347,23 @@ namespace FAH.Racing
 
   void UpdateResultsMenu(Keyboard keys, Gamepad pad)
   {
-   int choice=ReadMenuSelection(keys,pad,2);
+   int choice=pendingSelection;
+   pendingSelection=-1;
+   if(choice<0)
+   {
+    if(keys?.upArrowKey.wasPressedThisFrame==true || keys?.downArrowKey.wasPressedThisFrame==true || pad?.dpad.up.wasPressedThisFrame==true || pad?.dpad.down.wasPressedThisFrame==true || pad?.leftStick.up.wasPressedThisFrame==true || pad?.leftStick.down.wasPressedThisFrame==true)menuFocus=1-menuFocus;
+    if(keys?.enterKey.wasPressedThisFrame==true || keys?.numpadEnterKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true)choice=menuFocus;
+   }
    if (choice<0) return;
    InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
    if (choice==0) Restart();
    else Return();
   }
 
-  void Restart(){foreach(var r in racers){r.distance=r.speed=0;r.gates=0;r.finish=-1;r.energy=1f;r.bank=r.splitAt=r.lastSplit=r.bestSplit=0f;r.boosting=false;Place(r);}results=false;startTime=Time.time+3;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
+  void Restart(){foreach(var r in racers){r.distance=r.speed=0;r.gates=0;r.finish=-1;r.energy=1f;r.bank=r.splitAt=r.lastSplit=r.bestSplit=0f;r.boosting=false;Place(r);}results=false;pendingSelection=-1;cameraReady=false;startTime=Time.time+3;Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
   void Return()
   {
-   if(!racing)return;racing=false;results=false;
+   if(!racing)return;racing=false;results=false;SetCircuitVisibility(false);
    if (introPlaying)
    {
     introPlaying = false;
