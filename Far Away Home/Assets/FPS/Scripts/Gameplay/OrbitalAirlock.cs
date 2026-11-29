@@ -53,7 +53,41 @@ namespace FarAwayHome.Gameplay
     mist.GetComponent<ParticleSystemRenderer>().sharedMaterial=vapor;
    }
    DressChamber(hull);
+   InstallVisualShell();
    Apply();
+  }
+  bool FitVisual(string asset,Vector3 position,Vector3 size,Quaternion rotation,Transform parent=null)
+  {
+   var prefab=Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/"+asset);
+   if(!prefab)return false;
+   var holder=new GameObject("Imported airlock "+asset);holder.transform.SetParent(transform,false);
+   var model=Instantiate(prefab,holder.transform,false);model.transform.localRotation=rotation;
+   foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;
+   foreach(var l in model.GetComponentsInChildren<Light>(true))l.enabled=false;
+   var renderers=model.GetComponentsInChildren<MeshRenderer>();
+   if(renderers.Length==0){Destroy(holder);return false;}
+   Bounds bounds=new Bounds();bool first=true;
+   foreach(var renderer in renderers){var b=renderer.bounds;if(first){bounds=b;first=false;}else bounds.Encapsulate(b);}
+   if(bounds.size.x<.001f||bounds.size.y<.001f||bounds.size.z<.001f){Destroy(holder);return false;}
+   model.transform.position-=bounds.center-holder.transform.position;
+   holder.transform.localScale=new Vector3(size.x/bounds.size.x,size.y/bounds.size.y,size.z/bounds.size.z);
+   holder.transform.localPosition=position;
+   if(parent)holder.transform.SetParent(parent,true);
+   return true;
+  }
+  void InstallVisualShell()
+  {
+   // Existing collision geometry and animated door roots remain authoritative.
+   for(int i=0;i<6;i++){
+    float z=12.7f+i*2.05f;
+    FitVisual("Floor1",new Vector3(0,.045f,z),new Vector3(4.1f,.07f,1.96f),Quaternion.identity);
+    foreach(int side in new[]{-1,1})FitVisual("Wall12",new Vector3(side*3.93f,1.55f,z),new Vector3(.28f,2.7f,1.98f),Quaternion.Euler(0,side*90,0));
+    FitVisual("TopWall4",new Vector3(0,4.24f,z),new Vector3(5.5f,.12f,1.98f),Quaternion.identity);
+   }
+   for(int i=0;i<2;i++){
+    float z=i==0?11:25;
+    FitVisual("Door",new Vector3(0,1.65f,z+(i==0?.4f:-.4f)),new Vector3(4.3f,3.2f,.16f),Quaternion.Euler(0,i==0?0:180,0),doors[i]);
+   }
   }
   void DressChamber(Material hull)
   {
