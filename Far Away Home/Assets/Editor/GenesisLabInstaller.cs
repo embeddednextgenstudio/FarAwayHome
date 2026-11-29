@@ -25,13 +25,22 @@ public static class GenesisLabInstaller {
  if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
  if(!AssetDatabase.IsValidFolder("Assets/Resources/Genesis"))AssetDatabase.CreateFolder("Assets/Resources","Genesis");
  var obj=Object.Instantiate(source);obj.name="Dr Elias Voss";obj.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+ if(PrefabUtility.IsPartOfPrefabInstance(obj))PrefabUtility.UnpackPrefabInstance(obj,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);
+ int removed=0;
+ foreach(var t in obj.GetComponentsInChildren<Transform>(true)){
+ if(!t||t==obj.transform)continue;
+ if(!t.name.StartsWith("Icosphere",System.StringComparison.OrdinalIgnoreCase))continue;
+ // Remove only standalone mesh helpers, never a skeleton or skinned body.
+ if(!t.GetComponent<MeshFilter>()||!t.GetComponent<MeshRenderer>()||t.childCount!=0||t.GetComponent<SkinnedMeshRenderer>())continue;
+ Object.DestroyImmediate(t.gameObject);removed++;
+ }
  foreach(var b in obj.GetComponentsInChildren<MonoBehaviour>(true)){
  if(!(b.GetType().Namespace??"").StartsWith("UMA"))Object.DestroyImmediate(b);
  }
  foreach(var c in obj.GetComponentsInChildren<Collider>(true))Object.DestroyImmediate(c);
  foreach(var a in obj.GetComponentsInChildren<Animator>(true)){a.applyRootMotion=false;a.fireEvents=false;}
  PrefabUtility.SaveAsPrefabAsset(obj,"Assets/Resources/Genesis/Scientist.prefab");Object.DestroyImmediate(obj);AssetDatabase.SaveAssets();
- EditorUtility.DisplayDialog("Genesis","Dedicated scientist installed. No civilian dialogue scripts are retained.","OK");
+ EditorUtility.DisplayDialog("Genesis","Dedicated scientist installed. Removed "+removed+" standalone Icosphere helpers. No civilian dialogue scripts are retained.","OK");
  }
 }
 #endif
