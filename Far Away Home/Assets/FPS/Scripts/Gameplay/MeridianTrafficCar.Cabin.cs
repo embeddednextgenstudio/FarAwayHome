@@ -178,7 +178,7 @@ namespace FarAwayHome.Gameplay
                 var desired = steeringRest * Quaternion.AngleAxis(-angle * 53f, Vector3.forward);
                 steeringWheel.localRotation = Quaternion.RotateTowards(steeringWheel.localRotation, desired, 135f * Time.deltaTime);
             }
-            if (takeover && stagedPlayer && door)
+            if (takeover && stagedPlayer && door && !CarInteractionMotion.IsPlaying(stagedPlayer))
             {
                 var animator = stagedPlayer.GetComponentInChildren<Animator>();
                 if (animator && animator.isHuman && animator.avatar && animator.avatar.isValid)
@@ -284,26 +284,30 @@ namespace FarAwayHome.Gameplay
                 !obstruction.transform.IsChildOf(transform))
                 from = focus + offset.normalized * Mathf.Max(.85f, obstruction.distance - .15f);
             chase.transform.SetPositionAndRotation(from, Quaternion.LookRotation(focus - from));
-            float duration = occupied ? 1.45f : .92f;
+            var entry = CarInteractionMotion.Play(stagedPlayer, "Entering Car");
+            var leaving = occupied ? CarInteractionMotion.Play(occupant, "Exiting Car") : null;
+            float duration = Mathf.Max(entry?.Duration ?? .92f, leaving?.Duration ?? 0f, 1.45f);
             Vector3 seatedPosition = occupied ? driver.transform.position : pavement;
+            Vector3 opposite = MountedVehicleCrew.GroundOutsideVehicle(transform,
+                transform.TransformPoint(new Vector3(2.15f,0f,.25f)),null);
             for (float t=0; t<duration && chase && stagingPlayer; t+=Time.deltaTime)
             {
-                doorAngle = Mathf.SmoothStep(0f, 68f, Mathf.Clamp01(t / .42f));
-                if (stagedPlayer) stagedPlayer.transform.position = Vector3.Lerp(pavement, pavement+transform.right*.44f, Mathf.Clamp01(t/.55f));
-                if (occupied && t >= .42f)
+                doorAngle = Mathf.SmoothStep(0f,68f,Mathf.Clamp01(t/.42f));
+                if (stagedPlayer) stagedPlayer.transform.position = Vector3.Lerp(pavement,seat.position-Vector3.up*.65f,Mathf.Clamp01(t/duration));
+                if (occupied && driver)
                 {
-                    Vector3 outside = pavement - transform.forward * .64f;
-                    float pull = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t-.42f)/.48f));
-                    driver.transform.position = Vector3.Lerp(seatedPosition, outside, pull);
-                    driver.transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(-transform.right), pull);
-                    if (pull >= 1f)
-                    {
-                        occupied = false;
-                        driver.Disembark(outside, true, transform.position);
-                        occupant = null;
-                    }
+                    float progress = Mathf.Clamp01(t/(leaving?.Duration ?? duration));
+                    driver.transform.position = Vector3.Lerp(seatedPosition,opposite,progress);
+                    driver.transform.rotation = Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(transform.right),progress);
                 }
                 yield return null;
+            }
+            entry?.Dispose();
+            leaving?.Dispose();
+            if (occupied && driver && takeover)
+            {
+                driver.Disembark(opposite,true,transform.position);
+                occupant=null;
             }
             if (!takeover || !chase || !stagingPlayer || !capsule) { RestoreAfterInteraction(); yield break; }
             if (stagedPlayer) Destroy(stagedPlayer);
