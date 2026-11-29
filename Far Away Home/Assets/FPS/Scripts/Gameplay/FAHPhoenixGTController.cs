@@ -120,8 +120,10 @@ namespace FarAwayHome.Gameplay
                 });
         }
 
+        bool carTransition;
         void Update()
         {
+            if(carTransition){throttle=steer=0; brake=true;return;}
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             UpdateEngineAudio();
             if (team.IsEscorting)
@@ -150,7 +152,7 @@ namespace FarAwayHome.Gameplay
                 brake = BrakePressed() || GamepadBraking();
                 handbrake = HandbrakePressed();
             }
-            if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) Exit();
+            if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) StartCoroutine(AnimateCarExit());
         }
         void FixedUpdate()
         {
@@ -176,7 +178,7 @@ namespace FarAwayHome.Gameplay
             WheelVisual(RearLeft,RearLeftVisual);
             WheelVisual(RearRight,RearRightVisual);
             UpdateStockWheels();
-            if (HasDriver) crew.UpdateSeating();
+            if (HasDriver && !carTransition) crew.UpdateSeating();
         }
         void BindStockWheels()
         {
@@ -262,9 +264,30 @@ namespace FarAwayHome.Gameplay
                 ChaseCamera.tag = "MainCamera";
                 PhotoMode.BeginMounted(ChaseCamera, player.GetComponent<PlayerCharacterController>());
             }
+            StartCoroutine(AnimateCarEntry());
+        }
+        System.Collections.IEnumerator AnimateCarEntry(){yield return AnimateCrew(true);}
+        System.Collections.IEnumerator AnimateCarExit(){yield return AnimateCrew(false);Exit();}
+        System.Collections.IEnumerator AnimateCrew(bool entering)
+        {
+            var actor=crew.Driver;
+            if(!actor || !DriverSeat.Seat || crew.AllyDriving)yield break;
+            var motion=CarInteractionMotion.Play(actor,entering?"Entering Car":"Exiting Car");
+            if(!motion)yield break;
+            carTransition=true;
+            var seated=actor.transform.position;
+            var outside=MountedVehicleCrew.GroundOutsideVehicle(transform,transform.TransformPoint(new Vector3(-2.2f,0,0)),actor.transform);
+            for(float t=0;t<motion.Duration && actor && IsDriving;t+=Time.deltaTime){
+                float u=Mathf.Clamp01(t/motion.Duration);
+                actor.transform.position=Vector3.Lerp(entering?outside:seated,entering?seated:outside,u);
+                yield return null;
+            }
+            if(motion)motion.Dispose();
+            carTransition=false;
         }
         internal void Exit()
         {
+            StopAllCoroutines();carTransition=false;
             vehicleInput?.ClearMountedControl(this);
             if (escort) escort.StopEscort();
             escort=null;
