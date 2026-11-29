@@ -26,7 +26,6 @@ public sealed class LakeResortWorld:MonoBehaviour {
      var dressed=new HashSet<Transform>();
      var active=new List<Transform>();
      var accents=new List<Material>();
-     var effects=new List<ParticleSystem>();
      var lamps=new List<Light>();
      float nextScan=0;
      while(true){
@@ -37,7 +36,6 @@ public sealed class LakeResortWorld:MonoBehaviour {
                  var root=DressCityTower(t,accents);
                  if(root){
                      active.Add(root);
-                     effects.AddRange(root.GetComponentsInChildren<ParticleSystem>());
                      lamps.AddRange(root.GetComponentsInChildren<Light>());
                  }
                  yield return null;
@@ -47,14 +45,6 @@ public sealed class LakeResortWorld:MonoBehaviour {
          var camera=Camera.main;
          if(player||camera){
              Vector3 eye=player?player.transform.position:camera.transform.position;
-             foreach(var ps in effects){
-                 if(!ps)continue;
-                 Vector3 offset=ps.transform.position-eye;
-                 offset.y=0f;
-                 bool near=offset.sqrMagnitude<220f*220f;
-                 if(near&&!ps.isPlaying){ps.Play();}
-                 else if(!near&&ps.isPlaying)ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-             }
              foreach(var lamp in lamps)if(lamp)lamp.enabled=(lamp.transform.position-eye).sqrMagnitude<45f*45f;
          }
          for(int i=0;i<accents.Count;i++){
@@ -157,24 +147,20 @@ public sealed class LakeResortWorld:MonoBehaviour {
      g.transform.localScale=new Vector3(radius*2,(b-a).magnitude*.5f,radius*2);
      g.GetComponent<Renderer>().sharedMaterial=material;Destroy(g.GetComponent<Collider>());
  }
- Material citySteamMaterial;
  void TowerSteam(Transform root,Vector3 at){
      var t=Point("Pressure exhaust steam",at,root);var ps=t.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.55f,1.05f);main.startColor=new Color(.8f,.85f,.88f,.48f);main.maxParticles=48;main.cullingMode=ParticleSystemCullingMode.AlwaysSimulate;main.simulationSpace=ParticleSystemSimulationSpace.World;
+     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.55f,1.05f);main.startColor=new Color(.8f,.85f,.88f,.48f);main.maxParticles=48;main.cullingMode=ParticleSystemCullingMode.Automatic;main.prewarm=true;main.simulationSpace=ParticleSystemSimulationSpace.World;
      var emission=ps.emission;emission.rateOverTime=8f;
      var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=16f;shape.radius=.15f;shape.rotation=new Vector3(-90,0,0);
      var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1f,AnimationCurve.Linear(0,.5f,1,3.8f));
      var fade=ps.colorOverLifetime;fade.enabled=true;var gradient=new Gradient();gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.15f),new GradientAlphaKey(0,1)});fade.color=gradient;
      var noise=ps.noise;noise.enabled=true;noise.strength=.32f;noise.frequency=.5f;
      var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader){Destroy(t.gameObject);return;}
-     var mat=citySteamMaterial;
-     if(!mat){
-     mat=new Material(shader){name="Helix soft steam"};owned.Add(mat);citySteamMaterial=mat;
+     var mat=new Material(shader){name="Helix soft steam"};owned.Add(mat);
      var tex=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};owned.Add(tex);
      for(int y=0;y<64;y++)for(int x=0;x<64;x++){float d=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;float a=Mathf.Pow(Mathf.Clamp01(1-d),1.6f)*Mathf.Lerp(.55f,1f,Mathf.PerlinNoise(x*.12f,y*.12f));tex.SetPixel(x,y,new Color(1,1,1,a));}tex.Apply();
      mat.SetTexture("_BaseMap",tex);mat.SetFloat("_Surface",1);mat.SetFloat("_Blend",0);mat.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);mat.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);mat.SetFloat("_ZWrite",0);mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");mat.renderQueue=3000;
-     }
-     var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=mat;renderer.shadowCastingMode=ShadowCastingMode.Off;ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+     var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=mat;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.renderMode=ParticleSystemRenderMode.Billboard;ps.Play(true);
  }
  void SandTexture(){const int n=256;var t=new Texture2D(n,n,TextureFormat.RGB24,true){name="Helix sand grains and wind ripples",wrapMode=TextureWrapMode.Repeat,anisoLevel=4};var pixels=new Color[n*n];var rng=new System.Random(414);for(int y=0;y<n;y++)for(int x=0;x<n;x++){float ripple=Mathf.Sin((y+Mathf.Sin(x*.049f)*3)*.32f)*.035f;float noise=Mathf.PerlinNoise(x*.03125f,y*.03125f)*.12f+(float)rng.NextDouble()*.07f;pixels[y*n+x]=new Color(.79f+ripple+noise,.70f+ripple+noise,.54f+ripple+noise);}t.SetPixels(pixels);t.Apply(true,true);owned.Add(t);sand.SetTexture("_BaseMap",t);}
  void Beach(){int nx=52,nz=36;var v=new List<Vector3>();var uv=new List<Vector2>();var tris=new List<int>();for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){float px=-143+x*1.4f,pz=-59+z*1.4f;float r=new Vector2(px/lake.Radius.x,pz/lake.Radius.y).magnitude;float h=Mathf.Lerp(-4.2f,.36f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,1,r)));if(r>1)h+=Mathf.Sin(px*.07f)*Mathf.Sin(pz*.05f)*.13f;v.Add(new Vector3(px,h+.045f,pz));uv.Add(new Vector2(px/3,pz/3));if(x<nx&&z<nz){int a=z*(nx+1)+x;tris.AddRange(new[]{a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2});}}
