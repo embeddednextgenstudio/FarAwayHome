@@ -64,6 +64,9 @@ namespace FarAwayHome.Gameplay
             if(!director||!director.TryCallFreeJet())
                 FindAnyObjectByType<FreeRoamSession>()?.Notify("Fighter unavailable. Return to open ground in free roam.");
         }
+        static bool orbitalReturnSaved;
+        static Vector3 orbitalReturnOrigin, orbitalReturnEntry;
+        static Quaternion orbitalReturnFacing;
         internal static bool DepartOrbitalStation()
         {
             if(!streetDirector){Debug.LogWarning("[Airlock] Free roam flight controller missing.");return false;}
@@ -88,7 +91,8 @@ namespace FarAwayHome.Gameplay
             if(!asset){if(departing)Debug.LogWarning("[Airlock] Fighter prefab missing.");return false;}
             if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station")){Debug.LogWarning("[Airlock] Station prefab missing.");return false;}
             if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;}
-            else if(OrbitalStationHub.Contains(freeJetOrigin)||freeJetOrigin==Vector3.zero){Debug.LogWarning("[Airlock] Original Mars boarding location missing.");return false;}
+            else if(orbitalReturnSaved){freeJetOrigin=orbitalReturnOrigin;freeJetFacing=orbitalReturnFacing;freeEntry=orbitalReturnEntry;}
+            else {Debug.LogWarning("[Airlock] No saved docking journey; board from Mars and dock again.");return false;}
             if(!departing&&Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
             freeJet=Fighter(asset,transform,"Free roam interceptor");
             freeJetLayer=freeJet.gameObject.layer;
@@ -502,6 +506,8 @@ namespace FarAwayHome.Gameplay
         }
         void EndFreeJet(bool docked=false)
         {
+            if(docked){orbitalReturnOrigin=freeJetOrigin;orbitalReturnFacing=freeJetFacing;orbitalReturnEntry=freeEntry;orbitalReturnSaved=true;Debug.Log("[Airlock] Mars return coordinates saved: "+orbitalReturnOrigin);}
+            else orbitalReturnSaved=false;
             freeDepartureAt=-1f;freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
             ClearFreeOrbit();freeInSpace=false;
             if(freeDust)Destroy(freeDust);freeDust=null;
