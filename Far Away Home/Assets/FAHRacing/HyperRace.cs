@@ -82,7 +82,7 @@ namespace FAH.Racing
    }
    Box("Reception counter",origin+new Vector3(0,.55f,6),new Vector3(4,1.1f,1),dark);
    Label("HYPER RACING",origin+new Vector3(0,4.4f,-2.3f),.42f);
-   Label("RACE REGISTRATION • TICKETS",origin+new Vector3(0,2.7f,7),.16f);
+   Label("RACE REGISTRATION • FREE ENTRY",origin+new Vector3(0,2.7f,7),.16f);
    desk=new GameObject("Race registrar").transform;desk.SetParent(world.transform);desk.position=origin+new Vector3(0,0,7.2f);
    if(SafeVisual(receptionistVisual)) Instantiate(receptionistVisual,desk,false);
    else {Box("Registrar body",desk.position+Vector3.up*.85f,new Vector3(.55f,1.2f,.4f),cyan);Box("Registrar head",desk.position+Vector3.up*1.65f,new Vector3(.35f,.35f,.35f),metal);}
@@ -166,9 +166,9 @@ namespace FAH.Racing
    var visual=hovercraftVisual?hovercraftVisual:Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
    if(!SafeVisual(visual)){notice="The racing hovercraft could not be loaded.";return;}
    if(pilotVisuals!=null)foreach(var p in pilotVisuals)if(p && !SafeVisual(p)){notice="Pilot models must be visual-only.";return;}
-   var economy=FreeRoamEconomy.Instance;
-   if(!economy || economy.Data.credits<TicketPrice){notice="A race ticket costs 10 credits.";return;}
-   economy.Data.credits-=TicketPrice;economy.Commit();cockpit=false;
+   // Free registration until the ticket economy is ready.
+   cockpit=false;notice="";
+   if(!world.activeSelf)world.SetActive(true);
    SetCircuitVisibility(true);
    player=actor;previousCamera=view;vehicles=new GameObject("Hyper Racing | Active grid");vehicles.transform.SetParent(world.transform);
    string[] names={"Player","Main Ally","Asuna","Helix rival"};
@@ -302,10 +302,10 @@ namespace FAH.Racing
    GUI.Box(panel, "HYPER RACING");
    float x = panel.x+18f;
    float w = panel.width-36f;
-   GUI.Label(new Rect(x,panel.y+31f,w,24f), "Choose a circuit · Ticket: 10 CR");
+   GUI.Label(new Rect(x,panel.y+31f,w,24f), "Choose a circuit · Free entry");
    for (int i = 0; i < tracks.Length; i++)
     DrawMenuButton(new Rect(x,panel.y+60f+43f*i,w,37f), i, tracks[i].name + (i==selected?"  ✓":""));
-   DrawMenuButton(new Rect(x,panel.y+155f,w,43f), StartRow, "Buy ticket & race");
+   DrawMenuButton(new Rect(x,panel.y+155f,w,43f), StartRow, "Start race");
    DrawMenuButton(new Rect(x,panel.y+204f,w,34f), CloseRow, "Close");
    GUI.Label(new Rect(x,panel.y+243f,w,22f), "D-pad / stick to move   ·   A to select   ·   B to close");
    GUI.Label(new Rect(x,panel.y+266f,w,38f), notice);
@@ -342,7 +342,7 @@ namespace FAH.Racing
    if (choice==CloseRow) { InterfaceAudio.Play(InterfaceAudio.Cue.Close);CloseDialogue();return; }
    InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
    if (choice==StartRow) Begin(player);
-   else { selected=choice;menuFocus=StartRow;notice=""; }
+   else if(choice>=0 && choice<tracks.Length) { selected=choice;menuFocus=StartRow;notice=""; }
   }
 
   void UpdateResultsMenu(Keyboard keys, Gamepad pad)
