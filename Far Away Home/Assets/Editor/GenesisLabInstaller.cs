@@ -20,6 +20,27 @@ public static class GenesisLabInstaller {
  [MenuItem("Tools/Far Away Home/Missions/Assign Genesis Scientist")]
  public static void AssignScientist(){
  var source=Selection.activeObject as GameObject;
+ if(!source || !EditorUtility.IsPersistent(source) || !source.GetComponentInChildren<Animator>(true)) source=FindVoss();
+ Assign(source,true);
+ }
+ static GameObject FindVoss(){
+ foreach(var guid in AssetDatabase.FindAssets("Voss",new[]{"Assets"})){
+ var path=AssetDatabase.GUIDToAssetPath(guid);
+ if(path.StartsWith("Assets/Resources/Genesis/"))continue;
+ var model=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+ if(model && model.name.IndexOf("Voss",System.StringComparison.OrdinalIgnoreCase)>=0 && model.GetComponentInChildren<Animator>(true))return model;
+ }
+ return null;
+ }
+ [InitializeOnLoadMethod]
+ static void AutoAssign(){
+ EditorApplication.delayCall+=()=>{
+ if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)return;
+ if(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Genesis/Scientist.prefab"))return;
+ var source=FindVoss();if(source)Assign(source,false);
+ };
+ }
+ static void Assign(GameObject source,bool interactive){
  if(!source||!EditorUtility.IsPersistent(source)||!source.GetComponentInChildren<Animator>(true)){
  EditorUtility.DisplayDialog("Genesis","Select a new clothed humanoid character prefab or FBX in the Project window, then run this command again.","OK");return;}
  if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
@@ -40,7 +61,8 @@ public static class GenesisLabInstaller {
  foreach(var c in obj.GetComponentsInChildren<Collider>(true))Object.DestroyImmediate(c);
  foreach(var a in obj.GetComponentsInChildren<Animator>(true)){a.applyRootMotion=false;a.fireEvents=false;}
  PrefabUtility.SaveAsPrefabAsset(obj,"Assets/Resources/Genesis/Scientist.prefab");Object.DestroyImmediate(obj);AssetDatabase.SaveAssets();
- EditorUtility.DisplayDialog("Genesis","Dedicated scientist installed. Removed "+removed+" standalone Icosphere helpers. No civilian dialogue scripts are retained.","OK");
+ Debug.Log("Genesis: assigned "+source.name+"; removed "+removed+" Icosphere helpers.");
+ if(interactive)EditorUtility.DisplayDialog("Genesis","Dedicated scientist installed. Removed "+removed+" standalone Icosphere helpers. No civilian dialogue scripts are retained.","OK");
  }
 }
 #endif
