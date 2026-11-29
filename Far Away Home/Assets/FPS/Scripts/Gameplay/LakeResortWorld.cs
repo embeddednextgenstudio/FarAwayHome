@@ -11,7 +11,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
  LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Register(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
  static void Loaded(Scene scene,LoadSceneMode mode){if(scene.name!="Main_Scene"||FindAnyObjectByType<LakeResortWorld>())return;var prefab=Resources.Load<LakeResortWorld>("LakeHelixResort");if(prefab)Instantiate(prefab);}
- void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>());}}
+ void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>()); AddBeachCampfire(shore.GetComponent<MeshCollider>());}}
  void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
  Material Mat(string n,Color c,float smooth=.3f,float metallic=0){var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=n};m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",smooth);m.SetFloat("_Metallic",metallic);owned.Add(m);return m;}
  GameObject Box(string n,Vector3 p,Vector3 size,Material m,Transform parent=null,bool solid=true){var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=n;g.transform.SetParent(parent?parent:transform,false);g.transform.localPosition=p;g.transform.localScale=size;g.GetComponent<Renderer>().sharedMaterial=m;if(!solid)Destroy(g.GetComponent<Collider>());return g;}
@@ -274,6 +274,68 @@ public sealed class LakeResortWorld:MonoBehaviour {
      var hours = npc.gameObject.AddComponent<ResortPatronHours>();
      hours.SetHours(7f + index, 20f + index, npc.position);
      npc.gameObject.SetActive(true);
+ }
+ void AddBeachCampfire(MeshCollider beach)
+ {
+     if(!beach)return;
+     // Choose dry sand away from the boardwalk, loungers and sports entrance.
+     Vector3 center=Vector3.zero;bool found=false;
+     foreach(var candidate in new[]{new Vector3(-138,0,-25),new Vector3(-138,0,-39),new Vector3(-138,0,-15)}){
+         Vector3 world=transform.TransformPoint(candidate);
+         if(!beach.Raycast(new Ray(world+Vector3.up*6f,Vector3.down),out var hit,12f)||hit.point.y<lake.HeightAt(hit.point)+.15f)continue;
+         center=transform.InverseTransformPoint(hit.point);found=true;break;
+     }
+     if(!found)return;
+     var root=Point("Helix beach campfire gathering",center);
+     var rock=Mat("Campfire basalt stones",new Color(.23f,.18f,.15f),.15f);
+     var charred=Mat("Charred firewood",new Color(.12f,.065f,.035f),.12f);
+     var ember=Mat("Glowing coal bed",new Color(.45f,.12f,.025f));ember.EnableKeyword("_EMISSION");ember.SetColor("_EmissionColor",new Color(2.5f,.35f,.025f));
+     for(int i=0;i<14;i++){
+         float a=i*Mathf.PI*2f/14f;
+         var g=GameObject.CreatePrimitive(PrimitiveType.Sphere);g.name="Basalt fire ring";g.transform.SetParent(root,false);
+         g.transform.localPosition=new Vector3(Mathf.Cos(a)*.82f,.12f,Mathf.Sin(a)*.82f);
+         g.transform.localScale=new Vector3(.43f,.27f,.38f);g.GetComponent<Renderer>().sharedMaterial=rock;Destroy(g.GetComponent<Collider>());
+     }
+     for(int i=0;i<5;i++){
+         float a=i*1.2566f;Vector3 d=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+         TowerPipe(root,-d*.55f+Vector3.up*.13f,d*.55f+Vector3.up*.27f,.095f,charred);
+     }
+     Box("Glowing coals",new Vector3(0,.08f,0),new Vector3(.85f,.12f,.85f),ember,root,false);
+     TowerSteam(root,new Vector3(0,.4f,0));
+     var smoke=root.GetComponentInChildren<ParticleSystem>();
+     if(smoke){var main=smoke.main;main.startColor=new Color(.32f,.28f,.25f,.28f);main.startSize=new ParticleSystem.MinMaxCurve(.25f,.5f);var emission=smoke.emission;emission.rateOverTime=4f;}
+     TowerDamageParticles(root,false);TowerDamageParticles(root,true);
+     foreach(var ps in root.GetComponentsInChildren<ParticleSystem>()){
+         if(ps==smoke)continue;
+         bool spark=ps.gameObject.name=="Electrical sparks";ps.gameObject.name=spark?"Rising campfire embers":"Campfire flames";
+         ps.transform.localPosition=Vector3.up*.25f;
+         var main=ps.main;main.startSpeed=spark?new ParticleSystem.MinMaxCurve(.7f,1.8f):new ParticleSystem.MinMaxCurve(.45f,1.1f);
+         main.gravityModifier=spark?-.08f:0f;main.startSize=spark?.035f:.45f;
+         var emission=ps.emission;emission.rateOverTime=spark?6f:24f;
+         var shape=ps.shape;shape.angle=18f;shape.radius=.32f;
+     }
+     var light=Point("Warm campfire light",new Vector3(0,.85f,0),root).gameObject.AddComponent<Light>();
+     light.type=LightType.Point;light.color=new Color(1f,.39f,.12f);light.range=8f;light.intensity=3f;light.shadows=LightShadows.None;
+     StartCoroutine(FlickerCampfire(light));
+     var seats=new List<Transform>();var avatars=new List<GameObject>();
+     var population=FindAnyObjectByType<MarsUmaPopulation>();
+     for(int i=0;i<4;i++){
+         float a=(i+.5f)*Mathf.PI*2f/5f;Vector3 d=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+         Vector3 p=d*2.15f;Vector3 world=root.TransformPoint(p);
+         if(!beach.Raycast(new Ray(world+Vector3.up*4f,Vector3.down),out var hit,8f)||hit.point.y<lake.HeightAt(hit.point)+.12f)continue;
+         p=root.InverseTransformPoint(hit.point);
+         var bench=Box("Campfire timber seat",p+Vector3.up*.24f,new Vector3(.85f,.46f,.48f),wood,root,false);
+         bench.transform.localRotation=Quaternion.LookRotation(-d);
+         var model=ResortHumanMotion.PopulationModel(population,i%2==1,i+5);
+         if(!model)continue;
+         var seat=Point("Campfire guest seat",p+Vector3.up*.55f,root);seat.localRotation=Quaternion.LookRotation(-d);
+         seats.Add(seat);avatars.Add(model);
+     }
+     if(avatars.Count>0){var patrons=root.gameObject.AddComponent<VenuePatrons>();patrons.Avatars=avatars.ToArray();patrons.Seats=seats.ToArray();}
+ }
+ System.Collections.IEnumerator FlickerCampfire(Light light)
+ {
+     while(light){light.intensity=2.1f+Mathf.PerlinNoise(Time.time*5f,17f)*2.3f;yield return new WaitForSeconds(.08f);}
  }
  void AddBeachVisitors(MeshCollider beach)
  {
