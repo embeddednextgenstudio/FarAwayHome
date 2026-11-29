@@ -119,6 +119,58 @@ namespace FarAwayHome.Gameplay
             wetRenderers.Clear();SurfaceWetness=0f;nextWetScan=0f;nextWetUpdate=0f;
         }
 
+        ParticleSystem splashes;
+        AudioSource rainAudio;
+        AudioClip rainClip;
+        float nextSplash;
+        void ConfigureRain()
+        {
+            if(!RainParticles)return;
+            var main=RainParticles.main;
+            main.startSpeed=0;main.startLifetime=.85f;main.startSize=new ParticleSystem.MinMaxCurve(.012f,.026f);
+            main.startColor=new Color(.72f,.8f,.86f,.24f);main.maxParticles=2200;
+            var velocity=RainParticles.velocityOverLifetime;
+            velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
+            velocity.x=2f;velocity.y=-17f;velocity.z=.4f;
+            var renderer=RainParticles.GetComponent<ParticleSystemRenderer>();
+            renderer.lengthScale=1.5f;renderer.velocityScale=.018f;
+            if(!splashes){
+                var go=new GameObject("Local rain impacts");go.transform.SetParent(transform,false);
+                splashes=go.AddComponent<ParticleSystem>();splashes.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var m=splashes.main;m.loop=true;m.startLifetime=.23f;m.startSize=new ParticleSystem.MinMaxCurve(.025f,.055f);
+                m.startSpeed=0;m.gravityModifier=1.5f;m.simulationSpace=ParticleSystemSimulationSpace.World;m.maxParticles=500;
+                m.startColor=new Color(.76f,.83f,.88f,.28f);
+                var e=splashes.emission;e.enabled=false;var shape=splashes.shape;shape.enabled=false;
+                splashes.GetComponent<ParticleSystemRenderer>().sharedMaterial=renderer.sharedMaterial;splashes.Play();
+            }
+            if(!rainAudio){
+                const int rate=22050;var samples=new float[rate*4];var random=new System.Random(42);float low=0;
+                for(int i=0;i<samples.Length;i++){float white=(float)random.NextDouble()*2-1;low=.91f*low+.09f*white;samples[i]=.32f*low+.065f*white;}
+                rainClip=AudioClip.Create("Rain ambience",samples.Length,1,rate,false);rainClip.SetData(samples,0);
+                rainAudio=gameObject.AddComponent<AudioSource>();rainAudio.clip=rainClip;rainAudio.loop=true;rainAudio.spatialBlend=0;rainAudio.volume=0;
+            }
+        }
+        void UpdateRainDetail()
+        {
+            if(rainAudio){
+                rainAudio.volume=rainAmount*.38f;
+                if(rainAmount>.02f&&!rainAudio.isPlaying)rainAudio.Play();
+                else if(rainAmount<=.02f&&rainAudio.isPlaying)rainAudio.Stop();
+            }
+            if(!splashes||!FollowTarget||rainAmount<.05f||Time.time<nextSplash)return;
+            nextSplash=Time.time+.07f;
+            for(int i=0;i<Mathf.CeilToInt(rainAmount*9);i++){
+                Vector2 offset=Random.insideUnitCircle*14;
+                Vector3 origin=FollowTarget.position+new Vector3(offset.x,3,offset.y);
+                if(!Physics.Raycast(origin,Vector3.down,out var hit,12,~0,QueryTriggerInteraction.Ignore))continue;
+                if(hit.normal.y<.65f||!hit.collider.GetComponentInParent<CinderRoadSurface>())continue;
+                for(int j=0;j<3;j++){
+                    var p=new ParticleSystem.EmitParams{position=hit.point+hit.normal*.035f,velocity=Vector3.up*Random.Range(.4f,1.3f)+Random.insideUnitSphere*.5f};
+                    splashes.Emit(p,1);
+                }
+            }
+        }
+        void OnDestroy(){if(rainClip)Destroy(rainClip);}
         float timer;
         float rainAmount;
         float snowAmount;
@@ -127,6 +179,7 @@ namespace FarAwayHome.Gameplay
         WeatherMode lastMode;
         void OnEnable()
         {
+            if(Application.isPlaying)ConfigureRain();
             timer = 0f;
             lightningTimer = Random.Range(MinimumLightningInterval, Mathf.Max(MinimumLightningInterval,MaximumLightningInterval));
             lastMode = Mode;
@@ -135,6 +188,8 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             RestoreWetSurfaces();
+            if(rainAudio)rainAudio.Stop();
+            if(splashes)splashes.Clear();
             SetEmission(RainParticles,0f);
             SetEmission(SnowParticles,0f);
             if (LightningLight) LightningLight.enabled = false;
@@ -167,7 +222,8 @@ namespace FarAwayHome.Gameplay
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
             UpdateWetSurfaces(dt);
-            SetEmission(RainParticles,rainAmount * 230f);
+            SetEmission(RainParticles,rainAmount * 1250f);
+            UpdateRainDetail();
             SetEmission(SnowParticles,snowAmount * 55f);
             if (Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
             {
