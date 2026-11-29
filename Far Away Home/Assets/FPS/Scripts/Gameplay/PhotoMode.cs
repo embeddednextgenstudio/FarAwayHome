@@ -298,6 +298,7 @@ namespace FarAwayHome.Gameplay
             try
             {
                 frame = ScreenCapture.CaptureScreenshotAsTexture();
+                FAHRealisticSound.Play("photo",Vector3.zero,.4f,false);
                 if (!frame) throw new IOException("The current frame could not be captured.");
                 Directory.CreateDirectory(PhotoFolder);
                 File.WriteAllBytes(NewPhotoPath(DateTime.Now), frame.EncodeToPNG());
