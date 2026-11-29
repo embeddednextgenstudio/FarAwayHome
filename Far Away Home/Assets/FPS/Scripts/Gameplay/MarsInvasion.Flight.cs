@@ -100,8 +100,8 @@ namespace FarAwayHome.Gameplay
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
-            if(freeInSpace && freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f &&
-                (keys?.eKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true)){
+            if(freeInSpace && freeStation && Vector3.Distance(freeJet.position,freeStation.position)<350f &&
+                (keys?.eKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true || pad?.buttonWest.wasPressedThisFrame==true)){
                 if(OrbitalStationHub.Ensure()){
                     freeDockAt=Time.unscaledTime;freeDockStart=freeJet.position;freeDockRotation=freeJet.rotation;
                     Debug.Log("[Orbital docking] Clearance accepted; approach started.");
@@ -109,7 +109,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if(Time.unscaledTime-freeJetStart>.5f&&((!freeInSpace&&keys?.eKey.wasPressedThisFrame==true)||(freeInSpace&&keys?.rKey.wasPressedThisFrame==true)||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
-                if(freeInSpace&&!player.IsDead){BeginFreeTransition(-1);return;}
+                if(freeInSpace&&!player.IsDead){Debug.Log("[Orbital flight] Explicit Mars return command accepted.");BeginFreeTransition(-1);return;}
                 EndFreeJet();return;
             }
             if(Time.timeScale<=0f||PhotoMode.IsActive)return;
@@ -531,7 +531,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
-                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A: dock · R / X: re-enter Mars" : "Explore orbit · R / X: re-enter Mars") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
+                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A / X: dock · R: return to Mars" : "Explore orbit · R / X: re-enter Mars") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
         }
 
         void PreparePursuit()
