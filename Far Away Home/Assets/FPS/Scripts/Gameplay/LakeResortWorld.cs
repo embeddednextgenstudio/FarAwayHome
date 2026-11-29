@@ -81,6 +81,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
      // Adopt authored scene instances independently, without duplicating models.
      AdoptBeachVisitor("Diana", pool, beach, 2);
      AdoptBeachVisitor("Lolian", pool, beach, 3);
+     AdoptBeachVisitor("Frank", pool, beach, 4);
  }
  void AdoptBeachVisitor(string characterName, CommunalPool pool, MeshCollider beach, int slot)
  {
