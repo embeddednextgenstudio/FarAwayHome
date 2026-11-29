@@ -304,34 +304,76 @@ public sealed class LakeResortWorld:MonoBehaviour {
      TowerSteam(root,new Vector3(0,.4f,0));
      var smoke=root.GetComponentInChildren<ParticleSystem>();
      if(smoke){var main=smoke.main;main.startColor=new Color(.32f,.28f,.25f,.28f);main.startSize=new ParticleSystem.MinMaxCurve(.25f,.5f);var emission=smoke.emission;emission.rateOverTime=4f;}
-     TowerDamageParticles(root,false);TowerDamageParticles(root,true);
-     foreach(var ps in root.GetComponentsInChildren<ParticleSystem>()){
-         if(ps==smoke)continue;
-         bool spark=ps.gameObject.name=="Electrical sparks";ps.gameObject.name=spark?"Rising campfire embers":"Campfire flames";
-         ps.transform.localPosition=Vector3.up*.25f;
-         var main=ps.main;main.startSpeed=spark?new ParticleSystem.MinMaxCurve(.7f,1.8f):new ParticleSystem.MinMaxCurve(.45f,1.1f);
-         main.gravityModifier=spark?-.08f:0f;main.startSize=spark?.035f:.45f;
-         var emission=ps.emission;emission.rateOverTime=spark?6f:24f;
-         var shape=ps.shape;shape.angle=18f;shape.radius=.32f;
-     }
+     CampfireParticles(root,false);CampfireParticles(root,true);
+     AddCampfireAudio(root);
      var light=Point("Warm campfire light",new Vector3(0,.85f,0),root).gameObject.AddComponent<Light>();
      light.type=LightType.Point;light.color=new Color(1f,.39f,.12f);light.range=8f;light.intensity=3f;light.shadows=LightShadows.None;
      StartCoroutine(FlickerCampfire(light));
      var seats=new List<Transform>();var avatars=new List<GameObject>();
      var population=FindAnyObjectByType<MarsUmaPopulation>();
-     for(int i=0;i<4;i++){
+     for(int i=0;i<5;i++){
          float a=(i+.5f)*Mathf.PI*2f/5f;Vector3 d=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
          Vector3 p=d*2.15f;Vector3 world=root.TransformPoint(p);
          if(!beach.Raycast(new Ray(world+Vector3.up*4f,Vector3.down),out var hit,8f)||hit.point.y<lake.HeightAt(hit.point)+.12f)continue;
          p=root.InverseTransformPoint(hit.point);
-         var bench=Box("Campfire timber seat",p+Vector3.up*.24f,new Vector3(.85f,.46f,.48f),wood,root,false);
-         bench.transform.localRotation=Quaternion.LookRotation(-d);
+         Vector3 tangent=new Vector3(-d.z,0,d.x);
+         TowerPipe(root,p+Vector3.up*.24f-tangent*.58f,p+Vector3.up*.24f+tangent*.58f,.24f,wood);
+         for(int end=-1;end<=1;end+=2)
+             TowerPipe(root,p+Vector3.up*.24f+tangent*end*.58f,p+Vector3.up*.24f+tangent*end*.59f,.19f,charred);
+         if(i==4){
+             var spot=Point("Relax at the campfire",center+ p+Vector3.up*.48f);
+             spot.localRotation=Quaternion.LookRotation(-d);
+             var activity=spot.gameObject.AddComponent<LakeResortExercise>();
+             activity.Activity=LakeResortExercise.Use.Relax;activity.Label="Relax at the campfire";activity.Avatar=PlayerAvatar;
+             activity.ViewPoint=Point("Campfire relaxation camera",new Vector3(3f,1.8f,-2f),spot);
+             continue;
+         }
          var model=ResortHumanMotion.PopulationModel(population,i%2==1,i+5);
          if(!model)continue;
          var seat=Point("Campfire guest seat",p+Vector3.up*.55f,root);seat.localRotation=Quaternion.LookRotation(-d);
          seats.Add(seat);avatars.Add(model);
      }
      if(avatars.Count>0){var patrons=root.gameObject.AddComponent<VenuePatrons>();patrons.Avatars=avatars.ToArray();patrons.Seats=seats.ToArray();}
+ }
+ void CampfireParticles(Transform root,bool sparks)
+ {
+     var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader)return;
+     var tex=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};owned.Add(tex);
+     for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+         float v=y/63f,u=(x-31.5f)/31.5f;
+         float width=Mathf.Lerp(.88f,.08f,v);
+         float alpha=Mathf.Clamp01(1f-Mathf.Abs(u+.12f*Mathf.Sin(v*9f))/width)*Mathf.Sin(v*Mathf.PI);
+         tex.SetPixel(x,y,new Color(1f,1f,1f,alpha));
+     }
+     tex.Apply();var mat=new Material(shader){name="Campfire additive flame",renderQueue=3000};owned.Add(mat);
+     mat.SetTexture("_BaseMap",tex);mat.SetFloat("_Surface",1);mat.SetFloat("_ZWrite",0);
+     mat.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);mat.SetFloat("_DstBlend",(float)BlendMode.One);mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+     var ps=Point(sparks?"Flying embers":"Tall animated flames",Vector3.up*.24f,root).gameObject.AddComponent<ParticleSystem>();
+     ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+     var main=ps.main;main.loop=true;main.prewarm=true;main.simulationSpace=ParticleSystemSimulationSpace.World;
+     main.maxParticles=96;main.startLifetime=sparks?new ParticleSystem.MinMaxCurve(1f,2f):new ParticleSystem.MinMaxCurve(.65f,1.2f);
+     main.startSpeed=sparks?new ParticleSystem.MinMaxCurve(1f,2.4f):new ParticleSystem.MinMaxCurve(.65f,1.3f);
+     main.startSize=sparks?new ParticleSystem.MinMaxCurve(.035f,.07f):new ParticleSystem.MinMaxCurve(.65f,1.15f);
+     main.startColor=new Color(1f,.8f,.3f,1f);main.gravityModifier=sparks?-.04f:0f;
+     var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.radius=.32f;shape.angle=12f;shape.rotation=new Vector3(-90,0,0);
+     var emission=ps.emission;emission.rateOverTime=sparks?12f:65f;
+     var fade=ps.colorOverLifetime;fade.enabled=true;var gradient=new Gradient();
+     gradient.SetKeys(new[]{new GradientColorKey(new Color(1f,1f,.6f),0),new GradientColorKey(new Color(1f,.32f,.04f),.55f),new GradientColorKey(new Color(.65f,.06f,.01f),1)},new[]{new GradientAlphaKey(.8f,0),new GradientAlphaKey(1f,.2f),new GradientAlphaKey(0,1)});fade.color=gradient;
+     var noise=ps.noise;noise.enabled=true;noise.strength=.18f;noise.frequency=1.3f;
+     var pr=ps.GetComponent<ParticleSystemRenderer>();pr.sharedMaterial=mat;pr.renderMode=ParticleSystemRenderMode.Billboard;pr.shadowCastingMode=ShadowCastingMode.Off;ps.Play(true);
+ }
+ void AddCampfireAudio(Transform root)
+ {
+     const int rate=22050;var samples=new float[rate*8];var rng=new System.Random(812);
+     float low=0,pop=0;
+     for(int i=0;i<samples.Length;i++){
+         float white=(float)(rng.NextDouble()*2-1);low=low*.96f+white*.04f;
+         if(rng.NextDouble()<.0018)pop=.2f+(float)rng.NextDouble()*.65f;
+         samples[i]=(low*.28f+white*pop*.32f)*Mathf.Clamp01(Mathf.Min(i,samples.Length-1-i)/220f);
+         pop*=.975f;
+     }
+     var clip=AudioClip.Create("Procedural fire crackle",samples.Length,1,rate,false);clip.SetData(samples,0);owned.Add(clip);
+     var audio=root.gameObject.AddComponent<AudioSource>();audio.clip=clip;audio.loop=true;audio.spatialBlend=1;audio.minDistance=2;audio.maxDistance=16;audio.volume=.45f;audio.Play();
  }
  System.Collections.IEnumerator FlickerCampfire(Light light)
  {
