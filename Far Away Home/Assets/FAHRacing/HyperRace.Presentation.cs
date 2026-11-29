@@ -63,7 +63,7 @@ namespace FAH.Racing
     var mesh=new Mesh{name="Racing scenery "+i,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(batches[i].ToArray(),true,true);meshes.Add(mesh);
     var o=new GameObject(mesh.name);o.transform.SetParent(presentation.transform,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;o.AddComponent<MeshRenderer>().sharedMaterial=mats[i];
    }
-   if(registrar)BuildTicketPavilion(dark,gold);
+   // The scene ticket_office supplies the venue visuals.
   }
   void SetCircuitVisibility(bool visible)
   {
@@ -71,27 +71,6 @@ namespace FAH.Racing
    if(!world)return;
    foreach(Transform child in world.transform)
     if(child.name.StartsWith("Helix Skyline ") || child.name.StartsWith("Mars Apex "))child.gameObject.SetActive(visible);
-  }
-  void BuildTicketPavilion(Material dark,Material gold)
-  {
-   var forward=Vector3.ProjectOnPlane(registrar.forward,Vector3.up).normalized;if(forward.sqrMagnitude<.01f)forward=Vector3.back;
-   var q=Quaternion.LookRotation(forward);var p=registrar.position;
-   if(Physics.Raycast(p+Vector3.up*2,Vector3.down,out var hit,5,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))p.y=hit.point.y;
-   // Avoid enclosing an existing indoor registrar or obstructing a populated footprint.
-   if(Physics.Raycast(p+Vector3.up*2,Vector3.up,5,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return;
-   var root=new GameObject("Hyper Racing ticket pavilion");root.transform.SetParent(world.transform,false);root.transform.SetPositionAndRotation(p,q);
-   void Part(string n,Vector3 pos,Vector3 size,Material mat)
-   {
-    var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=n;o.transform.SetParent(root.transform,false);o.transform.localPosition=pos;o.transform.localScale=size;o.GetComponent<Renderer>().sharedMaterial=mat;Destroy(o.GetComponent<Collider>());
-   }
-   Part("Canopy",new Vector3(0,4.2f,1),new Vector3(8,.35f,7),dark);
-   foreach(int side in new[]{-1,1})
-   {
-    Part("Side facade",new Vector3(side*3.9f,2,1),new Vector3(.25f,4,7),dark);
-    Part("Entrance neon",new Vector3(side*3.9f,2,4.55f),new Vector3(.18f,4,.18f),gold);
-   }
-   Part("Header",new Vector3(0,3.8f,4.55f),new Vector3(8,.65f,.3f),dark);
-   var sign=new GameObject("Ticket sign").AddComponent<TextMesh>();sign.transform.SetParent(root.transform,false);sign.transform.localPosition=new Vector3(0,3.8f,4.75f);sign.transform.localRotation=Quaternion.Euler(0,180,0);sign.anchor=TextAnchor.MiddleCenter;sign.alignment=TextAlignment.Center;sign.fontSize=64;sign.characterSize=.12f;sign.color=new Color(1,.65f,.2f);sign.text="HYPER RACING | TICKETS";
   }
  }
 }
