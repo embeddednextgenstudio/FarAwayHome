@@ -135,6 +135,7 @@ namespace FarAwayHome.Gameplay
 
         void CreateOccupants()
         {
+            if(occupant || !seat) return;
             if (!donor) donor = FindAnyObjectByType<FAHPhoenixGTController>();
             if (!donor || !donor.MountedPlayerAvatar) return;
             driverPose = donor.DriverSeat;
@@ -147,7 +148,7 @@ namespace FarAwayHome.Gameplay
             occupant.name = PoliceCar ? "Patrol officer" : "Civilian driver";
             ResortHumanMotion.PrepareVisual(occupant);
             driver = occupant.AddComponent<TrafficDriver>();
-            if (!PoliceCar && passengerSeat && Mathf.Abs(name.GetHashCode() % 4) == 0)
+            if (!PoliceCar && passengerSeat && passengerSeat.gameObject.activeInHierarchy && passengerSeat != seat && Mathf.Abs(name.GetHashCode() % 4) == 0)
             {
                 passenger = Instantiate(donor.MountedPlayerAvatar, passengerSeat, false);
                 passenger.name = "Taxi passenger";
