@@ -184,10 +184,11 @@ public sealed class GenesisLabMission : MonoBehaviour {
    var l=new GameObject("Central fill light").AddComponent<Light>();l.transform.SetParent(transform,false);l.transform.localPosition=new Vector3(0,4,z);l.type=LightType.Point;l.range=25;l.intensity=3;l.color=new Color(.8f,.9f,1);
   }
  }
- void SpawnWave(int count,float center){
+ void SpawnWave(int count,float center,bool alpha=false){
   for(int i=0;i<count;i++){
    var root=new GameObject("Escaped raptor "+(i+1));root.transform.SetParent(transform,false);root.transform.localPosition=new Vector3(count==1?0:(i%2==0?5:-5),0,center-7+(i/2)*6+(i%2)*2);
-   var visual=Instantiate(raptorPrefab,root.transform);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
+   var alphaPrefab=alpha?Resources.Load<GameObject>("Genesis/Alpha"):null;
+   var visual=Instantiate(alphaPrefab?alphaPrefab:raptorPrefab,root.transform);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
    // Derive the visible forward axis from the actual skeleton, not the FBX root.
    Transform head=null,tail=null;
    foreach(var bone in visual.GetComponentsInChildren<Transform>(true)){
@@ -278,7 +279,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
     if(doorStarted<0){doorStarted=Time.time;PlayDoor(doors[sector].position);panels[sector].GetComponent<Renderer>().sharedMaterial=Mat(new Color(.1f,.8f,.3f),true);}
     float progress=Mathf.Clamp01((Time.time-doorStarted)/1.8f);
     var door=doors[sector];var pos=door.localPosition;pos.y=3+6.2f*Mathf.SmoothStep(0,1,progress);door.localPosition=pos;
-    if(progress>=1){door.gameObject.SetActive(false);doorStarted=-1;sector++;ambush=false;SpawnWave(sector==3?4:4+sector,SectorCenter(sector));if(sector==3){SpawnWave(1,0);var boss=creatures[creatures.Count-1];boss.name="Alpha specimen";boss.localScale=Vector3.one*1.85f;var hp=enemies[enemies.Count-1];hp.MaxHealth=650;hp.Restore(650);}}
+    if(progress>=1){door.gameObject.SetActive(false);doorStarted=-1;sector++;ambush=false;SpawnWave(sector==3?4:4+sector,SectorCenter(sector));if(sector==3){SpawnWave(1,0,true);var boss=creatures[creatures.Count-1];boss.name="Alpha specimen";boss.localScale=Vector3.one*1.85f;var hp=enemies[enemies.Count-1];hp.MaxHealth=650;hp.Restore(650);}}
    }else phase=2;
   }
   if(phase==2&&(player.transform.position-(lab+new Vector3(0,0,15))).sqrMagnitude<16&&
