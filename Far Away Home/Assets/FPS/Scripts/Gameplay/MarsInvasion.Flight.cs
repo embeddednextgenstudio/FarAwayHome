@@ -38,6 +38,14 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform freeJet;
+        GameObject freeOrbit;
+        Vector3 freeEntry;
+        int freeSurfaceMask, freeJetLayer;
+        CameraClearFlags freeSurfaceClear;
+        Color freeSurfaceColor;
+        float freeSurfaceFar;
+        const float FreeSpaceAltitude=650f;
+        bool freeInSpace;
         Vector3 freeJetOrigin;
         Quaternion freeJetFacing;
         float freeJetYaw, freeJetPitch, freeJetSpeed, freeJetStart;
@@ -60,6 +68,7 @@ namespace FarAwayHome.Gameplay
             freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;
             if(Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
             freeJet=Fighter(asset,transform,"Free roam interceptor");
+            freeJetLayer=freeJet.gameObject.layer;
             foreach(var collider in freeJet.GetComponentsInChildren<Collider>())collider.enabled=false;
             foreach(var rb in freeJet.GetComponentsInChildren<Rigidbody>()){rb.isKinematic=true;rb.useGravity=false;}
             freeJetYaw=player.transform.eulerAngles.y;freeJetPitch=0;freeJetSpeed=0;freeJetStart=Time.unscaledTime;
@@ -67,6 +76,8 @@ namespace FarAwayHome.Gameplay
             AddShipEngine(freeJet,shipEngine,.14f,.55f);
             TakeCamera();
             cinema.farClipPlane=Mathf.Max(cinema.farClipPlane,2500f);
+            freeSurfaceMask=cinema.cullingMask;freeSurfaceClear=cinema.clearFlags;
+            freeSurfaceColor=cinema.backgroundColor;freeSurfaceFar=cinema.farClipPlane;
             TickFreeJet();
             return true;
         }
@@ -75,6 +86,7 @@ namespace FarAwayHome.Gameplay
             if(!freeJet||!cinema)return;
             var keys=Keyboard.current;var pad=Gamepad.current;
             if(Time.unscaledTime-freeJetStart>.5f&&(keys?.eKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
+                if(freeInSpace&&!player.IsDead){ReturnFreeJetToMars();return;}
                 EndFreeJet();return;
             }
             if(Time.timeScale<=0f||PhotoMode.IsActive)return;
@@ -92,15 +104,61 @@ namespace FarAwayHome.Gameplay
             freeJetSpeed=Mathf.MoveTowards(freeJetSpeed,brake?12f:boost?110f:55f,65f*dt);
             var heading=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
-            if(Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 next.y=Mathf.Max(next.y,ground.point.y+15f);
-            next.y=Mathf.Min(next.y,freeJetOrigin.y+350f);
+            if(!freeInSpace&&next.y>=freeJetOrigin.y+FreeSpaceAltitude){
+                EnterFreeJetOrbit(next);return;
+            }
+            if(freeInSpace){
+                if(next.y<freeOrbit.transform.position.y-95f){ReturnFreeJetToMars();return;}
+                Vector3 offset=next-freeOrbit.transform.position;
+                if(offset.magnitude>420f){
+                    next=freeOrbit.transform.position+Vector3.ClampMagnitude(offset,420f);
+                    freeJetYaw=Quaternion.LookRotation(-offset).eulerAngles.y;freeJetPitch=0;
+                }
+            }
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
         }
+        void EnterFreeJetOrbit(Vector3 entry)
+        {
+            freeEntry=entry;freeInSpace=true;
+            freeOrbit=new GameObject("Free roam Mars orbit");
+            freeOrbit.transform.position=new Vector3(entry.x,2850f,entry.z);
+            var asset=Resources.Load<GameObject>("WorldAdditions/invasion-mars");
+            if(asset){
+                var planet=Instantiate(asset,freeOrbit.transform,false);
+                planet.transform.localPosition=new Vector3(0,-170f,375f);
+                planet.transform.localScale=Vector3.one*.23f;
+            }
+            AddStarField(freeOrbit.transform,680f);
+            SetRenderLayer(freeOrbit.transform,OrbitalLayer);
+            var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
+            light.transform.SetParent(freeOrbit.transform,false);
+            light.type=LightType.Directional;light.intensity=2.6f;light.cullingMask=1<<OrbitalLayer;
+            light.transform.localRotation=Quaternion.Euler(32,-43,0);
+            SetRenderLayer(freeJet,OrbitalLayer);
+            freeJet.position=freeOrbit.transform.position;
+            freeJetPitch=0;
+            cinema.cullingMask=1<<OrbitalLayer;cinema.clearFlags=CameraClearFlags.SolidColor;
+            cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=1000f;
+            cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
+        }
+        void ReturnFreeJetToMars()
+        {
+            freeInSpace=false;
+            if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;
+            SetRenderLayer(freeJet,freeJetLayer);
+            cinema.cullingMask=freeSurfaceMask;cinema.clearFlags=freeSurfaceClear;
+            cinema.backgroundColor=freeSurfaceColor;cinema.farClipPlane=freeSurfaceFar;
+            freeJet.position=freeEntry-Vector3.up*100f;freeJetPitch=25f;
+            freeJet.rotation=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
+            cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
+        }
         void EndFreeJet()
         {
+            if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;freeInSpace=false;
             if(freeJet)Destroy(freeJet.gameObject);
             freeJet=null;
             ReleaseCamera();
@@ -111,9 +169,9 @@ namespace FarAwayHome.Gameplay
         void DrawFreeJet()
         {
             GUI.Box(new Rect(Screen.width*.25f,20f,Screen.width*.5f,52f),
-                $"FREE ROAM INTERCEPTOR  |  {freeJetSpeed*3.6f:0} km/h  |  ALT {freeJet.position.y-freeJetOrigin.y:0} m");
+                $"{(freeInSpace ? "MARS ORBIT" : "MARS ATMOSPHERE")}  |  {freeJetSpeed*3.6f:0} km/h  |  {(freeInSpace ? "SPACE FLIGHT" : $"ALT {freeJet.position.y-freeJetOrigin.y:0} m")}");
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
-                "WASD / Right stick: steer   Shift / LB: boost   Ctrl / LT: brake   E / X: return to launch point");
+                freeInSpace ? "Explore orbit · Descend or E / X: re-enter Mars" : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
         }
 
         void PreparePursuit()
