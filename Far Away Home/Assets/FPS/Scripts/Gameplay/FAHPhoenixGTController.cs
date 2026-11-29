@@ -53,6 +53,7 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             body = GetComponent<Rigidbody>();
+            EnsureCyberpunkPassenger();
             body.centerOfMass = new Vector3(0,-.45f,0);
             BindStockWheels();
             if (ChaseCamera)
@@ -72,6 +73,25 @@ namespace FarAwayHome.Gameplay
                 if (chaseListener) chaseListener.enabled = false;
             }
             if (EngineAudio) { EngineAudio.loop = true; EngineAudio.playOnAwake = false; }
+        }
+
+        void EnsureCyberpunkPassenger()
+        {
+            if (PassengerSeat.Seat || SoloVariant) return;
+            bool cyberpunk = name.Contains("Cyberpunk Car");
+            foreach (var part in GetComponentsInChildren<Transform>(true))
+                if (part.name.StartsWith("Cyberpunk_Car")) { cyberpunk=true; break; }
+            if (!cyberpunk) return;
+            var chassis=GetComponent<BoxCollider>();
+            if (!chassis) return;
+            var seat=new GameObject("Companion front passenger seat").transform;
+            seat.SetParent(transform,false);
+            var b=new Bounds(chassis.center,chassis.size);
+            seat.localPosition=new Vector3(b.center.x+b.size.x*.23f,b.min.y+b.size.y*.32f,b.center.z-b.size.z*.08f);
+            PassengerSeat=new VehicleSeatPose {
+                Seat=seat, LeftHand=new Vector3(-.19f,-.08f,.28f), RightHand=new Vector3(.19f,-.08f,.28f),
+                LeftFoot=new Vector3(-.17f,-.39f,.48f), RightFoot=new Vector3(.17f,-.39f,.48f)
+            };
         }
 
         // ==================================================================
@@ -213,7 +233,8 @@ namespace FarAwayHome.Gameplay
             vehicleInput?.SetMountedControl(this,GameplayControlContext.GroundVehicle);
             playerControllerEnabled = controller.enabled;
             var passenger = SoloVariant || VehicleTeamTravel.SoloHeld ? default : PassengerSeat;
-            crew.Board(MountedPlayerAvatar,DriverSeat,passenger,player.transform.position,9f);
+            // Keep normal eligibility checks; give the active ally time and room to board.
+            crew.Board(MountedPlayerAvatar,DriverSeat,passenger,player.transform.position,passenger.Seat && passenger.Seat.name=="Companion front passenger seat" ? 25f : 9f);
             // Deactivate only while driving. Restore on exit, without changing FPS scripts.
             player.SetActive(false);
             IsDriving = true;
