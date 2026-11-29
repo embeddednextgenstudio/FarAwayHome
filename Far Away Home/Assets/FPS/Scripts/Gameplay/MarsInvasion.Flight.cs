@@ -37,6 +37,85 @@ namespace FarAwayHome.Gameplay
             internal bool Friendly, PlayerShot;
         }
 
+        Transform freeJet;
+        Vector3 freeJetOrigin;
+        Quaternion freeJetFacing;
+        float freeJetYaw, freeJetPitch, freeJetSpeed, freeJetStart;
+        internal static void CallFreeRoamFighter()
+        {
+            var director=FindAnyObjectByType<MarsInvasion>();
+            if(!director||!director.TryCallFreeJet())
+                FindAnyObjectByType<FreeRoamSession>()?.Notify("Fighter unavailable. Return to open ground in free roam.");
+        }
+        bool TryCallFreeJet()
+        {
+            if(mission||phase!=Phase.Patrol||group||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
+                player.IsDead||player.IsSwimming||player.PickupSeat||player.transform.position.y>180f||
+                SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))return false;
+            var cc=player.GetComponent<CharacterController>();
+            if(!cc||!cc.enabled)return false;
+            var asset=Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
+            if(!asset)asset=Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
+            if(!asset)return false;
+            freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;
+            if(Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
+            freeJet=Fighter(asset,transform,"Free roam interceptor");
+            foreach(var collider in freeJet.GetComponentsInChildren<Collider>())collider.enabled=false;
+            foreach(var rb in freeJet.GetComponentsInChildren<Rigidbody>()){rb.isKinematic=true;rb.useGravity=false;}
+            freeJetYaw=player.transform.eulerAngles.y;freeJetPitch=0;freeJetSpeed=0;freeJetStart=Time.unscaledTime;
+            freeJet.SetPositionAndRotation(freeJetOrigin+Vector3.up*75f,Quaternion.Euler(0,freeJetYaw,0));
+            AddShipEngine(freeJet,shipEngine,.14f,.55f);
+            TakeCamera();
+            cinema.farClipPlane=Mathf.Max(cinema.farClipPlane,2500f);
+            TickFreeJet();
+            return true;
+        }
+        void TickFreeJet()
+        {
+            if(!freeJet||!cinema)return;
+            var keys=Keyboard.current;var pad=Gamepad.current;
+            if(Time.unscaledTime-freeJetStart>.5f&&(keys?.eKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
+                EndFreeJet();return;
+            }
+            if(Time.timeScale<=0f||PhotoMode.IsActive)return;
+            float dt=Mathf.Min(.05f,Time.deltaTime);
+            var steer=pad!=null?pad.rightStick.ReadValue():Vector2.zero;
+            if(keys!=null){
+                steer.x+=(keys.dKey.isPressed?1:0)-(keys.aKey.isPressed?1:0);
+                steer.y+=(keys.wKey.isPressed?1:0)-(keys.sKey.isPressed?1:0);
+            }
+            var mouse=Mouse.current!=null?Vector2.ClampMagnitude(Mouse.current.delta.ReadValue(),120f):Vector2.zero;
+            freeJetYaw+=Mathf.Clamp(steer.x,-1,1)*100f*dt+mouse.x*.11f;
+            freeJetPitch=Mathf.Clamp(freeJetPitch-Mathf.Clamp(steer.y,-1,1)*76f*dt-mouse.y*.1f,-65f,65f);
+            bool boost=keys?.leftShiftKey.isPressed==true||pad?.leftShoulder.isPressed==true;
+            bool brake=keys?.leftCtrlKey.isPressed==true||pad?.leftTrigger.ReadValue()>.35f;
+            freeJetSpeed=Mathf.MoveTowards(freeJetSpeed,brake?12f:boost?110f:55f,65f*dt);
+            var heading=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
+            Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
+            if(Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                next.y=Mathf.Max(next.y,ground.point.y+15f);
+            next.y=Mathf.Min(next.y,freeJetOrigin.y+350f);
+            freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
+            Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
+            cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
+        }
+        void EndFreeJet()
+        {
+            if(freeJet)Destroy(freeJet.gameObject);
+            freeJet=null;
+            ReleaseCamera();
+            // Return to the verified boarding position rather than risk landing inside a roof.
+            var session=GetComponent<FreeRoamSession>();
+            if(session&&player&&!player.IsDead)session.TravelOnMars(freeJetOrigin,freeJetFacing);
+        }
+        void DrawFreeJet()
+        {
+            GUI.Box(new Rect(Screen.width*.25f,20f,Screen.width*.5f,52f),
+                $"FREE ROAM INTERCEPTOR  |  {freeJetSpeed*3.6f:0} km/h  |  ALT {freeJet.position.y-freeJetOrigin.y:0} m");
+            GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
+                "WASD / Right stick: steer   Shift / LB: boost   Ctrl / LT: brake   E / X: return to launch point");
+        }
+
         void PreparePursuit()
         {
             EndMayCombatMotion();
