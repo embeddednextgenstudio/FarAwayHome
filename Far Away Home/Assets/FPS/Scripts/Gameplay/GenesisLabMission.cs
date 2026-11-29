@@ -14,6 +14,8 @@ public sealed class GenesisLabMission : MonoBehaviour {
  NavMeshAgent agent; Transform scientist,gate; Animator scientistAnimator;
  readonly List<Health> enemies=new(); readonly List<Material> materials=new();
  readonly List<Transform> creatures=new(); readonly List<float> attacks=new();
+ readonly Dictionary<Transform,Animator[]> raptorAnimators=new();
+ readonly Dictionary<Transform,float> gait=new();
  Light alarm; float start; int phase;
  readonly List<Canvas> hiddenHud=new();
  readonly List<Transform> tasks=new(); int taskIndex; bool ambush; int remaining;
@@ -132,7 +134,10 @@ public sealed class GenesisLabMission : MonoBehaviour {
   Box("Entry bulkhead",new Vector3(0,3,-154),new Vector3(24,6,.6f),wall);
  }
  void SetRaptorMotion(Transform d,float speed){
-  foreach(var anim in d.GetComponentsInChildren<Animator>())if(anim.enabled)anim.speed=speed;
+  if(!raptorAnimators.TryGetValue(d,out var animators))return;
+  gait.TryGetValue(d,out float current);
+  current=Mathf.MoveTowards(current,speed,Time.deltaTime*4);gait[d]=current;
+  foreach(var anim in animators)if(anim&&anim.enabled)anim.speed=current;
  }
  AudioClip MakeSound(bool isAlarm){
   const int rate=22050;float duration=isAlarm?2f:1.8f;var samples=new float[Mathf.RoundToInt(rate*duration)];
@@ -183,9 +188,20 @@ public sealed class GenesisLabMission : MonoBehaviour {
   for(int i=0;i<count;i++){
    var root=new GameObject("Escaped raptor "+(i+1));root.transform.SetParent(transform,false);root.transform.localPosition=new Vector3(count==1?0:(i%2==0?5:-5),0,center-7+(i/2)*6+(i%2)*2);
    var visual=Instantiate(raptorPrefab,root.transform);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
+   // Derive the visible forward axis from the actual skeleton, not the FBX root.
+   Transform head=null,tail=null;
+   foreach(var bone in visual.GetComponentsInChildren<Transform>(true)){
+    if(bone.name=="Head")head=bone;
+    if(bone.name=="Tail_5")tail=bone;
+   }
+   if(head&&tail){
+    Vector3 axis=root.transform.InverseTransformDirection(head.position-tail.position);axis.y=0;
+    if(axis.sqrMagnitude>.000001f)visual.transform.localRotation=Quaternion.FromToRotation(axis.normalized,Vector3.forward)*visual.transform.localRotation;
+   }
+   raptorAnimators[root.transform]=visual.GetComponentsInChildren<Animator>(true);
    foreach(var c in visual.GetComponentsInChildren<Collider>(true))c.enabled=false;
    foreach(var rb in visual.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.useGravity=false;}
-   foreach(var anim in visual.GetComponentsInChildren<Animator>(true)){anim.applyRootMotion=false;anim.speed=0;}
+   foreach(var anim in visual.GetComponentsInChildren<Animator>(true)){anim.applyRootMotion=false;anim.cullingMode=AnimatorCullingMode.AlwaysAnimate;anim.speed=0;}
    var col=root.AddComponent<CapsuleCollider>();col.height=2.2f;col.radius=.65f;col.center=Vector3.up*1.1f;
    var h=root.AddComponent<Health>();h.MaxHealth=100+sector*25;h.Restore(h.MaxHealth);root.AddComponent<Damageable>();
    var actor=root.AddComponent<Actor>();var pa=player.GetComponent<Actor>();actor.Affiliation=pa&&pa.Affiliation==1?2:1;
@@ -229,24 +245,32 @@ public sealed class GenesisLabMission : MonoBehaviour {
    if(!enemies[i]||enemies[i].CurrentHealth<=0)continue;
    if(i==0&&sector<3)continue;
    if(Mathf.Abs(creatures[i].position.z-lab.z-SectorCenter(sector))>24)continue;remaining++;
-   if(Mathf.Abs(player.transform.position.z-lab.z-SectorCenter(sector))>24)continue;
+   if(Mathf.Abs(player.transform.position.z-lab.z-SectorCenter(sector))>24&&(!ally||Mathf.Abs(ally.transform.position.z-lab.z-SectorCenter(sector))>24)){SetRaptorMotion(creatures[i],0);continue;}
    var d=creatures[i];var targetActor=player.gameObject;
    if(ally&&EligibleAlly(ally)&&Mathf.Abs(ally.transform.position.z-lab.z-SectorCenter(sector))<20&&
       (ally.transform.position-d.position).sqrMagnitude<(player.transform.position-d.position).sqrMagnitude)targetActor=ally.gameObject;
    Vector3 delta=targetActor.transform.position-d.position;delta.y=0;
    bool boss=d.localScale.x>1.5f;float reach=boss?2.45f:1.6f;
    if(delta.sqrMagnitude>.001f)d.rotation=Quaternion.RotateTowards(d.rotation,Quaternion.LookRotation(delta),240*Time.deltaTime);
-   bool aligned=delta.sqrMagnitude>.001f&&Vector3.Angle(d.forward,delta)<25;
+   bool aligned=delta.sqrMagnitude>.001f&&Vector3.Angle(d.forward,delta)<12;
    float moved=0;
    if(delta.magnitude>reach&&aligned){
-    float speed=boss?3.5f:2.5f;
+    float speed=boss?2.8f:1.65f;
     Vector3 step=d.forward*Mathf.Min(speed*Time.deltaTime,delta.magnitude-reach);
-    Vector3 local=d.position+step-lab;local.x=Mathf.Clamp(local.x,-7,7);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));
-    Vector3 next=lab+local;moved=Vector3.Distance(next,d.position);d.position=next;
+    Vector3 local=d.position+step-lab;local.x=Mathf.Clamp(local.x,-10.5f,10.5f);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));
+    Vector3 next=lab+local;
+    // Avoid walking through other living raptors; leave room for their bodies.
+    bool blocked=false;
+    for(int k=0;k<creatures.Count;k++){
+     if(k==i||!enemies[k]||enemies[k].CurrentHealth<=0)continue;
+     var other=creatures[k].position;
+     if((next-other).sqrMagnitude<1.1f&&(next-other).sqrMagnitude<(d.position-other).sqrMagnitude){blocked=true;break;}
+    }
+    if(!blocked){moved=Vector3.Distance(next,d.position);d.position=next;}
    }else if(delta.magnitude<=reach&&aligned&&Time.time>attacks[i]){
     attacks[i]=Time.time+1.3f;targetActor.GetComponent<Health>()?.TakeDamage(boss?38:18,d.gameObject);
    }
-   SetRaptorMotion(d,moved>.0001f?(boss?1.35f:1f):0);
+   SetRaptorMotion(d,Time.deltaTime>0?Mathf.Clamp(moved/Time.deltaTime/(boss?2.8f:1.65f),0,1):0);
   }
   if(phase==1&&remaining==0){
    if(sector<3){
