@@ -34,12 +34,27 @@ public sealed class GenesisLabMission : MonoBehaviour {
   var prefab=Resources.Load<GameObject>("Genesis/Raptor");
   if(!Resources.Load<GameObject>("Genesis/Scientist")){LaunchFailure(s,"Genesis: scientist prefab missing. Select Dr. Voss and run Assign Genesis Scientist.");return;}
   if(!prefab){LaunchFailure(s,"Genesis: raptor prefab missing. Run Install Genesis Assets.");return;}
-  var companion=FindAnyObjectByType<MainHubFemaleSoldierCompanion>();
-  if(!companion||!companion.isActiveAndEnabled){LaunchFailure(s,"Genesis: bring an active ally before starting.");return;}
+  MainHubFemaleSoldierCompanion companion=null;
+  var owner=CompanionBedSleep.CommandOwner;
+  if(owner)companion=owner.GetComponent<MainHubFemaleSoldierCompanion>();
+  if(!EligibleAlly(companion)){
+   companion=null;float nearest=float.PositiveInfinity;
+   foreach(var candidate in FindObjectsByType<MainHubFemaleSoldierCompanion>(FindObjectsSortMode.None)){
+    if(!EligibleAlly(candidate)||!candidate.enabled)continue;
+    float distance=(candidate.transform.position-p.transform.position).sqrMagnitude;
+    if(distance<nearest){nearest=distance;companion=candidate;}
+   }
+  }
+  if(!EligibleAlly(companion)){LaunchFailure(s,"Genesis: select a living companion and command Follow.");return;}
+  Debug.Log("[Genesis] Selected ally: "+companion.name+" (AI enabled: "+companion.enabled+")");
   if(!s.CanManageSaves){LaunchFailure(s,"Genesis: free roam session is not ready or save management is restricted.");return;}
   var m=new GameObject("Project Genesis laboratory").AddComponent<GenesisLabMission>();
   try{m.Begin(p,s,companion,prefab);Debug.Log("[Genesis] Laboratory initialized.");}
   catch(System.Exception ex){Debug.LogException(ex);m.Finish(false);LaunchFailure(s,"Genesis initialization failed: "+ex.Message);}
+ }
+ static bool EligibleAlly(MainHubFemaleSoldierCompanion candidate){
+  if(!candidate||!candidate.gameObject.activeInHierarchy)return false;
+  var health=candidate.GetComponent<Health>();return health&&health.CurrentHealth>0;
  }
  Material Mat(Color c,bool glow=false){var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));m.color=c;if(glow){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*3);}materials.Add(m);return m;}
  Transform Box(string name,Vector3 p,Vector3 size,Material m,bool solid=true){
@@ -150,7 +165,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
    cam.transform.position=lab+new Vector3(5,2.4f,Mathf.Lerp(-2,14,Mathf.Clamp01(t/5)));
    cam.transform.rotation=Quaternion.LookRotation(scientist.position+Vector3.up-cam.transform.position);
    if(t>=5)gate.gameObject.SetActive(true);
-   if(t>=8){phase=1;session.TravelOnMars(lab+new Vector3(0,.15f,-150),Quaternion.identity);ally.transform.position=lab+new Vector3(2,.1f,-150);SpawnWave(4,SectorCenter(0));cam.transform.SetLocalPositionAndRotation(camPos,camRot);if(weaponCamera)weaponCamera.SetActive(weaponVisible);player.enabled=true;ally.enabled=allyEnabled;}
+   if(t>=8){phase=1;session.TravelOnMars(lab+new Vector3(0,.15f,-150),Quaternion.identity);ally.transform.position=lab+new Vector3(2,.1f,-150);SpawnWave(4,SectorCenter(0));cam.transform.SetLocalPositionAndRotation(camPos,camRot);if(weaponCamera)weaponCamera.SetActive(weaponVisible);player.enabled=true;ally.enabled=true;}
    return;
   }
   int remaining=0;
