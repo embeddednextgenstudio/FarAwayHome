@@ -20,16 +20,26 @@ public sealed class GenesisLabMission : MonoBehaviour {
  static readonly string[] objectives={"Restore emergency power","Recover genetic research data","Override containment security","Clear final laboratory and rescue Dr. Voss"};
  float SectorCenter(int n)=>-132f+n*44f;
  Vector3 lab=new Vector3(1800,850,1800);
+ static void LaunchFailure(FreeRoamSession session,string reason){
+  Debug.LogWarning("[Genesis] "+reason);
+  if(session)session.Notify(reason);
+  var notice=new GameObject("Genesis launch notice").AddComponent<GenesisLabMission>();
+  notice.launchError=reason;notice.errorUntil=Time.unscaledTime+12f;
+ }
+ string launchError;float errorUntil;
  public static void Launch(PlayerCharacterController p){
   var s=FindAnyObjectByType<FreeRoamSession>();
-  if(Active||!s||!s.CanManageSaves||!p||!p.enabled||p.IsDead||p.IsSwimming||p.PickupSeat||MarsInvasion.PresentationOwnsInput){if(s)s.Notify("Genesis is unavailable in this mode.");return;}
+  if(Active){Debug.LogWarning("[Genesis] Mission already active.");return;}
+  if(!s||!p||p.IsDead||!p.enabled||p.IsSwimming||p.PickupSeat||MarsInvasion.PresentationOwnsInput){LaunchFailure(s,"Genesis: return to normal on-foot free roam first.");return;}
   var prefab=Resources.Load<GameObject>("Genesis/Raptor");
-  if(!Resources.Load<GameObject>("Genesis/Scientist")){s.Notify("Assign a dedicated scientist prefab in Tools / Far Away Home / Missions.");return;}
-  if(!prefab){s.Notify("Install Genesis assets from Tools / Far Away Home / Missions first.");return;}
+  if(!Resources.Load<GameObject>("Genesis/Scientist")){LaunchFailure(s,"Genesis: scientist prefab missing. Select Dr. Voss and run Assign Genesis Scientist.");return;}
+  if(!prefab){LaunchFailure(s,"Genesis: raptor prefab missing. Run Install Genesis Assets.");return;}
   var companion=FindAnyObjectByType<MainHubFemaleSoldierCompanion>();
-  if(!companion||!companion.isActiveAndEnabled){s.Notify("Bring an active ally before starting Genesis.");return;}
+  if(!companion||!companion.isActiveAndEnabled){LaunchFailure(s,"Genesis: bring an active ally before starting.");return;}
+  if(!s.CanManageSaves){LaunchFailure(s,"Genesis: free roam session is not ready or save management is restricted.");return;}
   var m=new GameObject("Project Genesis laboratory").AddComponent<GenesisLabMission>();
-  m.Begin(p,s,companion,prefab);
+  try{m.Begin(p,s,companion,prefab);Debug.Log("[Genesis] Laboratory initialized.");}
+  catch(System.Exception ex){Debug.LogException(ex);m.Finish(false);LaunchFailure(s,"Genesis initialization failed: "+ex.Message);}
  }
  Material Mat(Color c,bool glow=false){var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));m.color=c;if(glow){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*3);}materials.Add(m);return m;}
  Transform Box(string name,Vector3 p,Vector3 size,Material m,bool solid=true){
@@ -127,6 +137,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
   if(scientistMotion)scientistMotion.SetLocomotion(phase==0&&Time.time-start<5?4.2f:0);
  }
  void Update(){
+  if(launchError!=null){if(Time.unscaledTime>=errorUntil)Destroy(gameObject);return;}
   if(!player||player.IsDead){Finish(false);return;}
   if(Keyboard.current?.f8Key.wasPressedThisFrame==true){Finish(false);return;}
   if(Time.timeScale<=0)return;
@@ -166,6 +177,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
   if(phase==3&&Time.time-start>4)Finish(true);
  }
  void OnGUI(){
+  if(launchError!=null){var style=new GUIStyle(GUI.skin.box){wordWrap=true,alignment=TextAnchor.MiddleCenter,fontSize=18};GUI.Box(new Rect(Screen.width*.15f,Screen.height*.35f,Screen.width*.7f,100),launchError,style);return;}
   if(!Active)return;string line=phase==0?(Time.time-start<5?"DR. VOSS: The containment system has failed!":"DR. VOSS: I'm trapped! Clear the lab and get me out!"):phase==1?"PROJECT GENESIS · Wing "+(sector+1)+"/4 · "+objectives[sector]+" · Clear hostiles, then use terminal (E / X)":phase==2?"All dinosaurs eliminated · Approach refuge and press E / X to release scientist":"DR. VOSS: Thank you. I thought I was finished. · MISSION COMPLETE";
   GUI.Box(new Rect(Screen.width*.15f,Screen.height*.82f,Screen.width*.7f,54),line);
  }
@@ -178,6 +190,6 @@ public sealed class GenesisLabMission : MonoBehaviour {
   Active=false;if(session)session.Notify(success?"Project Genesis complete. Scientist rescued.":"Project Genesis ended.");
   Destroy(gameObject);
  }
- void OnDestroy(){Active=false;foreach(var m in materials)if(m)Destroy(m);}
+ void OnDestroy(){if(launchError!=null)return;Active=false;foreach(var m in materials)if(m)Destroy(m);}
 }
 }
