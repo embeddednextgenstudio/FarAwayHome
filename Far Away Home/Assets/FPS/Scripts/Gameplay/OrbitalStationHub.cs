@@ -48,6 +48,9 @@ namespace FarAwayHome.Gameplay
             Trim.EnableKeyword("_EMISSION");
             Trim.SetColor("_EmissionColor",new Color(.12f,.57f,.75f));
 
+            var airlock=new GameObject("Pressure chamber");
+            airlock.transform.SetParent(transform,false);
+            airlock.AddComponent<OrbitalAirlock>().Build(Deck,wall);
             Box("Connection to berth",new Vector3(0,-.25f,22f),new Vector3(9f,.5f,12f),Deck);
             Box("Observation concourse",new Vector3(0,-.3f,37f),new Vector3(35f,.6f,24f),Deck);
             Box("Concourse ceiling",new Vector3(0,4.5f,37f),new Vector3(35f,.38f,24f),wall);
