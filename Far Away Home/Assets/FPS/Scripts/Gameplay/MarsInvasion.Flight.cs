@@ -64,18 +64,20 @@ namespace FarAwayHome.Gameplay
             if(!director||!director.TryCallFreeJet())
                 FindAnyObjectByType<FreeRoamSession>()?.Notify("Fighter unavailable. Return to open ground in free roam.");
         }
-        bool TryCallFreeJet()
+        internal bool TryCallFreeJet(bool departing=false)
         {
             if(mission||phase!=Phase.Patrol||group||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
-                player.IsDead||player.IsSwimming||player.PickupSeat||player.transform.position.y>180f||
-                SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))return false;
+                player.IsDead||player.IsSwimming||player.PickupSeat||(!departing&&player.transform.position.y>180f)||
+                SidonSurface.Contains(player.transform.position)||(!departing&&OrbitalStationHub.Contains(player.transform.position)))return false;
             var cc=player.GetComponent<CharacterController>();
             if(!cc||!cc.enabled)return false;
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
             if(!asset)asset=Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
             if(!asset)return false;
-            freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;
-            if(Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
+            if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station"))return false;
+            if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;}
+            else if(OrbitalStationHub.Contains(freeJetOrigin)||freeJetOrigin==Vector3.zero)return false;
+            if(!departing&&Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
             freeJet=Fighter(asset,transform,"Free roam interceptor");
             freeJetLayer=freeJet.gameObject.layer;
             foreach(var collider in freeJet.GetComponentsInChildren<Collider>())collider.enabled=false;
@@ -89,13 +91,30 @@ namespace FarAwayHome.Gameplay
             freeSurfaceColor=cinema.backgroundColor;freeSurfaceFar=cinema.farClipPlane;
             freeTurning=false;freeBoundaryReady=false;
             BuildFreeDust();
-            TickFreeJet();
+            if(departing){
+                EnterFreeJetOrbit(freeEntry);
+                var outward=(freeOrbit.transform.position-freeStation.position).normalized;
+                freeJet.position=freeStation.position+outward*180f;
+                freeJet.rotation=Quaternion.LookRotation(outward);
+                freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=0;
+                freeDepartureStart=freeJet.position;freeDepartureAt=Time.unscaledTime;
+            }else TickFreeJet();
             return true;
+        }
+        float freeDepartureAt=-1f;
+        Vector3 freeDepartureStart;
+        void TickFreeDeparture(){
+            float t=Mathf.Clamp01((Time.unscaledTime-freeDepartureAt)/6f);
+            freeJet.position=freeDepartureStart+freeJet.forward*(120f*Mathf.SmoothStep(0,1,t));
+            Vector3 offset=Vector3.Lerp(freeJet.right*22f+Vector3.up*8f-freeJet.forward*8f,-freeJet.forward*16f+Vector3.up*6.3f,t);
+            cinema.transform.SetPositionAndRotation(freeJet.position+offset,Quaternion.LookRotation(freeJet.forward*20f-offset));
+            if(t>=1){freeDepartureAt=-1;freeJetSpeed=55;freeJetStart=Time.unscaledTime;}
         }
         void TickFreeJet()
         {
             if(!freeJet||!cinema)return;
             if(player.IsDead){EndFreeJet();return;}
+            if(freeDepartureAt>=0f){TickFreeDeparture();return;}
             if(freeDockAt>=0f){TickFreeDock();return;}
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
@@ -469,7 +488,7 @@ namespace FarAwayHome.Gameplay
         }
         void EndFreeJet(bool docked=false)
         {
-            freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
+            freeDepartureAt=-1f;freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
             ClearFreeOrbit();freeInSpace=false;
             if(freeDust)Destroy(freeDust);freeDust=null;
             foreach(var asset in freeDustAssets)if(asset)Destroy(asset);freeDustAssets.Clear();
@@ -501,6 +520,7 @@ namespace FarAwayHome.Gameplay
         }
         void DrawFreeJet()
         {
+            if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
             if(freeInSpace && freeStation && cinema){
