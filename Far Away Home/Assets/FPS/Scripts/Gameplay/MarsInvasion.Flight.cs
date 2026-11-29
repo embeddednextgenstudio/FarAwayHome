@@ -47,6 +47,10 @@ namespace FarAwayHome.Gameplay
         float freeSurfaceFar;
         const float FreeSpaceAltitude=650f;
         bool freeInSpace;
+        Bounds freeFlightBounds;
+        bool freeBoundaryReady, freeTurning;
+        float freeTurnAt, freeTurnYaw, freeTurnTarget;
+        Vector3 freeTurnOrigin;
         int freeTransition;
         float freeTransitionAt, freeTransitionFov;
         Vector3 freeTransitionOrigin;
@@ -83,6 +87,7 @@ namespace FarAwayHome.Gameplay
             cinema.farClipPlane=Mathf.Max(cinema.farClipPlane,4200f);
             freeSurfaceMask=cinema.cullingMask;freeSurfaceClear=cinema.clearFlags;
             freeSurfaceColor=cinema.backgroundColor;freeSurfaceFar=cinema.farClipPlane;
+            freeTurning=false;freeBoundaryReady=false;
             BuildFreeDust();
             TickFreeJet();
             return true;
@@ -92,6 +97,7 @@ namespace FarAwayHome.Gameplay
             if(!freeJet||!cinema)return;
             if(player.IsDead){EndFreeJet();return;}
             if(freeTransition!=0){TickFreeTransition();return;}
+            if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
             if(Time.unscaledTime-freeJetStart>.5f&&(keys?.eKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
                 if(freeInSpace&&!player.IsDead){BeginFreeTransition(-1);return;}
@@ -114,6 +120,9 @@ namespace FarAwayHome.Gameplay
             Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
             if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 next.y=Mathf.Max(next.y,ground.point.y+15f);
+            if(!freeInSpace&&freeBoundaryReady&&!InsideFreeBoundary(next)){
+                BeginFreeBoundaryTurn();return;
+            }
             if(!freeInSpace&&next.y>=freeJetOrigin.y+FreeSpaceAltitude){
                 freeJet.position=next;BeginFreeTransition(1);return;
             }
@@ -128,6 +137,36 @@ namespace FarAwayHome.Gameplay
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
+        }
+        bool InsideFreeBoundary(Vector3 p)
+        {
+            return p.x>=freeFlightBounds.min.x&&p.x<=freeFlightBounds.max.x&&p.z>=freeFlightBounds.min.z&&p.z<=freeFlightBounds.max.z;
+        }
+        void BeginFreeBoundaryTurn()
+        {
+            freeTurning=true;freeTurnAt=Time.unscaledTime;freeTurnYaw=freeJetYaw;
+            freeTurnOrigin=freeJet.position;
+            Vector3 inward=freeFlightBounds.center-freeTurnOrigin;inward.y=0;
+            freeTurnTarget=inward.sqrMagnitude>1f?Quaternion.LookRotation(inward).eulerAngles.y:freeJetYaw+180f;
+        }
+        void TickFreeBoundaryTurn()
+        {
+            if(Time.timeScale<=0f||PhotoMode.IsActive)return;
+            float t=Mathf.Clamp01((Time.unscaledTime-freeTurnAt)/3f);
+            float blend=Mathf.SmoothStep(0f,1f,t);
+            float delta=Mathf.DeltaAngle(freeTurnYaw,freeTurnTarget);
+            freeJetYaw=freeTurnYaw+delta*blend;
+            freeJetPitch=Mathf.MoveTowards(freeJetPitch,0f,60f*Time.deltaTime);
+            var heading=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
+            Vector3 next=freeJet.position+heading*Vector3.forward*35f*Mathf.Min(.05f,Time.deltaTime);
+            next.x=Mathf.Clamp(next.x,freeFlightBounds.min.x,freeFlightBounds.max.x);
+            next.z=Mathf.Clamp(next.z,freeFlightBounds.min.z,freeFlightBounds.max.z);
+            if(Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                next.y=Mathf.Max(next.y,ground.point.y+15f);
+            freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Sign(delta)*48f*Mathf.Sin(t*Mathf.PI)));
+            Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
+            cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
+            if(t>=1f){freeTurning=false;freeJetSpeed=35f;}
         }
         void BeginFreeTransition(int direction)
         {
@@ -247,6 +286,9 @@ namespace FarAwayHome.Gameplay
             var surroundings=GameObject.Find("FAH Mars Planetary Surroundings");
             var outer=surroundings?surroundings.GetComponentInChildren<MeshRenderer>():null;
             if(outer)bounds.Encapsulate(outer.bounds);
+            freeFlightBounds=bounds;
+            freeFlightBounds.Expand(new Vector3(-Mathf.Min(240f,bounds.size.x*.25f),0,-Mathf.Min(240f,bounds.size.z*.25f)));
+            freeBoundaryReady=true;
             var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader)return;
             freeDust=new GameObject("Free flight distant Martian dust banks");
             var tex=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
@@ -357,7 +399,7 @@ namespace FarAwayHome.Gameplay
         }
         void EndFreeJet()
         {
-            freeTransition=0;
+            freeTransition=0;freeTurning=false;freeBoundaryReady=false;
             ClearFreeOrbit();freeInSpace=false;
             if(freeDust)Destroy(freeDust);freeDust=null;
             foreach(var asset in freeDustAssets)if(asset)Destroy(asset);freeDustAssets.Clear();
@@ -380,6 +422,12 @@ namespace FarAwayHome.Gameplay
             }
             GUI.Box(new Rect(Screen.width*.25f,20f,Screen.width*.5f,52f),
                 $"{(freeInSpace ? "MARS ORBIT" : "MARS ATMOSPHERE")}  |  {freeJetSpeed*3.6f:0} km/h  |  {(freeInSpace ? "SPACE FLIGHT" : $"ALT {freeJet.position.y-freeJetOrigin.y:0} m")}");
+            if(!freeInSpace&&freeBoundaryReady){
+                Vector3 p=freeJet.position;
+                float distance=Mathf.Min(p.x-freeFlightBounds.min.x,freeFlightBounds.max.x-p.x,p.z-freeFlightBounds.min.z,freeFlightBounds.max.z-p.z);
+                if(freeTurning||distance<160f)
+                    GUI.Box(new Rect(Screen.width*.3f,85f,Screen.width*.4f,45f),freeTurning?"FLIGHT LIMIT · AUTOMATIC TURNAROUND":"APPROACHING FLIGHT LIMIT");
+            }
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
                 freeInSpace ? "Explore orbit · Descend or E / X: re-enter Mars" : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
         }
