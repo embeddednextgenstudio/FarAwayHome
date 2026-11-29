@@ -47,6 +47,7 @@ namespace FAH.Racing
     Debug.LogWarning("Hyper Racing: no venue registrar or baked infrastructure was found.", this);
     return;
    }
+   UpgradeRacePresentation();
    CreateEntranceMarker();
    RegisterMapLocation();
   }
@@ -80,7 +81,7 @@ namespace FAH.Racing
    }
    Box("Reception counter",origin+new Vector3(0,.55f,6),new Vector3(4,1.1f,1),dark);
    Label("HYPER RACING",origin+new Vector3(0,4.4f,-2.3f),.42f);
-   Label("RACE REGISTRATION • FREE ENTRY",origin+new Vector3(0,2.7f,7),.16f);
+   Label("RACE REGISTRATION • TICKETS",origin+new Vector3(0,2.7f,7),.16f);
    desk=new GameObject("Race registrar").transform;desk.SetParent(world.transform);desk.position=origin+new Vector3(0,0,7.2f);
    if(SafeVisual(receptionistVisual)) Instantiate(receptionistVisual,desk,false);
    else {Box("Registrar body",desk.position+Vector3.up*.85f,new Vector3(.55f,1.2f,.4f),cyan);Box("Registrar head",desk.position+Vector3.up*1.65f,new Vector3(.35f,.35f,.35f),metal);}
@@ -164,6 +165,9 @@ namespace FAH.Racing
    var visual=hovercraftVisual?hovercraftVisual:Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
    if(!SafeVisual(visual)){notice="The racing hovercraft could not be loaded.";return;}
    if(pilotVisuals!=null)foreach(var p in pilotVisuals)if(p && !SafeVisual(p)){notice="Pilot models must be visual-only.";return;}
+   var economy=FreeRoamEconomy.Instance;
+   if(!economy || economy.Data.credits<TicketPrice){notice="A race ticket costs 10 credits.";return;}
+   economy.Data.credits-=TicketPrice;economy.Commit();cockpit=false;
    player=actor;previousCamera=view;vehicles=new GameObject("Hyper Racing | Active grid");vehicles.transform.SetParent(world.transform);
    string[] names={"Player","Main Ally","Asuna","Helix rival"};
    for(int i=0;i<4;i++)
@@ -219,6 +223,7 @@ namespace FAH.Racing
    }
    if(!racing){if((k?.rKey.wasPressedThisFrame==true||pad?.buttonNorth.wasPressedThisFrame==true) && Nearby(out var actor))OpenDialogue(actor);return;}
    if (introPlaying) return;
+   if(k?.vKey.wasPressedThisFrame==true || pad?.rightStickButton.wasPressedThisFrame==true){cockpit=!cockpit;cameraReady=false;}
    if(cancel){Return();return;}
    if (results)
    {
@@ -267,7 +272,7 @@ namespace FAH.Racing
    GUILayout.Label(Time.time<startTime?"START IN "+Mathf.CeilToInt(startTime-Time.time):$"P{Rank(p)}/4 | Lap {Mathf.Min(Laps,p.gates/Gates+1)}/{Laps} | Checkpoint {p.gates}/{Gates*Laps}");
    GUILayout.Label($"{p.speed*3.6f:F0} km/h | {(p.finish>=0?p.finish:Mathf.Max(0,Time.time-startTime)):F1}s");
    if(results){foreach(var r in racers)GUILayout.Label($"P{Rank(r)} {r.name} — {r.finish:F1}s");if(GUILayout.Button("Race again",menuFocus==0?FocusedMenuButton:MenuButton))pendingSelection=0;if(GUILayout.Button("Return to city",menuFocus==1?FocusedMenuButton:MenuButton))pendingSelection=1;}
-   else {GUILayout.Label("W / RT accelerate · A/D / stick steer · Shift / RB boost\nSpace / LT brake · Esc / B return");if(p.finish>=0)GUILayout.Label("Finished — waiting for opponents");}
+   else {GUILayout.Label("W / RT accelerate · A/D / stick steer · Shift / RB boost\nSpace / LT brake · Esc / B return\nV / R3 camera");if(p.finish>=0)GUILayout.Label("Finished — waiting for opponents");}
    GUILayout.EndArea();
    if(!results && Event.current.type==EventType.Repaint)DrawRaceInstrumentation(tracks[selected],p);
   }
@@ -295,10 +300,10 @@ namespace FAH.Racing
    GUI.Box(panel, "HYPER RACING");
    float x = panel.x+18f;
    float w = panel.width-36f;
-   GUI.Label(new Rect(x,panel.y+31f,w,24f), "Choose a track. Entry is free.");
+   GUI.Label(new Rect(x,panel.y+31f,w,24f), "Choose a circuit · Ticket: 10 CR");
    for (int i = 0; i < tracks.Length; i++)
     DrawMenuButton(new Rect(x,panel.y+60f+43f*i,w,37f), i, tracks[i].name + (i==selected?"  ✓":""));
-   DrawMenuButton(new Rect(x,panel.y+155f,w,43f), StartRow, "Start race");
+   DrawMenuButton(new Rect(x,panel.y+155f,w,43f), StartRow, "Buy ticket & race");
    DrawMenuButton(new Rect(x,panel.y+204f,w,34f), CloseRow, "Close");
    GUI.Label(new Rect(x,panel.y+243f,w,22f), "D-pad / stick to move   ·   A to select   ·   B to close");
    GUI.Label(new Rect(x,panel.y+266f,w,38f), notice);
