@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         static readonly string[] HubItems={"Equipment & wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load"};
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet"};
         public static event System.Action OpenOptionsRequested;
         static readonly string[] ControlNames={"Use / interact","Destination confirmation","Equipped gadget",
             "Companion command","Player menu"};
@@ -128,6 +128,7 @@ namespace FarAwayHome.Gameplay
                 case 7: hubSelection=0; bindController=unifiedInput && unifiedInput.UsesGamepad; SetPage(Page.ControlSettings); break;
                 case 8: SetPage(Page.Closed); OpenOptionsRequested?.Invoke(); break;
                 case 9: SetPage(Page.Closed); PhotoMode.OpenFromMenu(Player); break;
+                case 12: SetPage(Page.Closed); MarsInvasion.CallFreeRoamFighter(); break;
                 case 11: saveSelection = 0; saveLoading = false; saveNotice = null; pendingLoad = -1; SetPage(Page.SaveLoad); break;
                 case 10:
                     var designer = CompanionComputer ? CompanionComputer : FindAnyObjectByType<HomeCompanionComputer>();
@@ -211,7 +212,7 @@ namespace FarAwayHome.Gameplay
             {
                 for (int i = 0; i < HubItems.Length; i++)
                 {
-                    var tile = new Rect(34f + i % 2 * 468f, 100f + i / 2 * 79f, 447f, 65f);
+                    var tile = new Rect(34f + i % 2 * 468f, 100f + i / 2 * 68f, 447f, 58f);
                     if (GUI.Button(tile, HubItems[i], i == hubSelection ? hubSelected : hubButton))
                     {
                         ActivateHubItem(i);
