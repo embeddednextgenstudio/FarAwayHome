@@ -38,7 +38,8 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform freeJet;
-        GameObject freeOrbit;
+        GameObject freeOrbit, freeDust;
+        readonly List<UnityEngine.Object> freeOrbitAssets=new(), freeDustAssets=new();
         Vector3 freeEntry;
         int freeSurfaceMask, freeJetLayer;
         CameraClearFlags freeSurfaceClear;
@@ -82,6 +83,7 @@ namespace FarAwayHome.Gameplay
             cinema.farClipPlane=Mathf.Max(cinema.farClipPlane,2500f);
             freeSurfaceMask=cinema.cullingMask;freeSurfaceClear=cinema.clearFlags;
             freeSurfaceColor=cinema.backgroundColor;freeSurfaceFar=cinema.farClipPlane;
+            BuildFreeDust();
             TickFreeJet();
             return true;
         }
@@ -174,6 +176,110 @@ namespace FarAwayHome.Gameplay
             GUI.Box(new Rect(w*.3f,h*.82f,w*.4f,48f),freeTransition>0?"BREAKING ATMOSPHERE  ·  MARS ORBIT":"ATMOSPHERIC RE-ENTRY  ·  MARS");
             GUI.color=previous;
         }
+        static readonly Vector3 FreeSunDirection=new Vector3(-.8f,.28f,.55f).normalized;
+        void ClearFreeOrbit()
+        {
+            if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;
+            foreach(var asset in freeOrbitAssets)if(asset)Destroy(asset);
+            freeOrbitAssets.Clear();
+        }
+        void BuildFreeSolarSystem(Transform root)
+        {
+            // Compressed visual distances, not a physical ephemeris. Inner planets stay
+            // on the Sun-facing side; outer planets occupy wider elongations.
+            FreeCelestial(root,"Sol",FreeSunDirection*1500f,34f,new Color(1f,.79f,.42f),true,false);
+            FreeCelestial(root,"Mercury",new Vector3(-.72f,.22f,.68f).normalized*1450f,1.8f,new Color(.56f,.51f,.46f),true,false);
+            FreeCelestial(root,"Venus",new Vector3(-.95f,.12f,.25f).normalized*1400f,3.8f,new Color(.91f,.76f,.51f),true,false);
+            FreeCelestial(root,"Earth",new Vector3(-.35f,.08f,.94f).normalized*1350f,4.2f,new Color(.25f,.53f,.78f),true,false);
+            FreeCelestial(root,"Jupiter",new Vector3(.84f,.07f,-.54f).normalized*1500f,10f,new Color(.81f,.66f,.49f),true,false);
+            FreeCelestial(root,"Saturn",new Vector3(.48f,-.04f,.88f).normalized*1550f,7f,new Color(.84f,.74f,.52f),true,false);
+            FreeCelestial(root,"Uranus",new Vector3(.2f,.13f,-.98f).normalized*1600f,3f,new Color(.49f,.81f,.85f),true,false);
+            FreeCelestial(root,"Neptune",new Vector3(-.42f,-.09f,-.9f).normalized*1650f,2.8f,new Color(.25f,.39f,.8f),true,false);
+            FreeCelestial(root,"Phobos",new Vector3(205,-75,240),13f,new Color(.43f,.39f,.35f),false,true);
+            FreeCelestial(root,"Deimos",new Vector3(-340,-105,410),7f,new Color(.56f,.51f,.46f),false,true);
+        }
+        void FreeCelestial(Transform root,string label,Vector3 position,float diameter,Color tint,bool unlit,bool rocky)
+        {
+            var shader=Shader.Find(unlit?"Universal Render Pipeline/Unlit":"Universal Render Pipeline/Lit");
+            if(!shader)return;
+            var body=GameObject.CreatePrimitive(PrimitiveType.Sphere);body.name=label;
+            body.transform.SetParent(root,false);body.transform.localPosition=position;
+            body.transform.localScale=Vector3.one*diameter;
+            Destroy(body.GetComponent<Collider>());
+            var material=new Material(shader){name="Free orbit "+label};
+            freeOrbitAssets.Add(material);
+            var tex=new Texture2D(128,64,TextureFormat.RGBA32,false);
+            freeOrbitAssets.Add(tex);
+            var pixels=new Color[128*64];
+            for(int y=0;y<64;y++)for(int x=0;x<128;x++){
+                float u=x/127f,v=y/63f;
+                float n=Mathf.PerlinNoise(u*12f+label.Length,v*8f);
+                float band=label=="Jupiter"||label=="Saturn"?Mathf.Sin(v*62f+n*2f)*.16f:0f;
+                Color c=tint*(.72f+n*.48f+band);
+                if(label=="Earth")c=Color.Lerp(tint,new Color(.31f,.48f,.25f),Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.48f,.7f,n)));
+                if(label=="Sol")c=tint*(1.2f+n*.6f);
+                pixels[y*128+x]=c;
+            }
+            tex.SetPixels(pixels);tex.Apply(false,true);
+            material.SetTexture("_BaseMap",tex);
+            body.GetComponent<Renderer>().sharedMaterial=material;
+            if(rocky){
+                var mesh=Instantiate(body.GetComponent<MeshFilter>().sharedMesh);
+                freeOrbitAssets.Add(mesh);
+                var vertices=mesh.vertices;
+                for(int i=0;i<vertices.Length;i++){
+                    var v=vertices[i];float n=Mathf.PerlinNoise(v.x*8f+v.z*4f,v.y*8f+3f);
+                    vertices[i]=Vector3.Scale(v*(.85f+n*.28f),new Vector3(1.2f,.8f,1f));
+                }
+                mesh.vertices=vertices;mesh.RecalculateNormals();mesh.RecalculateBounds();
+                body.GetComponent<MeshFilter>().sharedMesh=mesh;
+            }
+        }
+        void BuildFreeDust()
+        {
+            var plane=GameObject.Find("Plane");
+            var renderer=plane?plane.GetComponent<Renderer>():null;
+            Bounds bounds=renderer?renderer.bounds:new Bounds(new Vector3(750,-8,0),new Vector3(1800,1,1200));
+            foreach(var terrain in Terrain.activeTerrains){
+                var b=new Bounds(terrain.transform.position+terrain.terrainData.size*.5f,terrain.terrainData.size);
+                if(b.size.x>bounds.size.x&&b.size.z>bounds.size.z)bounds=b;
+            }
+            var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader)return;
+            freeDust=new GameObject("Free flight distant Martian dust banks");
+            var tex=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+            freeDustAssets.Add(tex);
+            var pixels=new Color[4096];
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+                float d=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;
+                float a=1f-Mathf.SmoothStep(0f,1f,d);
+                pixels[y*64+x]=new Color(1,1,1,a*Mathf.Lerp(.6f,1f,Mathf.PerlinNoise(x*.09f,y*.09f)));
+            }
+            tex.SetPixels(pixels);tex.Apply(false,true);
+            var mat=new Material(shader){name="Distant rust dust",renderQueue=3000};freeDustAssets.Add(mat);
+            mat.SetTexture("_BaseMap",tex);mat.SetFloat("_Surface",1);mat.SetFloat("_ZWrite",0);
+            mat.SetFloat("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            float ground=bounds.center.y;
+            for(int edge=0;edge<4;edge++){
+                bool alongX=edge<2;float length=alongX?bounds.size.x:bounds.size.z;
+                int count=Mathf.Clamp(Mathf.CeilToInt(length/150f),3,24);
+                for(int i=0;i<count;i++){
+                    float f=(i+.5f)/count;
+                    var point=alongX?new Vector3(Mathf.Lerp(bounds.min.x,bounds.max.x,f),ground+80f,edge==0?bounds.min.z:bounds.max.z):new Vector3(edge==2?bounds.min.x:bounds.max.x,ground+80f,Mathf.Lerp(bounds.min.z,bounds.max.z,f));
+                    var g=new GameObject("Windblown perimeter dust");g.transform.SetParent(freeDust.transform,false);g.transform.position=point;
+                    var ps=g.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                    var main=ps.main;main.loop=true;main.prewarm=true;main.duration=12f;main.startLifetime=12f;
+                    main.startSpeed=new ParticleSystem.MinMaxCurve(2f,5f);main.startSize=new ParticleSystem.MinMaxCurve(210f,340f);
+                    main.startColor=new Color(.65f,.38f,.24f,.65f);main.maxParticles=12;
+                    main.simulationSpace=ParticleSystemSimulationSpace.World;
+                    var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(120f,100f,120f);
+                    var emission=ps.emission;emission.rateOverTime=1f;
+                    var pr=ps.GetComponent<ParticleSystemRenderer>();pr.sharedMaterial=mat;pr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    ps.Play();
+                }
+            }
+        }
         void EnterFreeJetOrbit(Vector3 entry)
         {
             freeEntry=entry;freeInSpace=true;
@@ -185,23 +291,27 @@ namespace FarAwayHome.Gameplay
                 planet.transform.localPosition=new Vector3(0,-170f,375f);
                 planet.transform.localScale=Vector3.one*.23f;
             }
-            AddStarField(freeOrbit.transform,680f);
+            BuildFreeSolarSystem(freeOrbit.transform);
+            AddStarField(freeOrbit.transform,1800f);
+            if(fightStars)freeOrbitAssets.Add(fightStars);
+            if(freeDust)freeDust.SetActive(false);
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
             light.type=LightType.Directional;light.intensity=2.6f;light.cullingMask=1<<OrbitalLayer;
-            light.transform.localRotation=Quaternion.Euler(32,-43,0);
+            light.transform.rotation=Quaternion.LookRotation(-FreeSunDirection);
             SetRenderLayer(freeJet,OrbitalLayer);
             freeJet.position=freeOrbit.transform.position;
             freeJetPitch=0;
             cinema.cullingMask=1<<OrbitalLayer;cinema.clearFlags=CameraClearFlags.SolidColor;
-            cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=1000f;
+            cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=2600f;
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
         void ReturnFreeJetToMars()
         {
             freeInSpace=false;
-            if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;
+            ClearFreeOrbit();
+            if(freeDust)freeDust.SetActive(true);
             SetRenderLayer(freeJet,freeJetLayer);
             cinema.cullingMask=freeSurfaceMask;cinema.clearFlags=freeSurfaceClear;
             cinema.backgroundColor=freeSurfaceColor;cinema.farClipPlane=freeSurfaceFar;
@@ -212,7 +322,9 @@ namespace FarAwayHome.Gameplay
         void EndFreeJet()
         {
             freeTransition=0;
-            if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;freeInSpace=false;
+            ClearFreeOrbit();freeInSpace=false;
+            if(freeDust)Destroy(freeDust);freeDust=null;
+            foreach(var asset in freeDustAssets)if(asset)Destroy(asset);freeDustAssets.Clear();
             if(freeJet)Destroy(freeJet.gameObject);
             freeJet=null;
             ReleaseCamera();
