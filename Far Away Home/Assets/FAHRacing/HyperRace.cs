@@ -41,7 +41,9 @@ namespace FAH.Racing
   [SerializeField] Transform bakedDesk;
   void Start()
   {
-   if(bakedWorld && bakedDesk){world=bakedWorld;desk=bakedDesk;for(int i=0;i<2;i++) InitializeCircuit(i);ready=true;}
+   registrar=FindRegistrar(gameObject.scene);
+   if(registrar && bakedWorld && bakedDesk){world=bakedWorld;desk=registrar;for(int i=0;i<2;i++) InitializeCircuit(i);ready=true;}
+   else if(bakedWorld && bakedDesk){world=bakedWorld;desk=bakedDesk;for(int i=0;i<2;i++) InitializeCircuit(i);ready=true;}
    else if (!BuildAtRegistrar())
    {
     Debug.LogWarning("Hyper Racing: no venue registrar or baked infrastructure was found.", this);
@@ -265,7 +267,7 @@ namespace FAH.Racing
    if(!racing)
    {
     if(!FieldTerminal.CapturesInput && Nearby(out _))
-     GUI.Box(new Rect(20,Screen.height-115,390,35),"R / Y · Enter Hyper Racing");
+     GUI.Box(new Rect(20,Screen.height-115,390,35),"R / Y · Hyper Racing electronic tickets");
     return;
    }
    if(racers.Count==0)return;var p=racers[0];
