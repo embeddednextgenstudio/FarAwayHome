@@ -4,6 +4,7 @@ using UnityEngine;
 public static class GenesisLabInstaller {
  [MenuItem("Tools/Far Away Home/Missions/Install Genesis Assets")]
  public static void Install(){
+ InstallAlpha();
  const string root="Assets/FerociousIndustries/PBRDinosaurs/PBRVelociraptor/";
  var source=AssetDatabase.LoadAssetAtPath<GameObject>(root+"Prefabs/PBR/LODG/Raptor_Animated_LODG_Green.prefab");
  if(!source){EditorUtility.DisplayDialog("Genesis","Raptor asset missing. Import the existing PBR Velociraptor pack first.","OK");return;}
@@ -16,6 +17,35 @@ public static class GenesisLabInstaller {
  }
  PrefabUtility.SaveAsPrefabAsset(obj,"Assets/Resources/Genesis/Raptor.prefab");Object.DestroyImmediate(obj);AssetDatabase.SaveAssets();
  EditorUtility.DisplayDialog("Genesis","Raptor installed. Start Project Genesis from the Player Menu in free roam.","OK");
+ }
+ [MenuItem("Tools/Far Away Home/Missions/Install Gorgosaurus Boss")]
+ public static void InstallAlpha(){
+ const string folder="Assets/Resources/Genesis";
+ const string modelPath="Assets/Dinosaurs/T-Rex/source/FemaleGorgo.glb";
+ var source=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+ if(!source){Debug.LogWarning("Genesis: Gorgosaurus GLB not imported yet.");return;}
+ if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
+ if(!AssetDatabase.IsValidFolder(folder))AssetDatabase.CreateFolder("Assets/Resources","Genesis");
+ var root=new GameObject("Gorgosaurus Alpha");
+ var model=Object.Instantiate(source,root.transform);
+ var renderers=model.GetComponentsInChildren<Renderer>(true);
+ if(renderers.Length==0){Object.DestroyImmediate(root);Debug.LogWarning("Genesis: Gorgosaurus has no renderers.");return;}
+ var bounds=renderers[0].bounds;foreach(var renderer in renderers)bounds.Encapsulate(renderer.bounds);
+ float scale=2.2f/Mathf.Max(.01f,bounds.size.y);
+ model.transform.localScale*=scale;
+ model.transform.localPosition-=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)*scale;
+ var clips=System.Array.FindAll(AssetDatabase.LoadAllAssetsAtPath(modelPath),x=>x is AnimationClip&&!x.name.StartsWith("__"));
+ AnimationClip walk=null;
+ foreach(var clip in clips)if(clip.name.ToLowerInvariant().Contains("walk")||clip.name.ToLowerInvariant().Contains("run")){walk=(AnimationClip)clip;break;}
+ if(walk){
+ var controllerPath=folder+"/AlphaWalk.controller";
+ var controller=AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(controllerPath);
+ if(!controller)controller=UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPathWithClip(controllerPath,walk);
+ var animator=model.GetComponentInChildren<Animator>();if(!animator)animator=model.AddComponent<Animator>();
+ animator.runtimeAnimatorController=controller;animator.applyRootMotion=false;
+ }else Debug.LogWarning("Genesis: Gorgosaurus has no identified walk/run clip; dedicated animation required.");
+ PrefabUtility.SaveAsPrefabAsset(root,folder+"/Alpha.prefab");Object.DestroyImmediate(root);AssetDatabase.SaveAssets();
+ Debug.Log("Genesis: Gorgosaurus Alpha installed.");
  }
  [MenuItem("Tools/Far Away Home/Missions/Assign Genesis Scientist")]
  public static void AssignScientist(){
