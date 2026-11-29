@@ -65,8 +65,14 @@ namespace FarAwayHome.Gameplay
    {
     float t=Time.time-cycle;
     if(t<1.5f)lift[open]=Mathf.MoveTowards(lift[open],0,Time.deltaTime/1.2f);
-    else {lift[open]=0;if(t>=4.5f)lift[target]=Mathf.MoveTowards(lift[target],1,Time.deltaTime/1.2f);}
-    if(t>=6f){open=target;lift[open]=1;cycle=-1;}
+    else {lift[open]=0;if(t>=4.5f&&target==1)lift[target]=Mathf.MoveTowards(lift[target],1,Time.deltaTime/1.2f);}
+    if(t>=6f){
+     if(target==0){
+      var director=FindAnyObjectByType<MarsInvasion>();
+      if(director&&director.TryCallFreeJet(true)){open=1;lift[1]=1;cycle=-1;}
+      else {open=1;lift[1]=1;cycle=-1;Debug.LogWarning("[Airlock] Departure unavailable; inner door reopened.");}
+     }else{open=target;lift[open]=1;cycle=-1;}
+    }
     Apply();return;
    }
    if(!player)player=FindAnyObjectByType<PlayerCharacterController>();
@@ -76,6 +82,7 @@ namespace FarAwayHome.Gameplay
    if(Keyboard.current?.eKey.wasPressedThisFrame!=true&&Gamepad.current?.buttonSouth.wasPressedThisFrame!=true)return;
    // Do not close a door while the player occupies either threshold.
    if(Mathf.Abs(p.z-11)<1.1f||Mathf.Abs(p.z-25)<1.1f)return;
+   if(p.z<12.1f||p.z>23.9f)return;
    target=1-open;cycle=Time.time;if(mist)mist.Play();
   }
   void OnGUI()
