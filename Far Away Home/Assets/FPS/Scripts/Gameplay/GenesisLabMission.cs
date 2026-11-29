@@ -102,7 +102,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
  }
  void SpawnWave(int count,float center){
   for(int i=0;i<count;i++){
-   var root=new GameObject("Escaped raptor "+(i+1));root.transform.SetParent(transform,false);root.transform.localPosition=new Vector3(i==0?0:(i%2==0?5:-5),0,center-5+(i%3)*5);
+   var root=new GameObject("Escaped raptor "+(i+1));root.transform.SetParent(transform,false);root.transform.localPosition=new Vector3(count==1?0:(i%2==0?5:-5),0,center-7+(i/2)*6+(i%2)*2);
    var visual=Instantiate(raptorPrefab,root.transform);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
    foreach(var c in visual.GetComponentsInChildren<Collider>(true))c.enabled=false;
    foreach(var rb in visual.GetComponentsInChildren<Rigidbody>(true)){rb.isKinematic=true;rb.useGravity=false;}
@@ -147,6 +147,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
    if(!enemies[i]||enemies[i].CurrentHealth<=0)continue;
    if(i==0&&sector<3)continue;
    if(Mathf.Abs(creatures[i].position.z-lab.z-SectorCenter(sector))>24)continue;remaining++;
+   if(Mathf.Abs(player.transform.position.z-lab.z-SectorCenter(sector))>24)continue;
    var d=creatures[i];Vector3 target=player.transform.position;target.y=lab.y;
    Vector3 delta=target-d.position;delta.y=0;
    if(delta.sqrMagnitude>2.6f){d.rotation=Quaternion.RotateTowards(d.rotation,Quaternion.LookRotation(delta),180*Time.deltaTime);Vector3 next=Vector3.MoveTowards(d.position,target,2.5f*Time.deltaTime);Vector3 local=next-lab;local.x=Mathf.Clamp(local.x,-7,7);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));d.position=lab+local;}
