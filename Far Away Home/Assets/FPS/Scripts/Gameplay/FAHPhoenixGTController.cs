@@ -77,20 +77,26 @@ namespace FarAwayHome.Gameplay
 
         void EnsureCyberpunkPassenger()
         {
-            if (PassengerSeat.Seat || SoloVariant) return;
+            if (SoloVariant) return;
             bool cyberpunk = name.Contains("Cyberpunk Car");
             foreach (var part in GetComponentsInChildren<Transform>(true))
                 if (part.name.StartsWith("Cyberpunk_Car")) { cyberpunk=true; break; }
             if (!cyberpunk) return;
             var chassis=GetComponent<BoxCollider>();
             if (!chassis) return;
-            var seat=new GameObject("Companion front passenger seat").transform;
-            seat.SetParent(transform,false);
             var b=new Bounds(chassis.center,chassis.size);
-            seat.localPosition=new Vector3(b.center.x+b.size.x*.23f,b.min.y+b.size.y*.32f,b.center.z-b.size.z*.08f);
-            PassengerSeat=new VehicleSeatPose {
+            if (!DriverSeat.Seat) DriverSeat=CyberpunkSeat(b,-1f);
+            if (!PassengerSeat.Seat) PassengerSeat=CyberpunkSeat(b,1f);
+        }
+
+        VehicleSeatPose CyberpunkSeat(Bounds b,float side)
+        {
+            var seat=new GameObject(side>0 ? "Companion front passenger seat" : "Cyberpunk driver seat").transform;
+            seat.SetParent(transform,false);
+            seat.localPosition=new Vector3(b.center.x+side*b.size.x*.23f,b.min.y+b.size.y*.32f-.32f,b.center.z-b.size.z*.08f);
+            return new VehicleSeatPose {
                 Seat=seat, LeftHand=new Vector3(-.19f,-.08f,.28f), RightHand=new Vector3(.19f,-.08f,.28f),
-                LeftFoot=new Vector3(-.17f,-.39f,.48f), RightFoot=new Vector3(.17f,-.39f,.48f)
+                LeftFoot=new Vector3(-.17f,-.23f,.48f), RightFoot=new Vector3(.17f,-.23f,.48f)
             };
         }
 
@@ -234,6 +240,15 @@ namespace FarAwayHome.Gameplay
             playerControllerEnabled = controller.enabled;
             var passenger = SoloVariant || VehicleTeamTravel.SoloHeld ? default : PassengerSeat;
             // Keep normal eligibility checks; give the active ally time and room to board.
+            if (!MountedPlayerAvatar && DriverSeat.Seat && DriverSeat.Seat.name=="Cyberpunk driver seat")
+            {
+                foreach(var car in FindObjectsByType<FAHPhoenixGTController>())
+                    if(car!=this && car.MountedPlayerAvatar){MountedPlayerAvatar=car.MountedPlayerAvatar;break;}
+                if(!MountedPlayerAvatar)
+                    foreach(var bike in FindObjectsByType<FAHHoverbike>())
+                        if(bike.MountedPlayerAvatar){MountedPlayerAvatar=bike.MountedPlayerAvatar;break;}
+                if(!MountedPlayerAvatar) Debug.LogWarning("Cyberpunk car: no mounted player avatar found.",this);
+            }
             crew.Board(MountedPlayerAvatar,DriverSeat,passenger,player.transform.position,passenger.Seat && passenger.Seat.name=="Companion front passenger seat" ? 25f : 9f);
             // Deactivate only while driving. Restore on exit, without changing FPS scripts.
             player.SetActive(false);
