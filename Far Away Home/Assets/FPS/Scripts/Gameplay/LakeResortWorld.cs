@@ -321,11 +321,11 @@ public sealed class LakeResortWorld:MonoBehaviour {
          for(int end=-1;end<=1;end+=2)
              TowerPipe(root,p+Vector3.up*.24f+tangent*end*.58f,p+Vector3.up*.24f+tangent*end*.59f,.19f,charred);
          if(i==4){
-             var spot=Point("Relax at the campfire",center+ p+Vector3.up*.48f);
+             var spot=Point("Relax at the campfire",center+ p+Vector3.up*.55f);
              spot.localRotation=Quaternion.LookRotation(-d);
              var activity=spot.gameObject.AddComponent<LakeResortExercise>();
-             activity.Activity=LakeResortExercise.Use.Relax;activity.Label="Relax at the campfire";activity.Avatar=PlayerAvatar;
-             activity.ViewPoint=Point("Campfire relaxation camera",new Vector3(3f,1.8f,-2f),spot);
+             activity.Activity=LakeResortExercise.Use.Relax;activity.Label="Relax at the campfire";activity.Avatar=PlayerAvatar;activity.UsePatronSeat=true;
+             activity.ViewPoint=Point("Campfire relaxation camera",new Vector3(2.8f,1.65f,3.8f),spot);
              continue;
          }
          var model=ResortHumanMotion.PopulationModel(population,i%2==1,i+5);
