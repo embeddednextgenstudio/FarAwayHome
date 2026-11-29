@@ -48,29 +48,51 @@ public sealed class LakeResortWorld:MonoBehaviour {
      neon.EnableKeyword("_EMISSION");neon.SetColor("_EmissionColor",new Color(.04f,1.8f,3.2f));
      var amber=Mat("Helix amber neon",new Color(1f,.35f,.08f));
      amber.EnableKeyword("_EMISSION");amber.SetColor("_EmissionColor",new Color(3f,.55f,.08f));
+     float scale=Mathf.Clamp(Mathf.Min(x,z)/6f,1f,2.4f);
      for(int side=-1;side<=1;side+=2){
-         float face=side*(x+.48f);
+         float face=side*(x+.85f*scale);
          for(int i=0;i<3;i++){
-             float pz=(i-1)*Mathf.Min(z*.5f,1.35f),radius=i==1?.24f:.16f;
-             Vector3 a=new Vector3(face,-h+.65f,pz),b=new Vector3(face,h-.65f,pz);
+             float pz=(i-1)*Mathf.Min(z*.6f,2.4f*scale),radius=(i==1?.48f:.31f)*scale;
+             Vector3 a=new Vector3(face,-h+1.6f,pz),b=new Vector3(face,h-1.2f,pz);
              TowerPipe(root,a,b,radius,i==1?brass:pipe);
-             for(int j=0;j<5;j++){
-                 float y=Mathf.Lerp(a.y,b.y,j/4f);
-                 TowerPipe(root,new Vector3(face,y-.09f,pz),new Vector3(face,y+.09f,pz),radius*1.35f,flange);
-                 Box("Pipe wall bracket",new Vector3(side*(x+.22f),y,pz),new Vector3(.65f,.14f,.38f),flange,root,false);
+             int rings=Mathf.Clamp(Mathf.CeilToInt(h/2f),5,18);
+             for(int j=0;j<rings;j++){
+                 float y=Mathf.Lerp(a.y,b.y,j/(float)(rings-1));
+                 TowerPipe(root,new Vector3(face,y-.16f,pz),new Vector3(face,y+.16f,pz),radius*1.35f,flange);
+                 Box("Heavy pipe mounting bracket",new Vector3(side*(x+.4f*scale),y,pz),new Vector3(1.2f*scale,.28f,.8f*scale),flange,root,false);
              }
-             Vector3 end=b+Vector3.right*side*.85f;
+             Vector3 end=b+Vector3.right*side*1.25f*scale;
              TowerPipe(root,b,end,radius,pipe);
-             TowerPipe(root,end,end+Vector3.up*.6f,radius,pipe);
-             TowerPipe(root,end+Vector3.up*.5f,end+Vector3.up*.66f,radius*1.3f,flange);
-             if(i==1)TowerSteam(root,end+Vector3.up*.69f);
+             TowerPipe(root,end,end+Vector3.up*1.1f,radius,pipe);
+             TowerPipe(root,end+Vector3.up*.9f,end+Vector3.up*1.2f,radius*1.35f,flange);
+             if(i==1)TowerSteam(root,end+Vector3.up*1.23f);
          }
-         for(int j=0;j<3;j++){
-             float y=Mathf.Lerp(-h+.8f,h-.8f,j/2f);
-             Box("Neon recessed housing",new Vector3(0,y,side*(z+.09f)),new Vector3(x*1.8f,.22f,.22f),flange,root,false);
-             Box("Cyan facade strip",new Vector3(0,y,side*(z+.23f)),new Vector3(x*1.76f,.055f,.065f),neon,root,false);
+         // Lower mechanical service banks: visible from the promenade, above pedestrian height.
+         float serviceY=-h+Mathf.Min(4.5f,h*.65f);
+         for(int j=0;j<2;j++){
+             float pz=(j==0?-1:1)*z*.48f;
+             Vector3 at=new Vector3(side*(x+.65f),serviceY,pz);
+             Box("Ventilation unit alloy casing",at,new Vector3(1.3f,2.4f,2.5f*scale),pipe,root,false);
+             Box("Recessed exhaust grille",at+Vector3.right*side*.68f,new Vector3(.1f,1.8f,2.1f*scale),flange,root,false);
+             for(int k=0;k<8;k++)
+                 Box("Vent louvre",at+new Vector3(side*.78f,-.78f+k*.22f,0),new Vector3(.22f,.085f,2.05f*scale),pipe,root,false);
+             Vector3 outlet=at+new Vector3(side*1.1f,1.25f,0);
+             TowerPipe(root,at+Vector3.up*.8f,outlet,.36f*scale,brass);
+             TowerPipe(root,outlet,outlet+Vector3.up*.85f,.36f*scale,pipe);
+             TowerSteam(root,outlet+Vector3.up*.9f);
+             Box("Vent status light",at+new Vector3(side*.81f,1.05f,0),new Vector3(.12f,.15f,1.6f*scale),amber,root,false);
          }
-         Box("Amber vertical service neon",new Vector3(side*(x-.35f),0,z+.18f),new Vector3(.075f,h*1.75f,.08f),amber,root,false);
+         for(int j=0;j<4;j++){
+             float y=Mathf.Lerp(-h+1.3f,h-1.3f,j/3f);
+             Box("Neon structural housing",new Vector3(0,y,side*(z+.22f)),new Vector3(x*1.8f,.55f,.5f),flange,root,false);
+             Box("Wide cyan facade strip",new Vector3(0,y,side*(z+.51f)),new Vector3(x*1.76f,.19f,.13f),neon,root,false);
+         }
+         for(int edge=-1;edge<=1;edge+=2){
+             Box("Vertical facade light housing",new Vector3(edge*(x-.42f),0,side*(z+.2f)),new Vector3(.48f,h*1.85f,.45f),flange,root,false);
+             Box("Amber vertical service neon",new Vector3(edge*(x-.42f),0,side*(z+.47f)),new Vector3(.18f,h*1.82f,.12f),amber,root,false);
+         }
+         var light=Point("Service bank cyan illumination",new Vector3(side*(x+1.5f),serviceY,0),root).gameObject.AddComponent<Light>();
+         light.type=LightType.Point;light.color=new Color(.12f,.72f,1f);light.range=9f;light.intensity=2.2f;light.shadows=LightShadows.None;
      }
      // One shared accent material flickers intermittently; steady cyan remains readable.
      while(root){
@@ -93,8 +115,8 @@ public sealed class LakeResortWorld:MonoBehaviour {
  }
  void TowerSteam(Transform root,Vector3 at){
      var t=Point("Pressure exhaust steam",at,root);var ps=t.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.25f,.5f);main.startColor=new Color(.8f,.85f,.88f,.28f);main.maxParticles=65;main.simulationSpace=ParticleSystemSimulationSpace.World;
-     var emission=ps.emission;emission.rateOverTime=9f;
+     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.55f,1.05f);main.startColor=new Color(.8f,.85f,.88f,.48f);main.maxParticles=48;main.simulationSpace=ParticleSystemSimulationSpace.World;
+     var emission=ps.emission;emission.rateOverTime=8f;
      var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=16f;shape.radius=.15f;shape.rotation=new Vector3(-90,0,0);
      var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1f,AnimationCurve.Linear(0,.5f,1,3.8f));
      var fade=ps.colorOverLifetime;fade.enabled=true;var gradient=new Gradient();gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.15f),new GradientAlphaKey(0,1)});fade.color=gradient;
