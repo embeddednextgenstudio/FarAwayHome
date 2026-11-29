@@ -384,6 +384,14 @@ namespace FarAwayHome.Gameplay
                 planet.transform.localScale=Vector3.one*.23f;
             }
             BuildFreeSolarSystem(freeOrbit.transform);
+            var stationAsset=Resources.Load<GameObject>("WorldAdditions/free-orbit-station");
+            if(stationAsset){
+                var station=Instantiate(stationAsset,freeOrbit.transform,false);
+                station.name="Mars Orbital Station";
+                station.transform.localPosition=Quaternion.Euler(0,freeJetYaw,0)*new Vector3(110f,35f,280f);
+                station.transform.localRotation=Quaternion.Euler(0,35f,0);
+                foreach(var collider in station.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+            }else Debug.LogWarning("Orbital station missing: run Tools / Far Away Home / Space / Install Orbital Station.");
             AddStarField(freeOrbit.transform,1800f);
             if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
