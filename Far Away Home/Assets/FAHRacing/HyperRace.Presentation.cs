@@ -19,7 +19,8 @@ namespace FAH.Racing
    var dark=Mat(shader,new Color(.075f,.09f,.12f));dark.SetFloat("_Metallic",.65f);dark.SetFloat("_Smoothness",.72f);
    var gold=Glow(shader,new Color(1,.48f,.075f));var blue=Glow(shader,new Color(.08f,.65f,1));
    var cube=Resources.GetBuiltinResource<Mesh>("Cube.fbx");if(!cube)return;
-   var batches=new List<CombineInstance>[] {new(),new(),new()};
+   var batches=new List<CombineInstance>[] {new(),new(),new(),new()};
+   var white=Glow(shader,new Color(.65f,.73f,.8f));
    for(int track=0;track<2;track++)
    {
     var c=tracks[track];if(c==null)continue;
@@ -27,6 +28,7 @@ namespace FAH.Racing
     for(int i=0;i<N;i++)
     {
      var a=c.p[i];var b=c.p[(i+1)%N];var f=(b-a).normalized;var q=Quaternion.LookRotation(f);var right=q*Vector3.right;var mid=(a+b)*.5f;float len=Vector3.Distance(a,b);
+     Add(batches[3],cube,mid+Vector3.up*.065f,q,new Vector3(.13f,.035f,len*.48f));
      foreach(int side in new[]{-1,1})
      {
       Add(batches[accent],cube,mid+right*side*(Width*.5f-.3f)+Vector3.up*1.43f,q,new Vector3(.18f,.15f,len+.15f));
@@ -47,13 +49,16 @@ namespace FAH.Racing
      {
       var radial=Vector3.ProjectOnPlane(mid-center,Vector3.up).normalized;
       var p=mid+radial*(25+8*Mathf.Sin(i*2.3f));float h=18+18*(.5f+.5f*Mathf.Sin(i*1.7f));
-      Add(batches[0],cube,p-Vector3.up*8,q,new Vector3(8,h+16,8));
+      float bottom=mid.y-100f;
+      if(Physics.Raycast(p+Vector3.up*2,Vector3.down,out var ground,250,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))bottom=ground.point.y;
+      float top=p.y+h*.5f;
+      Add(batches[0],cube,new Vector3(p.x,(bottom+top)*.5f,p.z),q,new Vector3(8,Mathf.Max(8,top-bottom),8));
       for(int j=0;j<5;j++)Add(batches[accent],cube,p+Vector3.up*(j*3-5)-radial*4.1f,q,new Vector3(6,.25f,.25f));
      }
     }
    }
-   Material[] mats={dark,gold,blue};
-   for(int i=0;i<3;i++)
+   Material[] mats={dark,gold,blue,white};
+   for(int i=0;i<4;i++)
    {
     var mesh=new Mesh{name="Racing scenery "+i,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(batches[i].ToArray(),true,true);meshes.Add(mesh);
     var o=new GameObject(mesh.name);o.transform.SetParent(presentation.transform,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;o.AddComponent<MeshRenderer>().sharedMaterial=mats[i];
