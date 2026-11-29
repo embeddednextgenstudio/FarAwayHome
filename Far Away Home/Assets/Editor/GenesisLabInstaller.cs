@@ -21,7 +21,10 @@ public static class GenesisLabInstaller {
  [MenuItem("Tools/Far Away Home/Missions/Install Gorgosaurus Boss")]
  public static void InstallAlpha(){
  const string folder="Assets/Resources/Genesis";
- const string modelPath="Assets/Dinosaurs/T-Rex/source/FemaleGorgo.glb";
+ if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogWarning("Genesis: exit Play Mode before installing boss.");return;}
+ AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+ string modelPath=FindAlphaPath();
+ if(string.IsNullOrEmpty(modelPath)){Debug.LogError("Genesis: FemaleGorgo model not found anywhere in local Assets. Pull origin or copy the GLB into Assets, then refresh. You may also select the imported Gorgosaurus model before running this command.");return;}
  var source=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
  if(!source){AssetDatabase.ImportAsset(modelPath,ImportAssetOptions.ForceSynchronousImport);source=AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);}
  if(!source){Debug.LogError("Genesis: Gorgosaurus GLB import failed. Check glTFast and model import errors: "+modelPath);return;}
@@ -48,6 +51,18 @@ public static class GenesisLabInstaller {
  PrefabUtility.SaveAsPrefabAsset(root,folder+"/Alpha.prefab");Object.DestroyImmediate(root);AssetDatabase.SaveAssets();
  Debug.Log("Genesis: Gorgosaurus Alpha installed at "+folder+"/Alpha.prefab");
  }
+ static string FindAlphaPath(){
+ var selected=AssetDatabase.GetAssetPath(Selection.activeObject);
+ if(IsAlphaPath(selected))return selected;
+ foreach(var path in AssetDatabase.GetAllAssetPaths())if(IsAlphaPath(path))return path;
+ return null;
+ }
+ static bool IsAlphaPath(string path){
+ if(string.IsNullOrEmpty(path)||!path.StartsWith("Assets/")||path.StartsWith("Assets/Resources/Genesis/"))return false;
+ string name=System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+ string ext=System.IO.Path.GetExtension(path).ToLowerInvariant();
+ return (name.Contains("gorgo")||name.Contains("t-rex")||name.Contains("trex"))&&(ext==".glb"||ext==".gltf"||ext==".fbx"||ext==".prefab");
+ }
  [MenuItem("Tools/Far Away Home/Missions/Assign Genesis Scientist")]
  public static void AssignScientist(){
  var source=Selection.activeObject as GameObject;
@@ -67,7 +82,7 @@ public static class GenesisLabInstaller {
  static void AutoAssign(){
  EditorApplication.delayCall+=()=>{
  if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)return;
- if(!AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Genesis/Alpha.prefab")&&AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Dinosaurs/T-Rex/source/FemaleGorgo.glb"))InstallAlpha();
+ if(!AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Genesis/Alpha.prefab")&&!string.IsNullOrEmpty(FindAlphaPath()))InstallAlpha();
  if(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Genesis/Scientist.prefab"))return;
  var source=FindVoss();if(source)Assign(source,false);
  };
