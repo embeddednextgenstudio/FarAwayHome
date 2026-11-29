@@ -17,5 +17,21 @@ public static class GenesisLabInstaller {
  PrefabUtility.SaveAsPrefabAsset(obj,"Assets/Resources/Genesis/Raptor.prefab");Object.DestroyImmediate(obj);AssetDatabase.SaveAssets();
  EditorUtility.DisplayDialog("Genesis","Raptor installed. Start Project Genesis from the Player Menu in free roam.","OK");
  }
+ [MenuItem("Tools/Far Away Home/Missions/Assign Genesis Scientist")]
+ public static void AssignScientist(){
+ var source=Selection.activeObject as GameObject;
+ if(!source||!EditorUtility.IsPersistent(source)||!source.GetComponentInChildren<Animator>(true)){
+ EditorUtility.DisplayDialog("Genesis","Select a new clothed humanoid character prefab or FBX in the Project window, then run this command again.","OK");return;}
+ if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
+ if(!AssetDatabase.IsValidFolder("Assets/Resources/Genesis"))AssetDatabase.CreateFolder("Assets/Resources","Genesis");
+ var obj=Object.Instantiate(source);obj.name="Dr Elias Voss";obj.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+ foreach(var b in obj.GetComponentsInChildren<MonoBehaviour>(true)){
+ if(!(b.GetType().Namespace??"").StartsWith("UMA"))Object.DestroyImmediate(b);
+ }
+ foreach(var c in obj.GetComponentsInChildren<Collider>(true))Object.DestroyImmediate(c);
+ foreach(var a in obj.GetComponentsInChildren<Animator>(true)){a.applyRootMotion=false;a.fireEvents=false;}
+ PrefabUtility.SaveAsPrefabAsset(obj,"Assets/Resources/Genesis/Scientist.prefab");Object.DestroyImmediate(obj);AssetDatabase.SaveAssets();
+ EditorUtility.DisplayDialog("Genesis","Dedicated scientist installed. No civilian dialogue scripts are retained.","OK");
+ }
 }
 #endif
