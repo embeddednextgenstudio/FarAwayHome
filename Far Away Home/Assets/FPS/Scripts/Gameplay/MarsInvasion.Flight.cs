@@ -122,6 +122,7 @@ namespace FarAwayHome.Gameplay
                 freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=freeJet.eulerAngles.x;
                 if(freeJetPitch>180f)freeJetPitch-=360f;
                 freeDepartureStart=freeJet.position;freeDepartureAt=Time.unscaledTime;
+                FAHRealisticSound.Play("jet",freeJet.position,.5f,false);
                 Debug.Log("[Airlock] Fighter launched; orbital departure cinematic started.");
             }else TickFreeJet();
             return true;
