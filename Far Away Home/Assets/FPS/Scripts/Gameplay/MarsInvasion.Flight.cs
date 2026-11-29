@@ -306,23 +306,37 @@ namespace FarAwayHome.Gameplay
             mat.SetFloat("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             BuildFreeTerrainSkirt(bounds,outer?outer.sharedMaterial:renderer?renderer.sharedMaterial:null);
-            float ground=bounds.max.y;
+            // The storm follows the actual flight limit, not the distant decorative skirt.
+            Bounds storm=freeFlightBounds;
+            float ground=bounds.min.y;
             for(int edge=0;edge<4;edge++){
-                bool alongX=edge<2;float length=alongX?bounds.size.x:bounds.size.z;
-                int count=Mathf.Clamp(Mathf.CeilToInt(length/95f),3,24);
+                bool alongX=edge<2;float length=alongX?storm.size.x:storm.size.z;
+                int count=Mathf.Clamp(Mathf.CeilToInt(length/140f),3,24);
+                Vector3 outward=alongX?Vector3.forward*(edge==0?-1:1):Vector3.right*(edge==2?-1:1);
                 for(int i=0;i<count;i++){
                     float f=(i+.5f)/count;
-                    var point=alongX?new Vector3(Mathf.Lerp(bounds.min.x,bounds.max.x,f),ground+100f,edge==0?bounds.min.z:bounds.max.z):new Vector3(edge==2?bounds.min.x:bounds.max.x,ground+80f,Mathf.Lerp(bounds.min.z,bounds.max.z,f));
-                    var g=new GameObject("Windblown perimeter dust");g.transform.SetParent(freeDust.transform,false);g.transform.position=point;
-                    var ps=g.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-                    var main=ps.main;main.loop=true;main.prewarm=true;main.duration=12f;main.startLifetime=12f;
-                    main.startSpeed=new ParticleSystem.MinMaxCurve(2f,5f);main.startSize=new ParticleSystem.MinMaxCurve(380f,580f);
-                    main.startColor=new Color(.73f,.48f,.32f,.85f);main.maxParticles=18;
-                    main.simulationSpace=ParticleSystemSimulationSpace.World;
-                    var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(170f,240f,170f);
-                    var emission=ps.emission;emission.rateOverTime=1.5f;
-                    var pr=ps.GetComponent<ParticleSystemRenderer>();pr.sharedMaterial=mat;pr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-                    ps.Play();
+                    Vector3 point=alongX?new Vector3(Mathf.Lerp(storm.min.x,storm.max.x,f),ground,edge==0?storm.min.z:storm.max.z):new Vector3(edge==2?storm.min.x:storm.max.x,ground,Mathf.Lerp(storm.min.z,storm.max.z,f));
+                    for(int layer=0;layer<2;layer++){
+                        var g=new GameObject("Severe perimeter sandstorm");g.transform.SetParent(freeDust.transform,false);
+                        g.transform.position=point+outward*210f+Vector3.up*(layer==0?135f:440f);
+                        var ps=g.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                        var main=ps.main;main.loop=true;main.prewarm=true;main.duration=16f;
+                        main.startLifetime=new ParticleSystem.MinMaxCurve(12f,16f);
+                        main.startSpeed=0f;main.startSize=new ParticleSystem.MinMaxCurve(340f,520f);
+                        main.startColor=new ParticleSystem.MinMaxGradient(new Color(.65f,.39f,.23f,.72f),new Color(.83f,.57f,.36f,.88f));
+                        main.maxParticles=12;main.simulationSpace=ParticleSystemSimulationSpace.World;
+                        main.startRotation=new ParticleSystem.MinMaxCurve(-Mathf.PI,Mathf.PI);
+                        var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(150f,170f,150f);
+                        var emission=ps.emission;emission.rateOverTime=.85f;
+                        var wind=ps.velocityOverLifetime;wind.enabled=true;wind.space=ParticleSystemSimulationSpace.World;
+                        wind.x=alongX?new ParticleSystem.MinMaxCurve(9f,15f):new ParticleSystem.MinMaxCurve(-2f,2f);
+                        wind.z=alongX?new ParticleSystem.MinMaxCurve(-2f,2f):new ParticleSystem.MinMaxCurve(9f,15f);
+                        wind.y=new ParticleSystem.MinMaxCurve(.4f,2f);
+                        var fade=ps.colorOverLifetime;fade.enabled=true;
+                        var gradient=new Gradient();gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.15f),new GradientAlphaKey(1,.8f),new GradientAlphaKey(0,1)});fade.color=gradient;
+                        var pr=ps.GetComponent<ParticleSystemRenderer>();pr.sharedMaterial=mat;pr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                        ps.Play();
+                    }
                 }
             }
         }
@@ -425,8 +439,14 @@ namespace FarAwayHome.Gameplay
             if(!freeInSpace&&freeBoundaryReady){
                 Vector3 p=freeJet.position;
                 float distance=Mathf.Min(p.x-freeFlightBounds.min.x,freeFlightBounds.max.x-p.x,p.z-freeFlightBounds.min.z,freeFlightBounds.max.z-p.z);
-                if(freeTurning||distance<160f)
-                    GUI.Box(new Rect(Screen.width*.3f,85f,Screen.width*.4f,45f),freeTurning?"FLIGHT LIMIT · AUTOMATIC TURNAROUND":"APPROACHING FLIGHT LIMIT");
+                if(freeTurning||distance<220f){
+                    Color old=GUI.color;
+                    GUI.color=new Color(1f,.75f,.36f,1f);
+                    var style=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,wordWrap=true,fontSize=Mathf.Clamp(Screen.height/42,14,24)};
+                    GUI.Box(new Rect(Screen.width*.19f,85f,Screen.width*.62f,76f),
+                        freeTurning?"SEVERE DUST STORM · VISIBILITY CRITICAL\\nAutopilot initiating emergency turnaround.":"WARNING · SEVERE DUST STORM AHEAD\\nDangerous flight conditions. Turn back to safe airspace.",style);
+                    GUI.color=old;
+                }
             }
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
                 freeInSpace ? "Explore orbit · Descend or E / X: re-enter Mars" : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
