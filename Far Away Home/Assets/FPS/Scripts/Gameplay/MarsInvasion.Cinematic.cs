@@ -333,6 +333,7 @@ namespace FarAwayHome.Gameplay
 
         void PodImpact(Vector3 at)
         {
+            LakeResortWorld.ReactToCombatImpact(at);
             lastImpact = Time.unscaledTime;
             PlayEnemySound(commanderDeath, at, 1.2f, .57f);
             var flare = new GameObject("Pod impact flare").AddComponent<Light>();
