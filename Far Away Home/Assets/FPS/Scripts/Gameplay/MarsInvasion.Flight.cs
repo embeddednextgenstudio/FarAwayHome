@@ -91,9 +91,15 @@ namespace FarAwayHome.Gameplay
             if(!asset)asset=Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
             if(!asset){if(departing)Debug.LogWarning("[Airlock] Fighter prefab missing.");return false;}
             if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station")){Debug.LogWarning("[Airlock] Station prefab missing.");return false;}
-            if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;}
+            if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;orbitalReturnSaved=false;}
             else if(orbitalReturnSaved){freeJetOrigin=orbitalReturnOrigin;freeJetFacing=orbitalReturnFacing;freeEntry=orbitalReturnEntry;}
-            else {Debug.LogWarning("[Airlock] No saved docking journey; board from Mars and dock again.");return false;}
+            else {
+                var session=FindAnyObjectByType<FreeRoamSession>();
+                if(!session||!session.ClinicBed){Debug.LogWarning("[Airlock] No Mars recovery destination available.");return false;}
+                freeJetOrigin=session.ClinicBed.position;freeJetFacing=session.ClinicBed.rotation;
+                freeEntry=freeJetOrigin+Vector3.up*(FreeSpaceAltitude+100f);
+                Debug.Log("[Airlock] No docking history; using verified Mars clinic recovery destination.");
+            }
             if(!departing&&Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
             freeJet=Fighter(asset,transform,"Free roam interceptor");
             freeJetLayer=freeJet.gameObject.layer;
@@ -508,7 +514,7 @@ namespace FarAwayHome.Gameplay
         void EndFreeJet(bool docked=false)
         {
             if(docked){orbitalReturnOrigin=freeJetOrigin;orbitalReturnFacing=freeJetFacing;orbitalReturnEntry=freeEntry;orbitalReturnSaved=true;Debug.Log("[Airlock] Mars return coordinates saved: "+orbitalReturnOrigin);}
-            else orbitalReturnSaved=false;
+            // Keep the last successful docking journey available across controller cleanup.
             freeDepartureAt=-1f;freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
             ClearFreeOrbit();freeInSpace=false;
             if(freeDust)Destroy(freeDust);freeDust=null;
