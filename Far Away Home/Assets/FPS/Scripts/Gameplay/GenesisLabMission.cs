@@ -15,6 +15,8 @@ public sealed class GenesisLabMission : MonoBehaviour {
  readonly List<Health> enemies=new(); readonly List<Material> materials=new();
  readonly List<Transform> creatures=new(); readonly List<float> attacks=new();
  Light alarm; float start; int phase;
+ readonly List<Canvas> hiddenHud=new();
+ readonly List<Transform> tasks=new(); int taskIndex; bool ambush; int remaining;
  int sector; Transform[] doors=new Transform[3], panels=new Transform[3];
  GameObject raptorPrefab; PenalColonyActor scientistMotion; float nextBind;
  static readonly string[] objectives={"Restore emergency power","Recover genetic research data","Override containment security","Clear final laboratory and rescue Dr. Voss"};
@@ -85,6 +87,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
   gate.gameObject.SetActive(false);
   alarm=new GameObject("Containment alarm").AddComponent<Light>();alarm.transform.SetParent(transform,false);alarm.transform.localPosition=new Vector3(0,4,12);alarm.type=LightType.Point;alarm.color=Color.red;alarm.range=18;alarm.intensity=5;
   BuildWings(floor,wall,red,cyan);
+  DressFacility(floor,wall,red,cyan);
   var model=Resources.Load<GameObject>("Genesis/Scientist");
   scientist=Instantiate(model,transform).transform;
   ResortHumanMotion.PrepareVisual(scientist.gameObject);
@@ -98,7 +101,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
   var wm=p.GetComponent<PlayerWeaponsManager>();weaponCamera=wm&&wm.WeaponCamera?wm.WeaponCamera.gameObject:null;weaponVisible=weaponCamera&&weaponCamera.activeSelf;if(weaponCamera)weaponCamera.SetActive(false);
   allyEnabled=a.enabled;a.enabled=false;agent=a.GetComponent<NavMeshAgent>();agentEnabled=agent&&agent.enabled;if(agent)agent.enabled=false;
   s.TravelOnMars(lab+new Vector3(0,.15f,-18),Quaternion.identity);a.transform.position=lab+new Vector3(2,.1f,-18);p.enabled=false;
-  start=Time.time;phase=0;
+  start=Time.time;phase=0;HideHud();
  }
  void BuildWings(Material floor,Material wall,Material red,Material cyan){
   var glass=Mat(new Color(.12f,.32f,.35f));var steel=Mat(new Color(.32f,.36f,.39f));
@@ -125,6 +128,37 @@ public sealed class GenesisLabMission : MonoBehaviour {
   }
   Box("Entry bulkhead",new Vector3(0,3,-154),new Vector3(24,6,.6f),wall);
  }
+ void HideHud(){
+  foreach(var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+   if(c.enabled&&c.renderMode!=RenderMode.WorldSpace){hiddenHud.Add(c);c.enabled=false;}
+ }
+ void RestoreHud(){foreach(var c in hiddenHud)if(c)c.enabled=true;hiddenHud.Clear();}
+ void DressFacility(Material floor,Material wall,Material red,Material cyan){
+  var yellow=Mat(new Color(.8f,.55f,.08f));var white=Mat(new Color(.7f,.76f,.78f));
+  string[] names={"Reset auxiliary generator","Reconnect power distribution","Retrieve specimen archive","Download genetic research","Recover security keycard","Disable containment lockdown"};
+  for(int n=0;n<4;n++){
+   float z=SectorCenter(n);
+   for(int j=0;j<8;j++){
+    float at=z-19+j*5;
+    foreach(int side in new[]{-1,1}){
+     Box("Floor guide strip",new Vector3(side*3.3f,.012f,at),new Vector3(.12f,.025f,4.7f),cyan,false);
+     Box("Hazard marking",new Vector3(side*10,.02f,at),new Vector3(1,.03f,.25f),yellow,false);
+     Box("Ceiling light diffuser",new Vector3(side*4,5.65f,at),new Vector3(2,.12f,.35f),white,false);
+    }
+   }
+   for(int j=0;j<3;j++){
+    float at=z-10+j*10;
+    if(n==0){Box("Generator housing",new Vector3(-8,1,at),new Vector3(2.6f,2,2.4f),wall);for(int k=0;k<6;k++)Box("Generator cooling fins",new Vector3(-6.65f,.4f+k*.22f,at),new Vector3(.12f,.08f,2),white,false);}
+    else if(n==1){Box("Research workbench",new Vector3(-5.8f,.9f,at),new Vector3(1.5f,.15f,2.8f),white);Box("Microscope base",new Vector3(-5.8f,1.15f,at),new Vector3(.4f,.35f,.4f),wall,false);}
+    else {for(int k=0;k<7;k++)Box("Damaged containment bars",new Vector3(8,1.7f,at-1.5f+k*.5f),new Vector3(.12f,3.4f,.12f),white).localRotation=Quaternion.Euler(0,0,k==3?24:0);}
+   }
+   if(n<3)for(int j=0;j<2;j++){
+    var task=Box(names[n*2+j],new Vector3(j==0?-5:5,1,z+(j==0?-9:9)),new Vector3(.8f,1.8f,.65f),red);
+    Box("Objective beacon",task.localPosition+Vector3.up*1.05f,new Vector3(.3f,.2f,.3f),cyan,false);tasks.Add(task);
+   }
+   var l=new GameObject("Central fill light").AddComponent<Light>();l.transform.SetParent(transform,false);l.transform.localPosition=new Vector3(0,4,z);l.type=LightType.Point;l.range=25;l.intensity=3;l.color=new Color(.8f,.9f,1);
+  }
+ }
  void SpawnWave(int count,float center){
   for(int i=0;i<count;i++){
    var root=new GameObject("Escaped raptor "+(i+1));root.transform.SetParent(transform,false);root.transform.localPosition=new Vector3(count==1?0:(i%2==0?5:-5),0,center-7+(i/2)*6+(i%2)*2);
@@ -149,7 +183,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
     scientistMotion=scientist.gameObject.AddComponent<PenalColonyActor>();scientistMotion.Bind(scientistAnimator,profile.Idle,profile.Walk,null,true);
    }
   }
-  if(scientistMotion)scientistMotion.SetLocomotion(phase==0&&Time.time-start<5?4.2f:0);
+  if(scientistMotion)scientistMotion.SetLocomotion((phase==0&&Time.time-start<5)||(phase==3&&Time.time-start<4)?3.4f:0);
  }
  void Update(){
   if(launchError!=null){if(Time.unscaledTime>=errorUntil)Destroy(gameObject);return;}
@@ -165,10 +199,10 @@ public sealed class GenesisLabMission : MonoBehaviour {
    cam.transform.position=lab+new Vector3(5,2.4f,Mathf.Lerp(-2,14,Mathf.Clamp01(t/5)));
    cam.transform.rotation=Quaternion.LookRotation(scientist.position+Vector3.up-cam.transform.position);
    if(t>=5)gate.gameObject.SetActive(true);
-   if(t>=8){phase=1;session.TravelOnMars(lab+new Vector3(0,.15f,-150),Quaternion.identity);ally.transform.position=lab+new Vector3(2,.1f,-150);SpawnWave(4,SectorCenter(0));cam.transform.SetLocalPositionAndRotation(camPos,camRot);if(weaponCamera)weaponCamera.SetActive(weaponVisible);player.enabled=true;ally.enabled=true;}
+   if(t>=12){RestoreHud();phase=1;session.TravelOnMars(lab+new Vector3(0,.15f,-150),Quaternion.identity);ally.transform.position=lab+new Vector3(2,.1f,-150);SpawnWave(4,SectorCenter(0));cam.transform.SetLocalPositionAndRotation(camPos,camRot);if(weaponCamera)weaponCamera.SetActive(weaponVisible);player.enabled=true;ally.enabled=true;}
    return;
   }
-  int remaining=0;
+  remaining=0;
   for(int i=0;i<enemies.Count;i++){
    if(!enemies[i]||enemies[i].CurrentHealth<=0)continue;
    if(i==0&&sector<3)continue;
@@ -176,28 +210,43 @@ public sealed class GenesisLabMission : MonoBehaviour {
    if(Mathf.Abs(player.transform.position.z-lab.z-SectorCenter(sector))>24)continue;
    var d=creatures[i];Vector3 target=player.transform.position;target.y=lab.y;
    Vector3 delta=target-d.position;delta.y=0;
-   if(delta.sqrMagnitude>2.6f){d.rotation=Quaternion.RotateTowards(d.rotation,Quaternion.LookRotation(delta),180*Time.deltaTime);Vector3 next=Vector3.MoveTowards(d.position,target,2.5f*Time.deltaTime);Vector3 local=next-lab;local.x=Mathf.Clamp(local.x,-7,7);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));d.position=lab+local;}
-   else if(Time.time>attacks[i]){attacks[i]=Time.time+1.3f;player.GetComponent<Health>()?.TakeDamage(18,d.gameObject);}
+   if(delta.sqrMagnitude>(d.localScale.x>1.5f?6f:2.6f)){d.rotation=Quaternion.RotateTowards(d.rotation,Quaternion.LookRotation(delta),180*Time.deltaTime);Vector3 next=Vector3.MoveTowards(d.position,target,(d.localScale.x>1.5f?3.5f:2.5f)*Time.deltaTime);Vector3 local=next-lab;local.x=Mathf.Clamp(local.x,-7,7);local.z=Mathf.Clamp(local.z,SectorCenter(sector)-20,SectorCenter(sector)+(sector==3?14:20));d.position=lab+local;}
+   else if(Time.time>attacks[i]){attacks[i]=Time.time+1.3f;player.GetComponent<Health>()?.TakeDamage(d.localScale.x>1.5f?38:18,d.gameObject);}
   }
   if(phase==1&&remaining==0){
    if(sector<3){
+    if(taskIndex<2){
+     var task=tasks[sector*2+taskIndex];
+     if(Vector3.Distance(player.transform.position,task.position)<3.5f&&Interact()){
+      task.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.1f,.8f,.3f),true);taskIndex++;
+      if(taskIndex==2&&!ambush){ambush=true;SpawnWave(2,SectorCenter(sector));}
+     }
+     return;
+    }
     if(Vector3.Distance(player.transform.position,panels[sector].position)<3.5f&&Interact()){
      doors[sector].gameObject.SetActive(false);panels[sector].GetComponent<Renderer>().sharedMaterial=Mat(new Color(.1f,.8f,.3f),true);
-     sector++;SpawnWave(sector==3?5:4+sector,SectorCenter(sector));
+     sector++;taskIndex=0;ambush=false;SpawnWave(sector==3?4:4+sector,SectorCenter(sector));if(sector==3){SpawnWave(1,0);var boss=creatures[creatures.Count-1];boss.name="Alpha specimen";boss.localScale=Vector3.one*1.85f;var hp=enemies[enemies.Count-1];hp.MaxHealth=650;hp.Restore(650);}
     }
    }else phase=2;
   }
   if(phase==2&&(player.transform.position-(lab+new Vector3(0,0,15))).sqrMagnitude<16&&
-   (Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true)){gate.gameObject.SetActive(false);phase=3;start=Time.time;}
-  if(phase==3&&Time.time-start>4)Finish(true);
+   (Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonWest.wasPressedThisFrame==true)){gate.gameObject.SetActive(false);phase=3;start=Time.time;player.enabled=false;ally.enabled=false;if(weaponCamera)weaponCamera.SetActive(false);HideHud();}
+  if(phase==3){
+   float t=Time.time-start;scientist.localPosition=new Vector3(0,0,Mathf.Lerp(19,12,Mathf.Clamp01(t/4)));
+   scientist.rotation=Quaternion.Euler(0,180,0);
+   cam.transform.position=lab+new Vector3(3.2f,2,Mathf.Lerp(14,9,Mathf.Clamp01(t/8)));
+   cam.transform.rotation=Quaternion.LookRotation(scientist.position+Vector3.up*1.4f-cam.transform.position);
+   if(t>12)Finish(true);
+  }
  }
  void OnGUI(){
   if(launchError!=null){var style=new GUIStyle(GUI.skin.box){wordWrap=true,alignment=TextAnchor.MiddleCenter,fontSize=18};GUI.Box(new Rect(Screen.width*.15f,Screen.height*.35f,Screen.width*.7f,100),launchError,style);return;}
-  if(!Active)return;string line=phase==0?(Time.time-start<5?"DR. VOSS: The containment system has failed!":"DR. VOSS: I'm trapped! Clear the lab and get me out!"):phase==1?"PROJECT GENESIS · Wing "+(sector+1)+"/4 · "+objectives[sector]+" · Clear hostiles, then use terminal (E / X)":phase==2?"All dinosaurs eliminated · Approach refuge and press E / X to release scientist":"DR. VOSS: Thank you. I thought I was finished. · MISSION COMPLETE";
+  if(!Active)return;string line=phase==0?(Time.time-start<5?"DR. VOSS: The containment system has failed!":"DR. VOSS: I'm trapped! Clear the lab and get me out!"):phase==1?"PROJECT GENESIS · Wing "+(sector+1)+"/4 · "+(remaining>0?"Hostiles remaining: "+remaining:sector<3&&taskIndex<2?tasks[sector*2+taskIndex].name+" (E / X)":objectives[sector]+" (E / X)"):phase==2?"All dinosaurs eliminated · Approach refuge and press E / X to release scientist":(Time.time-start<6?"DR. VOSS: We accelerated their growth. We never anticipated this aggression.":"DR. VOSS: You saved my life. The research must never leave this facility. · MISSION COMPLETE");
   GUI.Box(new Rect(Screen.width*.15f,Screen.height*.82f,Screen.width*.7f,54),line);
  }
  void Finish(bool success){
   if(!Active)return;
+  RestoreHud();
   if(cam)cam.transform.SetLocalPositionAndRotation(camPos,camRot);
   if(weaponCamera)weaponCamera.SetActive(weaponVisible);
   if(player){player.enabled=true;if(session&&!player.IsDead)session.TravelOnMars(origin,facing);}
