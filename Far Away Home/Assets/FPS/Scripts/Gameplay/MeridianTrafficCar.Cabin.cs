@@ -378,6 +378,7 @@ namespace FarAwayHome.Gameplay
             if (body.SweepTest(step.normalized,out var obstacle, step.magnitude + .12f,QueryTriggerInteraction.Ignore) &&
                 obstacle.normal.y < .65f)
             {
+                CarInteractionMotion.HitPedestrian(obstacle.collider, Mathf.Abs(currentSpeed));
                 currentSpeed = 0f;
                 return;
             }
