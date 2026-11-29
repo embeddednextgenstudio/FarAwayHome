@@ -372,6 +372,7 @@ namespace FarAwayHome.Gameplay
             skirt.AddComponent<MeshFilter>().sharedMesh=mesh;
             var mr=skirt.AddComponent<MeshRenderer>();mr.sharedMaterial=source;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+        Transform freeStation;
         void EnterFreeJetOrbit(Vector3 entry)
         {
             freeEntry=entry;freeInSpace=true;
@@ -388,9 +389,39 @@ namespace FarAwayHome.Gameplay
             if(stationAsset){
                 var station=Instantiate(stationAsset,freeOrbit.transform,false);
                 station.name="Mars Orbital Station";
-                station.transform.localPosition=Quaternion.Euler(0,freeJetYaw,0)*new Vector3(110f,35f,280f);
+                freeStation=station.transform;
+                station.transform.localScale*=2.5f;
+                station.transform.localPosition=Quaternion.Euler(0,freeJetYaw,0)*new Vector3(150f,55f,480f);
                 station.transform.localRotation=Quaternion.Euler(0,35f,0);
                 foreach(var collider in station.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                foreach(var renderer in station.GetComponentsInChildren<Renderer>(true)){
+                    var materials=renderer.sharedMaterials;
+                    for(int i=0;i<materials.Length;i++){
+                        if(!materials[i])continue;
+                        var m=new Material(materials[i]);freeOrbitAssets.Add(m);
+                        if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",m.GetColor("_BaseColor")*.48f+new Color(0,0,0,.52f));
+                        if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",.35f);
+                        if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",.42f);
+                        materials[i]=m;
+                    }
+                    renderer.sharedMaterials=materials;
+                }
+                var shader=Shader.Find("Universal Render Pipeline/Unlit");
+                if(shader){
+                    for(int i=0;i<12;i++){
+                        float angle=i*Mathf.PI/6f;
+                        var beacon=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        beacon.name="Station navigation beacon";
+                        beacon.transform.SetParent(station.transform,false);
+                        beacon.transform.localPosition=new Vector3(Mathf.Cos(angle)*56f,0,Mathf.Sin(angle)*56f);
+                        beacon.transform.localScale=Vector3.one*.85f;
+                        Destroy(beacon.GetComponent<Collider>());
+                        var m=new Material(shader);freeOrbitAssets.Add(m);
+                        m.SetColor("_BaseColor",i%3==0?new Color(.1f,.65f,1f):new Color(1f,.06f,.025f));
+                        beacon.GetComponent<Renderer>().sharedMaterial=m;
+                    }
+                }
+                station.AddComponent<FreeOrbitStationSpin>();
             }else Debug.LogWarning("Orbital station missing: run Tools / Far Away Home / Space / Install Orbital Station.");
             AddStarField(freeOrbit.transform,1800f);
             if(fightStars)freeOrbitAssets.Add(fightStars);
@@ -398,7 +429,7 @@ namespace FarAwayHome.Gameplay
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
-            light.type=LightType.Directional;light.intensity=2.6f;light.cullingMask=1<<OrbitalLayer;
+            light.type=LightType.Directional;light.intensity=1.5f;light.cullingMask=1<<OrbitalLayer;
             light.transform.rotation=Quaternion.LookRotation(-FreeSunDirection);
             SetRenderLayer(freeJet,OrbitalLayer);
             freeJet.position=freeOrbit.transform.position;
@@ -435,6 +466,12 @@ namespace FarAwayHome.Gameplay
         void DrawFreeJet()
         {
             if(freeTransition!=0){DrawFreeTransition();return;}
+            if(freeInSpace && freeStation && cinema){
+                var screen=cinema.WorldToScreenPoint(freeStation.position);
+                if(screen.z>0 && screen.x>0 && screen.x<Screen.width && screen.y>0 && screen.y<Screen.height){
+                    GUI.Box(new Rect(Mathf.Clamp(screen.x-125,0,Mathf.Max(0,Screen.width-250)),Mathf.Clamp(Screen.height-screen.y-65,80,Mathf.Max(80,Screen.height-120)),250,42),$"MARS ORBITAL STATION · {Vector3.Distance(freeJet.position,freeStation.position):0} m");
+                }
+            }
             if(!freeInSpace){
                 Color old=GUI.color;
                 float altitude=Mathf.InverseLerp(180f,650f,freeJet.position.y-freeJetOrigin.y);
