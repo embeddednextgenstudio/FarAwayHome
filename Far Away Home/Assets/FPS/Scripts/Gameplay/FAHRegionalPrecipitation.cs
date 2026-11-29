@@ -29,6 +29,96 @@ namespace FarAwayHome.Gameplay
         [Min(1f)] public float MaximumLightningInterval = 30f;
         [Range(0f,4f)] public float LightningPeakIntensity = 2.5f;
 
+        [Header("Wet streets and vehicles")]
+        public bool WetSurfaces = true;
+        [Min(1f)] public float DryingSeconds = 45f;
+        [Range(0f,1f)] public float SurfaceWetness;
+        readonly System.Collections.Generic.Dictionary<Renderer, WetSurface> wetRenderers = new();
+        readonly MaterialPropertyBlock wetBlock = new();
+        float nextWetScan, nextWetUpdate;
+        sealed class WetSurface
+        {
+            public Material material;
+            public Color color;
+            public float smoothness;
+            public bool road;
+        }
+        void RegisterWet(Renderer renderer, bool road)
+        {
+            if (!renderer || !renderer.enabled || wetRenderers.ContainsKey(renderer)) return;
+            var mats = renderer.sharedMaterials;
+            // Do not change multi-material meshes, glass, emissive trim or character skins.
+            if (mats.Length != 1 || !mats[0]) return;
+            var m = mats[0];
+            if (!m.HasProperty("_BaseColor") || !m.HasProperty("_Smoothness") ||
+                (m.HasProperty("_Surface") && m.GetFloat("_Surface") > .5f) ||
+                m.IsKeywordEnabled("_EMISSION")) return;
+            renderer.GetPropertyBlock(wetBlock);
+            wetRenderers.Add(renderer,new WetSurface {
+                material=m, road=road,
+                color=wetBlock.HasColor("_BaseColor")?wetBlock.GetColor("_BaseColor"):m.GetColor("_BaseColor"),
+                smoothness=wetBlock.HasFloat("_Smoothness")?wetBlock.GetFloat("_Smoothness"):m.GetFloat("_Smoothness")
+            });
+        }
+        void ScanWetSurfaces()
+        {
+            foreach(var road in FindObjectsByType<CinderRoadSurface>(FindObjectsSortMode.None))
+                RegisterWet(road.GetComponent<Renderer>(),true);
+            foreach(var car in FindObjectsByType<MeridianTrafficCar>(FindObjectsSortMode.None))
+                RegisterCar(car.transform);
+            foreach(var car in FindObjectsByType<FAHPhoenixGTController>(FindObjectsSortMode.None))
+                RegisterCar(car.transform);
+            foreach(var car in FindObjectsByType<MarsTwoSeatRover>(FindObjectsSortMode.None))
+                RegisterCar(car.transform);
+        }
+        void RegisterCar(Transform car)
+        {
+            foreach(var renderer in car.GetComponentsInChildren<MeshRenderer>())
+            {
+                string n=renderer.name.ToLowerInvariant();
+                if(n.Contains("glass")||n.Contains("window")||n.Contains("tyre")||n.Contains("tire")||n.Contains("seat")||n.Contains("light"))continue;
+                if(n=="sport car"||n=="hood"||n=="left door"||n=="right door"||
+                    n.Contains("bodywork")||n.Contains("chassis")||n.Contains("bonnet")||n.Contains("body shell"))
+                    RegisterWet(renderer,false);
+            }
+        }
+        void ApplyWet(Renderer renderer,WetSurface state,float amount)
+        {
+            if(!renderer||renderer.sharedMaterial!=state.material)return;
+            renderer.GetPropertyBlock(wetBlock);
+            wetBlock.SetColor("_BaseColor",Color.Lerp(state.color,state.color*(state.road?.55f:.86f),amount));
+            // Preserve alpha, including any authored paint tint.
+            var color=wetBlock.GetColor("_BaseColor");color.a=state.color.a;wetBlock.SetColor("_BaseColor",color);
+            wetBlock.SetFloat("_Smoothness",Mathf.Lerp(state.smoothness,Mathf.Max(state.smoothness,state.road?.94f:.97f),amount));
+            renderer.SetPropertyBlock(wetBlock);
+        }
+        void UpdateWetSurfaces(float dt)
+        {
+            float target=WetSurfaces?Mathf.Clamp01(rainAmount*1.5f):0f;
+            SurfaceWetness=Mathf.MoveTowards(SurfaceWetness,target,dt/(target>SurfaceWetness?7f:Mathf.Max(1f,DryingSeconds)));
+            if(SurfaceWetness<=0f && target<=0f)
+            {
+                if(wetRenderers.Count>0)RestoreWetSurfaces();
+                return;
+            }
+            if(Time.time>=nextWetScan)
+            {
+                nextWetScan=Time.time+5f;
+                var stale=new System.Collections.Generic.List<Renderer>();
+                foreach(var pair in wetRenderers)if(!pair.Key||pair.Key.sharedMaterial!=pair.Value.material)stale.Add(pair.Key);
+                foreach(var renderer in stale)wetRenderers.Remove(renderer);
+                ScanWetSurfaces();
+            }
+            if(Time.time<nextWetUpdate)return;
+            nextWetUpdate=Time.time+.2f;
+            foreach(var pair in wetRenderers)ApplyWet(pair.Key,pair.Value,SurfaceWetness);
+        }
+        void RestoreWetSurfaces()
+        {
+            foreach(var pair in wetRenderers)ApplyWet(pair.Key,pair.Value,0f);
+            wetRenderers.Clear();SurfaceWetness=0f;nextWetScan=0f;nextWetUpdate=0f;
+        }
+
         float timer;
         float rainAmount;
         float snowAmount;
@@ -44,6 +134,7 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            RestoreWetSurfaces();
             SetEmission(RainParticles,0f);
             SetEmission(SnowParticles,0f);
             if (LightningLight) LightningLight.enabled = false;
@@ -75,6 +166,7 @@ namespace FarAwayHome.Gameplay
             float snowTarget = Mode == WeatherMode.Snow ? WeatherIntensity : 0f;
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
+            UpdateWetSurfaces(dt);
             SetEmission(RainParticles,rainAmount * 230f);
             SetEmission(SnowParticles,snowAmount * 55f);
             if (Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
