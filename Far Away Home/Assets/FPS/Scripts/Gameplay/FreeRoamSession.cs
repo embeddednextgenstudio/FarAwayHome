@@ -337,7 +337,7 @@ namespace FarAwayHome.Gameplay
             else File.Move(temp, path);
         }
 
-        internal bool CanManageSaves => ready && !resetting && !saveReadOnly && !homecomingRun && Player && !Player.IsDead;
+        internal bool CanManageSaves => !GenesisLabMission.Active && ready && !resetting && !saveReadOnly && !homecomingRun && Player && !Player.IsDead;
         string SlotPath(int slot) => SavePath + ".slot" + slot;
         internal string SaveDescription(int slot)
         {
@@ -392,7 +392,7 @@ namespace FarAwayHome.Gameplay
             // Verification must block initialization/exit saves before the first editor update.
             if (UnityEditor.SessionState.GetBool("FAH.CompanionRepair.Verification", false)) return;
 #endif
-            if (!ready || resetting || saveReadOnly || !Player) return;
+            if (GenesisLabMission.Active || !ready || resetting || saveReadOnly || !Player) return;
             try
             {
                 string raw = JsonUtility.ToJson(Capture());
