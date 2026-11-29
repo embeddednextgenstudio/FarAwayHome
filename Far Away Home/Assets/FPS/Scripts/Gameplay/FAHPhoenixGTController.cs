@@ -154,6 +154,10 @@ namespace FarAwayHome.Gameplay
             }
             if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) StartCoroutine(AnimateCarExit());
         }
+        void OnCollisionEnter(Collision collision)
+        {
+            CarInteractionMotion.HitPedestrian(collision.collider,collision.relativeVelocity.magnitude);
+        }
         void FixedUpdate()
         {
             if (!FrontLeft || !FrontRight || !RearLeft || !RearRight) return;
