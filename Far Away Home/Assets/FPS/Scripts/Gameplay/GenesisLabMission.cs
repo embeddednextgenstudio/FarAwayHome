@@ -109,7 +109,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
    foreach(var anim in visual.GetComponentsInChildren<Animator>(true))anim.applyRootMotion=false;
    var col=root.AddComponent<CapsuleCollider>();col.height=2.2f;col.radius=.65f;col.center=Vector3.up*1.1f;
    var h=root.AddComponent<Health>();h.MaxHealth=100+sector*25;h.Restore(h.MaxHealth);root.AddComponent<Damageable>();
-   var actor=root.AddComponent<Actor>();var pa=p.GetComponent<Actor>();actor.Affiliation=pa&&pa.Affiliation==1?2:1;
+   var actor=root.AddComponent<Actor>();var pa=player.GetComponent<Actor>();actor.Affiliation=pa&&pa.Affiliation==1?2:1;
    var aim=new GameObject("Aim point").transform;aim.SetParent(root.transform,false);aim.localPosition=Vector3.up*1.2f;actor.AimPoint=aim;
    h.OnDie+=()=>{col.enabled=false;root.transform.rotation*=Quaternion.Euler(0,0,80);foreach(var anim in root.GetComponentsInChildren<Animator>())anim.enabled=false;};
    enemies.Add(h);creatures.Add(root.transform);attacks.Add(0);
