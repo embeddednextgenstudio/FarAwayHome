@@ -31,13 +31,15 @@ namespace FarAwayHome.Gameplay
         internal static void HitPedestrian(Collider collider, float speed)
         {
             if (!collider || speed < 3f) return;
-            var civilian=collider.GetComponentInParent<MarsUmaCivilian>();
+            MonoBehaviour civilian=collider.GetComponentInParent<MarsUmaCivilian>();
+            if (!civilian) civilian=collider.GetComponentInParent<MeridianStreetWalker>();
+            if (!civilian) civilian=collider.GetComponentInParent<Social.SocialResidentActor>();
             if (!civilian || !civilian.enabled || IsPlaying(civilian.gameObject)) return;
             var motion=Play(civilian.gameObject,"Hit By Car");
             if (!motion) return;
             motion.StartCoroutine(motion.React(civilian));
         }
-        System.Collections.IEnumerator React(MarsUmaCivilian civilian)
+        System.Collections.IEnumerator React(MonoBehaviour civilian)
         {
             var agent=civilian.GetComponent<UnityEngine.AI.NavMeshAgent>();
             bool wasEnabled=agent && agent.enabled;
