@@ -141,6 +141,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
   foreach(var anim in animators)if(anim&&anim.enabled)anim.speed=current;
  }
  AudioClip MakeSound(bool isAlarm){
+  if(!isAlarm){var imported=FAHRealisticSound.Clip("door");if(imported)return imported;}
   const int rate=22050;float duration=isAlarm?2f:1.8f;var samples=new float[Mathf.RoundToInt(rate*duration)];
   float angle=0;var random=new System.Random(731);
   for(int i=0;i<samples.Length;i++){
