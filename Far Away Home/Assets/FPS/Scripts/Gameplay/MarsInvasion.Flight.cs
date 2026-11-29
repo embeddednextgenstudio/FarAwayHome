@@ -71,15 +71,22 @@ namespace FarAwayHome.Gameplay
         }
         internal bool TryCallFreeJet(bool departing=false)
         {
-            if(mission||phase!=Phase.Patrol||group||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
-                player.IsDead||(!departing&&player.IsSwimming)||player.PickupSeat||(!departing&&player.transform.position.y>180f)||
-                (!departing&&(SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))))return false;
+            if(departing)
+            {
+                if(!player)player=FindAnyObjectByType<PlayerCharacterController>();
+                if(!player || player.IsDead || !player.isActiveAndEnabled){Debug.LogWarning("[Airlock] Player unavailable.");return false;}
+                if(!OrbitalStationHub.Contains(player.transform.position)){Debug.LogWarning("[Airlock] Player outside station.");return false;}
+                if(freeJet || CapturesInput){Debug.LogWarning("[Airlock] Another flight or cinematic owns input.");return false;}
+            }
+            else if(mission||phase!=Phase.Patrol||group||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
+                player.IsDead||player.IsSwimming||player.PickupSeat||player.transform.position.y>180f||
+                SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))return false;
             var cc=player.GetComponent<CharacterController>();
-            if(!cc||!cc.enabled)return false;
+            if(!cc||(!departing&&!cc.enabled)){if(departing)Debug.LogWarning("[Airlock] Character controller missing.");return false;}
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
             if(!asset)asset=Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
-            if(!asset)return false;
-            if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station"))return false;
+            if(!asset){if(departing)Debug.LogWarning("[Airlock] Fighter prefab missing.");return false;}
+            if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station")){Debug.LogWarning("[Airlock] Station prefab missing.");return false;}
             if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;}
             else if(OrbitalStationHub.Contains(freeJetOrigin)||freeJetOrigin==Vector3.zero){Debug.LogWarning("[Airlock] Original Mars boarding location missing.");return false;}
             if(!departing&&Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
@@ -104,6 +111,7 @@ namespace FarAwayHome.Gameplay
                 freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=freeJet.eulerAngles.x;
                 if(freeJetPitch>180f)freeJetPitch-=360f;
                 freeDepartureStart=freeJet.position;freeDepartureAt=Time.unscaledTime;
+                Debug.Log("[Airlock] Fighter launched; orbital departure cinematic started.");
             }else TickFreeJet();
             return true;
         }
