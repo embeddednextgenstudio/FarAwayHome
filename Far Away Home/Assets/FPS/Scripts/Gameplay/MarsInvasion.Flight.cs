@@ -107,7 +107,7 @@ namespace FarAwayHome.Gameplay
                 }else FindAnyObjectByType<FreeRoamSession>()?.Notify("Docking unavailable.");
                 return;
             }
-            if(Time.unscaledTime-freeJetStart>.5f&&(keys?.eKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
+            if(Time.unscaledTime-freeJetStart>.5f&&((!freeInSpace&&keys?.eKey.wasPressedThisFrame==true)||(freeInSpace&&keys?.rKey.wasPressedThisFrame==true)||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
                 if(freeInSpace&&!player.IsDead){BeginFreeTransition(-1);return;}
                 EndFreeJet();return;
             }
@@ -466,7 +466,7 @@ namespace FarAwayHome.Gameplay
             freeJet.rotation=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
-        void EndFreeJet()
+        void EndFreeJet(bool docked=false)
         {
             freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
             ClearFreeOrbit();freeInSpace=false;
@@ -477,7 +477,7 @@ namespace FarAwayHome.Gameplay
             ReleaseCamera();
             // Return to the verified boarding position rather than risk landing inside a roof.
             var session=GetComponent<FreeRoamSession>();
-            if(session&&player&&!player.IsDead)session.TravelOnMars(freeJetOrigin,freeJetFacing);
+            if(!docked&&session&&player&&!player.IsDead)session.TravelOnMars(freeJetOrigin,freeJetFacing);
         }
         void TickFreeDock()
         {
@@ -493,8 +493,9 @@ namespace FarAwayHome.Gameplay
             if(t<1f)return;
             var session=FindAnyObjectByType<FreeRoamSession>();
             if(!session){freeDockAt=-1f;return;}
-            EndFreeJet();
+            EndFreeJet(true);
             session.TravelOnMars(OrbitalStationHub.Dock+new Vector3(0,.25f,35f),Quaternion.identity);
+            Debug.Log("[Orbital docking] Player transferred to station concourse: "+player.transform.position);
         }
         void DrawFreeJet()
         {
@@ -528,7 +529,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
-                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A: dock · X: re-enter Mars" : "Explore orbit · Descend or E / X: re-enter Mars") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
+                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A: dock · R / X: re-enter Mars" : "Explore orbit · Descend or R / X: re-enter Mars") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
         }
 
         void PreparePursuit()
