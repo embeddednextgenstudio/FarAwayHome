@@ -64,11 +64,16 @@ namespace FarAwayHome.Gameplay
             if(!director||!director.TryCallFreeJet())
                 FindAnyObjectByType<FreeRoamSession>()?.Notify("Fighter unavailable. Return to open ground in free roam.");
         }
+        internal static bool DepartOrbitalStation()
+        {
+            if(!streetDirector){Debug.LogWarning("[Airlock] Free roam flight controller missing.");return false;}
+            return streetDirector.TryCallFreeJet(true);
+        }
         internal bool TryCallFreeJet(bool departing=false)
         {
             if(mission||phase!=Phase.Patrol||group||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
-                player.IsDead||player.IsSwimming||player.PickupSeat||(!departing&&player.transform.position.y>180f)||
-                SidonSurface.Contains(player.transform.position)||(!departing&&OrbitalStationHub.Contains(player.transform.position)))return false;
+                player.IsDead||(!departing&&player.IsSwimming)||player.PickupSeat||(!departing&&player.transform.position.y>180f)||
+                (!departing&&(SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))))return false;
             var cc=player.GetComponent<CharacterController>();
             if(!cc||!cc.enabled)return false;
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
@@ -76,7 +81,7 @@ namespace FarAwayHome.Gameplay
             if(!asset)return false;
             if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station"))return false;
             if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;}
-            else if(OrbitalStationHub.Contains(freeJetOrigin)||freeJetOrigin==Vector3.zero)return false;
+            else if(OrbitalStationHub.Contains(freeJetOrigin)||freeJetOrigin==Vector3.zero){Debug.LogWarning("[Airlock] Original Mars boarding location missing.");return false;}
             if(!departing&&Physics.Raycast(freeJetOrigin+Vector3.up*2f,Vector3.up,100f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
             freeJet=Fighter(asset,transform,"Free roam interceptor");
             freeJetLayer=freeJet.gameObject.layer;
@@ -96,7 +101,8 @@ namespace FarAwayHome.Gameplay
                 var outward=(freeOrbit.transform.position-freeStation.position).normalized;
                 freeJet.position=freeStation.position+outward*180f;
                 freeJet.rotation=Quaternion.LookRotation(outward);
-                freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=0;
+                freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=freeJet.eulerAngles.x;
+                if(freeJetPitch>180f)freeJetPitch-=360f;
                 freeDepartureStart=freeJet.position;freeDepartureAt=Time.unscaledTime;
             }else TickFreeJet();
             return true;
