@@ -217,6 +217,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!player) return;
+            if (freeJet) { TickFreeJet(); return; }
             UpdateMissionView();
             float elapsed = Time.unscaledTime - since;
             bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true ||
@@ -1030,6 +1031,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (freeJet) { DrawFreeJet(); return; }
             if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
             else if (phase == Phase.Ascent) DrawPhaseCard("BREAK ORBIT", "Earth’s fleet is retreating", 2.6f);
             else if (phase == Phase.Boarding) DrawPhaseCard("BOARD THE CARRIER", "Maxime is on your wing", 3.4f);
