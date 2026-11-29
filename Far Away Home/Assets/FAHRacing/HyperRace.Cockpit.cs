@@ -36,8 +36,8 @@ namespace FAH.Racing
     {
      var t=new GameObject(n).AddComponent<TextMesh>();t.transform.SetParent(cockpitRoot.transform,false);t.transform.localPosition=p;t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;t.fontSize=64;t.characterSize=size;t.color=new Color(.55f,.95f,1);return t;
     }
-    cockpitSpeed=Display("Speed",new Vector3(0,-.34f,.83f),.045f);
-    cockpitLap=Display("Lap and boost",new Vector3(0,-.43f,.83f),.022f);
+    cockpitSpeed=Display("Speed",new Vector3(0,-.34f,.83f),.0028f);
+    cockpitLap=Display("Lap and boost",new Vector3(0,-.43f,.83f),.0015f);
    }
    if(cockpitRoot)cockpitRoot.SetActive(cockpit);
    if(cockpit && cockpitSpeed){cockpitSpeed.text=$"{pilot.speed*3.6f:000} KM/H";cockpitLap.text=$"LAP {Mathf.Min(Laps,pilot.gates/Gates+1)}/{Laps}   BOOST {pilot.energy*100:00}%";}
