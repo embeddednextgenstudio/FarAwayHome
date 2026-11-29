@@ -187,6 +187,11 @@ namespace FarAwayHome.Gameplay
             shell.localPosition=Vector3.up*.16f-shell.localRotation*(center*scale);
             roadClearance = Mathf.Max(.08f, bounds.extents.y * scale + .08f);
             foreach(var original in originals)original.enabled=false;
+            // Imported hover chassis is a single-seat vehicle, not the donor sports car.
+            if(passengerSeat)passengerSeat.gameObject.SetActive(false);
+            passengerSeat=null;
+            if(seat){seat.position=transform.TransformPoint(new Vector3(0f,.45f,0f));seat.rotation=transform.rotation;}
+            if(steeringWheel)steeringWheel=null;
         }
 
         void FixedUpdate()
