@@ -65,6 +65,13 @@ namespace FAH.Racing
    }
    if(registrar)BuildTicketPavilion(dark,gold);
   }
+  void SetCircuitVisibility(bool visible)
+  {
+   if(presentation)presentation.SetActive(visible);
+   if(!world)return;
+   foreach(Transform child in world.transform)
+    if(child.name.StartsWith("Helix Skyline ") || child.name.StartsWith("Mars Apex "))child.gameObject.SetActive(visible);
+  }
   void BuildTicketPavilion(Material dark,Material gold)
   {
    var forward=Vector3.ProjectOnPlane(registrar.forward,Vector3.up).normalized;if(forward.sqrMagnitude<.01f)forward=Vector3.back;
@@ -72,7 +79,7 @@ namespace FAH.Racing
    if(Physics.Raycast(p+Vector3.up*2,Vector3.down,out var hit,5,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))p.y=hit.point.y;
    // Avoid enclosing an existing indoor registrar or obstructing a populated footprint.
    if(Physics.Raycast(p+Vector3.up*2,Vector3.up,5,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return;
-   var root=new GameObject("Hyper Racing ticket pavilion");root.transform.SetParent(presentation.transform,false);root.transform.SetPositionAndRotation(p,q);
+   var root=new GameObject("Hyper Racing ticket pavilion");root.transform.SetParent(world.transform,false);root.transform.SetPositionAndRotation(p,q);
    void Part(string n,Vector3 pos,Vector3 size,Material mat)
    {
     var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=n;o.transform.SetParent(root.transform,false);o.transform.localPosition=pos;o.transform.localScale=size;o.GetComponent<Renderer>().sharedMaterial=mat;Destroy(o.GetComponent<Collider>());
