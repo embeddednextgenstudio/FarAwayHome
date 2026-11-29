@@ -280,7 +280,7 @@ namespace FarAwayHome.Gameplay
             chase.tag = "MainCamera";
             chaseListener = cameraObject.AddComponent<AudioListener>();
 
-            stagedPlayer = Instantiate(donor.MountedPlayerAvatar, pavement, Quaternion.LookRotation(transform.right));
+            stagedPlayer = Instantiate(donor.MountedPlayerAvatar, pavement, transform.rotation);
             stagedPlayer.name = "Driver door interaction";
             ResortHumanMotion.PrepareVisual(stagedPlayer);
             var originalPosition = player.transform.position;
@@ -302,7 +302,8 @@ namespace FarAwayHome.Gameplay
             for (float t=0; t<duration && chase && stagingPlayer; t+=Time.deltaTime)
             {
                 doorAngle = Mathf.SmoothStep(0f,68f,Mathf.Clamp01(t/.42f));
-                if (stagedPlayer) stagedPlayer.transform.position = Vector3.Lerp(pavement,seat.position-Vector3.up*.65f,Mathf.Clamp01(t/duration));
+                if (stagedPlayer && entry == null) stagedPlayer.transform.position = Vector3.Lerp(pavement,seat.position-Vector3.up*.65f,Mathf.Clamp01(t/duration));
+                else if (stagedPlayer && entry != null) stagedPlayer.transform.position = Vector3.Lerp(pavement,seat.position-Vector3.up*.65f,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(entry.Duration*.65f,entry.Duration,t)));
                 if (occupied && driver)
                 {
                     float progress = Mathf.Clamp01(t/(leaving?.Duration ?? duration));
