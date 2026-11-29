@@ -50,6 +50,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
          for(int i=0;i<accents.Count;i++){
              float phase=Mathf.Repeat(Time.unscaledTime+i*2.731f,7f+(i%5));
              float glow=phase<.12f||phase>.24f&&phase<.36f?.08f:1f;
+             if(towerDamage.TryGetValue(accents[i],out float until)&&Time.time<until)glow=Time.time<until-8f?0f:Mathf.PingPong(Time.time*5f,1f);
              accents[i].SetColor("_EmissionColor",new Color(3f,.55f,.08f)*glow);
          }
          yield return new WaitForSecondsRealtime(.1f);
@@ -71,6 +72,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
      var amber=Mat("Helix amber neon",new Color(1f,.35f,.08f));
      amber.EnableKeyword("_EMISSION");amber.SetColor("_EmissionColor",new Color(3f,.55f,.08f));
      accents.Add(amber);
+     towerSites.Add(new TowerSite{Root=root,Bounds=bounds,Amber=amber,Cyan=neon});
      int variant=Mathf.Abs(Mathf.RoundToInt(bounds.center.x*3+bounds.center.z*7))%3;
      float scale=Mathf.Clamp(Mathf.Min(x,z)/6f,1f,2.4f);
      for(int side=-1;side<=1;side+=2){
@@ -139,6 +141,72 @@ public sealed class LakeResortWorld:MonoBehaviour {
      }
      foreach(var original in originals){original.SetActive(false);Destroy(original);}
      return root;
+ }
+ sealed class TowerSite {
+     public Transform Root; public Bounds Bounds; public Material Amber,Cyan; public float Until;
+ }
+ readonly List<TowerSite> towerSites=new();
+ readonly Dictionary<Material,float> towerDamage=new();
+ internal static void ReactToCombatImpact(Vector3 at){
+     var resort=FindAnyObjectByType<LakeResortWorld>();
+     if(resort)resort.DamageNearbyTowers(at);
+ }
+ void DamageNearbyTowers(Vector3 at){
+     int affected=0;
+     foreach(var site in towerSites){
+         if(!site.Root||Time.time<site.Until)continue;
+         Vector3 hit=site.Bounds.ClosestPoint(at);
+         if((hit-at).sqrMagnitude>35f*35f)continue;
+         site.Until=Time.time+24f;
+         towerDamage[site.Amber]=site.Until;
+         StartCoroutine(TowerDamageEffect(site,hit));
+         if(++affected>=3)break;
+     }
+ }
+ System.Collections.IEnumerator TowerDamageEffect(TowerSite site,Vector3 hit){
+     var cyanGlow=new Color(.04f,1.8f,3.2f);
+     site.Cyan.SetColor("_EmissionColor",Color.black);
+     var root=Point("Temporary battle damage",Vector3.zero,site.Root);
+     var vents=site.Root.GetComponentsInChildren<ParticleSystem>();
+     Vector3 at=hit;float best=float.PositiveInfinity;
+     foreach(var vent in vents){
+         float distance=(vent.transform.position-hit).sqrMagnitude;
+         if(distance<best){best=distance;at=vent.transform.position;}
+     }
+     root.position=at;
+     TowerSteam(root,Vector3.zero);
+     var steam=root.GetComponentInChildren<ParticleSystem>();
+     if(steam){var emission=steam.emission;emission.rateOverTime=22f;var main=steam.main;main.startSpeed=new ParticleSystem.MinMaxCurve(2f,4f);}
+     TowerDamageParticles(root,true);
+     TowerDamageParticles(root,false);
+     var light=Point("Electrical fault glow",Vector3.zero,root).gameObject.AddComponent<Light>();
+     light.type=LightType.Point;light.color=new Color(1f,.32f,.06f);light.range=5f;light.shadows=LightShadows.None;
+     while(root&&Time.time<site.Until){
+         float remaining=site.Until-Time.time;
+         light.intensity=Random.Range(.2f,2f);
+         if(remaining<8f)site.Cyan.SetColor("_EmissionColor",cyanGlow*(Random.value>.4f?1f:.05f));
+         yield return new WaitForSeconds(.16f);
+     }
+     if(site.Cyan)site.Cyan.SetColor("_EmissionColor",cyanGlow);
+     if(root)Destroy(root.gameObject);
+ }
+ void TowerDamageParticles(Transform root,bool sparks){
+     var t=Point(sparks?"Electrical sparks":"Facade fire",Vector3.zero,root);
+     var ps=t.gameObject.AddComponent<ParticleSystem>();
+     ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+     var main=ps.main;main.loop=true;main.simulationSpace=ParticleSystemSimulationSpace.World;
+     main.maxParticles=48;main.startLifetime=sparks?new ParticleSystem.MinMaxCurve(.15f,.55f):new ParticleSystem.MinMaxCurve(.4f,1.2f);
+     main.startSpeed=sparks?new ParticleSystem.MinMaxCurve(3f,7f):new ParticleSystem.MinMaxCurve(.6f,1.6f);
+     main.startSize=sparks?.09f:.65f;main.startColor=sparks?new Color(1f,.8f,.3f,1f):new Color(1f,.32f,.04f,.85f);
+     main.gravityModifier=sparks?.8f:0f;
+     var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=sparks?65f:18f;shape.radius=.18f;shape.rotation=new Vector3(-90,0,0);
+     var emission=ps.emission;emission.rateOverTime=sparks?15f:9f;
+     var fade=ps.colorOverLifetime;fade.enabled=true;var gradient=new Gradient();
+     gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(new Color(.8f,.3f,.06f),1)},new[]{new GradientAlphaKey(1,0),new GradientAlphaKey(0,1)});fade.color=gradient;
+     var source=root.GetComponentInChildren<ParticleSystemRenderer>();
+     var renderer=ps.GetComponent<ParticleSystemRenderer>();
+     if(source&&source.sharedMaterial)renderer.sharedMaterial=source.sharedMaterial;
+     renderer.shadowCastingMode=ShadowCastingMode.Off;ps.Play();
  }
  void TowerPipe(Transform root,Vector3 a,Vector3 b,float radius,Material material){
      var g=GameObject.CreatePrimitive(PrimitiveType.Cylinder);g.name="Helix exterior service pipe";
