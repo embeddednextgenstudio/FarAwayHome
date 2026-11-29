@@ -11,7 +11,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
  LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Register(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
  static void Loaded(Scene scene,LoadSceneMode mode){if(scene.name!="Main_Scene"||FindAnyObjectByType<LakeResortWorld>())return;var prefab=Resources.Load<LakeResortWorld>("LakeHelixResort");if(prefab)Instantiate(prefab);}
- void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>());}}
+ void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>());}}
  void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
  Material Mat(string n,Color c,float smooth=.3f,float metallic=0){var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=n};m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",smooth);m.SetFloat("_Metallic",metallic);owned.Add(m);return m;}
  GameObject Box(string n,Vector3 p,Vector3 size,Material m,Transform parent=null,bool solid=true){var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=n;g.transform.SetParent(parent?parent:transform,false);g.transform.localPosition=p;g.transform.localScale=size;g.GetComponent<Renderer>().sharedMaterial=m;if(!solid)Destroy(g.GetComponent<Collider>());return g;}
@@ -19,6 +19,93 @@ public sealed class LakeResortWorld:MonoBehaviour {
  void Label(string text,Vector3 p,float size,Transform parent=null){var t=Point(text,p,parent);var tmp=t.gameObject.AddComponent<TextMeshPro>();tmp.text=text;tmp.fontSize=size;tmp.alignment=TextAlignmentOptions.Center;tmp.color=new Color(.62f,.95f,.95f);tmp.textWrappingMode=TextWrappingModes.NoWrap;tmp.rectTransform.sizeDelta=new Vector2(20,3);}
  void Build(){sand=Mat("Helix warm mineral sand",new Color(.73f,.57f,.37f),.12f);stone=Mat("Helix mineral composite",new Color(.22f,.25f,.26f));metal=Mat("Helix brushed alloy",new Color(.13f,.18f,.2f),.6f,.6f);wood=Mat("Helix boardwalk",new Color(.25f,.15f,.09f));fabric=Mat("Helix turquoise upholstery",new Color(.04f,.32f,.35f));cyan=Mat("Helix illuminated wayfinding",new Color(.2f,.8f,.8f));cyan.EnableKeyword("_EMISSION");cyan.SetColor("_EmissionColor",new Color(.15f,.6f,.7f));
  if(WallMaterial){stone=new Material(WallMaterial);owned.Add(stone);}if(FloorMaterial){metal=new Material(FloorMaterial);owned.Add(metal);}SandTexture();Beach();Promenade();Gym();Wildlife();BakeNavigation();}
+
+ // Exterior-only dressing, fitted to the nearest authored tower core at the resort.
+ System.Collections.IEnumerator DressResortTower()
+ {
+     Transform core=null;
+     Vector3 shore=transform.TransformPoint(new Vector3(-130,.65f,-18));
+     for(int attempt=0;attempt<5&&!core;attempt++){
+         yield return new WaitForSecondsRealtime(1f);
+         float best=180f*180f;
+         foreach(var t in FindObjectsByType<Transform>(FindObjectsSortMode.None)){
+             if(t.name!="Tower core"||!t.GetComponent<Renderer>())continue;
+             Vector3 d=t.position-shore;d.y=0;
+             if(d.sqrMagnitude<best){best=d.sqrMagnitude;core=t;}
+         }
+     }
+     if(!core){Debug.LogWarning("Helix tower dressing: no nearby Tower core found.");yield break;}
+     var bounds=core.GetComponent<Renderer>().bounds;
+     var root=Point("Helix tower industrial exterior",Vector3.zero);
+     root.SetPositionAndRotation(bounds.center,Quaternion.identity);
+     root.localScale=new Vector3(1f/transform.lossyScale.x,1f/transform.lossyScale.y,1f/transform.lossyScale.z);
+     float x=bounds.extents.x,z=bounds.extents.z,h=bounds.extents.y;
+     if(x<1||z<1||h<2)yield break;
+     var pipe=Mat("Helix weathered titanium",new Color(.23f,.27f,.29f),.65f,.85f);
+     var flange=Mat("Helix dark pipe joints",new Color(.075f,.09f,.1f),.42f,.7f);
+     var brass=Mat("Helix oxidized copper",new Color(.38f,.19f,.09f),.55f,.7f);
+     var neon=Mat("Helix cyan neon",new Color(.04f,.65f,.9f));
+     neon.EnableKeyword("_EMISSION");neon.SetColor("_EmissionColor",new Color(.04f,1.8f,3.2f));
+     var amber=Mat("Helix amber neon",new Color(1f,.35f,.08f));
+     amber.EnableKeyword("_EMISSION");amber.SetColor("_EmissionColor",new Color(3f,.55f,.08f));
+     for(int side=-1;side<=1;side+=2){
+         float face=side*(x+.48f);
+         for(int i=0;i<3;i++){
+             float pz=(i-1)*Mathf.Min(z*.5f,1.35f),radius=i==1?.24f:.16f;
+             Vector3 a=new Vector3(face,-h+.65f,pz),b=new Vector3(face,h-.65f,pz);
+             TowerPipe(root,a,b,radius,i==1?brass:pipe);
+             for(int j=0;j<5;j++){
+                 float y=Mathf.Lerp(a.y,b.y,j/4f);
+                 TowerPipe(root,new Vector3(face,y-.09f,pz),new Vector3(face,y+.09f,pz),radius*1.35f,flange);
+                 Box("Pipe wall bracket",new Vector3(side*(x+.22f),y,pz),new Vector3(.65f,.14f,.38f),flange,root,false);
+             }
+             Vector3 end=b+Vector3.right*side*.85f;
+             TowerPipe(root,b,end,radius,pipe);
+             TowerPipe(root,end,end+Vector3.up*.6f,radius,pipe);
+             TowerPipe(root,end+Vector3.up*.5f,end+Vector3.up*.66f,radius*1.3f,flange);
+             if(i==1)TowerSteam(root,end+Vector3.up*.69f);
+         }
+         for(int j=0;j<3;j++){
+             float y=Mathf.Lerp(-h+.8f,h-.8f,j/2f);
+             Box("Neon recessed housing",new Vector3(0,y,side*(z+.09f)),new Vector3(x*1.8f,.22f,.22f),flange,root,false);
+             Box("Cyan facade strip",new Vector3(0,y,side*(z+.23f)),new Vector3(x*1.76f,.055f,.065f),neon,root,false);
+         }
+         Box("Amber vertical service neon",new Vector3(side*(x-.35f),0,z+.18f),new Vector3(.075f,h*1.75f,.08f),amber,root,false);
+     }
+     // One shared accent material flickers intermittently; steady cyan remains readable.
+     while(root){
+         yield return new WaitForSecondsRealtime(3f+Mathf.PerlinNoise(Time.unscaledTime*.1f,2f)*5f);
+         amber.SetColor("_EmissionColor",new Color(.12f,.025f,.005f));
+         yield return new WaitForSecondsRealtime(.09f);
+         amber.SetColor("_EmissionColor",new Color(3f,.55f,.08f));
+         yield return new WaitForSecondsRealtime(.13f);
+         amber.SetColor("_EmissionColor",new Color(.35f,.06f,.01f));
+         yield return new WaitForSecondsRealtime(.07f);
+         amber.SetColor("_EmissionColor",new Color(3f,.55f,.08f));
+     }
+ }
+ void TowerPipe(Transform root,Vector3 a,Vector3 b,float radius,Material material){
+     var g=GameObject.CreatePrimitive(PrimitiveType.Cylinder);g.name="Helix exterior service pipe";
+     g.transform.SetParent(root,false);g.transform.localPosition=(a+b)*.5f;
+     g.transform.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
+     g.transform.localScale=new Vector3(radius*2,(b-a).magnitude*.5f,radius*2);
+     g.GetComponent<Renderer>().sharedMaterial=material;Destroy(g.GetComponent<Collider>());
+ }
+ void TowerSteam(Transform root,Vector3 at){
+     var t=Point("Pressure exhaust steam",at,root);var ps=t.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+     var main=ps.main;main.loop=true;main.startLifetime=new ParticleSystem.MinMaxCurve(2.5f,4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.65f,1.4f);main.startSize=new ParticleSystem.MinMaxCurve(.25f,.5f);main.startColor=new Color(.8f,.85f,.88f,.28f);main.maxParticles=65;main.simulationSpace=ParticleSystemSimulationSpace.World;
+     var emission=ps.emission;emission.rateOverTime=9f;
+     var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=16f;shape.radius=.15f;shape.rotation=new Vector3(-90,0,0);
+     var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1f,AnimationCurve.Linear(0,.5f,1,3.8f));
+     var fade=ps.colorOverLifetime;fade.enabled=true;var gradient=new Gradient();gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.15f),new GradientAlphaKey(0,1)});fade.color=gradient;
+     var noise=ps.noise;noise.enabled=true;noise.strength=.32f;noise.frequency=.5f;
+     var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader){Destroy(t.gameObject);return;}
+     var mat=new Material(shader){name="Helix soft steam"};owned.Add(mat);
+     var tex=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};owned.Add(tex);
+     for(int y=0;y<64;y++)for(int x=0;x<64;x++){float d=new Vector2((x-31.5f)/31.5f,(y-31.5f)/31.5f).magnitude;float a=Mathf.Pow(Mathf.Clamp01(1-d),1.6f)*Mathf.Lerp(.55f,1f,Mathf.PerlinNoise(x*.12f,y*.12f));tex.SetPixel(x,y,new Color(1,1,1,a));}tex.Apply();
+     mat.SetTexture("_BaseMap",tex);mat.SetFloat("_Surface",1);mat.SetFloat("_Blend",0);mat.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);mat.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);mat.SetFloat("_ZWrite",0);mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");mat.renderQueue=3000;
+     var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=mat;renderer.shadowCastingMode=ShadowCastingMode.Off;ps.Play();
+ }
  void SandTexture(){const int n=256;var t=new Texture2D(n,n,TextureFormat.RGB24,true){name="Helix sand grains and wind ripples",wrapMode=TextureWrapMode.Repeat,anisoLevel=4};var pixels=new Color[n*n];var rng=new System.Random(414);for(int y=0;y<n;y++)for(int x=0;x<n;x++){float ripple=Mathf.Sin((y+Mathf.Sin(x*.049f)*3)*.32f)*.035f;float noise=Mathf.PerlinNoise(x*.03125f,y*.03125f)*.12f+(float)rng.NextDouble()*.07f;pixels[y*n+x]=new Color(.79f+ripple+noise,.70f+ripple+noise,.54f+ripple+noise);}t.SetPixels(pixels);t.Apply(true,true);owned.Add(t);sand.SetTexture("_BaseMap",t);}
  void Beach(){int nx=52,nz=36;var v=new List<Vector3>();var uv=new List<Vector2>();var tris=new List<int>();for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){float px=-143+x*1.4f,pz=-59+z*1.4f;float r=new Vector2(px/lake.Radius.x,pz/lake.Radius.y).magnitude;float h=Mathf.Lerp(-4.2f,.36f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,1,r)));if(r>1)h+=Mathf.Sin(px*.07f)*Mathf.Sin(pz*.05f)*.13f;v.Add(new Vector3(px,h+.045f,pz));uv.Add(new Vector2(px/3,pz/3));if(x<nx&&z<nz){int a=z*(nx+1)+x;tris.AddRange(new[]{a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2});}}
  var mesh=new Mesh{name="Helix sloping sand beach"};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);var g=Point("Sloping sand beach",Vector3.zero).gameObject;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=sand;g.AddComponent<MeshCollider>().sharedMesh=mesh;
