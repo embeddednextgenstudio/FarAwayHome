@@ -46,6 +46,10 @@ namespace FarAwayHome.Gameplay
         float freeSurfaceFar;
         const float FreeSpaceAltitude=650f;
         bool freeInSpace;
+        int freeTransition;
+        float freeTransitionAt, freeTransitionFov;
+        Vector3 freeTransitionOrigin;
+        bool freeTransitionSwitched;
         Vector3 freeJetOrigin;
         Quaternion freeJetFacing;
         float freeJetYaw, freeJetPitch, freeJetSpeed, freeJetStart;
@@ -84,9 +88,11 @@ namespace FarAwayHome.Gameplay
         void TickFreeJet()
         {
             if(!freeJet||!cinema)return;
+            if(player.IsDead){EndFreeJet();return;}
+            if(freeTransition!=0){TickFreeTransition();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
             if(Time.unscaledTime-freeJetStart>.5f&&(keys?.eKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
-                if(freeInSpace&&!player.IsDead){ReturnFreeJetToMars();return;}
+                if(freeInSpace&&!player.IsDead){BeginFreeTransition(-1);return;}
                 EndFreeJet();return;
             }
             if(Time.timeScale<=0f||PhotoMode.IsActive)return;
@@ -107,10 +113,10 @@ namespace FarAwayHome.Gameplay
             if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 next.y=Mathf.Max(next.y,ground.point.y+15f);
             if(!freeInSpace&&next.y>=freeJetOrigin.y+FreeSpaceAltitude){
-                EnterFreeJetOrbit(next);return;
+                freeJet.position=next;BeginFreeTransition(1);return;
             }
             if(freeInSpace){
-                if(next.y<freeOrbit.transform.position.y-95f){ReturnFreeJetToMars();return;}
+                if(next.y<freeOrbit.transform.position.y-95f){BeginFreeTransition(-1);return;}
                 Vector3 offset=next-freeOrbit.transform.position;
                 if(offset.magnitude>420f){
                     next=freeOrbit.transform.position+Vector3.ClampMagnitude(offset,420f);
@@ -120,6 +126,53 @@ namespace FarAwayHome.Gameplay
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
+        }
+        void BeginFreeTransition(int direction)
+        {
+            freeTransition=direction;freeTransitionAt=Time.unscaledTime;
+            freeTransitionOrigin=freeJet.position;freeTransitionSwitched=false;
+            freeTransitionFov=cinema.fieldOfView;
+        }
+        void TickFreeTransition()
+        {
+            float t=Mathf.Clamp01((Time.unscaledTime-freeTransitionAt)/8f);
+            bool ascent=freeTransition>0;
+            if(t>=.5f&&!freeTransitionSwitched){
+                freeTransitionSwitched=true;
+                if(ascent)EnterFreeJetOrbit(freeJet.position);
+                else ReturnFreeJetToMars();
+                freeTransitionOrigin=freeJet.position;
+            }
+            float segment=freeTransitionSwitched?(t-.5f)*2f:t*2f;
+            float pitch=ascent?Mathf.Lerp(-48f,-8f,t):Mathf.Lerp(38f,12f,t);
+            var heading=Quaternion.Euler(pitch,freeJetYaw,0);
+            freeJet.SetPositionAndRotation(freeTransitionOrigin+heading*Vector3.forward*(segment*85f),heading);
+            float blend=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,1f,t));
+            Vector3 side=heading*new Vector3(Mathf.Lerp(19f,-14f,t),7f,-10f);
+            Vector3 chase=-(heading*Vector3.forward)*16f+Vector3.up*6.3f;
+            Vector3 offset=Vector3.Lerp(side,chase,blend);
+            cinema.transform.SetPositionAndRotation(freeJet.position+offset,Quaternion.LookRotation(Vector3.Lerp(-offset,heading*Vector3.forward*42f-offset,blend)));
+            cinema.fieldOfView=Mathf.Lerp(freeTransitionFov+12f*Mathf.Sin(t*Mathf.PI),freeTransitionFov,blend);
+            if(t>=1f){
+                freeTransition=0;freeJetPitch=pitch;freeJetSpeed=75f;
+                cinema.fieldOfView=freeTransitionFov;freeJetStart=Time.unscaledTime;
+            }
+        }
+        void DrawFreeTransition()
+        {
+            float t=Mathf.Clamp01((Time.unscaledTime-freeTransitionAt)/8f);
+            float w=Screen.width,h=Screen.height;
+            Color previous=GUI.color;
+            float haze=Mathf.Clamp01(1f-Mathf.Abs(t-.5f)/.17f);
+            GUI.color=Color.Lerp(new Color(.65f,.78f,1f,0),freeTransition>0?new Color(.85f,.91f,1f,1):new Color(1f,.57f,.24f,1),haze);
+            GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
+            GUI.color=Color.black;
+            float bars=h*.085f*Mathf.Clamp01(Mathf.Min(t,1f-t)*12f);
+            GUI.DrawTexture(new Rect(0,0,w,bars),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0,h-bars,w,bars),Texture2D.whiteTexture);
+            GUI.color=Color.white;
+            GUI.Box(new Rect(w*.3f,h*.82f,w*.4f,48f),freeTransition>0?"BREAKING ATMOSPHERE  ·  MARS ORBIT":"ATMOSPHERIC RE-ENTRY  ·  MARS");
+            GUI.color=previous;
         }
         void EnterFreeJetOrbit(Vector3 entry)
         {
@@ -158,6 +211,7 @@ namespace FarAwayHome.Gameplay
         }
         void EndFreeJet()
         {
+            freeTransition=0;
             if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;freeInSpace=false;
             if(freeJet)Destroy(freeJet.gameObject);
             freeJet=null;
@@ -168,6 +222,7 @@ namespace FarAwayHome.Gameplay
         }
         void DrawFreeJet()
         {
+            if(freeTransition!=0){DrawFreeTransition();return;}
             GUI.Box(new Rect(Screen.width*.25f,20f,Screen.width*.5f,52f),
                 $"{(freeInSpace ? "MARS ORBIT" : "MARS ATMOSPHERE")}  |  {freeJetSpeed*3.6f:0} km/h  |  {(freeInSpace ? "SPACE FLIGHT" : $"ALT {freeJet.position.y-freeJetOrigin.y:0} m")}");
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
