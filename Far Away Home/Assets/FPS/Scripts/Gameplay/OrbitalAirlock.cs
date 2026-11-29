@@ -171,6 +171,7 @@ namespace FarAwayHome.Gameplay
    // Do not close a door while the player occupies either threshold.
    if(Mathf.Abs(p.z-11)<1.1f||Mathf.Abs(p.z-25)<1.1f)return;
    if(p.z<12.1f||p.z>23.9f)return;
+   FAHRealisticSound.Play("door",transform.TransformPoint(new Vector3(0,1.5f,25)),.65f);
    target=1-open;cycle=Time.time;failureUntil=0;Debug.Log("[Airlock] Departure pressure cycle started.");if(mist)mist.Play();
   }
   void OnGUI()
