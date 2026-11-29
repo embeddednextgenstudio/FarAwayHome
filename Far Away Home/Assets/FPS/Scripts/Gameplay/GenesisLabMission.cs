@@ -39,6 +39,7 @@ public sealed class GenesisLabMission : MonoBehaviour {
   var prefab=Resources.Load<GameObject>("Genesis/Raptor");
   if(!Resources.Load<GameObject>("Genesis/Scientist")){LaunchFailure(s,"Genesis: scientist prefab missing. Select Dr. Voss and run Assign Genesis Scientist.");return;}
   if(!prefab){LaunchFailure(s,"Genesis: raptor prefab missing. Run Install Genesis Assets.");return;}
+  if(!Resources.Load<GameObject>("Genesis/Alpha")){LaunchFailure(s,"Genesis: Gorgosaurus boss missing. Run Tools / Far Away Home / Missions / Install Gorgosaurus Boss.");return;}
   MainHubFemaleSoldierCompanion companion=null;
   var owner=CompanionBedSleep.CommandOwner;
   if(owner)companion=owner.GetComponent<MainHubFemaleSoldierCompanion>();
@@ -188,7 +189,9 @@ public sealed class GenesisLabMission : MonoBehaviour {
   for(int i=0;i<count;i++){
    var root=new GameObject("Escaped raptor "+(i+1));root.transform.SetParent(transform,false);root.transform.localPosition=new Vector3(count==1?0:(i%2==0?5:-5),0,center-7+(i/2)*6+(i%2)*2);
    var alphaPrefab=alpha?Resources.Load<GameObject>("Genesis/Alpha"):null;
-   var visual=Instantiate(alphaPrefab?alphaPrefab:raptorPrefab,root.transform);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
+   if(alpha&&!alphaPrefab)throw new System.InvalidOperationException("Gorgosaurus prefab missing");
+   var visual=Instantiate(alpha?alphaPrefab:raptorPrefab,root.transform);
+   if(alpha)Debug.Log("[Genesis] Final boss model: "+alphaPrefab.name);foreach(var b in visual.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
    // Derive the visible forward axis from the actual skeleton, not the FBX root.
    Transform head=null,tail=null;
    foreach(var bone in visual.GetComponentsInChildren<Transform>(true)){
