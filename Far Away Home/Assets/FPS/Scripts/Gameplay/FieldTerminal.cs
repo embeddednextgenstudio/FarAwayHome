@@ -166,6 +166,7 @@ namespace FarAwayHome.Gameplay
             if (next == Page.Trails) LoadTrails();
             if (dictation != null) CancelVoice();
             if (next != Page.Phone) { voiceDraft = false; focusDictatedDraft = false; }
+            if(page!=next)FAHRealisticSound.Play(next==Page.Closed?"close":"menu",Vector3.zero,.25f,false);
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
             if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad)
             {
