@@ -89,10 +89,12 @@ namespace FAH.Racing
             Transform craft = pilot.craft;
             Vector3 travel = craft.forward;
             float speedRatio = Mathf.Clamp01(pilot.speed / 116f);
+            UpdateCockpit(pilot);
+            if (raceMotor) { raceMotor.pitch=.68f+speedRatio*1.16f; raceMotor.volume=.14f+speedRatio*.22f; }
             if(cockpit)
             {
                 raceCamera.transform.SetPositionAndRotation(craft.TransformPoint(new Vector3(0,1.65f,.7f)),craft.rotation);
-                raceCamera.fieldOfView=78f+speedRatio*12f;
+                raceCamera.fieldOfView=78f+speedRatio*12f+(pilot.boosting?5f:0f);
                 return;
             }
             Vector3 focus = craft.position + travel * (7f + speedRatio * 7f);
