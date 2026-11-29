@@ -96,9 +96,17 @@ namespace FarAwayHome.Gameplay
         {
             if(!freeJet||!cinema)return;
             if(player.IsDead){EndFreeJet();return;}
+            if(freeDockAt>=0f){TickFreeDock();return;}
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
+            if(freeInSpace && freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f &&
+                (keys?.eKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true)){
+                if(OrbitalStationHub.Ensure()){
+                    freeDockAt=Time.unscaledTime;freeDockStart=freeJet.position;freeDockRotation=freeJet.rotation;
+                }else FindAnyObjectByType<FreeRoamSession>()?.Notify("Docking unavailable.");
+                return;
+            }
             if(Time.unscaledTime-freeJetStart>.5f&&(keys?.eKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
                 if(freeInSpace&&!player.IsDead){BeginFreeTransition(-1);return;}
                 EndFreeJet();return;
@@ -129,8 +137,8 @@ namespace FarAwayHome.Gameplay
             if(freeInSpace){
                 if(next.y<freeOrbit.transform.position.y-95f){BeginFreeTransition(-1);return;}
                 Vector3 offset=next-freeOrbit.transform.position;
-                if(offset.magnitude>420f){
-                    next=freeOrbit.transform.position+Vector3.ClampMagnitude(offset,420f);
+                if(offset.magnitude>850f){
+                    next=freeOrbit.transform.position+Vector3.ClampMagnitude(offset,850f);
                     freeJetYaw=Quaternion.LookRotation(-offset).eulerAngles.y;freeJetPitch=0;
                 }
             }
@@ -373,6 +381,9 @@ namespace FarAwayHome.Gameplay
             var mr=skirt.AddComponent<MeshRenderer>();mr.sharedMaterial=source;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         Transform freeStation;
+        float freeDockAt=-1f;
+        Vector3 freeDockStart;
+        Quaternion freeDockRotation;
         void EnterFreeJetOrbit(Vector3 entry)
         {
             freeEntry=entry;freeInSpace=true;
@@ -408,17 +419,22 @@ namespace FarAwayHome.Gameplay
                 }
                 var shader=Shader.Find("Universal Render Pipeline/Unlit");
                 if(shader){
-                    for(int i=0;i<12;i++){
-                        float angle=i*Mathf.PI/6f;
-                        var beacon=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                        beacon.name="Station navigation beacon";
-                        beacon.transform.SetParent(station.transform,false);
-                        beacon.transform.localPosition=new Vector3(Mathf.Cos(angle)*56f,0,Mathf.Sin(angle)*56f);
-                        beacon.transform.localScale=Vector3.one*.85f;
-                        Destroy(beacon.GetComponent<Collider>());
-                        var m=new Material(shader);freeOrbitAssets.Add(m);
-                        m.SetColor("_BaseColor",i%3==0?new Color(.1f,.65f,1f):new Color(1f,.06f,.025f));
-                        beacon.GetComponent<Renderer>().sharedMaterial=m;
+                    var renderers=station.GetComponentsInChildren<MeshRenderer>();
+                    var red=new Material(shader);red.SetColor("_BaseColor",new Color(1,.08f,.04f));freeOrbitAssets.Add(red);
+                    var blue=new Material(shader);blue.SetColor("_BaseColor",new Color(.08f,.7f,1));freeOrbitAssets.Add(blue);
+                    int count=0;
+                    foreach(var renderer in renderers){
+                        var mesh=renderer.GetComponent<MeshFilter>();if(!mesh||!mesh.sharedMesh||!mesh.sharedMesh.isReadable)continue;
+                        var vertices=mesh.sharedMesh.vertices;if(vertices.Length==0)continue;
+                        for(int j=0;j<4&&count<32;j++){
+                            var point=renderer.transform.TransformPoint(vertices[(j*7919+count*113)%vertices.Length]);
+                            var beacon=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                            beacon.name="Hull navigation light";beacon.transform.SetParent(station.transform,true);
+                            beacon.transform.position=point;beacon.transform.localScale=Vector3.one*.32f;
+                            beacon.GetComponent<Collider>().enabled=false;Destroy(beacon.GetComponent<Collider>());
+                            beacon.GetComponent<Renderer>().sharedMaterial=count%3==0?blue:red;count++;
+                        }
+                        if(count>=32)break;
                     }
                 }
                 station.AddComponent<FreeOrbitStationSpin>();
@@ -452,7 +468,7 @@ namespace FarAwayHome.Gameplay
         }
         void EndFreeJet()
         {
-            freeTransition=0;freeTurning=false;freeBoundaryReady=false;
+            freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
             ClearFreeOrbit();freeInSpace=false;
             if(freeDust)Destroy(freeDust);freeDust=null;
             foreach(var asset in freeDustAssets)if(asset)Destroy(asset);freeDustAssets.Clear();
@@ -463,8 +479,26 @@ namespace FarAwayHome.Gameplay
             var session=GetComponent<FreeRoamSession>();
             if(session&&player&&!player.IsDead)session.TravelOnMars(freeJetOrigin,freeJetFacing);
         }
+        void TickFreeDock()
+        {
+            if(!freeStation){freeDockAt=-1f;return;}
+            float t=Mathf.Clamp01((Time.unscaledTime-freeDockAt)/7f);
+            Vector3 outward=(freeDockStart-freeStation.position).normalized;
+            Vector3 target=freeStation.position+outward*45f;
+            Vector3 direction=target-freeDockStart;
+            Quaternion facing=direction.sqrMagnitude>1f?Quaternion.LookRotation(direction):freeDockRotation;
+            freeJet.SetPositionAndRotation(Vector3.Lerp(freeDockStart,target,Mathf.SmoothStep(0,1,t)),Quaternion.Slerp(freeDockRotation,facing,Mathf.Clamp01(t*3)));
+            Vector3 offset=freeJet.right*19f-freeJet.forward*22f+Vector3.up*8f;
+            cinema.transform.SetPositionAndRotation(freeJet.position+offset,Quaternion.LookRotation(-offset));
+            if(t<1f)return;
+            var session=FindAnyObjectByType<FreeRoamSession>();
+            if(!session){freeDockAt=-1f;return;}
+            EndFreeJet();
+            session.TravelOnMars(OrbitalStationHub.Dock+new Vector3(0,.25f,35f),Quaternion.identity);
+        }
         void DrawFreeJet()
         {
+            if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
             if(freeInSpace && freeStation && cinema){
                 var screen=cinema.WorldToScreenPoint(freeStation.position);
@@ -494,7 +528,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
-                freeInSpace ? "Explore orbit · Descend or E / X: re-enter Mars" : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
+                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A: dock · X: re-enter Mars" : "Explore orbit · Descend or E / X: re-enter Mars") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
         }
 
         void PreparePursuit()
