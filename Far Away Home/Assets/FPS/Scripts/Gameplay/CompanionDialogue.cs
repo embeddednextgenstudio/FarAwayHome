@@ -227,8 +227,9 @@ namespace FarAwayHome.Gameplay
 
         void ShowLine(string line, AudioClip clip)
         {
+            if(MaximeVoice.IsMaxime(this)){string prefix=SpeakerName.ToUpperInvariant()+": ";clip=MaximeVoice.Resolve(line.StartsWith(prefix,StringComparison.Ordinal)?line.Substring(prefix.Length):line,clip);}
             m_Subtitle = line;
-            m_SubtitleUntil = Time.unscaledTime + SubtitleSeconds;
+            m_SubtitleUntil = Time.unscaledTime + Mathf.Max(SubtitleSeconds,clip?clip.length+.2f:0);
             if (VoiceSource != null)
             {
                 VoiceSource.Stop();
