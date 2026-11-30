@@ -10,6 +10,10 @@ namespace FarAwayHome.Gameplay
         public const string SiteId = "orbital-relay";
         public static readonly Vector3 Dock = new(-12400f,620f,10500f);
         static OrbitalStationHub instance;
+        static OrbitalStationHub mining;
+        public static readonly Vector3 MiningDock=Dock+new Vector3(300,0,0);
+        bool isMining;
+        public static bool IsMining(Vector3 p)=>Mathf.Abs(p.x-MiningDock.x)<105&&Mathf.Abs(p.z-MiningDock.z)<115;
         PlayerCharacterController player;
         Camera stationCamera;
         Skybox cameraSky;
@@ -22,22 +26,24 @@ namespace FarAwayHome.Gameplay
         public Material Galaxy { get; private set; }
 
         public static bool Contains(Vector3 point) =>
-            Mathf.Abs(point.x-Dock.x)<105f && Mathf.Abs(point.z-Dock.z)<115f;
+            (Mathf.Abs(point.x-Dock.x)<105f && Mathf.Abs(point.z-Dock.z)<115f)||IsMining(point);
 
-        public static OrbitalStationHub Ensure()
+        public static OrbitalStationHub Ensure(bool mine=false)
         {
-            if(instance) return instance;
+            if(mine&&mining)return mining;
+            if(!mine&&instance)return instance;
             if(SceneManager.GetActiveScene().name!="Main_Scene") return null;
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             var sky=Resources.Load<Material>("WorldAdditions/invasion-galaxy-sky");
             if(!shader || !sky) return null;
-            var root=new GameObject("Orbital Station");
-            root.transform.position=Dock;
-            instance=root.AddComponent<OrbitalStationHub>();
-            instance.Galaxy=sky;
-            instance.Build(shader);
+            var root=new GameObject(mine?"Abandoned Mining Station":"Orbital Station");
+            root.transform.position=mine?MiningDock:Dock;
+            var hub=root.AddComponent<OrbitalStationHub>();hub.isMining=mine;
+            if(mine)mining=hub;else instance=hub;
+            hub.Galaxy=sky;
+            hub.Build(shader);
             Physics.SyncTransforms();
-            return instance;
+            return hub;
         }
 
         void Build(Shader shader)
@@ -80,14 +86,18 @@ namespace FarAwayHome.Gameplay
             sign.alignment=TextAlignmentOptions.Center;
             sign.fontSize=4f;
             sign.color=new Color(.65f,.93f,1f);
-            sign.text="ORBITAL STATION";
+            sign.text=isMining?"KHEPRI MINING OUTPOST · OFFLINE":"ORBITAL STATION";
+            if(isMining){
+                for(int i=0;i<5;i++){Box("Ore storage crate",new Vector3(-12, .8f,30+i*3),new Vector3(3,1.6f,2),Deck);Box("Inactive processing machinery",new Vector3(12,1.5f,30+i*3),new Vector3(3,3,2),wall);}
+                for(int i=0;i<4;i++){var emergency=new GameObject("Emergency beacon").AddComponent<Light>();emergency.transform.SetParent(transform,false);emergency.transform.localPosition=new Vector3(i%2==0?-8:8,3.8f,30+i*4);emergency.type=LightType.Point;emergency.color=new Color(1,.12f,.03f);emergency.range=9;emergency.intensity=2;}
+            }
             var light=new GameObject("Concourse lighting").AddComponent<Light>();
             light.transform.SetParent(transform,false);
             light.transform.localPosition=new Vector3(0,3.9f,36f);
             light.type=LightType.Point;
             light.color=new Color(.70f,.84f,1f);
             light.range=21f;
-            light.intensity=2.1f;
+            light.intensity=isMining?.35f:2.1f;
         }
 
         GameObject Box(string label,Vector3 at,Vector3 size,Material material,bool collides=true)
@@ -107,7 +117,7 @@ namespace FarAwayHome.Gameplay
             if(Time.unscaledTime<nextCheck) return;
             nextCheck=Time.unscaledTime+.14f;
             if(!player) player=FindAnyObjectByType<PlayerCharacterController>();
-            var camera=player && Contains(player.transform.position) ? player.PlayerCamera : null;
+            var camera=player && (isMining?IsMining(player.transform.position):Contains(player.transform.position)&&!IsMining(player.transform.position)) ? player.PlayerCamera : null;
             if(camera!=stationCamera)
             {
                 RestoreCamera();
@@ -127,7 +137,7 @@ namespace FarAwayHome.Gameplay
             }
             if(!camera || !player.isActiveAndEnabled || player.IsDead || player.transform.position.y>Dock.y-9f) return;
             var session=FindAnyObjectByType<FreeRoamSession>();
-            if(session) session.TravelOnMars(Dock+new Vector3(-13.2f,.07f,-4f),Quaternion.identity);
+            if(session) session.TravelOnMars(transform.position+new Vector3(0,.25f,35f),Quaternion.identity);
         }
 
         void RestoreCamera()
@@ -146,7 +156,7 @@ namespace FarAwayHome.Gameplay
         void OnDestroy()
         {
             RestoreCamera();
-            if(instance==this) instance=null;
+            if(instance==this) instance=null;if(mining==this)mining=null;
             foreach(var material in new[]{Deck, Trim, wall})
                 if(material)
                 {
