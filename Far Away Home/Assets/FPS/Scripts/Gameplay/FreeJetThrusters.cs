@@ -13,9 +13,9 @@ namespace FarAwayHome.Gameplay {
  plume=new Mesh();var v=new Vector3[34];var tris=new int[96];v[0]=Vector3.zero;v[33]=Vector3.back;
  for(int i=0;i<32;i++){float a=i*Mathf.PI/16;v[i+1]=new Vector3(Mathf.Cos(a),Mathf.Sin(a),-.08f);int j=(i+1)%32;tris[i*3]=i+1;tris[i*3+1]=j+1;tris[i*3+2]=33;}
  plume.vertices=v;plume.triangles=tris;plume.RecalculateNormals();plume.RecalculateBounds();
- for(int i=0;i<2;i++){var anchor=new GameObject("Ion nozzle");anchor.transform.SetParent(transform,false);anchor.layer=gameObject.layer;anchor.transform.localPosition=new Vector3(b.center.x+b.size.x*.22f*(i==0?-1:1),b.center.y,b.min.z+b.size.z*.035f);jets[i]=anchor.transform;
+ for(int i=0;i<2;i++){var anchor=new GameObject("Ion nozzle");anchor.transform.SetParent(transform,false);anchor.layer=gameObject.layer;anchor.transform.localPosition=new Vector3(b.center.x+b.size.x*.095f*(i==0?-1:1),b.center.y,b.min.z+b.size.z*.065f);jets[i]=anchor.transform;
  if(nozzles.Count>=2)anchor.transform.localPosition=transform.InverseTransformPoint(nozzles[i==0?0:nozzles.Count-1].position);
- float radius=Mathf.Max(.01f,b.size.x*.04f);anchor.transform.localScale=new Vector3(radius,radius,b.size.z*.16f);
+ float radius=Mathf.Max(.01f,b.size.x*.04f);anchor.transform.localScale=new Vector3(radius,radius,b.size.z*.10f);
  for(int j=0;j<2;j++){var o=new GameObject(j==0?"Blue plasma":"White hot core");o.layer=gameObject.layer;o.transform.SetParent(anchor.transform,false);o.transform.localScale=j==0?Vector3.one:new Vector3(.55f,.55f,.45f);o.AddComponent<MeshFilter>().sharedMesh=plume;o.AddComponent<MeshRenderer>().sharedMaterial=j==0?halo:core;}
  }
  }
