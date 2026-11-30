@@ -455,6 +455,7 @@ namespace FarAwayHome.Gameplay
                 var planet=Instantiate(asset,freeOrbit.transform,false);
                 planet.transform.localPosition=new Vector3(0,-170f,375f);
                 planet.transform.localScale=Vector3.one*.23f;
+                OrbitalBackdrop.AddAtmosphere(planet.transform,freeOrbitAssets);
             }
             BuildFreeSolarSystem(freeOrbit.transform);
             freeAsteroids=freeOrbit.AddComponent<FreeOrbitAsteroids>();freeAsteroids.Build();
@@ -510,6 +511,7 @@ namespace FarAwayHome.Gameplay
             }
             Debug.Log("[Khepri] Mining outpost spawned at "+miningStation.position);
             AddStarField(freeOrbit.transform,1800f);
+            OrbitalBackdrop.AddNebula(freeOrbit.transform,freeOrbitAssets);
             if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
             freeOrbit.AddComponent<OrbitalDustVisual>().Build(FreeOrbitAsteroids.Center);
