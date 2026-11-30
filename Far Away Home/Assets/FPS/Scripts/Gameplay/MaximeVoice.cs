@@ -13,6 +13,20 @@ namespace FarAwayHome.Gameplay {
   public static string Key(string line){
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(line.Trim()))).Replace("-","").ToLowerInvariant();
   }
+  // Player speech lives on a separate object, never on a companion's facial audio source.
+  static AudioSource playerSpeech;
+  public static AudioSource PlayerSpeech {
+   get {
+    if(!playerSpeech){
+     var go=new GameObject("Maximus player speech");
+     UnityEngine.Object.DontDestroyOnLoad(go);
+     playerSpeech=go.AddComponent<AudioSource>();
+     playerSpeech.playOnAwake=false;
+     playerSpeech.spatialBlend=0f;
+    }
+    return playerSpeech;
+   }
+  }
   public static AudioClip Player(string line,AudioClip fallback=null){
    if(string.IsNullOrWhiteSpace(line))return fallback;
    var key=Key(line);
