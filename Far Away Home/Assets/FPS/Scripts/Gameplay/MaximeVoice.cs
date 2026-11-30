@@ -1,0 +1,21 @@
+using System;
+using System.Text;
+using System.Security.Cryptography;
+using UnityEngine;
+namespace FarAwayHome.Gameplay {
+ public static class MaximeVoice {
+  public static bool IsMaxime(Component actor){
+   if(!actor)return false;
+   var home=actor.GetComponent<CompanionBedSleep>();
+   return home && string.Equals(home.CompanionName,"Maxime",StringComparison.OrdinalIgnoreCase);
+  }
+  public static string Key(string line){
+   using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(line.Trim()))).Replace("-","").ToLowerInvariant();
+  }
+  public static AudioClip Resolve(string line,AudioClip fallback){
+   if(string.IsNullOrWhiteSpace(line))return fallback;
+   var clip=Resources.Load<AudioClip>("MaximeVoice/"+Key(line));
+   return clip?clip:fallback;
+  }
+ }
+}
