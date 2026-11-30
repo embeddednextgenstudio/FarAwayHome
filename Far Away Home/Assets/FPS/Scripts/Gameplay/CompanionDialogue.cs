@@ -106,7 +106,7 @@ namespace FarAwayHome.Gameplay
                 VoiceSource = GetComponent<AudioSource>();
                 if (VoiceSource == null) VoiceSource = gameObject.AddComponent<AudioSource>();
             }
-            if (PlayerVoiceSource == null)
+            if (PlayerVoiceSource == null || PlayerVoiceSource == VoiceSource)
             {
                 PlayerVoiceSource = gameObject.AddComponent<AudioSource>();
                 PlayerVoiceSource.playOnAwake = false;
@@ -209,6 +209,7 @@ namespace FarAwayHome.Gameplay
         {
             if (VoiceSource != null) VoiceSource.Stop();
             if (PlayerVoiceSource != null) PlayerVoiceSource.Stop();
+            m_LipSync?.StopVoice();
             m_Subtitle = "YOU: " + choice.PlayerLine;
             m_SubtitleUntil = float.PositiveInfinity;
             var playerClip=MaximeVoice.Player(choice.PlayerLine,choice.PlayerVoice);

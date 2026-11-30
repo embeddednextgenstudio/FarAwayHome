@@ -9,8 +9,8 @@ import soundfile as sf
 from kokoro import KPipeline
 
 root = Path(__file__).resolve().parents[1]
-pipeline = KPipeline(lang_code="a")
-for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_michael", 0.90)]:
+pipeline = None
+for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_adam", 0.90)]:
     manifest = root / (character + "VoiceLines.txt")
     if not manifest.exists():
         print("Missing manifest:", manifest)
@@ -21,6 +21,8 @@ for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_mich
         dest = out / (hashlib.sha256(line.encode("utf-8")).hexdigest() + ".wav")
         if dest.exists():
             continue
+        if pipeline is None:
+            pipeline = KPipeline(lang_code="a")
         parts = [np.asarray(audio) for _, _, audio in pipeline(line, voice=voice, speed=speed) if audio is not None]
         if not parts:
             print("No audio:", line)
