@@ -317,8 +317,12 @@ namespace FarAwayHome.Gameplay
 
         void PlayCommandSound(AudioClip clip)
         {
-            if (clip != null && CommandAudioSource != null)
-                CommandAudioSource.PlayOneShot(clip, CommandVolume);
+            if (clip != null)
+            {
+                var source = MaximeVoice.PlayerSpeech;
+                source.Stop();
+                source.PlayOneShot(clip, CommandVolume);
+            }
         }
 
         public void CommandFollow()
