@@ -17,6 +17,6 @@ namespace FarAwayHome.Gameplay {
  }
  }
  void Update(){foreach(var j in jets)if(j){var s=j.localScale;foreach(Transform c in j){var q=c.localScale;q.z=(c.name=="Blue plasma"?1:.45f)*(.45f+Throttle*1.6f+Mathf.Sin(Time.time*32)*.07f);c.localScale=q;} }}
- void OnDestroy(){if(core)Destroy(core);if(halo)Destroy(halo);if(plume)Destroy(plume);}
+ void OnDestroy(){foreach(var j in jets)if(j)Destroy(j.gameObject);if(core)Destroy(core);if(halo)Destroy(halo);if(plume)Destroy(plume);}
  }
 }
