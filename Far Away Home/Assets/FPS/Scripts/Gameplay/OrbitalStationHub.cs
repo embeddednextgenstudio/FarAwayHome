@@ -88,6 +88,7 @@ namespace FarAwayHome.Gameplay
             sign.color=new Color(.65f,.93f,1f);
             sign.text=isMining?"KHEPRI MINING OUTPOST · OFFLINE":"ORBITAL STATION";
             if(isMining){
+                SonyaRescue.Spawn(transform.position+new Vector3(0,.05f,45));
                 for(int i=0;i<5;i++){Box("Ore storage crate",new Vector3(-12, .8f,30+i*3),new Vector3(3,1.6f,2),Deck);Box("Inactive processing machinery",new Vector3(12,1.5f,30+i*3),new Vector3(3,3,2),wall);}
                 for(int i=0;i<4;i++){var emergency=new GameObject("Emergency beacon").AddComponent<Light>();emergency.transform.SetParent(transform,false);emergency.transform.localPosition=new Vector3(i%2==0?-8:8,3.8f,30+i*4);emergency.type=LightType.Point;emergency.color=new Color(1,.12f,.03f);emergency.range=9;emergency.intensity=2;}
             }
