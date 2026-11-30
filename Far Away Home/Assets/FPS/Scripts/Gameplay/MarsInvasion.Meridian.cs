@@ -304,6 +304,106 @@ namespace FarAwayHome.Gameplay
             StopStoryDialogue();
             ReleaseCamera();
             mission.CompleteRecorderAnalysis();
+            StartHomeEpilogue();
+        }
+
+        bool homeEpiloguePlayed;
+        System.Collections.IEnumerator HomeEpilogue()
+        {
+            var profile = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
+            AtlantisFamilyTower tower = null;
+            foreach (var candidate in FindObjectsByType<AtlantisFamilyTower>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (candidate.gameObject.name == "Glass Meridian Family Tower") { tower = candidate; break; }
+            if (!tower || !profile || !profile.DressedPlayer || !may || !player || !player.PlayerCamera) yield break;
+            var roof = tower.FloorOrigin(13);
+            var returnPoint = roof + new Vector3(8f,.08f,-8f);
+            if (!tower.EnsurePosition(returnPoint)) yield break;
+            MovePlayer(returnPoint, Quaternion.identity);
+            TakeCamera();
+            var stage = new GameObject("A Moment of Peace");
+            stage.transform.SetParent(transform, false);
+            var max = Instantiate(profile.DressedPlayer, stage.transform);
+            var maxime = Instantiate(may.gameObject, stage.transform);
+            foreach (var actor in new[] { max, maxime })
+            {
+                foreach (var c in actor.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                foreach (var b in actor.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    string ns = b.GetType().Namespace;
+                    if (ns != null && (ns.StartsWith("FarAwayHome") || ns.StartsWith("Unity.FPS"))) b.enabled = false;
+                }
+                foreach (var agent in actor.GetComponentsInChildren<NavMeshAgent>(true)) agent.enabled = false;
+                foreach (var audio in actor.GetComponentsInChildren<AudioSource>(true)) audio.enabled = false;
+                foreach (var anim in actor.GetComponentsInChildren<Animator>(true)) anim.applyRootMotion = false;
+                actor.SetActive(true);
+            }
+            max.transform.SetPositionAndRotation(roof + new Vector3(9f,0,-8f), Quaternion.Euler(0,-90,0));
+            maxime.transform.SetPositionAndRotation(roof + new Vector3(7.5f,0,-8f), Quaternion.Euler(0,90,0));
+            var lip = maxime.GetComponent<CompanionAudioLipSync>();
+            if (lip) lip.enabled = true;
+            var graph = PlayableGraph.Create("Home epilogue idle");
+            foreach (var actor in new[] { max, maxime })
+            {
+                var animator = actor.GetComponentInChildren<Animator>();
+                if (!animator || !profile.Idle) continue;
+                var output = AnimationPlayableOutput.Create(graph, actor.name, animator);
+                output.SetSourcePlayable(AnimationClipPlayable.Create(graph, profile.Idle));
+            }
+            graph.Play();
+            try
+            {
+                HomeShot(maxime.transform, 2.8f);
+                yield return new WaitForSecondsRealtime(3f);
+                for (int line = 0; line < 12; line++)
+                {
+                    StopStoryDialogue();
+                    HomeShot(line % 2 == 0 ? maxime.transform : max.transform, .85f);
+                    switch (line)
+                    {
+                        case 0: Speak("", "Maxime", "That was one hell of a fight, Max. But it's time to relax tonight. Come on, get in the pool. Let's swim!", true, maxime.transform); break;
+                        case 1: Speak("", "Maximus", "Yeah, it was a hell of a fight. I think my muscles could use some time to relax."); break;
+                        case 2: Speak("", "Maxime", "Oh, come on. You survived an invasion, and now you're afraid of a little water?", true, maxime.transform); break;
+                        case 3: Speak("", "Maximus", "Afraid? I'm just wondering where you get all that energy."); break;
+                        case 4: Speak("", "Maxime", "What can I say? I love being alive.", true, maxime.transform); break;
+                        case 5: Speak("", "Maximus", "You know, for a moment up there, I wasn't sure we'd make it home."); break;
+                        case 6: Speak("", "Maxime", "But we did. And we're here, together. That's what matters.", true, maxime.transform); break;
+                        case 7: Speak("", "Maximus", "I couldn't have done it without you, Maxime."); break;
+                        case 8: Speak("", "Maxime", "I know. Especially with those flying skills of yours.", true, maxime.transform); break;
+                        case 9: Speak("", "Maximus", "Oh, we're doing this again?"); break;
+                        case 10: Speak("", "Maxime", "Come on, hero. The galaxy can wait until tomorrow.", true, maxime.transform); break;
+                        case 11: Speak("", "Maximus", "For once, I think you're right."); break;
+                    }
+                    while (Time.unscaledTime < subtitleUntil + .4f) yield return null;
+                }
+                HomeShot(maxime.transform, 3f);
+                yield return new WaitForSecondsRealtime(3f);
+            }
+            finally
+            {
+                StopStoryDialogue();
+                if (graph.IsValid()) graph.Destroy();
+                if (stage) Destroy(stage);
+                ReleaseCamera();
+                nextRaid = Time.time + 95f;
+            }
+        }
+
+        void StartHomeEpilogue()
+        {
+            if (homeEpiloguePlayed) return;
+            homeEpiloguePlayed = true;
+            StartCoroutine(HomeEpilogue());
+        }
+
+        void HomeShot(Transform actor, float distance)
+        {
+            if (!cinema || !actor) return;
+            var animator = actor.GetComponentInChildren<Animator>();
+            var head = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            var focus = head ? head.position : actor.position + Vector3.up * 1.55f;
+            var offset = actor.forward * distance + actor.right * .18f;
+            cinema.fieldOfView = 45f;
+            cinema.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
         }
 
         void RestoreMayInMeridian()
