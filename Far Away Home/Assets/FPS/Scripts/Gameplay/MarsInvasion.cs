@@ -1032,6 +1032,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (homeFade > 0f) { DrawHomeFade(); return; }
             if (freeJet) { DrawFreeJet(); return; }
             if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
             else if (phase == Phase.Ascent) DrawPhaseCard("BREAK ORBIT", "Earth’s fleet is retreating", 2.6f);
