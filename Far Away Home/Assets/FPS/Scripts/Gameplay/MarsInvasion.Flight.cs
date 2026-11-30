@@ -152,6 +152,7 @@ namespace FarAwayHome.Gameplay
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
+            if(freeInSpace&&freeOrbit){var nav=freeOrbit.GetComponent<PlanetaryNavigation>();if(nav&&nav.Tick(freeJet,keys,pad,Time.deltaTime)){BeginFreeTransition(-1);return;}}
             if(freeInSpace&&miningStation)SonyaRescue.Approach(Vector3.Distance(freeJet.position,miningStation.position),freeJet.position);
             Transform nearby=freeStation;
             if(miningStation&&(!nearby||Vector3.Distance(freeJet.position,miningStation.position)<Vector3.Distance(freeJet.position,nearby.position)))nearby=miningStation;
@@ -300,13 +301,13 @@ namespace FarAwayHome.Gameplay
             FreeCelestial(root,"Sol",FreeSunDirection*1500f,34f,new Color(1f,.79f,.42f),true,false);
             FreeCelestial(root,"Mercury",new Vector3(-.72f,.22f,.68f).normalized*1450f,1.8f,new Color(.56f,.51f,.46f),true,false);
             FreeCelestial(root,"Venus",new Vector3(-.95f,.12f,.25f).normalized*1400f,3.8f,new Color(.91f,.76f,.51f),true,false);
-            FreeCelestial(root,"Earth",new Vector3(-.35f,.08f,.94f).normalized*1350f,4.2f,new Color(.25f,.53f,.78f),true,false);
+            FreeCelestial(root,"Earth",new Vector3(-.35f,.08f,.94f).normalized*6500f,3.2f,new Color(.25f,.53f,.78f),true,false);
             FreeCelestial(root,"Jupiter",new Vector3(.84f,.07f,-.54f).normalized*1500f,10f,new Color(.81f,.66f,.49f),true,false);
             FreeCelestial(root,"Saturn",new Vector3(.48f,-.04f,.88f).normalized*1550f,7f,new Color(.84f,.74f,.52f),true,false);
             FreeCelestial(root,"Uranus",new Vector3(.2f,.13f,-.98f).normalized*1600f,3f,new Color(.49f,.81f,.85f),true,false);
             FreeCelestial(root,"Neptune",new Vector3(-.42f,-.09f,-.9f).normalized*1650f,2.8f,new Color(.25f,.39f,.8f),true,false);
-            FreeCelestial(root,"Phobos",new Vector3(205,-75,240),13f,new Color(.43f,.39f,.35f),false,true);
-            FreeCelestial(root,"Deimos",new Vector3(-340,-105,410),7f,new Color(.56f,.51f,.46f),false,true);
+            FreeCelestial(root,"Phobos",new Vector3(1050,-220,1650),85f,new Color(.43f,.39f,.35f),false,true);
+            FreeCelestial(root,"Deimos",new Vector3(-1450,380,1950),48f,new Color(.56f,.51f,.46f),false,true);
         }
         void FreeCelestial(Transform root,string label,Vector3 position,float diameter,Color tint,bool unlit,bool rocky)
         {
@@ -455,6 +456,7 @@ namespace FarAwayHome.Gameplay
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-mars");
             OrbitalBackdrop.BuildMars(freeOrbit.transform,asset,freeOrbitAssets);
             BuildFreeSolarSystem(freeOrbit.transform);
+            freeOrbit.AddComponent<PlanetaryNavigation>();
             freeAsteroids=freeOrbit.AddComponent<FreeOrbitAsteroids>();freeAsteroids.Build();
             var stationAsset=Resources.Load<GameObject>("WorldAdditions/free-orbit-station");
             if(stationAsset){
@@ -582,6 +584,7 @@ namespace FarAwayHome.Gameplay
             if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
+            if(freeInSpace&&freeOrbit){var nav=freeOrbit.GetComponent<PlanetaryNavigation>();if(nav)nav.Draw(freeJet);}
             if(freeInSpace&&freeAsteroids&&cinema)OrbitalVisualV2.DrawHUD(freeJet,freeJetSpeed,freeAsteroids.Shields,freeStation,miningStation);
             if(freeInSpace&&miningStation&&cinema){
                 Vector3 delta=miningStation.position-freeJet.position;
