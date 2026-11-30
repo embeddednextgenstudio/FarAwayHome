@@ -325,7 +325,7 @@ namespace FarAwayHome.Gameplay
         {
             if(!FarAwayHome.Gameplay.CompanionRecruitmentRules.CanFollow(this,out var refusal))
             {ShowHomeMessage(refusal);return;}
-            PlayCommandSound(FollowCommandSound);
+            PlayCommandSound(MaximeVoice.Player("Follow me"));
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
             m_WaitForExit = true;
@@ -333,9 +333,9 @@ namespace FarAwayHome.Gameplay
 
         public void CommandRest()
         {
-            if (m_AtHome) { PlayHomeActivity(SleepingStateName, HomeSleepAnchor); return; }
+            if (m_AtHome) { PlayCommandSound(MaximeVoice.Player("Take some rest")); PlayHomeActivity(SleepingStateName, HomeSleepAnchor); return; }
             if (m_Sleeping || m_Approaching) return;
-            PlayCommandSound(RestCommandSound);
+            PlayCommandSound(MaximeVoice.Player("Take some rest"));
             m_Bed = null;
             FindNearestBed();
             if (m_Bed == null) { Debug.LogWarning("No bed tagged 'bed' found.", this); return; }
@@ -476,12 +476,12 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
-        public void WakeUp() { WakeUp(true); }
+        public void WakeUp() { PlayCommandSound(MaximeVoice.Player("Wake up")); WakeUp(false); }
 
         void WakeUp(bool playSound)
         {
             if (!m_Sleeping) return;
-            if (playSound) PlayCommandSound(WakeCommandSound);
+            if (playSound) PlayCommandSound(MaximeVoice.Player("Wake up"));
             m_Sleeping = false;
             RestoreHomeWeapon();
             m_WaitForExit = true;
