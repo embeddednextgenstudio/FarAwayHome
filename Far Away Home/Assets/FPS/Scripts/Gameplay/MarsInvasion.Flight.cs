@@ -498,7 +498,14 @@ namespace FarAwayHome.Gameplay
                 }
                 station.AddComponent<FreeOrbitStationSpin>();
             }else Debug.LogWarning("Orbital station missing: run Tools / Far Away Home / Space / Install Orbital Station.");
-            if(stationAsset){var mine=Instantiate(stationAsset,freeOrbit.transform,false);mine.name="Khepri abandoned mining outpost";miningStation=mine.transform;mine.transform.localPosition=FreeOrbitAsteroids.Center+new Vector3(0,170,0);mine.transform.localScale*=.8f;foreach(var c in mine.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+            if(stationAsset){var mine=Instantiate(stationAsset,freeOrbit.transform,false);mine.name="Khepri abandoned mining outpost";miningStation=mine.transform;mine.transform.localPosition=FreeOrbitAsteroids.Center+new Vector3(0,135,0);mine.transform.localScale*=1.35f;foreach(var c in mine.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+            if(!miningStation){
+                var fallback=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                fallback.name="Khepri mining outpost fallback";fallback.transform.SetParent(freeOrbit.transform,false);
+                fallback.transform.localPosition=FreeOrbitAsteroids.Center+Vector3.up*135f;
+                fallback.transform.localScale=new Vector3(80,35,65);fallback.GetComponent<Collider>().enabled=false;miningStation=fallback.transform;
+            }
+            Debug.Log("[Khepri] Mining outpost spawned at "+miningStation.position);
             AddStarField(freeOrbit.transform,1800f);
             if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
@@ -569,7 +576,17 @@ namespace FarAwayHome.Gameplay
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
             if(freeInSpace&&freeAsteroids&&cinema)freeAsteroids.Draw(cinema,freeJet.position);
-            if(freeInSpace&&miningStation&&cinema){var p=cinema.WorldToScreenPoint(miningStation.position);float d=Vector3.Distance(freeJet.position,miningStation.position);if(p.z>0&&p.x>0&&p.x<Screen.width&&p.y>0&&p.y<Screen.height)GUI.Box(new Rect(p.x-130,Screen.height-p.y-50,260,42),"KHEPRI MINING OUTPOST · "+d.ToString("0")+" m"+(d<350?" · E / A dock":""));}
+            if(freeInSpace&&miningStation&&cinema){
+                Vector3 delta=miningStation.position-freeJet.position;
+                var p=cinema.WorldToScreenPoint(miningStation.position);
+                var local=freeJet.InverseTransformDirection(delta.normalized);
+                float bearing=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+                float elevation=Mathf.Atan2(local.y,new Vector2(local.x,local.z).magnitude)*Mathf.Rad2Deg;
+                string direction=Mathf.Abs(bearing)<12?"AHEAD":bearing>0?"TURN RIGHT":"TURN LEFT";
+                if(Mathf.Abs(elevation)>12)direction+=elevation>0?" / UP":" / DOWN";
+                GUI.Box(new Rect(Screen.width*.5f-180,85,360,65),"KHEPRI MINING OUTPOST · "+delta.magnitude.ToString("0")+" m\n"+direction+" · "+Mathf.Abs(bearing).ToString("0")+"°"+(delta.magnitude<350?" · E / A dock":""));
+                if(p.z>0&&p.x>0&&p.x<Screen.width&&p.y>0&&p.y<Screen.height)GUI.Box(new Rect(Mathf.Clamp(p.x-100,0,Mathf.Max(0,Screen.width-200)),Mathf.Clamp(Screen.height-p.y-50,155,Mathf.Max(155,Screen.height-90)),200,42),"KHEPRI · "+delta.magnitude.ToString("0")+" m");
+            }
             if(freeInSpace && freeStation && cinema){
                 var screen=cinema.WorldToScreenPoint(freeStation.position);
                 if(screen.z>0 && screen.x>0 && screen.x<Screen.width && screen.y>0 && screen.y<Screen.height){
