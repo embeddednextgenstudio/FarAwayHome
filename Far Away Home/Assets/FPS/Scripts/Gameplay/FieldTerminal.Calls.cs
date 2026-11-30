@@ -8,7 +8,8 @@ namespace FarAwayHome.Gameplay
     {
         CompanionBedSleep pendingAlly, callingAlly;
         RoseyGameplayVoice callVoice;
-        AudioSource otherAllyVoice;
+        AudioSource otherAllyVoice, callPlayerVoice;
+        Coroutine callExchange;
         Camera callCamera;
         RenderTexture callImage;
         GameObject playerPhone, allyPhone;
@@ -63,12 +64,13 @@ namespace FarAwayHome.Gameplay
                 {
                     var topic = topics[0]; conversation = ally.CompanionName + ": " + topic.OpeningLine;
                     otherAllyVoice = dialogue.VoiceSource;
-                    if (topic.OpeningVoice && otherAllyVoice)
+                    var opening=MaximeVoice.IsMaxime(ally)?MaximeVoice.Resolve(topic.OpeningLine,topic.OpeningVoice):topic.OpeningVoice;
+                    if (opening && otherAllyVoice)
                     {
-                        topic.OpeningVoice.LoadAudioData(); otherAllyVoice.spatialBlend = 0; otherAllyVoice.Stop();
-                        otherAllyVoice.PlayOneShot(topic.OpeningVoice);
-                        ally.GetComponent<CompanionAudioLipSync>()?.NotifyVoiceStarted(otherAllyVoice, topic.OpeningVoice);
-                        exchangeUntil = Time.unscaledTime + topic.OpeningVoice.length;
+                        opening.LoadAudioData(); otherAllyVoice.spatialBlend = 0; otherAllyVoice.Stop();
+                        otherAllyVoice.PlayOneShot(opening);
+                        ally.GetComponent<CompanionAudioLipSync>()?.NotifyVoiceStarted(otherAllyVoice, opening);
+                        exchangeUntil = Time.unscaledTime + opening.length;
                     }
                 }
             }
@@ -79,7 +81,8 @@ namespace FarAwayHome.Gameplay
         {
             if (line == null) return;
             callVoice.Play(line, true); conversation = callingAlly.CompanionName + ": " + line.Text;
-            float length = line.Clip ? line.Clip.length : Mathf.Clamp(line.Text.Length / 16f, 3, 7);
+            var clip=MaximeVoice.IsMaxime(callingAlly)?MaximeVoice.Resolve(line.Text,line.Clip):line.Clip;
+            float length = clip ? clip.length : Mathf.Clamp(line.Text.Length / 16f, 3, 7);
             exchangeUntil = Time.unscaledTime + length + .25f;
             callEnds = Time.unscaledTime + Mathf.Max(45, length + 15);
         }
@@ -87,6 +90,22 @@ namespace FarAwayHome.Gameplay
         public void SelectPhoneReply(int choice)
         {
             if (!IsAllyCallActive || choice < 0 || choice >= 4 || Time.unscaledTime < exchangeUntil) return;
+            if(callExchange!=null)return;
+            callExchange=StartCoroutine(PlayPhoneExchange(choice));
+        }
+        System.Collections.IEnumerator PlayPhoneExchange(int choice)
+        {
+            var playerClip=MaximeVoice.Player(phoneQuestions[choice]);
+            conversation="YOU: "+phoneQuestions[choice];
+            if(playerClip){
+                if(!callPlayerVoice){callPlayerVoice=gameObject.AddComponent<AudioSource>();callPlayerVoice.playOnAwake=false;callPlayerVoice.spatialBlend=0;}
+                callPlayerVoice.PlayOneShot(playerClip);
+            }
+            float wait=playerClip?playerClip.length+.2f:1.5f;
+            exchangeUntil=Time.unscaledTime+wait;
+            callEnds=Time.unscaledTime+wait+45;
+            yield return new WaitForSecondsRealtime(wait);
+            if(!IsAllyCallActive){callExchange=null;yield break;}
             if (callVoice)
             {
                 var ids=new[]{"phone_mood","phone_swim","phone_race","phone_goodbye"};
@@ -100,9 +119,14 @@ namespace FarAwayHome.Gameplay
             {
                 conversation = "YOU: " + phoneQuestions[choice] + "\n" + callingAlly.CompanionName + ": " +
                     (choice == 0 ? "I'm doing all right. It's good to hear from you." : choice == 3 ? "Take care. Talk soon." : "Sounds good. Come find me and we'll go together.");
-                exchangeUntil = Time.unscaledTime + 2; callEnds = Time.unscaledTime + 45;
+                string reply=choice==0?"I'm doing all right. It's good to hear from you.":choice==3?"Take care. Talk soon.":"Sounds good. Come find me and we'll go together.";
+                var clip=MaximeVoice.IsMaxime(callingAlly)?MaximeVoice.Resolve(reply,null):null;
+                var d=callingAlly.GetComponent<CompanionDialogue>();
+                if(clip&&d&&d.VoiceSource){otherAllyVoice=d.VoiceSource;otherAllyVoice.spatialBlend=0;otherAllyVoice.PlayOneShot(clip);callingAlly.GetComponent<CompanionAudioLipSync>()?.NotifyVoiceStarted(otherAllyVoice,clip);}
+                exchangeUntil = Time.unscaledTime + (clip?clip.length+.25f:2); callEnds = Time.unscaledTime + 45;
             }
             if (choice == 3) callEnds = Mathf.Max(Time.unscaledTime + 2, exchangeUntil);
+            callExchange=null;
         }
 
         void UpdateAllyCalls()
@@ -162,6 +186,7 @@ namespace FarAwayHome.Gameplay
 
         void EndAllyCall()
         {
+            if(callExchange!=null){StopCoroutine(callExchange);callExchange=null;}if(callPlayerVoice)callPlayerVoice.Stop();
             if (callVoice) callVoice.StopSpeech(); if (otherAllyVoice) otherAllyVoice.Stop();
             RestorePhoneHand();
             RestoreCallArm();
