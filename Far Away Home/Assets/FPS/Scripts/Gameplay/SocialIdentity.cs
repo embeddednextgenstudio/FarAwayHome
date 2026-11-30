@@ -13,6 +13,8 @@ namespace FarAwayHome.Gameplay.Social
 
         internal void Speak(string text, AudioClip clip, bool phone)
         {
+            if (MaximeVoice.IsMaxime(this) || string.Equals(DisplayName, "Maxime", System.StringComparison.OrdinalIgnoreCase))
+                clip = MaximeVoice.Resolve(text, clip);
             if (Resident)
             {
                 Resident.Speak(text, clip, phone);
