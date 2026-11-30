@@ -451,12 +451,7 @@ namespace FarAwayHome.Gameplay
             freeOrbit=new GameObject("Free roam Mars orbit");
             freeOrbit.transform.position=new Vector3(entry.x,2850f,entry.z);
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-mars");
-            if(asset){
-                var planet=Instantiate(asset,freeOrbit.transform,false);
-                planet.transform.localPosition=new Vector3(0,-170f,375f);
-                planet.transform.localScale=Vector3.one*.23f;
-                OrbitalBackdrop.AddAtmosphere(planet.transform,freeOrbitAssets);
-            }
+            OrbitalBackdrop.BuildMars(freeOrbit.transform,asset,freeOrbitAssets);
             BuildFreeSolarSystem(freeOrbit.transform);
             freeAsteroids=freeOrbit.AddComponent<FreeOrbitAsteroids>();freeAsteroids.Build();
             var stationAsset=Resources.Load<GameObject>("WorldAdditions/free-orbit-station");
@@ -519,8 +514,8 @@ namespace FarAwayHome.Gameplay
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
-            light.type=LightType.Directional;light.intensity=2.4f;light.color=new Color(1,.89f,.76f);light.cullingMask=1<<OrbitalLayer;
-            var fill=new GameObject("Planet reflected light").AddComponent<Light>();fill.transform.SetParent(freeOrbit.transform,false);fill.type=LightType.Directional;fill.color=new Color(.27f,.53f,.8f);fill.intensity=.42f;fill.cullingMask=1<<OrbitalLayer;fill.transform.rotation=Quaternion.LookRotation(FreeSunDirection);
+            light.type=LightType.Directional;light.intensity=2.2f;light.color=new Color(1,.97f,.92f);light.cullingMask=1<<OrbitalLayer;
+            var fill=new GameObject("Planet reflected light").AddComponent<Light>();fill.transform.SetParent(freeOrbit.transform,false);fill.type=LightType.Directional;fill.color=new Color(.27f,.53f,.8f);fill.intensity=.65f;fill.cullingMask=1<<OrbitalLayer;fill.transform.rotation=Quaternion.LookRotation(FreeSunDirection);
             light.transform.rotation=Quaternion.LookRotation(-FreeSunDirection);
             SetRenderLayer(freeJet,OrbitalLayer);
             if(!freeJet.GetComponent<FreeJetThrusters>())freeJet.gameObject.AddComponent<FreeJetThrusters>();
