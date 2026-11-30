@@ -194,7 +194,7 @@ namespace FarAwayHome.Gameplay
                 if (index < 0 || index >= Topics.Length || Topics[index] == null) return;
                 m_Topic = index;
                 m_Selection = 0;
-                ShowLine(Topics[index].OpeningLine, Topics[index].OpeningVoice);
+                m_ReplyRoutine = StartCoroutine(SpeakTopic(Topics[index]));
             }
             else
             {
@@ -224,6 +224,23 @@ namespace FarAwayHome.Gameplay
                 yield return new WaitForSecondsRealtime(1.5f);
             }
             ShowLine(SpeakerName.ToUpperInvariant()+": " + choice.CompanionReply, choice.CompanionVoice);
+            m_ReplyRoutine = null;
+        }
+
+        System.Collections.IEnumerator SpeakTopic(DialogueTopic topic)
+        {
+            if (VoiceSource != null) VoiceSource.Stop();
+            m_LipSync?.StopVoice();
+            var clip = MaximeVoice.Player(topic.Title);
+            m_Subtitle = "YOU: " + topic.Title;
+            m_SubtitleUntil = float.PositiveInfinity;
+            if (clip && PlayerVoiceSource)
+            {
+                PlayerVoiceSource.PlayOneShot(clip, VoiceVolume);
+                yield return new WaitForSecondsRealtime(clip.length + ReplyDelaySeconds);
+            }
+            else yield return new WaitForSecondsRealtime(.8f);
+            ShowLine(topic.OpeningLine, topic.OpeningVoice);
             m_ReplyRoutine = null;
         }
 
