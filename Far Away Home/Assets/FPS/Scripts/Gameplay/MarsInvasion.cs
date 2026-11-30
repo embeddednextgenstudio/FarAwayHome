@@ -1003,6 +1003,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            EndFirstOrbitCloseup();
             ResetMissionView();
             if (tacticalCamera) tacticalCamera.Suspend();
             UnregisterStreetBattle();
