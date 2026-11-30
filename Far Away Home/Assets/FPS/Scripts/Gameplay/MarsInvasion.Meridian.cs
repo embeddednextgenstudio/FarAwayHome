@@ -352,7 +352,13 @@ namespace FarAwayHome.Gameplay
             graph.Play();
             try
             {
+                yield return HomeFade(1f, .8f);
+                yield return HomeCarArrival(tower, stage.transform, max.transform, maxime.transform);
+                yield return HomeShower(roof, stage.transform, max, maxime);
+                max.transform.SetPositionAndRotation(roof + new Vector3(9f,0,-8f), Quaternion.Euler(0,-90,0));
+                maxime.transform.SetPositionAndRotation(roof + new Vector3(7.5f,0,-8f), Quaternion.Euler(0,90,0));
                 HomeShot(maxime.transform, 2.8f);
+                yield return HomeFade(0f, 1.2f);
                 yield return new WaitForSecondsRealtime(3f);
                 for (int line = 0; line < 12; line++)
                 {
@@ -375,8 +381,10 @@ namespace FarAwayHome.Gameplay
                     }
                     while (Time.unscaledTime < subtitleUntil + .4f) yield return null;
                 }
-                HomeShot(maxime.transform, 3f);
-                yield return new WaitForSecondsRealtime(3f);
+                yield return HomeFade(1f, 1.1f);
+                if (graph.IsValid()) graph.Destroy();
+                yield return HomeSwim(tower, roof, max, maxime);
+                yield return HomeFade(1f, 1.4f);
             }
             finally
             {
@@ -384,7 +392,123 @@ namespace FarAwayHome.Gameplay
                 if (graph.IsValid()) graph.Destroy();
                 if (stage) Destroy(stage);
                 ReleaseCamera();
+                homeFade = 0f;
                 nextRaid = Time.time + 95f;
+            }
+        }
+
+        float homeFade;
+
+        System.Collections.IEnumerator HomeFade(float target, float duration)
+        {
+            float start = homeFade;
+            float at = Time.unscaledTime;
+            while (Time.unscaledTime - at < duration)
+            {
+                homeFade = Mathf.Lerp(start, target, Mathf.SmoothStep(0f, 1f, (Time.unscaledTime-at)/duration));
+                yield return null;
+            }
+            homeFade = target;
+        }
+
+        void DrawHomeFade()
+        {
+            if (homeFade <= 0f) return;
+            var old = GUI.color;
+            GUI.color = new Color(0,0,0,homeFade);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height), Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        System.Collections.IEnumerator HomeCarArrival(AtlantisFamilyTower tower, Transform stage, Transform max, Transform maxime)
+        {
+            MarsTwoSeatRover source = null;
+            foreach (var rover in FindObjectsByType<MarsTwoSeatRover>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (rover.DriverSeat && rover.PassengerSeat && !rover.IsDriving) { source = rover; break; }
+            if (!source) yield break;
+            // Use a render-only copy, never move or board the live gameplay vehicle.
+            var car = new GameObject("Cinematic home arrival car");
+            car.transform.SetParent(stage, false);
+            foreach (var mesh in source.GetComponentsInChildren<MeshRenderer>())
+            {
+                var filter = mesh.GetComponent<MeshFilter>();
+                if (!mesh.enabled || !filter || !filter.sharedMesh) continue;
+                var part = new GameObject(mesh.name);
+                part.transform.SetParent(car.transform, false);
+                part.transform.localPosition = source.transform.InverseTransformPoint(mesh.transform.position);
+                part.transform.localRotation = Quaternion.Inverse(source.transform.rotation)*mesh.transform.rotation;
+                part.transform.localScale = mesh.transform.lossyScale;
+                part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                part.AddComponent<MeshRenderer>().sharedMaterials = mesh.sharedMaterials;
+            }
+            var home = tower.FloorOrigin(1) - new Vector3(0,99f,10f);
+            var end = home + new Vector3(0,0,10f);
+            var start = end + Vector3.forward * 22f;
+            if (Physics.Raycast(end + Vector3.up*15f, Vector3.down, out var hit, 30f)) end.y = hit.point.y + source.GroundClearance;
+            start.y = end.y;
+            var rotation = Quaternion.LookRotation(end-start);
+            car.transform.SetPositionAndRotation(start, rotation);
+            max.gameObject.SetActive(false);
+            maxime.gameObject.SetActive(false);
+            if (cinema) cinema.transform.SetPositionAndRotation(start + new Vector3(6,3,7), Quaternion.LookRotation(new Vector3(-6,-2,-7)));
+            yield return HomeFade(0f, 1.2f);
+            float at = Time.unscaledTime;
+            while (Time.unscaledTime-at < 10f)
+            {
+                float t = Mathf.SmoothStep(0,1,(Time.unscaledTime-at)/10f);
+                car.transform.position = Vector3.Lerp(start,end,t);
+                var focus = car.transform.position + Vector3.up*.6f;
+                var offset = new Vector3(6,2.7f,5);
+                if (cinema) cinema.transform.SetPositionAndRotation(focus+offset, Quaternion.LookRotation(-offset));
+                yield return null;
+            }
+            max.SetPositionAndRotation(end + Vector3.right*2.2f - Vector3.up*source.GroundClearance, rotation);
+            maxime.SetPositionAndRotation(end - Vector3.right*2.2f - Vector3.up*source.GroundClearance, rotation);
+            max.gameObject.SetActive(true);
+            maxime.gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return HomeFade(1f, 1f);
+            Destroy(car);
+        }
+
+        System.Collections.IEnumerator HomeShower(Vector3 roof, Transform stage, GameObject max, GameObject maxime)
+        {
+            // Dedicated shower prop at the tower bathroom; the gameplay shower is untouched.
+            var shower = HomeCompanionShower.Create(stage, roof + new Vector3(12.55f,0,-21.7f), "Cinematic shower");
+            if (!shower || !shower.StandingPoint) yield break;
+            maxime.SetActive(false);
+            max.transform.SetPositionAndRotation(shower.StandingPoint.position, shower.StandingPoint.rotation);
+            var animator = max.GetComponentInChildren<Animator>();
+            shower.RunWater(animator);
+            HomeShot(max.transform, .85f);
+            yield return HomeFade(0f, 1.2f);
+            yield return new WaitForSecondsRealtime(12f);
+            yield return HomeFade(1f, 1.2f);
+            shower.StopWater();
+            Destroy(shower.gameObject);
+            maxime.SetActive(true);
+        }
+
+        System.Collections.IEnumerator HomeSwim(AtlantisFamilyTower tower, Vector3 roof, GameObject max, GameObject maxime)
+        {
+            CommunalPool pool = null;
+            foreach (var candidate in tower.GetComponentsInChildren<CommunalPool>(true))
+                if (candidate.gameObject.name == "Rooftop swimming pool") { pool = candidate; break; }
+            if (!pool) yield break;
+            var a = max.AddComponent<PoolActorSwimmer>();
+            var b = maxime.AddComponent<PoolActorSwimmer>();
+            a.Pool = b.Pool = pool;
+            a.Phase = 0f;
+            b.Phase = .45f;
+            yield return null;
+            float at = Time.unscaledTime;
+            while (Time.unscaledTime-at < 17f)
+            {
+                var focus = (max.transform.position + maxime.transform.position)*.5f;
+                var offset = Vector3.Lerp(new Vector3(4,3,5),new Vector3(12,9,13),Mathf.Clamp01((Time.unscaledTime-at)/17f));
+                if (cinema) cinema.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));
+                if (Time.unscaledTime-at < 1.2f) homeFade = 1f-Mathf.Clamp01((Time.unscaledTime-at)/1.2f);
+                yield return null;
             }
         }
 
