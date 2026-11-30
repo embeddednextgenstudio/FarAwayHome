@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace FarAwayHome.Gameplay {
  public static class OrbitalBackdrop {
  public static void BuildMars(Transform root,GameObject source,List<Object> assets){
- var shader=Shader.Find("FarAwayHome/MarsSurface");if(!shader)return;
+ var shader=Shader.Find("FarAwayHome/MarsSurface")??Resources.Load<Shader>("MarsSurface");if(!shader)return;
  var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name="Mars distant planet";o.transform.SetParent(root,false);o.transform.localPosition=new Vector3(0,-650,1150);o.transform.localScale=Vector3.one*1050;Object.Destroy(o.GetComponent<Collider>());
  var m=new Material(shader);assets.Add(m);o.GetComponent<Renderer>().sharedMaterial=m;
  if(source){foreach(var r in source.GetComponentsInChildren<Renderer>(true)){foreach(var sm in r.sharedMaterials){if(!sm)continue;var t=sm.HasProperty("_BaseMap")?sm.GetTexture("_BaseMap"):sm.HasProperty("_MainTex")?sm.GetTexture("_MainTex"):null;if(t){m.SetTexture("_Surface",t);m.SetFloat("_UseMap",1);break;}}if(m.GetFloat("_UseMap")>0)break;}}
@@ -17,7 +17,7 @@ namespace FarAwayHome.Gameplay {
  }
  public static void AddNebula(Transform root,List<Object> assets){
  var shader=Shader.Find("FarAwayHome/OrbitalNebula");if(!shader)return;var m=new Material(shader);assets.Add(m);
- var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name="Distant nebula sky";o.transform.SetParent(root,false);o.transform.localScale=Vector3.one*4400;Object.Destroy(o.GetComponent<Collider>());o.GetComponent<Renderer>().sharedMaterial=m;
+ var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name="Distant nebula sky";o.transform.SetParent(root,false);o.transform.localScale=Vector3.one*3400;Object.Destroy(o.GetComponent<Collider>());o.GetComponent<Renderer>().sharedMaterial=m;
  }
  }
 }
