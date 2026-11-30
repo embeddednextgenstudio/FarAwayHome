@@ -180,6 +180,7 @@ namespace FarAwayHome.Gameplay
             bool boost=keys?.leftShiftKey.isPressed==true||pad?.leftShoulder.isPressed==true;
             bool brake=keys?.leftCtrlKey.isPressed==true||pad?.leftTrigger.ReadValue()>.35f;
             freeJetSpeed=Mathf.MoveTowards(freeJetSpeed,brake?12f:boost?110f:55f,65f*dt);
+            var exhaust=freeJet.GetComponent<FreeJetThrusters>();if(exhaust)exhaust.Throttle=Mathf.Clamp01(freeJetSpeed/110f);
             var heading=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
             if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
@@ -202,6 +203,7 @@ namespace FarAwayHome.Gameplay
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*5f,heading*Vector3.forward);
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
+            if(freeInSpace){cameraPoint=Vector3.Lerp(cinema.transform.position,cameraPoint-heading*Vector3.forward*(boost?4f:0),1-Mathf.Exp(-dt*12));}
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
         }
         bool InsideFreeBoundary(Vector3 p)
@@ -509,10 +511,12 @@ namespace FarAwayHome.Gameplay
             AddStarField(freeOrbit.transform,1800f);
             if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
+            freeOrbit.AddComponent<OrbitalDustVisual>().Build(FreeOrbitAsteroids.Center);
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
-            light.type=LightType.Directional;light.intensity=2.1f;light.cullingMask=1<<OrbitalLayer;
+            light.type=LightType.Directional;light.intensity=2.4f;light.color=new Color(1,.89f,.76f);light.cullingMask=1<<OrbitalLayer;
+            var fill=new GameObject("Planet reflected light").AddComponent<Light>();fill.transform.SetParent(freeOrbit.transform,false);fill.type=LightType.Directional;fill.color=new Color(.27f,.53f,.8f);fill.intensity=.42f;fill.cullingMask=1<<OrbitalLayer;fill.transform.rotation=Quaternion.LookRotation(FreeSunDirection);
             light.transform.rotation=Quaternion.LookRotation(-FreeSunDirection);
             SetRenderLayer(freeJet,OrbitalLayer);
             if(!freeJet.GetComponent<FreeJetThrusters>())freeJet.gameObject.AddComponent<FreeJetThrusters>();
@@ -525,6 +529,7 @@ namespace FarAwayHome.Gameplay
         void ReturnFreeJetToMars()
         {
             freeInSpace=false;
+            var exhaust=freeJet.GetComponent<FreeJetThrusters>();if(exhaust)Destroy(exhaust);
             ClearFreeOrbit();
             if(freeDust)freeDust.SetActive(true);
             SetRenderLayer(freeJet,freeJetLayer);
