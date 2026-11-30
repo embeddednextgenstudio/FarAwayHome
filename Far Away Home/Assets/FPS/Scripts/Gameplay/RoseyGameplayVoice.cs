@@ -146,11 +146,12 @@ namespace FarAwayHome.Gameplay
             if (line == null || !voice || string.IsNullOrWhiteSpace(line.Text)) return false;
             if (!phone && (voice.isPlaying || (speaking && speaking != this && speaking.IsSpeaking))) return false;
             voice.Stop(); voice.spatialBlend = phone ? 0 : .85f; voice.minDistance = 3; voice.maxDistance = 25;
-            float duration = line.Clip ? line.Clip.length : Mathf.Clamp(line.Text.Length / 16f, 3f, 7f);
-            if(line.Clip)
+            var clip=MaximeVoice.IsMaxime(this)?MaximeVoice.Resolve(line.Text,line.Clip):line.Clip;
+            float duration = clip ? clip.length : Mathf.Clamp(line.Text.Length / 16f, 3f, 7f);
+            if(clip)
             {
-                if (line.Clip.loadState != AudioDataLoadState.Loaded) line.Clip.LoadAudioData();
-                voice.PlayOneShot(line.Clip, .85f); lip?.NotifyVoiceStarted(voice, line.Clip);
+                if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+                voice.PlayOneShot(clip, .85f); lip?.NotifyVoiceStarted(voice, clip);
             }
             Subtitle = line.Text; subtitleUntil = Time.unscaledTime + Mathf.Max(3, duration);
             speaking = this; nextGlobalSpeech = Time.time + Mathf.Max(12, duration + 4);
