@@ -788,6 +788,112 @@ namespace FarAwayHome.Gameplay
             Cursor.visible = false;
             ResetDogfight();
             SetPhase(Phase.Dogfight);
+            BeginFirstOrbitCloseup();
+        }
+
+        GameObject firstOrbitStage;
+        Transform firstOrbitHead;
+        float firstOrbitEnd;
+        bool firstOrbitPlayed;
+
+        void BeginFirstOrbitCloseup()
+        {
+            if (firstOrbitPlayed || !may || !mayJet || !cinema) return;
+            firstOrbitPlayed = true;
+            var cockpit = Resources.Load<GameObject>("WorldAdditions/invasion-wasp-cockpit");
+            if (!cockpit) return;
+            firstOrbitStage = new GameObject("Maxime first orbit closeup");
+            firstOrbitStage.SetActive(false);
+            firstOrbitStage.transform.SetParent(mayJet, false);
+            var interior = Instantiate(cockpit, firstOrbitStage.transform, false);
+            interior.transform.localPosition = new Vector3(0f, 1.19f, .48f);
+            var actor = Instantiate(may.gameObject, firstOrbitStage.transform, false);
+            actor.name = "Maxime cinematic double";
+            actor.transform.localPosition = new Vector3(0f, .15f, .48f);
+            actor.transform.localRotation = Quaternion.identity;
+            actor.transform.localScale = may.lossyScale;
+            foreach (var behaviour in actor.GetComponentsInChildren<MonoBehaviour>(true))
+                behaviour.enabled = false;
+            foreach (var collider in actor.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+            foreach (var body in actor.GetComponentsInChildren<Rigidbody>(true))
+                body.isKinematic = true;
+            foreach (var source in actor.GetComponentsInChildren<AudioSource>(true))
+                source.enabled = false;
+            foreach (var agent in actor.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true))
+                agent.enabled = false;
+            foreach (var camera in actor.GetComponentsInChildren<Camera>(true))
+                camera.enabled = false;
+            foreach (var listener in actor.GetComponentsInChildren<AudioListener>(true))
+                listener.enabled = false;
+            foreach (var animator in actor.GetComponentsInChildren<Animator>(true))
+            {
+                animator.applyRootMotion = false;
+                if (animator.isHuman && !firstOrbitHead)
+                    firstOrbitHead = animator.GetBoneTransform(HumanBodyBones.Head);
+                animator.enabled = false;
+            }
+            if (!firstOrbitHead)
+            {
+                Destroy(firstOrbitStage);
+                firstOrbitStage = null;
+                return;
+            }
+            SetRenderLayer(firstOrbitStage.transform, OrbitalLayer);
+            // Hide the exterior shell during the interior shot; restore it afterwards.
+            firstOrbitHull = mayJet.GetComponentsInChildren<Renderer>(true);
+            firstOrbitHullStates = new bool[firstOrbitHull.Length];
+            for (int i = 0; i < firstOrbitHull.Length; i++)
+            {
+                var renderer = firstOrbitHull[i];
+                firstOrbitHullStates[i] = renderer.enabled;
+                if (!renderer.transform.IsChildOf(firstOrbitStage.transform)) renderer.enabled = false;
+            }
+            firstOrbitStage.SetActive(true);
+            actor.SetActive(true);
+            var lip = actor.GetComponent<CompanionAudioLipSync>();
+            if (lip) lip.enabled = true;
+            CompanionCameraOverlay.SetFlightComms(may, false);
+            Speak("", "Maxime", "Max, how do you like my flying skills? God, I love this adrenaline!", true, actor.transform);
+            firstOrbitEnd = Mathf.Max(Time.unscaledTime + 7f, subtitleUntil + .35f);
+            cinema.fieldOfView = 42f;
+            cinema.nearClipPlane = .035f;
+            TickFirstOrbitCloseup();
+        }
+
+        Renderer[] firstOrbitHull;
+        bool[] firstOrbitHullStates;
+
+        bool TickFirstOrbitCloseup()
+        {
+            if (!firstOrbitStage) return false;
+            if (!firstOrbitHead || !cinema || Time.unscaledTime >= firstOrbitEnd)
+            {
+                EndFirstOrbitCloseup();
+                if (cinema && leadJet)
+                {
+                    SetCockpitMode(SelectedView == MissionView.FirstPerson);
+                    SetFlightCamera(Quaternion.Euler(turnPitch, turnYaw, 0f));
+                }
+                CompanionCameraOverlay.SetFlightComms(may, true);
+                return true;
+            }
+            var face = firstOrbitHead.position + mayJet.up * .035f;
+            var eye = face + mayJet.forward * .72f + mayJet.right * .12f;
+            cinema.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(face - eye, mayJet.up));
+            return true;
+        }
+
+        void EndFirstOrbitCloseup()
+        {
+            if (!firstOrbitStage) return;
+            StopStoryDialogue();
+            for (int i = 0; i < firstOrbitHull.Length; i++)
+                if (firstOrbitHull[i]) firstOrbitHull[i].enabled = firstOrbitHullStates[i];
+            firstOrbitStage.SetActive(false);
+            Destroy(firstOrbitStage);
+            firstOrbitStage = null;
+            firstOrbitHead = null;
         }
 
         void ResetDogfight()
@@ -823,6 +929,7 @@ namespace FarAwayHome.Gameplay
         void TickDogfight()
         {
             if (!cinema || PhotoMode.IsActive || FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
+            if (TickFirstOrbitCloseup()) return;
             var keys = Keyboard.current;
             var pad = Gamepad.current;
             if (fighterDestroyed)
