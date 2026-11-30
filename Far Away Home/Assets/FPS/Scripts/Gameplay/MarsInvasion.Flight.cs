@@ -189,6 +189,7 @@ namespace FarAwayHome.Gameplay
                     freeJetYaw=Quaternion.LookRotation(-offset).eulerAngles.y;freeJetPitch=0;
                 }
             }
+            if(freeInSpace&&freeAsteroids)next=freeAsteroids.AvoidCollision(freeJet.position,next);
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*5f,heading*Vector3.forward);
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
@@ -494,9 +495,10 @@ namespace FarAwayHome.Gameplay
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
-            light.type=LightType.Directional;light.intensity=1.5f;light.cullingMask=1<<OrbitalLayer;
+            light.type=LightType.Directional;light.intensity=2.1f;light.cullingMask=1<<OrbitalLayer;
             light.transform.rotation=Quaternion.LookRotation(-FreeSunDirection);
             SetRenderLayer(freeJet,OrbitalLayer);
+            if(!freeJet.GetComponent<FreeJetThrusters>())freeJet.gameObject.AddComponent<FreeJetThrusters>();
             freeJet.position=freeOrbit.transform.position;
             freeJetPitch=0;
             cinema.cullingMask=1<<OrbitalLayer;cinema.clearFlags=CameraClearFlags.SolidColor;
