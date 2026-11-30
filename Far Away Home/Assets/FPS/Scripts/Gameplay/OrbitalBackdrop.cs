@@ -17,7 +17,7 @@ namespace FarAwayHome.Gameplay {
  }
  public static void AddNebula(Transform root,List<Object> assets){
  var shader=Shader.Find("FarAwayHome/OrbitalNebula");if(!shader)return;var m=new Material(shader);assets.Add(m);
- var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name="Distant nebula sky";o.transform.SetParent(root,false);o.transform.localScale=Vector3.one*3400;Object.Destroy(o.GetComponent<Collider>());o.GetComponent<Renderer>().sharedMaterial=m;
+ var o=GameObject.CreatePrimitive(PrimitiveType.Sphere);o.name="Distant nebula sky";o.transform.SetParent(root,false);o.transform.localScale=Vector3.one*16000;Object.Destroy(o.GetComponent<Collider>());o.GetComponent<Renderer>().sharedMaterial=m;
  }
  }
 }
