@@ -385,6 +385,9 @@ namespace FarAwayHome.Gameplay
                 if (graph.IsValid()) graph.Destroy();
                 yield return HomeSwim(tower, roof, max, maxime);
                 yield return HomeFade(1f, 1.4f);
+                stage.SetActive(false);
+                ReleaseCamera();
+                yield return HomeFade(0f, 1.4f);
             }
             finally
             {
@@ -448,8 +451,13 @@ namespace FarAwayHome.Gameplay
             start.y = end.y;
             var rotation = Quaternion.LookRotation(end-start);
             car.transform.SetPositionAndRotation(start, rotation);
-            max.gameObject.SetActive(false);
-            maxime.gameObject.SetActive(false);
+            var driver = source.transform.InverseTransformPoint(source.DriverSeat.position);
+            var passenger = source.transform.InverseTransformPoint(source.PassengerSeat.position);
+            max.SetParent(car.transform, false);
+            maxime.SetParent(car.transform, false);
+            max.localPosition = driver - Vector3.up*.85f;
+            maxime.localPosition = passenger - Vector3.up*.85f;
+            max.localRotation = maxime.localRotation = Quaternion.identity;
             if (cinema) cinema.transform.SetPositionAndRotation(start + new Vector3(6,3,7), Quaternion.LookRotation(new Vector3(-6,-2,-7)));
             yield return HomeFade(0f, 1.2f);
             float at = Time.unscaledTime;
@@ -462,6 +470,8 @@ namespace FarAwayHome.Gameplay
                 if (cinema) cinema.transform.SetPositionAndRotation(focus+offset, Quaternion.LookRotation(-offset));
                 yield return null;
             }
+            max.SetParent(stage, true);
+            maxime.SetParent(stage, true);
             max.SetPositionAndRotation(end + Vector3.right*2.2f - Vector3.up*source.GroundClearance, rotation);
             maxime.SetPositionAndRotation(end - Vector3.right*2.2f - Vector3.up*source.GroundClearance, rotation);
             max.gameObject.SetActive(true);
