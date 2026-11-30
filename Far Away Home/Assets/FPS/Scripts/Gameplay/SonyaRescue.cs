@@ -8,6 +8,10 @@ namespace FarAwayHome.Gameplay {
  static SonyaRescue active;
  PlayerCharacterController player;
  int line=-1;float until;
+ Vector3 lastPosition;
+ SonyaLocomotion motion;
+ void Start(){motion=gameObject.AddComponent<SonyaLocomotion>();lastPosition=transform.position;}
+ void LateUpdate(){if(motion){float speed=Time.deltaTime>0?Vector3.Distance(transform.position,lastPosition)/Time.deltaTime:0;motion.SetSpeed(speed>15?0:speed);}lastPosition=transform.position;}
  static readonly string[] lines={
  "Player: Hi. How are you? Can I help you with anything?",
  "Sonya: Please, help me escape. They treat me like a slave here!",
@@ -31,7 +35,7 @@ namespace FarAwayHome.Gameplay {
  var delta=player.transform.position-transform.position;delta.y=0;
  if(line>=0){if(Time.unscaledTime>=until){line++;if(line>=lines.Length){line=-1;accepted=true;}else Next();}return;}
  if(!accepted&&delta.magnitude<3&&Mathf.Abs(player.transform.position.y-transform.position.y)<3&&(Keyboard.current?.eKey.wasPressedThisFrame==true||Gamepad.current?.buttonSouth.wasPressedThisFrame==true)){line=0;Next();}
- if(accepted&&delta.magnitude>2&&delta.magnitude<25&&Mathf.Abs(player.transform.position.y-transform.position.y)<3){transform.rotation=Quaternion.LookRotation(delta);transform.position+=delta.normalized*Mathf.Min(delta.magnitude-2,Time.deltaTime*2.8f);}
+ if(accepted&&delta.magnitude>2&&delta.magnitude<25&&Mathf.Abs(player.transform.position.y-transform.position.y)<3){transform.rotation=Quaternion.LookRotation(delta);transform.position+=delta.normalized*Mathf.Min(delta.magnitude-2,Time.deltaTime*(delta.magnitude>7?5f:2.8f));}
  }
  void Next(){float duration=lines[line].Length/15f+1;if(line%2==1)duration=Mathf.Max(duration,Speak("line"+line,transform.position));until=Time.unscaledTime+duration;}
  void OnGUI(){if(!player||aboard)return;if(line>=0){GUI.Box(new Rect(Screen.width*.12f,Screen.height*.76f,Screen.width*.76f,90),lines[line]);return;}if(Vector3.Distance(player.transform.position,transform.position)<3&&!accepted)GUI.Box(new Rect(Screen.width*.3f,Screen.height*.65f,Screen.width*.4f,45),"SONYA — E / A: Talk");if(accepted&&!rescued&&OrbitalStationHub.IsMining(player.transform.position))GUI.Label(new Rect(20,120,400,40),"A LIFE BEYOND CHAINS — Return Sonya to Mars");}
