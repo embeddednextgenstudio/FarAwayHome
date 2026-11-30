@@ -101,17 +101,12 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             if(Profile)ApplyProfile(Profile);
-            if (VoiceSource == null)
+            if (VoiceSource == null || VoiceSource == MaximeVoice.PlayerSpeech)
             {
-                VoiceSource = GetComponent<AudioSource>();
-                if (VoiceSource == null) VoiceSource = gameObject.AddComponent<AudioSource>();
+                VoiceSource = gameObject.AddComponent<AudioSource>();
+                VoiceSource.playOnAwake = false;
             }
-            if (PlayerVoiceSource == null || PlayerVoiceSource == VoiceSource)
-            {
-                PlayerVoiceSource = gameObject.AddComponent<AudioSource>();
-                PlayerVoiceSource.playOnAwake = false;
-                PlayerVoiceSource.spatialBlend = 0f; // Player speech is heard directly.
-            }
+            PlayerVoiceSource = MaximeVoice.PlayerSpeech;
             // Lip sync follows the existing female voice MP3 source automatically.
             m_LipSync = GetComponent<CompanionAudioLipSync>();
             if (!m_LipSync) m_LipSync = gameObject.AddComponent<CompanionAudioLipSync>();
