@@ -21,7 +21,7 @@ namespace FarAwayHome.Gameplay {
  if(radio){var filter=o.AddComponent<AudioHighPassFilter>();filter.cutoffFrequency=450;var low=o.AddComponent<AudioLowPassFilter>();low.cutoffFrequency=3200;}
  a.Play();Destroy(o,clip.length+.2f);return clip.length;
  }
- public static void Approach(float distance,Vector3 p){if(signaled||rescued||distance>500)return;signaled=true;radioUntil=Time.unscaledTime+Mathf.Max(5,Speak("distress",p,true));}
+ public static void Approach(float distance,Vector3 p){if(signaled||rescued||distance>850)return;signaled=true;radioUntil=Time.unscaledTime+Mathf.Max(12,Speak("distress",p,true));}
  public static void DrawRadio(){if(Time.unscaledTime<radioUntil)GUI.Box(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,65),"INCOMING DISTRESS SIGNAL — KHEPRI\nIf anyone hears this, please help me!");}
  public static void Spawn(Vector3 p){if(rescued||aboard||active)return;var prefab=Resources.Load<GameObject>("WorldAdditions/sonya");if(!prefab){Debug.LogWarning("Install Sonya using Tools / Far Away Home / Space / Install Sonya");return;}var o=Instantiate(prefab,p,Quaternion.identity);active=o.AddComponent<SonyaRescue>();}
  public static void Board(){if(accepted&&!rescued&&active){aboard=true;active.gameObject.SetActive(false);}}
