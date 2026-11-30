@@ -7,7 +7,7 @@ namespace FarAwayHome.Gameplay {
   public static bool IsMaxime(Component actor){
    if(!actor)return false;
    var home=actor.GetComponent<CompanionBedSleep>();
-   return home && string.Equals(home.CompanionName,"Maxime",StringComparison.OrdinalIgnoreCase);
+   return (home && string.Equals(home.CompanionName,"Maxime",StringComparison.OrdinalIgnoreCase)) || actor.gameObject.name.StartsWith("MainHub_FemaleSoldier_Companion",StringComparison.Ordinal);
   }
   public static string Key(string line){
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(line.Trim()))).Replace("-","").ToLowerInvariant();
