@@ -10,12 +10,12 @@ from kokoro import KPipeline
 
 root = Path(__file__).resolve().parents[1]
 pipeline = None
-for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_adam", 0.90)]:
+for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_michael", 1.0)]:
     manifest = root / (character + "VoiceLines.txt")
     if not manifest.exists():
         print("Missing manifest:", manifest)
         continue
-    out = root / "Assets/Resources" / ("MaximVoiceAdam" if character == "Maxim" else "MaximeVoice")
+    out = root / "Assets/Resources" / ("MaximVoiceMichael" if character == "Maxim" else "MaximeVoice")
     out.mkdir(parents=True, exist_ok=True)
     for line in dict.fromkeys(s.strip() for s in manifest.read_text(encoding="utf-8-sig").splitlines() if s.strip()):
         dest = out / (hashlib.sha256(line.encode("utf-8")).hexdigest() + ".wav")
