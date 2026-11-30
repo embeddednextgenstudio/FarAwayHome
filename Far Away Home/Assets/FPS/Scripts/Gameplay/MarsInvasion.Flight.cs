@@ -195,10 +195,10 @@ namespace FarAwayHome.Gameplay
             if(freeInSpace){
                 // Orbit is free three-dimensional space. Re-entry requires the explicit R / X command.
                 Vector3 offset=next-freeOrbit.transform.position;
-                if(offset.magnitude>850f){
-                    next=freeOrbit.transform.position+Vector3.ClampMagnitude(offset,850f);
-                    freeJetYaw=Quaternion.LookRotation(-offset).eulerAngles.y;freeJetPitch=0;
-                }
+                if(offset.magnitude>3600f)next=freeOrbit.transform.position+Vector3.ClampMagnitude(offset,3600f);
+                Vector3 marsCenter=freeOrbit.transform.position+new Vector3(0,-650,1150);
+                Vector3 radial=next-marsCenter;
+                if(radial.sqrMagnitude<565f*565f)next=marsCenter+(radial.sqrMagnitude>.01f?radial.normalized:Vector3.up)*565f;
             }
             if(freeInSpace&&freeAsteroids)next=freeAsteroids.AvoidCollision(freeJet.position,next);
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
@@ -513,6 +513,7 @@ namespace FarAwayHome.Gameplay
             if(freeDust)freeDust.SetActive(false);
             freeOrbit.AddComponent<OrbitalDustVisual>().Build(FreeOrbitAsteroids.Center);
             var visuals=freeOrbit.AddComponent<OrbitalVisualV2>();visuals.Setup(cinema,OrbitalLayer,freeStation,miningStation);
+            freeOrbit.AddComponent<OrbitalTraffic>().Build(freeStation,miningStation,OrbitalLayer);
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
@@ -524,7 +525,7 @@ namespace FarAwayHome.Gameplay
             freeJet.position=freeOrbit.transform.position;
             freeJetPitch=0;
             cinema.cullingMask=1<<OrbitalLayer;cinema.clearFlags=CameraClearFlags.SolidColor;
-            cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=2600f;
+            cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=10000f;
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
         void ReturnFreeJetToMars()
