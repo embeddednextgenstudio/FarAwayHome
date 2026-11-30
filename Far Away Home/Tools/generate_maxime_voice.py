@@ -15,7 +15,7 @@ for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_adam
     if not manifest.exists():
         print("Missing manifest:", manifest)
         continue
-    out = root / "Assets/Resources" / (character + "Voice")
+    out = root / "Assets/Resources" / ("MaximVoiceAdam" if character == "Maxim" else "MaximeVoice")
     out.mkdir(parents=True, exist_ok=True)
     for line in dict.fromkeys(s.strip() for s in manifest.read_text(encoding="utf-8-sig").splitlines() if s.strip()):
         dest = out / (hashlib.sha256(line.encode("utf-8")).hexdigest() + ".wav")

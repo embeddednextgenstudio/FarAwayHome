@@ -15,7 +15,10 @@ namespace FarAwayHome.Gameplay {
   }
   public static AudioClip Player(string line,AudioClip fallback=null){
    if(string.IsNullOrWhiteSpace(line))return fallback;
-   var clip=Resources.Load<AudioClip>("MaximVoice/"+Key(line));return clip?clip:fallback;
+   var key=Key(line);
+   var clip=Resources.Load<AudioClip>("MaximVoiceAdam/"+key);
+   if(!clip)clip=Resources.Load<AudioClip>("MaximVoice/"+key);
+   return clip?clip:fallback;
   }
   public static AudioClip Resolve(string line,AudioClip fallback){
    if(string.IsNullOrWhiteSpace(line))return fallback;

@@ -120,11 +120,20 @@ namespace FarAwayHome.Gameplay
             if(openThread.messages.Count==0 && ChatAllyAvailable)
                 AddMessage(openThread,false,"Hey! You can call me or leave a message here.");
         }
+        AudioSource messageVoice;
+        void PlayMessageVoice(PhoneThread thread, bool outgoing, string text)
+        {
+            if(thread != openThread || !IsMaximeThread(thread) || page != Page.Phone || HasAnyCall || PhotoMode.IsActive || string.IsNullOrWhiteSpace(text)) return;
+            var clip = outgoing ? MaximeVoice.Player(text) : MaximeVoice.Resolve(text, null);
+            if(!clip) return;
+            if(!messageVoice){messageVoice=gameObject.AddComponent<AudioSource>();messageVoice.playOnAwake=false;messageVoice.spatialBlend=0;}
+            messageVoice.Stop();messageVoice.clip=clip;messageVoice.Play();
+        }
         PhoneMessage AddMessage(PhoneThread t,bool outgoing,string text,int emoji=-1,bool invitation=false)
         {
             var m=new PhoneMessage{text=text,outgoing=outgoing,emoji=emoji,invitation=invitation,timestamp=DateTimeOffset.UtcNow.ToUnixTimeSeconds()};
             t.messages.Add(m);while(t.messages.Count>60){DeleteChatPhoto(t.messages[0]);t.messages.RemoveAt(0);}
-            if(t==openThread)chatScroll.y=100000;SaveMessages();return m;
+            if(t==openThread)chatScroll.y=100000;SaveMessages();PlayMessageVoice(t,outgoing,text);return m;
         }
         public void SendAllyMessage(string text,int emoji=-1)
         {
@@ -175,7 +184,8 @@ namespace FarAwayHome.Gameplay
             LoadMessages();
             TickPortraits();
             if(Time.unscaledTime>=nextPhotoPrune){nextPhotoPrune=Time.unscaledTime+300;PruneChatPhotos();}
-            if(pendingThread!=null&&Time.unscaledTime>=replyAt)
+            if(messageVoice && (page!=Page.Phone || HasAnyCall || PhotoMode.IsActive || openThread==null))messageVoice.Stop();
+            if(pendingThread!=null&&Time.unscaledTime>=replyAt && (!messageVoice || !messageVoice.isPlaying))
             {
                 var t = pendingThread;
                 var sent = pendingMessage;
@@ -473,6 +483,7 @@ namespace FarAwayHome.Gameplay
         }
         void DisposeMessages()
         {
+            if(messageVoice)Destroy(messageVoice);
             SaveMessages();DisposeChatPhotos();if(portraitCamera)Destroy(portraitCamera.gameObject);
             if(portraitTarget){portraitTarget.Release();Destroy(portraitTarget);}
             foreach(var photo in portraits.Values)if(photo)Destroy(photo);portraits.Clear();
