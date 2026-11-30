@@ -190,6 +190,7 @@ namespace FarAwayHome.Gameplay
                                 _ => null
                             };
                             var clip = key == null ? null : NpcVoice.Clip("VoiceInput/" + key);
+                            if(MaximeVoice.IsMaxime(voiceAlly))clip=MaximeVoice.Resolve(reply.text,clip);
                             if (clip && audio.VoiceSource)
                             {
                                 audio.VoiceSource.PlayOneShot(clip);

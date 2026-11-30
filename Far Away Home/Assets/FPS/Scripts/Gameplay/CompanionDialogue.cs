@@ -211,10 +211,11 @@ namespace FarAwayHome.Gameplay
             if (PlayerVoiceSource != null) PlayerVoiceSource.Stop();
             m_Subtitle = "YOU: " + choice.PlayerLine;
             m_SubtitleUntil = float.PositiveInfinity;
-            if (choice.PlayerVoice != null && PlayerVoiceSource != null)
+            var playerClip=MaximeVoice.Player(choice.PlayerLine,choice.PlayerVoice);
+            if (playerClip != null && PlayerVoiceSource != null)
             {
-                PlayerVoiceSource.PlayOneShot(choice.PlayerVoice, VoiceVolume);
-                yield return new WaitForSecondsRealtime(choice.PlayerVoice.length + ReplyDelaySeconds);
+                PlayerVoiceSource.PlayOneShot(playerClip, VoiceVolume);
+                yield return new WaitForSecondsRealtime(playerClip.length + ReplyDelaySeconds);
             }
             else
             {
