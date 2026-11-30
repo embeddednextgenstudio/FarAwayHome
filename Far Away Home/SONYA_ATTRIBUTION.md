@@ -1,0 +1,1 @@
+Sonya model: [Astra Lumen, a friendly sci-fi companion android](https://skfb.ly/pHsJq) by XRProfXR, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted for Far Away Home by scaling and gameplay integration.\n
