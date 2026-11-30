@@ -155,7 +155,7 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             SelectFeed();
-            m_ShowFeed = !MarsInvasion.FreeFlightActive && selected == this && (ShowCamera || IsOrbitalComms) && !PhotoMode.CapturesInput &&
+            m_ShowFeed = !MarsInvasion.CapturesInput && !MarsInvasion.FreeFlightActive && selected == this && (ShowCamera || IsOrbitalComms) && !PhotoMode.CapturesInput &&
                 !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&
                 !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive &&
                 !RoseyKissCutscene.IsActive && !LakeRaceIntroduction.IsActive && !CinemaMovieScreen.IsScreening;
@@ -191,6 +191,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (MarsInvasion.CapturesInput) return;
             if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive || CinemaMovieScreen.IsScreening)) return;
             if (Event.current.type != EventType.Repaint || PhotoMode.IsActive) return;
             if (m_Camera == null || !m_ShowFeed || m_Texture == null) return;
