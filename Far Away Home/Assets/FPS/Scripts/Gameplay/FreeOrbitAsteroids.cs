@@ -29,15 +29,15 @@ namespace FarAwayHome.Gameplay
    foreach(var color in new[]{new Color(.19f,.18f,.17f),new Color(.27f,.25f,.23f),new Color(.12f,.13f,.15f),new Color(.35f,.29f,.24f),new Color(.24f,.27f,.29f)}){
     var m=new Material(stone);m.color=color;m.SetFloat("_Smoothness",.12f);rockMaterials.Add(m);
    }
-   surface=new Texture2D(256,256);normal=new Texture2D(256,256);
+   surface=new Texture2D(512,512);normal=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
    float Height(float x,float y)=>Mathf.PerlinNoise(x*.035f,y*.035f)*.65f+Mathf.PerlinNoise(x*.21f,y*.21f)*.35f;
-   for(int y=0;y<256;y++)for(int x=0;x<256;x++){
+   for(int y=0;y<512;y++)for(int x=0;x<512;x++){
     float h=Height(x,y);float vein=Mathf.Pow(1-Mathf.Abs(Mathf.Sin(x*.07f+y*.04f+h*9)),16);
     surface.SetPixel(x,y,Color.Lerp(Color.gray,Color.white,h)+new Color(.12f,.07f,.02f)*vein);
     Vector3 n=new Vector3((h-Height(x+1,y))*3,(h-Height(x,y+1))*3,1).normalized;
     normal.SetPixel(x,y,new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1));
    }surface.Apply();normal.Apply();
-   foreach(var m in rockMaterials){m.SetTexture("_BaseMap",surface);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");}
+   foreach(var m in rockMaterials){m.SetTexture("_BaseMap",surface);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",1.4f);}
    beam=new Material(Shader.Find("Universal Render Pipeline/Unlit")??shader);beam.color=new Color(.2f,.9f,1);
    var rng=new System.Random(8124);
    Vector3 radial=Center.normalized,tangent=Vector3.Cross(Vector3.up,radial).normalized;
@@ -56,7 +56,7 @@ namespace FarAwayHome.Gameplay
       float broad=Mathf.PerlinNoise(n.x*2.7f+i,n.y*2.7f+n.z*1.9f);
       float detail=Mathf.PerlinNoise(n.z*11+i,n.x*9+n.y*7);
       float crater=Mathf.Max(0,Vector3.Dot(n,new Vector3(.4f,.7f,.5f).normalized)-.86f)*1.4f;
-      v[j]=Vector3.Scale(q,new Vector3(1,.75f+i%4*.08f,.8f+i%3*.12f))*(.75f+broad*.48f+detail*.14f-crater);
+      v[j]=Vector3.Scale(q,new Vector3(1,.75f+i%4*.08f,.8f+i%3*.12f))*(.67f+broad*.62f+detail*.19f-crater);
      }
      mesh.vertices=v;mesh.RecalculateNormals();mesh.RecalculateBounds();
     }
