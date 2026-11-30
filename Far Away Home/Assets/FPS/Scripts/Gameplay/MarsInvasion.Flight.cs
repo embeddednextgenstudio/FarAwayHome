@@ -41,6 +41,8 @@ namespace FarAwayHome.Gameplay
         Transform freeJet;
         GameObject freeOrbit, freeDust;
         FreeOrbitAsteroids freeAsteroids;
+        Transform miningStation, dockTarget;
+        bool miningDeparture;
         readonly List<UnityEngine.Object> freeOrbitAssets=new(), freeDustAssets=new();
         Vector3 freeEntry;
         int freeSurfaceMask, freeJetLayer;
@@ -116,9 +118,11 @@ namespace FarAwayHome.Gameplay
             freeTurning=false;freeBoundaryReady=false;
             BuildFreeDust();
             if(departing){
+                miningDeparture=OrbitalStationHub.IsMining(player.transform.position);
                 EnterFreeJetOrbit(freeEntry);
-                var outward=(freeOrbit.transform.position-freeStation.position).normalized;
-                freeJet.position=freeStation.position+outward*180f;
+                var departureStation=miningDeparture&&miningStation?miningStation:freeStation;
+                var outward=(freeOrbit.transform.position-departureStation.position).normalized;
+                freeJet.position=departureStation.position+outward*180f;
                 freeJet.rotation=Quaternion.LookRotation(outward);
                 freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=freeJet.eulerAngles.x;
                 if(freeJetPitch>180f)freeJetPitch-=360f;
@@ -146,9 +150,12 @@ namespace FarAwayHome.Gameplay
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
-            if(freeInSpace && freeStation && Vector3.Distance(freeJet.position,freeStation.position)<350f &&
+            Transform nearby=freeStation;
+            if(miningStation&&(!nearby||Vector3.Distance(freeJet.position,miningStation.position)<Vector3.Distance(freeJet.position,nearby.position)))nearby=miningStation;
+            if(freeInSpace && nearby && Vector3.Distance(freeJet.position,nearby.position)<350f &&
                 (keys?.eKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true || pad?.buttonWest.wasPressedThisFrame==true)){
-                if(OrbitalStationHub.Ensure()){
+                if(OrbitalStationHub.Ensure(nearby==miningStation)){
+                    dockTarget=nearby;
                     freeDockAt=Time.unscaledTime;freeDockStart=freeJet.position;freeDockRotation=freeJet.rotation;
                     Debug.Log("[Orbital docking] Clearance accepted; approach started.");
                 }else FindAnyObjectByType<FreeRoamSession>()?.Notify("Docking unavailable.");
@@ -489,6 +496,7 @@ namespace FarAwayHome.Gameplay
                 }
                 station.AddComponent<FreeOrbitStationSpin>();
             }else Debug.LogWarning("Orbital station missing: run Tools / Far Away Home / Space / Install Orbital Station.");
+            if(stationAsset){var mine=Instantiate(stationAsset,freeOrbit.transform,false);mine.name="Khepri abandoned mining outpost";miningStation=mine.transform;mine.transform.localPosition=FreeOrbitAsteroids.Center+new Vector3(0,170,0);mine.transform.localScale*=.8f;foreach(var c in mine.GetComponentsInChildren<Collider>(true))c.enabled=false;}
             AddStarField(freeOrbit.transform,1800f);
             if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
@@ -534,10 +542,10 @@ namespace FarAwayHome.Gameplay
         }
         void TickFreeDock()
         {
-            if(!freeStation){freeDockAt=-1f;return;}
+            if(!dockTarget){freeDockAt=-1f;return;}
             float t=Mathf.Clamp01((Time.unscaledTime-freeDockAt)/7f);
-            Vector3 outward=(freeDockStart-freeStation.position).normalized;
-            Vector3 target=freeStation.position+outward*45f;
+            Vector3 outward=(freeDockStart-dockTarget.position).normalized;
+            Vector3 target=dockTarget.position+outward*45f;
             Vector3 direction=target-freeDockStart;
             Quaternion facing=direction.sqrMagnitude>1f?Quaternion.LookRotation(direction):freeDockRotation;
             freeJet.SetPositionAndRotation(Vector3.Lerp(freeDockStart,target,Mathf.SmoothStep(0,1,t)),Quaternion.Slerp(freeDockRotation,facing,Mathf.Clamp01(t*3)));
@@ -546,9 +554,10 @@ namespace FarAwayHome.Gameplay
             if(t<1f)return;
             var session=GetComponent<FreeRoamSession>();
             if(!session)session=FindAnyObjectByType<FreeRoamSession>();
-            if(!session || !OrbitalStationHub.Ensure()){freeDockAt=-1f;Debug.LogWarning("[Orbital docking] Station or session unavailable; remaining in orbit.");return;}
+            bool mine=dockTarget==miningStation;
+            if(!session || !OrbitalStationHub.Ensure(mine)){freeDockAt=-1f;Debug.LogWarning("[Orbital docking] Station or session unavailable; remaining in orbit.");return;}
             EndFreeJet(true);
-            session.TravelOnMars(OrbitalStationHub.Dock+new Vector3(0,.25f,35f),Quaternion.identity);
+            session.TravelOnMars((mine?OrbitalStationHub.MiningDock:OrbitalStationHub.Dock)+new Vector3(0,.25f,35f),Quaternion.identity);
             Debug.Log("[Orbital docking] Player transferred to station concourse: "+player.transform.position);
         }
         void DrawFreeJet()
@@ -557,6 +566,7 @@ namespace FarAwayHome.Gameplay
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
             if(freeInSpace&&freeAsteroids&&cinema)freeAsteroids.Draw(cinema,freeJet.position);
+            if(freeInSpace&&miningStation&&cinema){var p=cinema.WorldToScreenPoint(miningStation.position);float d=Vector3.Distance(freeJet.position,miningStation.position);if(p.z>0&&p.x>0&&p.x<Screen.width&&p.y>0&&p.y<Screen.height)GUI.Box(new Rect(p.x-130,Screen.height-p.y-50,260,42),"KHEPRI MINING OUTPOST · "+d.ToString("0")+" m"+(d<350?" · E / A dock":""));}
             if(freeInSpace && freeStation && cinema){
                 var screen=cinema.WorldToScreenPoint(freeStation.position);
                 if(screen.z>0 && screen.x>0 && screen.x<Screen.width && screen.y>0 && screen.y<Screen.height){
