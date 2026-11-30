@@ -49,7 +49,7 @@ namespace FarAwayHome.Gameplay
     var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);obj.name="Belt asteroid";obj.transform.SetParent(transform,false);obj.transform.localPosition=p;
     obj.transform.localScale=Vector3.one*radius*2;
     if(i<24){
-     var mesh=Instantiate(obj.GetComponent<MeshFilter>().sharedMesh);meshes.Add(mesh);shapes.Add(mesh);
+     var mesh=DetailedSphere();meshes.Add(mesh);shapes.Add(mesh);
      var v=mesh.vertices;
      for(int j=0;j<v.Length;j++){
       var q=v[j];var n=q.normalized;
@@ -58,13 +58,18 @@ namespace FarAwayHome.Gameplay
       float crater=Mathf.Max(0,Vector3.Dot(n,new Vector3(.4f,.7f,.5f).normalized)-.78f)*1.65f;
       v[j]=Vector3.Scale(q,new Vector3(1,.75f+i%4*.08f,.8f+i%3*.12f))*(.67f+broad*.62f+detail*.19f-crater);
      }
-     mesh.vertices=v;mesh.RecalculateNormals();mesh.RecalculateBounds();
+     mesh.vertices=v;mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();
     }
     obj.GetComponent<MeshFilter>().sharedMesh=shapes[i%shapes.Count];
     obj.GetComponent<Renderer>().sharedMaterial=rockMaterials[i%rockMaterials.Count];obj.GetComponent<Collider>().enabled=false;
     obj.transform.localRotation=Quaternion.Euler(i*37,i*71,i*19);
     rocks.Add(new Rock{body=obj.transform,radius=radius,hp=radius>9?3:2,spin=new Vector3(1+i%4,2+i%5,1)});
    }
+  }
+  static Mesh DetailedSphere(){
+   const int rings=48, sectors=64;var v=new Vector3[(rings+1)*(sectors+1)];var uv=new Vector2[v.Length];var tris=new int[rings*sectors*6];int k=0;
+   for(int y=0;y<=rings;y++)for(int x=0;x<=sectors;x++){float a=Mathf.PI*y/rings,b=2*Mathf.PI*x/sectors;int i=y*(sectors+1)+x;v[i]=.5f*new Vector3(Mathf.Sin(a)*Mathf.Cos(b),Mathf.Cos(a),Mathf.Sin(a)*Mathf.Sin(b));uv[i]=new Vector2((float)x/sectors,1f-(float)y/rings);if(y<rings&&x<sectors){int j=i+sectors+1;tris[k++]=i;tris[k++]=i+1;tris[k++]=j;tris[k++]=i+1;tris[k++]=j+1;tris[k++]=j;}}
+   var m=new Mesh();m.vertices=v;m.uv=uv;m.triangles=tris;return m;
   }
   void Update(){if(Time.time-lastCollision>5)shield=Mathf.MoveTowards(shield,100,Time.deltaTime*6);foreach(var r in rocks)if(r.body)r.body.Rotate(r.spin*Time.deltaTime);}
   public void Fire(Vector3 origin,Vector3 direction)
