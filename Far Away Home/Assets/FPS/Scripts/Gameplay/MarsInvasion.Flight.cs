@@ -204,8 +204,10 @@ namespace FarAwayHome.Gameplay
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*5f,heading*Vector3.forward);
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
-            if(freeInSpace){cameraPoint=Vector3.Lerp(cinema.transform.position,cameraPoint-heading*Vector3.forward*(boost?4f:0),1-Mathf.Exp(-dt*12));}
-            cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
+            if(freeInSpace){cameraPoint+=heading*Vector3.forward*2f;cameraPoint=Vector3.Lerp(cinema.transform.position,cameraPoint-heading*Vector3.forward*(boost?4f:0),1-Mathf.Exp(-dt*9));cinema.fieldOfView=Mathf.Lerp(cinema.fieldOfView,boost?72f:60f,1-Mathf.Exp(-dt*4));}
+            var chaseRotation=Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint);
+            if(freeInSpace)chaseRotation*=Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*5f);
+            cinema.transform.SetPositionAndRotation(cameraPoint,chaseRotation);
         }
         bool InsideFreeBoundary(Vector3 p)
         {
