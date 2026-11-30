@@ -26,8 +26,8 @@ namespace FarAwayHome.Gameplay
   {
    var shader=Shader.Find("Universal Render Pipeline/Lit");if(!shader)return;
    stone=new Material(shader);stone.color=new Color(.32f,.27f,.23f);
-   foreach(var color in new[]{new Color(.19f,.18f,.17f),new Color(.27f,.25f,.23f),new Color(.12f,.13f,.15f),new Color(.35f,.29f,.24f),new Color(.24f,.27f,.29f)}){
-    var m=new Material(stone);m.color=color;m.SetFloat("_Smoothness",.12f);rockMaterials.Add(m);
+   foreach(var color in new[]{new Color(.16f,.18f,.20f),new Color(.23f,.25f,.27f),new Color(.11f,.13f,.16f),new Color(.28f,.27f,.25f),new Color(.19f,.23f,.27f)}){
+    var m=new Material(stone);m.color=color;m.SetFloat("_Smoothness",.24f);m.SetFloat("_Metallic",.08f);rockMaterials.Add(m);
    }
    surface=new Texture2D(512,512);normal=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
    float Height(float x,float y)=>Mathf.PerlinNoise(x*.035f,y*.035f)*.65f+Mathf.PerlinNoise(x*.21f,y*.21f)*.35f;
@@ -55,7 +55,7 @@ namespace FarAwayHome.Gameplay
       var q=v[j];var n=q.normalized;
       float broad=Mathf.PerlinNoise(n.x*2.7f+i,n.y*2.7f+n.z*1.9f);
       float detail=Mathf.PerlinNoise(n.z*11+i,n.x*9+n.y*7);
-      float crater=Mathf.Max(0,Vector3.Dot(n,new Vector3(.4f,.7f,.5f).normalized)-.86f)*1.4f;
+      float crater=Mathf.Max(0,Vector3.Dot(n,new Vector3(.4f,.7f,.5f).normalized)-.78f)*1.65f;
       v[j]=Vector3.Scale(q,new Vector3(1,.75f+i%4*.08f,.8f+i%3*.12f))*(.67f+broad*.62f+detail*.19f-crater);
      }
      mesh.vertices=v;mesh.RecalculateNormals();mesh.RecalculateBounds();
