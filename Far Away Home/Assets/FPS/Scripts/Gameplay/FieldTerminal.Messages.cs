@@ -57,7 +57,7 @@ namespace FarAwayHome.Gameplay
         PhoneThread ThreadFor(CompanionBedSleep ally)
         {
             LoadMessages();
-            if (ally.name == MaximeActorName) return MaximeThread(messages);
+            if (MaximeVoice.IsMaxime(ally)) return MaximeThread(messages);
             string key=ChatKey(ally);var t=messages.threads.Find(x=>x.key==key);
             if(t==null){t=new PhoneThread{key=key,name=ally.CompanionName};messages.threads.Add(t);}
             t.name=ally.CompanionName;return t;
@@ -82,16 +82,16 @@ namespace FarAwayHome.Gameplay
         CompanionBedSleep FindMaximeActor()
         {
             foreach (var ally in CompanionBedSleep.ActiveResidents)
-                if (ally && ally.name == MaximeActorName && ally.isActiveAndEnabled)
+                if (ally && MaximeVoice.IsMaxime(ally) && ally.isActiveAndEnabled)
                     return ally;
             return Array.Find(FindObjectsByType<CompanionBedSleep>(FindObjectsInactive.Include),
-                ally => ally.name == MaximeActorName);
+                ally => MaximeVoice.IsMaxime(ally));
         }
 
         List<CompanionBedSleep> OtherMessageContacts()
         {
             var contacts = PhoneContacts();
-            contacts.RemoveAll(ally => ally.name == MaximeActorName);
+            contacts.RemoveAll(ally => MaximeVoice.IsMaxime(ally));
             return contacts;
         }
 
@@ -184,7 +184,7 @@ namespace FarAwayHome.Gameplay
             LoadMessages();
             TickPortraits();
             if(Time.unscaledTime>=nextPhotoPrune){nextPhotoPrune=Time.unscaledTime+300;PruneChatPhotos();}
-            if(messageVoice && (page!=Page.Phone || HasAnyCall || PhotoMode.IsActive || openThread==null))messageVoice.Stop();
+            if(messageVoice && (page!=Page.Phone || HasAnyCall || PhotoMode.IsActive || !IsMaximeThread(openThread)))messageVoice.Stop();
             if(pendingThread!=null&&Time.unscaledTime>=replyAt && (!messageVoice || !messageVoice.isPlaying))
             {
                 var t = pendingThread;
