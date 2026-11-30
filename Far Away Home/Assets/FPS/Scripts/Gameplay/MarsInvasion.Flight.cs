@@ -119,6 +119,7 @@ namespace FarAwayHome.Gameplay
             BuildFreeDust();
             if(departing){
                 miningDeparture=OrbitalStationHub.IsMining(player.transform.position);
+                if(miningDeparture)SonyaRescue.Board();
                 EnterFreeJetOrbit(freeEntry);
                 var departureStation=miningDeparture&&miningStation?miningStation:freeStation;
                 var outward=(freeOrbit.transform.position-departureStation.position).normalized;
@@ -150,6 +151,7 @@ namespace FarAwayHome.Gameplay
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
+            if(freeInSpace&&miningStation)SonyaRescue.Approach(Vector3.Distance(freeJet.position,miningStation.position),freeJet.position);
             Transform nearby=freeStation;
             if(miningStation&&(!nearby||Vector3.Distance(freeJet.position,miningStation.position)<Vector3.Distance(freeJet.position,nearby.position)))nearby=miningStation;
             if(freeInSpace && nearby && Vector3.Distance(freeJet.position,nearby.position)<350f &&
@@ -538,7 +540,7 @@ namespace FarAwayHome.Gameplay
             ReleaseCamera();
             // Return to the verified boarding position rather than risk landing inside a roof.
             var session=GetComponent<FreeRoamSession>();
-            if(!docked&&session&&player&&!player.IsDead)session.TravelOnMars(freeJetOrigin,freeJetFacing);
+            if(!docked&&session&&player&&!player.IsDead){session.TravelOnMars(freeJetOrigin,freeJetFacing);SonyaRescue.Arrive(player.transform.position);}
         }
         void TickFreeDock()
         {
@@ -562,6 +564,7 @@ namespace FarAwayHome.Gameplay
         }
         void DrawFreeJet()
         {
+            SonyaRescue.DrawRadio();
             if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
