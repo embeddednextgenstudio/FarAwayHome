@@ -27,17 +27,17 @@ namespace FarAwayHome.Gameplay
    var shader=Shader.Find("Universal Render Pipeline/Lit");if(!shader)return;
    stone=new Material(shader);stone.color=new Color(.32f,.27f,.23f);
    foreach(var color in new[]{new Color(.16f,.18f,.20f),new Color(.23f,.25f,.27f),new Color(.11f,.13f,.16f),new Color(.28f,.27f,.25f),new Color(.19f,.23f,.27f)}){
-    var m=new Material(stone);m.color=color;m.SetFloat("_Smoothness",.24f);m.SetFloat("_Metallic",.08f);rockMaterials.Add(m);
+    var m=new Material(stone);m.SetColor("_BaseColor",color);m.SetFloat("_Smoothness",.24f);m.SetFloat("_Metallic",.08f);rockMaterials.Add(m);
    }
    surface=new Texture2D(512,512);normal=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
    float Height(float x,float y)=>Mathf.PerlinNoise(x*.035f,y*.035f)*.65f+Mathf.PerlinNoise(x*.21f,y*.21f)*.35f;
    for(int y=0;y<512;y++)for(int x=0;x<512;x++){
     float h=Height(x,y);float vein=Mathf.Pow(1-Mathf.Abs(Mathf.Sin(x*.07f+y*.04f+h*9)),16);
-    surface.SetPixel(x,y,Color.Lerp(Color.gray,Color.white,h)+new Color(.12f,.07f,.02f)*vein);
+    surface.SetPixel(x,y,Color.Lerp(Color.gray,Color.white,h)+new Color(.025f,.045f,.065f)*vein);
     Vector3 n=new Vector3((h-Height(x+1,y))*3,(h-Height(x,y+1))*3,1).normalized;
     normal.SetPixel(x,y,new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1));
    }surface.Apply();normal.Apply();
-   foreach(var m in rockMaterials){m.SetTexture("_BaseMap",surface);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",1.4f);}
+   foreach(var m in rockMaterials){m.SetTexture("_BaseMap",surface);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",1.8f);}
    beam=new Material(Shader.Find("Universal Render Pipeline/Unlit")??shader);beam.color=new Color(.2f,.9f,1);
    var rng=new System.Random(8124);
    Vector3 radial=Center.normalized,tangent=Vector3.Cross(Vector3.up,radial).normalized;
