@@ -12,6 +12,10 @@ namespace FarAwayHome.Gameplay {
   public static string Key(string line){
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(line.Trim()))).Replace("-","").ToLowerInvariant();
   }
+  public static AudioClip Player(string line,AudioClip fallback=null){
+   if(string.IsNullOrWhiteSpace(line))return fallback;
+   var clip=Resources.Load<AudioClip>("MaximVoice/"+Key(line));return clip?clip:fallback;
+  }
   public static AudioClip Resolve(string line,AudioClip fallback){
    if(string.IsNullOrWhiteSpace(line))return fallback;
    var clip=Resources.Load<AudioClip>("MaximeVoice/"+Key(line));
