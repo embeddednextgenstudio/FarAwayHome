@@ -40,6 +40,7 @@ namespace FarAwayHome.Gameplay
 
         Transform freeJet;
         GameObject freeOrbit, freeDust;
+        FreeOrbitAsteroids freeAsteroids;
         readonly List<UnityEngine.Object> freeOrbitAssets=new(), freeDustAssets=new();
         Vector3 freeEntry;
         int freeSurfaceMask, freeJetLayer;
@@ -189,6 +190,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
+            if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*5f,heading*Vector3.forward);
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
         }
@@ -442,6 +444,7 @@ namespace FarAwayHome.Gameplay
                 planet.transform.localScale=Vector3.one*.23f;
             }
             BuildFreeSolarSystem(freeOrbit.transform);
+            freeAsteroids=freeOrbit.AddComponent<FreeOrbitAsteroids>();freeAsteroids.Build();
             var stationAsset=Resources.Load<GameObject>("WorldAdditions/free-orbit-station");
             if(stationAsset){
                 var station=Instantiate(stationAsset,freeOrbit.transform,false);
@@ -551,6 +554,7 @@ namespace FarAwayHome.Gameplay
             if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
+            if(freeInSpace&&freeAsteroids&&cinema)freeAsteroids.Draw(cinema,freeJet.position);
             if(freeInSpace && freeStation && cinema){
                 var screen=cinema.WorldToScreenPoint(freeStation.position);
                 if(screen.z>0 && screen.x>0 && screen.x<Screen.width && screen.y>0 && screen.y<Screen.height){
