@@ -27,6 +27,7 @@ public static class MaximeVoiceExporter {
   foreach(var path in Directory.GetFiles("Assets/FPS/Scripts/Gameplay","MarsInvasion*.cs")){
    string source=File.ReadAllText(path);
    foreach(Match m in Regex.Matches(source,@"Speak\s*\(\s*[^,]+,\s*""Maxime""\s*,\s*""((?:\\.|[^""\\])*)"""))add(Regex.Unescape(m.Groups[1].Value));
+   foreach(Match m in Regex.Matches(source,@"Speak\s*\(\s*[^,]+,\s*""(?:Maximus|Maxim|Max)""\s*,\s*""((?:\\.|[^""\\])*)""",RegexOptions.IgnoreCase))addPlayer(Regex.Unescape(m.Groups[1].Value));
    foreach(Match m in Regex.Matches(source,@"const\s+string\s+May\w+\s*=\s*""((?:\\.|[^""\\])*)"""))add(Regex.Unescape(m.Groups[1].Value));
   }
   add("What else would you like to ask?");
