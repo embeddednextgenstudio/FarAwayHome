@@ -61,9 +61,9 @@ namespace FarAwayHome.Gameplay
 
         bool BuildNewYorkShot()
         {
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (!shader || !group) return false;
-            newYork = new GameObject("New York opening · stylized city view").transform;
+            newYork = new GameObject("New York opening · cinematic city view").transform;
             newYork.SetParent(group.transform, false);
             newYork.position = new Vector3(4820f, 2650f, -1740f);
             int layer = orbitalView ? OrbitalLayer : 0;
@@ -78,6 +78,15 @@ namespace FarAwayHome.Gameplay
             var ground = Palette(new Color(.043f,.052f,.075f));
             Part(newYork,"Harbor",PrimitiveType.Cube,new(0,-1.3f,0),new(230f,1f,250f),water);
             Part(newYork,"City island",PrimitiveType.Cube,new(0,-.65f,35f),new(150f,1f,72f),ground);
+            var key = new GameObject("Cinematic dusk key");
+            key.transform.SetParent(newYork, false);
+            key.transform.localPosition = new Vector3(-35f, 65f, -30f);
+            var keyLight = key.AddComponent<Light>();
+            keyLight.type = LightType.Point;
+            keyLight.range = 190f;
+            keyLight.intensity = 5f;
+            keyLight.color = new Color(.57f,.72f,1f);
+            keyLight.cullingMask = 1 << layer;
             var seed = new System.Random(11882);
             for (int row = 0; row < 3; row++)
             for (int block = -11; block <= 11; block++)
@@ -85,9 +94,16 @@ namespace FarAwayHome.Gameplay
                 float h = 4f + (float)seed.NextDouble()*17f;
                 float x = block * 6.3f + row * 1.1f;
                 float z = 6f + row*14f + (float)seed.NextDouble()*3f;
-                Part(newYork, "Skyline silhouette", PrimitiveType.Cube,new(x,h*.5f,z),new(4f+(float)seed.NextDouble()*1.8f,h,5.8f),silhouettes[(row + block + 12)%3]);
-                if ((row + block) % 3 == 0)
-                    Part(newYork,"Lit office rows",PrimitiveType.Cube,new(x,h*.63f,z-2.91f),new(.36f,h*.26f,.04f),window);
+                float width = 4f+(float)seed.NextDouble()*1.8f;
+                var facade = silhouettes[(row + block + 12)%3];
+                Part(newYork, "Skyline facade", PrimitiveType.Cube,new(x,h*.5f,z),new(width,h,5.8f),facade);
+                Part(newYork, "Roof parapet", PrimitiveType.Cube,new(x,h+.12f,z),new(width+.12f,.24f,5.92f),facade);
+                for (int floor=1; floor<h/1.5f; floor++)
+                for (int column=-1; column<=1; column++)
+                {
+                    if(seed.NextDouble()>.43) continue;
+                    Part(newYork,"Office window",PrimitiveType.Cube,new(x+column*width*.27f,floor*1.5f,z-2.925f),new(width*.17f,.52f,.045f),window);
+                }
             }
             Part(newYork,"Tall tapered tower",PrimitiveType.Cube,new(-25f,17f,31f),new(6f,34f,7f),silhouettes[1]);
             Part(newYork,"Tower crown",PrimitiveType.Cube,new(-25f,35.3f,31f),new(4f,3f,4f),silhouettes[0]);
@@ -106,7 +122,7 @@ namespace FarAwayHome.Gameplay
                         new(.14f,y*.76f,.17f),silhouettes[2]);
                 }
             }
-            strikeCloud = new GameObject("Nuclear blast silhouette").transform;
+            strikeCloud = new GameObject("Cinematic disaster cloud").transform;
             strikeCloud.gameObject.layer = layer;
             strikeCloud.SetParent(newYork,false);
             strikeCloud.localPosition = new Vector3(4f,0,29f);
@@ -122,12 +138,34 @@ namespace FarAwayHome.Gameplay
                 var offset = new Vector3(Mathf.Cos(angle) * .34f, .12f + .12f * Mathf.Sin(i*5f), Mathf.Sin(angle)*.35f);
                 Part(strikeCap,"Cloud lobe",PrimitiveType.Sphere,offset,new(.47f,.62f,.48f),i%3==0?light:rose);
             }
+            for (int i=0; i<36; i++)
+            {
+                float angle = (float)seed.NextDouble()*Mathf.PI*2f;
+                float radius = .22f+(float)seed.NextDouble()*.24f;
+                float size = .18f+(float)seed.NextDouble()*.24f;
+                Part(strikeCap,"Layered smoke billow",PrimitiveType.Sphere,
+                    new Vector3(Mathf.Cos(angle)*radius,((float)seed.NextDouble()-.35f)*.65f,Mathf.Sin(angle)*radius),
+                    new Vector3(size,size*.85f,size),i%5==0?light:i%3==0?dark:rose);
+            }
+            for (int i=0;i<18;i++)
+            {
+                float angle=i*2.39996f;
+                Part(strikeStem,"Column smoke detail",PrimitiveType.Sphere,
+                    new Vector3(Mathf.Cos(angle)*.29f,-.42f+i*.049f,Mathf.Sin(angle)*.29f),
+                    new Vector3(.38f,.19f,.38f),i%4==0?dark:rose);
+            }
             strikeCloud.gameObject.SetActive(false);
             return true;
 
             Material Palette(Color color)
             {
                 var material = new Material(shader) { color = color };
+                if(material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", color.b > color.r ? .42f : .12f);
+                if(material.HasProperty("_EmissionColor"))
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", color * (color.r > .8f ? 1.4f : .22f));
+                }
                 newYorkMaterials.Add(material);
                 return material;
             }
