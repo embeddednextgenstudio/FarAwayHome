@@ -256,7 +256,12 @@ namespace FarAwayHome.Gameplay
                 if (clip)
                 {
                     if(clip.loadState!=AudioDataLoadState.Loaded)clip.LoadAudioData();
-                    VoiceSource.PlayOneShot(clip, VoiceVolume);
+                    if (!m_LipSync) m_LipSync = GetComponent<CompanionAudioLipSync>() ?? gameObject.AddComponent<CompanionAudioLipSync>();
+                    m_LipSync.enabled = true;
+                    VoiceSource.clip = clip;
+                    VoiceSource.loop = false;
+                    VoiceSource.volume = VoiceVolume;
+                    VoiceSource.Play();
                     m_LipSync.NotifyVoiceStarted(VoiceSource, clip);
                 }
             }
