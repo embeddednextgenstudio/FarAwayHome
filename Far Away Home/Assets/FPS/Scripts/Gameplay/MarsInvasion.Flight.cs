@@ -39,6 +39,7 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform freeJet;
+        internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet;
         GameObject freeOrbit, freeDust;
         FreeOrbitAsteroids freeAsteroids;
         Transform miningStation, dockTarget;
@@ -512,6 +513,7 @@ namespace FarAwayHome.Gameplay
             if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
             freeOrbit.AddComponent<OrbitalDustVisual>().Build(FreeOrbitAsteroids.Center);
+            var visuals=freeOrbit.AddComponent<OrbitalVisualV2>();visuals.Setup(cinema,OrbitalLayer,freeStation,miningStation);
             SetRenderLayer(freeOrbit.transform,OrbitalLayer);
             var light=new GameObject("Free orbit sunlight").AddComponent<Light>();
             light.transform.SetParent(freeOrbit.transform,false);
@@ -580,7 +582,7 @@ namespace FarAwayHome.Gameplay
             if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
-            if(freeInSpace&&freeAsteroids&&cinema)freeAsteroids.Draw(cinema,freeJet.position);
+            if(freeInSpace&&freeAsteroids&&cinema)OrbitalVisualV2.DrawHUD(freeJet,freeJetSpeed,freeAsteroids.Shields,freeStation,miningStation);
             if(freeInSpace&&miningStation&&cinema){
                 Vector3 delta=miningStation.position-freeJet.position;
                 var p=cinema.WorldToScreenPoint(miningStation.position);
