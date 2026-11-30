@@ -22,6 +22,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!ally && allySpeaking && Time.unscaledTime < subtitleUntil) return;
             var clip = string.IsNullOrEmpty(key) ? null : Resources.Load<AudioClip>("InvasionDialogue/" + key);
+            if(string.Equals(speaker,"Maxime",System.StringComparison.OrdinalIgnoreCase))clip=MaximeVoice.Resolve(line,clip);
             if (!dialogue)
             {
                 var emitter = new GameObject("Invasion dialogue");
