@@ -22,6 +22,9 @@ namespace FarAwayHome.Gameplay
             public SkinnedMeshRenderer renderer;
             public Slot[] slots;
             public float amount;
+            public SkinnedMeshRenderer overlay;
+            public Mesh mesh;
+            public Material water;
         }
         readonly Dictionary<SkinnedMeshRenderer,Character> characters=new();
         readonly List<SkinnedMeshRenderer> stale=new();
@@ -29,6 +32,9 @@ namespace FarAwayHome.Gameplay
         float nextScan,nextTick;
         void Restore(Character c)
         {
+            if(c.overlay)Object.Destroy(c.overlay.gameObject);
+            if(c.mesh)Object.Destroy(c.mesh);
+            if(c.water)Object.Destroy(c.water);
             if(!c.renderer)return;
             var materials=c.renderer.sharedMaterials;
             for(int i=0;i<c.slots.Length && i<materials.Length;i++)
@@ -56,7 +62,7 @@ namespace FarAwayHome.Gameplay
             foreach(var renderer in stale)characters.Remove(renderer);
             foreach(var renderer in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
             {
-                if(!renderer.enabled || characters.ContainsKey(renderer) ||
+                if(!renderer.enabled || renderer.gameObject.name=="Rain water overlay" || characters.ContainsKey(renderer) ||
                     (renderer.bounds.center-target.position).sqrMagnitude>radius*radius)continue;
                 var animator=renderer.GetComponentInParent<Animator>();
                 if(!animator)animator=renderer.transform.root.GetComponentInChildren<Animator>(true);
@@ -85,6 +91,36 @@ namespace FarAwayHome.Gameplay
                 if(valid)characters.Add(renderer,c);
             }
         }
+        void Overlay(Character c)
+        {
+            if(c.overlay)return;
+            var shader=Resources.Load<Shader>("FAHCharacterRainOverlay");
+            if(!shader || !shader.isSupported || !c.renderer.sharedMesh)return;
+            var source=c.renderer.sharedMesh;
+            if(!source.isReadable)return;
+            var indices=new List<int>();
+            for(int i=0;i<c.slots.Length && i<source.subMeshCount;i++)
+                if(c.slots[i]!=null && source.GetTopology(i)==MeshTopology.Triangles)
+                    indices.AddRange(source.GetTriangles(i));
+            if(indices.Count==0)return;
+            c.mesh=Object.Instantiate(source);
+            c.mesh.subMeshCount=1;
+            c.mesh.SetTriangles(indices,0,false);
+            var go=new GameObject("Rain water overlay");
+            go.layer=c.renderer.gameObject.layer;
+            go.transform.SetParent(c.renderer.transform,false);
+            c.overlay=go.AddComponent<SkinnedMeshRenderer>();
+            c.overlay.sharedMesh=c.mesh;
+            c.overlay.bones=c.renderer.bones;
+            c.overlay.rootBone=c.renderer.rootBone;
+            c.overlay.localBounds=c.renderer.localBounds;
+            c.overlay.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            c.overlay.receiveShadows=false;
+            c.water=new Material(shader);
+            c.overlay.sharedMaterial=c.water;
+            
+            }
+        }
         public void Tick(Transform target,float rain,float radius)
         {
             if(!target){Dispose();return;}
@@ -109,6 +145,12 @@ namespace FarAwayHome.Gameplay
                 float desired=covered?0:Mathf.Clamp01(rain*1.5f);
                 c.amount=Mathf.MoveTowards(c.amount,desired,.25f/(desired>c.amount?3f:50f));
                 if(c.amount<=0){Restore(c);continue;}
+                if((bounds.center-target.position).sqrMagnitude<18f*18f)
+                {
+                    Overlay(c);
+                    if(c.overlay){c.overlay.enabled=true;c.water.SetFloat("_Wetness",c.amount);}
+                }
+                else if(c.overlay)c.overlay.enabled=false;
                 any=true;
                 var materials=c.renderer.sharedMaterials;
                 for(int i=0;i<c.slots.Length && i<materials.Length;i++)
