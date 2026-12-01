@@ -39,7 +39,7 @@ namespace Unity.FPS.UI
         void Meter(float x,float y,float width,float ratio,Color color){RectFill(new Rect(x,y,width,5),new Color(.12f,.22f,.26f));RectFill(new Rect(x,y,width*Mathf.Clamp01(ratio),5),color);}
         void OnGUI()
         {
-            if(!PresentationEnabled||!player||!health||Event.current.type!=EventType.Repaint||FarAwayHome.Gameplay.PhotoMode.CapturesInput||FieldTerminal.CapturesInput||CompanionDialogue.Current||Time.timeScale<=0)return;
+            if(FarAwayHome.Gameplay.MarsInvasion.NewYorkCinematicActive||!PresentationEnabled||!player||!health||Event.current.type!=EventType.Repaint||FarAwayHome.Gameplay.PhotoMode.CapturesInput||FieldTerminal.CapturesInput||CompanionDialogue.Current||Time.timeScale<=0)return;
             Styles();var oldMatrix=GUI.matrix;float scale=Mathf.Min(Screen.width/1920f,Screen.height/1080f);small.fontSize=Mathf.Max(16,Mathf.RoundToInt(13/scale));normal.fontSize=Mathf.Max(20,Mathf.RoundToInt(15/scale));large.fontSize=Mathf.Max(30,Mathf.RoundToInt(22/scale));float width=Screen.width/scale,height=Screen.height/scale;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             float hp=health.CurrentHealth/Mathf.Max(1,health.MaxHealth);Panel(new Rect(30,height-132,318,102),hp<.3f?new Color(1,.3f,.3f):Teal);
             GUI.Label(new Rect(48,height-124,180,25),"MAXIMUS",small);if(shield)GUI.Label(new Rect(196,height-124,142,25),shield.IsShieldActive?"SHIELD ON":shield.RechargeRemaining>0?"SHIELD "+Mathf.CeilToInt(shield.RechargeRemaining)+"s":"SHIELD READY",small);
