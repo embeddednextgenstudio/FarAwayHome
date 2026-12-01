@@ -152,8 +152,8 @@ namespace FarAwayHome.Gameplay
                 if(name.Contains("Upper Leg Front-Back"))v=bend;
                 if(name.Contains("Lower Leg Stretch"))v=-bend*.9f;
                 if(name.Contains("Arm Down-Up"))v=-.7f;
-                if(name.Contains("Arm Front-Back"))v=Exercise?.35f:0;
-                if(name.Contains("Forearm Stretch"))v=Exercise?-.45f:-.15f;
+                if(name.Contains("Arm Front-Back"))v=Exercise?.08f:0;
+                if(name.Contains("Forearm Stretch"))v=Exercise?-.12f:-.15f;
                 if (Cardio)
                 {
                     float step = Mathf.Sin((Time.time + Phase) * 8.3f) *
@@ -164,7 +164,8 @@ namespace FarAwayHome.Gameplay
                     else if (name.Contains("Forearm Stretch")) v = -.58f;
                 }
                 else if (HandWeights && name.Contains("Forearm Stretch"))
-                    v = -.14f - cycle * .60f;
+                    v = -.10f - cycle * .32f;
+                if(Exercise && !Seated && !Cardio && !HandWeights && name.Contains("Arm Front-Back")) v=.08f+cycle*.18f;
                 pose.muscles[i]=v;
             }
             // HumanPose body positions depend on the imported avatar. Ground the
