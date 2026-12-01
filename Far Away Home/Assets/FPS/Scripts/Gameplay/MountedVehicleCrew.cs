@@ -249,6 +249,29 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal void SocialPose(Vector3 focus, float talk, float phase, float stand)
+        {
+            if(m_PlayerDriver || !m_Driver || !m_DriverAnimator || !m_DriverPosed)return;
+            var seat=m_DriverSeat.Seat;
+            var pose=m_DriverSeat;
+            float wave=Mathf.Sin(phase*2.7f);
+            pose.Lean+=Mathf.Sin(phase*.8f)*2f+talk*3f;
+            pose.RightHand+=new Vector3(.10f*talk*wave,.23f*talk*(.65f+.35f*wave),.10f*talk);
+            pose.LeftHand+=new Vector3(-.06f*talk,.10f*talk*(.5f+.5f*Mathf.Sin(phase*1.9f)),0);
+            if(!ApplyPose(m_DriverAnimator,m_Driver.transform,pose))return;
+            var head=DriverHead;
+            if(head)
+            {
+                var direction=focus-head.position;
+                if(direction.sqrMagnitude>.01f)
+                {
+                    float yaw=Mathf.Clamp(Vector3.SignedAngle(seat.forward,Vector3.ProjectOnPlane(direction,Vector3.up),Vector3.up),-55f,55f);
+                    head.rotation=Quaternion.AngleAxis(yaw*.75f,seat.up)*head.rotation;
+                    head.rotation=Quaternion.AngleAxis(Mathf.Sin(phase*1.6f)*2f,seat.right)*head.rotation;
+                }
+            }
+        }
+
         internal static void ConfigurePlayerVisual(GameObject rider)
         {
             foreach (var collider in rider.GetComponentsInChildren<Collider>()) collider.enabled = false;
