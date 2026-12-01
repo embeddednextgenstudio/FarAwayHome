@@ -81,6 +81,8 @@ namespace Unity.FPS.UI
             m_MenuAction.Enable();
         }
 
+        bool confirmNightmare;
+        string nightmareNotice;
         static readonly string[] WeatherChoices={"Automatic","Clear","Rain","Snow","Thunderstorm"};
         void OnGUI()
         {
@@ -105,6 +107,27 @@ namespace Unity.FPS.UI
             }
             GUILayout.EndHorizontal();
             GUILayout.Label("Manual weather applies immediately. Automatic restores the normal cycle.");
+            GUILayout.EndArea();
+            GUILayout.BeginArea(new Rect(40f,Screen.height/scale*.60f+155f,width,180f),GUI.skin.box);
+            GUILayout.Label("STORY SCENES / DEVELOPMENT PREVIEW");
+            if(!confirmNightmare)
+            {
+                if(GUILayout.Button("Maxime's Nightmare",GUILayout.Height(40)))confirmNightmare=true;
+            }
+            else
+            {
+                GUILayout.Label("Content warning: trauma and suicidal thoughts. Escape / B skips the scene.");
+                GUILayout.BeginHorizontal();
+                if(GUILayout.Button("Play scene"))
+                {
+                    confirmNightmare=false;
+                    SetPauseMenuActivation(false);
+                    if(!MaximeNightmare.Play()){SetPauseMenuActivation(true);nightmareNotice="Available in free roam when Maxime has a home bed.";}
+                }
+                if(GUILayout.Button("Cancel"))confirmNightmare=false;
+                GUILayout.EndHorizontal();
+            }
+            if(!string.IsNullOrEmpty(nightmareNotice))GUILayout.Label(nightmareNotice);
             GUILayout.EndArea();
             GUI.depth=oldDepth;
             GUI.matrix=old;
