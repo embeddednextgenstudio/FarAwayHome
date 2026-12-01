@@ -276,6 +276,54 @@ namespace Unity.FPS.Gameplay
         }
         FarAwayHome.Gameplay.CommunalPool swimPool;
         bool weaponBeforeSwimming;
+        float nextBodyCollisionScan;
+        readonly System.Collections.Generic.List<Animator> nearbyBodies = new();
+        Vector3 RespectHumanBodies(Vector3 motion)
+        {
+            if(Time.time>=nextBodyCollisionScan)
+            {
+                nextBodyCollisionScan=Time.time+1f;
+                nearbyBodies.Clear();
+                foreach(var animator in FindObjectsByType<Animator>(FindObjectsSortMode.None))
+                    if(animator && animator.isHuman && !animator.transform.IsChildOf(transform) &&
+                        (animator.transform.position-transform.position).sqrMagnitude<35f*35f)
+                        nearbyBodies.Add(animator);
+            }
+            Vector3 center=transform.TransformPoint(m_Controller.center);
+            Vector3 horizontal=Vector3.ProjectOnPlane(motion,Vector3.up);
+            foreach(var animator in nearbyBodies)
+            {
+                if(!animator || !animator.gameObject.activeInHierarchy)continue;
+                var hips=animator.GetBoneTransform(HumanBodyBones.Hips);
+                var head=animator.GetBoneTransform(HumanBodyBones.Head);
+                if(!hips || !head)continue;
+                if(Mathf.Max(hips.position.y,head.position.y)+.18f<center.y-m_Controller.height*.5f ||
+                    Mathf.Min(hips.position.y,head.position.y)-.65f>center.y+m_Controller.height*.5f)continue;
+                Vector3 delta=Vector3.ProjectOnPlane(center-hips.position,Vector3.up);
+                float radius=m_Controller.radius+.27f;
+                float length=horizontal.magnitude;
+                if(length<.00001f)continue;
+                Vector3 direction=horizontal/length;
+                float along=Vector3.Dot(delta,direction);
+                if(along>=0)continue;
+                float c=delta.sqrMagnitude-radius*radius;
+                if(c<=0)
+                {
+                    if(delta.sqrMagnitude>.00001f)horizontal-=delta.normalized*Mathf.Min(0,Vector3.Dot(horizontal,delta.normalized));
+                    continue;
+                }
+                float discriminant=along*along-c;
+                if(discriminant<0)continue;
+                float hit=-along-Mathf.Sqrt(discriminant);
+                if(hit>length)continue;
+                Vector3 normal=(delta+direction*hit).normalized;
+                Vector3 advance=direction*Mathf.Max(0,hit-.015f);
+                Vector3 rest=horizontal-advance;
+                horizontal=advance+rest-normal*Mathf.Min(0,Vector3.Dot(rest,normal));
+            }
+            return horizontal+Vector3.up*motion.y;
+        }
+
         void Update()
         {
             if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
@@ -531,7 +579,7 @@ namespace Unity.FPS.Gameplay
             // apply the final calculated velocity value as a character movement
             Vector3 capsuleBottomBeforeMove = GetCapsuleBottomHemisphere();
             Vector3 capsuleTopBeforeMove = GetCapsuleTopHemisphere(m_Controller.height);
-            m_Controller.Move(CharacterVelocity * Time.deltaTime);
+            m_Controller.Move(RespectHumanBodies(CharacterVelocity * Time.deltaTime));
 
             // detect obstructions to adjust velocity accordingly
             m_LatestImpactSpeed = Vector3.zero;
