@@ -1035,8 +1035,7 @@ namespace FarAwayHome.Gameplay
         {
             if (nightmareActive)
             {
-                DrawVoiceCaption();
-                DrawHomeFade();
+                DrawNightmareExit();
                 return;
             }
             if (homeFade > 0f) { DrawHomeFade(); return; }
