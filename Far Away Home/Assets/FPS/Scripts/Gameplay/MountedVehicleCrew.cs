@@ -310,7 +310,8 @@ namespace FarAwayHome.Gameplay
                     prop.position=Vector3.Lerp(hand.position,middle.position,.72f)+palm*.022f;
                     prop.rotation=Quaternion.LookRotation(fingers,across);
                     // Align the actual food axis, not the avatar's finger axis.
-                    Vector3 tipLocal=new Vector3(0,banana?.14f:.27f,0);
+                    float tipHeight=banana && prop.childCount>0?prop.GetChild(0).localPosition.y+prop.GetChild(0).localScale.y*.7f:.27f;
+                    Vector3 tipLocal=new Vector3(0,tipHeight,0);
                     Vector3 tip=prop.TransformPoint(tipLocal);
                     Vector3 axis=tip-prop.position;
                     Quaternion orientation=Quaternion.FromToRotation(axis.normalized,(up*.94f-forward*.34f).normalized)*hand.rotation;
