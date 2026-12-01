@@ -90,7 +90,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                 bool buildingShell = renderer.name is "Street facade" or "Rear wall" or "Side wall" or
                     "Entry header" or "Window center" or "Floor slab" or "Service podium roof" or
                     "Crown cap" or "Foundation";
-                bool skyline=buildingShell || renderer.bounds.size.y>12 || IsArchitecture(renderer.transform) ||
+                bool skyline=buildingShell || renderer.bounds.size.y>12 || IsArchitecture(renderer.transform) || IsOpaqueStructure(renderer) ||
                     IsBuildingEnvelope(renderer) ||
                     renderer.name=="Batched facade detail" ||
                     renderer.transform.parent&&renderer.transform.parent.name=="Batched facade";
@@ -102,6 +102,16 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                 }
                 cell.Renderers.Add(renderer);
                 renderer.forceRenderingOff=cell.Hidden;
+    }
+    // Conservative classification: opaque city geometry must not disappear
+    // while decorative facade overlays remain visible.
+    static bool IsOpaqueStructure(MeshRenderer renderer)
+    {
+        var b=renderer.bounds.size;
+        if(Mathf.Max(b.x,b.y,b.z)<2f)return false;
+        foreach(var material in renderer.sharedMaterials)
+            if(material && material.renderQueue<=2500)return true;
+        return false;
     }
     static bool IsArchitecture(Transform t)
     {
@@ -135,7 +145,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         foreach(var cell in cells)
         {
             var delta=cell.Center-at;delta.y=0;
-            float distance=cell.Skyline?(inside?340:Mathf.Max(SkylineDistance,view.farClipPlane)):(inside?55:DetailDistance);
+            float distance=cell.Skyline?Mathf.Max(SkylineDistance,view.farClipPlane):(inside?55:DetailDistance);
             bool hidden=delta.sqrMagnitude>(distance+23)*(distance+23);
             if(hidden==cell.Hidden)continue;
             cell.Hidden=hidden;
