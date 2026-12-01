@@ -12,6 +12,8 @@ namespace FarAwayHome.Gameplay
             public Color color;
             public float smoothness;
             public string colorProperty;
+            public string glossProperty;
+            public bool skin;
             public bool hadBlock;
             public MaterialPropertyBlock original;
         }
@@ -57,6 +59,7 @@ namespace FarAwayHome.Gameplay
                 if(!renderer.enabled || characters.ContainsKey(renderer) ||
                     (renderer.bounds.center-target.position).sqrMagnitude>radius*radius)continue;
                 var animator=renderer.GetComponentInParent<Animator>();
+                if(!animator)animator=renderer.transform.root.GetComponentInChildren<Animator>(true);
                 if(!animator || !animator.isHuman)continue;
                 var materials=renderer.sharedMaterials;
                 var c=new Character{renderer=renderer,slots=new Slot[materials.Length]};
@@ -64,7 +67,8 @@ namespace FarAwayHome.Gameplay
                 for(int i=0;i<materials.Length;i++)
                 {
                     var m=materials[i];
-                    if(!m || !m.HasProperty("_Smoothness") || m.renderQueue>=3000 || m.IsKeywordEnabled("_EMISSION"))continue;
+                    if(!m || m.renderQueue>=3000 || m.IsKeywordEnabled("_EMISSION"))continue;
+                    string gloss=m.HasProperty("_Smoothness")?"_Smoothness":m.HasProperty("_Glossiness")?"_Glossiness":m.HasProperty("_Gloss")?"_Gloss":null;
                     string n=m.name.ToLowerInvariant();
                     if(n.Contains("eye")||n.Contains("teeth")||n.Contains("tongue")||n.Contains("lash"))continue;
                     string color=m.HasProperty("_BaseColor")?"_BaseColor":m.HasProperty("_Color")?"_Color":null;
@@ -73,9 +77,9 @@ namespace FarAwayHome.Gameplay
                     renderer.GetPropertyBlock(original,i);
                     bool had=!original.isEmpty;
                     if(!had)renderer.GetPropertyBlock(original);
-                    c.slots[i]=new Slot{material=m,colorProperty=color,hadBlock=had,original=original,
+                    c.slots[i]=new Slot{material=m,colorProperty=color,glossProperty=gloss,skin=n.Contains("skin")||n.Contains("face")||n.Contains("body")||n.Contains("head"),hadBlock=had,original=original,
                         color=original.HasColor(color)?original.GetColor(color):m.GetColor(color),
-                        smoothness=original.HasFloat("_Smoothness")?original.GetFloat("_Smoothness"):m.GetFloat("_Smoothness")};
+                        smoothness=gloss==null?0:original.HasFloat(gloss)?original.GetFloat(gloss):m.GetFloat(gloss)};
                     valid=true;
                 }
                 if(valid)characters.Add(renderer,c);
@@ -93,9 +97,17 @@ namespace FarAwayHome.Gameplay
             {
                 if(!c.renderer)continue;
                 var bounds=c.renderer.bounds;
-                bool covered=Physics.Raycast(new Vector3(bounds.center.x,bounds.max.y+.08f,bounds.center.z),Vector3.up,20f,~0,QueryTriggerInteraction.Ignore);
+                // Only nearby solid roofs count; city-scale dome and distant geometry must not block local rain.
+                bool covered=false;
+                foreach(var hit in Physics.RaycastAll(new Vector3(bounds.center.x,bounds.max.y+.15f,bounds.center.z),Vector3.up,5f,~0,QueryTriggerInteraction.Ignore))
+                {
+                    if(hit.collider.transform.IsChildOf(c.renderer.transform.root))continue;
+                    string name=hit.collider.name.ToLowerInvariant();
+                    if(name.Contains("dome")||name.Contains("shield")||name.Contains("boundary"))continue;
+                    covered=true;break;
+                }
                 float desired=covered?0:Mathf.Clamp01(rain*1.5f);
-                c.amount=Mathf.MoveTowards(c.amount,desired,.25f/(desired>c.amount?8f:50f));
+                c.amount=Mathf.MoveTowards(c.amount,desired,.25f/(desired>c.amount?3f:50f));
                 if(c.amount<=0){Restore(c);continue;}
                 any=true;
                 var materials=c.renderer.sharedMaterials;
@@ -105,9 +117,9 @@ namespace FarAwayHome.Gameplay
                     if(s==null || materials[i]!=s.material)continue;
                     c.renderer.GetPropertyBlock(block,i);
                     if(block.isEmpty)c.renderer.GetPropertyBlock(block);
-                    var color=Color.Lerp(s.color,s.color*.83f,c.amount);color.a=s.color.a;
+                    var color=Color.Lerp(s.color,s.color*(s.skin?.78f:.62f),c.amount);color.a=s.color.a;
                     block.SetColor(s.colorProperty,color);
-                    block.SetFloat("_Smoothness",Mathf.Lerp(s.smoothness,Mathf.Max(s.smoothness,.83f),c.amount));
+                    if(s.glossProperty!=null)block.SetFloat(s.glossProperty,Mathf.Lerp(s.smoothness,Mathf.Max(s.smoothness,.97f),c.amount));
                     c.renderer.SetPropertyBlock(block,i);
                 }
             }
