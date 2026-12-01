@@ -14,6 +14,10 @@ namespace FarAwayHome.Gameplay
         AudioSource speaker;
         AudioClip footstep;
         Transform hips, leftSole, rightSole;
+        internal bool IndependentFeet;
+        Transform leftThigh,leftShin,leftFoot,rightThigh,rightShin,rightFoot;
+        float leftGround,rightGround;
+        bool leftValid,rightValid;
         float soleClearance;
         float groundCorrection;
         float nextGroundSample;
@@ -23,6 +27,12 @@ namespace FarAwayHome.Gameplay
         void BindFooting(Animator animator)
         {
             hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            leftThigh=animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            leftShin=animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            leftFoot=animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            rightThigh=animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            rightShin=animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+            rightFoot=animator.GetBoneTransform(HumanBodyBones.RightFoot);
             var leftToe = animator.GetBoneTransform(HumanBodyBones.LeftToes);
             var rightToe = animator.GetBoneTransform(HumanBodyBones.RightToes);
             bool hasToes = leftToe && rightToe;
@@ -34,6 +44,25 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (!hips || !leftSole || !rightSole) return;
+            if(IndependentFeet && CityStreet.Hopping(transform)){groundCorrection=0;return;}
+            if(IndependentFeet && Camera.main && (Camera.main.transform.position-transform.position).sqrMagnitude<900f)
+            {
+                if(Time.time>=nextGroundSample)
+                {
+                    nextGroundSample=Time.time+.08f;
+                    leftValid=CityStreet.LocalGround(transform,leftSole.position,.25f,.45f,out var l);
+                    rightValid=CityStreet.LocalGround(transform,rightSole.position,.25f,.45f,out var r);
+                    leftGround=l.y-.025f;rightGround=r.y-.025f;
+                }
+                float ld=leftValid?leftGround+soleClearance-leftSole.position.y:0;
+                float rd=rightValid?rightGround+soleClearance-rightSole.position.y:0;
+                float pelvis=Mathf.Clamp(Mathf.Min(ld,rd),-.16f,.12f);
+                groundCorrection=Mathf.Lerp(groundCorrection,pelvis,1-Mathf.Exp(-Time.deltaTime*14));
+                hips.position+=Vector3.up*groundCorrection;
+                if(leftValid)SolveLeg(leftThigh,leftShin,leftFoot,leftSole,leftGround+soleClearance);
+                if(rightValid)SolveLeg(rightThigh,rightShin,rightFoot,rightSole,rightGround+soleClearance);
+                return;
+            }
             if(Time.time>=nextGroundSample)
             {
                 nextGroundSample=Time.time+.10f;
@@ -43,6 +72,28 @@ namespace FarAwayHome.Gameplay
             float difference=groundHeight+soleClearance-Mathf.Min(leftSole.position.y,rightSole.position.y);
             groundCorrection=Mathf.Lerp(groundCorrection,Mathf.Clamp(difference,-.35f,.35f),1f-Mathf.Exp(-Time.deltaTime*18f));
             hips.position+=Vector3.up*groundCorrection;
+        }
+
+        static void SolveLeg(Transform thigh,Transform shin,Transform foot,Transform sole,float floor)
+        {
+            if(!thigh || !shin || !foot || !sole)return;
+            float lift=floor-sole.position.y;
+            if(lift<=.005f)return; // preserve the animated swing phase
+            Vector3 a=thigh.position,b=shin.position,c=foot.position;
+            float upper=Vector3.Distance(a,b),lower=Vector3.Distance(b,c);
+            Vector3 target=c+Vector3.up*Mathf.Min(lift,.25f);
+            Vector3 axis=target-a;float distance=axis.magnitude;
+            if(distance<.001f || upper<.001f || lower<.001f)return;
+            axis/=distance;distance=Mathf.Clamp(distance,Mathf.Abs(upper-lower)+.001f,upper+lower-.001f);
+            Vector3 bend=Vector3.ProjectOnPlane(b-a,axis).normalized;
+            if(bend.sqrMagnitude<.01f)bend=Vector3.ProjectOnPlane(thigh.forward,axis).normalized;
+            if(bend.sqrMagnitude<.01f)return;
+            float along=(upper*upper-lower*lower+distance*distance)/(2*distance);
+            Vector3 knee=a+axis*along+bend*Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along));
+            Quaternion rotation=foot.rotation;
+            thigh.rotation=Quaternion.FromToRotation(b-a,knee-a)*thigh.rotation;
+            shin.rotation=Quaternion.FromToRotation(foot.position-shin.position,a+axis*distance-shin.position)*shin.rotation;
+            foot.rotation=rotation;
         }
 
         internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step, bool groundFeet = false)
