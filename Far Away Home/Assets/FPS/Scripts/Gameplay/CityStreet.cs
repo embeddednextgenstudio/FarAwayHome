@@ -54,6 +54,28 @@ namespace FarAwayHome.Gameplay
             return best>float.NegativeInfinity;
         }
 
+        static readonly Collider[] clearanceHits=new Collider[24];
+        static bool ClearBody(Transform actor,Vector3 foot)
+        {
+            int count=Physics.OverlapCapsuleNonAlloc(foot+Vector3.up*.29f,foot+Vector3.up*1.48f,.23f,clearanceHits,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if(count==clearanceHits.Length)return false;
+            for(int i=0;i<count;i++)if(clearanceHits[i] && !clearanceHits[i].transform.IsChildOf(actor))return false;
+            return true;
+        }
+        static bool StepLedge(Transform actor,Vector3 heading,float amount,out Vector3 next)
+        {
+            next=actor.position;
+            var start=actor.position;
+            // Look beyond the capsule radius, not just this frame's tiny stride.
+            if(!LocalGround(actor,start+heading*.48f,.65f,.15f,out var landing))return false;
+            float rise=landing.y-start.y;
+            if(rise<.08f || rise>.65f || !ClearBody(actor,landing) || PrivateResidence.Crosses(start,landing))return false;
+            var raised=start+Vector3.up*rise;
+            if(!ClearBody(actor,raised))return false;
+            next=raised+heading*amount;
+            return ClearBody(actor,next);
+        }
+
         internal static bool Step(Transform actor, Vector3 toward, float amount)
         {
             var offset=Vector3.ProjectOnPlane(toward-actor.position,Vector3.up);
@@ -74,7 +96,11 @@ namespace FarAwayHome.Gameplay
                 bool blocked=false;
                 for(int k=0;k<count;k++)
                     if(obstacleHits[k].collider && !obstacleHits[k].transform.IsChildOf(actor)){blocked=true;break;}
-                if(blocked)continue;
+                if(blocked)
+                {
+                    if(!StepLedge(actor,heading,stride.magnitude,out grounded))continue;
+                }
+                else if(attempt==0 && StepLedge(actor,heading,stride.magnitude,out var ledge))grounded=ledge;
                 actor.SetPositionAndRotation(grounded,Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(heading),220f*Time.deltaTime));
                 return true;
             }
