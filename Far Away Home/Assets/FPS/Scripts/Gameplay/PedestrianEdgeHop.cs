@@ -23,12 +23,20 @@ namespace FarAwayHome.Gameplay
             }
             Active=true;return true;
         }
+        internal static Vector3 Position(Vector3 start,Vector3 end,float t)
+        {
+            float travel=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.18f)/.72f));
+            float lift=Mathf.Max(0,end.y-start.y)+.22f;
+            var point=Vector3.Lerp(start,end,travel);
+            point.y=Mathf.Lerp(start.y,end.y,t)+Mathf.Sin(t*Mathf.PI)*lift;
+            return point;
+        }
         void Update()
         {
             if(!Active)return;
             elapsed+=Time.deltaTime;
             float t=Mathf.Clamp01(elapsed/duration);
-            transform.position=Vector3.Lerp(start,end,t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*.22f);
+            transform.position=Position(start,end,t);
             if(t>=1)Finish(true);
         }
         void Finish(bool landed)
