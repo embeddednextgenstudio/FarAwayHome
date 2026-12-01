@@ -358,8 +358,23 @@ namespace FarAwayHome.Gameplay
             var surroundings=GameObject.Find("FAH Mars Planetary Surroundings");
             var outer=surroundings?surroundings.GetComponentInChildren<MeshRenderer>():null;
             if(outer)bounds.Encapsulate(outer.bounds);
+            // The authored outer invisible walls define safe airspace, not a terrain
+            // renderer (which can cover just one streamed city or decorative mesh).
+            var perimeter=FindAnyObjectByType<MarsDangerBoundary>();
+            if(perimeter && perimeter.WorldMaxXZ.x>perimeter.WorldMinXZ.x &&
+                perimeter.WorldMaxXZ.y>perimeter.WorldMinXZ.y)
+            {
+                var min=perimeter.WorldMinXZ;var max=perimeter.WorldMaxXZ;
+                bounds=new Bounds(new Vector3((min.x+max.x)*.5f,bounds.center.y,(min.y+max.y)*.5f),
+                    new Vector3(max.x-min.x,bounds.size.y,max.y-min.y));
+            }
+            else
+            {
+                // Fallback must include all playable settlements and the lake.
+                bounds.Encapsulate(new Vector3(-344,bounds.center.y,-461));
+                bounds.Encapsulate(new Vector3(1810,bounds.center.y,700));
+            }
             freeFlightBounds=bounds;
-            freeFlightBounds.Expand(new Vector3(-Mathf.Min(240f,bounds.size.x*.25f),0,-Mathf.Min(240f,bounds.size.z*.25f)));
             freeBoundaryReady=true;
             var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader)return;
             freeDust=new GameObject("Free flight distant Martian dust banks");
@@ -615,12 +630,12 @@ namespace FarAwayHome.Gameplay
             if(!freeInSpace&&freeBoundaryReady){
                 Vector3 p=freeJet.position;
                 float distance=Mathf.Min(p.x-freeFlightBounds.min.x,freeFlightBounds.max.x-p.x,p.z-freeFlightBounds.min.z,freeFlightBounds.max.z-p.z);
-                if(freeTurning||distance<220f){
+                if(freeTurning||distance<35f){
                     Color old=GUI.color;
                     GUI.color=new Color(1f,.75f,.36f,1f);
                     var style=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,wordWrap=true,fontSize=Mathf.Clamp(Screen.height/42,14,24)};
                     GUI.Box(new Rect(Screen.width*.19f,85f,Screen.width*.62f,76f),
-                        freeTurning?"SEVERE DUST STORM · VISIBILITY CRITICAL\\nAutopilot initiating emergency turnaround.":"WARNING · SEVERE DUST STORM AHEAD\\nDangerous flight conditions. Turn back to safe airspace.",style);
+                        freeTurning?"SEVERE DUST STORM · VISIBILITY CRITICAL\nAutopilot initiating emergency turnaround.":"WARNING · SEVERE DUST STORM AHEAD\nDangerous flight conditions. Turn back to safe airspace.",style);
                     GUI.color=old;
                 }
             }
