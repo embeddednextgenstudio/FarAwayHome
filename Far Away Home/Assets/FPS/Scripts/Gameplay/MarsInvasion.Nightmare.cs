@@ -44,6 +44,11 @@ namespace FarAwayHome.Gameplay
             {
                 TakeCamera();
                 homeFade=1f;
+                cinema.clearFlags=CameraClearFlags.SolidColor;
+                cinema.backgroundColor=new Color(.025f,.03f,.04f);
+                cinema.cullingMask=1<<31;
+                cinema.nearClipPlane=.025f;
+                cinema.farClipPlane=8f;
                 nightmareStage=new GameObject("Maxime - The Nightmare");
                 nightmareStage.SetActive(false);
                 var actor=Instantiate(companion.gameObject,nightmareStage.transform);
@@ -59,6 +64,7 @@ namespace FarAwayHome.Gameplay
                 animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
                 for(int i=1;i<animator.layerCount;i++) animator.SetLayerWeight(i,0);
                 actor.transform.SetPositionAndRotation(anchor.position,anchor.rotation);
+                foreach(var child in actor.GetComponentsInChildren<Transform>(true))child.gameObject.layer=31;
                 actor.SetActive(true);
                 nightmareStage.SetActive(true);
                 foreach(var renderer in originalRenderers) if(renderer)renderer.enabled=false;
@@ -68,6 +74,7 @@ namespace FarAwayHome.Gameplay
                 var lightObject=new GameObject("Nightmare key light");
                 lightObject.transform.SetParent(nightmareStage.transform);
                 var key=lightObject.AddComponent<Light>();
+                key.cullingMask=1<<31;
                 key.type=LightType.Point;key.range=3f;key.intensity=2f;key.color=new Color(.55f,.65f,1f);
                 int seated=Animator.StringToHash("Home Seated Idle");
                 if(animator.HasState(0,seated))animator.Play(seated,0,0);
@@ -119,6 +126,7 @@ namespace FarAwayHome.Gameplay
                 {
                     var part=GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     part.transform.SetParent(snake.transform);
+                    part.layer=31;
                     var collider=part.GetComponent<Collider>();if(collider)collider.enabled=false;
                     part.GetComponent<Renderer>().sharedMaterial=material;
                     float radius=i==0?.032f:Mathf.Lerp(.022f,.009f,i/24f);
@@ -130,18 +138,25 @@ namespace FarAwayHome.Gameplay
                 {
                     if(Keyboard.current?.escapeKey.wasPressedThisFrame==true || Gamepad.current?.buttonEast.wasPressedThisFrame==true){nightmareSkip=true;break;}
                     float t=Time.unscaledTime-at;
-                    var forward=actor.forward;
-                    var mouth=head.position-Vector3.up*.085f+forward*.095f;
+                    var leftEye=animator.GetBoneTransform(HumanBodyBones.LeftEye);
+                    var rightEye=animator.GetBoneTransform(HumanBodyBones.RightEye);
+                    var right=leftEye && rightEye?(rightEye.position-leftEye.position).normalized:actor.right;
+                    var forward=Vector3.Cross(right,Vector3.up).normalized;
+                    if(forward.sqrMagnitude<.5f)forward=actor.forward;
+                    var eyes=leftEye && rightEye?(leftEye.position+rightEye.position)*.5f:head.position+Vector3.up*.035f+forward*.08f;
+                    var mouth=eyes-Vector3.up*.075f+forward*.018f;
                     if(jaw)jaw.localRotation=jawRotation*Quaternion.Euler(18f+3f*Mathf.Sin(t*5f),0,0);
-                    float length=.24f+.025f*Mathf.Sin(t*2.1f);
+                    float length=.24f;
                     for(int i=0;i<pieces.Length;i++)
                     {
                         float u=1-i/24f;
-                        pieces[i].position=mouth+forward*(u*length)+actor.right*(Mathf.Sin(u*9f-t*3f)*u*.065f)-Vector3.up*(u*u*.12f);
+                        pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f)-Vector3.up*(u*u*.12f);
                         pieces[i].rotation=Quaternion.LookRotation(forward);
                     }
                     var focus=mouth+Vector3.up*.065f;
-                    var offset=forward*.65f+actor.right*.10f+Vector3.up*(.025f*Mathf.Sin(t*4f));
+                    var offset=forward*.55f;
+                    NightmareGrip(animator, true, mouth+forward*.13f-Vector3.up*.04f-right*.025f);
+                    NightmareGrip(animator, false, mouth+forward*.19f-Vector3.up*.075f+right*.025f);
                     if(cinema){cinema.fieldOfView=38;cinema.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));}
                     if(key)key.transform.position=focus+offset*.7f;
                     yield return null;
@@ -152,6 +167,19 @@ namespace FarAwayHome.Gameplay
                 if(jaw)jaw.localRotation=jawRotation;
                 if(snake)Destroy(snake);
                 if(material)Destroy(material);
+            }
+        }
+
+        static void NightmareGrip(Animator animator,bool left,Vector3 target)
+        {
+            var upper=animator.GetBoneTransform(left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm);
+            var lower=animator.GetBoneTransform(left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm);
+            var hand=animator.GetBoneTransform(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand);
+            if(!upper || !lower || !hand)return;
+            for(int i=0;i<5;i++)
+            {
+                lower.rotation=Quaternion.FromToRotation(hand.position-lower.position,target-lower.position)*lower.rotation;
+                upper.rotation=Quaternion.FromToRotation(hand.position-upper.position,target-upper.position)*upper.rotation;
             }
         }
 
