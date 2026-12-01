@@ -34,19 +34,51 @@ namespace FarAwayHome.Gameplay
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         }
 
+        static readonly RaycastHit[] groundHits=new RaycastHit[24];
+        static readonly RaycastHit[] obstacleHits=new RaycastHit[16];
+        internal static bool LocalGround(Transform actor, Vector3 requested, float rise, float drop, out Vector3 point)
+        {
+            point=requested;
+            int count=Physics.RaycastNonAlloc(requested+Vector3.up*(rise+.08f),Vector3.down,groundHits,rise+drop+.08f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            float best=float.NegativeInfinity;
+            for(int i=0;i<count;i++)
+            {
+                var h=groundHits[i];
+                if(!h.collider || h.transform.IsChildOf(actor) || h.collider.attachedRigidbody ||
+                    h.normal.y<.73f || h.point.y>requested.y+rise || h.point.y<requested.y-drop)continue;
+                if(h.transform.GetComponentInParent<Animator>() || h.transform.GetComponentInParent<UnityEngine.AI.NavMeshAgent>())continue;
+                if(h.point.y<=best)continue;
+                best=h.point.y;point=h.point+Vector3.up*.025f;
+            }
+            return best>float.NegativeInfinity;
+        }
+
         internal static bool Step(Transform actor, Vector3 toward, float amount)
         {
             var offset=Vector3.ProjectOnPlane(toward-actor.position,Vector3.up);
             if(offset.sqrMagnitude<.01f)return true;
-            var stride=Vector3.ClampMagnitude(offset,amount);
-            if(Physics.SphereCast(actor.position+Vector3.up*.61f,.22f,stride.normalized,out var hit,
-                   stride.magnitude+.11f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
-                !hit.transform.IsChildOf(actor)) return false;
-            if(!Ground(actor.position+stride,.62f,out var grounded) ||
-                Mathf.Abs(grounded.y-actor.position.y)>.24f ||
-                PrivateResidence.Crosses(actor.position, grounded)) return false;
-            actor.SetPositionAndRotation(grounded,Quaternion.LookRotation(stride));
-            return true;
+            if(amount<=0)return true;
+            var direction=offset.normalized;
+            for(int attempt=0;attempt<5;attempt++)
+            {
+                float angle=attempt==0?0:((attempt%2==1)?1:-1)*((attempt+1)/2)*30f;
+                var heading=Quaternion.Euler(0,angle,0)*direction;
+                var stride=heading*Mathf.Min(offset.magnitude,amount);
+                if(!LocalGround(actor,actor.position+stride,.34f,.42f,out var grounded) ||
+                    PrivateResidence.Crosses(actor.position,grounded))continue;
+                float floor=Mathf.Max(actor.position.y,grounded.y);
+                var origin=new Vector3(actor.position.x,floor+.63f,actor.position.z);
+                int count=Physics.CapsuleCastNonAlloc(origin,origin+Vector3.up*.75f,.23f,heading,obstacleHits,
+                    stride.magnitude+.08f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                bool blocked=false;
+                for(int k=0;k<count;k++)
+                    if(obstacleHits[k].collider && !obstacleHits[k].transform.IsChildOf(actor)){blocked=true;break;}
+                if(blocked)continue;
+                actor.SetPositionAndRotation(grounded,Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(heading),220f*Time.deltaTime));
+                return true;
+            }
+            return false;
         }
     }
 }
