@@ -31,8 +31,12 @@ public sealed class LakeResortWorld:MonoBehaviour {
      while(true){
          if(Time.unscaledTime>=nextScan){
              nextScan=Time.unscaledTime+8f;
+             dressed.RemoveWhere(t=>!t);
+             active.RemoveAll(t=>!t);
+             lamps.RemoveAll(l=>!l);
+             accents.RemoveAll(m=>!m);
              foreach(var t in FindObjectsByType<Transform>(FindObjectsSortMode.None)){
-                 if(t.name!="Tower core"||!t.GetComponent<Renderer>()||!dressed.Add(t))continue;
+                 if(!t || t.name!="Tower core"||!t.GetComponent<Renderer>()||!dressed.Add(t))continue;
                  var root=DressCityTower(t,accents);
                  if(root){
                      active.Add(root);
@@ -48,6 +52,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
              foreach(var lamp in lamps)if(lamp)lamp.enabled=(lamp.transform.position-eye).sqrMagnitude<45f*45f;
          }
          for(int i=0;i<accents.Count;i++){
+             if(!accents[i])continue;
              float phase=Mathf.Repeat(Time.unscaledTime+i*2.731f,7f+(i%5));
              float glow=phase<.12f||phase>.24f&&phase<.36f?.08f:1f;
              if(towerDamage.TryGetValue(accents[i],out float until)&&Time.time<until)glow=Time.time<until-8f?0f:Mathf.PingPong(Time.time*5f,1f);
