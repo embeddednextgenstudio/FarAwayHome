@@ -34,6 +34,58 @@ namespace FarAwayHome.Gameplay
         public bool EnableSandstorms = true;
         public bool UseVertexDustCards = true;
         FAHWeatherCards dustCards;
+        [Header("Terraforming shields")]
+        public bool ShowTerraformingDomes = true;
+        public Vector3[] DomeCenters = { new Vector3(21,-14,-96), new Vector3(1160,-8,-55) };
+        public Vector2[] DomeSizes = { new Vector2(365,270), new Vector2(410,290) };
+        GameObject domeRoot;
+        Mesh domeMesh;
+        Material domeMaterial;
+        void BuildTerraformingDomes()
+        {
+            if(!ShowTerraformingDomes || domeRoot)return;
+            var shader=Resources.Load<Shader>("FAHTerraformingDome");
+            if(!shader || !shader.isSupported)return;
+            domeRoot=new GameObject("Mars terraforming atmosphere shields");
+            domeMaterial=new Material(shader);
+            const int rings=32, segments=96;
+            var vertices=new Vector3[(rings+1)*(segments+1)];
+            var triangles=new int[rings*segments*6];
+            int k=0;
+            for(int y=0;y<=rings;y++)
+            {
+                float a=y*Mathf.PI*.5f/rings;
+                for(int x=0;x<=segments;x++)
+                {
+                    float b=x*Mathf.PI*2/segments;
+                    vertices[y*(segments+1)+x]=new Vector3(Mathf.Cos(a)*Mathf.Cos(b),Mathf.Sin(a),Mathf.Cos(a)*Mathf.Sin(b));
+                    if(y==rings || x==segments)continue;
+                    int i=y*(segments+1)+x,j=i+segments+1;
+                    triangles[k++]=i;triangles[k++]=j;triangles[k++]=i+1;
+                    triangles[k++]=i+1;triangles[k++]=j;triangles[k++]=j+1;
+                }
+            }
+            domeMesh=new Mesh{name="Terraforming hemisphere"};
+            domeMesh.vertices=vertices;domeMesh.normals=vertices;domeMesh.triangles=triangles;domeMesh.RecalculateBounds();
+            for(int i=0;i<Mathf.Min(DomeCenters.Length,DomeSizes.Length);i++)
+            {
+                var go=new GameObject("City "+(i+1)+" atmospheric shield");
+                go.transform.SetParent(domeRoot.transform,false);
+                go.transform.position=DomeCenters[i];
+                go.transform.localScale=new Vector3(DomeSizes[i].x,DomeSizes[i].y,DomeSizes[i].x);
+                go.AddComponent<MeshFilter>().sharedMesh=domeMesh;
+                var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=domeMaterial;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows=false;
+            }
+        }
+        void ReleaseTerraformingDomes()
+        {
+            if(domeRoot){domeRoot.SetActive(false);Destroy(domeRoot);}
+            if(domeMesh)Destroy(domeMesh);
+            if(domeMaterial)Destroy(domeMaterial);
+            domeRoot=null;domeMesh=null;domeMaterial=null;
+        }
         [Min(10f)] public float AverageClearSeconds = 240f;
         [Min(5f)] public float StormDurationSeconds = 65f;
         [Min(1f)] public float TransitionSeconds = 12f;
@@ -79,6 +131,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!Application.isPlaying) return;
             Capture();
+            BuildTerraformingDomes();
             dustCards = new FAHWeatherCards(transform);
             clearInterval = NextClearInterval();
             timer = 0f;
@@ -164,6 +217,7 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            ReleaseTerraformingDomes();
             dustCards?.Dispose(); dustCards=null;
             if (!stored) return;
             if (dustFallback)
@@ -205,6 +259,8 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!Application.isPlaying) return;
+            if(ShowTerraformingDomes && !domeRoot)BuildTerraformingDomes();
+            if(domeRoot && domeRoot.activeSelf!=ShowTerraformingDomes)domeRoot.SetActive(ShowTerraformingDomes);
             float dt = Time.deltaTime;
             if (AdvanceTime) TimeOfDay = Mathf.Repeat(TimeOfDay + dt * 24f / Mathf.Max(60f,FullDaySeconds),24f);
             UpdateWeather(dt);
