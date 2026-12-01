@@ -88,6 +88,8 @@ namespace FarAwayHome.Gameplay
                 accepted.Add(point);
                 GameObject npc = Instantiate(available[random.Next(available.Count)],
                     point, Quaternion.Euler(0f, random.Next(0, 360), 0f), transform);
+                // Normalize legacy oversized civilian prefabs while retaining smaller variants.
+                npc.transform.localScale = Vector3.one * Mathf.Clamp(npc.transform.localScale.x, .93f, 1f);
                 npc.name = "UMA Colony Civilian " + (created + 1).ToString("00");
                 MarsUmaCivilian civilian = npc.GetComponent<MarsUmaCivilian>();
                 if (civilian == null) civilian = npc.AddComponent<MarsUmaCivilian>();
