@@ -85,17 +85,28 @@ namespace Unity.FPS.UI
         void OnGUI()
         {
             if(!MenuRoot || !MenuRoot.activeInHierarchy || (ControlImage && ControlImage.activeSelf))return;
-            float scale=Mathf.Clamp(Screen.height/1080f,.65f,1.5f);
+            float scale=Screen.height/1080f;
             var old=GUI.matrix;
+            var oldDepth=GUI.depth;
+            GUI.depth=-100;
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            float width=220f,height=208f;
-            GUILayout.BeginArea(new Rect(Screen.width/scale-width-18f,Screen.height/scale-height-18f,width,height),GUI.skin.box);
-            GUILayout.Label("WEATHER");
+            float width=Mathf.Min(900f,Screen.width/scale*.60f);
+            GUILayout.BeginArea(new Rect(40f,Screen.height/scale*.60f,width,150f),GUI.skin.box);
             int selected=FAHRegionalPrecipitation.WeatherOverride;
+            GUILayout.Label("WEATHER  /  "+WeatherChoices[selected].ToUpperInvariant());
+            GUILayout.BeginHorizontal();
             for(int i=0;i<WeatherChoices.Length;i++)
-                if(GUILayout.Toggle(selected==i,WeatherChoices[i],GUI.skin.button,GUILayout.Height(30f)) && selected!=i)
+            {
+                var oldColor=GUI.backgroundColor;
+                if(selected==i)GUI.backgroundColor=Color.cyan;
+                if(GUILayout.Button(WeatherChoices[i],GUILayout.Height(46f)))
                     FAHRegionalPrecipitation.SetWeatherOverride(i);
+                GUI.backgroundColor=oldColor;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Manual weather applies immediately. Automatic restores the normal cycle.");
             GUILayout.EndArea();
+            GUI.depth=oldDepth;
             GUI.matrix=old;
         }
 
