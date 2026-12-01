@@ -37,8 +37,8 @@ namespace FarAwayHome.Gameplay
             float aftermath = Mathf.Max(0f, time - 1.58f);
             cinema.backgroundColor = Color.Lerp(new Color(.064f,.094f,.16f), new Color(1f,.79f,.57f), flare);
             float travel = Mathf.SmoothStep(0f, 1f, time / NewYorkSeconds);
-            var eye = newYork.TransformPoint(new Vector3(-17f + travel * 14f, 5f + travel * 5f, -91f + travel * 9f));
-            var focus = newYork.TransformPoint(new Vector3(2f, 14f, 21f));
+            var eye = newYork.TransformPoint(new Vector3(0f, 1.72f, -49f + travel * 2f));
+            var focus = newYork.TransformPoint(new Vector3(0f, Mathf.Lerp(2.1f, 43f, Mathf.SmoothStep(0f,1f,aftermath/3.5f)), 29f));
             if (aftermath > 0f)
                 eye += new Vector3(Mathf.Sin(aftermath*23f), Mathf.Sin(aftermath*31f) * .75f, 0f) *
                     Mathf.Max(0f, .56f - aftermath * .13f);
@@ -87,6 +87,28 @@ namespace FarAwayHome.Gameplay
             keyLight.intensity = 5f;
             keyLight.color = new Color(.57f,.72f,1f);
             keyLight.cullingMask = 1 << layer;
+            var asphalt = Palette(new Color(.075f,.083f,.09f));
+            var pavement = Palette(new Color(.24f,.25f,.27f));
+            var paint = Palette(new Color(.72f,.73f,.70f));
+            var yellow = Palette(new Color(.65f,.48f,.12f));
+            Part(newYork,"Street asphalt",PrimitiveType.Cube,new(0,-.08f,-18f),new(18f,.15f,100f),asphalt);
+            foreach (int side in new[]{-1,1})
+            {
+                Part(newYork,"Sidewalk",PrimitiveType.Cube,new(side*11f,.08f,-18f),new(4f,.3f,100f),pavement);
+                Part(newYork,"Center road marking",PrimitiveType.Cube,new(side*.18f,.008f,-18f),new(.09f,.015f,100f),yellow);
+                for(int block=0;block<7;block++)
+                {
+                    float z=-48f+block*13f;
+                    float h=20f+(block*7%17);
+                    var facade=silhouettes[block%3];
+                    Part(newYork,"Street tower",PrimitiveType.Cube,new(side*19f,h*.5f,z),new(12f,h,11f),facade);
+                    for(int floor=1;floor<h/2f;floor++)
+                    for(int bay=-2;bay<=2;bay++)
+                        Part(newYork,"Street facade window",PrimitiveType.Cube,new(side*12.98f,floor*2f,z+bay*1.9f),new(.04f,.85f,.9f),(floor+bay+block)%4==0?window:ground);
+                }
+            }
+            for(int stripe=-6;stripe<=6;stripe++)
+                Part(newYork,"Crosswalk stripe",PrimitiveType.Cube,new(stripe*1.2f,.012f,-42f),new(.62f,.018f,2.4f),paint);
             var seed = new System.Random(11882);
             for (int row = 0; row < 3; row++)
             for (int block = -11; block <= 11; block++)
@@ -111,14 +133,14 @@ namespace FarAwayHome.Gameplay
             Part(newYork,"Crowned tower",PrimitiveType.Cube,new(24f,14.5f,36f),new(9f,29f,7f),silhouettes[2]);
             Part(newYork,"Crown steps",PrimitiveType.Cube,new(24f,31f,36f),new(6f,4f,4f),silhouettes[1]);
             Part(newYork,"Crown spire",PrimitiveType.Cube,new(24f,35.5f,36f),new(1f,5f,1f),silhouettes[2]);
-            Part(newYork,"Harbor bridge deck",PrimitiveType.Cube,new(21f,3.2f,-14f),new(119f,1f,3.4f),silhouettes[2]);
+            Part(newYork,"Harbor bridge deck",PrimitiveType.Cube,new(21f,3.2f,58f),new(119f,1f,3.4f),silhouettes[2]);
             foreach (int x in new[] {-18, 28, 71})
             {
-                Part(newYork,"Bridge pier",PrimitiveType.Cube,new(x,7f,-14),new(2f,16f,4f),silhouettes[1]);
+                Part(newYork,"Bridge pier",PrimitiveType.Cube,new(x,7f,58f),new(2f,16f,4f),silhouettes[1]);
                 for (int j = 1; j < 6; j++)
                 {
                     float y = Mathf.Lerp(14f,4f,j/6f);
-                    Part(newYork,"Suspension cable tie",PrimitiveType.Cube,new(x+j*3.2f,3.8f+y*.38f,-14),
+                    Part(newYork,"Suspension cable tie",PrimitiveType.Cube,new(x+j*3.2f,3.8f+y*.38f,58f),
                         new(.14f,y*.76f,.17f),silhouettes[2]);
                 }
             }
