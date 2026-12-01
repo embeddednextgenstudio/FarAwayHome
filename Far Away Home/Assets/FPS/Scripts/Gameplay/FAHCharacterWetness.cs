@@ -29,7 +29,8 @@ namespace FarAwayHome.Gameplay
         readonly Dictionary<SkinnedMeshRenderer,Character> characters=new();
         readonly List<SkinnedMeshRenderer> stale=new();
         readonly MaterialPropertyBlock block=new();
-        float nextScan,nextTick;
+        float nextScan,nextTick,nextReport;
+        Material invisible;
         void Restore(Character c)
         {
             if(c.overlay)Object.Destroy(c.overlay.gameObject);
@@ -66,6 +67,7 @@ namespace FarAwayHome.Gameplay
                     (renderer.bounds.center-target.position).sqrMagnitude>radius*radius)continue;
                 var animator=renderer.GetComponentInParent<Animator>();
                 if(!animator)animator=renderer.transform.root.GetComponentInChildren<Animator>(true);
+                if(!animator && renderer.rootBone)animator=renderer.rootBone.GetComponentInParent<Animator>();
                 if(!animator || !animator.isHuman)continue;
                 var materials=renderer.sharedMaterials;
                 var c=new Character{renderer=renderer,slots=new Slot[materials.Length]};
@@ -97,27 +99,24 @@ namespace FarAwayHome.Gameplay
             var shader=Resources.Load<Shader>("FAHCharacterRainOverlay");
             if(!shader || !shader.isSupported || !c.renderer.sharedMesh)return;
             var source=c.renderer.sharedMesh;
-            if(!source.isReadable)return;
-            var indices=new List<int>();
-            for(int i=0;i<c.slots.Length && i<source.subMeshCount;i++)
-                if(c.slots[i]!=null && source.GetTopology(i)==MeshTopology.Triangles)
-                    indices.AddRange(source.GetTriangles(i));
-            if(indices.Count==0)return;
-            c.mesh=Object.Instantiate(source);
-            c.mesh.subMeshCount=1;
-            c.mesh.SetTriangles(indices,0,false);
+            // Reuse the imported mesh directly, including non-readable meshes.
+            if(!invisible)invisible=new Material(shader);
+            invisible.SetFloat("_Wetness",0);
             var go=new GameObject("Rain water overlay");
             go.layer=c.renderer.gameObject.layer;
             go.transform.SetParent(c.renderer.transform,false);
             c.overlay=go.AddComponent<SkinnedMeshRenderer>();
-            c.overlay.sharedMesh=c.mesh;
+            c.overlay.sharedMesh=source;
             c.overlay.bones=c.renderer.bones;
             c.overlay.rootBone=c.renderer.rootBone;
             c.overlay.localBounds=c.renderer.localBounds;
             c.overlay.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             c.overlay.receiveShadows=false;
             c.water=new Material(shader);
-            c.overlay.sharedMaterial=c.water;
+            var passes=new Material[source.subMeshCount];
+            for(int i=0;i<passes.Length;i++)passes[i]=i<c.slots.Length && c.slots[i]!=null?c.water:invisible;
+            c.overlay.sharedMaterials=passes;
+            Debug.Log("[RainWetness] Overlay attached: "+c.renderer.name+" readable="+source.isReadable);
         }
         public void Tick(Transform target,float rain,float radius)
         {
@@ -146,7 +145,8 @@ namespace FarAwayHome.Gameplay
                 if((bounds.center-target.position).sqrMagnitude<18f*18f)
                 {
                     Overlay(c);
-                    if(c.overlay){c.overlay.enabled=true;c.water.SetFloat("_Wetness",c.amount);}
+                    if(c.overlay){c.overlay.enabled=c.renderer.enabled;c.water.SetFloat("_Wetness",c.amount);
+                        for(int i=0;i<c.renderer.sharedMesh.blendShapeCount;i++)c.overlay.SetBlendShapeWeight(i,c.renderer.GetBlendShapeWeight(i));}
                 }
                 else if(c.overlay)c.overlay.enabled=false;
                 any=true;
@@ -163,12 +163,20 @@ namespace FarAwayHome.Gameplay
                     c.renderer.SetPropertyBlock(block,i);
                 }
             }
+            if(rain>.01f && Time.time>=nextReport)
+            {
+                nextReport=Time.time+10f;
+                int overlays=0;float max=0;
+                foreach(var c in characters.Values){if(c.overlay && c.overlay.enabled)overlays++;max=Mathf.Max(max,c.amount);}
+                Debug.Log("[RainWetness] rain="+rain+" tracked="+characters.Count+" overlays="+overlays+" wetness="+max);
+            }
             if(!any && rain<=.001f)Dispose();
         }
         public void Dispose()
         {
             foreach(var c in characters.Values)Restore(c);
-            characters.Clear();stale.Clear();nextScan=nextTick=0;
+            characters.Clear();stale.Clear();nextScan=nextTick=nextReport=0;
+            if(invisible)Object.Destroy(invisible);invisible=null;
         }
     }
 }
