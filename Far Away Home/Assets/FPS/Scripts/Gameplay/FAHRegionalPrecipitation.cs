@@ -12,6 +12,8 @@ namespace FarAwayHome.Gameplay
         [Header("Weather")]
         public WeatherMode Mode = WeatherMode.Clear;
         public bool AutomaticWeather = true;
+        public bool UseVertexWeatherCards = true;
+        FAHWeatherCards weatherCards;
         [Min(10f)] public float ChangeEverySeconds = 180f;
         [Min(1f)] public float TransitionSeconds = 8f;
         [Range(0f,1f)] public float WeatherIntensity = .65f;
@@ -181,7 +183,7 @@ namespace FarAwayHome.Gameplay
         WeatherMode lastMode;
         void OnEnable()
         {
-            if(Application.isPlaying)ConfigureRain();
+            if(Application.isPlaying) { ConfigureRain(); weatherCards = new FAHWeatherCards(transform); }
             timer = 0f;
             lightningTimer = Random.Range(MinimumLightningInterval, Mathf.Max(MinimumLightningInterval,MaximumLightningInterval));
             lastMode = Mode;
@@ -189,6 +191,7 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            weatherCards?.Dispose(); weatherCards=null;
             RestoreWetSurfaces();
             if(rainAudio)rainAudio.Stop();
             if(splashes)splashes.Clear();
@@ -224,9 +227,11 @@ namespace FarAwayHome.Gameplay
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
             UpdateWetSurfaces(dt);
-            SetEmission(RainParticles,rainAmount * 1250f);
+            bool cards = UseVertexWeatherCards && weatherCards != null && weatherCards.Valid;
+            weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
+            SetEmission(RainParticles,cards?0:rainAmount * 1250f);
             UpdateRainDetail();
-            SetEmission(SnowParticles,snowAmount * 55f);
+            SetEmission(SnowParticles,cards?0:snowAmount * 55f);
             if (Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
             {
                 lightningTimer -= dt;
