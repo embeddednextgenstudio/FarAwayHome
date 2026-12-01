@@ -282,6 +282,7 @@ namespace FarAwayHome.Gameplay
             if (StreetFallback && Time.time >= nextEdgeProbe && agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance > agent.stoppingDistance + .5f)
             {
                 nextEdgeProbe = Time.time + .45f;
+                if (locomotion.Anticipate(agent.steeringTarget)) return;
                 if (agent.velocity.sqrMagnitude < .36f && locomotion.Assist()) return;
             }
             if(Time.time>=nextProgressCheck)
@@ -524,7 +525,7 @@ namespace FarAwayHome.Gameplay
         {
             if (PassiveDialogue) return;
             if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
-            if (CivilianEvacuation.Tick(transform, agent, out _)) return;
+            if (CivilianEvacuation.IsAlarmed(transform)) return;
             if (!simulate) return;
             if (!animator) animator = GetComponentInChildren<Animator>();
             Vector3 delta = transform.position - lastPosition;
@@ -550,6 +551,7 @@ namespace FarAwayHome.Gameplay
                         }
                         neutralMotion = gameObject.AddComponent<PenalColonyActor>();
                         neutralMotion.Bind(animator, locomotion.Idle, locomotion.Walk, null, groundFeet: true);
+                        neutralMotion.IndependentFeet = true;
                     }
                     neutralAnimator = animator;
                     neutralAvatar = animator.avatar;
