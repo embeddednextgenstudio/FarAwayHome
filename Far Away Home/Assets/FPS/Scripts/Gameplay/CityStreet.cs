@@ -62,18 +62,41 @@ namespace FarAwayHome.Gameplay
             for(int i=0;i<count;i++)if(clearanceHits[i] && !clearanceHits[i].transform.IsChildOf(actor))return false;
             return true;
         }
-        static bool StepLedge(Transform actor,Vector3 heading,float amount,out Vector3 next)
+        internal static bool StepLedge(Transform actor,Vector3 heading,float amount,out Vector3 next)
         {
             next=actor.position;
             var start=actor.position;
-            // Look beyond the capsule radius, not just this frame's tiny stride.
-            if(!LocalGround(actor,start+heading*.48f,.65f,.15f,out var landing))return false;
-            float rise=landing.y-start.y;
-            if(rise<.08f || rise>.65f || !ClearBody(actor,landing) || PrivateResidence.Crosses(start,landing))return false;
-            var raised=start+Vector3.up*rise;
-            if(!ClearBody(actor,raised))return false;
-            next=raised+heading*amount;
-            return ClearBody(actor,next);
+            heading=Vector3.ProjectOnPlane(heading,Vector3.up).normalized;
+            if(heading.sqrMagnitude<.5f)return false;
+            for(float reach=.28f;reach<=.81f;reach+=.13f)
+            {
+                if(!LocalGround(actor,start+heading*reach,.65f,.12f,out var landing))continue;
+                float rise=landing.y-start.y;
+                if(rise<.045f || rise>.65f || !ClearBody(actor,landing) || PrivateResidence.Crosses(start,landing))continue;
+                var raised=start+Vector3.up*rise;
+                if(!ClearBody(actor,raised))continue;
+                // Sweep the raised body across the edge, including the landing.
+                int count=Physics.CapsuleCastNonAlloc(raised+Vector3.up*.29f,raised+Vector3.up*1.48f,.23f,heading,obstacleHits,reach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                bool blocked=count==obstacleHits.Length;
+                for(int k=0;k<count;k++)if(obstacleHits[k].collider&&!obstacleHits[k].transform.IsChildOf(actor))blocked=true;
+                if(blocked)continue;
+                next=landing;
+                return true;
+            }
+            return false;
+        }
+
+        internal static bool AssistAgent(Transform actor,UnityEngine.AI.NavMeshAgent agent)
+        {
+            if(!agent || !agent.enabled || !agent.isOnNavMesh || agent.isStopped || agent.pathPending || !agent.hasPath)return false;
+            var heading=agent.steeringTarget-actor.position;
+            if(!StepLedge(actor,heading,.1f,out var landing))return false;
+            var filter=new UnityEngine.AI.NavMeshQueryFilter{agentTypeID=agent.agentTypeID,areaMask=agent.areaMask};
+            if(!UnityEngine.AI.NavMesh.SamplePosition(landing,out var hit,.25f,filter) || Mathf.Abs(hit.position.y-landing.y)>.15f || PrivateResidence.Crosses(actor.position,hit.position))return false;
+            var destination=agent.destination;
+            if(!agent.Warp(hit.position))return false;
+            agent.SetDestination(destination);
+            return true;
         }
 
         internal static bool Step(Transform actor, Vector3 toward, float amount)
@@ -88,7 +111,11 @@ namespace FarAwayHome.Gameplay
                 var heading=Quaternion.Euler(0,angle,0)*direction;
                 var stride=heading*Mathf.Min(offset.magnitude,amount);
                 if(!LocalGround(actor,actor.position+stride,.34f,.42f,out var grounded) ||
-                    PrivateResidence.Crosses(actor.position,grounded))continue;
+                    PrivateResidence.Crosses(actor.position,grounded))
+                {
+                    if(StepLedge(actor,heading,stride.magnitude,out var assisted)){actor.position=assisted;return true;}
+                    continue;
+                }
                 float floor=Mathf.Max(actor.position.y,grounded.y);
                 var origin=new Vector3(actor.position.x,floor+.63f,actor.position.z);
                 int count=Physics.CapsuleCastNonAlloc(origin,origin+Vector3.up*.75f,.23f,heading,obstacleHits,
