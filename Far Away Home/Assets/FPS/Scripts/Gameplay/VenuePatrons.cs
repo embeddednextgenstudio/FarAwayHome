@@ -21,6 +21,7 @@ namespace FarAwayHome.Gameplay
             new[]{"The city looks beautiful from here at night.","Funny how different it feels when you are not rushing to work.","We should make this a regular thing.","Agreed. Same place next week?"},
             new[]{"I heard the pilots have been busy lately.","I hope they all get home safely.","Everyone deserves a quiet evening once in a while.","Here is to quiet evenings."}
         };
+        MountedVehicleCrew socialSpeaker;
         AudioSource campfireVoice;
         CompanionAudioLipSync campfireLip;
         void StopCampfireVoice()
@@ -75,12 +76,29 @@ namespace FarAwayHome.Gameplay
             if(matching.Count==0){nextLine=Time.unscaledTime+3f; if(++turn>=lines.Length){turn=0;conversation=(conversation+1)%CampfireLines.Length;} return;}
             var speaker=matching[(turn/2)%matching.Count];
             if(!speaker.Driver){nextLine=Time.unscaledTime+2f;return;}
+            socialSpeaker=speaker;
             string line=lines[turn];
             caption="Guest "+(patrons.IndexOf(speaker)+1)+": "+line;
             float duration=Mathf.Max(Mathf.Clamp(line.Length*.065f,3.2f,8f),SpeakCampfire(speaker,turn+1,line)+.2f);
             captionUntil=Time.unscaledTime+duration;
             nextLine=captionUntil+1.2f;
             if(++turn>=lines.Length){turn=0;conversation=(conversation+1)%CampfireLines.Length;nextLine+=18f;}
+        }
+        float nextSocialPose;
+        void LateUpdate()
+        {
+            if(!CampfireConversation || Time.timeScale<=0 || Time.time<nextSocialPose)return;
+            nextSocialPose=Time.time+1f/20f;
+            bool talking=Time.unscaledTime<captionUntil && !string.IsNullOrEmpty(caption);
+            for(int i=0;i<patrons.Count;i++)
+            {
+                var crew=patrons[i];
+                float phase=Time.time+i*2.37f;
+                float gesture=talking && crew==socialSpeaker ? .55f+.45f*Mathf.Sin(phase*1.3f) : .04f;
+                Vector3 focus=talking && socialSpeaker!=null && socialSpeaker!=crew && socialSpeaker.DriverHead
+                    ? socialSpeaker.DriverHead.position : transform.position+Vector3.up*.8f;
+                crew.SocialPose(focus,gesture,phase,0);
+            }
         }
         void OnGUI()
         {
@@ -144,7 +162,7 @@ namespace FarAwayHome.Gameplay
         {
             StopCampfireVoice();
             foreach(var crew in patrons)crew.Exit(transform,transform.position);
-            patrons.Clear();
+            patrons.Clear();socialSpeaker=null;
             caption=null;turn=0;nextLine=Time.unscaledTime+4f;
             if(server)Destroy(server);
         }
