@@ -81,6 +81,24 @@ namespace Unity.FPS.UI
             m_MenuAction.Enable();
         }
 
+        static readonly string[] WeatherChoices={"Automatic","Clear","Rain","Snow","Thunderstorm"};
+        void OnGUI()
+        {
+            if(!MenuRoot || !MenuRoot.activeInHierarchy || (ControlImage && ControlImage.activeSelf))return;
+            float scale=Mathf.Clamp(Screen.height/1080f,.65f,1.5f);
+            var old=GUI.matrix;
+            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            float width=220f,height=208f;
+            GUILayout.BeginArea(new Rect(Screen.width/scale-width-18f,Screen.height/scale-height-18f,width,height),GUI.skin.box);
+            GUILayout.Label("WEATHER");
+            int selected=FAHRegionalPrecipitation.WeatherOverride;
+            for(int i=0;i<WeatherChoices.Length;i++)
+                if(GUILayout.Toggle(selected==i,WeatherChoices[i],GUI.skin.button,GUILayout.Height(30f)) && selected!=i)
+                    FAHRegionalPrecipitation.SetWeatherOverride(i);
+            GUILayout.EndArea();
+            GUI.matrix=old;
+        }
+
         void ResizePauseLabels()
         {
             if (!MenuRoot) return;
