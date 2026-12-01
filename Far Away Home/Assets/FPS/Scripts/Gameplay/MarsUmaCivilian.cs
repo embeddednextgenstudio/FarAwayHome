@@ -54,6 +54,10 @@ namespace FarAwayHome.Gameplay
         Vector3 lastPosition;
         float nextDecision;
         float smoothedSpeed;
+        float nextProgressCheck;
+        Vector3 progressPosition;
+        float stalledSeconds;
+        float streetSpeed;
         System.Random random;
         NavMeshPath wanderPath;
         RuntimeAnimatorController animatorController;
@@ -217,12 +221,15 @@ namespace FarAwayHome.Gameplay
                 }
             }
             lastPosition = transform.position;
+            progressPosition=transform.position;
             nextDecision = Time.time + NextIdle();
             nextGreetingCheck = Time.time + 3f + (RandomOffset & 7);
             if (agent == null || !agent.enabled) return;
             wanderPath = new NavMeshPath();
             agent.speed = WalkSpeed;
-            agent.angularSpeed = 220f;
+            agent.angularSpeed = 180f;
+            agent.avoidancePriority=25+Mathf.Abs(RandomOffset%50);
+            agent.autoRepath=true;
             agent.acceleration = 5f;
             agent.stoppingDistance = .45f;
             agent.radius = .32f;
@@ -263,8 +270,19 @@ namespace FarAwayHome.Gameplay
                 if (StreetFallback) WalkStreet();
                 return;
             }
+            if(Time.time>=nextProgressCheck)
+            {
+                nextProgressCheck=Time.time+1f;
+                bool moving=agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance>agent.stoppingDistance+.35f;
+                stalledSeconds=moving && (transform.position-progressPosition).sqrMagnitude<.04f?stalledSeconds+1f:0f;
+                progressPosition=transform.position;
+                if(stalledSeconds>=3f)
+                {
+                    agent.ResetPath();stalledSeconds=0;trip=Trip.None;nextDecision=Time.time+NextIdle()*.5f;
+                }
+            }
             if (Time.time < nextDecision) return;
-            agent.speed = WalkSpeed;
+            agent.speed = WalkSpeed*(.87f+(RandomOffset&7)*.035f);
             if (agent.pathPending) return;
             if (agent.hasPath && agent.remainingDistance > agent.stoppingDistance + .25f)
                 return;
@@ -295,8 +313,11 @@ namespace FarAwayHome.Gameplay
         {
             if (walkingTo is Vector3 destination)
             {
-                if ((destination-transform.position).sqrMagnitude > .25f &&
-                    CityStreet.Step(transform,destination,WalkSpeed * (Time.time < dangerUntil ? 1.8f : 1f) * Time.deltaTime)) return;
+                float distance=Vector3.ProjectOnPlane(destination-transform.position,Vector3.up).magnitude;
+                float targetSpeed=WalkSpeed*(.87f+(RandomOffset&7)*.035f)*(Time.time<dangerUntil?1.8f:1f);
+                streetSpeed=Mathf.MoveTowards(streetSpeed,targetSpeed*Mathf.Clamp(distance/.9f,.3f,1f),Time.deltaTime*2.5f);
+                if (distance > .35f && CityStreet.Step(transform,destination,streetSpeed*Time.deltaTime)) return;
+                streetSpeed=0;
                 walkingTo = null;
                 trip = Trip.None;
                 nextDecision = Mathf.Max(dangerUntil, Time.time + NextIdle());
