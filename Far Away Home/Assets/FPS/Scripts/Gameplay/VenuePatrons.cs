@@ -114,9 +114,9 @@ namespace FarAwayHome.Gameplay
             if(banana)
             {
                 var fruit=SnackMaterial(new Color(.98f,.89f,.63f));var peel=SnackMaterial(new Color(.96f,.72f,.08f));
-                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(0,.075f,0),new Vector3(.035f,.075f,.035f),fruit,-12);
-                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(.024f,.005f,0),new Vector3(.022f,.055f,.018f),peel,38);
-                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(-.024f,.005f,0),new Vector3(.022f,.055f,.018f),peel,-38);
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(0,.095f,0),new Vector3(.029f,.065f,.029f),fruit,-12);
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(.026f,.035f,0),new Vector3(.017f,.039f,.014f),peel,38);
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(-.026f,.035f,0),new Vector3(.017f,.039f,.014f),peel,-38);
             }
             else
             {
