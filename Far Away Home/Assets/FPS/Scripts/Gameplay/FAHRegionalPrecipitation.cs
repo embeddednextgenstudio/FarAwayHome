@@ -9,6 +9,13 @@ namespace FarAwayHome.Gameplay
     public sealed class FAHRegionalPrecipitation : MonoBehaviour
     {
         public enum WeatherMode { Clear, Rain, Snow, Thunderstorm }
+        public const string WeatherPreferenceKey = "FAH.WeatherOverride";
+        public static int WeatherOverride => Mathf.Clamp(PlayerPrefs.GetInt(WeatherPreferenceKey,0),0,4);
+        public static void SetWeatherOverride(int choice)
+        {
+            PlayerPrefs.SetInt(WeatherPreferenceKey,Mathf.Clamp(choice,0,4));
+            PlayerPrefs.Save();
+        }
         [Header("Weather")]
         public WeatherMode Mode = WeatherMode.Clear;
         public bool AutomaticWeather = true;
@@ -218,7 +225,13 @@ namespace FarAwayHome.Gameplay
                 if (LightningLight) LightningLight.transform.position = FollowTarget.position + new Vector3(0f,18f,0f);
             }
             float dt = Time.deltaTime;
-            if (AutomaticWeather)
+            int weatherOverride=WeatherOverride;
+            if(weatherOverride>0)
+            {
+                Mode=(WeatherMode)(weatherOverride-1);
+                timer=0f;
+            }
+            else if (AutomaticWeather)
             {
                 timer += dt;
                 if (timer >= ChangeEverySeconds)
