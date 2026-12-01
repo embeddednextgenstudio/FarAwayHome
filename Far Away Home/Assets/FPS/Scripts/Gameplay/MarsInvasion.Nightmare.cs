@@ -120,6 +120,17 @@ namespace FarAwayHome.Gameplay
             var pieces=new Transform[25];
             var jaw=animator.GetBoneTransform(HumanBodyBones.Jaw);
             var jawRotation=jaw?jaw.localRotation:Quaternion.identity;
+            float opening=.65f;
+            Vector2 steer=Vector2.zero;
+            var sprayObject=new GameObject("Fantasy venom particles");
+            sprayObject.layer=31;
+            sprayObject.transform.SetParent(snake.transform);
+            var spray=sprayObject.AddComponent<ParticleSystem>();
+            spray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=spray.main;main.loop=false;main.playOnAwake=false;main.startLifetime=.35f;main.startSpeed=1.6f;main.startSize=.018f;main.startColor=new Color(.55f,1f,.12f);main.simulationSpace=ParticleSystemSimulationSpace.World;
+            var emission=spray.emission;emission.enabled=false;
+            var shape=spray.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=12f;
+            var sprayRenderer=spray.GetComponent<ParticleSystemRenderer>();sprayRenderer.sharedMaterial=material;
             try
             {
                 for(int i=0;i<pieces.Length;i++)
@@ -138,6 +149,13 @@ namespace FarAwayHome.Gameplay
                 {
                     if(Keyboard.current?.escapeKey.wasPressedThisFrame==true || Gamepad.current?.buttonEast.wasPressedThisFrame==true){nightmareSkip=true;break;}
                     float t=Time.unscaledTime-at;
+                    var keyboard=Keyboard.current;var pad=Gamepad.current;
+                    float open=keyboard?.oKey.isPressed==true?1f:pad?.rightTrigger.ReadValue()??0f;
+                    float close=keyboard?.cKey.isPressed==true?1f:pad?.leftTrigger.ReadValue()??0f;
+                    opening=Mathf.Clamp01(opening+(open-close)*Time.unscaledDeltaTime*2f);
+                    Vector2 input=pad!=null?pad.leftStick.ReadValue():Vector2.zero;
+                    if(keyboard!=null)input+=new Vector2((keyboard.rightArrowKey.isPressed?1:0)-(keyboard.leftArrowKey.isPressed?1:0),(keyboard.upArrowKey.isPressed?1:0)-(keyboard.downArrowKey.isPressed?1:0));
+                    steer=Vector2.ClampMagnitude(steer+input*Time.unscaledDeltaTime,1f);
                     var leftEye=animator.GetBoneTransform(HumanBodyBones.LeftEye);
                     var rightEye=animator.GetBoneTransform(HumanBodyBones.RightEye);
                     var right=leftEye && rightEye?(rightEye.position-leftEye.position).normalized:actor.right;
@@ -145,21 +163,23 @@ namespace FarAwayHome.Gameplay
                     if(forward.sqrMagnitude<.5f)forward=actor.forward;
                     var eyes=leftEye && rightEye?(leftEye.position+rightEye.position)*.5f:head.position+Vector3.up*.035f+forward*.08f;
                     var mouth=eyes-Vector3.up*.075f+forward*.018f;
-                    if(jaw)jaw.localRotation=jawRotation*Quaternion.Euler(18f+3f*Mathf.Sin(t*5f),0,0);
+                    if(jaw)jaw.rotation=Quaternion.AngleAxis(32f*opening,right)*(jaw.parent.rotation*jawRotation);
                     float length=.24f;
                     for(int i=0;i<pieces.Length;i++)
                     {
                         float u=1-i/24f;
-                        pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f)-Vector3.up*(u*u*.12f);
+                        pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f+steer.x*u*u*.12f)+Vector3.up*(steer.y*u*u*.10f-u*u*.12f);
                         pieces[i].rotation=Quaternion.LookRotation(forward);
                     }
+                    sprayObject.transform.SetPositionAndRotation(pieces[0].position,Quaternion.LookRotation(forward+right*steer.x*.5f+Vector3.up*steer.y*.5f));
+                    if(keyboard?.vKey.wasPressedThisFrame==true || pad?.buttonWest.wasPressedThisFrame==true)spray.Emit(18);
                     var focus=mouth+Vector3.up*.065f;
                     var offset=forward*.55f;
                     NightmareGrip(animator, true, mouth+forward*.13f-Vector3.up*.04f-right*.025f);
                     NightmareGrip(animator, false, mouth+forward*.19f-Vector3.up*.075f+right*.025f);
                     if(cinema){cinema.fieldOfView=38;cinema.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));}
                     if(key)key.transform.position=focus+offset*.7f;
-                    yield return null;
+                    yield return new WaitForEndOfFrame();
                 }
             }
             finally
@@ -189,6 +209,7 @@ namespace FarAwayHome.Gameplay
             GUI.depth=-1000;
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
+            GUI.Label(new Rect(20,20,Screen.width-40,45),"O/C or RT/LT: mouth   |   Arrows / left stick: snake   |   V / X: venom");
             if(GUI.Button(new Rect(Screen.width-160,Screen.height-65,140,45),"Exit scene"))
                 nightmareSkip=true;
             GUI.depth=old;
