@@ -15,6 +15,23 @@ namespace FarAwayHome.Gameplay
         {
             PlayerPrefs.SetInt(WeatherPreferenceKey,Mathf.Clamp(choice,0,4));
             PlayerPrefs.Save();
+            foreach(var controller in FindObjectsByType<FAHRegionalPrecipitation>(FindObjectsSortMode.None))
+                controller.ApplyManualWeather();
+        }
+        void ApplyManualWeather()
+        {
+            int choice=WeatherOverride;
+            timer=0;
+            if(choice==0)return;
+            Mode=(WeatherMode)(choice-1);
+            rainAmount=Mode==WeatherMode.Rain || Mode==WeatherMode.Thunderstorm?WeatherIntensity:0;
+            snowAmount=Mode==WeatherMode.Snow?WeatherIntensity:0;
+            if(!FollowTarget && Camera.main)FollowTarget=Camera.main.transform;
+            bool cards=UseVertexWeatherCards && weatherCards!=null && weatherCards.Valid;
+            weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
+            SetEmission(RainParticles,cards?0:rainAmount*1250f);
+            SetEmission(SnowParticles,cards?0:snowAmount*55f);
+            UpdateRainDetail();
         }
         [Header("Weather")]
         public WeatherMode Mode = WeatherMode.Clear;
