@@ -36,7 +36,7 @@ namespace FarAwayHome.Gameplay
         GUIStyle m_LabelStyle;
         bool m_Initialized, m_ShowFeed;
         double m_NextCapture;
-        const double CaptureInterval = 1.0 / 10.0;
+        const double CaptureInterval = 1.0 / 6.0;
         static readonly List<CompanionCameraOverlay> active = new();
         static CompanionCameraOverlay selected;
         static double nextSelection;
@@ -93,7 +93,7 @@ namespace FarAwayHome.Gameplay
         void Initialize()
         {
             if (m_Initialized) return;
-            TextureWidth = Mathf.Clamp(TextureWidth, 256, 512);
+            TextureWidth = Mathf.Clamp(TextureWidth, 256, 384);
             TextureHeight = TextureWidth * 9 / 16;
             m_Texture = new RenderTexture(TextureWidth, TextureHeight, 16, RenderTextureFormat.ARGB32)
             {
@@ -179,7 +179,7 @@ namespace FarAwayHome.Gameplay
             m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
             m_Camera.clearFlags = IsOrbitalComms ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
             m_Camera.backgroundColor = new Color(.025f, .067f, .10f);
-            m_Camera.farClipPlane = IsOrbitalComms ? 1.8f : ViewDistance;
+            m_Camera.farClipPlane = IsOrbitalComms ? 1.8f : Mathf.Min(ViewDistance,25f);
             float t = IsOrbitalComms ? 1f : 1f - Mathf.Exp(-FollowSmoothing * Time.deltaTime);
             // Keep the camera on the front side even during rapid turns or teleports.
             Vector3 desired = DesiredPosition();
