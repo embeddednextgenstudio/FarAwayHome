@@ -29,4 +29,22 @@ for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_mich
             continue
         sf.write(dest, np.concatenate(parts), 24000, subtype="PCM_16")
         print(character + " Generated:", line)
+manifest = root / "CampfireVoiceLines.txt"
+voices = {1: "af_bella", 2: "am_fenrir", 3: "af_nicole", 4: "am_puck"}
+if manifest.exists():
+    for row in manifest.read_text(encoding="utf-8-sig").splitlines():
+        if not row.strip():
+            continue
+        slot, line = row.split("\t", 1)
+        out = root / "Assets/Resources/CampfireVoice" / slot
+        out.mkdir(parents=True, exist_ok=True)
+        dest = out / (hashlib.sha256(line.encode("utf-8")).hexdigest() + ".wav")
+        if dest.exists():
+            continue
+        if pipeline is None:
+            pipeline = KPipeline(lang_code="a")
+        parts = [np.asarray(audio) for _, _, audio in pipeline(line, voice=voices[int(slot)], speed=0.96) if audio is not None]
+        if parts:
+            sf.write(dest, np.concatenate(parts), 24000, subtype="PCM_16")
+            print("Campfire guest " + slot + " Generated:", line)
 print("Done. Return to Unity to import the WAV files.")
