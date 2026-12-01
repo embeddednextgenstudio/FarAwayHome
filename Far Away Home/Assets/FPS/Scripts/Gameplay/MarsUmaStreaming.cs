@@ -265,6 +265,7 @@ namespace FarAwayHome.Gameplay
         void SpawnResident(MarsUmaPopulation config,List<GameObject> prefabs,Citizen c,Vector3 position,bool city)
         {
             GameObject npc=Instantiate(prefabs[c.PrefabIndex],position,c.Rotation,transform);
+            npc.transform.localScale=Vector3.one*Mathf.Clamp(npc.transform.localScale.x,.93f,.95f);
             npc.name=(city?"City resident ":"UMA Colony Civilian ")+c.Id.ToString("0000");
             var civilian=npc.GetComponent<MarsUmaCivilian>() ?? npc.AddComponent<MarsUmaCivilian>();
             civilian.Home=position;
