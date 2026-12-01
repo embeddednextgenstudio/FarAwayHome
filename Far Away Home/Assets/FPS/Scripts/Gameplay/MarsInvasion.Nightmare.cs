@@ -72,18 +72,8 @@ namespace FarAwayHome.Gameplay
                 int seated=Animator.StringToHash("Home Seated Idle");
                 if(animator.HasState(0,seated))animator.Play(seated,0,0);
                 animator.Update(0);
-                yield return NightmareShot(actor.transform,head,key,5f,1.1f,"");
-                if(nightmareSkip)yield break;
+                homeFade=0f;
                 yield return NightmareSnake(actor.transform,head,animator,key);
-                if(nightmareSkip)yield break;
-                yield return HomeFade(1f,1.1f);
-                StopStoryDialogue();
-                actor.transform.SetPositionAndRotation(position,rotation);
-                int sleeping=Animator.StringToHash(companion.SleepingStateName);
-                if(animator.HasState(0,sleeping))animator.Play(sleeping,0,0);
-                animator.Update(0);
-                yield return NightmareShot(actor.transform,head,key,7f,.95f,"It was just a dream... just a dream.",true);
-                if(!nightmareSkip)yield return HomeFade(1f,1.2f);
             }
             finally
             {
@@ -136,14 +126,14 @@ namespace FarAwayHome.Gameplay
                     pieces[i]=part.transform;
                 }
                 float at=Time.unscaledTime;
-                while(Time.unscaledTime-at<8f)
+                while(!nightmareSkip)
                 {
                     if(Keyboard.current?.escapeKey.wasPressedThisFrame==true || Gamepad.current?.buttonEast.wasPressedThisFrame==true){nightmareSkip=true;break;}
                     float t=Time.unscaledTime-at;
                     var forward=actor.forward;
                     var mouth=head.position-Vector3.up*.085f+forward*.095f;
-                    if(jaw)jaw.localRotation=jawRotation*Quaternion.Euler(18f,0,0);
-                    float length=Mathf.SmoothStep(.025f,.48f,Mathf.Clamp01(t/4f));
+                    if(jaw)jaw.localRotation=jawRotation*Quaternion.Euler(18f+3f*Mathf.Sin(t*5f),0,0);
+                    float length=.24f+.025f*Mathf.Sin(t*2.1f);
                     for(int i=0;i<pieces.Length;i++)
                     {
                         float u=1-i/24f;
@@ -151,7 +141,7 @@ namespace FarAwayHome.Gameplay
                         pieces[i].rotation=Quaternion.LookRotation(forward);
                     }
                     var focus=mouth+Vector3.up*.065f;
-                    var offset=forward*.85f+actor.right*.32f;
+                    var offset=forward*.65f+actor.right*.10f+Vector3.up*(.025f*Mathf.Sin(t*4f));
                     if(cinema){cinema.fieldOfView=38;cinema.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));}
                     if(key)key.transform.position=focus+offset*.7f;
                     yield return null;
@@ -165,6 +155,17 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void DrawNightmareExit()
+        {
+            var old=GUI.depth;
+            GUI.depth=-1000;
+            Cursor.lockState=CursorLockMode.None;
+            Cursor.visible=true;
+            if(GUI.Button(new Rect(Screen.width-160,Screen.height-65,140,45),"Exit scene"))
+                nightmareSkip=true;
+            GUI.depth=old;
+        }
+
         void EndNightmare()
         {
             if(!nightmareActive)return;
@@ -174,6 +175,8 @@ namespace FarAwayHome.Gameplay
             nightmareStage=null;
             homeFade=0;
             ReleaseCamera();
+            Cursor.lockState=CursorLockMode.Locked;
+            Cursor.visible=false;
         }
     }
 }
