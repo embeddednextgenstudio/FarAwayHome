@@ -260,13 +260,8 @@ namespace FarAwayHome.Gameplay
             pose.LeftHand+=new Vector3(-.06f*talk,.10f*talk*(.5f+.5f*Mathf.Sin(phase*1.9f)),0);
             if(snack>0f)pose.RightHand=Vector3.Lerp(pose.RightHand,new Vector3(.20f,.23f,.47f),snack);
             if(!ApplyPose(m_DriverAnimator,m_Driver.transform,pose))return;
-            if(snack>0f && DriverHead)
-            {
-                var arm=new CompanionRinseMotion.Limb(m_DriverAnimator,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand);
-                var target=DriverHead.position-seat.up*.13f+seat.forward*(banana?.15f:.27f)+seat.right*.08f;
-                arm.Reach(Vector3.Lerp(arm.End.Bone.position,target,snack),-seat.up+seat.right,true,HandOrientation(m_DriverAnimator,arm.End.Bone,false,seat.up,-seat.right));
-            }
             var head=DriverHead;
+            Quaternion initialHead=head?head.rotation:Quaternion.identity;
             if(head)
             {
                 var direction=focus-head.position;
@@ -275,6 +270,23 @@ namespace FarAwayHome.Gameplay
                     float yaw=Mathf.Clamp(Vector3.SignedAngle(seat.forward,Vector3.ProjectOnPlane(direction,Vector3.up),Vector3.up),-55f,55f);
                     head.rotation=Quaternion.AngleAxis(yaw*.75f,seat.up)*head.rotation;
                     head.rotation=Quaternion.AngleAxis(Mathf.Sin(phase*1.6f)*2f,seat.right)*head.rotation;
+                }
+            }
+            if(snack>0f && head)
+            {
+                var arm=new CompanionRinseMotion.Limb(m_DriverAnimator,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand);
+                if(!arm.End.Bone)return;
+                Quaternion turn=head.rotation*Quaternion.Inverse(initialHead);
+                Vector3 forward=turn*seat.forward, up=turn*seat.up;
+                Vector3 mouth=head.position-up*.115f+forward*.095f;
+                var hand=arm.End.Bone;
+                var prop=hand.Find(banana?"Peeled banana":"Marshmallow roasting stick");
+                var orientation=HandOrientation(m_DriverAnimator,hand,false,up,-turn*seat.right);
+                if(prop && orientation.HasValue)
+                {
+                    Vector3 tip=prop.TransformPoint(new Vector3(0,banana?.14f:.27f,0));
+                    Vector3 offset=orientation.Value*Quaternion.Inverse(hand.rotation)*(tip-hand.position);
+                    arm.Reach(Vector3.Lerp(hand.position,mouth-offset,snack),-seat.up+seat.right,true,orientation);
                 }
             }
         }
