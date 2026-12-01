@@ -35,14 +35,15 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     void OnEnable(){RenderPipelineManager.beginCameraRendering+=BeforeCamera;FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated+=RegisterBatch;}
     void BeforeCamera(ScriptableRenderContext context, Camera camera)
     {
-        if(!Application.isPlaying||!camera||camera.name=="WeaponCamera")return;
+        if(!Application.isPlaying||!camera||camera.targetTexture||camera.name=="WeaponCamera")return;
+        if(camera!=Camera.main)return;
         if(Time.unscaledTime>=nextLightScan){nextLightScan=Time.unscaledTime+3;
             foreach(var lamp in Object.FindObjectsByType<Light>(FindObjectsInactive.Include)){
                 if(lamp.type==LightType.Directional||!knownLights.Add(lamp))continue;
                 lights.Add(new LocalLight{Light=lamp,InitiallyEnabled=lamp.enabled});
             }
         }
-        ApplyLights(camera.transform.position);
+        // Lighting is updated once by the visibility tick, not for every camera.
     }
     void ApplyLights(Vector3 at)
     {
@@ -90,6 +91,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                     "Entry header" or "Window center" or "Floor slab" or "Service podium roof" or
                     "Crown cap" or "Foundation";
                 bool skyline=buildingShell || renderer.bounds.size.y>12 ||
+                    IsBuildingEnvelope(renderer) ||
                     renderer.name=="Batched facade detail" ||
                     renderer.transform.parent&&renderer.transform.parent.name=="Batched facade";
                 var coord=Vector3Int.FloorToInt(renderer.bounds.center/32f);
@@ -101,11 +103,20 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                 cell.Renderers.Add(renderer);
                 renderer.forceRenderingOff=cell.Hidden;
     }
+    static bool IsBuildingEnvelope(Renderer renderer)
+    {
+        string n=renderer.name.ToLowerInvariant();
+        return n.Contains("facade") || n.Contains("façade") || n.Contains("cladding") ||
+            n.Contains("curtainwall") || n.Contains("curtain wall") || n.Contains("exterior") ||
+            n.Contains("glazing") || n.Contains("building shell") || n.Contains("wall panel");
+    }
     void Update()
     {
         if(Time.unscaledTime<next)return;
         next=Time.unscaledTime+.45f;
         view=Camera.main;
+        if(!view || !view.isActiveAndEnabled)
+            foreach(var camera in Camera.allCameras)if(camera && camera.isActiveAndEnabled && !camera.targetTexture && camera.name!="WeaponCamera" && (!view || !view.isActiveAndEnabled || camera.depth>view.depth))view=camera;
         if(!view)return;
         var at=view.transform.position;
         bool inside=false;
@@ -113,7 +124,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         foreach(var cell in cells)
         {
             var delta=cell.Center-at;delta.y=0;
-            float distance=cell.Skyline?(inside?340:SkylineDistance):(inside?55:DetailDistance);
+            float distance=cell.Skyline?(inside?340:Mathf.Max(SkylineDistance,view.farClipPlane)):(inside?55:DetailDistance);
             bool hidden=delta.sqrMagnitude>(distance+23)*(distance+23);
             if(hidden==cell.Hidden)continue;
             cell.Hidden=hidden;
