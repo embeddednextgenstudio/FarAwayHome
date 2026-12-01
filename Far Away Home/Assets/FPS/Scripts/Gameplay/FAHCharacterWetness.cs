@@ -78,7 +78,7 @@ namespace FarAwayHome.Gameplay
                     if(!m || m.renderQueue>=3000 || m.IsKeywordEnabled("_EMISSION"))continue;
                     string gloss=m.HasProperty("_Smoothness")?"_Smoothness":m.HasProperty("_Glossiness")?"_Glossiness":m.HasProperty("_Gloss")?"_Gloss":null;
                     string n=m.name.ToLowerInvariant();
-                    if(n.Contains("eye")||n.Contains("teeth")||n.Contains("tongue")||n.Contains("lash"))continue;
+                    if(n.Contains("eye")||n.Contains("teeth")||n.Contains("tongue")||n.Contains("lash")||n.Contains("hair")||n.Contains("brow"))continue;
                     string color=m.HasProperty("_BaseColor")?"_BaseColor":m.HasProperty("_Color")?"_Color":null;
                     if(color==null)continue;
                     var original=new MaterialPropertyBlock();
@@ -158,9 +158,9 @@ namespace FarAwayHome.Gameplay
                     if(s==null || materials[i]!=s.material)continue;
                     c.renderer.GetPropertyBlock(block,i);
                     if(block.isEmpty)c.renderer.GetPropertyBlock(block);
-                    var color=Color.Lerp(s.color,s.color*(s.skin?.78f:.62f),c.amount);color.a=s.color.a;
+                    var color=Color.Lerp(s.color,s.color*(s.skin?.96f:.82f),c.amount);color.a=s.color.a;
                     block.SetColor(s.colorProperty,color);
-                    if(s.glossProperty!=null)block.SetFloat(s.glossProperty,Mathf.Lerp(s.smoothness,Mathf.Max(s.smoothness,.97f),c.amount));
+                    if(s.glossProperty!=null)block.SetFloat(s.glossProperty,Mathf.Lerp(s.smoothness,Mathf.Max(s.smoothness,s.skin?.72f:.68f),c.amount));
                     c.renderer.SetPropertyBlock(block,i);
                 }
             }
