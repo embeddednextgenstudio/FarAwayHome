@@ -249,7 +249,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        internal void SocialPose(Vector3 focus, float talk, float phase, float stand)
+        internal void SocialPose(Vector3 focus, float talk, float phase, float stand, float snack=0f, bool banana=false)
         {
             if(m_PlayerDriver || !m_Driver || !m_DriverAnimator || !m_DriverPosed)return;
             var seat=m_DriverSeat.Seat;
@@ -258,7 +258,14 @@ namespace FarAwayHome.Gameplay
             pose.Lean+=Mathf.Sin(phase*.8f)*2f+talk*3f;
             pose.RightHand+=new Vector3(.10f*talk*wave,.23f*talk*(.65f+.35f*wave),.10f*talk);
             pose.LeftHand+=new Vector3(-.06f*talk,.10f*talk*(.5f+.5f*Mathf.Sin(phase*1.9f)),0);
+            if(snack>0f)pose.RightHand=Vector3.Lerp(pose.RightHand,new Vector3(.20f,.23f,.47f),snack);
             if(!ApplyPose(m_DriverAnimator,m_Driver.transform,pose))return;
+            if(snack>0f && DriverHead)
+            {
+                var arm=new CompanionRinseMotion.Limb(m_DriverAnimator,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand);
+                var target=DriverHead.position-seat.up*.13f+seat.forward*(banana?.15f:.27f)+seat.right*.08f;
+                arm.Reach(Vector3.Lerp(arm.End.Bone.position,target,snack),-seat.up+seat.right,true,HandOrientation(m_DriverAnimator,arm.End.Bone,false,seat.up,-seat.right));
+            }
             var head=DriverHead;
             if(head)
             {
