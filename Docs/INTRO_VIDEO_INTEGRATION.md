@@ -25,3 +25,9 @@ The separate `OpeningVideoCinematic` component remains available but is **not** 
 If Git says `Assets/Intro story/intro_video_and_audio.mp4.meta` is an untracked working-tree file that would be overwritten by merge/pull: close Unity; copy that local `.meta` to a backup directory **outside** the repository, then delete or move only the original `.meta` file from `Assets/Intro story`. Retry Pull origin in GitHub Desktop. Git will restore the committed `.meta` with the GUID the scene references. Do not remove the MP4 itself and do not delete other Unity `.meta` files. Restart Unity afterward.
 
 Unity compilation and video playback remain to be tested locally; this repository edit does not establish a passing play-mode test.
+
+## First-person nuclear cutscene override
+
+The startup menu now searches for `Assets/StreamingAssets/Intro story/15-second_fictional_AAA_game_cinematic__continuous_first-person_.mp4` before using its existing `OpeningStoryVideo` clip. Copy the MP4 to that location with the exact base filename, or edit the `Nuclear Cutscene File Name` property on `FarAwayHomeCinematicIntro` to match the actual MP4 file. The runtime video source is a StreamingAssets URL for the new clip; the old assigned VideoClip remains the fallback when the new file is not found.
+
+The player preserves the existing studio-logo opening, skip controls, embedded audio playback, and transition into the normal menu. The smoke/fire and fade-to-black are expected to be inside the supplied video itself. The MP4 binary has not been committed by this change; place it in the path above and commit it separately (with Git LFS if large). Unity playback testing is still required.
