@@ -21,19 +21,56 @@ namespace FarAwayHome.Gameplay
             new[]{"The city looks beautiful from here at night.","Funny how different it feels when you are not rushing to work.","We should make this a regular thing.","Agreed. Same place next week?"},
             new[]{"I heard the pilots have been busy lately.","I hope they all get home safely.","Everyone deserves a quiet evening once in a while.","Here is to quiet evenings."}
         };
+        AudioSource campfireVoice;
+        CompanionAudioLipSync campfireLip;
+        void StopCampfireVoice()
+        {
+            if(campfireVoice)campfireVoice.Stop();
+            if(campfireLip)campfireLip.StopVoice();
+            campfireVoice=null;campfireLip=null;
+        }
+        float SpeakCampfire(MountedVehicleCrew speaker,int slot,string line)
+        {
+            StopCampfireVoice();
+            string key;
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+                key=System.BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(line))).Replace("-","").ToLowerInvariant();
+            var clip=Resources.Load<AudioClip>("CampfireVoice/"+slot+"/"+key);
+            if(!clip)return 0;
+            var actor=speaker.Driver;
+            var host=actor.transform.Find("Campfire speech");
+            if(!host)
+            {
+                host=new GameObject("Campfire speech").transform;
+                host.SetParent(actor.transform,false);
+                host.localPosition=Vector3.up*1.3f;
+            }
+            if(speaker.DriverHead)host.position=speaker.DriverHead.position;
+            campfireVoice=host.GetComponent<AudioSource>();
+            if(!campfireVoice)campfireVoice=host.gameObject.AddComponent<AudioSource>();
+            campfireVoice.playOnAwake=false;campfireVoice.loop=false;
+            campfireVoice.spatialBlend=1;campfireVoice.minDistance=2;campfireVoice.maxDistance=14;
+            campfireVoice.rolloffMode=AudioRolloffMode.Linear;campfireVoice.volume=.85f;
+            campfireLip=actor.GetComponentInChildren<CompanionAudioLipSync>(true);
+            if(!campfireLip)campfireLip=actor.AddComponent<CompanionAudioLipSync>();
+            campfireLip.enabled=true;
+            campfireVoice.clip=clip;campfireVoice.Play();
+            campfireLip.NotifyVoiceStarted(campfireVoice,clip);
+            return clip.length;
+        }
         void TickCampfire()
         {
             if(!CampfireConversation)return;
             var camera=Camera.main;
-            if(!camera || (camera.transform.position-transform.position).sqrMagnitude>144f || patrons.Count<2)
-            { caption=null; nextLine=Time.unscaledTime+3f; return; }
+            if(!camera || (camera.transform.position-transform.position).sqrMagnitude>144f || patrons.Count<2 || MarsInvasion.CapturesInput || PhotoMode.CapturesInput || DialogueCloseUp.IsActive)
+            { StopCampfireVoice(); caption=null; nextLine=Time.unscaledTime+3f; return; }
             if(Time.unscaledTime<nextLine)return;
             var lines=CampfireLines[conversation];
             var speaker=patrons[turn%patrons.Count];
             if(!speaker.Driver){nextLine=Time.unscaledTime+2f;return;}
             string line=lines[turn];
             caption="Guest "+(turn%patrons.Count+1)+": "+line;
-            float duration=Mathf.Clamp(line.Length*.065f,3.2f,8f);
+            float duration=Mathf.Max(Mathf.Clamp(line.Length*.065f,3.2f,8f),SpeakCampfire(speaker,turn+1,line)+.2f);
             captionUntil=Time.unscaledTime+duration;
             nextLine=captionUntil+1.2f;
             if(++turn>=lines.Length){turn=0;conversation=(conversation+1)%CampfireLines.Length;nextLine+=18f;}
@@ -98,6 +135,7 @@ namespace FarAwayHome.Gameplay
 
         void Release()
         {
+            StopCampfireVoice();
             foreach(var crew in patrons)crew.Exit(transform,transform.position);
             patrons.Clear();
             caption=null;turn=0;nextLine=Time.unscaledTime+4f;
