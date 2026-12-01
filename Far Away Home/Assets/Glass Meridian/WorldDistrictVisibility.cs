@@ -90,7 +90,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                 bool buildingShell = renderer.name is "Street facade" or "Rear wall" or "Side wall" or
                     "Entry header" or "Window center" or "Floor slab" or "Service podium roof" or
                     "Crown cap" or "Foundation";
-                bool skyline=buildingShell || renderer.bounds.size.y>12 ||
+                bool skyline=buildingShell || renderer.bounds.size.y>12 || IsArchitecture(renderer.transform) ||
                     IsBuildingEnvelope(renderer) ||
                     renderer.name=="Batched facade detail" ||
                     renderer.transform.parent&&renderer.transform.parent.name=="Batched facade";
@@ -102,6 +102,17 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                 }
                 cell.Renderers.Add(renderer);
                 renderer.forceRenderingOff=cell.Hidden;
+    }
+    static bool IsArchitecture(Transform t)
+    {
+        for(;t;t=t.parent)
+        {
+            string n=t.name;
+            if(n=="FAH_SciFi_ArchitectureV2" || n=="FAH_Procedural_Skyscraper_District" ||
+                n=="North Facade" || n=="South Facade" || n=="East Facade" || n=="West Facade")
+                return true;
+        }
+        return false;
     }
     static bool IsBuildingEnvelope(Renderer renderer)
     {
@@ -129,7 +140,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             if(hidden==cell.Hidden)continue;
             cell.Hidden=hidden;
             foreach(var renderer in cell.Renderers)
-                if(renderer&&renderer.enabled)renderer.forceRenderingOff=hidden;
+                if(renderer)renderer.forceRenderingOff=hidden;
         }
         nearbyLights.Clear();
         foreach(var entry in lights)
