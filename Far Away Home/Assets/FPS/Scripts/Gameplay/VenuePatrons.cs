@@ -129,6 +129,8 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if(!CampfireConversation || Time.timeScale<=0 || Time.time<nextSocialPose)return;
+            var camera=Camera.main;
+            if(camera && (camera.transform.position-transform.position).sqrMagnitude>65f*65f)return;
             nextSocialPose=Time.time+1f/20f;
             bool talking=Time.unscaledTime<captionUntil && !string.IsNullOrEmpty(caption);
             for(int i=0;i<patrons.Count;i++)
@@ -145,6 +147,17 @@ namespace FarAwayHome.Gameplay
                 var prop=eating?Snack(crew,banana):null;
                 if(snacks.TryGetValue(crew,out var food)&&food)food.SetActive(eating);
                 crew.SocialPose(focus,eating?0:gesture,phase,0,prop?bite:0,banana);
+                if(crew.Driver)
+                {
+                    var lip=crew.Driver.GetComponentInChildren<CompanionAudioLipSync>(true);
+                    if(!lip && eating)lip=crew.Driver.AddComponent<CompanionAudioLipSync>();
+                    if(lip)
+                    {
+                        if(eating)lip.enabled=true;
+                        float chew=eating && snackTime>4.1f ? (.12f+.22f*(.5f+.5f*Mathf.Sin(snackTime*13f))) : 0f;
+                        lip.SetGumMouth(eating?chew:(float?)null);
+                    }
+                }
             }
         }
         void OnGUI()
@@ -174,8 +187,8 @@ namespace FarAwayHome.Gameplay
                 var camera=Camera.main;
                 float distance=camera?(camera.transform.position-transform.position).sqrMagnitude:100000f;
                 bool attending=venue&&venue.InUse;
-                if ((attending||distance<36f*36f) && patrons.Count==0) Spawn();
-                else if (!attending && distance>47f*47f && patrons.Count>0) Release();
+                if ((attending||distance<(CampfireConversation?180f*180f:36f*36f)) && patrons.Count==0) Spawn();
+                else if (!attending && distance>(CampfireConversation?220f*220f:47f*47f) && patrons.Count>0) Release();
             }
             foreach(var crew in patrons) crew.UpdateSeating();
             TickCampfire();
@@ -208,6 +221,7 @@ namespace FarAwayHome.Gameplay
         void Release()
         {
             StopCampfireVoice();
+            foreach(var food in snacks.Values)if(food){food.SetActive(false);Destroy(food);}
             foreach(var crew in patrons)crew.Exit(transform,transform.position);
             patrons.Clear();socialSpeaker=null;
             snacks.Clear();foreach(var material in snackMaterials)if(material)Destroy(material);snackMaterials.Clear();
