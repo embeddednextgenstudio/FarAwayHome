@@ -9,6 +9,11 @@ namespace FarAwayHome.Gameplay
         readonly Material fog, rain, snow;
         readonly Mesh fogMesh, rainMesh, snowMesh;
         readonly MeshRenderer fogRenderer, rainRenderer, snowRenderer;
+        readonly List<Light> localLights=new();
+        readonly List<MeshRenderer> lightCards=new();
+        readonly List<Material> lightMaterials=new();
+        Mesh localMistMesh;
+        float nextLightScan;
         public bool Valid => root && fog && rain && snow;
         public FAHWeatherCards(Transform owner)
         {
@@ -23,6 +28,7 @@ namespace FarAwayHome.Gameplay
             fogRenderer=Attach("20 fog cards",fogMesh,fog);
             rainRenderer=Attach("Batched rain",rainMesh,rain);
             snowRenderer=Attach("Batched snow",snowMesh,snow);
+            localMistMesh=BuildLocalMist();
             root.SetActive(false);
         }
         MeshRenderer Attach(string name,Mesh mesh,Material material)
@@ -52,6 +58,56 @@ namespace FarAwayHome.Gameplay
                 }
             }
             var m=new Mesh{name="20 vertex fog cards"};m.SetVertices(v);m.SetColors(c);m.SetTriangles(t,0);m.RecalculateBounds();return m;
+        }
+        static Mesh BuildLocalMist()
+        {
+            var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
+            for(int axis=0;axis<3;axis++)
+            {
+                var right=Quaternion.Euler(0,axis*60,0)*Vector3.right;
+                int start=v.Count;v.Add(Vector3.zero);c.Add(new Color(1,1,1,.22f));
+                for(int j=0;j<16;j++)
+                {
+                    float a=j*Mathf.PI/8;
+                    v.Add(right*Mathf.Cos(a)+Vector3.up*Mathf.Sin(a));
+                    c.Add(new Color(1,1,1,0));
+                    t.Add(start);t.Add(start+1+j);t.Add(start+1+(j+1)%16);
+                }
+            }
+            var m=new Mesh{name="Local vertex mist"};m.SetVertices(v);m.SetColors(c);m.SetTriangles(t,0);m.RecalculateBounds();return m;
+        }
+        void UpdateLocalMist(Transform target,float amount,float rainAmount)
+        {
+            if(Time.time>=nextLightScan)
+            {
+                nextLightScan=Time.time+3f;
+                localLights.Clear();
+                foreach(var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if(light && light.enabled && light.type==LightType.Point && light.range>=3 &&
+                        (light.transform.position-target.position).sqrMagnitude<1600)
+                        localLights.Add(light);
+                localLights.Sort((a,b)=>(a.transform.position-target.position).sqrMagnitude.CompareTo((b.transform.position-target.position).sqrMagnitude));
+            }
+            int count=Mathf.Min(8,localLights.Count);
+            while(lightCards.Count<count)
+            {
+                var material=new Material(fog);lightMaterials.Add(material);
+                lightCards.Add(Attach("Local illuminated mist",localMistMesh,material));
+            }
+            for(int i=0;i<lightCards.Count;i++)
+            {
+                var card=lightCards[i];var light=i<count?localLights[i]:null;
+                card.enabled=light && light.isActiveAndEnabled && amount>.01f;
+                if(!card.enabled)continue;
+                bool campfire=light.name.ToLowerInvariant().Contains("campfire");
+                float radius=Mathf.Clamp(light.range*.55f,1.5f,6f);
+                card.transform.position=light.transform.position+Vector3.up*(campfire?.6f:0);
+                card.transform.rotation=Quaternion.identity;
+                card.transform.localScale=campfire?new Vector3(radius*.55f,radius*.8f,radius*.55f):Vector3.one*radius;
+                Color tint=Color.Lerp(light.color,Color.white,campfire?.55f:.12f);
+                tint.a=amount*Mathf.Clamp01(light.intensity*.5f)*(campfire?Mathf.Lerp(.3f,.9f,rainAmount):.65f);
+                lightMaterials[i].SetColor("_Tint",tint);
+            }
         }
         static float Seq(int i,float k)=>Mathf.Repeat((i+1)*k,1);
         static Mesh BuildPrecipitation(bool flakes)
@@ -87,6 +143,7 @@ namespace FarAwayHome.Gameplay
             Color tint=Color.Lerp(RenderSettings.fogColor,new Color(.65f,.73f,.8f),.35f);
             if(dustAmount>0)tint=RenderSettings.fogColor;
             tint.a=amount;fog.SetColor("_Tint",tint);
+            UpdateLocalMist(target,amount,rainAmount);
             rain.SetColor("_Tint",new Color(.72f,.8f,.86f,rainAmount));
             snow.SetColor("_Tint",new Color(.9f,.95f,1,snowAmount));
         }
@@ -94,6 +151,8 @@ namespace FarAwayHome.Gameplay
         {
             if(root){root.SetActive(false);Object.Destroy(root);}
             foreach(var m in new[]{fog,rain,snow})if(m)Object.Destroy(m);
+            foreach(var m in lightMaterials)if(m)Object.Destroy(m);
+            if(localMistMesh)Object.Destroy(localMistMesh);
             foreach(var m in new[]{fogMesh,rainMesh,snowMesh})if(m)Object.Destroy(m);
         }
     }
