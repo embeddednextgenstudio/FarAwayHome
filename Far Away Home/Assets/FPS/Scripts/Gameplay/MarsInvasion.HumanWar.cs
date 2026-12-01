@@ -3,6 +3,11 @@ using UnityEngine;
 
 namespace FarAwayHome.Gameplay
 {
+    public static class InvasionCinematicPresentation
+    {
+        public static bool NewYorkActive => MarsInvasion.NewYorkCinematicActive;
+    }
+
     internal sealed partial class MarsInvasion
     {
         const float NewYorkSeconds = 5.4f;
