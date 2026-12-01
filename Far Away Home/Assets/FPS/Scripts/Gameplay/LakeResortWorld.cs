@@ -333,7 +333,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
          var seat=Point("Campfire guest seat",p+Vector3.up*.55f,root);seat.localRotation=Quaternion.LookRotation(-d);
          seats.Add(seat);avatars.Add(model);
      }
-     if(avatars.Count>0){var patrons=root.gameObject.AddComponent<VenuePatrons>();patrons.Avatars=avatars.ToArray();patrons.Seats=seats.ToArray();}
+     if(avatars.Count>0){var patrons=root.gameObject.AddComponent<VenuePatrons>();patrons.Avatars=avatars.ToArray();patrons.Seats=seats.ToArray();patrons.CampfireConversation=true;}
  }
  void CampfireParticles(Transform root,bool sparks)
  {
