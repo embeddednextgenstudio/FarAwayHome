@@ -6,6 +6,7 @@ using UnityEngine.Rendering;
 public sealed class WorldDistrictVisibility : MonoBehaviour
 {
     public GameObject[] Environments;
+    public bool CullStaticGeometry=false;
     public float DetailDistance=135;
     public float SkylineDistance=580;
     public float LightDistance=48;
@@ -101,7 +102,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                     dictionary[(coord,skyline)]=cell;cells.Add(cell);
                 }
                 cell.Renderers.Add(renderer);
-                renderer.forceRenderingOff=cell.Hidden;
+                renderer.forceRenderingOff=CullStaticGeometry && cell.Hidden;
     }
     // Conservative classification: opaque city geometry must not disappear
     // while decorative facade overlays remain visible.
@@ -146,7 +147,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         {
             var delta=cell.Center-at;delta.y=0;
             float distance=cell.Skyline?Mathf.Max(SkylineDistance,view.farClipPlane):(inside?55:DetailDistance);
-            bool hidden=delta.sqrMagnitude>(distance+23)*(distance+23);
+            bool hidden=CullStaticGeometry && delta.sqrMagnitude>(distance+23)*(distance+23);
             if(hidden==cell.Hidden)continue;
             cell.Hidden=hidden;
             foreach(var renderer in cell.Renderers)
