@@ -275,7 +275,7 @@ namespace FarAwayHome.Gameplay
                     head.rotation=Quaternion.AngleAxis(Mathf.Sin(phase*1.6f)*2f,seat.right)*head.rotation;
                 }
             }
-            if(snack>0f && head)
+            if(head)
             {
                 var arm=new CompanionRinseMotion.Limb(m_DriverAnimator,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand);
                 if(!arm.End.Bone)return;
@@ -298,20 +298,50 @@ namespace FarAwayHome.Gameplay
                 var prop=hand.Find(banana?"Peeled banana":"Marshmallow roasting stick");
                 if(prop)
                 {
+                    if(!prop.gameObject.activeSelf)return;
+                    // Grip in anatomical palm space, independent of imported bone axes.
+                    var middle=m_DriverAnimator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+                    var thumb=m_DriverAnimator.GetBoneTransform(HumanBodyBones.RightThumbProximal);
+                    if(!middle || !thumb)return;
+                    Vector3 fingers=(middle.position-hand.position).normalized;
+                    Vector3 across=Vector3.ProjectOnPlane(thumb.position-hand.position,fingers).normalized;
+                    Vector3 palm=Vector3.Cross(fingers,across).normalized;
+                    if(Vector3.Dot(palm,-seat.up)<0)palm=-palm;
+                    prop.position=Vector3.Lerp(hand.position,middle.position,.72f)+palm*.022f;
+                    prop.rotation=Quaternion.LookRotation(fingers,across);
                     // Align the actual food axis, not the avatar's finger axis.
                     Vector3 tipLocal=new Vector3(0,banana?.14f:.27f,0);
                     Vector3 tip=prop.TransformPoint(tipLocal);
                     Vector3 axis=tip-prop.position;
-                    Quaternion orientation=Quaternion.FromToRotation(axis.normalized,(up*.8f-forward*.6f).normalized)*hand.rotation;
+                    Quaternion orientation=Quaternion.FromToRotation(axis.normalized,(up*.94f-forward*.34f).normalized)*hand.rotation;
                     Vector3 offset=orientation*Quaternion.Inverse(hand.rotation)*(tip-hand.position);
                     arm.Reach(Vector3.Lerp(hand.position,mouth-offset,snack),-seat.up+seat.right,true,Quaternion.Slerp(hand.rotation,orientation,snack));
                     // Correct residual error from scaled avatar hierarchies.
+                    CurlSnackFingers(m_DriverAnimator,prop.position);
                     if(snack>.95f)
                     {
                         for(int pass=0;pass<2;pass++)
                             arm.Reach(hand.position+mouth-prop.TransformPoint(tipLocal),-seat.up+seat.right,true,hand.rotation);
                         SnackContact=Vector3.Distance(prop.TransformPoint(tipLocal),mouth)<.045f;
                     }
+                }
+            }
+        }
+
+        static void CurlSnackFingers(Animator animator,Vector3 grip)
+        {
+            HumanBodyBones[] starts={HumanBodyBones.RightIndexProximal,HumanBodyBones.RightMiddleProximal,HumanBodyBones.RightRingProximal,HumanBodyBones.RightLittleProximal};
+            foreach(var start in starts)
+            {
+                for(int j=0;j<2;j++)
+                {
+                    var bone=animator.GetBoneTransform((HumanBodyBones)((int)start+j));
+                    var child=animator.GetBoneTransform((HumanBodyBones)((int)start+j+1));
+                    if(!bone || !child)continue;
+                    Vector3 along=child.position-bone.position;
+                    Vector3 toward=grip-bone.position;
+                    if(along.sqrMagnitude<.000001f || toward.sqrMagnitude<.000001f)continue;
+                    bone.rotation=Quaternion.RotateTowards(Quaternion.identity,Quaternion.FromToRotation(along,toward),j==0?48f:65f)*bone.rotation;
                 }
             }
         }
