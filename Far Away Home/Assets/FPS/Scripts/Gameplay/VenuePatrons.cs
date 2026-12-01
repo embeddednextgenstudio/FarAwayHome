@@ -154,8 +154,8 @@ namespace FarAwayHome.Gameplay
                     if(lip)
                     {
                         if(eating)lip.enabled=true;
-                        float chew=eating && snackTime>4.1f ? (.12f+.22f*(.5f+.5f*Mathf.Sin(snackTime*13f))) : 0f;
-                        lip.SetGumMouth(eating?chew:(float?)null);
+                        float chew=eating && crew.SnackContact ? (.04f+.13f*(.5f+.5f*Mathf.Sin(snackTime*10f))) : 0f;
+                        lip.SetGumMouth(eating && crew.SnackContact?chew:(float?)null);
                     }
                 }
             }
