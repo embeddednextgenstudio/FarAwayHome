@@ -249,8 +249,11 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal bool SnackContact {get;private set;}
+        Transform snackLipBone;
         internal void SocialPose(Vector3 focus, float talk, float phase, float stand, float snack=0f, bool banana=false)
         {
+            SnackContact=false;
             if(m_PlayerDriver || !m_Driver || !m_DriverAnimator || !m_DriverPosed)return;
             var seat=m_DriverSeat.Seat;
             var pose=m_DriverSeat;
@@ -278,15 +281,37 @@ namespace FarAwayHome.Gameplay
                 if(!arm.End.Bone)return;
                 Quaternion turn=head.rotation*Quaternion.Inverse(initialHead);
                 Vector3 forward=turn*seat.forward, up=turn*seat.up;
-                Vector3 mouth=head.position-up*.115f+forward*.095f;
+                if(!snackLipBone)
+                {
+                    foreach(var bone in head.GetComponentsInChildren<Transform>(true))
+                    {
+                        string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");
+                        if(n.Contains("lip") && (n.Contains("upper")||n.Contains("up")) &&
+                            !n.Contains("left")&&!n.Contains("right")&&!n.EndsWith("l")&&!n.EndsWith("r"))
+                        {snackLipBone=bone;break;}
+                    }
+                }
+                var jaw=m_DriverAnimator.GetBoneTransform(HumanBodyBones.Jaw);
+                Vector3 mouth=snackLipBone?snackLipBone.position+forward*.018f:
+                    jaw?jaw.position+forward*.085f+up*.015f:head.position-up*.065f+forward*.105f;
                 var hand=arm.End.Bone;
                 var prop=hand.Find(banana?"Peeled banana":"Marshmallow roasting stick");
-                var orientation=HandOrientation(m_DriverAnimator,hand,false,up,-(turn * seat.right));
-                if(prop && orientation.HasValue)
+                if(prop)
                 {
-                    Vector3 tip=prop.TransformPoint(new Vector3(0,banana?.14f:.27f,0));
-                    Vector3 offset=orientation.Value*Quaternion.Inverse(hand.rotation)*(tip-hand.position);
-                    arm.Reach(Vector3.Lerp(hand.position,mouth-offset,snack),-seat.up+seat.right,true,orientation);
+                    // Align the actual food axis, not the avatar's finger axis.
+                    Vector3 tipLocal=new Vector3(0,banana?.14f:.27f,0);
+                    Vector3 tip=prop.TransformPoint(tipLocal);
+                    Vector3 axis=tip-prop.position;
+                    Quaternion orientation=Quaternion.FromToRotation(axis.normalized,(up*.8f-forward*.6f).normalized)*hand.rotation;
+                    Vector3 offset=orientation*Quaternion.Inverse(hand.rotation)*(tip-hand.position);
+                    arm.Reach(Vector3.Lerp(hand.position,mouth-offset,snack),-seat.up+seat.right,true,Quaternion.Slerp(hand.rotation,orientation,snack));
+                    // Correct residual error from scaled avatar hierarchies.
+                    if(snack>.95f)
+                    {
+                        for(int pass=0;pass<2;pass++)
+                            arm.Reach(hand.position+mouth-prop.TransformPoint(tipLocal),-seat.up+seat.right,true,hand.rotation);
+                        SnackContact=Vector3.Distance(prop.TransformPoint(tipLocal),mouth)<.045f;
+                    }
                 }
             }
         }
