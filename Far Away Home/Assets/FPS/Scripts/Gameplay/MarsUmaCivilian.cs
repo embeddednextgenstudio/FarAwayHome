@@ -58,6 +58,9 @@ namespace FarAwayHome.Gameplay
         Vector3 progressPosition;
         float stalledSeconds;
         float streetSpeed;
+        float nextEdgeProbe;
+        float streetBlockedSince = -1f;
+        int cityRouteVariant;
         System.Random random;
         NavMeshPath wanderPath;
         RuntimeAnimatorController animatorController;
@@ -272,6 +275,11 @@ namespace FarAwayHome.Gameplay
                 if (StreetFallback) WalkStreet();
                 return;
             }
+            if (StreetFallback && Time.time >= nextEdgeProbe && agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance > agent.stoppingDistance + .5f)
+            {
+                nextEdgeProbe = Time.time + .45f;
+                if (agent.velocity.sqrMagnitude < .36f && CityStreet.AssistAgent(transform,agent)) return;
+            }
             if(Time.time>=nextProgressCheck)
             {
                 nextProgressCheck=Time.time+1f;
@@ -281,7 +289,7 @@ namespace FarAwayHome.Gameplay
                 if(stalledSeconds>=1f && CityStreet.AssistAgent(transform,agent)){stalledSeconds=0;return;}
                 if(stalledSeconds>=3f)
                 {
-                    agent.ResetPath();stalledSeconds=0;trip=Trip.None;nextDecision=Time.time+NextIdle()*.5f;
+                    agent.ResetPath();stalledSeconds=0;trip=Trip.None;cityRouteVariant++;nextDecision=Time.time+NextIdle()*.5f;
                 }
             }
             if (Time.time < nextDecision) return;
@@ -319,7 +327,14 @@ namespace FarAwayHome.Gameplay
                 float distance=Vector3.ProjectOnPlane(destination-transform.position,Vector3.up).magnitude;
                 float targetSpeed=WalkSpeed*(.87f+(RandomOffset&7)*.035f)*(Time.time<dangerUntil?1.8f:1f);
                 streetSpeed=Mathf.MoveTowards(streetSpeed,targetSpeed*Mathf.Clamp(distance/.9f,.3f,1f),Time.deltaTime*2.5f);
-                if (distance > .35f && CityStreet.Step(transform,destination,streetSpeed*Time.deltaTime)) return;
+                if (distance > .35f)
+                {
+                    if (CityStreet.Step(transform,destination,streetSpeed*Time.deltaTime)) { streetBlockedSince=-1f; return; }
+                    if (streetBlockedSince < 0f) streetBlockedSince=Time.time;
+                    if (Time.time-streetBlockedSince < 1.5f) return;
+                    cityRouteVariant++;
+                }
+                streetBlockedSince=-1f;
                 streetSpeed=0;
                 walkingTo = null;
                 trip = Trip.None;
@@ -378,11 +393,11 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             float directionOffset = desired == Trip.Leisure ? 220f : desired == Trip.Break ? 120f : 0f;
-            var heading = Quaternion.Euler(0f, RandomOffset % 360 + directionOffset, 0f);
+            var heading = Quaternion.Euler(0f, RandomOffset % 360 + directionOffset + (cityRouteVariant % 7)*37f, 0f);
             for (int i = 0; i < 7; i++)
             {
                 Vector3 destination = desired == Trip.Home ? Home :
-                    zone && i == 0 ? zone.SamplePoint(RandomOffset) :
+                    zone && i == 0 ? zone.SamplePoint(RandomOffset + cityRouteVariant*17) :
                     Home + Quaternion.Euler(0f, 53f * i, 0f) * heading * Vector3.forward * (12f - i);
                 bool returningFromStop = (destination - transform.position).sqrMagnitude < 2.25f;
                 if (returningFromStop && desired != Trip.Home) continue;
