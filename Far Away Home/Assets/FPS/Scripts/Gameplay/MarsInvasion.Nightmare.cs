@@ -72,11 +72,9 @@ namespace FarAwayHome.Gameplay
                 int seated=Animator.StringToHash("Home Seated Idle");
                 if(animator.HasState(0,seated))animator.Play(seated,0,0);
                 animator.Update(0);
-                yield return NightmareShot(actor.transform,head,key,8f,1.1f,"I can still hear them. Every time I close my eyes.");
+                yield return NightmareShot(actor.transform,head,key,5f,1.1f,"");
                 if(nightmareSkip)yield break;
-                yield return NightmareShot(actor.transform,head,key,10f,.72f,"I don't want to feel this way anymore.");
-                if(nightmareSkip)yield break;
-                yield return NightmareShot(actor.transform,head,key,9f,.85f,"No. I want to live. I need to hold on.");
+                yield return NightmareSnake(actor.transform,head,animator,key);
                 if(nightmareSkip)yield break;
                 yield return HomeFade(1f,1.1f);
                 StopStoryDialogue();
@@ -96,7 +94,8 @@ namespace FarAwayHome.Gameplay
 
         IEnumerator NightmareShot(Transform actor,Transform head,Light key,float seconds,float distance,string line,bool bedShot=false)
         {
-            Speak("", "Maxime", line, true, actor);
+            if(!string.IsNullOrEmpty(line)) Speak("", "Maxime", line, true, actor);
+            else StopStoryDialogue();
             float at=Time.unscaledTime;
             while(!nightmareSkip && Time.unscaledTime-at<seconds)
             {
@@ -108,6 +107,61 @@ namespace FarAwayHome.Gameplay
                 if(key)key.transform.position=focus+offset*.7f+Vector3.up*.25f;
                 homeFade=Mathf.MoveTowards(homeFade,0,Time.unscaledDeltaTime);
                 yield return null;
+            }
+        }
+
+        IEnumerator NightmareSnake(Transform actor, Transform head, Animator animator, Light key)
+        {
+            if(!head)yield break;
+            var shader=Shader.Find("Universal Render Pipeline/Lit");
+            if(!shader)yield break;
+            var material=new Material(shader);
+            material.SetColor("_BaseColor",new Color(.19f,.29f,.12f));
+            material.SetFloat("_Smoothness",.65f);
+            var snake=new GameObject("Nightmare serpent");
+            snake.transform.SetParent(nightmareStage.transform);
+            var pieces=new Transform[25];
+            var jaw=animator.GetBoneTransform(HumanBodyBones.Jaw);
+            var jawRotation=jaw?jaw.localRotation:Quaternion.identity;
+            try
+            {
+                for(int i=0;i<pieces.Length;i++)
+                {
+                    var part=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    part.transform.SetParent(snake.transform);
+                    var collider=part.GetComponent<Collider>();if(collider)collider.enabled=false;
+                    part.GetComponent<Renderer>().sharedMaterial=material;
+                    float radius=i==0?.032f:Mathf.Lerp(.022f,.009f,i/24f);
+                    part.transform.localScale=new Vector3(radius*2,radius*1.6f,radius*2.7f);
+                    pieces[i]=part.transform;
+                }
+                float at=Time.unscaledTime;
+                while(Time.unscaledTime-at<8f)
+                {
+                    if(Keyboard.current?.escapeKey.wasPressedThisFrame==true || Gamepad.current?.buttonEast.wasPressedThisFrame==true){nightmareSkip=true;break;}
+                    float t=Time.unscaledTime-at;
+                    var forward=actor.forward;
+                    var mouth=head.position-Vector3.up*.085f+forward*.095f;
+                    if(jaw)jaw.localRotation=jawRotation*Quaternion.Euler(18f,0,0);
+                    float length=Mathf.SmoothStep(.025f,.48f,Mathf.Clamp01(t/4f));
+                    for(int i=0;i<pieces.Length;i++)
+                    {
+                        float u=1-i/24f;
+                        pieces[i].position=mouth+forward*(u*length)+actor.right*(Mathf.Sin(u*9f-t*3f)*u*.065f)-Vector3.up*(u*u*.12f);
+                        pieces[i].rotation=Quaternion.LookRotation(forward);
+                    }
+                    var focus=mouth+Vector3.up*.065f;
+                    var offset=forward*.85f+actor.right*.32f;
+                    if(cinema){cinema.fieldOfView=38;cinema.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));}
+                    if(key)key.transform.position=focus+offset*.7f;
+                    yield return null;
+                }
+            }
+            finally
+            {
+                if(jaw)jaw.localRotation=jawRotation;
+                if(snake)Destroy(snake);
+                if(material)Destroy(material);
             }
         }
 
