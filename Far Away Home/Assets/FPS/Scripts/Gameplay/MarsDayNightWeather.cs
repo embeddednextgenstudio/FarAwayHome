@@ -270,6 +270,8 @@ namespace FarAwayHome.Gameplay
             nightShadowSource = null;
         }
 
+        FAHRegionalPrecipitation precipitation;
+        float nextPrecipitationLookup;
         void UpdateLighting()
         {
             float angle = (TimeOfDay - 6f) * 15f;
@@ -280,27 +282,34 @@ namespace FarAwayHome.Gameplay
             daylight *= 1f - blackout;
             twilight *= 1f - blackout;
             float storm = CurrentStormStrength;
+            if (!precipitation && Time.time >= nextPrecipitationLookup)
+            {
+                nextPrecipitationLookup = Time.time + 3f;
+                precipitation = FindAnyObjectByType<FAHRegionalPrecipitation>();
+            }
+            float cloud = precipitation && precipitation.isActiveAndEnabled ? precipitation.CloudCover : 0f;
+            float skyDim = Mathf.Lerp(1f,.55f,cloud);
             if (animeSky && skyboxInstance)
             {
                 Vector3 direction = Quaternion.Euler(angle,SunAzimuth,0f) * Vector3.back;
                 skyboxInstance.SetVector("_SunDirection", new Vector4(direction.x,direction.y,direction.z,0f));
-                skyboxInstance.SetFloat("_Daylight", daylight);
+                skyboxInstance.SetFloat("_Daylight", daylight * skyDim);
                 skyboxInstance.SetFloat("_Twilight", twilight);
-                skyboxInstance.SetFloat("_Dust", storm);
+                skyboxInstance.SetFloat("_Dust", Mathf.Max(storm,cloud*.28f));
             }
             // Keep the original exposure controls available if the anime shader cannot load.
             if (hasSkyExposure && skyboxInstance != null)
-                skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure*.08f,originalSkyExposure,daylight));
+                skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure*.08f,originalSkyExposure,daylight)*skyDim);
             UpdateNightShadows(NightKeyIntensity > 0f && !NightKeyUsesShadows && daylight < .12f);
             if (Sun != null)
             {
                 Quaternion dayRotation = Quaternion.Euler(angle,SunAzimuth,0f);
-                Color dayColor = Color.Lerp(NoonSunColor,SunsetSunColor,twilight);
+                Color dayColor = Color.Lerp(Color.Lerp(NoonSunColor,SunsetSunColor,twilight),new Color(.72f,.79f,.88f),cloud*.65f);
                 if (NightKeyIntensity > 0f)
                 {
                     Quaternion nightRotation = Quaternion.Euler(34f,SunAzimuth + 125f,0f);
                     Sun.transform.rotation = Quaternion.Slerp(nightRotation,dayRotation,daylight);
-                    Sun.intensity = Mathf.Lerp(NightKeyIntensity,MaxSunIntensity,daylight) * (1f-.8f*storm) * Mathf.Lerp(1f,.34f,blackout);
+                    Sun.intensity = Mathf.Lerp(NightKeyIntensity,MaxSunIntensity,daylight) * skyDim * (1f-.8f*storm) * Mathf.Lerp(1f,.34f,blackout);
                     Sun.color = Color.Lerp(NightKeyColor,dayColor,daylight);
                 }
                 else
@@ -312,11 +321,12 @@ namespace FarAwayHome.Gameplay
                 RenderSettings.sun = Sun;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.Lerp(Color.Lerp(NightAmbient,DayAmbient,daylight) * (1f-.55f*storm), new Color(.052f,.074f,.12f),blackout);
+            RenderSettings.ambientLight = Color.Lerp(Color.Lerp(NightAmbient,DayAmbient,daylight) * Mathf.Lerp(1f,.7f,cloud) * (1f-.55f*storm), new Color(.052f,.074f,.12f),blackout);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(Color.Lerp(NightFog,DayFog,daylight),StormFog,storm),NightFog,blackout);
-            RenderSettings.fogDensity = Mathf.Lerp(ClearFogDensity,StormFogDensity,storm);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor,new Color(.34f,.39f,.46f)*Mathf.Lerp(.3f,1f,daylight),cloud*.65f*(1f-storm));
+            RenderSettings.fogDensity = Mathf.Max(Mathf.Lerp(ClearFogDensity,StormFogDensity,storm),ClearFogDensity+cloud*.004f);
         }
     }
 }
