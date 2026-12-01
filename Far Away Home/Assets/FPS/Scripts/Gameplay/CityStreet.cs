@@ -55,15 +55,18 @@ namespace FarAwayHome.Gameplay
         }
 
         static readonly Collider[] clearanceHits=new Collider[24];
-        static bool ClearBody(Transform actor,Vector3 foot)
+        internal static bool ClearBody(Transform actor,Vector3 foot)
         {
-            int count=Physics.OverlapCapsuleNonAlloc(foot+Vector3.up*.29f,foot+Vector3.up*1.48f,.23f,clearanceHits,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            var nav=actor.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            float radius=nav?Mathf.Clamp(nav.radius*.8f,.18f,.36f):.23f;
+            float height=nav?Mathf.Max(radius*2+.1f,nav.height):1.72f;
+            int count=Physics.OverlapCapsuleNonAlloc(foot+Vector3.up*(radius+.06f),foot+Vector3.up*(height-radius),radius,clearanceHits,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             if(count==clearanceHits.Length)return false;
             for(int i=0;i<count;i++)if(clearanceHits[i] && !clearanceHits[i].transform.IsChildOf(actor))return false;
             return true;
         }
         static readonly float[] HopAngles={0,25,-25,45,-45,65,-65};
-        static bool TryEdgeHop(Transform actor,Vector3 heading,UnityEngine.AI.NavMeshAgent agent)
+        internal static bool TryEdgeHop(Transform actor,Vector3 heading,UnityEngine.AI.NavMeshAgent agent)
         {
             var start=actor.position;
             heading=Vector3.ProjectOnPlane(heading,Vector3.up).normalized;
@@ -75,7 +78,7 @@ namespace FarAwayHome.Gameplay
                 {
                     if(!LocalGround(actor,start+direction*reach,.65f,.12f,out var landing))continue;
                     float rise=landing.y-start.y;
-                    if(rise<.045f || rise>.65f || PrivateResidence.Crosses(start,landing))continue;
+                    if(rise<.12f || rise>.65f || PrivateResidence.Crosses(start,landing))continue;
                     if(agent)
                     {
                         var filter=new UnityEngine.AI.NavMeshQueryFilter{agentTypeID=agent.agentTypeID,areaMask=agent.areaMask};
@@ -117,6 +120,7 @@ namespace FarAwayHome.Gameplay
 
         internal static bool Step(Transform actor, Vector3 toward, float amount)
         {
+            if(Hopping(actor))return true;
             var offset=Vector3.ProjectOnPlane(toward-actor.position,Vector3.up);
             if(offset.sqrMagnitude<.01f)return true;
             if(amount<=0)return true;
@@ -144,7 +148,7 @@ namespace FarAwayHome.Gameplay
                     if(attempt==0 && TryEdgeHop(actor,heading,null))return true;
                     continue;
                 }
-                else if(attempt==0 && grounded.y-actor.position.y>.045f && TryEdgeHop(actor,heading,null))return true;
+                else if(attempt==0 && grounded.y-actor.position.y>.12f && TryEdgeHop(actor,heading,null))return true;
                 actor.SetPositionAndRotation(grounded,Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(heading),220f*Time.deltaTime));
                 return true;
             }
