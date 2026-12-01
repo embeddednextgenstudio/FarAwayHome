@@ -35,7 +35,7 @@ namespace FarAwayHome.Gameplay
             string key;
             using(var sha=System.Security.Cryptography.SHA256.Create())
                 key=System.BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(line))).Replace("-","").ToLowerInvariant();
-            var clip=Resources.Load<AudioClip>("CampfireVoice/"+slot+"/"+key);
+            var clip=Resources.Load<AudioClip>("CampfireVoiceV2/"+slot+"/"+key);
             if(!clip)return 0;
             var actor=speaker.Driver;
             var host=actor.transform.Find("Campfire speech");
@@ -66,10 +66,17 @@ namespace FarAwayHome.Gameplay
             { StopCampfireVoice(); caption=null; nextLine=Time.unscaledTime+3f; return; }
             if(Time.unscaledTime<nextLine)return;
             var lines=CampfireLines[conversation];
-            var speaker=patrons[turn%patrons.Count];
+            bool female = turn%2==1;
+            var matching = patrons.FindAll(crew => {
+                var avatar = crew.Driver ? crew.Driver.GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>(true) : null;
+                string race = avatar ? avatar.activeRace.name : null;
+                return !string.IsNullOrEmpty(race) && (race.IndexOf("female",System.StringComparison.OrdinalIgnoreCase)>=0)==female;
+            });
+            if(matching.Count==0){nextLine=Time.unscaledTime+3f; if(++turn>=lines.Length){turn=0;conversation=(conversation+1)%CampfireLines.Length;} return;}
+            var speaker=matching[(turn/2)%matching.Count];
             if(!speaker.Driver){nextLine=Time.unscaledTime+2f;return;}
             string line=lines[turn];
-            caption="Guest "+(turn%patrons.Count+1)+": "+line;
+            caption="Guest "+(patrons.IndexOf(speaker)+1)+": "+line;
             float duration=Mathf.Max(Mathf.Clamp(line.Length*.065f,3.2f,8f),SpeakCampfire(speaker,turn+1,line)+.2f);
             captionUntil=Time.unscaledTime+duration;
             nextLine=captionUntil+1.2f;
