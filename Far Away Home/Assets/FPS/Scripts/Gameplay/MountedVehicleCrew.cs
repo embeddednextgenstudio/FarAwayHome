@@ -281,7 +281,7 @@ namespace FarAwayHome.Gameplay
                 Vector3 mouth=head.position-up*.115f+forward*.095f;
                 var hand=arm.End.Bone;
                 var prop=hand.Find(banana?"Peeled banana":"Marshmallow roasting stick");
-                var orientation=HandOrientation(m_DriverAnimator,hand,false,up,-turn*seat.right);
+                var orientation=HandOrientation(m_DriverAnimator,hand,false,up,-(turn * seat.right));
                 if(prop && orientation.HasValue)
                 {
                     Vector3 tip=prop.TransformPoint(new Vector3(0,banana?.14f:.27f,0));
