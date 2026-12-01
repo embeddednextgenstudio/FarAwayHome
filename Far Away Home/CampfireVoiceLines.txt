@@ -1,0 +1,24 @@
+1	I never thought I would sit beside a lake on Mars.
+2	Neither did I. My family back on Earth still thinks I live in a pressure suit.
+3	Send them a picture of this place.
+4	Maybe tomorrow. Tonight I just want to enjoy the fire.
+1	Anyone else love the sound of rain on the lake?
+2	Only when I am not walking home in it.
+3	At least the fire is keeping us warm.
+4	We should bring something hot to drink next time.
+1	How was your shift today?
+2	Long. I spent half of it fixing a faulty air circulation unit.
+3	Sounds like you earned a night off.
+4	That is exactly why I came here.
+1	Do you ever miss Earth?
+2	Sometimes. Mostly the little things, like trees outside my window.
+3	I miss the ocean. This lake comes pretty close, though.
+4	Give Mars a few more years. We are building something good here.
+1	The city looks beautiful from here at night.
+2	Funny how different it feels when you are not rushing to work.
+3	We should make this a regular thing.
+4	Agreed. Same place next week?
+1	I heard the pilots have been busy lately.
+2	I hope they all get home safely.
+3	Everyone deserves a quiet evening once in a while.
+4	Here is to quiet evenings.
