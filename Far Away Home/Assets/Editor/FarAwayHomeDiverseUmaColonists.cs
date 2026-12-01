@@ -28,7 +28,7 @@ public static class FarAwayHomeDiverseUmaColonists
         string[] races = {"Human Female 3.0","Human Female 3.0","Human Male 3.0","Human Male 3.0"};
         Color[] hair = {new Color(.9f,.72f,.28f),new Color(.07f,.055f,.045f),
                         new Color(.4f,.22f,.11f),new Color(.68f,.3f,.12f)};
-        float[] sizes = {.95f,1.04f,1.09f,.98f};
+        float[] sizes = {.95f,.97f,.99f,.98f};
         List<GameObject> results = new List<GameObject>();
         for (int i = 0; i < sets.Length; i++)
         {
