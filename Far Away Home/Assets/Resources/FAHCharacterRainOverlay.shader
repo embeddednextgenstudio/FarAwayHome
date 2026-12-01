@@ -45,7 +45,7 @@ Shader "FarAwayHome/CharacterRainOverlay"
  float highlight=saturate(rimLine*(.16+.38*spec+.12*fresnel)+bead*(.13+.25*spec));
  float core=water*.085;
  float film=spec*.085+fresnel*.018;
- float alpha=saturate((core+highlight+film)*_Wetness);
+ float alpha=saturate((core+highlight+film)*_Wetness*.72);
  float3 tint=lerp(float3(.24,.28,.30),float3(.88,.94,.98),saturate((highlight+film)/max(core+highlight+film,.001)));
  return half4(tint,alpha);
  }
