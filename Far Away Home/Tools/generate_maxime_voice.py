@@ -30,13 +30,13 @@ for character, voice, speed in [("Maxime", "af_heart", 0.94), ("Maxim", "am_mich
         sf.write(dest, np.concatenate(parts), 24000, subtype="PCM_16")
         print(character + " Generated:", line)
 manifest = root / "CampfireVoiceLines.txt"
-voices = {1: "af_bella", 2: "am_fenrir", 3: "af_nicole", 4: "am_puck"}
+voices = {1: "am_fenrir", 2: "af_bella", 3: "am_puck", 4: "af_nicole"}
 if manifest.exists():
     for row in manifest.read_text(encoding="utf-8-sig").splitlines():
         if not row.strip():
             continue
         slot, line = row.split("\t", 1)
-        out = root / "Assets/Resources/CampfireVoice" / slot
+        out = root / "Assets/Resources/CampfireVoiceV2" / slot
         out.mkdir(parents=True, exist_ok=True)
         dest = out / (hashlib.sha256(line.encode("utf-8")).hexdigest() + ".wav")
         if dest.exists():
