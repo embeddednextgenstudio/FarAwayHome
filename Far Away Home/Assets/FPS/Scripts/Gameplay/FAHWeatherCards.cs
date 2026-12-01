@@ -1,0 +1,100 @@
+using System.Collections.Generic;
+using UnityEngine;
+namespace FarAwayHome.Gameplay
+{
+    // One mesh per effect, fixed geometry, no per-frame particle simulation.
+    internal sealed class FAHWeatherCards
+    {
+        readonly GameObject root;
+        readonly Material fog, rain, snow;
+        readonly Mesh fogMesh, rainMesh, snowMesh;
+        readonly MeshRenderer fogRenderer, rainRenderer, snowRenderer;
+        public bool Valid => root && fog && rain && snow;
+        public FAHWeatherCards(Transform owner)
+        {
+            var shader=Resources.Load<Shader>("FAHWeatherCards");
+            if(!shader || !shader.isSupported)return;
+            root=new GameObject("FAH deterministic weather cards");
+            root.transform.SetParent(owner,false);
+            fog=new Material(shader); rain=new Material(shader); snow=new Material(shader);
+            rain.SetVector("_Motion",new Vector4(2,17,0,1));
+            snow.SetVector("_Motion",new Vector4(.6f,2,0,1));
+            fogMesh=BuildFog(); rainMesh=BuildPrecipitation(false); snowMesh=BuildPrecipitation(true);
+            fogRenderer=Attach("20 fog cards",fogMesh,fog);
+            rainRenderer=Attach("Batched rain",rainMesh,rain);
+            snowRenderer=Attach("Batched snow",snowMesh,snow);
+            root.SetActive(false);
+        }
+        MeshRenderer Attach(string name,Mesh mesh,Material material)
+        {
+            var go=new GameObject(name);go.transform.SetParent(root.transform,false);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=material;
+            r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows=false; r.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
+            return r;
+        }
+        static Mesh BuildFog()
+        {
+            var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
+            for(int i=0;i<20;i++)
+            {
+                float angle=i*2.399963f;
+                var center=new Vector3(Mathf.Cos(angle)*(5+i%5*3),-2+(i%3)*1.5f,Mathf.Sin(angle)*(5+i%5*3));
+                var right=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*8;
+                int start=v.Count;v.Add(center);c.Add(new Color(1,1,1,.16f));
+                for(int j=0;j<12;j++)
+                {
+                    float a=j*Mathf.PI/6;
+                    v.Add(center+right*Mathf.Cos(a)+Vector3.up*3.5f*Mathf.Sin(a));
+                    c.Add(new Color(1,1,1,0));
+                    t.Add(start);t.Add(start+1+j);t.Add(start+1+(j+1)%12);
+                }
+            }
+            var m=new Mesh{name="20 vertex fog cards"};m.SetVertices(v);m.SetColors(c);m.SetTriangles(t,0);m.RecalculateBounds();return m;
+        }
+        static float Seq(int i,float k)=>Mathf.Repeat((i+1)*k,1);
+        static Mesh BuildPrecipitation(bool flakes)
+        {
+            int count=flakes?480:1000;
+            var v=new List<Vector3>();var c=new List<Color>();var uv=new List<Vector2>();var t=new List<int>();
+            for(int i=0;i<count;i++)
+            {
+                var p=new Vector3(Seq(i,.6180339f)*36-18,Seq(i,.41421356f)*24-12,Seq(i,.7320508f)*36-18);
+                float w=flakes?.045f:.012f,h=flakes?.045f:.24f;
+                for(int axis=0;axis<2;axis++)
+                {
+                    var right=(axis==0?Vector3.right:Vector3.forward)*w;
+                    var up=Vector3.up*h+(flakes?Vector3.zero:Vector3.right*.025f);
+                    int n=v.Count;
+                    v.Add(p-right-up);v.Add(p+right-up);v.Add(p+right+up);v.Add(p-right+up);
+                    for(int j=0;j<4;j++){uv.Add(new Vector2(p.x,p.y));c.Add(new Color((p.z+18)/36,1,1,flakes?.65f:.36f));}
+                    t.Add(n);t.Add(n+1);t.Add(n+2);t.Add(n);t.Add(n+2);t.Add(n+3);
+                }
+            }
+            var m=new Mesh{name=flakes?"Deterministic snow":"Deterministic rain"};
+            m.SetVertices(v);m.SetColors(c);m.SetUVs(0,uv);m.SetTriangles(t,0);m.bounds=new Bounds(Vector3.zero,new Vector3(40,28,40));return m;
+        }
+        public void Update(Transform target,float rainAmount,float snowAmount,float dustAmount=0)
+        {
+            if(!Valid)return;
+            float amount=Mathf.Max(dustAmount,Mathf.Max(rainAmount,snowAmount));
+            root.SetActive(target && amount>.005f);
+            if(!root.activeSelf)return;
+            root.transform.position=target.position+Vector3.up*3;
+            root.transform.rotation=Quaternion.identity;
+            fogRenderer.enabled=amount>.005f;rainRenderer.enabled=rainAmount>.005f;snowRenderer.enabled=snowAmount>.005f;
+            Color tint=Color.Lerp(RenderSettings.fogColor,new Color(.65f,.73f,.8f),.35f);
+            if(dustAmount>0)tint=RenderSettings.fogColor;
+            tint.a=amount;fog.SetColor("_Tint",tint);
+            rain.SetColor("_Tint",new Color(.72f,.8f,.86f,rainAmount));
+            snow.SetColor("_Tint",new Color(.9f,.95f,1,snowAmount));
+        }
+        public void Dispose()
+        {
+            if(root){root.SetActive(false);Object.Destroy(root);}
+            foreach(var m in new[]{fog,rain,snow})if(m)Object.Destroy(m);
+            foreach(var m in new[]{fogMesh,rainMesh,snowMesh})if(m)Object.Destroy(m);
+        }
+    }
+}
