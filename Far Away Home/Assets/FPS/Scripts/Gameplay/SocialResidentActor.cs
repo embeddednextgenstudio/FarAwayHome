@@ -48,7 +48,7 @@ namespace FarAwayHome.Gameplay.Social
             var health=gameObject.AddComponent<Unity.FPS.Game.Health>();health.MaxHealth=100;
             gameObject.AddComponent<Unity.FPS.Game.Damageable>();
             health.OnDamaged+=(amount,source)=>world.ObserveDamage(identity,source);
-            agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.28f;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=4;agent.angularSpeed=180;agent.autoRepath=true;agent.avoidancePriority=25+SocialLedger.StableHash(id)%50;agent.stoppingDistance=.5f;
+            agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.38f;agent.obstacleAvoidanceType=ObstacleAvoidanceType.HighQualityObstacleAvoidance;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=4;agent.angularSpeed=180;agent.autoRepath=true;agent.avoidancePriority=25+SocialLedger.StableHash(id)%50;agent.stoppingDistance=.5f;
             path=new NavMeshPath();Voice=gameObject.AddComponent<AudioSource>();Voice.playOnAwake=false;Voice.spatialBlend=1;Voice.minDistance=2;Voice.maxDistance=18;Voice.volume=.8f;
             var model = customModel;
             if (!model)
@@ -59,6 +59,7 @@ namespace FarAwayHome.Gameplay.Social
                 if (!model) model = owner.MaleModel;
             }
             visual=Instantiate(model,transform,false);visual.name=Profile.Name+" · resident model";
+            visual.transform.localScale=Vector3.one*Mathf.Clamp(visual.transform.localScale.x,.90f,.95f);
             HeroCelLighting.Attach(visual);
             ImportedFPSLibrary.RemoveAuthoringCameras(visual);
             foreach(var c in visual.GetComponentsInChildren<Collider>(true))c.enabled=false;
@@ -86,7 +87,7 @@ namespace FarAwayHome.Gameplay.Social
             var dna=avatar.GetDNA();
             foreach(string key in new[]{"headWidth","noseWidth","noseSize","jawsSize","eyeSize","chinPronounced",
                 "upperWeight","lowerWeight","upperMuscle","lowerMuscle","neckThickness","height","lipsSize","cheekSize","earSize"})
-                if(dna.TryGetValue(key,out var setter))setter.Set(.31f+(SocialLedger.StableHash(ResidentId+key)%39)/100f);
+                if(dna.TryGetValue(key,out var setter))setter.Set(key=="height"?.42f:.31f+(SocialLedger.StableHash(ResidentId+key)%39)/100f);
             Color[] skin={new(.88f,.70f,.59f),new(.63f,.43f,.30f),new(.37f,.22f,.14f),new(.76f,.55f,.40f)};
             avatar.SetColorValue("Skin",skin[seed%skin.Length]);
             avatar.SetColorValue("Hair",Color.Lerp(new Color(.025f,.02f,.015f),new Color(.42f,.27f,.12f),(seed%6)/5f));
