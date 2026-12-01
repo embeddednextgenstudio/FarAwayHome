@@ -33,10 +33,12 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     Camera view;
     float next;
     float nextLightScan;
+    public bool DisableBakedOcclusion=true;
     void OnEnable(){RenderPipelineManager.beginCameraRendering+=BeforeCamera;FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated+=RegisterBatch;}
     void BeforeCamera(ScriptableRenderContext context, Camera camera)
     {
         if(!Application.isPlaying||!camera||camera.targetTexture||camera.name=="WeaponCamera")return;
+        if(DisableBakedOcclusion)camera.useOcclusionCulling=false;
         if(camera!=Camera.main)return;
         if(Time.unscaledTime>=nextLightScan){nextLightScan=Time.unscaledTime+3;
             foreach(var lamp in Object.FindObjectsByType<Light>(FindObjectsInactive.Include)){
@@ -140,6 +142,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         if(!view || !view.isActiveAndEnabled)
             foreach(var camera in Camera.allCameras)if(camera && camera.isActiveAndEnabled && !camera.targetTexture && camera.name!="WeaponCamera" && (!view || !view.isActiveAndEnabled || camera.depth>view.depth))view=camera;
         if(!view)return;
+        if(DisableBakedOcclusion)view.useOcclusionCulling=false;
         var at=view.transform.position;
         bool inside=false;
         if(Interiors!=null)foreach(var interior in Interiors)if(interior&&interior.bounds.Contains(at)){inside=true;break;}
