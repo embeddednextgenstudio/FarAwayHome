@@ -21,7 +21,7 @@ Shader "FarAwayHome/WeatherCards"
  V o;
  float3 p=a.positionOS.xyz;
  if(_Motion.w>0.5) {
- float3 center=float3(a.uv.x,a.uv.y,a.color.r);
+ float3 center=float3(a.uv.x,a.uv.y,a.color.r*36-18);
  float3 offset=p-center;
  center.y=frac((center.y+12-_Time.y*_Motion.y)/24)*24-12;
  center.x=frac((center.x+18+_Time.y*_Motion.x)/36)*36-18;
