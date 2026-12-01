@@ -52,6 +52,9 @@ namespace FarAwayHome.Gameplay
                 nightmareStage=new GameObject("Maxime - The Nightmare");
                 nightmareStage.SetActive(false);
                 var actor=Instantiate(companion.gameObject,nightmareStage.transform);
+                var follower=actor.GetComponent<MainHubFemaleSoldierCompanion>();
+                var weapon=follower?follower.VisibleWeapon:null;
+                if(weapon && weapon.transform.IsChildOf(actor.transform))weapon.SetActive(false);
                 foreach(var behaviour in actor.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled=false;
                 foreach(var collider in actor.GetComponentsInChildren<Collider>(true)) collider.enabled=false;
                 foreach(var agent in actor.GetComponentsInChildren<NavMeshAgent>(true)) agent.enabled=false;
