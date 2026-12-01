@@ -36,8 +36,8 @@ namespace FarAwayHome.Gameplay
         FAHWeatherCards dustCards;
         [Header("Terraforming shields")]
         public bool ShowTerraformingDomes = true;
-        public Vector3[] DomeCenters = { new Vector3(21,-14,-96), new Vector3(1160,-8,-55) };
-        public Vector2[] DomeSizes = { new Vector2(365,270), new Vector2(410,290) };
+        public Vector3[] DomeCenters = { new Vector3(21,-14,-96), new Vector3(1240,-12,-25), AtlantisCityRuntime.Center + Vector3.down*8f };
+        public Vector2[] DomeSizes = { new Vector2(365,270), new Vector2(570,340), new Vector2(245,260) };
         GameObject domeRoot;
         Mesh domeMesh;
         Material domeMaterial;
@@ -67,9 +67,15 @@ namespace FarAwayHome.Gameplay
             }
             domeMesh=new Mesh{name="Terraforming hemisphere"};
             domeMesh.vertices=vertices;domeMesh.normals=vertices;domeMesh.triangles=triangles;domeMesh.RecalculateBounds();
+            // Migrate the original two-dome inspector defaults without discarding custom layouts.
+            if(DomeCenters.Length==2 && DomeSizes.Length==2 && DomeCenters[1]==new Vector3(1160,-8,-55) && DomeSizes[1]==new Vector2(410,290))
+            {
+                DomeCenters=new[]{DomeCenters[0],new Vector3(1240,-12,-25),AtlantisCityRuntime.Center+Vector3.down*8f};
+                DomeSizes=new[]{DomeSizes[0],new Vector2(570,340),new Vector2(245,260)};
+            }
             for(int i=0;i<Mathf.Min(DomeCenters.Length,DomeSizes.Length);i++)
             {
-                var go=new GameObject("City "+(i+1)+" atmospheric shield");
+                var go=new GameObject((i==0?"Helix City":i==1?"Glass Meridian and Lake Helix":i==2?"Atlantis City":"City "+(i+1))+" atmospheric shield");
                 go.transform.SetParent(domeRoot.transform,false);
                 go.transform.position=DomeCenters[i];
                 go.transform.localScale=new Vector3(DomeSizes[i].x,DomeSizes[i].y,DomeSizes[i].x);
