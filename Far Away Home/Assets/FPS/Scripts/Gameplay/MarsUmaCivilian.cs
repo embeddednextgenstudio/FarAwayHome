@@ -40,6 +40,7 @@ namespace FarAwayHome.Gameplay
         bool simulate = true;
         Vector3? walkingTo;
         NavMeshAgent agent;
+        PedestrianLocomotion locomotion;
 
         internal void SimulateStreetLife(bool active)
         {
@@ -223,6 +224,9 @@ namespace FarAwayHome.Gameplay
                     else agent.enabled = true;
                 }
             }
+            locomotion = GetComponent<PedestrianLocomotion>();
+            if (!locomotion) locomotion = gameObject.AddComponent<PedestrianLocomotion>();
+            locomotion.Bind(agent);
             lastPosition = transform.position;
             progressPosition=transform.position;
             nextDecision = Time.time + NextIdle();
@@ -245,7 +249,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if(CityStreet.Hopping(transform))return;
+            if(locomotion && locomotion.Traversing)return;
             if (PassiveDialogue) return;
             if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
             if (CivilianEvacuation.Tick(transform, agent, out _)) return;
@@ -278,7 +282,7 @@ namespace FarAwayHome.Gameplay
             if (StreetFallback && Time.time >= nextEdgeProbe && agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance > agent.stoppingDistance + .5f)
             {
                 nextEdgeProbe = Time.time + .45f;
-                if (agent.velocity.sqrMagnitude < .36f && CityStreet.AssistAgent(transform,agent)) return;
+                if (agent.velocity.sqrMagnitude < .36f && locomotion.Assist()) return;
             }
             if(Time.time>=nextProgressCheck)
             {
@@ -286,7 +290,7 @@ namespace FarAwayHome.Gameplay
                 bool moving=agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance>agent.stoppingDistance+.35f;
                 stalledSeconds=moving && (transform.position-progressPosition).sqrMagnitude<.04f?stalledSeconds+1f:0f;
                 progressPosition=transform.position;
-                if(stalledSeconds>=1f && CityStreet.AssistAgent(transform,agent)){stalledSeconds=0;return;}
+                if(stalledSeconds>=1f && locomotion.Assist()){stalledSeconds=0;return;}
                 if(stalledSeconds>=3f)
                 {
                     agent.ResetPath();stalledSeconds=0;trip=Trip.None;cityRouteVariant++;nextDecision=Time.time+NextIdle()*.5f;
@@ -329,7 +333,7 @@ namespace FarAwayHome.Gameplay
                 streetSpeed=Mathf.MoveTowards(streetSpeed,targetSpeed*Mathf.Clamp(distance/.9f,.3f,1f),Time.deltaTime*2.5f);
                 if (distance > .35f)
                 {
-                    if (CityStreet.Step(transform,destination,streetSpeed*Time.deltaTime)) { streetBlockedSince=-1f; return; }
+                    if (locomotion.Walk(destination,streetSpeed*Time.deltaTime)) { streetBlockedSince=-1f; return; }
                     if (streetBlockedSince < 0f) streetBlockedSince=Time.time;
                     if (Time.time-streetBlockedSince < 1.5f) return;
                     cityRouteVariant++;
