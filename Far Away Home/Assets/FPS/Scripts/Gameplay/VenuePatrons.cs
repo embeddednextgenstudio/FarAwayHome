@@ -84,6 +84,47 @@ namespace FarAwayHome.Gameplay
             nextLine=captionUntil+1.2f;
             if(++turn>=lines.Length){turn=0;conversation=(conversation+1)%CampfireLines.Length;nextLine+=18f;}
         }
+        readonly Dictionary<MountedVehicleCrew,GameObject> snacks=new();
+        readonly List<Material> snackMaterials=new();
+        Material SnackMaterial(Color color)
+        {
+            var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var m=new Material(shader);m.color=color;snackMaterials.Add(m);return m;
+        }
+        void SnackPart(Transform parent,PrimitiveType type,Vector3 position,Vector3 scale,Material material,float angle=0)
+        {
+            var go=GameObject.CreatePrimitive(type);go.transform.SetParent(parent,false);
+            go.transform.localPosition=position;go.transform.localScale=scale;
+            go.transform.localRotation=Quaternion.Euler(0,0,angle);
+            go.GetComponent<Renderer>().sharedMaterial=material;
+            var collider=go.GetComponent<Collider>();collider.enabled=false;Destroy(collider);
+        }
+        GameObject Snack(MountedVehicleCrew crew,bool banana)
+        {
+            if(snacks.TryGetValue(crew,out var existing)&&existing)return existing;
+            if(!crew.Driver)return null;
+            var animator=crew.Driver.GetComponentInChildren<Animator>();
+            if(!animator||!animator.isHuman)return null;
+            var hand=animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if(!hand)return null;
+            var go=new GameObject(banana?"Peeled banana":"Marshmallow roasting stick");
+            go.transform.SetParent(hand,false);
+            var scale=hand.lossyScale;
+            go.transform.localScale=new Vector3(1/Mathf.Max(.001f,Mathf.Abs(scale.x)),1/Mathf.Max(.001f,Mathf.Abs(scale.y)),1/Mathf.Max(.001f,Mathf.Abs(scale.z)));
+            if(banana)
+            {
+                var fruit=SnackMaterial(new Color(.98f,.89f,.63f));var peel=SnackMaterial(new Color(.96f,.72f,.08f));
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(0,.075f,0),new Vector3(.035f,.075f,.035f),fruit,-12);
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(.024f,.005f,0),new Vector3(.022f,.055f,.018f),peel,38);
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(-.024f,.005f,0),new Vector3(.022f,.055f,.018f),peel,-38);
+            }
+            else
+            {
+                SnackPart(go.transform,PrimitiveType.Cylinder,new Vector3(0,.12f,0),new Vector3(.009f,.15f,.009f),SnackMaterial(new Color(.32f,.17f,.07f)));
+                SnackPart(go.transform,PrimitiveType.Capsule,new Vector3(0,.27f,0),new Vector3(.045f,.035f,.045f),SnackMaterial(new Color(.98f,.93f,.84f)));
+            }
+            snacks[crew]=go;return go;
+        }
         float nextSocialPose;
         void LateUpdate()
         {
@@ -97,7 +138,13 @@ namespace FarAwayHome.Gameplay
                 float gesture=talking && crew==socialSpeaker ? .55f+.45f*Mathf.Sin(phase*1.3f) : .04f;
                 Vector3 focus=talking && socialSpeaker!=null && socialSpeaker!=crew && socialSpeaker.DriverHead
                     ? socialSpeaker.DriverHead.position : transform.position+Vector3.up*.8f;
-                crew.SocialPose(focus,gesture,phase,0);
+                bool banana=i%2==1;
+                float snackTime=Mathf.Repeat(Time.time+i*9.7f,43f);
+                bool eating=snackTime<8f && !(talking && crew==socialSpeaker);
+                float bite=eating?Mathf.SmoothStep(0,1,Mathf.Clamp01((snackTime-3f)/1.2f))*Mathf.SmoothStep(0,1,Mathf.Clamp01((7f-snackTime)/1.2f)):0;
+                var prop=eating?Snack(crew,banana):null;
+                if(snacks.TryGetValue(crew,out var food)&&food)food.SetActive(eating);
+                crew.SocialPose(focus,eating?0:gesture,phase,0,prop?bite:0,banana);
             }
         }
         void OnGUI()
@@ -163,6 +210,7 @@ namespace FarAwayHome.Gameplay
             StopCampfireVoice();
             foreach(var crew in patrons)crew.Exit(transform,transform.position);
             patrons.Clear();socialSpeaker=null;
+            snacks.Clear();foreach(var material in snackMaterials)if(material)Destroy(material);snackMaterials.Clear();
             caption=null;turn=0;nextLine=Time.unscaledTime+4f;
             if(server)Destroy(server);
         }
