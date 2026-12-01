@@ -111,6 +111,7 @@ namespace FarAwayHome.Gameplay
             {
                 if (!jet.Ship || jet.Hull <= 0f || !SegmentHits(bolt.Position, end, jet.Ship.position + Vector3.up, 4.4f)) continue;
                 jet.Hull -= bolt.Damage;
+                if (bolt.Damage > 0f) JetDamageImpact(jet.Ship, bolt.Position, end, jet.Hull / (urbanSortie ? 62f : 79f));
                 if (bolt.PlayerShot) hitFlashUntil = Time.unscaledTime + .21f;
                 if (jet.Hull <= 0f)
                 {
