@@ -15,6 +15,10 @@ namespace FarAwayHome.Gameplay
         AudioClip footstep;
         Transform hips, leftSole, rightSole;
         float soleClearance;
+        float groundCorrection;
+        float nextGroundSample;
+        float groundHeight;
+        bool groundValid;
 
         void BindFooting(Animator animator)
         {
@@ -30,8 +34,15 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (!hips || !leftSole || !rightSole) return;
-            float difference = transform.position.y + soleClearance - Mathf.Min(leftSole.position.y, rightSole.position.y);
-            hips.position += Vector3.up * Mathf.Clamp(difference, -.65f, .65f);
+            if(Time.time>=nextGroundSample)
+            {
+                nextGroundSample=Time.time+.10f;
+                groundValid=CityStreet.LocalGround(transform,transform.position,.35f,.45f,out var floor);
+                groundHeight=groundValid?floor.y-.025f:transform.position.y;
+            }
+            float difference=groundHeight+soleClearance-Mathf.Min(leftSole.position.y,rightSole.position.y);
+            groundCorrection=Mathf.Lerp(groundCorrection,Mathf.Clamp(difference,-.35f,.35f),1f-Mathf.Exp(-Time.deltaTime*18f));
+            hips.position+=Vector3.up*groundCorrection;
         }
 
         internal void Bind(Animator animator, AnimationClip stand, AnimationClip stride, AudioClip step, bool groundFeet = false)
@@ -105,6 +116,7 @@ namespace FarAwayHome.Gameplay
                 Loop(run);
             }
             Loop(idle);
+            walk.SetSpeed(Mathf.Clamp(motion/1.6f,.45f,1.65f));
             Loop(walk);
             if (!speaker || weight < .55f) { footstepTimer = .1f; return; }
             footstepTimer -= Time.deltaTime;
