@@ -1,4 +1,5 @@
 using System.Collections;
+using System.IO;
 using FarAwayHome.Gameplay;
 using UnityEngine.Video;
 using UnityEngine;
@@ -23,6 +24,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     public VideoClip FlythroughVideo;
     [Header("Opening story (after the studio logos)")]
     public VideoClip OpeningStoryVideo;
+    [Tooltip("Optional MP4 filename (without extension) in StreamingAssets/Intro story; overrides the older intro video when present.")]
+    public string NuclearCutsceneFileName = "15-second_fictional_AAA_game_cinematic__continuous_first-person_";
     VideoPlayer m_StoryVideo;
     bool m_StoryCinematic, m_StoryHandled, m_StoryPrepared;
     float LogoEnd => FirstLogoSeconds + SecondLogoSeconds;
@@ -108,7 +111,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (!m_StoryHandled && m_Elapsed >= LogoEnd)
         {
             m_StoryHandled = true;
-            if (OpeningStoryVideo)
+            if (OpeningStoryVideo || HasNuclearCutscene())
             {
                 BeginStoryVideo();
                 return;
@@ -150,7 +153,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         {
             if (AllowSkip)
             {
-                if (!m_StoryHandled && OpeningStoryVideo) m_Elapsed = LogoEnd;
+                if (!m_StoryHandled && (OpeningStoryVideo || HasNuclearCutscene())) m_Elapsed = LogoEnd;
                 else { m_Elapsed = introEnd; m_Menu = true; }
             }
         }
@@ -176,6 +179,23 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         BeginSelectedMode();
     }
 
+    string NuclearCutscenePath()
+    {
+        if (string.IsNullOrWhiteSpace(NuclearCutsceneFileName)) return null;
+        // A filename only: do not allow directory traversal or alternate paths.
+        string name = Path.GetFileNameWithoutExtension(NuclearCutsceneFileName.Trim());
+        if (string.IsNullOrEmpty(name) || name == "." || name == "..") return null;
+        return Path.Combine(Application.streamingAssetsPath, "Intro story", name + ".mp4");
+    }
+
+    bool HasNuclearCutscene()
+    {
+        string path = NuclearCutscenePath();
+        // Android StreamingAssets may be inside the package and not visible to File.Exists.
+        return !string.IsNullOrEmpty(path) &&
+            (path.Contains("://") || File.Exists(path));
+    }
+
     void BeginStoryVideo()
     {
         m_StoryCinematic = true;
@@ -185,13 +205,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_StoryVideo = gameObject.AddComponent<VideoPlayer>();
         m_StoryVideo.playOnAwake = false;
         m_StoryVideo.isLooping = false;
-        m_StoryVideo.source = VideoSource.VideoClip;
-        m_StoryVideo.clip = OpeningStoryVideo;
+        bool useNewCutscene = HasNuclearCutscene();
+        m_StoryVideo.source = useNewCutscene ? VideoSource.Url : VideoSource.VideoClip;
+        if (useNewCutscene) m_StoryVideo.url = NuclearCutscenePath();
+        else m_StoryVideo.clip = OpeningStoryVideo;
         m_StoryVideo.renderMode = VideoRenderMode.APIOnly;
         m_StoryVideo.audioOutputMode = VideoAudioOutputMode.Direct;
         m_StoryVideo.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
         m_StoryVideo.waitForFirstFrame = true;
-        if (OpeningStoryVideo.audioTrackCount > 0)
+        if (useNewCutscene || (OpeningStoryVideo && OpeningStoryVideo.audioTrackCount > 0))
         {
             m_StoryVideo.controlledAudioTrackCount = 1;
             m_StoryVideo.EnableAudioTrack(0, true);
