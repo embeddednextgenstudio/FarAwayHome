@@ -31,6 +31,9 @@ namespace FarAwayHome.Gameplay.Social
         bool customizePending,bindPending;
         int applyAfterFrame;
         float nextRoute;
+        float nextProgress;
+        Vector3 progressPosition;
+        int stalledChecks;
         float callUntil;
         Transform handset;
         CompanionRinseMotion.Limb phoneArm;
@@ -45,7 +48,7 @@ namespace FarAwayHome.Gameplay.Social
             var health=gameObject.AddComponent<Unity.FPS.Game.Health>();health.MaxHealth=100;
             gameObject.AddComponent<Unity.FPS.Game.Damageable>();
             health.OnDamaged+=(amount,source)=>world.ObserveDamage(identity,source);
-            agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.28f;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=6;agent.stoppingDistance=.5f;
+            agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.28f;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=4;agent.angularSpeed=180;agent.autoRepath=true;agent.avoidancePriority=25+SocialLedger.StableHash(id)%50;agent.stoppingDistance=.5f;
             path=new NavMeshPath();Voice=gameObject.AddComponent<AudioSource>();Voice.playOnAwake=false;Voice.spatialBlend=1;Voice.minDistance=2;Voice.maxDistance=18;Voice.volume=.8f;
             var model = customModel;
             if (!model)
@@ -163,6 +166,14 @@ namespace FarAwayHome.Gameplay.Social
                 return;
             }
             if (PrivateResidence.MoveOutside(transform, agent)) nextRoute = 0;
+            if(agent.enabled && agent.isOnNavMesh && Time.time>=nextProgress)
+            {
+                nextProgress=Time.time+1f;
+                bool moving=agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance>agent.stoppingDistance+.4f;
+                stalledChecks=moving && (transform.position-progressPosition).sqrMagnitude<.04f?stalledChecks+1:0;
+                progressPosition=transform.position;
+                if(stalledChecks>=3){agent.ResetPath();stalledChecks=0;nextRoute=Time.time+1.5f;}
+            }
             if(Time.time>=nextRoute)
             {
                 nextRoute=Time.time+2;
@@ -181,7 +192,7 @@ namespace FarAwayHome.Gameplay.Social
                     if(agent.isOnNavMesh)
                     {
                         HasCompletePath=agent.CalculatePath(goal.position,path)&&path.status==NavMeshPathStatus.PathComplete;
-                        if(HasCompletePath && !PrivateResidence.Crosses(path)) agent.SetPath(path);
+                        if(HasCompletePath && !PrivateResidence.Crosses(path) && !agent.isStopped && (!agent.hasPath || (agent.destination-goal.position).sqrMagnitude>.25f)) agent.SetPath(path);
                     }
                 }
                 bool visible=!far;
