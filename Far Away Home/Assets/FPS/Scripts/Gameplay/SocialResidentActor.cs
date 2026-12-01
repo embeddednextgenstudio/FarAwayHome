@@ -151,6 +151,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void Update()
         {
+            if(CityStreet.Hopping(transform))return;
             if(Time.frameCount>=applyAfterFrame)
             {
                 if(customizePending){customizePending=false;Customize();}
