@@ -282,8 +282,7 @@ namespace FarAwayHome.Gameplay
             if (StreetFallback && Time.time >= nextEdgeProbe && agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance > agent.stoppingDistance + .5f)
             {
                 nextEdgeProbe = Time.time + .45f;
-                if (locomotion.Anticipate(agent.steeringTarget)) return;
-                if (agent.velocity.sqrMagnitude < .36f && locomotion.Assist()) return;
+                if (agent.velocity.sqrMagnitude < .36f ? locomotion.Assist() : locomotion.Anticipate(agent.steeringTarget)) return;
             }
             if(Time.time>=nextProgressCheck)
             {
