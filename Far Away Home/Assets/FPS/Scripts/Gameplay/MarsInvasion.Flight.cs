@@ -899,6 +899,8 @@ namespace FarAwayHome.Gameplay
         void ResetDogfight()
         {
             ClearBolts();
+            ClearJetDamage(leadJet);
+            ClearJetDamage(enemyJet);
             ownHull = FighterHull;
             flightShield = FlightShieldMax;
             rollAt = reverseAt = -10f;
@@ -1170,12 +1172,14 @@ namespace FarAwayHome.Gameplay
                     if (bolt.Friendly && !escortHit)
                     {
                         enemyHull -= bolt.Damage;
+                        if (bolt.Damage > 0f) JetDamageImpact(enemyJet, bolt.Position, next, enemyHull / (urbanSortie ? 310f : CommanderHull));
                         if (bolt.PlayerShot) hitFlashUntil = Time.unscaledTime + .21f;
                     }
                     else if (!bolt.Friendly && bolt.Damage > 0f && flightTime-rollAt >= .65f)
                     {
                         float absorbed = Mathf.Min(flightShield,bolt.Damage);
                         flightShield -= absorbed; ownHull -= bolt.Damage-absorbed; lastDamage = flightTime;
+                        if (bolt.Damage > absorbed) JetDamageImpact(leadJet, bolt.Position, next, ownHull / FighterHull);
                     }
                     if (bolt.Damage > 0f) FlightSparks(next, bolt.Friendly);
                 }
@@ -1191,6 +1195,79 @@ namespace FarAwayHome.Gameplay
                     bolt.Line.SetPosition(1, next - bolt.Direction * (bolt.PlayerShot ? 15f : 8f));
                 }
             }
+        }
+
+        void ClearJetDamage(Transform ship)
+        {
+            if (!ship) return;
+            var damage = ship.Find("Jet hull damage");
+            if (damage) { damage.gameObject.SetActive(false); Destroy(damage.gameObject); }
+        }
+
+        void JetDamageImpact(Transform ship, Vector3 from, Vector3 to, float integrity)
+        {
+            if (!ship || !flightBeam) return;
+            var root = ship.Find("Jet hull damage");
+            if (!root)
+            {
+                root = new GameObject("Jet hull damage").transform;
+                root.SetParent(ship,false);
+            }
+            // Approximate contact on the nearest visible hull mesh, not the projectile endpoint.
+            Vector3 point = ship.position;
+            float best = float.PositiveInfinity;
+            foreach (var mesh in ship.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!mesh.enabled || mesh.transform.IsChildOf(root)) continue;
+                var candidate = mesh.bounds.ClosestPoint(from);
+                float distance = (candidate-to).sqrMagnitude;
+                if (distance < best) { best=distance; point=candidate; }
+            }
+            if (float.IsPositiveInfinity(best)) point=ship.position+ship.up;
+            var sparks = JetDamageEmitter(root,"Hot impact sparks",point,0f,new Color(1f,.55f,.12f),.16f,.45f,9f,true);
+            sparks.Emit(18);
+            Destroy(sparks.gameObject,1.2f);
+            if (integrity <= .75f && !root.Find("Damaged hull sparks"))
+                JetDamageEmitter(root,"Damaged hull sparks",point,5f,new Color(1f,.48f,.08f),.12f,.55f,3f,true);
+            if (integrity <= .5f && !root.Find("Hull smoke"))
+                JetDamageEmitter(root,"Hull smoke",point,12f,new Color(.22f,.22f,.24f,.55f),.65f,1.8f,2f,false);
+            if (integrity <= .25f && !root.Find("Hull fire"))
+            {
+                var fire=JetDamageEmitter(root,"Hull fire",point,28f,new Color(1f,.26f,.035f,.9f),.48f,.65f,2.5f,false);
+                var light=fire.gameObject.AddComponent<Light>();
+                light.type=LightType.Point; light.color=new Color(1f,.3f,.06f);
+                light.range=5f; light.intensity=2f; light.shadows=LightShadows.None;
+                light.cullingMask=1<<ship.gameObject.layer;
+            }
+        }
+
+        ParticleSystem JetDamageEmitter(Transform root,string label,Vector3 point,float rate,Color color,float size,float lifetime,float speed,bool sparks)
+        {
+            var go=new GameObject(label);
+            go.layer=root.parent.gameObject.layer;
+            go.transform.SetParent(root,false);
+            go.transform.SetPositionAndRotation(point,root.parent.rotation*Quaternion.Euler(0,180,0));
+            var ps=go.AddComponent<ParticleSystem>();
+            ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=ps.main;
+            main.loop=rate>0; main.duration=1f; main.maxParticles=96;
+            main.simulationSpace=ParticleSystemSimulationSpace.World;
+            main.startLifetime=new ParticleSystem.MinMaxCurve(lifetime*.55f,lifetime);
+            main.startSize=new ParticleSystem.MinMaxCurve(size*.5f,size);
+            main.startSpeed=new ParticleSystem.MinMaxCurve(speed*.5f,speed);
+            main.startColor=color;
+            var shape=ps.shape; shape.shapeType=ParticleSystemShapeType.Cone; shape.angle=sparks?65f:25f; shape.radius=.15f;
+            var emission=ps.emission; emission.rateOverTime=rate;
+            var fade=ps.colorOverLifetime; fade.enabled=true;
+            var gradient=new Gradient();
+            gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.gray,1)},new[]{new GradientAlphaKey(1,0),new GradientAlphaKey(0,1)});
+            fade.color=gradient;
+            var renderer=ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial=flightBeam;
+            renderer.renderMode=sparks?ParticleSystemRenderMode.Stretch:ParticleSystemRenderMode.Billboard;
+            renderer.lengthScale=2.5f;
+            ps.Play();
+            return ps;
         }
 
         void FlightSparks(Vector3 at, bool friendly)
@@ -1233,7 +1310,7 @@ namespace FarAwayHome.Gameplay
             PlayEnemySound(shipExplosion ? shipExplosion : boss ? commanderDeath : soldierDeath,
                 target.position, .64f, boss ? .84f : 1f, .45f);
             var effect = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
-            if (!effect) return;
+            if (!effect) { FlightSparks(target.position, false); return; }
             var instance = Instantiate(effect, target.position, Quaternion.identity, orbit.transform);
             instance.transform.localScale = Vector3.one * 2.9f;
             foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = urbanSortie ? target.gameObject.layer : OrbitalLayer;
