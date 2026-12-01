@@ -242,6 +242,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if(CityStreet.Hopping(transform))return;
             if (PassiveDialogue) return;
             if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
             if (CivilianEvacuation.Tick(transform, agent, out _)) return;
