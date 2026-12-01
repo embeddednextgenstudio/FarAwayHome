@@ -28,7 +28,7 @@ namespace FarAwayHome.Gameplay
         }
         readonly Dictionary<SkinnedMeshRenderer,Character> characters=new();
         readonly List<SkinnedMeshRenderer> stale=new();
-        readonly MaterialPropertyBlock block=new();
+        MaterialPropertyBlock block;
         float nextScan,nextTick,nextReport;
         Material invisible;
         void Restore(Character c)
@@ -121,6 +121,7 @@ namespace FarAwayHome.Gameplay
         public void Tick(Transform target,float rain,float radius)
         {
             if(!target){Dispose();return;}
+            block ??= new MaterialPropertyBlock();
             if(rain<=.001f && characters.Count==0)return;
             if(Time.time>=nextScan){nextScan=Time.time+3f;Scan(target,radius);}
             if(Time.time<nextTick)return;
