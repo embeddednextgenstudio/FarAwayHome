@@ -62,38 +62,38 @@ namespace FarAwayHome.Gameplay
             for(int i=0;i<count;i++)if(clearanceHits[i] && !clearanceHits[i].transform.IsChildOf(actor))return false;
             return true;
         }
-        internal static bool StepLedge(Transform actor,Vector3 heading,float amount,out Vector3 next)
+        static readonly float[] HopAngles={0,25,-25,45,-45,65,-65};
+        static bool TryEdgeHop(Transform actor,Vector3 heading,UnityEngine.AI.NavMeshAgent agent)
         {
-            next=actor.position;
             var start=actor.position;
             heading=Vector3.ProjectOnPlane(heading,Vector3.up).normalized;
             if(heading.sqrMagnitude<.5f)return false;
-            for(float reach=.28f;reach<=.81f;reach+=.13f)
+            foreach(float angle in HopAngles)
             {
-                if(!LocalGround(actor,start+heading*reach,.65f,.12f,out var landing))continue;
-                float rise=landing.y-start.y;
-                if(rise<.045f || rise>.65f || !ClearBody(actor,landing) || PrivateResidence.Crosses(start,landing))continue;
-                var raised=start+Vector3.up*rise;
-                if(!ClearBody(actor,raised))continue;
-                // Sweep the raised body across the edge, including the landing.
-                int count=Physics.CapsuleCastNonAlloc(raised+Vector3.up*.29f,raised+Vector3.up*1.48f,.23f,heading,obstacleHits,reach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-                bool blocked=count==obstacleHits.Length;
-                for(int k=0;k<count;k++)if(obstacleHits[k].collider&&!obstacleHits[k].transform.IsChildOf(actor))blocked=true;
-                if(blocked)continue;
-                next=landing;
-                return true;
+                var direction=Quaternion.Euler(0,angle,0)*heading;
+                for(float reach=.42f;reach<=1.05f;reach+=.15f)
+                {
+                    if(!LocalGround(actor,start+direction*reach,.65f,.12f,out var landing))continue;
+                    float rise=landing.y-start.y;
+                    if(rise<.045f || rise>.65f || PrivateResidence.Crosses(start,landing))continue;
+                    if(agent)
+                    {
+                        var filter=new UnityEngine.AI.NavMeshQueryFilter{agentTypeID=agent.agentTypeID,areaMask=agent.areaMask};
+                        if(!UnityEngine.AI.NavMesh.SamplePosition(landing,out var hit,.4f,filter) ||
+                            Mathf.Abs(hit.position.y-landing.y)>.15f)continue;
+                        landing=hit.position;
+                    }
+                    if(!ClearBody(actor,landing)||PrivateResidence.Crosses(start,landing))continue;
+                    if(BeginHop(actor,landing,agent))return true;
+                }
             }
             return false;
         }
-
         internal static bool AssistAgent(Transform actor,UnityEngine.AI.NavMeshAgent agent)
         {
             if(!agent || !agent.enabled || !agent.isOnNavMesh || agent.isStopped || agent.pathPending || !agent.hasPath)return false;
-            var heading=agent.steeringTarget-actor.position;
-            if(!StepLedge(actor,heading,.1f,out var landing))return false;
-            var filter=new UnityEngine.AI.NavMeshQueryFilter{agentTypeID=agent.agentTypeID,areaMask=agent.areaMask};
-            if(!UnityEngine.AI.NavMesh.SamplePosition(landing,out var hit,.25f,filter) || Mathf.Abs(hit.position.y-landing.y)>.15f || PrivateResidence.Crosses(actor.position,hit.position))return false;
-            return BeginHop(actor,hit.position,agent);
+            return TryEdgeHop(actor,agent.steeringTarget-actor.position,agent) ||
+                TryEdgeHop(actor,agent.destination-actor.position,agent);
         }
 
         internal static bool Hopping(Transform actor)
@@ -107,7 +107,7 @@ namespace FarAwayHome.Gameplay
             for(int i=1;i<=8;i++)
             {
                 float t=i/8f;
-                var point=Vector3.Lerp(start,landing,t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*.22f);
+                var point=PedestrianEdgeHop.Position(start,landing,t);
                 if(!ClearBody(actor,point))return false;
             }
             var hop=actor.GetComponent<PedestrianEdgeHop>();
@@ -129,7 +129,7 @@ namespace FarAwayHome.Gameplay
                 if(!LocalGround(actor,actor.position+stride,.34f,.42f,out var grounded) ||
                     PrivateResidence.Crosses(actor.position,grounded))
                 {
-                    if(StepLedge(actor,heading,stride.magnitude,out var assisted))return BeginHop(actor,assisted,null);
+                    if(attempt==0 && TryEdgeHop(actor,heading,null))return true;
                     continue;
                 }
                 float floor=Mathf.Max(actor.position.y,grounded.y);
@@ -141,10 +141,10 @@ namespace FarAwayHome.Gameplay
                     if(obstacleHits[k].collider && !obstacleHits[k].transform.IsChildOf(actor)){blocked=true;break;}
                 if(blocked)
                 {
-                    if(!StepLedge(actor,heading,stride.magnitude,out grounded))continue;
-                    return BeginHop(actor,grounded,null);
+                    if(attempt==0 && TryEdgeHop(actor,heading,null))return true;
+                    continue;
                 }
-                else if(attempt==0 && StepLedge(actor,heading,stride.magnitude,out var ledge))return BeginHop(actor,ledge,null);
+                else if(attempt==0 && grounded.y-actor.position.y>.045f && TryEdgeHop(actor,heading,null))return true;
                 actor.SetPositionAndRotation(grounded,Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(heading),220f*Time.deltaTime));
                 return true;
             }
