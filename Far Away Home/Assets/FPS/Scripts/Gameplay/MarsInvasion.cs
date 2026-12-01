@@ -216,7 +216,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!player) return;
+            if (!player || nightmareActive) return;
             if (freeJet) { TickFreeJet(); return; }
             UpdateMissionView();
             float elapsed = Time.unscaledTime - since;
@@ -1003,6 +1003,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            EndNightmare();
             EndFirstOrbitCloseup();
             ResetMissionView();
             if (tacticalCamera) tacticalCamera.Suspend();
@@ -1032,6 +1033,12 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (nightmareActive)
+            {
+                DrawVoiceCaption();
+                DrawHomeFade();
+                return;
+            }
             if (homeFade > 0f) { DrawHomeFade(); return; }
             if (freeJet) { DrawFreeJet(); return; }
             if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
