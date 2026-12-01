@@ -150,7 +150,7 @@ namespace FarAwayHome.Gameplay
         [Header("Wet characters")]
         public bool WetCharacters=true;
         [Min(10f)] public float CharacterWetnessRadius=80f;
-        readonly FAHCharacterWetness characterWetness=new();
+        FAHCharacterWetness characterWetness;
 
         ParticleSystem splashes;
         AudioSource rainAudio;
@@ -223,7 +223,7 @@ namespace FarAwayHome.Gameplay
         {
             weatherCards?.Dispose(); weatherCards=null;
             RestoreWetSurfaces();
-            characterWetness.Dispose();
+            characterWetness?.Dispose();
             if(rainAudio)rainAudio.Stop();
             if(splashes)splashes.Clear();
             SetEmission(RainParticles,0f);
@@ -264,8 +264,12 @@ namespace FarAwayHome.Gameplay
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
             UpdateWetSurfaces(dt);
-            if(WetCharacters)characterWetness.Tick(FollowTarget,rainAmount,CharacterWetnessRadius);
-            else characterWetness.Dispose();
+            if(WetCharacters)
+            {
+                characterWetness ??= new FAHCharacterWetness();
+                characterWetness.Tick(FollowTarget,rainAmount,CharacterWetnessRadius);
+            }
+            else characterWetness?.Dispose();
             bool cards = UseVertexWeatherCards && weatherCards != null && weatherCards.Valid;
             weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
             SetEmission(RainParticles,cards?0:rainAmount * 1250f);
