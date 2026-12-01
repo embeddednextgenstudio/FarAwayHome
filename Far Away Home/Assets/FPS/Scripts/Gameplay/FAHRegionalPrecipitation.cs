@@ -90,10 +90,10 @@ namespace FarAwayHome.Gameplay
             if(!renderer||renderer.sharedMaterial!=state.material)return;
             wetBlock ??= new MaterialPropertyBlock();
             renderer.GetPropertyBlock(wetBlock);
-            wetBlock.SetColor("_BaseColor",Color.Lerp(state.color,state.color*(state.road?.55f:.86f),amount));
+            wetBlock.SetColor("_BaseColor",Color.Lerp(state.color,state.color*(state.road?.40f:.80f),amount));
             // Preserve alpha, including any authored paint tint.
             var color=wetBlock.GetColor("_BaseColor");color.a=state.color.a;wetBlock.SetColor("_BaseColor",color);
-            wetBlock.SetFloat("_Smoothness",Mathf.Lerp(state.smoothness,Mathf.Max(state.smoothness,state.road?.94f:.97f),amount));
+            wetBlock.SetFloat("_Smoothness",Mathf.Lerp(state.smoothness,Mathf.Max(state.smoothness,state.road?.97f:.98f),amount));
             renderer.SetPropertyBlock(wetBlock);
         }
         void UpdateWetSurfaces(float dt)
@@ -176,6 +176,7 @@ namespace FarAwayHome.Gameplay
         }
         void OnDestroy(){if(rainClip)Destroy(rainClip);}
         float timer;
+        internal float CloudCover => Mathf.Clamp01(Mathf.Max(rainAmount,snowAmount)*1.25f);
         float rainAmount;
         float snowAmount;
         float lightningTimer;
