@@ -93,10 +93,26 @@ namespace FarAwayHome.Gameplay
             if(!StepLedge(actor,heading,.1f,out var landing))return false;
             var filter=new UnityEngine.AI.NavMeshQueryFilter{agentTypeID=agent.agentTypeID,areaMask=agent.areaMask};
             if(!UnityEngine.AI.NavMesh.SamplePosition(landing,out var hit,.25f,filter) || Mathf.Abs(hit.position.y-landing.y)>.15f || PrivateResidence.Crosses(actor.position,hit.position))return false;
-            var destination=agent.destination;
-            if(!agent.Warp(hit.position))return false;
-            agent.SetDestination(destination);
-            return true;
+            return BeginHop(actor,hit.position,agent);
+        }
+
+        internal static bool Hopping(Transform actor)
+        {
+            var hop=actor.GetComponent<PedestrianEdgeHop>();
+            return hop && hop.Active;
+        }
+        static bool BeginHop(Transform actor,Vector3 landing,UnityEngine.AI.NavMeshAgent agent)
+        {
+            var start=actor.position;
+            for(int i=1;i<=8;i++)
+            {
+                float t=i/8f;
+                var point=Vector3.Lerp(start,landing,t)+Vector3.up*(Mathf.Sin(t*Mathf.PI)*.22f);
+                if(!ClearBody(actor,point))return false;
+            }
+            var hop=actor.GetComponent<PedestrianEdgeHop>();
+            if(!hop)hop=actor.gameObject.AddComponent<PedestrianEdgeHop>();
+            return hop.Begin(landing,agent);
         }
 
         internal static bool Step(Transform actor, Vector3 toward, float amount)
@@ -113,7 +129,7 @@ namespace FarAwayHome.Gameplay
                 if(!LocalGround(actor,actor.position+stride,.34f,.42f,out var grounded) ||
                     PrivateResidence.Crosses(actor.position,grounded))
                 {
-                    if(StepLedge(actor,heading,stride.magnitude,out var assisted)){actor.position=assisted;return true;}
+                    if(StepLedge(actor,heading,stride.magnitude,out var assisted))return BeginHop(actor,assisted,null);
                     continue;
                 }
                 float floor=Mathf.Max(actor.position.y,grounded.y);
@@ -126,8 +142,9 @@ namespace FarAwayHome.Gameplay
                 if(blocked)
                 {
                     if(!StepLedge(actor,heading,stride.magnitude,out grounded))continue;
+                    return BeginHop(actor,grounded,null);
                 }
-                else if(attempt==0 && StepLedge(actor,heading,stride.magnitude,out var ledge))grounded=ledge;
+                else if(attempt==0 && StepLedge(actor,heading,stride.magnitude,out var ledge))return BeginHop(actor,ledge,null);
                 actor.SetPositionAndRotation(grounded,Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(heading),220f*Time.deltaTime));
                 return true;
             }
