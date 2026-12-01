@@ -32,6 +32,8 @@ namespace FarAwayHome.Gameplay
 
         [Header("Sandstorms (visual only)")]
         public bool EnableSandstorms = true;
+        public bool UseVertexDustCards = true;
+        FAHWeatherCards dustCards;
         [Min(10f)] public float AverageClearSeconds = 240f;
         [Min(5f)] public float StormDurationSeconds = 65f;
         [Min(1f)] public float TransitionSeconds = 12f;
@@ -77,6 +79,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!Application.isPlaying) return;
             Capture();
+            dustCards = new FAHWeatherCards(transform);
             clearInterval = NextClearInterval();
             timer = 0f;
             if (DustParticles != null)
@@ -161,6 +164,7 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            dustCards?.Dispose(); dustCards=null;
             if (!stored) return;
             if (dustFallback)
             {
@@ -239,12 +243,15 @@ namespace FarAwayHome.Gameplay
                 float target = stormActive ? MaxStormStrength : 0f;
                 CurrentStormStrength = Mathf.MoveTowards(CurrentStormStrength,target,dt/Mathf.Max(1f,TransitionSeconds));
             }
+            if (PlayerCamera == null && Camera.main != null) PlayerCamera = Camera.main.transform;
+            bool cards = UseVertexDustCards && dustCards != null && dustCards.Valid;
+            dustCards?.Update(PlayerCamera,0,0,cards?CurrentStormStrength:0);
             if (DustParticles != null)
             {
                 if (PlayerCamera == null && Camera.main != null) PlayerCamera = Camera.main.transform;
                 if (PlayerCamera != null) DustParticles.transform.position = PlayerCamera.position + Vector3.up * DustFollowHeight;
                 emission = DustParticles.emission;
-                emission.enabled = CurrentStormStrength > .02f;
+                emission.enabled = !cards && CurrentStormStrength > .02f;
                 emission.rateOverTime = CurrentStormStrength * 85f;
             }
         }
