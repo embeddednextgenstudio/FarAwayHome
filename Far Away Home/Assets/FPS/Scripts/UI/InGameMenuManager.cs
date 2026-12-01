@@ -116,7 +116,7 @@ namespace Unity.FPS.UI
             }
             else
             {
-                GUILayout.Label("Content warning: trauma and suicidal thoughts. Escape / B skips the scene.");
+                GUILayout.Label("Content warning: snakes and surreal horror. Escape / B skips the scene.");
                 GUILayout.BeginHorizontal();
                 if(GUILayout.Button("Play scene"))
                 {
