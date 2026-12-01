@@ -10,6 +10,8 @@ namespace FarAwayHome.Gameplay
         Transform newYork, strikeCloud, strikeStem, strikeCap, strikeRing;
         readonly List<Material> newYorkMaterials = new();
         bool strikeSound;
+        internal static bool NewYorkCinematicActive { get; private set; }
+        Texture2D newYorkSmokeTexture;
         float nextResidentAlarm;
 
         readonly System.Collections.Generic.List<Vector3> residentAlarmOrigins = new(10);
@@ -66,6 +68,8 @@ namespace FarAwayHome.Gameplay
             newYork = new GameObject("New York opening · cinematic city view").transform;
             newYork.SetParent(group.transform, false);
             newYork.position = new Vector3(4820f, 2650f, -1740f);
+            NewYorkCinematicActive = true;
+            strikeSound = false;
             int layer = orbitalView ? OrbitalLayer : 0;
             approachClear = cinema.clearFlags; approachBackground = cinema.backgroundColor;
             approachFar = cinema.farClipPlane; approachFov = cinema.fieldOfView;
@@ -101,6 +105,7 @@ namespace FarAwayHome.Gameplay
                     float z=-48f+block*13f;
                     float h=20f+(block*7%17);
                     var facade=silhouettes[block%3];
+                    if (ImportedTower(new Vector3(side*19f,0,z),h)) continue;
                     Part(newYork,"Street tower",PrimitiveType.Cube,new(side*19f,h*.5f,z),new(12f,h,11f),facade);
                     for(int floor=1;floor<h/2f;floor++)
                     for(int bay=-2;bay<=2;bay++)
@@ -176,9 +181,79 @@ namespace FarAwayHome.Gameplay
                     new Vector3(Mathf.Cos(angle)*.29f,-.42f+i*.049f,Mathf.Sin(angle)*.29f),
                     new Vector3(.38f,.19f,.38f),i%4==0?dark:rose);
             }
+            // Hide the solid prototype meshes; retain their transforms as effect anchors.
+            foreach (var renderer in strikeCloud.GetComponentsInChildren<MeshRenderer>(true)) renderer.enabled = false;
+            var smokeShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (smokeShader)
+            {
+                newYorkSmokeTexture = new Texture2D(128,128,TextureFormat.RGBA32,false);
+                for(int y=0;y<128;y++) for(int x=0;x<128;x++)
+                {
+                    float u=x/127f, v=y/127f;
+                    float edge=Mathf.Clamp01(1f-new Vector2(u-.5f,v-.5f).magnitude*2f);
+                    float noise=Mathf.PerlinNoise(u*9f,v*9f)*.65f+Mathf.PerlinNoise(u*23f,v*23f)*.35f;
+                    newYorkSmokeTexture.SetPixel(x,y,new Color(1,1,1,Mathf.SmoothStep(0,1,edge)*noise));
+                }
+                newYorkSmokeTexture.Apply();
+                var smoke = new Material(smokeShader);
+                newYorkMaterials.Add(smoke);
+                smoke.SetTexture("_BaseMap",newYorkSmokeTexture);
+                smoke.SetFloat("_Surface",1);
+                smoke.SetFloat("_ZWrite",0);
+                smoke.SetFloat("_SrcBlend",5);
+                smoke.SetFloat("_DstBlend",10);
+                smoke.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                smoke.renderQueue=3000;
+                CloudParticles(strikeCap,smoke,100,new Color(.42f,.34f,.30f,.85f));
+                CloudParticles(strikeStem,smoke,65,new Color(.30f,.27f,.25f,.8f));
+            }
+            else foreach (var renderer in strikeCloud.GetComponentsInChildren<MeshRenderer>(true)) renderer.enabled = true;
             strikeCloud.gameObject.SetActive(false);
             return true;
 
+            bool ImportedTower(Vector3 point,float height)
+            {
+                var prefab=Resources.Load<GameObject>("WorldAdditions/modern-night-building-game-ready");
+                if(!prefab)return false;
+                var model=Instantiate(prefab,newYork);
+                var renderers=model.GetComponentsInChildren<Renderer>();
+                if(renderers.Length==0){Destroy(model);return false;}
+                var bounds=renderers[0].bounds;
+                foreach(var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+                if(bounds.size.y<.01f){Destroy(model);return false;}
+                model.transform.localScale*=Mathf.Min(height/bounds.size.y,11f/Mathf.Max(.01f,Mathf.Max(bounds.size.x,bounds.size.z)));
+                bounds=renderers[0].bounds;
+                foreach(var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+                model.transform.position+=newYork.TransformPoint(point)-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+                foreach(var child in model.GetComponentsInChildren<Transform>(true))child.gameObject.layer=layer;
+                foreach(var collider in model.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                return true;
+            }
+            void CloudParticles(Transform anchor,Material material,int count,Color color)
+            {
+                var go=new GameObject("Soft textured smoke");
+                go.layer=layer;
+                go.transform.SetParent(anchor,false);
+                var ps=go.AddComponent<ParticleSystem>();
+                ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main=ps.main;
+                main.loop=false;
+                main.duration=5f;
+                main.startLifetime=6f;
+                main.startSpeed=.025f;
+                main.startSize=new ParticleSystem.MinMaxCurve(.25f,.55f);
+                main.startColor=color;
+                main.maxParticles=count;
+                main.scalingMode=ParticleSystemScalingMode.Hierarchy;
+                main.startRotation=new ParticleSystem.MinMaxCurve(0,6.28f);
+                var shape=ps.shape;
+                shape.shapeType=ParticleSystemShapeType.Sphere;
+                shape.radius=.43f;
+                var emission=ps.emission;
+                emission.rateOverTime=0;
+                emission.SetBursts(new[]{new ParticleSystem.Burst(0f,(short)count)});
+                go.GetComponent<ParticleSystemRenderer>().sharedMaterial=material;
+            }
             Material Palette(Color color)
             {
                 var material = new Material(shader) { color = color };
@@ -206,6 +281,9 @@ namespace FarAwayHome.Gameplay
 
         void EndNewYorkShot()
         {
+            NewYorkCinematicActive = false;
+            if (newYorkSmokeTexture) Destroy(newYorkSmokeTexture);
+            newYorkSmokeTexture = null;
             if (!newYork) return;
             newYork.gameObject.SetActive(false);
             Destroy(newYork.gameObject);
