@@ -232,7 +232,8 @@ namespace FarAwayHome.Gameplay
             agent.autoRepath=true;
             agent.acceleration = 5f;
             agent.stoppingDistance = .45f;
-            agent.radius = .32f;
+            agent.radius = .38f;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
             agent.height = 1.8f;
             agent.autoBraking = true;
             if (!agent.isOnNavMesh) agent.enabled = false;
