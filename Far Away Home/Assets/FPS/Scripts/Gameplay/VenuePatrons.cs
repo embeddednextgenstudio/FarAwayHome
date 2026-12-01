@@ -125,6 +125,8 @@ namespace FarAwayHome.Gameplay
             }
             snacks[crew]=go;return go;
         }
+        readonly Dictionary<MountedVehicleCrew,int> snackBites=new();
+        readonly Dictionary<MountedVehicleCrew,int> snackCycles=new();
         float nextSocialPose;
         void LateUpdate()
         {
@@ -143,10 +145,24 @@ namespace FarAwayHome.Gameplay
                 bool banana=i%2==1;
                 float snackTime=Mathf.Repeat(Time.time+i*9.7f,43f);
                 bool eating=snackTime<8f && !(talking && crew==socialSpeaker);
-                float bite=eating?Mathf.SmoothStep(0,1,Mathf.Clamp01((snackTime-3f)/1.2f))*Mathf.SmoothStep(0,1,Mathf.Clamp01((7f-snackTime)/1.2f)):0;
+                int cycle=Mathf.FloorToInt((Time.time+i*9.7f)/43f);
+                if(!snackCycles.TryGetValue(crew,out int previousCycle)||previousCycle!=cycle)
+                {snackCycles[crew]=cycle;snackBites[crew]=0;}
+                float biteTime=snackTime<4f?snackTime:snackTime-4f;
+                int biteIndex=snackTime<4f?1:2;
+                float bite=eating?Mathf.SmoothStep(0,1,Mathf.Clamp01((biteTime-.5f)/.9f))*Mathf.SmoothStep(0,1,Mathf.Clamp01((2.5f-biteTime)/.7f)):0;
                 var prop=eating?Snack(crew,banana):null;
                 if(snacks.TryGetValue(crew,out var food)&&food)food.SetActive(eating);
+                if(prop && prop.transform.childCount>(banana?0:1))
+                {
+                    var edible=prop.transform.GetChild(banana?0:1);
+                    float remaining=1f-.22f*snackBites[crew];
+                    edible.localScale=banana?new Vector3(.029f,.065f*remaining,.029f):new Vector3(.045f*remaining,.035f*remaining,.045f*remaining);
+                    edible.localPosition=banana?new Vector3(0,.095f-.065f*(1-remaining),0):new Vector3(0,.27f,0);
+                }
                 crew.SocialPose(focus,eating?0:gesture,phase,0,prop?bite:0,banana);
+                if(eating && prop && crew.SnackContact && biteTime>=1.55f && snackBites[crew]<biteIndex)
+                    snackBites[crew]=biteIndex;
                 if(crew.Driver)
                 {
                     var lip=crew.Driver.GetComponentInChildren<CompanionAudioLipSync>(true);
@@ -154,8 +170,9 @@ namespace FarAwayHome.Gameplay
                     if(lip)
                     {
                         if(eating)lip.enabled=true;
-                        float chew=eating && crew.SnackContact ? (.04f+.13f*(.5f+.5f*Mathf.Sin(snackTime*10f))) : 0f;
-                        lip.SetGumMouth(eating && crew.SnackContact?chew:(float?)null);
+                        bool chewing=eating && snackBites[crew]>=biteIndex && biteTime>1.55f;
+                        float chew=crew.SnackContact && !chewing?.32f:.04f+.13f*(.5f+.5f*Mathf.Sin(snackTime*10f));
+                        lip.SetGumMouth(eating && (crew.SnackContact||chewing)?chew:(float?)null);
                     }
                 }
             }
@@ -224,7 +241,7 @@ namespace FarAwayHome.Gameplay
             foreach(var food in snacks.Values)if(food){food.SetActive(false);Destroy(food);}
             foreach(var crew in patrons)crew.Exit(transform,transform.position);
             patrons.Clear();socialSpeaker=null;
-            snacks.Clear();foreach(var material in snackMaterials)if(material)Destroy(material);snackMaterials.Clear();
+            snacks.Clear();snackBites.Clear();snackCycles.Clear();foreach(var material in snackMaterials)if(material)Destroy(material);snackMaterials.Clear();
             caption=null;turn=0;nextLine=Time.unscaledTime+4f;
             if(server)Destroy(server);
         }
