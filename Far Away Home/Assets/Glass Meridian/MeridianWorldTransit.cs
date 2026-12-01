@@ -114,7 +114,9 @@ public sealed class MeridianWorldTransit : MonoBehaviour
         var offset = subject.position - City.transform.position;
         offset.y = 0;
         bool near = offset.sqrMagnitude <= ActivateDistance*ActivateDistance;
-        SetCityActive(near);
+        // Keep the integrated city and its roads visible throughout the continuous Mars map.
+        // Distance only gates navigation recovery, never the entire sector hierarchy.
+        SetCityActive(true);
         if (!near || waitingForNavMesh.Count == 0 || Time.unscaledTime < nextAgentCheck) return;
         nextAgentCheck = Time.unscaledTime + 1f;
         RestoreCityAgents();
