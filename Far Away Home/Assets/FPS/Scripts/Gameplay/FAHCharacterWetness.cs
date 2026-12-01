@@ -118,8 +118,6 @@ namespace FarAwayHome.Gameplay
             c.overlay.receiveShadows=false;
             c.water=new Material(shader);
             c.overlay.sharedMaterial=c.water;
-            
-            }
         }
         public void Tick(Transform target,float rain,float radius)
         {
@@ -144,7 +142,7 @@ namespace FarAwayHome.Gameplay
                 }
                 float desired=covered?0:Mathf.Clamp01(rain*1.5f);
                 c.amount=Mathf.MoveTowards(c.amount,desired,.25f/(desired>c.amount?3f:50f));
-                if(c.amount<=0){Restore(c);continue;}
+                if(c.amount<=0){if(c.overlay)c.overlay.enabled=false;continue;}
                 if((bounds.center-target.position).sqrMagnitude<18f*18f)
                 {
                     Overlay(c);
