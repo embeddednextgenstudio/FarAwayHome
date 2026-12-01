@@ -277,6 +277,7 @@ namespace FarAwayHome.Gameplay
                 bool moving=agent.hasPath && !agent.pathPending && !agent.isStopped && agent.remainingDistance>agent.stoppingDistance+.35f;
                 stalledSeconds=moving && (transform.position-progressPosition).sqrMagnitude<.04f?stalledSeconds+1f:0f;
                 progressPosition=transform.position;
+                if(stalledSeconds>=1f && CityStreet.AssistAgent(transform,agent)){stalledSeconds=0;return;}
                 if(stalledSeconds>=3f)
                 {
                     agent.ResetPath();stalledSeconds=0;trip=Trip.None;nextDecision=Time.time+NextIdle()*.5f;
