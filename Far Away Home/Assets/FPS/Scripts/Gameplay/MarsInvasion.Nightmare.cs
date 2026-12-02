@@ -121,6 +121,32 @@ namespace FarAwayHome.Gameplay
             var snake=new GameObject("Nightmare serpent");
             snake.transform.SetParent(nightmareStage.transform);
             var pieces=new Transform[25];
+            var imported=Resources.Load<GameObject>("NightmareSnake");
+#if UNITY_EDITOR
+            if(!imported) imported=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/snake/source/Snake.glb");
+#endif
+            GameObject realistic=null;
+            Bounds modelBounds=default;
+            if(imported)
+            {
+                realistic=Instantiate(imported,snake.transform);
+                realistic.transform.localPosition=Vector3.zero;
+                realistic.transform.localRotation=Quaternion.identity;
+                realistic.transform.localScale=Vector3.one;
+                foreach(var child in realistic.GetComponentsInChildren<Transform>(true))child.gameObject.layer=31;
+                foreach(var collider in realistic.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                bool first=true;
+                foreach(var renderer in realistic.GetComponentsInChildren<Renderer>(true))
+                {
+                    var b=renderer.bounds;
+                    for(int i=0;i<8;i++)
+                    {
+                        var v=realistic.transform.InverseTransformPoint(b.center+Vector3.Scale(b.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)));
+                        if(first){modelBounds=new Bounds(v,Vector3.zero);first=false;}else modelBounds.Encapsulate(v);
+                    }
+                }
+                if(first){Destroy(realistic);realistic=null;}
+            }
             var lip=actor.GetComponent<CompanionAudioLipSync>();
             if(!lip)lip=actor.gameObject.AddComponent<CompanionAudioLipSync>();
             lip.enabled=true;lip.MaxJawDegrees=30f;lip.MaxBlendShapeWeight=100f;
@@ -185,9 +211,23 @@ namespace FarAwayHome.Gameplay
                     for(int i=0;i<pieces.Length;i++)
                     {
                         float u=1-i/24f;
-                        pieces[i].gameObject.SetActive(u*length>.012f);
+                        pieces[i].gameObject.SetActive(!realistic && u*length>.012f);
                         pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f+steer.x*u*u*.12f*(length/.48f))+Vector3.up*((steer.y*u*u*.10f-u*u*.12f)*(length/.24f));
                         pieces[i].rotation=Quaternion.LookRotation(forward);
+                    }
+                    if(realistic)
+                    {
+                        // Imported static mesh: its long axis is Y after glTF node conversion.
+                        var size=modelBounds.size;
+                        var axis=size.y>=size.x && size.y>=size.z?Vector3.up:size.z>=size.x?Vector3.forward:Vector3.right;
+                        float extent=Mathf.Max(.001f,Vector3.Dot(size,axis));
+                        var direction=(pieces[0].position-mouth).normalized;
+                        var rotation=Quaternion.FromToRotation(axis,direction);
+                        float scale=Mathf.Max(.04f,length)/extent;
+                        realistic.transform.localScale=Vector3.one*scale;
+                        realistic.transform.rotation=rotation;
+                        var basePoint=modelBounds.center-axis*extent*.5f;
+                        realistic.transform.position=mouth-rotation*(basePoint*scale);
                     }
                     var sprayOrigin=mouth+forward*.018f;
                     sprayObject.transform.SetPositionAndRotation(sprayOrigin,Quaternion.LookRotation(forward));
