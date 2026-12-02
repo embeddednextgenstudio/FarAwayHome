@@ -124,7 +124,8 @@ namespace FarAwayHome.Gameplay
             var lip=actor.GetComponent<CompanionAudioLipSync>();
             if(!lip)lip=actor.gameObject.AddComponent<CompanionAudioLipSync>();
             lip.enabled=true;lip.MaxJawDegrees=30f;lip.MaxBlendShapeWeight=100f;
-            var jaw=animator.GetBoneTransform(HumanBodyBones.Jaw);
+            var jaw=lip.Jaw?lip.Jaw:animator.GetBoneTransform(HumanBodyBones.Jaw);
+            if(jaw)lip.enabled=false;
             var jawRotation=jaw?jaw.localRotation:Quaternion.identity;
             float opening=.65f;
             float extension=.24f;
@@ -134,10 +135,10 @@ namespace FarAwayHome.Gameplay
             sprayObject.transform.SetParent(snake.transform);
             var spray=sprayObject.AddComponent<ParticleSystem>();
             spray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main=spray.main;main.loop=false;main.playOnAwake=false;main.startLifetime=.65f;main.startSpeed=1.6f;main.startSize=.035f;main.startColor=new Color(.55f,1f,.12f);main.simulationSpace=ParticleSystemSimulationSpace.World;
+            var main=spray.main;main.loop=false;main.playOnAwake=false;main.startLifetime=.65f;main.startSpeed=1.6f;main.startSize=new ParticleSystem.MinMaxCurve(.004f,.009f);main.startColor=new Color(.92f,.97f,1f,.38f);main.simulationSpace=ParticleSystemSimulationSpace.World;main.gravityModifier=.35f;
             var emission=spray.emission;emission.enabled=false;
             var shape=spray.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=12f;
-            var particleShader=Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            var particleShader=Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
             var particleMaterial=particleShader?new Material(particleShader):null;
             var sprayRenderer=spray.GetComponent<ParticleSystemRenderer>();
             if(particleMaterial)sprayRenderer.sharedMaterial=particleMaterial;
@@ -175,7 +176,8 @@ namespace FarAwayHome.Gameplay
                     if(forward.sqrMagnitude<.5f)forward=actor.forward;
                     var eyes=leftEye && rightEye?(leftEye.position+rightEye.position)*.5f:head.position+Vector3.up*.035f+forward*.08f;
                     var mouth=eyes-Vector3.up*.075f+forward*.018f;
-                    lip.SetGumMouth(opening);
+                    if(jaw)jaw.localRotation=jawRotation*Quaternion.AngleAxis(opening*32f,lip.JawLocalAxis.normalized);
+                    else lip.SetGumMouth(opening);
                     float extend=keyboard?.eKey.isPressed==true || pad?.rightShoulder.isPressed==true?1f:0f;
                     float retract=keyboard?.qKey.isPressed==true || pad?.leftShoulder.isPressed==true?1f:0f;
                     extension=Mathf.Clamp(extension+(extend-retract)*Time.unscaledDeltaTime*.22f,.04f,.48f);
@@ -187,14 +189,15 @@ namespace FarAwayHome.Gameplay
                         pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f+steer.x*u*u*.12f*(length/.48f))+Vector3.up*((steer.y*u*u*.10f-u*u*.12f)*(length/.24f));
                         pieces[i].rotation=Quaternion.LookRotation(forward);
                     }
-                    sprayObject.transform.SetPositionAndRotation(pieces[0].position,Quaternion.LookRotation(forward+right*steer.x*.5f+Vector3.up*steer.y*.5f));
+                    var sprayOrigin=mouth+forward*.018f;
+                    sprayObject.transform.SetPositionAndRotation(sprayOrigin,Quaternion.LookRotation(forward));
                     if((keyboard?.vKey.isPressed==true || pad?.buttonWest.isPressed==true) && Time.unscaledTime>=nextSpray)
                     {
                         nextSpray=Time.unscaledTime+.12f;
                         var emit=new ParticleSystem.EmitParams();
-                        emit.position=pieces[0].position;
-                        emit.velocity=forward*.65f+right*(steer.x*.5f+.45f)+Vector3.up*.2f;
-                        emit.startColor=new Color(.65f,1f,.15f,1f);
+                        emit.position=sprayOrigin+right*Random.Range(-.008f,.008f);
+                        emit.velocity=forward*Random.Range(.45f,.85f)+right*Random.Range(-.12f,.12f)+Vector3.up*Random.Range(-.15f,.08f);
+                        emit.startColor=new Color(.92f,.97f,1f,.38f);
                         spray.Emit(emit,24);
                     }
                     var focus=mouth+Vector3.up*.065f;
