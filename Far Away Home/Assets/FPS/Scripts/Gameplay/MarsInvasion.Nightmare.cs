@@ -72,7 +72,7 @@ namespace FarAwayHome.Gameplay
                 nightmareStage.SetActive(true);
                 foreach(var renderer in originalRenderers) if(renderer)renderer.enabled=false;
                 var lip=actor.GetComponent<CompanionAudioLipSync>();
-                if(lip)lip.enabled=true;
+                if(lip){lip.enabled=true;lip.MaxJawDegrees=30f;lip.MaxBlendShapeWeight=100f;lip.VoiceSource=null;}
                 var head=animator.GetBoneTransform(HumanBodyBones.Head);
                 var lightObject=new GameObject("Nightmare key light");
                 lightObject.transform.SetParent(nightmareStage.transform);
@@ -121,6 +121,9 @@ namespace FarAwayHome.Gameplay
             var snake=new GameObject("Nightmare serpent");
             snake.transform.SetParent(nightmareStage.transform);
             var pieces=new Transform[25];
+            var lip=actor.GetComponent<CompanionAudioLipSync>();
+            if(!lip)lip=actor.gameObject.AddComponent<CompanionAudioLipSync>();
+            lip.enabled=true;lip.MaxJawDegrees=30f;lip.MaxBlendShapeWeight=100f;
             var jaw=animator.GetBoneTransform(HumanBodyBones.Jaw);
             var jawRotation=jaw?jaw.localRotation:Quaternion.identity;
             float opening=.65f;
@@ -133,7 +136,12 @@ namespace FarAwayHome.Gameplay
             var main=spray.main;main.loop=false;main.playOnAwake=false;main.startLifetime=.35f;main.startSpeed=1.6f;main.startSize=.018f;main.startColor=new Color(.55f,1f,.12f);main.simulationSpace=ParticleSystemSimulationSpace.World;
             var emission=spray.emission;emission.enabled=false;
             var shape=spray.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=12f;
-            var sprayRenderer=spray.GetComponent<ParticleSystemRenderer>();sprayRenderer.sharedMaterial=material;
+            var particleShader=Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            var particleMaterial=particleShader?new Material(particleShader):null;
+            var sprayRenderer=spray.GetComponent<ParticleSystemRenderer>();
+            if(particleMaterial)sprayRenderer.sharedMaterial=particleMaterial;
+            spray.Play();
+            float nextSpray=0f;
             try
             {
                 for(int i=0;i<pieces.Length;i++)
@@ -166,7 +174,7 @@ namespace FarAwayHome.Gameplay
                     if(forward.sqrMagnitude<.5f)forward=actor.forward;
                     var eyes=leftEye && rightEye?(leftEye.position+rightEye.position)*.5f:head.position+Vector3.up*.035f+forward*.08f;
                     var mouth=eyes-Vector3.up*.075f+forward*.018f;
-                    if(jaw)jaw.rotation=Quaternion.AngleAxis(32f*opening,right)*(jaw.parent.rotation*jawRotation);
+                    lip.SetGumMouth(opening);
                     float length=.24f;
                     for(int i=0;i<pieces.Length;i++)
                     {
@@ -175,19 +183,25 @@ namespace FarAwayHome.Gameplay
                         pieces[i].rotation=Quaternion.LookRotation(forward);
                     }
                     sprayObject.transform.SetPositionAndRotation(pieces[0].position,Quaternion.LookRotation(forward+right*steer.x*.5f+Vector3.up*steer.y*.5f));
-                    if(keyboard?.vKey.wasPressedThisFrame==true || pad?.buttonWest.wasPressedThisFrame==true)spray.Emit(18);
+                    if((keyboard?.vKey.isPressed==true || pad?.buttonWest.isPressed==true) && Time.unscaledTime>=nextSpray)
+                    {
+                        nextSpray=Time.unscaledTime+.12f;
+                        spray.Emit(24);
+                    }
                     var focus=mouth+Vector3.up*.065f;
                     var offset=forward*.55f;
                     NightmareGrip(animator, true, mouth+forward*.13f-Vector3.up*.04f-right*.025f);
                     NightmareGrip(animator, false, mouth+forward*.19f-Vector3.up*.075f+right*.025f);
                     if(cinema){cinema.fieldOfView=38;cinema.transform.SetPositionAndRotation(focus+offset,Quaternion.LookRotation(-offset));}
                     if(key)key.transform.position=focus+offset*.7f;
-                    yield return new WaitForEndOfFrame();
+                    yield return null;
                 }
             }
             finally
             {
+                if(lip)lip.SetGumMouth(null);
                 if(jaw)jaw.localRotation=jawRotation;
+                if(particleMaterial)Destroy(particleMaterial);
                 if(snake)Destroy(snake);
                 if(material)Destroy(material);
             }
