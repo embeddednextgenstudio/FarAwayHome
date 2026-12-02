@@ -127,13 +127,14 @@ namespace FarAwayHome.Gameplay
             var jaw=animator.GetBoneTransform(HumanBodyBones.Jaw);
             var jawRotation=jaw?jaw.localRotation:Quaternion.identity;
             float opening=.65f;
+            float extension=.24f;
             Vector2 steer=Vector2.zero;
             var sprayObject=new GameObject("Fantasy venom particles");
             sprayObject.layer=31;
             sprayObject.transform.SetParent(snake.transform);
             var spray=sprayObject.AddComponent<ParticleSystem>();
             spray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main=spray.main;main.loop=false;main.playOnAwake=false;main.startLifetime=.35f;main.startSpeed=1.6f;main.startSize=.018f;main.startColor=new Color(.55f,1f,.12f);main.simulationSpace=ParticleSystemSimulationSpace.World;
+            var main=spray.main;main.loop=false;main.playOnAwake=false;main.startLifetime=.65f;main.startSpeed=1.6f;main.startSize=.035f;main.startColor=new Color(.55f,1f,.12f);main.simulationSpace=ParticleSystemSimulationSpace.World;
             var emission=spray.emission;emission.enabled=false;
             var shape=spray.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=12f;
             var particleShader=Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
@@ -175,18 +176,26 @@ namespace FarAwayHome.Gameplay
                     var eyes=leftEye && rightEye?(leftEye.position+rightEye.position)*.5f:head.position+Vector3.up*.035f+forward*.08f;
                     var mouth=eyes-Vector3.up*.075f+forward*.018f;
                     lip.SetGumMouth(opening);
-                    float length=.24f;
+                    float extend=keyboard?.eKey.isPressed==true || pad?.rightShoulder.isPressed==true?1f:0f;
+                    float retract=keyboard?.qKey.isPressed==true || pad?.leftShoulder.isPressed==true?1f:0f;
+                    extension=Mathf.Clamp(extension+(extend-retract)*Time.unscaledDeltaTime*.22f,.04f,.48f);
+                    float length=extension;
                     for(int i=0;i<pieces.Length;i++)
                     {
                         float u=1-i/24f;
-                        pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f+steer.x*u*u*.12f)+Vector3.up*(steer.y*u*u*.10f-u*u*.12f);
+                        pieces[i].gameObject.SetActive(u*length>.012f);
+                        pieces[i].position=mouth+forward*(u*length)+right*(Mathf.Sin(u*5f)*u*.035f+steer.x*u*u*.12f*(length/.48f))+Vector3.up*((steer.y*u*u*.10f-u*u*.12f)*(length/.24f));
                         pieces[i].rotation=Quaternion.LookRotation(forward);
                     }
                     sprayObject.transform.SetPositionAndRotation(pieces[0].position,Quaternion.LookRotation(forward+right*steer.x*.5f+Vector3.up*steer.y*.5f));
                     if((keyboard?.vKey.isPressed==true || pad?.buttonWest.isPressed==true) && Time.unscaledTime>=nextSpray)
                     {
                         nextSpray=Time.unscaledTime+.12f;
-                        spray.Emit(24);
+                        var emit=new ParticleSystem.EmitParams();
+                        emit.position=pieces[0].position;
+                        emit.velocity=forward*.65f+right*(steer.x*.5f+.45f)+Vector3.up*.2f;
+                        emit.startColor=new Color(.65f,1f,.15f,1f);
+                        spray.Emit(emit,24);
                     }
                     var focus=mouth+Vector3.up*.065f;
                     var offset=forward*.55f;
@@ -226,7 +235,7 @@ namespace FarAwayHome.Gameplay
             GUI.depth=-1000;
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
-            GUI.Label(new Rect(20,20,Screen.width-40,45),"O/C or RT/LT: mouth   |   Arrows / left stick: snake   |   V / X: venom");
+            GUI.Label(new Rect(20,20,Screen.width-40,45),"O/C or RT/LT: mouth | E/Q or RB/LB: extend/retract | Arrows/stick: steer | V/X: venom");
             if(GUI.Button(new Rect(Screen.width-160,Screen.height-65,140,45),"Exit scene"))
                 nightmareSkip=true;
             GUI.depth=old;
