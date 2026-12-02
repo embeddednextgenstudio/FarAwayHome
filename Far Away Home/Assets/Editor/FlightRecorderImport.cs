@@ -9,7 +9,15 @@ using UnityEngine;
 internal static class FlightRecorderImport
 {
 
-    static FlightRecorderImport() { EditorApplication.delayCall += Prepare; }
+    const string StartupImportKey = "FarAwayHome.MissionPropsPrepared";
+
+    static FlightRecorderImport()
+    {
+        if (SessionState.GetBool(StartupImportKey, false)) return;
+        // Preparing missing assets refreshes the database and may reload editor scripts.
+        SessionState.SetBool(StartupImportKey, true);
+        EditorApplication.delayCall += Prepare;
+    }
     [MenuItem("Far Away Home/Prepare Flight Recorder")]
     static void Prepare()
     {

@@ -306,10 +306,14 @@ public sealed class LakeResortWorld:MonoBehaviour {
          TowerPipe(root,-d*.55f+Vector3.up*.13f,d*.55f+Vector3.up*.27f,.095f,charred);
      }
      Box("Glowing coals",new Vector3(0,.08f,0),new Vector3(.85f,.12f,.85f),ember,root,false);
-     TowerSteam(root,new Vector3(0,.4f,0));
-     var smoke=root.GetComponentInChildren<ParticleSystem>();
-     if(smoke){var main=smoke.main;main.startColor=new Color(.32f,.28f,.25f,.28f);main.startSize=new ParticleSystem.MinMaxCurve(.25f,.5f);var emission=smoke.emission;emission.rateOverTime=4f;}
-     CampfireParticles(root,false);CampfireParticles(root,true);
+     if (!FAHFluidFire.TryAttach(root, root.position + Vector3.up * .15f, 2.8f, 3.5f, .8f))
+     {
+         TowerSteam(root,new Vector3(0,.4f,0));
+         var smoke=root.GetComponentInChildren<ParticleSystem>();
+         if(smoke){var main=smoke.main;main.startColor=new Color(.32f,.28f,.25f,.28f);main.startSize=new ParticleSystem.MinMaxCurve(.25f,.5f);var emission=smoke.emission;emission.rateOverTime=4f;}
+         CampfireParticles(root,false);
+     }
+     CampfireParticles(root,true);
      AddCampfireAudio(root);
      var light=Point("Warm campfire light",new Vector3(0,.85f,0),root).gameObject.AddComponent<Light>();
      light.type=LightType.Point;light.color=new Color(1f,.39f,.12f);light.range=8f;light.intensity=3f;light.shadows=LightShadows.None;

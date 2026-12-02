@@ -41,7 +41,9 @@ namespace FarAwayHome.Gameplay
             BuildGate("Meridian Commons", CityDistrictAmenities.MeridianCommonsPosition);
             BuildGate("Shore approach", new Vector3(1255f, -5.7f, -111f));
             SetPhase(Phase.Portals);
-            Speak(null, "Maxime", "Follow the breach beacon. Get me a clear shot from the side or dismount and shoot the core.", true);
+            Speak(null, "Maxime", invasionBike
+                ? "Follow the breach beacon. Give me a clear shot from the side, or dismount and shoot the core."
+                : "Follow the breach beacon on foot. Shoot each core, then clear the troops around it.", true);
         }
 
         Vector3 SelectInvasionGround(Vector3 desired)
@@ -262,7 +264,11 @@ namespace FarAwayHome.Gameplay
             }
             if (invasionBike && invasionBike.IsDriving)
             {
-                Announce("Pull over and dismount to continue to the airstrip.");
+                if (Time.time >= nextGateCall)
+                {
+                    nextGateCall = Time.time + 5f;
+                    Announce("Pull over and dismount to continue to the airstrip.");
+                }
                 return;
             }
             Announce("City gates closed · " + SurvivorReport() + " · Board the interceptor");

@@ -6,10 +6,14 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FreeRoamEconomy : MonoBehaviour
     {
+        public const int StartingCredits = 10000;
+        const int StartingBalanceVersion = 1;
+
         [Serializable] public sealed class AllyWallet { public string id; public int credits; }
         [Serializable] public sealed class State
         {
-            public int credits=60, jobs, playerOutfit, allyOutfit, vehicleThefts, reportedVehicleThefts;
+            public int credits=StartingCredits, jobs, playerOutfit, allyOutfit, vehicleThefts, reportedVehicleThefts;
+            public int startingBalanceVersion;
             public float hunger=100f, solar=2f;
             public FoodState food;
             public System.Collections.Generic.List<AllyWallet> allyCredits = new();
@@ -43,7 +47,19 @@ namespace FarAwayHome.Gameplay
                 foreach(var lamp in HomeLights) if(lamp) lamp.enabled=lightsOn;
         }
 
-        public void Restore(State state){if(state!=null)Data=state;}
+        internal void InitializeStartingBalance()
+        {
+            if (Data.startingBalanceVersion >= StartingBalanceVersion) return;
+            Data.credits = Math.Max(Data.credits, StartingCredits);
+            Data.startingBalanceVersion = StartingBalanceVersion;
+        }
+
+        public void Restore(State state)
+        {
+            if (state == null) return;
+            Data = state;
+            InitializeStartingBalance();
+        }
 
         public void FinishJob()
         {

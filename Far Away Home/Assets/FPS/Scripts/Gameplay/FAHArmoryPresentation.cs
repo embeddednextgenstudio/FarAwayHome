@@ -50,15 +50,6 @@ namespace FarAwayHome.Gameplay
         {
             weapon.WeaponName = DisplayName(weapon.WeaponName);
             var frame = Select(weapon.WeaponName);
-            if (frame == Frame.Breacher)
-            {
-                weapon.ShootType = WeaponShootType.Manual;
-                weapon.BulletsPerShot = 12;
-                weapon.BulletSpreadAngle = 11f;
-                weapon.DelayBetweenShots = .86f;
-                weapon.RecoilForce = 2.1f;
-                weapon.UseContinuousShootSound = false;
-            }
             if (weapon.UseContinuousShootSound) return;
             weapon.ShootSfx = Clip(frame, false);
             weapon.ChangeWeaponSfx = Clip(frame, true);
@@ -99,6 +90,18 @@ namespace FarAwayHome.Gameplay
             clip.SetData(samples, 0);
             Clips[key] = clip;
             return clip;
+        }
+
+        internal static readonly Color ShotSparkColor = new(1f, .87f, .67f);
+
+        internal static void PrepareCleanWeapon(WeaponController weapon)
+        {
+            Vector3 aperture = Build(weapon.WeaponRoot.transform, weapon.WeaponName);
+            weapon.WeaponMuzzle.SetParent(weapon.WeaponRoot.transform, false);
+            weapon.WeaponMuzzle.localPosition = aperture;
+            weapon.WeaponMuzzle.localRotation = Quaternion.identity;
+            weapon.OnShootProcessed += () => FAHProceduralCombatFX.EmitSparks(
+                weapon.WeaponMuzzle.position, weapon.WeaponMuzzle.forward, ShotSparkColor, 3, 3.2f, shortFlash: true);
         }
 
         internal static bool TryBuild(Transform anchor, string weaponName, out Vector3 aperture)

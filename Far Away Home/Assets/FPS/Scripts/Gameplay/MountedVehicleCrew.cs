@@ -49,7 +49,7 @@ namespace FarAwayHome.Gameplay
         Transform m_Chest;
         Quaternion m_ChestRotation;
         CompanionRinseMotion.Limb[] m_Limbs;
-        CompanionRinseMotion.Limb m_GunnerArm;
+        CompanionRinseMotion.Limb m_GunnerRightArm, m_GunnerLeftArm;
         Quaternion m_SeatedChestRotation;
 
         internal GameObject Driver => m_Driver;
@@ -61,28 +61,24 @@ namespace FarAwayHome.Gameplay
 
         void RestoreGunnerPose()
         {
-            if (m_GunnerArm == null) return;
-            m_GunnerArm.Restore();
+            if (m_GunnerRightArm == null) return;
+            m_GunnerRightArm.Restore();
+            m_GunnerLeftArm.Restore();
+            if (m_Passenger) m_Passenger.ResetWeaponGrip();
             if (m_Chest) m_Chest.localRotation = m_SeatedChestRotation;
         }
 
         internal void AimSeatedPassenger(Vector3 direction, float kick = 0f)
         {
-            if (!m_Passenger || !m_PassengerSeat || m_GunnerArm == null) return;
+            if (!m_Passenger || !m_PassengerSeat || m_GunnerRightArm == null) return;
             RestoreGunnerPose();
             if (m_PassengerWeapon) m_PassengerWeapon.SetActive(direction.sqrMagnitude > .01f);
             if (direction.sqrMagnitude < .01f) return;
             var heading = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
             var seat = m_PassengerSeat;
             float angle = Vector3.SignedAngle(seat.forward, heading, Vector3.up);
-            if (m_Chest) m_Chest.rotation = Quaternion.AngleAxis(angle * .63f, Vector3.up) * m_Chest.rotation;
-            var shoulder = m_GunnerArm.Upper.Bone;
-            var hand = m_GunnerArm.End.Bone;
-            if (!shoulder || !hand) return;
-            var aim = direction.normalized;
-            var pole = -seat.up + seat.right;
-            m_GunnerArm.Reach(shoulder.position + aim * (.50f - kick) - seat.up * .12f, pole, true,
-                HandOrientation(m_Animator, hand, false, aim, -seat.up));
+            if (m_Chest) m_Chest.rotation = Quaternion.AngleAxis(Mathf.Clamp(angle * .85f, -82f, 82f), Vector3.up) * m_Chest.rotation;
+            m_Passenger.PoseWeaponGrip(direction, seat.up, kick);
         }
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
@@ -99,6 +95,7 @@ namespace FarAwayHome.Gameplay
                 m_PlayerDriver = playerDriver;
                 m_Driver.name = playerDriver ? "Mounted player" : "Mounted NPC";
                 HeroCelLighting.Attach(m_Driver);
+                if (playerDriver) FAHPlayerSpacesuit.Attach(m_Driver);
                 m_DriverSeat = driverSeat;
                 m_DriverPosed = false;
                 m_DriverAnimator = m_Driver.GetComponentInChildren<Animator>();
@@ -432,8 +429,10 @@ namespace FarAwayHome.Gameplay
                 m_Chest = chest;
                 m_ChestRotation = chestRotation;
                 m_SeatedChestRotation = chest ? chest.localRotation : Quaternion.identity;
-                m_GunnerArm = new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperArm,
+                m_GunnerRightArm = new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperArm,
                     HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+                m_GunnerLeftArm = new CompanionRinseMotion.Limb(animator, HumanBodyBones.LeftUpperArm,
+                    HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
             }
             animator.enabled = false;
             return true;
@@ -457,7 +456,7 @@ namespace FarAwayHome.Gameplay
         {
             m_Chest = null;
             m_Limbs = null;
-            m_GunnerArm = null;
+            m_GunnerRightArm = m_GunnerLeftArm = null;
         }
 
         internal void Exit(Transform vehicle, Vector3 destination)

@@ -11,6 +11,12 @@ namespace Unity.FPS.Gameplay
         protected override void Start()
         {
             base.Start();
+            var catalog = FarAwayHome.Gameplay.CityWeaponCatalog.Current;
+            if (catalog && WeaponPrefab && !WeaponPrefab.UsesCleanPresentation)
+            {
+                WeaponPrefab = catalog.Resolve(WeaponPrefab);
+                FarAwayHome.Gameplay.FAHArmoryPresentation.TryBuild(transform, WeaponPrefab.WeaponName, out _);
+            }
 
             // Set all children layers to default (to prefent seeing weapons through meshes)
             foreach (Transform t in GetComponentsInChildren<Transform>())

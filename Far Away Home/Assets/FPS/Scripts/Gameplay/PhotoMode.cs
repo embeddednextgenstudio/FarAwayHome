@@ -121,11 +121,11 @@ namespace FarAwayHome.Gameplay
             }
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            // R3 is dedicated to Picture Mode; F10 remains unassigned.
+            // A bare right-stick click opens Picture Mode.
             bool toggle = pad != null && pad.rightStickButton.wasPressedThisFrame;
             if (s_Open != this)
             {
-                if (toggle && !FieldTerminal.CapturesInput) Open();
+                if (toggle && !FieldTerminal.CapturesInput && (m_MountedCamera || !PlayerInputHandler.IsWeaponBashChordDown)) Open();
                 return;
             }
 

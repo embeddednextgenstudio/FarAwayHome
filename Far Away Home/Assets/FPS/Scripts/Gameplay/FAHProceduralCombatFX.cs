@@ -145,7 +145,14 @@ namespace FarAwayHome.Gameplay
 
         void Burst(Vector3 position, Color color, int count, float speed)
         {
-            if (ParticleIntensity <= 0f) return;
+            EmitSparks(position, (-impact + Vector3.up * .35f).normalized, color,
+                Mathf.CeilToInt(count * ParticleIntensity), speed);
+        }
+
+        internal static void EmitSparks(Vector3 position, Vector3 direction, Color color, int count, float speed,
+            bool shortFlash = false)
+        {
+            if (count <= 0) return;
             var ps=bursts[burstIndex];
             if (!ps)
             {
@@ -175,12 +182,15 @@ namespace FarAwayHome.Gameplay
             }
             burstIndex=(burstIndex+1)%bursts.Length;
             ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            ps.transform.SetPositionAndRotation(position,Quaternion.LookRotation((-impact+Vector3.up*.35f).normalized));
+            ps.transform.SetPositionAndRotation(position,Quaternion.LookRotation(direction));
             var main=ps.main;
             main.startSpeed=new ParticleSystem.MinMaxCurve(speed*.35f,speed);
             main.startColor=color;
             ps.Play();
-            ps.Emit(Mathf.CeilToInt(count*ParticleIntensity));
+            if (shortFlash)
+                ps.Emit(new ParticleSystem.EmitParams { startSize = .032f, startLifetime = .085f }, count);
+            else
+                ps.Emit(count);
         }
     }
 }

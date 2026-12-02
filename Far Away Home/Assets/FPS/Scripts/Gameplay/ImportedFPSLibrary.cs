@@ -50,7 +50,7 @@ namespace FarAwayHome.Gameplay
             nextScan = Time.unscaledTime + 1.5f;
             foreach (var weapon in FindObjectsByType<WeaponController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                if (!weapon.Owner || !weapon.WeaponRoot || weapon.GetComponent<ImportedFPSWeapon>()) continue;
+                if (!weapon.isActiveAndEnabled || weapon.UsesCleanPresentation || !weapon.Owner || !weapon.WeaponRoot || weapon.GetComponent<ImportedFPSWeapon>()) continue;
                 // Character weapons only: leave turrets, vehicles and pickups intact.
                 if (!weapon.Owner.GetComponentInChildren<Animator>() &&
                     !weapon.Owner.GetComponent<Unity.FPS.Gameplay.PlayerWeaponsManager>()) continue;

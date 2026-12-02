@@ -16,8 +16,7 @@ namespace FarAwayHome.Gameplay
         Animator animator;
         Transform root, main, right, left;
         readonly List<Renderer> hidden = new();
-        PlayableGraph graph;
-        AnimationClipPlayable motion;
+        WeaponAnimationBlend animation;
         AnimationClip current;
         bool cooling, wasVisible;
         float motionEnd;
@@ -74,22 +73,23 @@ namespace FarAwayHome.Gameplay
                     weapon.WeaponMuzzle.localRotation=Quaternion.identity;
                 }
             }
+            animation = new WeaponAnimationBlend(animator);
             weapon.OnShootProcessed+=Shot;
             Play(source.Idle,true);
         }
-        void Play(AnimationClip clip,bool loop)
+        void Play(AnimationClip clip, bool loop)
         {
-            if(!clip || !animator)return;
-            if(graph.IsValid())graph.Destroy();
-            graph=PlayableGraph.Create("Imported M4 "+GetEntityId());
-            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
-            motion=AnimationClipPlayable.Create(graph,clip);
-            motion.SetApplyFootIK(false);motion.SetApplyPlayableIK(false);
-            var output=AnimationPlayableOutput.Create(graph,"Weapon rig",animator);
-            output.SetSourcePlayable(motion);graph.Play();graph.Evaluate(0);
-            current=clip;motionEnd=loop?float.PositiveInfinity:Time.time+clip.length;
+            if (!clip || animation == null) return;
+            animation.Play(clip);
+            current = clip;
+            motionEnd = loop ? float.PositiveInfinity : Time.time + clip.length;
         }
-        void Shot(){ if(weapon && !weapon.IsReloading)Play(library.Fire,false); }
+
+        void Shot()
+        {
+            if (weapon && !weapon.IsReloading && !(current == library.Fire && Time.time < motionEnd))
+                Play(library.Fire, false);
+        }
         void Update()
         {
             if(!weapon || !model)return;
@@ -97,10 +97,11 @@ namespace FarAwayHome.Gameplay
             if(visible&&!wasVisible)Play(library.Draw,false);
             wasVisible=visible;
             if(!visible)return;
+            animation?.UpdateBlend();
             bool down=manager && manager.CurrentSwitchState==PlayerWeaponsManager.WeaponSwitchState.PutDownPrevious && manager.GetActiveWeapon()==weapon;
             if(down&&!holstering)Play(library.Holster,false);
             holstering=down;
-            bool reload=weapon.IsCooling||weapon.IsReloading;
+            bool reload=weapon.IsReloading;
             if(reload&&!cooling&&!down)Play(library.Reload,false);
             cooling=reload;
             if(Time.time>=motionEnd&&!down)Play(library.Idle,true);
@@ -110,8 +111,60 @@ namespace FarAwayHome.Gameplay
             // Prototype scripts can spawn their hands in Start after this installer runs.
             foreach(var r in hidden)if(r)r.enabled=false;
         }
-        void OnDisable(){if(graph.IsValid())graph.Stop();}
-        void OnEnable(){if(graph.IsValid())graph.Play();}
-        void OnDestroy(){if(weapon)weapon.OnShootProcessed-=Shot;if(graph.IsValid())graph.Destroy();}
+        void OnDisable() => animation?.Pause();
+        void OnEnable() => animation?.Resume();
+        void OnDestroy(){if(weapon)weapon.OnShootProcessed-=Shot;animation?.Dispose();}
+    }
+    internal sealed class WeaponAnimationBlend : System.IDisposable
+    {
+        readonly PlayableGraph graph;
+        readonly AnimationMixerPlayable mixer;
+        readonly Dictionary<AnimationClip, int> inputs = new();
+        readonly List<float> startingWeights = new();
+        int active = -1;
+        float changedAt;
+
+        internal WeaponAnimationBlend(Animator animator)
+        {
+            graph = PlayableGraph.Create("Weapon animation");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
+            mixer = AnimationMixerPlayable.Create(graph);
+            var output = AnimationPlayableOutput.Create(graph, "Weapon rig", animator);
+            output.SetSourcePlayable(mixer);
+            graph.Play();
+        }
+
+        internal void Play(AnimationClip clip)
+        {
+            if (!inputs.TryGetValue(clip, out int index))
+            {
+                index = inputs.Count;
+                var playable = AnimationClipPlayable.Create(graph, clip);
+                playable.SetApplyFootIK(false);
+                playable.SetApplyPlayableIK(false);
+                mixer.SetInputCount(index + 1);
+                graph.Connect(playable, 0, mixer, index);
+                inputs.Add(clip, index);
+                startingWeights.Add(0f);
+            }
+
+            for (int i = 0; i < inputs.Count; i++) startingWeights[i] = mixer.GetInputWeight(i);
+            if (active < 0) startingWeights[index] = 1f;
+            mixer.GetInput(index).SetTime(0d);
+            active = index;
+            changedAt = Time.time;
+            UpdateBlend();
+        }
+
+        internal void UpdateBlend()
+        {
+            float blend = Mathf.Clamp01((Time.time - changedAt) / .085f);
+            for (int i = 0; i < inputs.Count; i++)
+                mixer.SetInputWeight(i, Mathf.Lerp(startingWeights[i], i == active ? 1f : 0f, blend));
+        }
+
+        internal void Pause() { if (graph.IsValid()) graph.Stop(); }
+        internal void Resume() { if (graph.IsValid()) graph.Play(); }
+        public void Dispose() { if (graph.IsValid()) graph.Destroy(); }
     }
 }

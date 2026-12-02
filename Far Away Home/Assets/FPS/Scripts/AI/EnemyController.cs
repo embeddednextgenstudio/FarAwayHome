@@ -115,6 +115,7 @@ namespace Unity.FPS.AI
         float m_LastTimeWeaponSwapped = Mathf.NegativeInfinity;
         int m_CurrentWeaponIndex;
         WeaponController m_CurrentWeapon;
+        public static System.Func<WeaponController, WeaponController> ReplaceAuthoredWeapon;
         WeaponController[] m_Weapons;
         NavigationModule m_NavigationModule;
 
@@ -422,13 +423,16 @@ namespace Unity.FPS.AI
                 return false;
 
             // Shoot the weapon
-            bool didFire = GetCurrentWeapon().HandleShootInputs(false, true, false);
+            WeaponController weapon = GetCurrentWeapon();
+            bool releaseCharge = weapon.IsCharging &&
+                Time.time >= weapon.LastChargeTriggerTimestamp + weapon.MaxChargeDuration;
+            bool didFire = weapon.HandleShootInputs(!releaseCharge, !releaseCharge, releaseCharge);
 
             if (didFire && onAttack != null)
             {
                 onAttack.Invoke();
 
-                if (SwapToNextWeapon && m_Weapons.Length > 1)
+                if (SwapToNextWeapon && m_Weapons.Length > 1 && !weapon.IsBurstInProgress)
                 {
                     int nextWeaponIndex = (m_CurrentWeaponIndex + 1) % m_Weapons.Length;
                     SetCurrentWeapon(nextWeaponIndex);
@@ -460,6 +464,7 @@ namespace Unity.FPS.AI
                 for (int i = 0; i < m_Weapons.Length; i++)
                 {
                     m_Weapons[i].Owner = gameObject;
+                    if (ReplaceAuthoredWeapon != null) m_Weapons[i] = ReplaceAuthoredWeapon(m_Weapons[i]);
                 }
             }
         }

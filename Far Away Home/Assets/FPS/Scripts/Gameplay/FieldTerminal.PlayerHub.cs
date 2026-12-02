@@ -7,7 +7,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FieldTerminal
     {
-        static readonly string[] HubItems={"Equipment & wardrobe", "Map & missions", "Messages", "Trails",
+        static readonly string[] HubItems={"Weapon Shop", "Equipment & wardrobe", "Map & missions", "Messages", "Trails",
             "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis"};
         public static event System.Action OpenOptionsRequested;
         static readonly string[] ControlNames={"Use / interact","Destination confirmation","Equipped gadget",
@@ -23,7 +23,7 @@ namespace FarAwayHome.Gameplay
         internal GameplayControlContext? ControlContext => page switch
         {
             Page.Closed => null,
-            Page.Inventory => GameplayControlContext.Inventory,
+            Page.Inventory or Page.WeaponShop => GameplayControlContext.Inventory,
             Page.Phone or Page.Trails => GameplayControlContext.Social,
             Page.ContextChoices => GameplayControlContext.RadialMenu,
             _ => GameplayControlContext.PauseMenu
@@ -50,11 +50,11 @@ namespace FarAwayHome.Gameplay
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
                 return true;
             }
-            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad)) return false;
+            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop)) return false;
             if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
             {
                 hubSelection=0;
-                SetPage(page is Page.ControlSettings or Page.SaveLoad ? Page.Hub : Page.Closed);
+                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop ? Page.Hub : Page.Closed);
                 return true;
             }
             if(page==Page.ControlSettings && (pad?.leftShoulder.wasPressedThisFrame==true ||
@@ -63,6 +63,16 @@ namespace FarAwayHome.Gameplay
             {
                 if(pad?.dpad.left.wasPressedThisFrame==true) unifiedInput.HoldDuration-=.05f;
                 if(pad?.dpad.right.wasPressedThisFrame==true) unifiedInput.HoldDuration+=.05f;
+            }
+            if (page == Page.WeaponShop)
+            {
+                int step = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
+                    (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? 1 : 0);
+                if (step != 0 && weaponShopStock.Length != 0)
+                    SelectShopWeapon(Mathf.Clamp(weaponShopSelection + step, 0, weaponShopStock.Length - 1), true);
+                if (key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                    PurchaseSelectedWeapon();
+                return true;
             }
             if (page == Page.SaveLoad)
             {
@@ -111,7 +121,12 @@ namespace FarAwayHome.Gameplay
                     bindingNotice="Press the new button · Escape / B to cancel";
                 return;
             }
-            switch(index)
+            if (index == 0)
+            {
+                OpenWeaponShop();
+                return;
+            }
+            switch(index - 1)
             {
                 case 0: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
                 case 1: SetPage(Page.Map); break;
@@ -213,7 +228,7 @@ namespace FarAwayHome.Gameplay
             {
                 for (int i = 0; i < HubItems.Length; i++)
                 {
-                    var tile = new Rect(34f + i % 2 * 468f, 100f + i / 2 * 68f, 447f, 58f);
+                    var tile = new Rect(34f + i % 2 * 468f, 100f + i / 2 * 59f, 447f, 52f);
                     if (GUI.Button(tile, HubItems[i], i == hubSelection ? hubSelected : hubButton))
                     {
                         ActivateHubItem(i);

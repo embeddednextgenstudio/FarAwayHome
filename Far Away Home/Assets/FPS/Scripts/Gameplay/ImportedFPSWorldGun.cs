@@ -19,8 +19,7 @@ namespace FarAwayHome.Gameplay
         readonly List<(CompanionRinseMotion.Joint joint, Transform child, Transform source, Transform sourceChild)> fingers = new();
         Quaternion leftWristOffset, rightWristOffset;
         readonly List<Renderer> oldRenderers = new();
-        PlayableGraph graph;
-        AnimationClipPlayable motion;
+        WeaponAnimationBlend animation;
         float end;
         bool lastVisible;
         public GameObject ImportedModel => model;
@@ -56,11 +55,8 @@ namespace FarAwayHome.Gameplay
             }
             var a=model.GetComponent<Animator>();if(!a)a=model.AddComponent<Animator>();
             a.applyRootMotion=false;a.fireEvents=false;a.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
-            graph=PlayableGraph.Create("World M4");
-            motion=AnimationClipPlayable.Create(graph,config.Idle);
-            motion.SetApplyFootIK(false);motion.SetApplyPlayableIK(false);
-            var output=AnimationPlayableOutput.Create(graph,"Rifle",a);output.SetSourcePlayable(motion);
-            graph.Play();graph.Evaluate(0);
+            animation = new WeaponAnimationBlend(a);
+            Play(config.Idle);
             leftArm=new CompanionRinseMotion.Limb(body,HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand);
             rightArm=new CompanionRinseMotion.Limb(body,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand);
             leftWristOffset=WristOffset(true);
@@ -71,19 +67,21 @@ namespace FarAwayHome.Gameplay
             CurrentMotion="Idle";
             lastVisible=true;
         }
-        public void Fire(){Play(library.Fire);}
+        public void Fire()
+        {
+            if (library.Fire && CurrentMotion == library.Fire.name && Time.time < end) return;
+            Play(library.Fire);
+        }
         void Play(AnimationClip clip)
         {
-            if(!clip || !graph.IsValid())return;
-            var output=(AnimationPlayableOutput)graph.GetOutput(0);
-            if(motion.IsValid())motion.Destroy();
-            motion=AnimationClipPlayable.Create(graph,clip);motion.SetApplyFootIK(false);motion.SetApplyPlayableIK(false);
-            output.SetSourcePlayable(motion);CurrentMotion=clip.name;
-            end=clip==library.Idle?float.PositiveInfinity:Time.time+clip.length;
+            if (!clip || animation == null) return;
+            animation.Play(clip);
+            CurrentMotion = clip.name;
+            end = clip == library.Idle ? float.PositiveInfinity : Time.time + clip.length;
         }
         void Update()
         {
-            if(!model || !owner || !graph.IsValid())return;
+            if(!model || !owner || animation == null)return;
             foreach(var f in fingers)f.joint.Restore();
             leftArm?.Restore();rightArm?.Restore();
             if(!model)return;
@@ -91,7 +89,8 @@ namespace FarAwayHome.Gameplay
             bool visible=(!guard || guard.WeaponVisible) && (!weapon || weapon.WeaponRoot.activeInHierarchy) &&
                 (!camera || (camera.transform.position-owner.transform.position).sqrMagnitude<14400);
             model.SetActive(visible);
-            if(visible!=lastVisible){if(visible)graph.Play();else graph.Stop();lastVisible=visible;}
+            if(visible!=lastVisible){if(visible)animation.Resume();else animation.Pause();lastVisible=visible;}
+            if (visible) animation.UpdateBlend();
             if(visible && Time.time>=end)Play(library.Idle);
         }
         void LateUpdate()
@@ -158,13 +157,13 @@ namespace FarAwayHome.Gameplay
                 }
             }
         }
-        void OnEnable(){if(graph.IsValid())graph.Play();lastVisible=true;}
-        void OnDisable(){leftArm?.Restore();rightArm?.Restore();if(graph.IsValid())graph.Stop();}
+        void OnEnable(){animation?.Resume();lastVisible=true;}
+        void OnDisable(){leftArm?.Restore();rightArm?.Restore();animation?.Pause();}
         void OnDestroy()
         {
             if(weapon)weapon.OnShootProcessed-=Fire;
             if(guard)guard.WeaponFired-=Fire;
-            if(graph.IsValid())graph.Destroy();
+            animation?.Dispose();
             if(model)Destroy(model);
         }
     }

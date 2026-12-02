@@ -52,7 +52,7 @@ namespace FarAwayHome.Gameplay
             campaign.weapons = target.Player.GetComponent<PlayerWeaponsManager>();
             campaign.input = target.Player.GetComponent<PlayerInputHandler>();
             campaign.weapons.StartingWeapons.Clear();
-            campaign.sidearm = target.WeaponCatalog.FirstOrDefault(x => x.Id == "c0f8377c1de07a2458106271a9f74931").Prefab;
+            campaign.sidearm = CityWeaponCatalog.Current ? CityWeaponCatalog.Current.StartingSidearm : null;
             if (!campaign.sidearm) campaign.sidearm = target.WeaponCatalog.FirstOrDefault(x => x.Prefab).Prefab;
 
             // The campaign has its own contact and checkpoint data. Leave free-roam relationships untouched.

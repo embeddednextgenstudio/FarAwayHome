@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateItemDetail()
         {
-            if(page!=Page.Inventory||string.IsNullOrEmpty(detailItem))
+            if (page is not (Page.Inventory or Page.WeaponShop) || string.IsNullOrEmpty(detailItem))
             {
                 if(detailAnchor)detailAnchor.gameObject.SetActive(false);
                 return;
@@ -69,6 +69,12 @@ namespace FarAwayHome.Gameplay
             var model=new GameObject("Selected object").transform;
             model.SetParent(detailVisual,false);
             builtItem=detailItem;builtWeapon=detailWeapon;
+            if (detailWeapon && detailWeapon.UsesCleanPresentation)
+            {
+                model.gameObject.layer = PreviewLayer;
+                FAHArmoryPresentation.Build(model, detailWeapon.WeaponName);
+                return;
+            }
             if(detailWeapon&&CopyWeaponVisual(model,detailWeapon.transform))return;
             if(!detailMain)return;
             bool garment=detailItem.StartsWith("wear-")||detailItem==Jacket||detailItem=="swim-bikini";

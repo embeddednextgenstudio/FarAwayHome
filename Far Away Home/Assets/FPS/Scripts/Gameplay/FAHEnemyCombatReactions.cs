@@ -52,6 +52,7 @@ namespace FarAwayHome.Gameplay
         [Range(0,1)] public float FinisherCameraMotion = .5f;
         float startFov;
         bool canFinish;
+        internal bool IsHostileToPlayer { get; set; } = true;
         public bool Interrupted => staggered && !dead && Time.time < staggerUntil;
         public float ExecutionPose { get; private set; }
         GameObject lastSource;
@@ -113,13 +114,13 @@ namespace FarAwayHome.Gameplay
             canFinish = false;
             finisherWeapons = player.GetComponent<Unity.FPS.Gameplay.PlayerWeaponsManager>();
             weaponsEnabled = finisherWeapons && finisherWeapons.enabled;
+            if (finisherWeapons) finisherWeapons.enabled = false;
             weaponSocket = finisherWeapons ? finisherWeapons.WeaponParentSocket : null;
             if (weaponSocket)
             {
                 socketPosition = weaponSocket.localPosition;
                 socketRotation = weaponSocket.localRotation;
             }
-            if (finisherWeapons) finisherWeapons.enabled = false;
             startFov = view.fieldOfView;
             float side = Vector3.Dot(view.transform.right, transform.position - view.transform.position) >= 0 ? 1f : -1f;
             float duration = .42f;

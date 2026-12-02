@@ -162,12 +162,12 @@ namespace FarAwayHome.Gameplay
                 var shield = troop.Body.AddComponent<MainHubPlayerShield>();
                 shield.ShowStatusHUD = false;
                 shield.ShieldDuration = 2.9f;
-                ArmBoarder(troop.Body.transform, i % 2 == 0 ? "Railstorm Sniper" : "Thunderforge Shotgun");
+                ArmBoarder(troop.Body.transform, i % 2 == 0 ? "Farpoint Rail Rifle" : "Kiln Shotgun");
                 boardingTeam.Add(troop);
             }
 
             CarrierSupplies(new Vector3(-4.4f, 1f, 25f), "Shotgun", blue);
-            CarrierSupplies(new Vector3(4.4f, 1f, 53f), "Railstorm Sniper", blue);
+            CarrierSupplies(new Vector3(4.4f, 1f, 53f), "Farpoint Rail Rifle", blue);
             CarrierSupplies(new Vector3(-4.4f, 1f, 74f), "Sci-Fi Flamethrower", blue);
             foreach (var at in new[] { new Vector3(3.6f, 1f, 27f), new Vector3(-3.6f, 1f, 47f), new Vector3(3.6f, 1f, 68f) })
             {
@@ -201,7 +201,7 @@ namespace FarAwayHome.Gameplay
             if (!maxLoadedRack && z >= 24f && may)
             {
                 maxLoadedRack = true;
-                maxCarrierGun = ArmBoarder(may, "Thunderforge Shotgun");
+                maxCarrierGun = ArmBoarder(may, "Kiln Shotgun");
                 Speak(null, "Maxime", "I grabbed a scattergun. You take the next rack.", true);
             }
 
@@ -364,7 +364,7 @@ namespace FarAwayHome.Gameplay
             var session = GetComponent<FreeRoamSession>();
             var asset = session.WeaponCatalog.Select(entry => entry.Prefab).FirstOrDefault(weapon =>
                 weapon && string.Equals(weapon.WeaponName, label, StringComparison.OrdinalIgnoreCase));
-            if (!asset && label == "Railstorm Sniper")
+            if (!asset && label == "Farpoint Rail Rifle")
                 asset = session.WeaponCatalog.Select(entry => entry.Prefab).FirstOrDefault(weapon =>
                     weapon && weapon.WeaponName.IndexOf("rail", StringComparison.OrdinalIgnoreCase) >= 0);
             if (!asset) return null;

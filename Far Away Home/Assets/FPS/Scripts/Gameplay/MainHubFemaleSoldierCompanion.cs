@@ -78,6 +78,8 @@ namespace FarAwayHome.Gameplay
         [Min(0.1f)] public float FollowStopBuffer = 0.85f;
         float m_NextShotDebugTime;
         Actor m_CurrentTarget;
+        Animator m_WeaponPoseAnimator;
+        CompanionRinseMotion.Limb m_WeaponRightArm, m_WeaponLeftArm;
         Vector3 m_LastPosition;
         const float StaminaSpeedScale = 1.16f;
         float m_DefaultAgentSpeed;
@@ -139,8 +141,16 @@ namespace FarAwayHome.Gameplay
             if (m_ActorsManager != null && !m_ActorsManager.Actors.Contains(m_Actor))
                 m_ActorsManager.Actors.Add(m_Actor);
 
-            Animator animator = GetComponent<Animator>();
-            Transform hand = animator != null && animator.isHuman
+            Animator animator = GetComponentInChildren<Animator>();
+            if (animator && animator.isHuman && animator.avatar && animator.avatar.isValid)
+            {
+                m_WeaponPoseAnimator = animator;
+                m_WeaponRightArm = new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperArm,
+                    HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+                m_WeaponLeftArm = new CompanionRinseMotion.Limb(animator, HumanBodyBones.LeftUpperArm,
+                    HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            }
+            Transform hand = m_WeaponPoseAnimator
                 ? animator.GetBoneTransform(HumanBodyBones.RightHand)
                 : null;
             if (hand == null) hand = transform;
@@ -214,8 +224,6 @@ namespace FarAwayHome.Gameplay
 
             if (m_CurrentTarget != null && m_CompanionWeapon != null)
             {
-                if (!TakingCover && AimAndFire(m_CurrentTarget))
-                    m_LastSuccessfulShotTime = Time.time;
 
                 if (Time.time >= m_NextCombatCalloutTime)
                 {
@@ -235,6 +243,76 @@ namespace FarAwayHome.Gameplay
                 m_AnimatorDriver.SetShooting(recentlyFired);
 
             m_LastPosition = transform.position;
+        }
+
+        void LateUpdate()
+        {
+            if (m_Player && m_Health.CurrentHealth > 0f && m_CurrentTarget && !TakingCover &&
+                AimAndFire(m_CurrentTarget))
+                m_LastSuccessfulShotTime = Time.time;
+            else if ((!m_CurrentTarget || TakingCover) && m_CompanionWeapon)
+                ResetWeaponGrip();
+        }
+
+        internal void ResetWeaponGrip()
+        {
+            if (m_CompanionWeapon)
+                m_CompanionWeapon.transform.localRotation = Quaternion.identity;
+        }
+
+        internal void PoseWeaponGrip(Vector3 direction, Vector3 up, float kick = 0f)
+        {
+            if (!m_CompanionWeapon || !m_CompanionWeapon.WeaponMuzzle || direction.sqrMagnitude < .0001f)
+                return;
+
+            Vector3 forward = direction.normalized;
+            Vector3 right = Vector3.Cross(up, forward).normalized;
+            if (right.sqrMagnitude < .01f) return;
+            up = Vector3.Cross(forward, right);
+
+            if (m_WeaponRightArm?.Upper.Bone && m_WeaponRightArm.End.Bone)
+            {
+                Transform hand = m_WeaponRightArm.End.Bone;
+                Vector3 grip = m_WeaponRightArm.Upper.Bone.position + forward * (.29f - kick)
+                    - right * .065f - up * .13f;
+                m_WeaponRightArm.Reach(grip, right - up, true,
+                    MountedVehicleCrew.HandOrientation(m_WeaponPoseAnimator, hand, false,
+                        (forward - up).normalized, -right));
+            }
+            AlignWeaponGrip(forward, up, adjustReach: true);
+        }
+
+        void AlignWeaponGrip(Vector3 forward, Vector3 up, bool adjustReach = false)
+        {
+            var muzzle = m_CompanionWeapon.WeaponMuzzle;
+            Quaternion muzzleCorrection = Quaternion.LookRotation(forward, up) * Quaternion.Inverse(muzzle.rotation);
+            m_CompanionWeapon.transform.rotation = muzzleCorrection * m_CompanionWeapon.transform.rotation;
+
+            if (!(m_WeaponLeftArm?.End.Bone) || !(m_WeaponRightArm?.End.Bone)) return;
+            Vector3 right = muzzle.right;
+            Transform rightWrist = m_WeaponRightArm.End.Bone;
+            Vector3 supportOffset = -right * .045f - muzzle.up * .035f;
+            Vector3 support = Vector3.Lerp(rightWrist.position, muzzle.position, .52f) + supportOffset;
+
+            // Pull the weapon back into the overlap of both arms' reach before solving the support wrist.
+            if (adjustReach && m_WeaponLeftArm.Upper.Bone && m_WeaponLeftArm.Lower.Bone)
+            {
+                Vector3 shoulder = m_WeaponLeftArm.Upper.Bone.position;
+                Vector3 elbow = m_WeaponLeftArm.Lower.Bone.position;
+                float reach = Vector3.Distance(shoulder, elbow) +
+                    Vector3.Distance(elbow, m_WeaponLeftArm.End.Bone.position) - .035f;
+                Vector3 reachOffset = support - shoulder;
+                Vector3 correction = Vector3.ClampMagnitude(reachOffset, Mathf.Max(0f, reach)) - reachOffset;
+                if (correction.sqrMagnitude > .000001f)
+                {
+                    m_WeaponRightArm.Reach(rightWrist.position + correction, right - up, true, rightWrist.rotation);
+                    support = Vector3.Lerp(rightWrist.position, muzzle.position, .52f) + supportOffset;
+                }
+            }
+
+            m_WeaponLeftArm.Reach(support, -right - muzzle.up, true,
+                MountedVehicleCrew.HandOrientation(m_WeaponPoseAnimator, m_WeaponLeftArm.End.Bone, true,
+                    (right + muzzle.forward * .35f).normalized, muzzle.up));
         }
 
         void UpdateStaminaSpeed()
@@ -297,12 +375,19 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            m_CompanionWeapon = Instantiate(CompanionWeaponPrefab, m_WeaponMount);
+            var catalog = CityWeaponCatalog.Current;
+            var prefab = catalog ? catalog.Resolve(CompanionWeaponPrefab) : CompanionWeaponPrefab;
+            m_CompanionWeapon = Instantiate(prefab, m_WeaponMount);
             m_CompanionWeapon.transform.localPosition = Vector3.zero;
             m_CompanionWeapon.transform.localRotation = Quaternion.identity;
             m_CompanionWeapon.transform.localScale = Vector3.one;
             m_CompanionWeapon.Owner = gameObject;
-            m_CompanionWeapon.SourcePrefab = CompanionWeaponPrefab.gameObject;
+            m_CompanionWeapon.SourcePrefab = prefab.gameObject;
+            if (m_CompanionWeapon.UsesCleanPresentation)
+            {
+                FAHArmoryPresentation.ApplyAudio(m_CompanionWeapon);
+                FAHArmoryPresentation.PrepareCleanWeapon(m_CompanionWeapon);
+            }
 
             // Companion weapons are world-visible, unlike first-person-only player weapon layers.
             foreach (Transform item in m_CompanionWeapon.GetComponentsInChildren<Transform>(true))
@@ -662,23 +747,24 @@ namespace FarAwayHome.Gameplay
             Vector3 direction = aim - m_CompanionWeapon.WeaponMuzzle.position;
             if (direction.sqrMagnitude < 0.001f) return false;
 
-            Vector3 flatDirection = Vector3.ProjectOnPlane(direction, Vector3.up);
+            Vector3 flatDirection = Vector3.ProjectOnPlane(aim - transform.position, Vector3.up);
             if (faceTarget && flatDirection.sqrMagnitude > 0.001f)
+            {
                 transform.rotation = Quaternion.Slerp(transform.rotation,
                     Quaternion.LookRotation(flatDirection.normalized), Time.deltaTime * 8f);
+                if (Vector3.Angle(transform.forward, flatDirection) > 30f)
+                {
+                    ResetWeaponGrip();
+                    return false;
+                }
+            }
 
-            // The humanoid Animator can turn the hand after the last frame's aim
-            // adjustment. Align the actual muzzle axis in world space on every
-            // frame before testing the firing angle, without gradual smoothing.
-            // This also handles weapon prefabs whose local forward axis differs
-            // from the companion's hand orientation.
-            Quaternion muzzleCorrection = Quaternion.FromToRotation(
-                m_CompanionWeapon.WeaponMuzzle.forward, direction.normalized);
-            m_CompanionWeapon.transform.rotation =
-                muzzleCorrection * m_CompanionWeapon.transform.rotation;
+            if (faceTarget)
+                PoseWeaponGrip(aim - m_CompanionWeapon.WeaponMuzzle.position, Vector3.up);
+            direction = aim - m_CompanionWeapon.WeaponMuzzle.position;
+            if (direction.sqrMagnitude < .001f) return false;
+            AlignWeaponGrip(direction.normalized, Vector3.up);
 
-            // Animation updates the hand every frame; only shoot once the actual
-            // projectile spawn axis is aligned, not merely the character's facing.
             Vector3 muzzleToTarget = aim - m_CompanionWeapon.WeaponMuzzle.position;
             if (muzzleToTarget.sqrMagnitude < 0.001f) return false;
             float muzzleAngle = Vector3.Angle(m_CompanionWeapon.WeaponMuzzle.forward, muzzleToTarget);
@@ -695,6 +781,7 @@ namespace FarAwayHome.Gameplay
             bool fired = false;
             switch (m_CompanionWeapon.ShootType)
             {
+                case WeaponShootType.Burst:
                 case WeaponShootType.Manual:
                     fired = m_CompanionWeapon.HandleShootInputs(true, false, false);
                     break;

@@ -13,7 +13,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
     const string Models = "Assets/Low Poly Weapons VOL.1/Prefabs/";
     const string Weapons = "Assets/FPS/Prefabs/Weapons/";
     const string Pickups = "Assets/FPS/Prefabs/Pickups/";
-    const string Materials = "Assets/FPS/Prefabs/Weapons/NeonArsenalMaterials";
     static readonly string[] Names = { "PulseRifle", "ViperSMG", "Thunderforge", "Railstorm", "OverdriveLMG", "NovaSidearm" };
     static readonly string[] ModelsByName = { "M4_8", "Uzi", "Bennelli_M4", "M107", "M249", "M1911" };
     static readonly string[] Titles = { "Neon Pulse Rifle", "Viper SMG", "Thunderforge Shotgun", "Railstorm Sniper", "Overdrive LMG", "Nova Sidearm" };
@@ -21,10 +20,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
     static readonly int[] Ammo = { 42, 64, 12, 8, 120, 18 };
     static readonly int[] Pellets = { 1, 1, 7, 1, 1, 1 };
     static readonly float[] Spread = { 1.1f, 3f, 9f, .12f, 2.5f, 1.2f };
-    static readonly Color[] Colors = {
-        new Color(.03f,.85f,1f), new Color(1f,.04f,.5f), new Color(1f,.4f,.04f),
-        new Color(.5f,.3f,1f), new Color(.12f,1f,.45f), new Color(1f,.8f,.12f)
-    };
     bool[] selected = { true, true, true, true, true, true };
     bool hideOldVisual = true;
     int alignmentIndex;
@@ -61,38 +56,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
         if (alignmentIndex == 5 && GUILayout.Button("Repair Nova Sidearm Complete Assembly")) RepairNova();
     }
 
-    static Material MakeMaterial(string name, Color color, float glow)
-    {
-        if (!AssetDatabase.IsValidFolder(Materials))
-            AssetDatabase.CreateFolder(Weapons.TrimEnd('/'), "NeonArsenalMaterials");
-        string path = Materials + "/" + name + ".mat";
-        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (mat) return mat;
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (!shader) shader = Shader.Find("Standard");
-        if (!shader) throw new InvalidOperationException("URP Lit/Standard shader missing.");
-        mat = new Material(shader);
-        mat.color = color;
-        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-        mat.EnableKeyword("_EMISSION");
-        mat.SetColor("_EmissionColor", color * glow);
-        AssetDatabase.CreateAsset(mat, path);
-        return mat;
-    }
-
-    static GameObject Tube(Transform parent, string name, Vector3 position, Vector3 size, Material mat)
-    {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        go.name = name;
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = position;
-        go.transform.localRotation = Quaternion.Euler(90, 0, 0);
-        go.transform.localScale = size;
-        DestroyImmediate(go.GetComponent<Collider>());
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go;
-    }
-
     static void Visual(Transform parent, GameObject asset, Vector3 offset, Vector3 rotation, float scale)
     {
         var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
@@ -106,51 +69,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
         foreach (var rb in visual.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(rb);
         foreach (var behaviour in visual.GetComponentsInChildren<MonoBehaviour>(true)) if (behaviour) behaviour.enabled = false;
     }
-
-    static void AddDecorations(Transform parent, int index, Material glow, Material accent)
-    {
-        var assembly = new GameObject("FAH Neon " + Names[index]).transform;
-        assembly.SetParent(parent, false);
-        // Distinct silhouette for each gun. Decorative geometry is collider-free.
-        if (index == 0 || index == 3)
-        {
-            int count = index == 0 ? 3 : 2;
-            for (int i = 0; i < count; i++)
-            {
-                float x = (i - (count - 1) * .5f) * .12f;
-                Tube(assembly, "Energy Rail " + i, new Vector3(x, .08f, .32f), new Vector3(.018f, .36f, .018f), glow);
-                Tube(assembly, "Rail Tip " + i, new Vector3(x, .08f, .65f), new Vector3(.033f, .035f, .033f), accent);
-            }
-        }
-        else if (index == 1)
-        {
-            for (int i = 0; i < 2; i++)
-                Tube(assembly, "Viper Fang " + i, new Vector3((i == 0 ? -1 : 1) * .12f, .03f, .28f),
-                    new Vector3(.03f, .25f, .03f), i == 0 ? glow : accent);
-        }
-        else if (index == 2)
-        {
-            for (int i = 0; i < 3; i++)
-                Tube(assembly, "Thunder Barrel " + i, new Vector3((i - 1) * .095f, .06f, .26f),
-                    new Vector3(.045f, .22f, .045f), i == 1 ? accent : glow);
-        }
-        else if (index == 4)
-        {
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Mathf.PI / 3f;
-                Tube(assembly, "Reactor Coil " + i,
-                    new Vector3(Mathf.Cos(a) * .11f, Mathf.Sin(a) * .11f, .18f),
-                    new Vector3(.035f, .13f, .035f), i % 2 == 0 ? glow : accent);
-            }
-        }
-        else
-        {
-            Tube(assembly, "Nova Core", new Vector3(0, .08f, .17f), new Vector3(.095f, .09f, .095f), glow);
-            Tube(assembly, "Nova Emitter", new Vector3(0, .08f, .35f), new Vector3(.04f, .12f, .04f), accent);
-        }
-    }
-
 
     static Transform FindVisual(Transform root, string name)
     {
@@ -238,19 +156,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
             var visual = FindVisual(root.transform, "M1911 Neon Visual");
             if (!visual) throw new InvalidOperationException("M1911 Neon Visual not found.");
 
-            // The imported M1911 and its decorations must share one visual coordinate system.
-            // Move the decorative group away from the muzzle to avoid floating cylinders.
-            var decoration = FindVisual(root.transform, "FAH Neon NovaSidearm");
-            if (decoration)
-            {
-                decoration.SetParent(visual, false);
-                decoration.localPosition = Vector3.zero;
-                decoration.localRotation = Quaternion.identity;
-                decoration.localScale = Vector3.one;
-                // The old generic decorations are too large for the compact pistol.
-                decoration.gameObject.SetActive(false);
-            }
-
             // Reset the previous cumulative scale/position tweaks to a stable baseline.
             visual.localPosition = new Vector3(-.12f, .04f, .26f);
             visual.localRotation = Quaternion.Euler(0f, 180f, 0f);
@@ -307,8 +212,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
             if (!model) { errors += Names[i] + ": imported model missing\n"; continue; }
             try
             {
-                var glow = MakeMaterial(Names[i] + "_Glow", Colors[i], 4f);
-                var accent = MakeMaterial(Names[i] + "_Accent", Colors[(i + 2) % Colors.Length], 3f);
                 var root = PrefabUtility.LoadPrefabContents(WeaponTemplate);
                 try
                 {
@@ -316,13 +219,25 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
                     if (!gun || !gun.WeaponRoot || !gun.WeaponMuzzle)
                         throw new InvalidOperationException("AK74 FPS weapon references missing.");
                     gun.WeaponName = Titles[i];
-                    gun.ShootType = WeaponShootType.Automatic;
-                    gun.DelayBetweenShots = FireDelay[i];
+                    gun.ShootType = i switch
+                    {
+                        0 => WeaponShootType.Burst,
+                        2 or 3 or 5 => WeaponShootType.Manual,
+                        _ => WeaponShootType.Automatic
+                    };
+                    gun.DelayBetweenShots = i == 0 || i == 5 ? 0.22f : i == 2 ? 0.86f : FireDelay[i];
                     gun.MaxAmmo = Ammo[i];
                     gun.ClipSize = Ammo[i];
-                    gun.BulletsPerShot = Pellets[i];
-                    gun.BulletSpreadAngle = Spread[i];
-                    gun.RecoilForce = i == 2 ? 1.3f : i == 3 ? 1.5f : .55f;
+                    if (i == 3)
+                    {
+                        gun.ProjectilePrefab = AssetDatabase.LoadAssetAtPath<ProjectileBase>("Assets/FPS/Prefabs/Projectiles/Projectile_Railstorm.prefab");
+                        if (!gun.ProjectilePrefab)
+                            throw new InvalidOperationException("Railstorm projectile prefab missing.");
+                        gun.AimZoomRatio = 0.34f;
+                    }
+                    gun.BulletsPerShot = i == 2 ? 12 : Pellets[i];
+                    gun.BulletSpreadAngle = i == 2 ? 11f : Spread[i];
+                    gun.RecoilForce = i == 2 ? 2f : i == 3 ? 1.5f : .55f;
                     gun.AmmoReloadRate = i == 3 ? 2f : 8f;
                     if (hideOldVisual)
                         foreach (var renderer in gun.WeaponRoot.GetComponentsInChildren<Renderer>(true))
@@ -332,7 +247,6 @@ public sealed class FAHNeonArsenalBuilder : EditorWindow
                     foreach (Transform child in gun.WeaponRoot.transform)
                         if (child.name == "AK74 Imported Visual") DestroyImmediate(child.gameObject);
                     Visual(gun.WeaponRoot.transform, model, viewOffset, viewRotation, viewScale);
-                    AddDecorations(gun.WeaponMuzzle, i, glow, accent);
                     PrefabUtility.SaveAsPrefabAsset(root, weaponPath);
                 }
                 finally { PrefabUtility.UnloadPrefabContents(root); }

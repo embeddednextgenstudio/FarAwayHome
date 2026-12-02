@@ -200,8 +200,8 @@ namespace FarAwayHome.Gameplay
             mechTorso.localPosition += Vector3.down * .42f;
             carrierMech.localPosition += Vector3.down * .31f;
             var drop = carrierMech.localPosition + new Vector3(0f, 1.35f, -3.3f);
-            carrierReward = CarrierSupplies(drop, "Thunderforge Shotgun", mechRewardMaterial);
-            Announce("Mech destroyed · Cinderbreaker available");
+            carrierReward = CarrierSupplies(drop, "Kiln Shotgun", mechRewardMaterial);
+            Announce("Mech destroyed · Kiln Shotgun available");
         }
     }
 }

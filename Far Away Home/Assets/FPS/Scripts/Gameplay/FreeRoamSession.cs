@@ -74,6 +74,10 @@ namespace FarAwayHome.Gameplay
         void Start()
         {
             if (!Player || !ClinicBed) return;
+            var armory = CityWeaponCatalog.Current;
+            if (armory) WeaponCatalog = new List<WeaponEntry>(armory.Weapons).ToArray();
+            if (TryGetComponent<FreeRoamEconomy>(out var economy))
+                economy.InitializeStartingBalance();
             health = Player.GetComponent<Health>();
             weapons = Player.GetComponent<PlayerWeaponsManager>();
             if (gameObject.scene.name == "Main_Scene")
@@ -516,6 +520,9 @@ namespace FarAwayHome.Gameplay
                 : position;
 
             CampaignCheckpoint = saved.campaignCheckpoint;
+            var armory = CityWeaponCatalog.Current;
+            if (armory && saved.economy?.inventory != null)
+                saved.economy.inventory.RemoveAll(item => item == null || armory.IsRetired(item.Item));
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) economy.Restore(saved.economy);
             foreach(var item in saved.vehicles)
                 if(vehicles.TryGetValue(item.id,out var vehicle))

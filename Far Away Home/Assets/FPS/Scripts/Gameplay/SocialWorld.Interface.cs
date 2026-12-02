@@ -44,7 +44,7 @@ namespace FarAwayHome.Gameplay.Social
                 }
             }
             var pad = Gamepad.current;
-            if (!panelOpen && pad?.rightStickButton.wasPressedThisFrame == true && CanUseNurseryShortcut())
+            if (!panelOpen && pad?.rightStickButton.wasPressedThisFrame == true && !Unity.FPS.Gameplay.PlayerInputHandler.IsWeaponBashChordDown && CanUseNurseryShortcut())
             {
                 ToggleNursery();
                 return;

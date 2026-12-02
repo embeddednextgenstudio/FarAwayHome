@@ -1,0 +1,13 @@
+{
+    "name": "FarAwayHome.WeaponTests",
+    "references": [
+        "fps.Game",
+        "fps.Gameplay"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

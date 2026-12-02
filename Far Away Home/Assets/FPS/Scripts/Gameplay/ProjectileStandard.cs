@@ -37,6 +37,11 @@ namespace Unity.FPS.Gameplay
         [Header("Movement")] [Tooltip("Speed of the projectile")]
         public float Speed = 20f;
 
+        [Min(0f)] public float InstantHitRange;
+        [Range(0f, 1f)] public float FalloffStartRatio = .65f;
+        [Range(0f, 1f)] public float DamageAtMaxRange = 1f;
+        static readonly RaycastHit[] InstantHitBuffer = new RaycastHit[32];
+
         [Tooltip("Downward acceleration from gravity")]
         public float GravityDownAcceleration = 0f;
 
@@ -88,6 +93,13 @@ namespace Unity.FPS.Gameplay
                 ? m_ProjectileBase.Owner.GetComponent<MainHubFemaleSoldierCompanion>()
                 : null;
             m_DebugCompanionProjectile = companion != null && companion.DebugCompanionShots;
+            if (InstantHitRange > 0f)
+            {
+                TryResolveInstantShot(SourceWeapon, InitialDirection, out _);
+                m_DidHit = true;
+                Destroy(gameObject);
+                return;
+            }
             m_LastRootPosition = Root.position;
             m_Velocity = transform.forward * Speed;
             m_IgnoredColliders = new List<Collider>();
@@ -130,8 +142,78 @@ namespace Unity.FPS.Gameplay
             }
         }
 
+        public override bool TryResolveInstantShot(WeaponController weapon, Vector3 direction, out ShotResult result)
+        {
+            result = default;
+            if (InstantHitRange <= 0f) return false;
+
+            var owner = weapon.Owner;
+            Transform muzzle = weapon.WeaponMuzzle;
+            Vector3 origin = muzzle.position;
+            float distance = InstantHitRange;
+            var player = owner ? owner.GetComponent<PlayerCharacterController>() : null;
+            if (player && player.PlayerCamera)
+            {
+                Transform aim = player.PlayerCamera.transform;
+                Vector3 toMuzzle = origin - aim.position;
+                if (TryFindImpact(aim.position, toMuzzle, toMuzzle.magnitude, owner, out var obstruction))
+                {
+                    result = ResolveImpact(owner, origin, obstruction);
+                    return true;
+                }
+
+                Vector3 cameraDirection = aim.rotation * (Quaternion.Inverse(muzzle.rotation) * direction);
+                Vector3 target = TryFindImpact(aim.position, cameraDirection, InstantHitRange, owner, out var intended)
+                    ? intended.point : aim.position + cameraDirection * InstantHitRange;
+                Vector3 offset = target - origin;
+                direction = Vector3.Dot(offset, cameraDirection) > .001f ? offset.normalized : cameraDirection;
+                distance = Mathf.Min(InstantHitRange, Mathf.Max(.1f, offset.magnitude + .05f));
+            }
+
+            bool found = TryFindImpact(origin, direction, distance, owner, out var hit);
+            MainHubGuard.CheckPoliceNearMiss(owner, origin, found ? hit.point : origin + direction * distance);
+            result = found ? ResolveImpact(owner, origin, hit) : new ShotResult(origin, origin + direction * distance, null, 0f);
+            return true;
+        }
+
+        ShotResult ResolveImpact(GameObject owner, Vector3 origin, RaycastHit hit)
+        {
+            float rangeRatio = Vector3.Distance(origin, hit.point) / InstantHitRange;
+            float falloff = Mathf.InverseLerp(FalloffStartRatio, 1f, rangeRatio);
+            float damage = Damage * Mathf.Lerp(1f, DamageAtMaxRange, falloff);
+            float applied = ApplyImpact(hit.point, hit.normal, hit.collider, owner, damage, false);
+            return new ShotResult(origin, hit.point, hit.collider, applied);
+        }
+
+        bool TryFindImpact(Vector3 origin, Vector3 direction, float distance, GameObject owner, out RaycastHit closest)
+        {
+            closest = default;
+            if (distance <= .001f || direction.sqrMagnitude <= .000001f) return false;
+            direction.Normalize();
+            int count = Physics.RaycastNonAlloc(origin, direction, InstantHitBuffer, distance, HittableLayers, k_TriggerInteraction);
+            var hits = InstantHitBuffer;
+            if (count == hits.Length)
+            {
+                hits = Physics.RaycastAll(origin, direction, distance, HittableLayers, k_TriggerInteraction);
+                count = hits.Length;
+            }
+
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i];
+                if (hit.distance >= nearest || (owner && hit.collider.transform.IsChildOf(owner.transform)) || !IsHitValid(hit)) continue;
+                nearest = hit.distance;
+                closest = hit;
+            }
+            return closest.collider;
+        }
+
         void Update()
         {
+            if (m_DidHit || InstantHitRange > 0f)
+                return;
+
             // Move
             transform.position += m_Velocity * Time.deltaTime;
             if (InheritWeaponVelocity)
@@ -234,7 +316,14 @@ namespace Unity.FPS.Gameplay
 
         void OnHit(Vector3 point, Vector3 normal, Collider collider)
         {
+            if (m_DidHit) return;
             m_DidHit = true;
+            ApplyImpact(point, normal, collider, m_ProjectileBase.Owner, Damage, m_DebugCompanionProjectile);
+            Destroy(gameObject);
+        }
+
+        float ApplyImpact(Vector3 point, Vector3 normal, Collider collider, GameObject owner, float damageAmount, bool debug)
+        {
             Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
             float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
@@ -245,8 +334,7 @@ namespace Unity.FPS.Gameplay
             if (AreaOfDamage)
             {
                 // area damage
-                AreaOfDamage.InflictDamageInArea(Damage, point, HittableLayers, k_TriggerInteraction,
-                    m_ProjectileBase.Owner);
+                AreaOfDamage.InflictDamageInArea(damageAmount, point, HittableLayers, k_TriggerInteraction, owner);
             }
             else
             {
@@ -255,11 +343,11 @@ namespace Unity.FPS.Gameplay
                 if (damageable)
                 {
                     float multiplier = FarAwayHome.Gameplay.FAHHumanCombatImpact.Multiplier(region);
-                    damageable.InflictDamage(Damage * multiplier, false, m_ProjectileBase.Owner);
+                    damageable.InflictDamage(damageAmount * multiplier, false, owner);
                 }
             }
 
-            if (m_DebugCompanionProjectile)
+            if (debug)
             {
                 Actor hitActor = collider.GetComponentInParent<Actor>();
                 string actorName = hitActor != null ? hitActor.name : "none";
@@ -275,7 +363,9 @@ namespace Unity.FPS.Gameplay
                 human.ShowHit(region, point, -normal, hitHealth.CurrentHealth <= 0f);
 
             // impact vfx
-            if (ImpactVfx && !human)
+            if (Application.isPlaying && InstantHitRange > 0f && !human)
+                FAHProceduralCombatFX.EmitSparks(point, normal, FAHArmoryPresentation.ShotSparkColor, 4, 2.8f, shortFlash: true);
+            else if (ImpactVfx && !human)
             {
                 GameObject impactVfxInstance = Instantiate(ImpactVfx, point + (normal * ImpactVfxSpawnOffset),
                     Quaternion.LookRotation(normal));
@@ -291,8 +381,7 @@ namespace Unity.FPS.Gameplay
                 AudioUtility.CreateSFX(ImpactSfxClip, point, AudioUtility.AudioGroups.Impact, 1f, 3f);
             }
 
-            // Self Destruct
-            Destroy(this.gameObject);
+            return hitHealth ? Mathf.Max(0f, healthBefore - hitHealth.CurrentHealth) : 0f;
         }
 
         void OnDestroy()

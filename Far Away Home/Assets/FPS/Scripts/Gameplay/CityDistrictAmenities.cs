@@ -28,9 +28,10 @@ namespace FarAwayHome.Gameplay
 
         internal static bool NearMarket(Vector3 location)
         {
-            if(!instance)return false;
-            foreach(var market in instance.markets)
-                if(market && (location-market.position).sqrMagnitude<16f)return true;
+            if (!instance) return false;
+            foreach (var market in instance.markets)
+                if (market && market.gameObject.activeInHierarchy && (location - market.position).sqrMagnitude < 16f)
+                    return true;
             return false;
         }
 

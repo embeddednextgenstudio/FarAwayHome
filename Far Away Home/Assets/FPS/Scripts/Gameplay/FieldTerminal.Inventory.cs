@@ -17,6 +17,7 @@ namespace FarAwayHome.Gameplay
             public int Reserve;
         }
 
+        const int WeaponPrice = 10;
         const string Ration = "ration", Water = "water", Jacket = "field-jacket";
         readonly List<(Transform Crate, string Key)> storage = new();
         float nextStorageScan;
@@ -35,7 +36,7 @@ namespace FarAwayHome.Gameplay
                 case string food when FreeRoamEconomy.IsKitchenFood(food): return FreeRoamEconomy.FoodName(item);
                 default:
                     var entry = Array.Find(session.WeaponCatalog, x => x.Id == item);
-                    return entry.Prefab ? FAHArmoryPresentation.DisplayName(entry.Prefab.WeaponName) : "Stored weapon";
+                    return entry.Prefab ? ShopWeaponName(entry.Prefab) : "Stored weapon";
             }
         }
 
@@ -172,7 +173,8 @@ namespace FarAwayHome.Gameplay
 
             if(inventoryPane==3)
             {
-                scroll=GUI.BeginScrollView(new Rect(27,144,602,390),scroll,new Rect(0,0,572,Mathf.Max(386,49*WardrobeStock.Length+52)));
+                float shopHeight = 49 * (WardrobeStock.Length + (market ? 1 : 0));
+                scroll=GUI.BeginScrollView(new Rect(27,144,602,390),scroll,new Rect(0,0,572,Mathf.Max(386,shopHeight)));
                 float row=0;
                 foreach(var stock in WardrobeStock)
                 {
@@ -303,7 +305,7 @@ namespace FarAwayHome.Gameplay
             {
                                 bool wardrobeAvailable = economy.Data.ownPlayerJacket || (nearby && economy.Data.ownAllyClothes);
                 float captionY = wardrobeAvailable ? 468f : 384f;
-                string caption=detailWeapon?FAHArmoryPresentation.DisplayName(detailWeapon.WeaponName):ItemTitle(detailItem,session);
+                string caption=detailWeapon?ShopWeaponName(detailWeapon):ItemTitle(detailItem,session);
                 GUI.Label(new Rect(666,captionY,278,35),caption,selected);
                 if(detailTarget)GUI.DrawTexture(new Rect(666,captionY+39f,260,599f-captionY-39f),detailTarget,ScaleMode.ScaleToFit);
             }
@@ -323,9 +325,120 @@ namespace FarAwayHome.Gameplay
         void SetInventoryPane(int tab)
         {
             inventoryPane = tab;
+            detailItem = null;
+            detailWeapon = null;
             inventoryMessage = null;
             scroll = Vector2.zero;
             InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+        }
+
+        static string ShopWeaponName(WeaponController weapon) => weapon.gameObject.name == "Weapon_Blaster_2_Custom_"
+            ? "Arcade Scatter Blaster" : FAHArmoryPresentation.DisplayName(weapon.WeaponName);
+
+        FreeRoamSession.WeaponEntry[] weaponShopStock = Array.Empty<FreeRoamSession.WeaponEntry>();
+        int weaponShopSelection;
+        const float WeaponShopRowHeight = 49f, WeaponShopListHeight = 450f;
+
+        void OpenWeaponShop()
+        {
+            var economy = FreeRoamEconomy.Instance;
+            var session = economy ? economy.GetComponent<FreeRoamSession>() : null;
+            var catalog = CityWeaponCatalog.Current;
+            weaponShopStock = session && catalog ? catalog.Weapons.Where(entry => entry.Prefab &&
+                !string.IsNullOrEmpty(entry.Id)).OrderBy(entry => ShopWeaponName(entry.Prefab)).ToArray() :
+                Array.Empty<FreeRoamSession.WeaponEntry>();
+            inventoryMessage = null;
+            SetPage(Page.WeaponShop);
+            if (weaponShopStock.Length > 0) SelectShopWeapon(0, false);
+        }
+
+        void SelectShopWeapon(int index, bool followSelection)
+        {
+            weaponShopSelection = index;
+            var entry = weaponShopStock[index];
+            SelectPreview(entry.Id, entry.Prefab);
+            inventoryMessage = null;
+            if (!followSelection) return;
+
+            float top = index * WeaponShopRowHeight;
+            scroll.y = Mathf.Clamp(scroll.y, Mathf.Max(0f, top + WeaponShopRowHeight - WeaponShopListHeight), top);
+        }
+
+        void DrawWeaponShop()
+        {
+            var economy = FreeRoamEconomy.Instance;
+            var weapons = Player.GetComponent<PlayerWeaponsManager>();
+            if (!economy || !weapons || weaponShopStock.Length == 0)
+            {
+                GUI.Label(new Rect(35, 100, 920, 55), "Weapon Shop is unavailable in this mode.", body);
+                return;
+            }
+
+            scroll = GUI.BeginScrollView(new Rect(34, 96, 555, WeaponShopListHeight), scroll,
+                new Rect(0, 0, 529, Mathf.Max(WeaponShopListHeight, weaponShopStock.Length * WeaponShopRowHeight)));
+            for (int i = 0; i < weaponShopStock.Length; i++)
+            {
+                if (GUI.Button(new Rect(4, i * WeaponShopRowHeight + 3, 520, 43),
+                    ShopWeaponName(weaponShopStock[i].Prefab), i == weaponShopSelection ? selected : button))
+                    SelectShopWeapon(i, false);
+            }
+            GUI.EndScrollView();
+
+            var item = weaponShopStock[weaponShopSelection];
+            var items = economy.Data.inventory ??= new List<InventoryItem>();
+            bool owned = OwnsWeapon(item, weapons, items);
+            GUI.Box(new Rect(617, 96, 345, 450), GUIContent.none);
+            GUI.Label(new Rect(633, 111, 314, 38), $"{economy.Data.credits:N0} credits", selected);
+            GUI.Label(new Rect(633, 158, 314, 44), ShopWeaponName(item.Prefab), body);
+            if (detailTarget && builtWeapon == item.Prefab)
+                GUI.DrawTexture(new Rect(633, 207, 314, 217), detailTarget, ScaleMode.ScaleToFit);
+            if (InventoryButton(owned || economy.Data.credits < WeaponPrice, new Rect(633, 446, 314, 42),
+                owned ? "Owned" : $"Buy · {WeaponPrice} credits", button))
+                PurchaseSelectedWeapon();
+            if (GUI.Button(new Rect(633, 494, 314, 38), "Open Backpack", button))
+            {
+                SetInventoryPane(0);
+                SetPage(Page.Inventory);
+            }
+            GUI.Label(new Rect(34, 562, 920, 52), inventoryMessage ??
+                "Select a weapon to preview it. Enter / A buys the selected weapon.", body);
+        }
+
+        void PurchaseSelectedWeapon()
+        {
+            var economy = FreeRoamEconomy.Instance;
+            var weapons = Player.GetComponent<PlayerWeaponsManager>();
+            if (!economy || !weapons || weaponShopStock.Length == 0) return;
+
+            BuyWeapon(weaponShopStock[weaponShopSelection], economy, weapons,
+                economy.Data.inventory ??= new List<InventoryItem>());
+        }
+
+        static bool OwnsWeapon(FreeRoamSession.WeaponEntry entry, PlayerWeaponsManager weapons, List<InventoryItem> items) =>
+            weapons.HasWeapon(entry.Prefab) || items.Exists(item => item.Item == entry.Id);
+
+        void BuyWeapon(FreeRoamSession.WeaponEntry entry, FreeRoamEconomy economy,
+            PlayerWeaponsManager weapons, List<InventoryItem> items)
+        {
+            if (OwnsWeapon(entry, weapons, items))
+            {
+                inventoryMessage = "You already own this weapon.";
+                return;
+            }
+            if (economy.Data.credits < WeaponPrice)
+            {
+                inventoryMessage = "Not enough credits.";
+                return;
+            }
+
+            economy.Data.credits -= WeaponPrice;
+            items.Add(new InventoryItem
+            {
+                Item = entry.Id,
+                Ammo = entry.Prefab.MaxAmmo,
+                Reserve = entry.Prefab.HasPhysicalBullets ? entry.Prefab.ClipSize : 0
+            });
+            Commit(economy, $"{ShopWeaponName(entry.Prefab)} added to backpack.");
         }
 
         void BuySupply(string item, int price, FreeRoamEconomy economy)
@@ -383,6 +496,7 @@ namespace FarAwayHome.Gameplay
                 var instance = weapons.HasWeapon(entry.Prefab);
                 instance.RestoreAmmo(item.Ammo, item.Reserve);
                 for (int i = 0; i < 9; i++) if (weapons.GetWeaponAtSlotIndex(i) == instance) weapons.SwitchToWeaponIndex(i);
+                SelectPreview(instance.name, instance);
             }
             economy.Data.inventory.Remove(item);
             Commit(economy, "Inventory updated.");

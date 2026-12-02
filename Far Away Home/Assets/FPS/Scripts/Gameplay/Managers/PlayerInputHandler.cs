@@ -7,7 +7,7 @@ namespace Unity.FPS.Gameplay
     public partial class PlayerInputHandler : MonoBehaviour
     {
         [Tooltip("Sensitivity multiplier for moving the camera around")]
-        public float LookSensitivity = 1f;
+        public float LookSensitivity = 1.25f;
 
         [Tooltip("Additional sensitivity multiplier for WebGL")]
         public float WebglLookSensitivityMultiplier = 0.25f;
@@ -26,6 +26,7 @@ namespace Unity.FPS.Gameplay
         GameFlowManager m_GameFlowManager;
         PlayerCharacterController m_PlayerCharacterController;
         bool m_FireInputWasHeld;
+        bool m_FireNeedsRelease;
 
         private InputAction m_MoveAction;
         private InputAction m_LookAction;
@@ -72,6 +73,11 @@ namespace Unity.FPS.Gameplay
 
         void LateUpdate()
         {
+            if (!m_FireAction.IsPressed())
+                m_FireNeedsRelease = false;
+            else if (!CanProcessGameplayInput())
+                m_FireNeedsRelease = true;
+
             m_FireInputWasHeld = GetFireInputHeld();
         }
 
@@ -109,44 +115,26 @@ namespace Unity.FPS.Gameplay
             return Vector3.zero;
         }
 
-        public float GetLookInputsHorizontal()
+        public Vector2 GetLookInput()
         {
             if (!CanProcessGameplayInput())
-                return 0.0f;
-            
-            float input = m_LookAction.ReadValue<Vector2>().x;
+                return Vector2.zero;
 
+            Vector2 look = m_LookAction.ReadValue<Vector2>();
             if (InvertXAxis)
-                input *= -1;
-
-            input *= LookSensitivity;
-            
-#if UNITY_WEBGL
-            // Mouse tends to be even more sensitive in WebGL due to mouse acceleration, so reduce it even more
-            input *= WebglLookSensitivityMultiplier;
-#endif
-
-            return input;
-        }
-
-        public float GetLookInputsVertical()
-        {
-            if (!CanProcessGameplayInput())
-                return 0.0f;
-            
-            float input = m_LookAction.ReadValue<Vector2>().y;
-
+                look.x = -look.x;
             if (InvertYAxis)
-                input *= -1;
+                look.y = -look.y;
 
-            input *= LookSensitivity;
-            
+            // Pointer input is displacement. The right stick represents a turn rate.
+            var device = m_LookAction.activeControl?.device;
+            if (device is Gamepad)
+                look *= 90f * Time.deltaTime;
 #if UNITY_WEBGL
-            // Mouse tends to be even more sensitive in WebGL due to mouse acceleration, so reduce it even more
-            input *= WebglLookSensitivityMultiplier;
+            else if (device is Pointer)
+                look *= WebglLookSensitivityMultiplier;
 #endif
-
-            return input;
+            return look * LookSensitivity;
         }
 
         public bool GetJumpInputDown()
@@ -169,6 +157,16 @@ namespace Unity.FPS.Gameplay
             return false;
         }
 
+        internal static bool IsWeaponBashChordDown => Gamepad.current is { } pad &&
+            pad.leftTrigger.isPressed && pad.rightStickButton.wasPressedThisFrame;
+
+        public bool GetWeaponBashInputDown()
+        {
+            return CanProcessGameplayInput() &&
+                ControlContext is (GameplayControlContext.OnFoot or GameplayControlContext.Combat) &&
+                (Keyboard.current?.vKey.wasPressedThisFrame == true || IsWeaponBashChordDown);
+        }
+
         public bool GetFireInputDown()
         {
             return GetFireInputHeld() && !m_FireInputWasHeld;
@@ -183,7 +181,7 @@ namespace Unity.FPS.Gameplay
         {
             if (CanProcessGameplayInput())
             {
-                return !m_PlayerCharacterController.DrivingPickup && m_FireAction.IsPressed();
+                return !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup && m_FireAction.IsPressed();
             }
 
             return false;

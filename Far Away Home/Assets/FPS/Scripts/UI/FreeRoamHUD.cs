@@ -48,12 +48,17 @@ namespace Unity.FPS.UI
             var weapon=weapons?weapons.GetActiveWeapon():null;
             Panel(new Rect(width-350,height-132,320,102),Teal);GUI.Label(new Rect(width-330,height-124,280,25),weapon?weapon.WeaponName.ToUpperInvariant():"UNARMED",small);
             string ammo=weapon?(weapon.HasPhysicalBullets?weapon.GetCurrentAmmo()+"  /  "+weapon.GetCarriedPhysicalBullets():Mathf.RoundToInt(weapon.CurrentAmmoRatio*100)+"% ENERGY"):"FREE ROAM";
-            GUI.Label(new Rect(width-330,height-96,280,45),ammo,large);GUI.Label(new Rect(width-330,height-54,280,24),weapon?"R  RELOAD     1–5  WEAPONS":"P  COMMLINK     M  MAP",small);
+            GUI.Label(new Rect(width-330,height-96,280,45),ammo,large);GUI.Label(new Rect(width-330,height-54,280,24),weapon?"V / LT+RS BASH    R RELOAD    1–5":"P  COMMLINK     M  MAP",small);
             if(!range||!range.Running){GUI.Label(new Rect(30,94,470,28),"TAB  OPTIONS     P  PHONE     M  MAP",small);}
             else if(range.PresentationEnabled)
             {
                 Panel(new Rect(30,104,410,116),Amber);GUI.Label(new Rect(49,113,360,26),"MERIDIAN / TRAINING LINK",small);
                 GUI.Label(new Rect(49,142,360,38),range.DestroyedBots+" DRONES     "+range.Remaining.ToString("00")+"s",large);GUI.Label(new Rect(49,187,360,26),"PRACTICE / NO LIVE FIRE FROM DRONES",small);
+            }
+            if (weapon && Time.time - Mathf.Max(weapon.LastConfirmedHitAt, weapons.LastBashHitAt) < .13f)
+            {
+                RectFill(new Rect(width * .5f - 9f, height * .5f - 2f, 4f, 4f), Teal);
+                RectFill(new Rect(width * .5f + 5f, height * .5f - 2f, 4f, 4f), Teal);
             }
             GUI.matrix=oldMatrix;
         }

@@ -528,6 +528,9 @@ namespace FarAwayHome.Gameplay
 
         void Burn(Vector3 position, float size, float duration = 0f)
         {
+            if (FAHFluidFire.TryAttach(group.transform, position, size * 4f, size * 6.5f, 1.65f, duration))
+                return;
+
             if (!flameMaterial)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");

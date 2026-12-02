@@ -72,7 +72,19 @@ namespace Unity.FPS.Gameplay
         [Tooltip("Layer to set FPS weapon gameObjects to")]
         public LayerMask FpsWeaponLayer;
 
+        const float BashWindup = .08f;
+        const float BashImpact = .18f;
+        const float BashDuration = .44f;
+        const float BashRange = 2.45f;
+        const float BashFacingDot = .45f;
+        const float BashDamage = 50f;
+        float m_BashStartedAt = float.NegativeInfinity;
+        WeaponController m_BashingWeapon;
+        bool m_BashImpactPending, m_BashPoseApplied;
+        Quaternion m_BashRestRotation;
+
         public bool IsAiming { get; private set; }
+        public float LastBashHitAt { get; private set; } = float.NegativeInfinity;
         public float LastFiredAt { get; private set; } = float.NegativeInfinity;
         public WeaponSwitchState CurrentSwitchState => m_WeaponSwitchState;
         public bool IsPointingAtEnemy { get; private set; }
@@ -112,37 +124,82 @@ namespace Unity.FPS.Gameplay
 
             OnSwitchedToWeapon += OnWeaponSwitched;
 
-            // Add starting weapons
-            foreach (var weapon in StartingWeapons)
+            var catalog = FarAwayHome.Gameplay.CityWeaponCatalog.Current;
+            if (catalog) WeaponSwitchDelay = Mathf.Min(WeaponSwitchDelay, .28f);
+            if (catalog && StartingWeapons.Exists(weapon => weapon))
             {
-                AddWeapon(weapon);
+                AddWeapon(catalog.StartingSidearm);
             }
+            else
+                foreach (var weapon in StartingWeapons)
+                    AddWeapon(weapon);
 
+            FarAwayHome.Gameplay.FAHFirstPersonSpacesuit.Attach(this);
             SwitchWeapon(true);
         }
 
         void Update()
         {
-            if(m_PlayerCharacterController&&m_PlayerCharacterController.IsSwimming)return;
-            if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
-
- 
-            // shoot handling
             WeaponController activeWeapon = GetActiveWeapon();
-
-            if (activeWeapon != null && activeWeapon.IsReloading)
+            if (m_PlayerCharacterController.IsDead || m_PlayerCharacterController.IsSwimming ||
+                !m_InputHandler.CanProcessInput() || m_InputHandler.ActivityCapturesInput ||
+                FarAwayHome.Gameplay.PhotoMode.CapturesInput)
+            {
+                IsAiming = false;
+                CancelWeaponBash();
+                if (activeWeapon)
+                    activeWeapon.CancelFiring();
                 return;
+            }
+
+            if (m_BashingWeapon)
+            {
+                var context = m_InputHandler.ControlContext;
+                if (activeWeapon != m_BashingWeapon || m_WeaponSwitchState != WeaponSwitchState.Up ||
+                    context is not (GameplayControlContext.OnFoot or GameplayControlContext.Combat))
+                {
+                    CancelWeaponBash();
+                }
+                else
+                {
+                    float elapsed = Time.time - m_BashStartedAt;
+                    if (m_BashImpactPending && elapsed >= BashImpact)
+                    {
+                        m_BashImpactPending = false;
+                        TryBashHit();
+                    }
+                    if (elapsed < BashDuration) return;
+                    CancelWeaponBash();
+                }
+            }
 
             if (activeWeapon != null && m_WeaponSwitchState == WeaponSwitchState.Up)
             {
+                if (m_InputHandler.GetWeaponBashInputDown())
+                {
+                    IsAiming = false;
+                    activeWeapon.CancelFiring();
+                    m_BashingWeapon = activeWeapon;
+                    m_BashStartedAt = Time.time;
+                    m_BashImpactPending = true;
+                    return;
+                }
+
                 if (!activeWeapon.AutomaticReload && m_InputHandler.GetReloadButtonDown() && activeWeapon.CurrentAmmoRatio < 1.0f)
                 {
                     IsAiming = false;
                     activeWeapon.StartReloadAnimation();
-                    return;
                 }
                 // handle aiming down sights
-                IsAiming = m_InputHandler.GetAimInputHeld();
+                IsAiming = !activeWeapon.IsReloading && m_InputHandler.GetAimInputHeld();
+
+                Vector3 velocity = m_PlayerCharacterController.CharacterVelocity;
+                float horizontalSpeed = new Vector2(velocity.x, velocity.z).magnitude;
+                float movement = Mathf.Clamp01(horizontalSpeed / Mathf.Max(0.01f, m_PlayerCharacterController.MaxSpeedOnGround));
+                float stance = !m_PlayerCharacterController.IsGrounded ? 1.45f :
+                    m_PlayerCharacterController.IsCrouching ? .82f : 1f;
+                if (m_InputHandler.GetSprintInputHeld() && movement > .35f) stance *= 1.2f;
+                activeWeapon.SpreadMultiplier = (IsAiming ? .55f : 1f) * (1f + .35f * movement) * stance;
 
                 // handle shooting
                 bool hasFired = activeWeapon.HandleShootInputs(
@@ -154,14 +211,14 @@ namespace Unity.FPS.Gameplay
                 if (hasFired)
                 {
                     LastFiredAt = Time.time;
-                    m_AccumulatedRecoil += Vector3.back * activeWeapon.RecoilForce;
+                    float recoilScale = activeWeapon.UsesCleanPresentation ? .075f : 1f;
+                    m_AccumulatedRecoil += Vector3.back * (recoilScale * activeWeapon.RecoilForce);
                     m_AccumulatedRecoil = Vector3.ClampMagnitude(m_AccumulatedRecoil, MaxRecoilDistance);
                 }
             }
 
             // weapon switch handling
-            if (!IsAiming &&
-                (activeWeapon == null || !activeWeapon.IsCharging) &&
+            if ((!IsAiming || (activeWeapon && activeWeapon.UsesCleanPresentation)) &&
                 (m_WeaponSwitchState == WeaponSwitchState.Up || m_WeaponSwitchState == WeaponSwitchState.Down))
             {
                 int switchWeaponInput = m_InputHandler.GetSwitchWeaponInput();
@@ -197,6 +254,130 @@ namespace Unity.FPS.Gameplay
         }
 
 
+        void OnDisable()
+        {
+            CancelWeaponBash();
+        }
+
+        void CancelWeaponBash()
+        {
+            m_BashingWeapon = null;
+            m_BashImpactPending = false;
+            if (!m_BashPoseApplied) return;
+            m_BashPoseApplied = false;
+            if (!WeaponParentSocket) return;
+            WeaponParentSocket.SetLocalPositionAndRotation(
+                m_WeaponMainLocalPosition + m_WeaponBobLocalPosition + m_WeaponRecoilLocalPosition,
+                m_BashRestRotation);
+        }
+
+        void ApplyWeaponBashPose(Vector3 readyPosition)
+        {
+            if (!m_BashingWeapon)
+            {
+                CancelWeaponBash();
+                WeaponParentSocket.localPosition = readyPosition;
+                return;
+            }
+
+            if (!m_BashPoseApplied)
+            {
+                m_BashRestRotation = WeaponParentSocket.localRotation;
+                m_BashPoseApplied = true;
+            }
+
+            float elapsed = Time.time - m_BashStartedAt;
+            var windupOffset = new Vector3(.13f, -.035f, -.09f);
+            var strikeOffset = new Vector3(-.44f, .045f, .18f);
+            var windupRotation = Quaternion.Euler(8f, 19f, 13f);
+            var strikeRotation = Quaternion.Euler(-10f, -55f, -29f);
+            Vector3 offset;
+            Quaternion rotation;
+            if (elapsed < BashWindup)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, elapsed / BashWindup);
+                offset = Vector3.Lerp(Vector3.zero, windupOffset, t);
+                rotation = Quaternion.Slerp(Quaternion.identity, windupRotation, t);
+            }
+            else if (elapsed < BashImpact)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, (elapsed - BashWindup) / (BashImpact - BashWindup));
+                offset = Vector3.Lerp(windupOffset, strikeOffset, t);
+                rotation = Quaternion.Slerp(windupRotation, strikeRotation, t);
+            }
+            else
+            {
+                float t = Mathf.SmoothStep(0f, 1f, (elapsed - BashImpact) / (BashDuration - BashImpact));
+                offset = Vector3.Lerp(strikeOffset, Vector3.zero, t);
+                rotation = Quaternion.Slerp(strikeRotation, Quaternion.identity, t);
+            }
+
+            WeaponParentSocket.SetLocalPositionAndRotation(readyPosition + offset, m_BashRestRotation * rotation);
+        }
+
+        void TryBashHit()
+        {
+            Transform view = m_PlayerCharacterController.PlayerCamera.transform;
+            Vector3 origin = view.position;
+            Vector3 facing = Vector3.ProjectOnPlane(view.forward, Vector3.up).normalized;
+            if (facing.sqrMagnitude < .01f) facing = transform.forward;
+
+            var ownActor = GetComponent<Actor>();
+            float bestScore = float.PositiveInfinity;
+            Damageable victim = null;
+            foreach (var collider in Physics.OverlapSphere(origin, BashRange, Physics.DefaultRaycastLayers,
+                         QueryTriggerInteraction.Collide))
+            {
+                if (collider.transform.IsChildOf(transform)) continue;
+
+                var damageable = collider.GetComponentInParent<Damageable>();
+                if (!damageable || !damageable.Health || damageable.Health.CurrentHealth <= 0f) continue;
+
+                var actor = damageable.GetComponentInParent<Actor>();
+                var reactions = damageable.Health.GetComponent<FarAwayHome.Gameplay.FAHEnemyCombatReactions>();
+                bool hostile = reactions ? reactions.IsHostileToPlayer :
+                    actor && ownActor && actor.Affiliation != ownActor.Affiliation;
+                if (!hostile) continue;
+
+                Vector3 heading = Vector3.ProjectOnPlane(collider.bounds.center - origin, Vector3.up);
+                float forward = Vector3.Dot(facing, heading.normalized);
+                if (forward < BashFacingDot) continue;
+
+                Vector3 point = collider is MeshCollider mesh && !mesh.convex
+                    ? collider.bounds.ClosestPoint(origin) : collider.ClosestPoint(origin);
+                float distance = Vector3.Distance(origin, point);
+                float score = distance + (1f - forward);
+                if (distance > BashRange || score >= bestScore || BashPathBlocked(origin, point, damageable.Health))
+                    continue;
+
+                bestScore = score;
+                victim = damageable;
+            }
+
+            if (!victim) return;
+            float previousHealth = victim.Health.CurrentHealth;
+            var targetHealth = victim.Health;
+            victim.InflictDamage(BashDamage, false, gameObject);
+            if (targetHealth && targetHealth.CurrentHealth < previousHealth)
+                LastBashHitAt = Time.time;
+        }
+
+        bool BashPathBlocked(Vector3 origin, Vector3 point, Health target)
+        {
+            Vector3 offset = point - origin;
+            float distance = offset.magnitude;
+            if (distance < .001f) return false;
+
+            foreach (var hit in Physics.RaycastAll(origin, offset / distance, distance,
+                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(target.transform))
+                    return true;
+            }
+
+            return false;
+        }
+
         // Update various animated features in LateUpdate because it needs to override the animated arm position
         void LateUpdate()
         {
@@ -208,9 +389,7 @@ namespace Unity.FPS.Gameplay
             UpdateWeaponRecoil();
             UpdateWeaponSwitching();
 
-            // Set final weapon socket position based on all the combined animation influences
-            WeaponParentSocket.localPosition =
-                m_WeaponMainLocalPosition + m_WeaponBobLocalPosition + m_WeaponRecoilLocalPosition;
+            ApplyWeaponBashPose(m_WeaponMainLocalPosition + m_WeaponBobLocalPosition + m_WeaponRecoilLocalPosition);
         }
 
         // Sets the FOV of the main camera and the weapon camera simultaneously
@@ -251,6 +430,9 @@ namespace Unity.FPS.Gameplay
         {
             if (force || (newWeaponIndex != ActiveWeaponIndex && newWeaponIndex >= 0))
             {
+                GetActiveWeapon()?.InterruptUse();
+                IsAiming = false;
+
                 // Store data related to weapon switching animation
                 m_WeaponSwitchNewWeaponIndex = newWeaponIndex;
                 m_TimeStartedWeaponSwitch = Time.time;
@@ -278,6 +460,10 @@ namespace Unity.FPS.Gameplay
 
         public WeaponController HasWeapon(WeaponController weaponPrefab)
         {
+            var catalog = FarAwayHome.Gameplay.CityWeaponCatalog.Current;
+            if (catalog) weaponPrefab = catalog.Resolve(weaponPrefab);
+            if (!weaponPrefab) return null;
+
             // Checks if we already have a weapon coming from the specified prefab
             for (var index = 0; index < m_WeaponSlots.Length; index++)
             {
@@ -439,6 +625,11 @@ namespace Unity.FPS.Gameplay
         // Adds a weapon to our inventory
         public bool AddWeapon(WeaponController weaponPrefab)
         {
+            var catalog = FarAwayHome.Gameplay.CityWeaponCatalog.Current;
+            if (catalog) weaponPrefab = catalog.Resolve(weaponPrefab);
+            if (!weaponPrefab || !weaponPrefab.WeaponRoot || !weaponPrefab.WeaponMuzzle || !weaponPrefab.ProjectilePrefab)
+                return false;
+
             // if we already hold this weapon type (a weapon coming from the same source prefab), don't add the weapon
             if (HasWeapon(weaponPrefab) != null)
             {
@@ -460,6 +651,8 @@ namespace Unity.FPS.Gameplay
                     weaponInstance.Owner = gameObject;
                     weaponInstance.SourcePrefab = weaponPrefab.gameObject;
                     FarAwayHome.Gameplay.FAHArmoryPresentation.ApplyAudio(weaponInstance);
+                    if (weaponInstance.UsesCleanPresentation)
+                        FarAwayHome.Gameplay.FAHArmoryPresentation.PrepareCleanWeapon(weaponInstance);
                     weaponInstance.ShowWeapon(false);
 
                     // Assign the first person layer to the weapon

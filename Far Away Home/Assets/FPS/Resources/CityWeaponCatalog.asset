@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6317b8815b544508bf76d2ffa0e3c85, type: 3}
+  m_Name: CityWeaponCatalog
+  m_EditorClassIdentifier: 
+  weapons:
+  - Id: c3a4619387634ea291e123bb1af68ec0
+    Prefab: {fileID: 8323776800172828795, guid: c3a4619387634ea291e123bb1af68ec0, type: 3}
+  - Id: 326a41d5c5a14f2bbd4cef905fee17cb
+    Prefab: {fileID: 8323776800172828795, guid: 326a41d5c5a14f2bbd4cef905fee17cb, type: 3}
+  - Id: 58ddb2a42e4c4a0f8ac80ac9be87e9af
+    Prefab: {fileID: 8323776800172828795, guid: 58ddb2a42e4c4a0f8ac80ac9be87e9af, type: 3}
+  - Id: 6c54f7c3778d43ca90435f7ae4cc7781
+    Prefab: {fileID: 8323776800172828795, guid: 6c54f7c3778d43ca90435f7ae4cc7781, type: 3}
+  legacyWeapons:
+  - Id: b98e66f7b2ae4a441a2889bb8d60bcdb
+    Prefab: {fileID: 1579530475174298641, guid: b98e66f7b2ae4a441a2889bb8d60bcdb, type: 3}
+    ReplacementIndex: 1
+  - Id: 642e116736ab9dd439f043b0643c5015
+    Prefab: {fileID: 5076895472829059532, guid: 642e116736ab9dd439f043b0643c5015, type: 3}
+    ReplacementIndex: 1
+  - Id: 5d1deaf81ca3e0648b951b330e053f43
+    Prefab: {fileID: 8323776800172828795, guid: 5d1deaf81ca3e0648b951b330e053f43, type: 3}
+    ReplacementIndex: 1
+  - Id: 20bf3dc481b55934ca0651d902a2817b
+    Prefab: {fileID: 8323776800172828795, guid: 20bf3dc481b55934ca0651d902a2817b, type: 3}
+    ReplacementIndex: 2
+  - Id: 157b91fa35d6acc43ac9ca168ff94ef0
+    Prefab: {fileID: 449554408372021873, guid: 157b91fa35d6acc43ac9ca168ff94ef0, type: 3}
+    ReplacementIndex: 3
+  - Id: 3439b4874b7b44e4eb2216314c46b85c
+    Prefab: {fileID: 8323776800172828795, guid: 3439b4874b7b44e4eb2216314c46b85c, type: 3}
+    ReplacementIndex: 3
+  - Id: 52f2394d50b5b054293199dee1359374
+    Prefab: {fileID: 5471917916677595305, guid: 52f2394d50b5b054293199dee1359374, type: 3}
+    ReplacementIndex: 1
+  - Id: c0f8377c1de07a2458106271a9f74931
+    Prefab: {fileID: 3818202386730116837, guid: c0f8377c1de07a2458106271a9f74931, type: 3}
+    ReplacementIndex: 0
+  - Id: 95b662f719cd7414b908d2fdcd32804a
+    Prefab: {fileID: 4780457330703549627, guid: 95b662f719cd7414b908d2fdcd32804a, type: 3}
+    ReplacementIndex: 1
+  - Id: 414d6909fd9ce39418c207fd884e27e6
+    Prefab: {fileID: 3310818933074763445, guid: 414d6909fd9ce39418c207fd884e27e6, type: 3}
+    ReplacementIndex: 1
+  - Id: c91a8313aecb3cd4c94b1997f520065e
+    Prefab: {fileID: 4692206591635536919, guid: c91a8313aecb3cd4c94b1997f520065e, type: 3}
+    ReplacementIndex: 1
+  - Id: 066c66a42569aca4183515f48858d520
+    Prefab: {fileID: 5969154590835854325, guid: 066c66a42569aca4183515f48858d520, type: 3}
+    ReplacementIndex: 1
+  - Id: 557993c79d761f34f80c752e361ee2da
+    Prefab: {fileID: 4589603876863015707, guid: 557993c79d761f34f80c752e361ee2da, type: 3}
+    ReplacementIndex: 1
+  - Id: 886b59142c4ada04696873627ce3d937
+    Prefab: {fileID: 9218682545740373385, guid: 886b59142c4ada04696873627ce3d937, type: 3}
+    ReplacementIndex: 3
+  - Id: 31d97e822763d1f4cb769f7e3f7f7333
+    Prefab: {fileID: 8323776800172828795, guid: 31d97e822763d1f4cb769f7e3f7f7333, type: 3}
+    ReplacementIndex: 2
+  - Id: a636a09cbd0cc3b48bece0df1c78b22d
+    Prefab: {fileID: 94656951133048298, guid: a636a09cbd0cc3b48bece0df1c78b22d, type: 3}
+    ReplacementIndex: 2
+  - Id: a9a45b6894d108847be7d502a8556e13
+    Prefab: {fileID: 5829589693365370687, guid: a9a45b6894d108847be7d502a8556e13, type: 3}
+    ReplacementIndex: 1
+  - Id: f2a4d155bb8f4ad08261cf8964a8f237
+    Prefab: {fileID: 3818202386730116837, guid: f2a4d155bb8f4ad08261cf8964a8f237, type: 3}
+    ReplacementIndex: 0

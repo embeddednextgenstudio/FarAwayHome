@@ -197,7 +197,7 @@ namespace FarAwayHome.Gameplay
                 grip.SetParent(hand, false);
                 grip.localScale = Vector3.one * (.82f / Mathf.Max(.001f, Mathf.Abs(hand.lossyScale.y)));
                 state.Sidearm = grip;
-                state.Muzzle = FAHArmoryPresentation.Build(grip, "Nova Sidearm");
+                state.Muzzle = FAHArmoryPresentation.Build(grip, "Thread Sidearm");
             }
 
             state.Sidearm.SetPositionAndRotation(hand.position, Quaternion.LookRotation(direction));

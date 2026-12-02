@@ -10,6 +10,7 @@ namespace Unity.FPS.Game
         Manual,
         Automatic,
         Charge,
+        Burst,
     }
 
     [Serializable]
@@ -30,6 +31,8 @@ namespace Unity.FPS.Game
     {
         [Header("Information")] [Tooltip("The name that will be displayed in the UI for this weapon")]
         public string WeaponName;
+
+        public bool UsesCleanPresentation;
 
         [Tooltip("The image that will be displayed in the UI for this weapon")]
         public Sprite WeaponIcon;
@@ -55,6 +58,9 @@ namespace Unity.FPS.Game
         [Tooltip("Minimum duration between two shots")]
         public float DelayBetweenShots = 0.5f;
 
+        [Min(2)] public int BurstSize = 3;
+        [Min(0.01f)] public float BurstShotInterval = 0.065f;
+
         [Tooltip("Angle for the cone in which the bullets will be shot randomly (0 means no spread at all)")]
         public float BulletSpreadAngle = 0f;
 
@@ -73,6 +79,7 @@ namespace Unity.FPS.Game
         [Header("Ammo Parameters")]
         [Tooltip("Should the player manually reload")]
         public bool AutomaticReload = true;
+        [Min(0f)] public float ManualReloadDuration = 1.4f;
         [Tooltip("Has physical clip on the weapon and ammo shells are ejected when firing")]
         public bool HasPhysicalBullets = false;
         [Tooltip("Number of bullets in a clip")]
@@ -132,9 +139,18 @@ namespace Unity.FPS.Game
 
         public UnityAction OnShoot;
         public event Action OnShootProcessed;
+        public event Action<ShotResult> OnInstantShotResolved;
+        [SerializeField] bool DrawShotDebug;
+        public float LastConfirmedHitAt { get; private set; } = Mathf.NegativeInfinity;
+        public float SpreadMultiplier { get; set; } = 1f;
 
         int m_CarriedPhysicalBullets;
         float m_CurrentAmmo;
+        int m_BurstShotsRemaining;
+        float m_NextBurstShotAt;
+        float m_ReloadCompleteAt;
+        float m_BufferedShotUntil = Mathf.NegativeInfinity;
+        float m_NextAutomaticShotAt = Mathf.NegativeInfinity;
         float m_LastTimeShot = Mathf.NegativeInfinity;
         public float LastChargeTriggerTimestamp { get; private set; }
         Vector3 m_LastMuzzlePosition;
@@ -142,7 +158,8 @@ namespace Unity.FPS.Game
         public GameObject Owner { get; set; }
         public GameObject SourcePrefab { get; set; }
         public bool IsCharging { get; private set; }
-        public float CurrentAmmoRatio { get; private set; }
+        public bool IsBurstInProgress => m_BurstShotsRemaining > 0;
+        public float CurrentAmmoRatio => MaxAmmo > 0 ? m_CurrentAmmo / MaxAmmo : 0f;
         public bool IsWeaponActive { get; private set; }
         public bool IsCooling { get; private set; }
         public float CurrentCharge { get; private set; }
@@ -150,7 +167,7 @@ namespace Unity.FPS.Game
 
         public float GetAmmoNeededToShoot() =>
             (ShootType != WeaponShootType.Charge ? 1f : Mathf.Max(1f, AmmoUsedOnStartCharge)) /
-            (MaxAmmo * BulletsPerShot);
+            Mathf.Max(1, MaxAmmo);
 
         public int GetCarriedPhysicalBullets() => m_CarriedPhysicalBullets;
         public float SavedAmmo => m_CurrentAmmo;
@@ -191,7 +208,7 @@ namespace Unity.FPS.Game
                 m_ContinuousShootAudioSource.loop = true;
             }
 
-            if (HasPhysicalBullets)
+            if (HasPhysicalBullets && EjectionPort && ShellCasing && ShellCasing.GetComponent<Rigidbody>() && ShellPoolSize > 0)
             {
                 m_PhysicalAmmoPool = new Queue<Rigidbody>(ShellPoolSize);
 
@@ -204,7 +221,11 @@ namespace Unity.FPS.Game
             }
         }
 
-        public void AddCarriablePhysicalBullets(int count) => m_CarriedPhysicalBullets = Mathf.Max(m_CarriedPhysicalBullets + count, MaxAmmo);
+        public void AddCarriablePhysicalBullets(int count)
+        {
+            if (count > 0)
+                m_CarriedPhysicalBullets = (int)Math.Min(int.MaxValue, (long)m_CarriedPhysicalBullets + count);
+        }
 
         void ShootShell()
         {
@@ -213,7 +234,8 @@ namespace Unity.FPS.Game
             nextShell.transform.position = EjectionPort.transform.position;
             nextShell.transform.rotation = EjectionPort.transform.rotation;
             nextShell.gameObject.SetActive(true);
-            nextShell.transform.SetParent(null);
+            nextShell.linearVelocity = Vector3.zero;
+            nextShell.angularVelocity = Vector3.zero;
             nextShell.collisionDetectionMode = CollisionDetectionMode.Continuous;
             nextShell.AddForce(nextShell.transform.up * ShellCasingEjectionForce, ForceMode.Impulse);
 
@@ -225,25 +247,62 @@ namespace Unity.FPS.Game
 
         void Reload()
         {
-            if (m_CarriedPhysicalBullets > 0)
-            {
-                m_CurrentAmmo = Mathf.Min(m_CarriedPhysicalBullets, ClipSize);
-            }
+            if (!IsReloading)
+                return;
 
+            int loaded = Mathf.Min(m_CarriedPhysicalBullets, Mathf.Max(0, MaxAmmo - Mathf.CeilToInt(m_CurrentAmmo)));
+            m_CurrentAmmo += loaded;
+            m_CarriedPhysicalBullets -= loaded;
             IsReloading = false;
         }
 
         public void StartReloadAnimation()
         {
-            if (m_CurrentAmmo < m_CarriedPhysicalBullets)
+            if (AutomaticReload || IsReloading || IsCharging || m_CarriedPhysicalBullets <= 0 ||
+                Mathf.CeilToInt(m_CurrentAmmo) >= MaxAmmo)
+                return;
+
+            CancelFiring();
+            IsReloading = true;
+            m_ReloadCompleteAt = Time.time + ManualReloadDuration;
+            Animator animator = WeaponAnimator ? WeaponAnimator : GetComponent<Animator>();
+            if (!animator || !animator.isActiveAndEnabled || !animator.runtimeAnimatorController)
+                return;
+
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
             {
-                GetComponent<Animator>().SetTrigger("Reload");
-                IsReloading = true;
+                if (parameter.type == AnimatorControllerParameterType.Trigger && parameter.name == "Reload")
+                {
+                    animator.SetTrigger(parameter.nameHash);
+                    break;
+                }
             }
         }
 
+        public void CancelFiring()
+        {
+            m_WantsToShoot = false;
+            m_BufferedShotUntil = Mathf.NegativeInfinity;
+            m_BurstShotsRemaining = 0;
+            IsCharging = false;
+            CurrentCharge = 0f;
+            if (m_ContinuousShootAudioSource && m_ContinuousShootAudioSource.isPlaying)
+                m_ContinuousShootAudioSource.Stop();
+        }
+
+        public void InterruptUse()
+        {
+            CancelFiring();
+            IsReloading = false;
+        }
+
+        void OnDisable() => InterruptUse();
+
         void Update()
         {
+            if (IsReloading && Time.time >= m_ReloadCompleteAt)
+                Reload();
+
             UpdateAmmo();
             UpdateCharge();
             UpdateContinuousShootSound();
@@ -272,14 +331,6 @@ namespace Unity.FPS.Game
                 IsCooling = false;
             }
 
-            if (MaxAmmo == Mathf.Infinity)
-            {
-                CurrentAmmoRatio = 1f;
-            }
-            else
-            {
-                CurrentAmmoRatio = m_CurrentAmmo / MaxAmmo;
-            }
         }
 
         void UpdateCharge()
@@ -303,6 +354,9 @@ namespace Unity.FPS.Game
 
                     chargeAdded = Mathf.Clamp(chargeAdded, 0f, chargeLeft);
 
+                    if (AmmoUsageRateWhileCharging > 0f)
+                        chargeAdded = Mathf.Min(chargeAdded, m_CurrentAmmo / AmmoUsageRateWhileCharging);
+
                     // See if we can actually add this charge
                     float ammoThisChargeWouldRequire = chargeAdded * AmmoUsageRateWhileCharging;
                     if (ammoThisChargeWouldRequire <= m_CurrentAmmo)
@@ -321,18 +375,18 @@ namespace Unity.FPS.Game
         {
             if (UseContinuousShootSound)
             {
-                if (m_WantsToShoot && m_CurrentAmmo >= 1f)
+                if (m_WantsToShoot && Time.time <= m_LastTimeShot + Mathf.Max(.065f, DelayBetweenShots * 1.65f))
                 {
                     if (!m_ContinuousShootAudioSource.isPlaying)
                     {
-                        m_ShootAudioSource.PlayOneShot(ShootSfx);
-                        m_ShootAudioSource.PlayOneShot(ContinuousShootStartSfx);
+                        if (ShootSfx) m_ShootAudioSource.PlayOneShot(ShootSfx);
+                        if (ContinuousShootStartSfx) m_ShootAudioSource.PlayOneShot(ContinuousShootStartSfx);
                         m_ContinuousShootAudioSource.Play();
                     }
                 }
                 else if (m_ContinuousShootAudioSource.isPlaying)
                 {
-                    m_ShootAudioSource.PlayOneShot(ContinuousShootEndSfx);
+                    if (ContinuousShootEndSfx) m_ShootAudioSource.PlayOneShot(ContinuousShootEndSfx);
                     m_ContinuousShootAudioSource.Stop();
                 }
             }
@@ -340,6 +394,14 @@ namespace Unity.FPS.Game
 
         public void ShowWeapon(bool show)
         {
+            if (!show)
+                InterruptUse();
+            else
+            {
+                m_LastMuzzlePosition = WeaponMuzzle.position;
+                MuzzleWorldVelocity = Vector3.zero;
+            }
+
             WeaponRoot.SetActive(show);
 
             if (show && ChangeWeaponSfx && m_ShootAudioSource && m_ShootAudioSource.isActiveAndEnabled)
@@ -353,17 +415,32 @@ namespace Unity.FPS.Game
         public void UseAmmo(float amount)
         {
             m_CurrentAmmo = Mathf.Clamp(m_CurrentAmmo - amount, 0f, MaxAmmo);
-            m_CarriedPhysicalBullets -= Mathf.RoundToInt(amount);
-            m_CarriedPhysicalBullets = Mathf.Clamp(m_CarriedPhysicalBullets, 0, MaxAmmo);
             m_LastTimeShot = Time.time;
         }
 
         public bool HandleShootInputs(bool inputDown, bool inputHeld, bool inputUp)
         {
+            if (IsReloading)
+                return false;
+
+            bool wasFiring = m_WantsToShoot;
             m_WantsToShoot = inputDown || inputHeld;
+            if (ShootType == WeaponShootType.Burst)
+                return UpdateBurst(inputDown);
+
             switch (ShootType)
             {
                 case WeaponShootType.Manual:
+                    if (UsesCleanPresentation)
+                    {
+                        if (inputDown) m_BufferedShotUntil = Time.time + .12f;
+                        if (Time.time <= m_BufferedShotUntil && TryShoot())
+                        {
+                            m_BufferedShotUntil = Mathf.NegativeInfinity;
+                            return true;
+                        }
+                        return false;
+                    }
                     if (inputDown)
                     {
                         return TryShoot();
@@ -372,12 +449,22 @@ namespace Unity.FPS.Game
                     return false;
 
                 case WeaponShootType.Automatic:
-                    if (inputHeld)
-                    {
-                        return TryShoot();
-                    }
+                    if (!m_WantsToShoot)
+                        return false;
 
-                    return false;
+                    float now = Time.time;
+                    if (!wasFiring)
+                        m_NextAutomaticShotAt = Mathf.Max(now, m_LastTimeShot + DelayBetweenShots);
+                    if (m_CurrentAmmo < 1f || now < m_NextAutomaticShotAt)
+                        return false;
+
+                    // Keep the cadence across frames and discard time lost to long stalls.
+                    float interval = Mathf.Max(0f, DelayBetweenShots);
+                    float shotTime = now - m_NextAutomaticShotAt < interval ? m_NextAutomaticShotAt : now;
+                    m_NextAutomaticShotAt = shotTime + interval;
+                    UseAmmo(1f);
+                    HandleShoot();
+                    return true;
 
                 case WeaponShootType.Charge:
                     if (inputHeld)
@@ -398,13 +485,41 @@ namespace Unity.FPS.Game
             }
         }
 
+        bool UpdateBurst(bool inputDown)
+        {
+            if (m_BurstShotsRemaining == 0)
+            {
+                if (!inputDown || !TryShoot())
+                    return false;
+
+                m_BurstShotsRemaining = Mathf.Min(Mathf.Max(0, BurstSize - 1), GetCurrentAmmo());
+                m_NextBurstShotAt = Time.time + BurstShotInterval;
+                return true;
+            }
+
+            if (Time.time < m_NextBurstShotAt)
+                return false;
+
+            if (m_CurrentAmmo < 1f)
+            {
+                m_BurstShotsRemaining = 0;
+                return false;
+            }
+
+            m_BurstShotsRemaining--;
+            m_NextBurstShotAt = Mathf.Max(m_NextBurstShotAt + BurstShotInterval, Time.time);
+            UseAmmo(1f);
+            HandleShoot();
+            return true;
+        }
+
         bool TryShoot()
         {
             if (m_CurrentAmmo >= 1f
-                && m_LastTimeShot + DelayBetweenShots < Time.time)
+                && m_LastTimeShot + DelayBetweenShots <= Time.time)
             {
+                UseAmmo(1f);
                 HandleShoot();
-                m_CurrentAmmo -= 1f;
 
                 return true;
             }
@@ -417,7 +532,7 @@ namespace Unity.FPS.Game
             if (!IsCharging
                 && m_CurrentAmmo >= AmmoUsedOnStartCharge
                 && Mathf.FloorToInt((m_CurrentAmmo - AmmoUsedOnStartCharge) * BulletsPerShot) > 0
-                && m_LastTimeShot + DelayBetweenShots < Time.time)
+                && m_LastTimeShot + DelayBetweenShots <= Time.time)
             {
                 UseAmmo(AmmoUsedOnStartCharge);
 
@@ -434,12 +549,14 @@ namespace Unity.FPS.Game
         {
             if (IsCharging)
             {
-                HandleShoot();
+                bool hasCharge = CurrentCharge > 0f;
+                if (hasCharge)
+                    HandleShoot();
 
                 CurrentCharge = 0f;
                 IsCharging = false;
 
-                return true;
+                return hasCharge;
             }
 
             return false;
@@ -455,6 +572,15 @@ namespace Unity.FPS.Game
             for (int i = 0; i < bulletsPerShotFinal; i++)
             {
                 Vector3 shotDirection = GetShotDirectionWithinSpread(WeaponMuzzle);
+                if (ProjectilePrefab.TryResolveInstantShot(this, shotDirection, out ShotResult result))
+                {
+                    if (result.HealthDamage > 0f) LastConfirmedHitAt = Time.time;
+                    OnInstantShotResolved?.Invoke(result);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (DrawShotDebug) Debug.DrawLine(result.Origin, result.End, result.Collider ? Color.yellow : Color.cyan, .3f);
+#endif
+                    continue;
+                }
                 ProjectileBase newProjectile = Instantiate(ProjectilePrefab, WeaponMuzzle.position,
                     Quaternion.LookRotation(shotDirection));
                 newProjectile.Shoot(this);
@@ -474,11 +600,8 @@ namespace Unity.FPS.Game
                 Destroy(muzzleFlashInstance, 2f);
             }
 
-            if (HasPhysicalBullets)
-            {
+            if (m_PhysicalAmmoPool != null)
                 ShootShell();
-                m_CarriedPhysicalBullets--;
-            }
 
             m_LastTimeShot = Time.time;
 
@@ -500,11 +623,10 @@ namespace Unity.FPS.Game
 
         public Vector3 GetShotDirectionWithinSpread(Transform shootTransform)
         {
-            float spreadAngleRatio = BulletSpreadAngle / 180f;
-            Vector3 spreadWorldDirection = Vector3.Slerp(shootTransform.forward, UnityEngine.Random.insideUnitSphere,
-                spreadAngleRatio);
-
-            return spreadWorldDirection;
+            float angle = Mathf.Clamp(BulletSpreadAngle * Mathf.Max(0f, SpreadMultiplier), 0f, 85f);
+            if (angle <= 0f) return shootTransform.forward;
+            Vector2 sample = UnityEngine.Random.insideUnitCircle * Mathf.Tan(angle * Mathf.Deg2Rad);
+            return shootTransform.rotation * new Vector3(sample.x, sample.y, 1f).normalized;
         }
     }
 }

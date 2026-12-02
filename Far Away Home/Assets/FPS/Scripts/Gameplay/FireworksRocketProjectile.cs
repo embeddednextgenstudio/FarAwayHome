@@ -118,7 +118,9 @@ namespace Unity.FPS.Gameplay
             burstObject.transform.position = position;
 
             ParticleSystem particles = burstObject.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
+            main.playOnAwake = false;
             main.duration = 0.25f;
             main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, FireworksLifetime);

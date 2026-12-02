@@ -187,13 +187,13 @@ MonoBehaviour:
     CrosshairSprite: {fileID: 21300000, guid: e881aa18189b12f4e915fc5b14ddc421, type: 3}
     CrosshairSize: 40
     CrosshairColor: {r: 1, g: 0, b: 0, a: 1}
-  WeaponRoot: {fileID: 2225486910712267859, guid: b318fabc73446b746a1005cede0c4ceb, type: 3}
+  WeaponRoot: {fileID: 1505447205160222267}
   WeaponMuzzle: {fileID: 8334323006752503713}
   ShootType: 1
   ProjectilePrefab: {fileID: 8924682559891268397, guid: 3c6b27d949cdda749892906e1f1d1b27, type: 3}
-  DelayBetweenShots: 0.1
+  DelayBetweenShots: 0.36
   BulletSpreadAngle: 10
-  BulletsPerShot: 50
+  BulletsPerShot: 6
   RecoilForce: 1
   AimZoomRatio: 0.5
   AimOffset: {x: 0, y: 0.075, z: 0}

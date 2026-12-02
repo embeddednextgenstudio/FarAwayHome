@@ -428,7 +428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dac5ddb3ce9b8884ca9588dc620ffcab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  LookSensitivity: 1
+  LookSensitivity: 1.25
   WebglLookSensitivityMultiplier: 0.25
   TriggerAxisThreshold: 0.4
   InvertYAxis: 0
@@ -460,7 +460,7 @@ MonoBehaviour:
   SprintSpeedModifier: 1.5
   KillHeight: -50
   RotationSpeed: 200
-  AimingRotationMultiplier: 0.4
+  AimingRotationMultiplier: 0.65
   JumpForce: 9
   CameraHeightRatio: 0.8
   CapsuleHeightStanding: 1.8

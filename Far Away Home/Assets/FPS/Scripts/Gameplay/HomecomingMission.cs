@@ -40,7 +40,6 @@ namespace FarAwayHome.Gameplay
         GUIStyle hudStyle;
         GUIStyle promptStyle;
         bool deployed;
-        bool companionBriefed;
         bool meridianRecovery;
         static HomecomingMission active;
         int usedInteractionFrame = -1;
@@ -119,7 +118,6 @@ namespace FarAwayHome.Gameplay
 
         public void ReportCompanionBriefed()
         {
-            companionBriefed = true;
             if (CurrentStage == Stage.Briefing) Advance(Stage.Prepare);
         }
 
@@ -128,7 +126,6 @@ namespace FarAwayHome.Gameplay
             if (!AllowResetWithInspector) return;
             HostilesDefeated = 0;
             HasDataCore = false;
-            companionBriefed = false;
             deployed = false;
             Advance(meridianRecovery ? Stage.ClearStation : Stage.Briefing);
         }
@@ -247,7 +244,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (PhotoMode.IsActive || FieldTerminal.CapturesInput || MarsInvasion.CapturesInput) return;
-            if (!ShowObjectiveHUD) return;
+            if (!ShowObjectiveHUD || Finished) return;
             if (hudStyle == null)
             {
                 hudStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, fontSize = 18, fontStyle = FontStyle.Bold };
@@ -256,7 +253,7 @@ namespace FarAwayHome.Gameplay
             float width = Mathf.Min(480f, Screen.width - 24f);
             float x = Mathf.Max(12f, Screen.width - width - 12f);
             GUI.Box(new Rect(x, 75f, width, 54f), "INVASION  |  " + Objective(), hudStyle);
-            if (CurrentStage == Stage.Complete || CurrentStage == Stage.ClearStation || !Near(Target())) return;
+            if (!CanInteractNow()) return;
             string action = meridianRecovery && CurrentStage == Stage.RetrieveCore ? "Take the flight recorder" :
                 meridianRecovery && CurrentStage == Stage.Debrief ? "Hand the recorder to Rosey" : "Interact";
             GUI.Label(new Rect((Screen.width - 480f) * .5f, Screen.height - 110f, 480f, 40f), "E / Xbox X · " + action, promptStyle);

@@ -273,6 +273,14 @@ namespace FarAwayHome.Gameplay
                     analystGraph.Play();
                 }
             }
+            if (!analysisComputer)
+            {
+                analysisComputer = new GameObject("Recorder analysis workstation").transform;
+                analysisComputer.SetParent(analysisRoom, false);
+                Panel("Console worktop", new Vector3(0f, .94f, .65f), new Vector3(1.7f, .12f, .75f));
+                Panel("Console pedestal", new Vector3(0f, .43f, .65f), new Vector3(1.2f, .86f, .62f));
+                Panel("Console display", new Vector3(0f, 1.24f, .99f), new Vector3(1.12f, .46f, .12f));
+            }
             if (analysisComputer)
             {
                 analysisComputer.position = analysisRoom.position + new Vector3(0,0,.65f);
@@ -308,6 +316,8 @@ namespace FarAwayHome.Gameplay
         }
 
         bool homeEpiloguePlayed;
+        PlayableGraph homeEpilogueGraph;
+        GameObject homeEpilogueStage;
         System.Collections.IEnumerator HomeEpilogue()
         {
             var profile = Resources.Load<RoseyKissSceneProfile>("RoseyKissScene");
@@ -319,39 +329,40 @@ namespace FarAwayHome.Gameplay
             var returnPoint = roof + new Vector3(8f,.08f,-8f);
             if (!tower.EnsurePosition(returnPoint)) yield break;
             MovePlayer(returnPoint, Quaternion.identity);
-            TakeCamera();
-            var stage = new GameObject("A Moment of Peace");
-            stage.transform.SetParent(transform, false);
-            var max = Instantiate(profile.DressedPlayer, stage.transform);
-            var maxime = Instantiate(may.gameObject, stage.transform);
-            foreach (var actor in new[] { max, maxime })
-            {
-                foreach (var c in actor.GetComponentsInChildren<Collider>(true)) c.enabled = false;
-                foreach (var b in actor.GetComponentsInChildren<MonoBehaviour>(true))
-                {
-                    string ns = b.GetType().Namespace;
-                    if (ns != null && (ns.StartsWith("FarAwayHome") || ns.StartsWith("Unity.FPS"))) b.enabled = false;
-                }
-                foreach (var agent in actor.GetComponentsInChildren<NavMeshAgent>(true)) agent.enabled = false;
-                foreach (var audio in actor.GetComponentsInChildren<AudioSource>(true)) audio.enabled = false;
-                foreach (var anim in actor.GetComponentsInChildren<Animator>(true)) anim.applyRootMotion = false;
-                actor.SetActive(true);
-            }
-            max.transform.SetPositionAndRotation(roof + new Vector3(9f,0,-8f), Quaternion.Euler(0,-90,0));
-            maxime.transform.SetPositionAndRotation(roof + new Vector3(7.5f,0,-8f), Quaternion.Euler(0,90,0));
-            var lip = maxime.GetComponent<CompanionAudioLipSync>();
-            if (lip) lip.enabled = true;
-            var graph = PlayableGraph.Create("Home epilogue idle");
-            foreach (var actor in new[] { max, maxime })
-            {
-                var animator = actor.GetComponentInChildren<Animator>();
-                if (!animator || !profile.Idle) continue;
-                var output = AnimationPlayableOutput.Create(graph, actor.name, animator);
-                output.SetSourcePlayable(AnimationClipPlayable.Create(graph, profile.Idle));
-            }
-            graph.Play();
             try
             {
+                TakeCamera();
+                var stage = homeEpilogueStage = new GameObject("A Moment of Peace");
+                stage.transform.SetParent(transform, false);
+                var max = Instantiate(profile.DressedPlayer, stage.transform);
+                var maxime = Instantiate(may.gameObject, stage.transform);
+                foreach (var actor in new[] { max, maxime })
+                {
+                    foreach (var c in actor.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                    foreach (var b in actor.GetComponentsInChildren<MonoBehaviour>(true))
+                    {
+                        if (!b) continue;
+                        string ns = b.GetType().Namespace;
+                        if (ns != null && (ns.StartsWith("FarAwayHome") || ns.StartsWith("Unity.FPS"))) b.enabled = false;
+                    }
+                    foreach (var agent in actor.GetComponentsInChildren<NavMeshAgent>(true)) agent.enabled = false;
+                    foreach (var audio in actor.GetComponentsInChildren<AudioSource>(true)) audio.enabled = false;
+                    foreach (var anim in actor.GetComponentsInChildren<Animator>(true)) anim.applyRootMotion = false;
+                    actor.SetActive(true);
+                }
+                max.transform.SetPositionAndRotation(roof + new Vector3(9f,0,-8f), Quaternion.Euler(0,-90,0));
+                maxime.transform.SetPositionAndRotation(roof + new Vector3(7.5f,0,-8f), Quaternion.Euler(0,90,0));
+                var lip = maxime.GetComponent<CompanionAudioLipSync>();
+                if (lip) lip.enabled = true;
+                homeEpilogueGraph = PlayableGraph.Create("Home epilogue idle");
+                foreach (var actor in new[] { max, maxime })
+                {
+                    var animator = actor.GetComponentInChildren<Animator>();
+                    if (!animator || !profile.Idle) continue;
+                    var output = AnimationPlayableOutput.Create(homeEpilogueGraph, actor.name, animator);
+                    output.SetSourcePlayable(AnimationClipPlayable.Create(homeEpilogueGraph, profile.Idle));
+                }
+                homeEpilogueGraph.Play();
                 yield return HomeFade(1f, .8f);
                 yield return HomeShower(roof, stage.transform, max, maxime);
                 max.transform.SetPositionAndRotation(roof + new Vector3(9f,0,-8f), Quaternion.Euler(0,-90,0));
@@ -381,8 +392,6 @@ namespace FarAwayHome.Gameplay
                     while (Time.unscaledTime < subtitleUntil + .4f) yield return null;
                 }
                 yield return HomeFade(1f, 1.1f);
-                if (graph.IsValid()) graph.Destroy();
-                yield return HomeFade(1f, 1.4f);
                 stage.SetActive(false);
                 ReleaseCamera();
                 yield return HomeFade(0f, 1.4f);
@@ -390,8 +399,7 @@ namespace FarAwayHome.Gameplay
             finally
             {
                 StopStoryDialogue();
-                if (graph.IsValid()) graph.Destroy();
-                if (stage) Destroy(stage);
+                ReleaseHomeEpilogueActors();
                 ReleaseCamera();
                 homeFade = 0f;
                 nextRaid = Time.time + 95f;
@@ -479,7 +487,8 @@ namespace FarAwayHome.Gameplay
         {
             if (!may || !mayAgent || !mayAgentEnabled) return;
             var filter = new NavMeshQueryFilter { agentTypeID = mayAgent.agentTypeID, areaMask = mayAgent.areaMask };
-            if (!NavMesh.SamplePosition(may.position, out var ground, 2.2f, filter)) return;
+            if (!NavMesh.SamplePosition(may.position, out var ground, 2.2f, filter) &&
+                !NavMesh.SamplePosition(MeridianPost, out ground, 6f, filter)) return;
             may.position = ground.position;
             mayAgent.enabled = true;
             if (mayAI && mayAgent.isOnNavMesh) mayAI.enabled = mayAIEnabled;
@@ -499,8 +508,16 @@ namespace FarAwayHome.Gameplay
             SetPhase(Phase.Recovery);
         }
 
+        void ReleaseHomeEpilogueActors()
+        {
+            if (homeEpilogueGraph.IsValid()) homeEpilogueGraph.Destroy();
+            if (homeEpilogueStage) Destroy(homeEpilogueStage);
+            homeEpilogueStage = null;
+        }
+
         void ReleaseCityRecovery()
         {
+            ReleaseHomeEpilogueActors();
             if (mission) mission.StageChanged -= OnMeridianStageChanged;
             if (analystGraph.IsValid()) analystGraph.Destroy();
             if (roomMaterial) Destroy(roomMaterial);

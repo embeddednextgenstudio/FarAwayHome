@@ -237,6 +237,7 @@ namespace FarAwayHome.Gameplay
                         SetRaidBlackout(true, true);
                         DamageStreet();
                         DeployAttackers();
+                        EquipMissionCarbine();
                         ReleaseCamera();
                         SetPhase(Phase.Battle);
                     }
@@ -486,6 +487,22 @@ namespace FarAwayHome.Gameplay
             return civilian;
         }
 
+        void EquipMissionCarbine()
+        {
+            var catalog = CityWeaponCatalog.Current;
+            if (!catalog || !player.TryGetComponent<PlayerWeaponsManager>(out var weapons)) return;
+            var carbine = catalog.MissionCarbine;
+            var instance = weapons.HasWeapon(carbine);
+            if (!instance && weapons.AddWeapon(carbine)) instance = weapons.HasWeapon(carbine);
+            if (!instance) return;
+            for (int slot = 0; slot < 9; slot++)
+            {
+                if (weapons.GetWeaponAtSlotIndex(slot) != instance) continue;
+                weapons.SwitchToWeaponIndex(slot, true);
+                break;
+            }
+        }
+
         void DeployAttackers()
         {
             if (attackersDeployed) return;
@@ -547,6 +564,7 @@ namespace FarAwayHome.Gameplay
                 actor.AimPoint = marker;
             }
             var reactions = root.AddComponent<FAHEnemyCombatReactions>();
+            reactions.IsHostileToPlayer = !friendly;
             reactions.EnableFinisher = true;
             health.OnDamaged += (amount, source) =>
             {
