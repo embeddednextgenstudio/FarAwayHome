@@ -225,6 +225,8 @@ namespace FarAwayHome.Gameplay
                         var axis=size.y>=size.x && size.y>=size.z?Vector3.up:size.z>=size.x?Vector3.forward:Vector3.right;
                         float extent=Mathf.Max(.001f,Vector3.Dot(size,axis));
                         var direction=(pieces[0].position-mouth).normalized;
+                        // Reverse the model axis while preserving the positive length and mouth anchor.
+                        axis=-axis;
                         var rotation=Quaternion.FromToRotation(axis,direction);
                         float scale=Mathf.Max(.04f,length)/extent;
                         realistic.transform.localScale=Vector3.one*scale;
