@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace FarAwayHome.Editor
@@ -43,6 +45,16 @@ namespace FarAwayHome.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("Nightmare snake prefab updated: " + PrefabPath);
+        }
+    }
+
+    // Ensure the prefab exists before Unity collects Resources assets for a player build.
+    public sealed class NightmareSnakeBuildProcessor : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => -1000;
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            NightmareSnakePrefabBuilder.Rebuild();
         }
     }
 }
