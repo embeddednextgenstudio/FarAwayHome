@@ -135,6 +135,9 @@ namespace FarAwayHome.Gameplay
                 realistic.transform.localScale=Vector3.one;
                 foreach(var child in realistic.GetComponentsInChildren<Transform>(true))child.gameObject.layer=31;
                 foreach(var collider in realistic.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                foreach(var behaviour in realistic.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
+                foreach(var audio in realistic.GetComponentsInChildren<AudioSource>(true))audio.enabled=false;
+                foreach(var importedAnimator in realistic.GetComponentsInChildren<Animator>(true))importedAnimator.enabled=false;
                 bool first=true;
                 foreach(var renderer in realistic.GetComponentsInChildren<Renderer>(true))
                 {
@@ -217,7 +220,7 @@ namespace FarAwayHome.Gameplay
                     }
                     if(realistic)
                     {
-                        // Imported static mesh: its long axis is Y after glTF node conversion.
+                        // Keep the glTF mesh materials and align its longest local axis with the snake.
                         var size=modelBounds.size;
                         var axis=size.y>=size.x && size.y>=size.z?Vector3.up:size.z>=size.x?Vector3.forward:Vector3.right;
                         float extent=Mathf.Max(.001f,Vector3.Dot(size,axis));
