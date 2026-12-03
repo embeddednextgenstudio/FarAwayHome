@@ -781,6 +781,9 @@ namespace FarAwayHome.Gameplay
             mayJet.SetParent(orbit.transform, true);
             enemyJet.SetParent(orbit.transform, true);
             AddStarField(orbit.transform, 680f);
+            var asteroids = new GameObject("Mission asteroid belt");
+            asteroids.transform.SetParent(orbit.transform, false);
+            asteroids.AddComponent<FreeOrbitAsteroids>().BuildMissionBackdrop(Quaternion.Euler(0f, RunwayYaw, 0f));
             SetRenderLayer(orbit.transform, OrbitalLayer);
             var light = new GameObject("Sunlight above Mars").AddComponent<Light>();
             light.transform.SetParent(orbit.transform, false);

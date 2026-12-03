@@ -34,6 +34,9 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     Texture2D m_White;
     Texture2D m_EndlessFloor;
     GUIStyle m_Title, m_Subtitle, m_Prompt, m_Small;
+    Texture2D m_MenuShade;
+    static readonly Color MenuCyan = new(.28f, .91f, 1f);
+    static readonly Color MenuAmber = new(1f, .66f, .32f);
     float m_Elapsed;
     bool m_Menu;
     bool m_ModeSelection, m_ChapterMenu;
@@ -75,6 +78,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_White.SetPixel(0, 0, Color.white);
         m_White.Apply();
         m_White.hideFlags = HideFlags.DontSave;
+        m_MenuShade = CreateMenuShade();
         m_Elapsed = 0f;
         if (FreeRoamSession.ConsumeChapterMenuRequest())
         {
@@ -108,6 +112,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             m_StoryVideo.errorReceived -= OnStoryError;
         }
         if (m_White != null) Destroy(m_White);
+        if (m_MenuShade != null) Destroy(m_MenuShade);
     }
 
     void Update()
@@ -473,13 +478,20 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             return;
         }
         t -= SecondLogoSeconds;
-        float titleAlpha = Mathf.Clamp01(t / Mathf.Max(.1f, TitleRevealSeconds));
+        float titleAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(.1f, TitleRevealSeconds)));
+        var screen = new Rect(0f, 0f, w, h);
+        GUI.DrawTexture(screen, m_MenuShade);
+        DrawMenuFrame(new Rect(w * .045f, h * .065f, w * .91f, h * .87f), titleAlpha);
+
         Color old = GUI.color;
-        GUI.color = new Color(1, 1, 1, titleAlpha);
-        m_Title.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .058f, 30f, 92f));
-        GUI.Label(new Rect(w * .07f, h * .26f, w * .86f, h * .20f), "FAR AWAY HOME", m_Title);
-        GUI.Label(new Rect(w * .1f, h * .45f, w * .8f, h * .07f), "MARS COLONY  ·  OPEN WORLD", m_Subtitle);
+        GUI.color = new Color(.90f, .97f, 1f, titleAlpha);
+        m_Title.fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(w * .082f, h * .16f), 25f, 136f));
+        GUI.Label(new Rect(w * .07f, h * .205f, w * .86f, h * .23f), "FAR AWAY HOME", m_Title);
+        GUI.color = new Color(MenuCyan.r, MenuCyan.g, MenuCyan.b, titleAlpha);
+        GUI.Label(new Rect(w * .1f, h * .429f, w * .8f, h * .065f), "M A R S   C O L O N Y", m_Subtitle);
         GUI.color = old;
+        float rule = w * .195f * titleAlpha;
+        Fill(new Rect(w * .5f - rule, h * .421f, rule * 2f, 1f), new Color(.28f, .91f, 1f, .55f * titleAlpha));
         if (!m_Menu) return;
 
         if (m_Loading)
@@ -492,10 +504,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_Small.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .021f, 17f, 30f));
         if (!m_ModeSelection)
         {
-            var start = new Rect(w * .30f, h * .62f, w * .40f, h * .11f);
-            Fill(start, new Color(.02f, .20f, .30f, .92f));
-            Fill(new Rect(start.x, start.y, start.width, 2f), new Color(.2f, .9f, 1f));
-            if (GUI.Button(start, "PRESS START", m_Prompt)) OpenModeSelection();
+            var start = new Rect(w * .34f, h * .63f, w * .32f, h * .105f);
+            if (MenuButton(start, "PRESS START", m_Prompt, MenuCyan, true)) OpenModeSelection();
             GUI.Label(new Rect(w * .08f, h * .81f, w * .84f, h * .12f), "ENTER / A / START", m_Small);
             return;
         }
@@ -509,24 +519,24 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         DrawMode(new Rect(w * .085f, h * .61f, w * .395f, h * .16f), "FREE ROAM", false);
         DrawMode(new Rect(w * .52f, h * .61f, w * .395f, h * .16f), "INVASION\nMISSION 01", true);
         var chapters = new Rect(w * .27f, h * .80f, w * .46f, h * .075f);
-        Fill(chapters, new Color(.02f, .20f, .30f, .95f));
-        if (GUI.Button(chapters, "MISSION 1 CHAPTERS", m_Small)) OpenChapterMenu();
+        if (MenuButton(chapters, "MISSION 1 CHAPTERS", m_Small, MenuAmber)) OpenChapterMenu();
         GUI.Label(new Rect(w * .08f, h * .885f, w * .84f, h * .08f),
             "← / → Select mode   ·   ↓ Chapters   ·   Enter / A Confirm", m_Small);
     }
 
     void DrawChapterMenu(float w, float h)
     {
-        Fill(new Rect(0f, 0f, w, h), new Color(.008f, .025f, .049f, .97f));
+        Fill(new Rect(0f, 0f, w, h), new Color(.008f, .021f, .034f, .93f));
+        DrawMenuFrame(new Rect(w * .045f, h * .055f, w * .91f, h * .89f), 1f);
         GUI.Label(new Rect(w * .1f, h * .055f, w * .8f, h * .135f), "MISSION 1 CHAPTERS", m_Prompt);
         for (int i = 0; i < Chapters.Length; i++)
         {
             var row = new Rect(w * .21f, h * (.20f + .085f * i), w * .58f, h * .073f);
-            Fill(row, i == m_ChapterIndex ? new Color(.02f, .32f, .44f) : new Color(.02f, .13f, .22f));
-            if (GUI.Button(row, Chapters[i].label, m_Small)) StartChapter(i);
+            if (MenuButton(row, Chapters[i].label, m_Small, MenuCyan, i == m_ChapterIndex))
+                StartChapter(i);
         }
         var back = new Rect(w * .33f, h * .82f, w * .34f, h * .064f);
-        if (GUI.Button(back, "Back", m_Small)) m_ChapterMenu = false;
+        if (MenuButton(back, "Back", m_Small, MenuCyan)) m_ChapterMenu = false;
         GUI.Label(new Rect(w * .06f, h * .90f, w * .88f, h * .07f),
             "↑ / ↓ or D-pad to select   ·   Enter / A to start   ·   Esc / B to go back", m_Small);
     }
@@ -544,12 +554,61 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         Fill(new Rect(0, height * .58f, width, height * .42f), new Color(.004f, .01f, .027f, .30f));
     }
 
+    static Texture2D CreateMenuShade()
+    {
+        const int height = 128;
+        var shade = new Texture2D(1, height, TextureFormat.RGBA32, false)
+        {
+            name = "Title screen gradient",
+            hideFlags = HideFlags.DontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color[height];
+        for (int i = 0; i < height; i++)
+        {
+            float y = i / (height - 1f);
+            float edge = Mathf.Pow(Mathf.Abs(y * 2f - 1f), 1.8f);
+            pixels[i] = new Color(.008f, .019f, .032f, Mathf.Lerp(.18f, .88f, edge));
+        }
+        shade.SetPixels(pixels);
+        shade.Apply(false, true);
+        return shade;
+    }
+
+    void DrawMenuFrame(Rect rect, float alpha)
+    {
+        float arm = Mathf.Clamp(rect.width * .035f, 16f, 70f);
+        Color color = new(MenuCyan.r, MenuCyan.g, MenuCyan.b, .47f * alpha);
+        for (int corner = 0; corner < 4; corner++)
+        {
+            bool right = (corner & 1) != 0;
+            bool bottom = (corner & 2) != 0;
+            float x = right ? rect.xMax : rect.xMin;
+            float y = bottom ? rect.yMax : rect.yMin;
+            Fill(new Rect(right ? x - arm : x, y, arm, 1f), color);
+            Fill(new Rect(x, bottom ? y - arm * .62f : y, 1f, arm * .62f), color);
+        }
+    }
+
+    bool MenuButton(Rect rect, string label, GUIStyle style, Color accent, bool selected = false)
+    {
+        bool highlighted = selected || rect.Contains(Event.current.mousePosition);
+        Color border = new(accent.r, accent.g, accent.b, highlighted ? .75f : .25f);
+        Fill(rect, border);
+        var panel = Rect.MinMaxRect(rect.xMin + 1f, rect.yMin + 1f, rect.xMax - 1f, rect.yMax - 1f);
+        Color tint = Color.Lerp(new Color(.016f, .045f, .069f, .96f), accent, highlighted ? .16f : .045f);
+        tint.a = .96f;
+        Fill(panel, tint);
+        if (highlighted)
+            Fill(new Rect(rect.xMin, rect.yMin + rect.height * .22f, 3f, rect.height * .56f), accent);
+        return GUI.Button(rect, label, style);
+    }
+
     void DrawMode(Rect rect, string label, bool homecoming)
     {
-        bool selected = m_Homecoming == homecoming;
-        Fill(rect, selected ? new Color(.02f, .26f, .38f, .92f) : new Color(.02f, .13f, .22f, .82f));
-        if (selected) Fill(new Rect(rect.x, rect.y, rect.width, 2f), new Color(.2f, .9f, 1f));
-        if (!GUI.Button(rect, label, m_Prompt)) return;
+        var accent = homecoming ? MenuAmber : MenuCyan;
+        if (!MenuButton(rect, label, m_Prompt, accent, m_Homecoming == homecoming)) return;
         m_Homecoming = homecoming;
         StartGame();
     }

@@ -22,34 +22,55 @@ namespace FarAwayHome.Gameplay
   }
   float nextShot;
   class Rock {public Transform body;public float radius,hp;public Vector3 spin;}
-  public void Build()
+  public void Build() => BuildField(false, Quaternion.identity);
+
+  internal void BuildMissionBackdrop(Quaternion heading) => BuildField(true, heading);
+
+  void BuildField(bool backdrop, Quaternion heading)
   {
    var shader=Shader.Find("Universal Render Pipeline/Lit");if(!shader)return;
    stone=new Material(shader);stone.color=new Color(.32f,.27f,.23f);
    foreach(var color in new[]{new Color(.16f,.18f,.20f),new Color(.23f,.25f,.27f),new Color(.11f,.13f,.16f),new Color(.28f,.27f,.25f),new Color(.19f,.23f,.27f)}){
     var m=new Material(stone);m.SetColor("_BaseColor",color);m.SetFloat("_Smoothness",.24f);m.SetFloat("_Metallic",.08f);rockMaterials.Add(m);
    }
-   surface=new Texture2D(512,512);normal=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
+   int textureSize = backdrop ? 128 : 512;
+   surface=new Texture2D(textureSize,textureSize);normal=new Texture2D(textureSize,textureSize,TextureFormat.RGBA32,true,true);
    float Height(float x,float y)=>Mathf.PerlinNoise(x*.035f,y*.035f)*.65f+Mathf.PerlinNoise(x*.21f,y*.21f)*.35f;
-   for(int y=0;y<512;y++)for(int x=0;x<512;x++){
+   for(int y=0;y<textureSize;y++)for(int x=0;x<textureSize;x++){
     float h=Height(x,y);float vein=Mathf.Pow(1-Mathf.Abs(Mathf.Sin(x*.07f+y*.04f+h*9)),16);
     surface.SetPixel(x,y,Color.Lerp(Color.gray,Color.white,h)+new Color(.025f,.045f,.065f)*vein);
     Vector3 n=new Vector3((h-Height(x+1,y))*3,(h-Height(x,y+1))*3,1).normalized;
     normal.SetPixel(x,y,new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1));
    }surface.Apply();normal.Apply();
    foreach(var m in rockMaterials){m.SetTexture("_BaseMap",surface);m.SetTexture("_BumpMap",normal);m.EnableKeyword("_NORMALMAP");m.SetFloat("_BumpScale",1.8f);}
-   beam=new Material(Shader.Find("Universal Render Pipeline/Unlit")??shader);beam.color=new Color(.2f,.9f,1);
+   if (!backdrop)
+   {
+    beam=new Material(Shader.Find("Universal Render Pipeline/Unlit")??shader);
+    beam.color=new Color(.2f,.9f,1);
+   }
    var rng=new System.Random(8124);
    Vector3 radial=Center.normalized,tangent=Vector3.Cross(Vector3.up,radial).normalized;
-   for(int i=0;i<230;i++){
+   int rockCount = backdrop ? 48 : 230;
+   int shapeCount = backdrop ? 8 : 24;
+   for(int i=0;i<rockCount;i++){
     float a=(float)(rng.NextDouble()-.5)*1.9f;
     float distance=470+(float)rng.NextDouble()*290;
     var p=(radial*Mathf.Cos(a)+tangent*Mathf.Sin(a))*distance+Vector3.up*((float)rng.NextDouble()-.5f)*230;
     float radius=i<8?24+(float)rng.NextDouble()*22:2+Mathf.Pow((float)rng.NextDouble(),2)*15;
+    if (backdrop)
+    {
+     float side = i % 2 == 0 ? -1f : 1f;
+     float angle = side * Mathf.Lerp(.44f, 1.65f, (float)rng.NextDouble());
+     float depth = Mathf.Lerp(375f, 640f, (float)rng.NextDouble());
+     float height = Mathf.Lerp(-125f, 98f, (float)rng.NextDouble());
+     p = heading * new Vector3(Mathf.Sin(angle) * depth, height, Mathf.Cos(angle) * depth);
+     radius = i < 8 ? Mathf.Lerp(19f, 34f, (float)rng.NextDouble()) :
+         Mathf.Lerp(3f, 17f, (float)rng.NextDouble());
+    }
     var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);obj.name="Belt asteroid";obj.transform.SetParent(transform,false);obj.transform.localPosition=p;
     obj.transform.localScale=Vector3.one*radius*2;
-    if(i<24){
-     var mesh=DetailedSphere();meshes.Add(mesh);shapes.Add(mesh);
+    if(i<shapeCount){
+     var mesh=backdrop ? DetailedSphere(16, 24) : DetailedSphere(48, 64);meshes.Add(mesh);shapes.Add(mesh);
      var v=mesh.vertices;
      for(int j=0;j<v.Length;j++){
       var q=v[j];var n=q.normalized;
@@ -66,8 +87,7 @@ namespace FarAwayHome.Gameplay
     rocks.Add(new Rock{body=obj.transform,radius=radius,hp=radius>9?3:2,spin=new Vector3(1+i%4,2+i%5,1)});
    }
   }
-  static Mesh DetailedSphere(){
-   const int rings=48, sectors=64;var v=new Vector3[(rings+1)*(sectors+1)];var uv=new Vector2[v.Length];var tris=new int[rings*sectors*6];int k=0;
+  static Mesh DetailedSphere(int rings, int sectors){var v=new Vector3[(rings+1)*(sectors+1)];var uv=new Vector2[v.Length];var tris=new int[rings*sectors*6];int k=0;
    for(int y=0;y<=rings;y++)for(int x=0;x<=sectors;x++){float a=Mathf.PI*y/rings,b=2*Mathf.PI*x/sectors;int i=y*(sectors+1)+x;v[i]=.5f*new Vector3(Mathf.Sin(a)*Mathf.Cos(b),Mathf.Cos(a),Mathf.Sin(a)*Mathf.Sin(b));uv[i]=new Vector2((float)x/sectors,1f-(float)y/rings);if(y<rings&&x<sectors){int j=i+sectors+1;tris[k++]=i;tris[k++]=i+1;tris[k++]=j;tris[k++]=i+1;tris[k++]=j+1;tris[k++]=j;}}
    var m=new Mesh();m.vertices=v;m.uv=uv;m.triangles=tris;return m;
   }
