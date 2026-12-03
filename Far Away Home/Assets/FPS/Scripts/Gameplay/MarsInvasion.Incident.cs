@@ -531,23 +531,7 @@ namespace FarAwayHome.Gameplay
             if (FAHFluidFire.TryAttach(group.transform, position, size * 4f, size * 6.5f, 1.65f, duration))
                 return;
 
-            if (!flameMaterial)
-            {
-                var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                if (!shader) return;
-                incidentParticle = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-                var colors = new Color32[32 * 32];
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
-                    {
-                        float radius = new Vector2((x - 15.5f) / 15.5f, (y - 15.5f) / 15.5f).magnitude;
-                        colors[y * 32 + x] = new Color(1, 1, 1, Mathf.Pow(Mathf.Clamp01(1 - radius), 1.55f));
-                    }
-                incidentParticle.SetPixels32(colors);
-                incidentParticle.Apply(false, true);
-                smokeMaterial = IncidentMaterial(shader, false);
-                flameMaterial = IncidentMaterial(shader, true);
-            }
+            if (!EnsureIncidentParticleMaterials()) return;
 
             Emitter(true);
             Emitter(false);
@@ -586,6 +570,29 @@ namespace FarAwayHome.Gameplay
                 renderer.renderMode = ParticleSystemRenderMode.Billboard;
                 ps.Play();
             }
+        }
+
+        bool EnsureIncidentParticleMaterials()
+        {
+            if (flameMaterial && smokeMaterial) return true;
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!shader) return false;
+
+            const int size = 32;
+            incidentParticle = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var colors = new Color32[size * size];
+            float center = (size - 1) * .5f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float radius = new Vector2(x - center, y - center).magnitude / center;
+                    colors[y * size + x] = new Color(1, 1, 1, Mathf.Pow(Mathf.Clamp01(1f - radius), 1.55f));
+                }
+            incidentParticle.SetPixels32(colors);
+            incidentParticle.Apply(false, true);
+            smokeMaterial = IncidentMaterial(shader, false);
+            flameMaterial = IncidentMaterial(shader, true);
+            return true;
         }
 
         Material IncidentMaterial(Shader shader, bool additive)

@@ -33,6 +33,7 @@ namespace FarAwayHome.Gameplay
         float m_Speed, m_Throttle, m_Steer;
         bool m_Braking, m_PlayerControllerEnabled, m_RequestedTakeover;
         int m_LastExitFrame = -1;
+        int m_MountedFrame = -1;
         GUIStyle m_PromptStyle;
         TunnelRideFilm m_TunnelFilm;
 
@@ -58,20 +59,36 @@ namespace FarAwayHome.Gameplay
         }
 
         PlayerInputHandler vehicleInput;
+        MarsInvasion invasionBoarding;
+        bool IsMissionBoarding => invasionBoarding && invasionBoarding.IsInvasionTransport(this);
+
+        internal void ConfigureInvasionBoarding(MarsInvasion invasion, PlayerInputHandler input)
+        {
+            invasionBoarding = invasion;
+            vehicleInput = input;
+        }
 
         void Start()
         {
-            vehicleInput=FindAnyObjectByType<PlayerInputHandler>();
-            if(!vehicleInput) return;
-            var approach=new GameObject("Rider interaction").transform;
-            approach.SetParent(transform,false);
-            approach.localPosition=Vector3.up*.72f;
+            if (!vehicleInput) vehicleInput = FindAnyObjectByType<PlayerInputHandler>();
+            if (!vehicleInput) return;
+
+            var approach = new GameObject("Rider interaction").transform;
+            approach.SetParent(transform, false);
+            approach.localPosition = Vector3.up * .72f;
             vehicleInput.RegisterContextInteraction(this, approach, "Mount " + VehicleLabel, EnterDistance + .5f, 23,
-                ()=>!HasDriver&&!m_Team.IsEscorting&&Time.frameCount!=m_LastExitFrame,()=>
-                {
-                    var controller=vehicleInput.GetComponent<CharacterController>();
-                    if(controller) Enter(controller);
-                });
+                () => !IsMissionBoarding && CanBoard(), BoardFromInteraction);
+            if (invasionBoarding)
+                vehicleInput.RegisterContextInteraction(this, approach, "Board " + VehicleLabel, 6f, 50,
+                    () => IsMissionBoarding && CanBoard(), BoardFromInteraction, requiresFocus: false);
+        }
+
+        bool CanBoard() => !HasDriver && Time.frameCount != m_LastExitFrame &&
+            ChaseCamera && DriverSeat.Seat && MountedPlayerAvatar;
+
+        void BoardFromInteraction()
+        {
+            if (vehicleInput.TryGetComponent<CharacterController>(out var controller)) Enter(controller);
         }
 
         void Update()
@@ -86,7 +103,8 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (!IsDriving) return;
-            if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && Mathf.Abs(m_Speed) < 2.5f)
+            if (Time.frameCount != m_MountedFrame && vehicleInput?.Pressed(UnifiedControl.Interact) == true &&
+                Mathf.Abs(m_Speed) < 2.5f)
             {
                 Exit();
                 return;
@@ -128,6 +146,7 @@ namespace FarAwayHome.Gameplay
         {
             if (HasDriver || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
             m_Player = driver;
+            m_MountedFrame = Time.frameCount;
             PlayerRide = this;
             vehicleInput=driver.GetComponent<PlayerInputHandler>();
             vehicleInput?.SetMountedControl(this,GameplayControlContext.Hovercraft);
@@ -138,13 +157,14 @@ namespace FarAwayHome.Gameplay
             bool hasPassengerSeat = !SoloVariant && PassengerSeat.Seat && PassengerSeat.Seat != DriverSeat.Seat &&
                 (PassengerSeat.Seat.position - DriverSeat.Seat.position).sqrMagnitude >= .65f * .65f;
             var invited = mountedInvasion && hasPassengerSeat ? mountedInvasion.PickupAlly : null;
-            if (invited && (invited.transform.position - driver.transform.position).sqrMagnitude < 8.5f * 8.5f &&
+            Vector3 boardingPoint = IsMissionBoarding ? transform.position : driver.transform.position;
+            if (invited && (invited.transform.position - boardingPoint).sqrMagnitude < 8.5f * 8.5f &&
                 MountedVehicleCrew.CanBoard(invited, invited: true))
                 mountedInvasion.BoardPickupAlly(invited);
             else invited = null;
             nextMountedScan = nextMountedShot = lastMountedShot = 0f;
             var passenger = hasPassengerSeat && (invited || !VehicleTeamTravel.SoloHeld) ? PassengerSeat : default;
-            m_Crew.Board(MountedPlayerAvatar, DriverSeat, passenger, driver.transform.position, 8.5f, invited);
+            m_Crew.Board(MountedPlayerAvatar, DriverSeat, passenger, boardingPoint, 8.5f, invited);
             driver.gameObject.SetActive(false);
             UpdateRiderView();
             ChaseCamera.tag = "MainCamera";
@@ -328,7 +348,7 @@ namespace FarAwayHome.Gameplay
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             string hint = IsDriving
                 ? $"Right mouse / right stick · Orbit    Space / B · Brake    {use} · Dismount"
-                : $"{use} · Ride {VehicleLabel}";
+                : IsMissionBoarding ? $"{use} · Board {VehicleLabel}" : $"{use} · Ride {VehicleLabel}";
             GUI.Box(new Rect((Screen.width - 560f) * .5f, Screen.height - 70f, 560f, 31f), hint, m_PromptStyle);
             if (IsDriving && (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this)))
                 GUI.Box(new Rect((Screen.width-510)*.5f,Screen.height-105,510,27),

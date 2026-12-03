@@ -136,7 +136,11 @@ namespace FarAwayHome.Gameplay
                 Vector3 course = route - ship.localPosition;
                 if (course.sqrMagnitude > 1f)
                 {
-                    ship.localRotation = Quaternion.RotateTowards(ship.localRotation, Quaternion.LookRotation(course), 105f * dt);
+                    var heading = Quaternion.LookRotation(course);
+                    float bank = Mathf.Clamp(Vector3.SignedAngle(ship.localRotation * Vector3.forward,
+                        course, Vector3.up) * -.85f, -52f, 52f);
+                    var banking = heading * Quaternion.Euler(0f, 0f, bank);
+                    ship.localRotation = Quaternion.RotateTowards(ship.localRotation, banking, 105f * dt);
                     ship.localPosition += ship.localRotation * Vector3.forward * (urbanSortie ? 26f : 31f) * dt;
                 }
                 var target = leadJet.position - ship.position;
@@ -189,6 +193,7 @@ namespace FarAwayHome.Gameplay
             yield return new WaitForSeconds(delay);
             if (!urbanSortie || sortie != strikeSequence || fighterDestroyed) yield break;
             PodImpact(point);
+            EmitFlightBlast(group.transform, point + Vector3.up, group.layer, 1.45f);
             Burn(point + Vector3.up * .12f, 2.8f, 23f);
             var fx = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
             if (fx)

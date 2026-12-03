@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Playables;
 using UnityEngine.Animations;
+using Unity.FPS.Game;
 
 namespace FarAwayHome.Gameplay
 {
@@ -377,17 +378,17 @@ namespace FarAwayHome.Gameplay
                     switch (line)
                     {
                         case 0: Speak("", "Maxime", "That was one hell of a fight, Max. But it's time to relax tonight. Come on, get in the pool. Let's swim!", true, maxime.transform); break;
-                        case 1: Speak("", "Maximus", "Yeah, it was a hell of a fight. I think my muscles could use some time to relax."); break;
+                        case 1: Speak("", "Maximus", "Yeah, it was a hell of a fight. I think my muscles could use some time to relax.", actor: max.transform); break;
                         case 2: Speak("", "Maxime", "Oh, come on. You survived an invasion, and now you're afraid of a little water?", true, maxime.transform); break;
-                        case 3: Speak("", "Maximus", "Afraid? I'm just wondering where you get all that energy."); break;
+                        case 3: Speak("", "Maximus", "Afraid? I'm just wondering where you get all that energy.", actor: max.transform); break;
                         case 4: Speak("", "Maxime", "What can I say? I love being alive.", true, maxime.transform); break;
-                        case 5: Speak("", "Maximus", "You know, for a moment up there, I wasn't sure we'd make it home."); break;
+                        case 5: Speak("", "Maximus", "You know, for a moment up there, I wasn't sure we'd make it home.", actor: max.transform); break;
                         case 6: Speak("", "Maxime", "But we did. And we're here, together. That's what matters.", true, maxime.transform); break;
-                        case 7: Speak("", "Maximus", "I couldn't have done it without you, Maxime."); break;
+                        case 7: Speak("", "Maximus", "I couldn't have done it without you, Maxime.", actor: max.transform); break;
                         case 8: Speak("", "Maxime", "I know. Especially with those flying skills of yours.", true, maxime.transform); break;
-                        case 9: Speak("", "Maximus", "Oh, we're doing this again?"); break;
+                        case 9: Speak("", "Maximus", "Oh, we're doing this again?", actor: max.transform); break;
                         case 10: Speak("", "Maxime", "Come on, hero. The galaxy can wait until tomorrow.", true, maxime.transform); break;
-                        case 11: Speak("", "Maximus", "For once, I think you're right."); break;
+                        case 11: Speak("", "Maximus", "For once, I think you're right.", actor: max.transform); break;
                     }
                     while (Time.unscaledTime < subtitleUntil + .4f) yield return null;
                 }
@@ -438,19 +439,37 @@ namespace FarAwayHome.Gameplay
             var animator = maxime.GetComponentInChildren<Animator>();
             shower.RunWater(animator);
             var head = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
-            // Keep the entire shot above the shoulders; never reveal the body.
+            var wardrobe = maxime.GetComponentInChildren<CompanionBedSleep>(true);
+            var originalOutfit = new System.Collections.Generic.Dictionary<Renderer, Material[]>();
+            var wetFabric = new System.Collections.Generic.List<Material>();
+            var stowedWeapons = new System.Collections.Generic.List<GameObject>();
+            var pants = wardrobe ? wardrobe.HomePants : null;
+            bool pantsWereVisible = pants && pants.enabled;
             float at = Time.unscaledTime;
             try
             {
+                foreach (var weapon in maxime.GetComponentsInChildren<WeaponController>(true))
+                {
+                    if (!weapon.gameObject.activeSelf) continue;
+                    stowedWeapons.Add(weapon.gameObject);
+                    weapon.gameObject.SetActive(false);
+                }
+                if (pants) pants.enabled = true;
+                if (wardrobe && wardrobe.HomeTop != pants)
+                    ApplyShowerFabric(wardrobe.HomeTop, wardrobe, originalOutfit, wetFabric);
                 while (Time.unscaledTime-at < 14f)
                 {
                     float elapsed = Time.unscaledTime-at;
                     if (cinema)
                     {
-                        var focus = head ? head.position + Vector3.up*.075f : maxime.transform.position + Vector3.up*1.65f;
-                        var offset = maxime.transform.forward*.43f + maxime.transform.right*.025f;
-                        cinema.fieldOfView = 31f;
-                        cinema.transform.SetPositionAndRotation(focus+offset, Quaternion.LookRotation(-offset));
+                        Vector3 feet = shower.StandingPoint.position;
+                        Vector3 crown = head ? head.position + Vector3.up * .19f : feet + Vector3.up * 1.85f;
+                        Vector3 focus = Vector3.Lerp(feet, crown, .5f);
+                        cinema.fieldOfView = 45f;
+                        float distance = Mathf.Max(2.65f, Vector3.Distance(feet, crown) * 1.18f);
+                        Vector3 offset = shower.transform.forward * distance
+                            + shower.transform.right * Mathf.Lerp(-.15f, .15f, elapsed / 14f);
+                        cinema.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
                     }
                     homeFade = 1f-Mathf.Min(Mathf.Clamp01(elapsed/1.2f), Mathf.Clamp01((14f-elapsed)/1.2f));
                     yield return null;
@@ -459,10 +478,39 @@ namespace FarAwayHome.Gameplay
             finally
             {
                 homeFade = 1f;
+                foreach (var entry in originalOutfit)
+                    if (entry.Key) entry.Key.sharedMaterials = entry.Value;
+                foreach (var material in wetFabric) Destroy(material);
+                if (pants) pants.enabled = pantsWereVisible;
+                foreach (var weapon in stowedWeapons)
+                    if (weapon) weapon.SetActive(true);
                 shower.StopWater();
                 Destroy(shower.gameObject);
                 max.SetActive(true);
             }
+        }
+
+        static void ApplyShowerFabric(Renderer renderer, CompanionBedSleep wardrobe,
+            System.Collections.Generic.Dictionary<Renderer, Material[]> originalOutfit,
+            System.Collections.Generic.List<Material> wetFabric)
+        {
+            if (!renderer || originalOutfit.ContainsKey(renderer)) return;
+            var materials = renderer.sharedMaterials;
+            originalOutfit.Add(renderer, materials);
+            var variants = (Material[])materials.Clone();
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var source = materials[i];
+                if (!source) continue;
+                if (materials.Length != 1 && source != wardrobe.CasualTop &&
+                    source != wardrobe.SleepwearTop && source != wardrobe.BaseLayerTop) continue;
+
+                var variant = HomeCompanionShower.CreateWetFabric(source);
+                if (!variant) continue;
+                wetFabric.Add(variant);
+                variants[i] = variant;
+            }
+            renderer.sharedMaterials = variants;
         }
 
         void StartHomeEpilogue()

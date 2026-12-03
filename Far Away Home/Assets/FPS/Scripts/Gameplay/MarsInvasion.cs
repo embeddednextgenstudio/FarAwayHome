@@ -58,6 +58,7 @@ namespace FarAwayHome.Gameplay
         Health playerHealth;
         HomecomingMission mission;
         Action beginMission;
+        FreeRoamSession.MissionChapter chapter;
         Transform may;
         MainHubFemaleSoldierCompanion mayAI;
         MainHubCompanionAnimatorDriver mayAnimator;
@@ -91,7 +92,8 @@ namespace FarAwayHome.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { CapturesInput = false; storyCaptionUntil = 0f; ResetMissionView(); }
 
-        internal static bool Install(FreeRoamSession session, HomecomingMission mission = null, Action beginMission = null)
+        internal static bool Install(FreeRoamSession session, HomecomingMission mission = null, Action beginMission = null,
+            FreeRoamSession.MissionChapter chapter = FreeRoamSession.MissionChapter.FullMission)
         {
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
             if (!cast || !cast.Guard || !session.Player)
@@ -111,6 +113,7 @@ namespace FarAwayHome.Gameplay
             director.groundGunfire.Player = session.Player.GetComponent<PlayerWeaponsManager>();
             director.mission = mission;
             director.beginMission = beginMission;
+            director.chapter = chapter;
             director.SetPhase(mission ? Phase.Waiting : Phase.Patrol);
             director.nextRaid = Time.time + 95f;
             RegisterStreetBattle(director);
@@ -217,6 +220,12 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!player) return;
+            if (chapter != FreeRoamSession.MissionChapter.FullMission &&
+                (Keyboard.current?.f7Key.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true))
+            {
+                FreeRoamSession.ReturnToChapterMenu();
+                return;
+            }
             if (freeJet) { TickFreeJet(); return; }
             UpdateMissionView();
             float elapsed = Time.unscaledTime - since;
@@ -231,15 +240,7 @@ namespace FarAwayHome.Gameplay
                     StageCutscene(elapsed);
                     if ((elapsed > 3f && skip) || elapsed > OpeningStreetAt + 11f)
                     {
-                        EndNewYorkShot();
-                        EndOrbitalShot();
-                        LandPods(true);
-                        SetRaidBlackout(true, true);
-                        DamageStreet();
-                        DeployAttackers();
-                        EquipMissionCarbine();
-                        ReleaseCamera();
-                        SetPhase(Phase.Battle);
+                        EnterOpeningBattle();
                     }
                     break;
                 case Phase.Battle: TickBattle(); break;
@@ -279,7 +280,8 @@ namespace FarAwayHome.Gameplay
         {
             try
             {
-                BeginOpening();
+                if (chapter == FreeRoamSession.MissionChapter.FullMission) BeginOpening();
+                else BeginSelectedChapter();
             }
             catch (Exception error)
             {
@@ -300,13 +302,31 @@ namespace FarAwayHome.Gameplay
 
         void BeginOpening()
         {
-            may = mission ? mission.Companion : null;
-            KeepSingleMaxime();
-            if (!may || !player.PlayerCamera)
+            if (!PrepareOpeningActors())
             {
                 FinishOpening();
                 return;
             }
+
+            BeginMayCombatMotion();
+            PrepareRaid("Glass Meridian opening attack", Opening + Vector3.right * 17f);
+            foreach (var enemy in attackers) enemy.Body.SetActive(false);
+            men = new[]
+            {
+                MakeCivilian(Ground(Opening + new Vector3(13f, 0f, 2.7f))),
+                MakeCivilian(Ground(Opening + new Vector3(10f, 0f, 3.2f)))
+            };
+            PrepareStreetCar();
+            TakeCamera();
+            PrepareLanding();
+            SetPhase(Phase.Cutscene);
+        }
+
+        bool PrepareOpeningActors()
+        {
+            may = mission ? mission.Companion : null;
+            KeepSingleMaxime();
+            if (!may || !player.PlayerCamera) return false;
 
             battleStart = Opening;
             var city = FindCity();
@@ -323,19 +343,82 @@ namespace FarAwayHome.Gameplay
             if (mayAI) mayAI.enabled = false;
             if (mayAgent) mayAgent.enabled = false;
             may.SetPositionAndRotation(Ground(Opening + new Vector3(8f, 0f, -3f)), Quaternion.Euler(0, 90, 0));
+            return true;
+        }
 
-            BeginMayCombatMotion();
-            PrepareRaid("Glass Meridian opening attack", Opening + Vector3.right * 17f);
-            foreach (var enemy in attackers) enemy.Body.SetActive(false);
-            men = new[]
+        void EnterOpeningBattle()
+        {
+            EndNewYorkShot();
+            EndOrbitalShot();
+            LandPods(true);
+            SetRaidBlackout(true, true);
+            DamageStreet();
+            DeployAttackers();
+            EquipMissionCarbine();
+            ReleaseCamera();
+            SetPhase(Phase.Battle);
+        }
+
+        void BeginSelectedChapter()
+        {
+            if (chapter == FreeRoamSession.MissionChapter.StreetBattle)
             {
-                MakeCivilian(Ground(Opening + new Vector3(13f, 0f, 2.7f))),
-                MakeCivilian(Ground(Opening + new Vector3(10f, 0f, 3.2f)))
-            };
-            PrepareStreetCar();
+                BeginOpening();
+                if (phase == Phase.Cutscene) EnterOpeningBattle();
+                return;
+            }
+
+            if (!PrepareOpeningActors())
+                throw new InvalidOperationException("The selected chapter requires Maximus, Maxime, and the player camera.");
+
+            switch (chapter)
+            {
+                case FreeRoamSession.MissionChapter.Recovery:
+                    EquipMissionCarbine();
+                    FinishOpening();
+                    MovePlayer(Ground(MeridianPost + Vector3.back * 3f), Quaternion.identity);
+                    return;
+                case FreeRoamSession.MissionChapter.Epilogue:
+                    RestoreMayInMeridian();
+                    SetPhase(Phase.Patrol);
+                    StartHomeEpilogue();
+                    return;
+            }
+
+            group = new GameObject("Mission 1 chapter");
+            group.transform.SetParent(transform, false);
+            raidCenter = battleStart;
+            attackers = Array.Empty<Combatant>();
+            EquipMissionCarbine();
+
+            if (chapter == FreeRoamSession.MissionChapter.BreachGates)
+            {
+                BeginStreetBattle();
+                SetRaidBlackout(true, true);
+                BeginPortalCampaign();
+                if (invasionBike)
+                {
+                    portalCheckpoint = SelectInvasionGround(invasionBike.transform.position - invasionBike.transform.forward * 3.5f);
+                    MovePlayer(portalCheckpoint, invasionBike.transform.rotation);
+                }
+                return;
+            }
+
+            PreparePursuit();
+            if (phase != Phase.Runway) return;
+            MovePlayer(InterceptorBoardingPoint(pads[0]), Quaternion.Euler(0f, RunwayYaw, 0f));
+            may.position = InterceptorBoardingPoint(pads[1]);
+            if (chapter == FreeRoamSession.MissionChapter.Airstrip) return;
+
             TakeCamera();
-            PrepareLanding();
-            SetPhase(Phase.Cutscene);
+            streetNear = cinema.nearClipPlane;
+            BeginDogfight();
+            if (chapter == FreeRoamSession.MissionChapter.Carrier)
+            {
+                EndFirstOrbitCloseup();
+                enemyJet.gameObject.SetActive(false);
+                BeginCarrierBoarding();
+            }
         }
 
         void TakeCamera()
@@ -1051,6 +1134,9 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (homeFade > 0f) { DrawHomeFade(); return; }
+            if (chapter != FreeRoamSession.MissionChapter.FullMission)
+                GUI.Box(new Rect((Screen.width - 250f) * .5f, Screen.height - 30f, 250f, 25f),
+                    "F7 / Menu · Return to chapters");
             if (freeJet) { DrawFreeJet(); return; }
             if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
             else if (phase == Phase.Ascent) DrawPhaseCard("BREAK ORBIT", "Earth’s fleet is retreating", 2.6f);

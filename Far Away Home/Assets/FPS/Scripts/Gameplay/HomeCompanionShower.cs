@@ -139,6 +139,40 @@ namespace FarAwayHome.Gameplay
         static Material TransparentMaterial(Shader shader, string label)
         {
             var material = new Material(shader) { name = label, renderQueue = (int)RenderQueue.Transparent };
+            ConfigureTransparentMaterial(material);
+            return material;
+        }
+
+        internal static Material CreateWetFabric(Material source)
+        {
+            Material material;
+            if (source.HasProperty("_Surface"))
+                material = new Material(source);
+            else
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (!shader) return null;
+                material = new Material(shader);
+                if (source.HasProperty("_BaseMap"))
+                {
+                    material.SetTexture("_BaseMap", source.GetTexture("_BaseMap"));
+                    material.SetTextureScale("_BaseMap", source.GetTextureScale("_BaseMap"));
+                    material.SetTextureOffset("_BaseMap", source.GetTextureOffset("_BaseMap"));
+                }
+                if (source.HasProperty(BaseColor)) material.SetColor(BaseColor, source.GetColor(BaseColor));
+            }
+            material.name = source.name + " (wet fabric)";
+            ConfigureTransparentMaterial(material);
+            var color = material.GetColor(BaseColor);
+            color.a *= .92f;
+            material.SetColor(BaseColor, color);
+            material.SetFloat("_Smoothness", .78f);
+            material.renderQueue = (int)RenderQueue.Transparent + 5;
+            return material;
+        }
+
+        static void ConfigureTransparentMaterial(Material material)
+        {
             material.SetOverrideTag("RenderType", "Transparent");
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -147,7 +181,6 @@ namespace FarAwayHome.Gameplay
             material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
             material.SetFloat("_ZWrite", 0f);
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            return material;
         }
 
         ParticleSystem MakeWater(string label, Vector3 position, Vector3 direction, float lifetime,

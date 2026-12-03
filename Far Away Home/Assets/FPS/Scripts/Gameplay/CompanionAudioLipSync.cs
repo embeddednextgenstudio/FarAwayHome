@@ -183,7 +183,7 @@ namespace FarAwayHome.Gameplay
             Mesh mesh = renderer.sharedMesh;
             if (!string.IsNullOrEmpty(MouthBlendShapeName))
                 return mesh.GetBlendShapeIndex(MouthBlendShapeName);
-            string[] preferred = { "mouthOpen", "jawOpen", "Mouth_Open", "Jaw_Open", "viseme_aa", "A" };
+            string[] preferred = { "mouthOpen", "jawOpen", "Mouth_Open", "Jaw_Open", "UMA Player Jaw Open", "viseme_aa", "A" };
             foreach (string name in preferred)
             {
                 int index = mesh.GetBlendShapeIndex(name);

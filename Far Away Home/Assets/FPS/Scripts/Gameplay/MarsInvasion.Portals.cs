@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
 using UnityEngine;
 
 namespace FarAwayHome.Gameplay
@@ -32,8 +33,11 @@ namespace FarAwayHome.Gameplay
             var transport = InvasionTransportAsset.LoadTandem();
             Vector3 road = SelectInvasionGround(battleStart + new Vector3(4f, 0f, -8f));
             if (transport)
+            {
                 invasionBike = Instantiate(transport, road + Vector3.up * transport.HoverHeight,
                     Quaternion.Euler(0f, 90f, 0f), group.transform);
+                invasionBike.ConfigureInvasionBoarding(this, player.GetComponent<PlayerInputHandler>());
+            }
             if (invasionBike && may)
                 PlaceBrawler(may, SelectInvasionGround(road + new Vector3(-2.4f, 0f, 1.8f)), road);
 
@@ -191,7 +195,7 @@ namespace FarAwayHome.Gameplay
         {
             point = null;
             label = null;
-            if (invasionBike && !enteredInvasionBike && !invasionBike.IsDriving)
+            if (GatesRemaining > 0 && invasionBike && !enteredInvasionBike && !invasionBike.IsDriving)
             {
                 point = invasionBike.transform;
                 label = "Board the " + invasionBike.VehicleLabel + " with Maxime";

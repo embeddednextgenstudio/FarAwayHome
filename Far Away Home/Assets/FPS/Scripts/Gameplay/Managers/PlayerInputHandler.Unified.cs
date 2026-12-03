@@ -77,6 +77,7 @@ namespace Unity.FPS.Gameplay
             internal Action Use;
             internal float Range;
             internal int Priority;
+            internal bool RequiresFocus;
             public string Label { get; internal set; }
         }
 
@@ -173,13 +174,13 @@ namespace Unity.FPS.Gameplay
         public void CancelBindingOverride() => rebind?.Cancel();
 
         public void RegisterContextInteraction(Component owner,Transform anchor,string label,float range,int priority,
-            Func<bool> available,Action use)
+            Func<bool> available,Action use,bool requiresFocus = true)
         {
             if(!owner || !anchor || use==null) return;
             focusFrame = -1;
             interactions.RemoveAll(entry=>entry.Owner==owner && entry.Label==label);
             interactions.Add(new ContextInteraction{Owner=owner,Anchor=anchor,Label=label,Range=range,
-                Priority=priority,Available=available,Use=use});
+                Priority=priority,Available=available,Use=use,RequiresFocus=requiresFocus});
         }
 
         public bool OwnsContextInteraction(Component owner)
@@ -196,6 +197,7 @@ namespace Unity.FPS.Gameplay
                target.Available?.Invoke()==false || !m_PlayerCharacterController || !m_PlayerCharacterController.PlayerCamera)
                 return false;
             if((target.Anchor.position-transform.position).sqrMagnitude>target.Range*target.Range) return false;
+            if(!target.RequiresFocus) return true;
             var view=m_PlayerCharacterController.PlayerCamera.transform;
             var delta=target.Anchor.position-view.position;
             if(Vector3.Dot(delta.normalized,view.forward)<.84f) return false;

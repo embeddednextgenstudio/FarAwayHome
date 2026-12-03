@@ -58,13 +58,38 @@ namespace FarAwayHome.Gameplay
         NeonMoonBedroom playerBedroom;
         Health health;
         bool ready, resetting, confirmReset, saveReadOnly, homecomingRun;
-        static bool homecomingRequested;
+        public enum MissionChapter { FullMission, StreetBattle, BreachGates, Airstrip, Orbit, Carrier, Recovery, Epilogue }
+
+        static bool homecomingRequested, reopenChapters;
+        static MissionChapter chapterRequested;
         internal static bool InvasionLaunchRequested => homecomingRequested;
 
-        public static void RequestHomecoming(bool selected) => homecomingRequested = selected;
+        public static void RequestHomecoming(bool selected, MissionChapter chapter = MissionChapter.FullMission)
+        {
+            homecomingRequested = selected;
+            chapterRequested = selected ? chapter : MissionChapter.FullMission;
+        }
+
+        public static bool ConsumeChapterMenuRequest()
+        {
+            bool requested = reopenChapters;
+            reopenChapters = false;
+            return requested;
+        }
+
+        internal static void ReturnToChapterMenu()
+        {
+            reopenChapters = true;
+            Time.timeScale = 1f;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("IntroMenu");
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ClearLaunchRequest() => homecomingRequested = false;
+        static void ClearLaunchRequest()
+        {
+            RequestHomecoming(false);
+            reopenChapters = false;
+        }
         float nextSave, nextAllyCheck, returnAt = -1f, messageUntil;
         string message;
 
@@ -90,17 +115,19 @@ namespace FarAwayHome.Gameplay
             foreach (var car in FindObjectsByType<FAHPhoenixGTController>()) AddVehicle(car.transform);
             foreach (var bike in FindObjectsByType<FAHHoverbike>()) AddVehicle(bike.transform);
             foreach (var rover in FindObjectsByType<MarsTwoSeatRover>()) AddVehicle(rover.transform);
+            MissionChapter chapter = MissionChapter.FullMission;
             if (gameObject.scene.name == "Main_Scene")
             {
                 homecomingRun = homecomingRequested && !Campaign;
-                homecomingRequested = false;
+                if (homecomingRun) chapter = chapterRequested;
+                RequestHomecoming(false);
                 InstallCombatPickups();
             }
 
             if (homecomingRun)
             {
                 saveReadOnly = true;
-                StartHomecoming();
+                StartHomecoming(chapter);
             }
             else
             {
@@ -127,13 +154,14 @@ namespace FarAwayHome.Gameplay
             nextSave = Time.unscaledTime + 8f;
         }
 
-        void StartHomecoming()
+        void StartHomecoming(MissionChapter chapter)
         {
             PhotoMode.CloseForCinematic();
             foreach (var mission in FindObjectsByType<HomecomingMission>(FindObjectsInactive.Include))
             {
                 if (mission.gameObject.scene != gameObject.scene) continue;
-                if (!MarsInvasion.Install(this, mission, ActivateMission)) ActivateMission();
+                if (chapter != MissionChapter.FullMission) mission.GrantRewardsOnCompletion = false;
+                if (!MarsInvasion.Install(this, mission, ActivateMission, chapter)) ActivateMission();
                 return;
 
                 void ActivateMission()

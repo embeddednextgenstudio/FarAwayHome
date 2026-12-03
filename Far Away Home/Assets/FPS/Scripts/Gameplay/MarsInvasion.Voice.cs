@@ -5,7 +5,7 @@ namespace FarAwayHome.Gameplay
     internal sealed partial class MarsInvasion
     {
         AudioSource dialogue;
-        CompanionAudioLipSync maximeLipSync;
+        CompanionAudioLipSync storyLipSync;
         AudioHighPassFilter radio;
         AudioDistortionFilter grit;
         string activeSubtitle, activeSpeaker;
@@ -45,14 +45,15 @@ namespace FarAwayHome.Gameplay
                 dialogue.pitch = 1f;
                 dialogue.clip = clip;
                 dialogue.Play();
-                var speakerActor = actor ? actor : may;
-                if (ally && speakerActor)
+                var speakerActor = actor ? actor : ally ? may : null;
+                if (speakerActor)
                 {
-                    if (!speakerActor.TryGetComponent(out maximeLipSync))
-                        maximeLipSync = speakerActor.gameObject.AddComponent<CompanionAudioLipSync>();
-                    if (maximeLipSync.Jaw)
-                        maximeLipSync.JawLocalAxis = maximeLipSync.Jaw.InverseTransformDirection(speakerActor.right);
-                    maximeLipSync.SetStoryVoice(dialogue);
+                    if (!speakerActor.TryGetComponent(out storyLipSync))
+                        storyLipSync = speakerActor.gameObject.AddComponent<CompanionAudioLipSync>();
+                    storyLipSync.enabled = true;
+                    if (storyLipSync.Jaw)
+                        storyLipSync.JawLocalAxis = storyLipSync.Jaw.InverseTransformDirection(speakerActor.right);
+                    storyLipSync.SetStoryVoice(dialogue);
                 }
             }
 
@@ -67,8 +68,8 @@ namespace FarAwayHome.Gameplay
         void StopStoryDialogue()
         {
             storyCaptionUntil = 0f;
-            if (maximeLipSync) maximeLipSync.ClearStoryVoice(dialogue);
-            maximeLipSync = null;
+            if (storyLipSync) storyLipSync.ClearStoryVoice(dialogue);
+            storyLipSync = null;
             if (dialogue) dialogue.Stop();
         }
 

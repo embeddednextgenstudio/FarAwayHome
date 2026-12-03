@@ -32,7 +32,8 @@ namespace FarAwayHome.Gameplay
         bool fighterDestroyed;
         class FlightBolt
         {
-            internal LineRenderer Line;
+            internal LineRenderer Line, Glow;
+            internal float Distance;
             internal Vector3 Position, Direction;
             internal float Speed, Damage, Expires;
             internal bool Friendly, PlayerShot;
@@ -1161,14 +1162,33 @@ namespace FarAwayHome.Gameplay
                 if (shader) flightBeam = new Material(shader);
             }
             if (flightBeam) line.sharedMaterial = flightBeam;
-            line.startColor = line.endColor = friendly ? new Color(.3f, .89f, 1f) : new Color(1f, .25f, .05f);
-            line.startWidth = friendly ? .65f : .55f;
+            Color tint = friendly ? new Color(.18f, .77f, 1f) : new Color(1f, .25f, .05f);
+            line.startColor = Color.Lerp(tint, Color.white, .65f);
+            line.endColor = tint;
+            line.startWidth = friendly ? .4f : .36f;
             line.numCapVertices = 4;
             line.endWidth = .04f;
             line.positionCount = 2;
             line.SetPosition(0, position);
             line.SetPosition(1, position);
-            bolts.Add(new FlightBolt { Line = line, Position = position, Direction = direction, Speed = speed,
+            LineRenderer glow = null;
+            if (EnsureIncidentParticleMaterials())
+            {
+                var halo = new GameObject("Cannon pulse glow");
+                halo.layer = pulse.layer;
+                halo.transform.SetParent(pulse.transform, false);
+                glow = halo.AddComponent<LineRenderer>();
+                glow.sharedMaterial = flameMaterial;
+                glow.startColor = new Color(tint.r, tint.g, tint.b, .85f);
+                glow.endColor = new Color(tint.r, tint.g, tint.b, 0f);
+                glow.startWidth = 2.3f;
+                glow.endWidth = .12f;
+                glow.numCapVertices = 4;
+                glow.positionCount = 2;
+                glow.SetPosition(0, position);
+                glow.SetPosition(1, position);
+            }
+            bolts.Add(new FlightBolt { Line = line, Glow = glow, Position = position, Direction = direction, Speed = speed,
                 Expires = flightTime + 1.65f, Friendly = friendly, PlayerShot = playerShot, Damage = damage });
             PlayEnemySound(friendly ? soldierShot : commanderShot, position, .54f, friendly ? 1.27f : .8f);
         }
@@ -1205,9 +1225,16 @@ namespace FarAwayHome.Gameplay
                 }
                 else
                 {
+                    bolt.Distance += Vector3.Distance(bolt.Position, next);
                     bolt.Position = next;
+                    var tail = next - bolt.Direction * Mathf.Min(bolt.Distance, bolt.PlayerShot ? 17f : 11f);
                     bolt.Line.SetPosition(0, next);
-                    bolt.Line.SetPosition(1, next - bolt.Direction * (bolt.PlayerShot ? 15f : 8f));
+                    bolt.Line.SetPosition(1, tail);
+                    if (bolt.Glow)
+                    {
+                        bolt.Glow.SetPosition(0, next);
+                        bolt.Glow.SetPosition(1, tail);
+                    }
                 }
             }
         }
@@ -1221,12 +1248,13 @@ namespace FarAwayHome.Gameplay
 
         void JetDamageImpact(Transform ship, Vector3 from, Vector3 to, float integrity)
         {
-            if (!ship || !flightBeam) return;
+            if (!ship || !EnsureIncidentParticleMaterials()) return;
             var root = ship.Find("Jet hull damage");
             if (!root)
             {
                 root = new GameObject("Jet hull damage").transform;
-                root.SetParent(ship,false);
+                root.gameObject.layer = ship.gameObject.layer;
+                root.SetParent(ship, false);
             }
             // Approximate contact on the nearest visible hull mesh, not the projectile endpoint.
             Vector3 point = ship.position;
@@ -1244,11 +1272,20 @@ namespace FarAwayHome.Gameplay
             Destroy(sparks.gameObject,1.2f);
             if (integrity <= .75f && !root.Find("Damaged hull sparks"))
                 JetDamageEmitter(root,"Damaged hull sparks",point,5f,new Color(1f,.48f,.08f),.12f,.55f,3f,true);
-            if (integrity <= .5f && !root.Find("Hull smoke"))
-                JetDamageEmitter(root,"Hull smoke",point,12f,new Color(.22f,.22f,.24f,.55f),.65f,1.8f,2f,false);
-            if (integrity <= .25f && !root.Find("Hull fire"))
+            if (integrity <= .78f && !root.Find("Hull smoke"))
             {
-                var fire=JetDamageEmitter(root,"Hull fire",point,28f,new Color(1f,.26f,.035f,.9f),.48f,.65f,2.5f,false);
+                var smoke = JetDamageEmitter(root, "Hull smoke", point, 20f,
+                    urbanSortie ? new Color(.29f,.26f,.25f,.76f) : new Color(.64f,.60f,.57f,.68f),
+                    2.2f, urbanSortie ? 3.9f : 2.65f, 5f, false);
+                smoke.GetComponent<ParticleSystemRenderer>().sharedMaterial = smokeMaterial;
+                var growth = smoke.sizeOverLifetime;
+                growth.enabled = true;
+                growth.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .5f, 1f, 2.6f));
+            }
+            if (integrity <= .43f && !root.Find("Hull fire"))
+            {
+                var fire = JetDamageEmitter(root, "Hull fire", point, 29f,
+                    new Color(1f,.39f,.075f,.95f), 1.9f, .82f, 8f, false);
                 var light=fire.gameObject.AddComponent<Light>();
                 light.type=LightType.Point; light.color=new Color(1f,.3f,.06f);
                 light.range=5f; light.intensity=2f; light.shadows=LightShadows.None;
@@ -1259,9 +1296,9 @@ namespace FarAwayHome.Gameplay
         ParticleSystem JetDamageEmitter(Transform root,string label,Vector3 point,float rate,Color color,float size,float lifetime,float speed,bool sparks)
         {
             var go=new GameObject(label);
-            go.layer=root.parent.gameObject.layer;
+            go.layer = root.gameObject.layer;
             go.transform.SetParent(root,false);
-            go.transform.SetPositionAndRotation(point,root.parent.rotation*Quaternion.Euler(0,180,0));
+            go.transform.SetPositionAndRotation(point, root.rotation * Quaternion.Euler(0, 180, 0));
             var ps=go.AddComponent<ParticleSystem>();
             ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             var main=ps.main;
@@ -1278,7 +1315,7 @@ namespace FarAwayHome.Gameplay
             gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.gray,1)},new[]{new GradientAlphaKey(1,0),new GradientAlphaKey(0,1)});
             fade.color=gradient;
             var renderer=ps.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial=flightBeam;
+            renderer.sharedMaterial = flameMaterial;
             renderer.renderMode=sparks?ParticleSystemRenderMode.Stretch:ParticleSystemRenderMode.Billboard;
             renderer.lengthScale=2.5f;
             ps.Play();
@@ -1324,13 +1361,48 @@ namespace FarAwayHome.Gameplay
         {
             PlayEnemySound(shipExplosion ? shipExplosion : boss ? commanderDeath : soldierDeath,
                 target.position, .64f, boss ? .84f : 1f, .45f);
+            var parent = orbit ? orbit.transform : group.transform;
+            int layer = urbanSortie ? target.gameObject.layer : OrbitalLayer;
+            EmitFlightBlast(parent, target.position, layer, boss ? 2f : 1f);
             var effect = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
-            if (!effect) { FlightSparks(target.position, false); return; }
-            var instance = Instantiate(effect, target.position, Quaternion.identity, orbit.transform);
+            if (!effect) return;
+            var instance = Instantiate(effect, target.position, Quaternion.identity, parent);
             instance.transform.localScale = Vector3.one * 2.9f;
             foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = urbanSortie ? target.gameObject.layer : OrbitalLayer;
             foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>()) if (!ps.isPlaying) ps.Play(false);
             Destroy(instance, 4f);
+        }
+
+        void EmitFlightBlast(Transform parent, Vector3 position, int layer, float scale)
+        {
+            if (!EnsureIncidentParticleMaterials()) return;
+            var blast = new GameObject("Flight blast fire and smoke").transform;
+            blast.gameObject.layer = layer;
+            blast.SetParent(parent, false);
+            blast.position = position;
+
+            var fire = JetDamageEmitter(blast, "Fireball", position, 0f, new Color(1f,.53f,.12f,.96f),
+                5.2f * scale, 1.3f, 8f * scale, false);
+            var smoke = JetDamageEmitter(blast, "Rolling smoke", position, 0f,
+                new Color(.49f,.42f,.39f,.72f), 6f * scale, urbanSortie ? 6f : 3.4f, 5f * scale, false);
+            smoke.GetComponent<ParticleSystemRenderer>().sharedMaterial = smokeMaterial;
+            var growth = smoke.sizeOverLifetime;
+            growth.enabled = true;
+            growth.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .55f, 1f, 2.3f));
+            var embers = JetDamageEmitter(blast, "Scattered embers", position, 0f, new Color(1f,.42f,.08f),
+                .28f * scale, 1.45f, 24f * scale, true);
+            Burst(fire, 22);
+            Burst(smoke, 26);
+            Burst(embers, 34);
+            Destroy(blast.gameObject, urbanSortie ? 6.3f : 3.7f);
+
+            static void Burst(ParticleSystem particles, int count)
+            {
+                var shape = particles.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = .7f;
+                particles.Emit(count);
+            }
         }
 
         void BeginReturn()

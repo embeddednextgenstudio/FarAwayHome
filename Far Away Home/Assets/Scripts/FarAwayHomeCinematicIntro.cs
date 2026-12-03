@@ -36,7 +36,19 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     GUIStyle m_Title, m_Subtitle, m_Prompt, m_Small;
     float m_Elapsed;
     bool m_Menu;
-    bool m_ModeSelection;
+    bool m_ModeSelection, m_ChapterMenu;
+    int m_ChapterIndex;
+    FreeRoamSession.MissionChapter m_Chapter;
+    static readonly (FreeRoamSession.MissionChapter chapter, string label)[] Chapters =
+    {
+        (FreeRoamSession.MissionChapter.StreetBattle, "Glass Meridian street battle"),
+        (FreeRoamSession.MissionChapter.BreachGates, "XR-7 Tandem and breach gates"),
+        (FreeRoamSession.MissionChapter.Airstrip, "Airstrip and city air defense"),
+        (FreeRoamSession.MissionChapter.Orbit, "Orbital dogfight"),
+        (FreeRoamSession.MissionChapter.Carrier, "Carrier boarding and reactor"),
+        (FreeRoamSession.MissionChapter.Recovery, "Crash site and flight recorder"),
+        (FreeRoamSession.MissionChapter.Epilogue, "Home epilogue and shower")
+    };
     bool m_Loading;
     bool m_Homecoming;
     bool m_Prologue;
@@ -64,6 +76,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_White.Apply();
         m_White.hideFlags = HideFlags.DontSave;
         m_Elapsed = 0f;
+        if (FreeRoamSession.ConsumeChapterMenuRequest())
+        {
+            m_StoryHandled = m_Menu = m_ModeSelection = m_ChapterMenu = true;
+            m_Elapsed = LogoEnd + TitleRevealSeconds;
+        }
         if (!OpeningStoryVideo)
         {
             var opening = Resources.Load<OpeningStoryVideoAsset>("IntroMenu/OpeningStory");
@@ -121,11 +138,21 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (m_Elapsed >= introEnd) m_Menu = true;
         var keyboard = Keyboard.current;
         var pad = Gamepad.current;
+        if (m_ChapterMenu && !m_Loading)
+        {
+            UpdateChapterMenu(keyboard, pad);
+            return;
+        }
         if (m_ModeSelection && !m_Loading && !m_Prologue)
         {
             if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
             {
                 m_ModeSelection = false;
+                return;
+            }
+            if (keyboard?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
+            {
+                OpenChapterMenu();
                 return;
             }
             if (keyboard?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
@@ -159,6 +186,41 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         }
         else if (m_ModeSelection) StartGame();
         else OpenModeSelection();
+    }
+
+    void OpenChapterMenu()
+    {
+        m_ChapterMenu = true;
+        InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+    }
+
+    void UpdateChapterMenu(Keyboard keyboard, Gamepad pad)
+    {
+        if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
+        {
+            m_ChapterMenu = false;
+            return;
+        }
+
+        int direction = 0;
+        if (keyboard?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true) direction--;
+        if (keyboard?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true) direction++;
+        if (direction != 0)
+        {
+            m_ChapterIndex = (m_ChapterIndex + direction + Chapters.Length) % Chapters.Length;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+        }
+
+        if (keyboard?.enterKey.wasPressedThisFrame == true || keyboard?.numpadEnterKey.wasPressedThisFrame == true ||
+            keyboard?.spaceKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+            StartChapter(m_ChapterIndex);
+    }
+
+    void StartChapter(int index)
+    {
+        m_Chapter = Chapters[index].chapter;
+        m_Homecoming = true;
+        StartGame();
     }
 
     void OpenModeSelection()
@@ -261,7 +323,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void BeginSelectedMode()
     {
-        if (m_Homecoming)
+        if (m_Homecoming && m_Chapter == FreeRoamSession.MissionChapter.FullMission)
         {
             InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
             m_Prologue = true;
@@ -291,7 +353,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_Prologue = false;
         PenalColonyCampaign.Selected = false;
         Time.timeScale = 1f;
-        FreeRoamSession.RequestHomecoming(m_Homecoming);
+        FreeRoamSession.RequestHomecoming(m_Homecoming, m_Chapter);
         m_Loading = true;
         StartCoroutine(LoadGame());
     }
@@ -438,10 +500,35 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             return;
         }
 
+        if (m_ChapterMenu)
+        {
+            DrawChapterMenu(w, h);
+            return;
+        }
+
         DrawMode(new Rect(w * .085f, h * .61f, w * .395f, h * .16f), "FREE ROAM", false);
         DrawMode(new Rect(w * .52f, h * .61f, w * .395f, h * .16f), "INVASION\nMISSION 01", true);
-        GUI.Label(new Rect(w * .08f, h * .81f, w * .84f, h * .12f),
-            "← / → OR D-PAD TO SELECT   ·   ENTER / SPACE / A TO START", m_Small);
+        var chapters = new Rect(w * .27f, h * .80f, w * .46f, h * .075f);
+        Fill(chapters, new Color(.02f, .20f, .30f, .95f));
+        if (GUI.Button(chapters, "MISSION 1 CHAPTERS", m_Small)) OpenChapterMenu();
+        GUI.Label(new Rect(w * .08f, h * .885f, w * .84f, h * .08f),
+            "← / → Select mode   ·   ↓ Chapters   ·   Enter / A Confirm", m_Small);
+    }
+
+    void DrawChapterMenu(float w, float h)
+    {
+        Fill(new Rect(0f, 0f, w, h), new Color(.008f, .025f, .049f, .97f));
+        GUI.Label(new Rect(w * .1f, h * .055f, w * .8f, h * .135f), "MISSION 1 CHAPTERS", m_Prompt);
+        for (int i = 0; i < Chapters.Length; i++)
+        {
+            var row = new Rect(w * .21f, h * (.20f + .085f * i), w * .58f, h * .073f);
+            Fill(row, i == m_ChapterIndex ? new Color(.02f, .32f, .44f) : new Color(.02f, .13f, .22f));
+            if (GUI.Button(row, Chapters[i].label, m_Small)) StartChapter(i);
+        }
+        var back = new Rect(w * .33f, h * .82f, w * .34f, h * .064f);
+        if (GUI.Button(back, "Back", m_Small)) m_ChapterMenu = false;
+        GUI.Label(new Rect(w * .06f, h * .90f, w * .88f, h * .07f),
+            "↑ / ↓ or D-pad to select   ·   Enter / A to start   ·   Esc / B to go back", m_Small);
     }
 
     void DrawCorridor(float width, float height, float elapsed)
