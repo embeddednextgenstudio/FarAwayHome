@@ -262,4 +262,26 @@ public sealed class FarAwayHomeMarsLakeV4Marker : MonoBehaviour
     [HideInInspector] public string PreviousTerrainAsset;
     [HideInInspector] public string GeneratedTerrainAsset;
 }
+internal sealed class FarAwayHomeMarsLakeV4BuildCleanup : UnityEditor.Build.IProcessSceneWithReport
+{
+    public int callbackOrder => 0;
+
+    public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, UnityEditor.Build.Reporting.BuildReport report)
+    {
+        if (report == null) return;
+
+        int removed = 0;
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            foreach (var marker in root.GetComponentsInChildren<FarAwayHomeMarsLakeV4Marker>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(marker);
+                removed++;
+            }
+        }
+
+        if (removed > 0) Debug.Log($"Removed {removed} editor-only Mars lake marker(s) from {scene.path} for the player build.");
+    }
+}
+
 #endif
