@@ -39,7 +39,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     static readonly Color MenuAmber = new(1f, .66f, .32f);
     float m_Elapsed;
     bool m_Menu;
-    bool m_ModeSelection, m_ChapterMenu;
+    bool m_ModeSelection, m_ChapterMenu, m_EuropaSelected;
     int m_ChapterIndex;
     FreeRoamSession.MissionChapter m_Chapter;
     static readonly (FreeRoamSession.MissionChapter chapter, string label)[] Chapters =
@@ -155,15 +155,20 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
                 m_ModeSelection = false;
                 return;
             }
+            if (keyboard?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true)
+            {
+                m_EuropaSelected = true;
+                InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+            }
             if (keyboard?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
             {
                 OpenChapterMenu();
                 return;
             }
             if (keyboard?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
-                { if (m_Homecoming) InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); m_Homecoming = false; }
+                { if (m_Homecoming) InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); m_Homecoming = false; m_EuropaSelected = false; }
             if (keyboard?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
-                { if (!m_Homecoming) InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); m_Homecoming = true; }
+                { if (!m_Homecoming) InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); m_Homecoming = true; m_EuropaSelected = false; }
         }
         bool confirm = (keyboard != null && (keyboard.enterKey.wasPressedThisFrame ||
             keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) ||
@@ -189,13 +194,26 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
                 else { m_Elapsed = introEnd; m_Menu = true; }
             }
         }
-        else if (m_ModeSelection) StartGame();
+        else if (m_ModeSelection)
+        {
+            if (m_EuropaSelected) OpenEuropa();
+            else StartGame();
+        }
         else OpenModeSelection();
+    }
+
+    void OpenEuropa()
+    {
+        if (m_Loading) return;
+        m_Loading = true;
+        InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+        EuropaDive.Launch();
     }
 
     void OpenChapterMenu()
     {
         m_ChapterMenu = true;
+        m_EuropaSelected = false;
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
     }
 
@@ -518,10 +536,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
         DrawMode(new Rect(w * .085f, h * .61f, w * .395f, h * .16f), "FREE ROAM", false);
         DrawMode(new Rect(w * .52f, h * .61f, w * .395f, h * .16f), "INVASION\nMISSION 01", true);
-        var chapters = new Rect(w * .27f, h * .80f, w * .46f, h * .075f);
+        var chapters = new Rect(w * .085f, h * .80f, w * .395f, h * .075f);
+        var europa = new Rect(w * .52f, h * .80f, w * .395f, h * .075f);
+        if (MenuButton(europa, "EUROPA DIVE", m_Small, MenuCyan, m_EuropaSelected)) OpenEuropa();
         if (MenuButton(chapters, "MISSION 1 CHAPTERS", m_Small, MenuAmber)) OpenChapterMenu();
         GUI.Label(new Rect(w * .08f, h * .885f, w * .84f, h * .08f),
-            "← / → Select mode   ·   ↓ Chapters   ·   Enter / A Confirm", m_Small);
+            "← / → Mars modes   ·   ↑ Europa   ·   ↓ Chapters   ·   Enter / A Confirm", m_Small);
     }
 
     void DrawChapterMenu(float w, float h)
@@ -608,7 +628,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void DrawMode(Rect rect, string label, bool homecoming)
     {
         var accent = homecoming ? MenuAmber : MenuCyan;
-        if (!MenuButton(rect, label, m_Prompt, accent, m_Homecoming == homecoming)) return;
+        if (!MenuButton(rect, label, m_Prompt, accent, !m_EuropaSelected && m_Homecoming == homecoming)) return;
         m_Homecoming = homecoming;
         StartGame();
     }

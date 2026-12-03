@@ -1,0 +1,11 @@
+Helix Skatepark asset credits
+
+Skate Pool in Downtown Durham, NC by Peter Katz
+https://skfb.ly/o8OEv
+CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/
+The source scan is retained for reference. The in-game bowl uses original geometry and materials.
+
+Skate by Tiago Lopes
+https://skfb.ly/oqZEo
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+The model is scaled and aligned for the NPC riders, with its supplied base-color texture.

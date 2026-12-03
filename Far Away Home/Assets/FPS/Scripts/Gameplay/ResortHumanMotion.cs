@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 namespace FarAwayHome.Gameplay
 {
     [DefaultExecutionOrder(350)]
@@ -7,6 +9,11 @@ namespace FarAwayHome.Gameplay
         public bool Seated,Exercise=true;
         internal bool Cardio, HandWeights, NormalizeHeight;
         internal Material EquipmentMaterial;
+        internal AnimationClip ActivityClip;
+        internal bool FloorExercise;
+        ActivityClipPlayback clipPlayback;
+        float clipTime;
+        Transform barbell;
         Transform leftHand, rightHand;
         public float Phase;
         Animator animator;
@@ -115,12 +122,25 @@ namespace FarAwayHome.Gameplay
                 if(!animator||!animator.isHuman||!animator.avatar||!animator.avatar.isValid)return;
                 wasEnabled=animator.enabled;animator.Rebind();animator.Update(0);
                 if (NormalizeHeight) FitStandingRig(animator, animator.transform);
+                if (ActivityClip)
+                    clipPlayback = new ActivityClipPlayback(animator, ActivityClip);
                 if (HandWeights)
                 {
                     leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
                     rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
-                    AddWeight(leftHand);
-                    AddWeight(rightHand);
+                    if (clipPlayback != null && leftHand && rightHand)
+                    {
+                        barbell = new GameObject("Training barbell").transform;
+                        barbell.SetParent(transform, false);
+                        WeightPart(barbell, Vector3.zero, new Vector3(1.47f, .036f, .036f));
+                        WeightPart(barbell, Vector3.right * .63f, new Vector3(.10f, .32f, .32f));
+                        WeightPart(barbell, Vector3.left * .63f, new Vector3(.10f, .32f, .32f));
+                    }
+                    else
+                    {
+                        AddWeight(leftHand);
+                        AddWeight(rightHand);
+                    }
                 }
                 handler=new HumanPoseHandler(animator.avatar,animator.transform);
                 handler.GetHumanPose(ref original);
@@ -136,7 +156,8 @@ namespace FarAwayHome.Gameplay
                 rightLeg=new CompanionRinseMotion.Limb(animator,HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg,HumanBodyBones.RightFoot);
                 basePosition=transform.position;baseRotation=transform.rotation;
                 if(!Seated&&Physics.Raycast(basePosition+Vector3.up*.45f,Vector3.down,out var floor,1.2f,~0,QueryTriggerInteraction.Ignore))basePosition.y=floor.point.y;
-                animator.enabled=false;ready=true;
+                animator.enabled = clipPlayback != null;
+                ready = true;
             }
             if(Time.unscaledTime>=nextDistance)
             {
@@ -144,6 +165,11 @@ namespace FarAwayHome.Gameplay
                 var camera=Camera.main;nearby=!camera||(camera.transform.position-basePosition).sqrMagnitude<75*75;
             }
             if(!nearby)return;
+            if (clipPlayback != null)
+            {
+                TickImportedExercise();
+                return;
+            }
             float cycle=(1-Mathf.Cos((Time.time+Phase)*1.7f))*.5f;
             float bend=Seated?.48f:0;
             for(int i=0;i<pose.muscles.Length;i++)
@@ -190,18 +216,113 @@ namespace FarAwayHome.Gameplay
                 GroundingError=Mathf.Abs(Mathf.Min(leftFoot.position.y,rightFoot.position.y)-.065f-basePosition.y);
             }
         }
+        void TickImportedExercise()
+        {
+            transform.SetPositionAndRotation(basePosition, baseRotation);
+            clipTime += Time.deltaTime;
+            clipPlayback.Sample(0, clipTime + Phase);
+            if (leftFoot && rightFoot)
+            {
+                float lowest = Mathf.Min(leftFoot.position.y, rightFoot.position.y);
+                if (FloorExercise && hips) lowest = Mathf.Min(lowest, hips.position.y - .10f);
+                transform.position += Vector3.up * (basePosition.y - lowest + .04f);
+            }
+
+            if (!barbell || !leftHand || !rightHand) return;
+            Vector3 axis = rightHand.position - leftHand.position;
+            if (axis.sqrMagnitude > .0001f)
+                barbell.SetPositionAndRotation((leftHand.position + rightHand.position) * .5f,
+                    Quaternion.FromToRotation(Vector3.right, axis));
+        }
+
         public void Restore()
         {
             if(!ready)return;
+            clipPlayback?.Dispose();
+            clipPlayback = null;
+            if (barbell) Destroy(barbell.gameObject);
             handler.SetHumanPose(ref original);transform.SetPositionAndRotation(basePosition,baseRotation);
             if(animator)animator.enabled=wasEnabled;
             handler.Dispose();handler=null;ready=false;
         }
         void OnDestroy()
         {
+            clipPlayback?.Dispose();
+            if (barbell) Destroy(barbell.gameObject);
             // The skeleton may already be destroyed. Only release the handler on teardown.
             if(handler!=null){handler.Dispose();handler=null;}
             ready=false;
+        }
+    }
+
+    // Activity scripts place the actor. Imported clips only supply the humanoid pose.
+    internal sealed class ActivityClipPlayback
+    {
+        readonly Animator animator;
+        readonly bool rootMotion, enabled;
+        readonly AnimatorCullingMode culling;
+        readonly AnimationClip[] clips;
+        readonly AnimationClipPlayable[] nodes;
+        PlayableGraph graph;
+        AnimationMixerPlayable mixer;
+
+        internal ActivityClipPlayback(Animator animator, params AnimationClip[] clips)
+        {
+            this.animator = animator;
+            this.clips = clips;
+            rootMotion = animator.applyRootMotion;
+            enabled = animator.enabled;
+            culling = animator.cullingMode;
+            animator.enabled = true;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            graph = PlayableGraph.Create("NPC activity clips");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            mixer = AnimationMixerPlayable.Create(graph, clips.Length);
+            AnimationPlayableOutput.Create(graph, "NPC activity pose", animator).SetSourcePlayable(mixer);
+            nodes = new AnimationClipPlayable[clips.Length];
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (!clips[i]) continue;
+                nodes[i] = AnimationClipPlayable.Create(graph, clips[i]);
+                nodes[i].SetApplyFootIK(false);
+                nodes[i].SetSpeed(0);
+                graph.Connect(nodes[i], 0, mixer, i);
+            }
+            graph.Play();
+        }
+
+        internal static AnimationClip Load(string path)
+        {
+            foreach (var clip in Resources.LoadAll<AnimationClip>(path))
+                if (clip.humanMotion && !clip.legacy && clip.length > 0f &&
+                    !clip.name.StartsWith("__preview__", System.StringComparison.Ordinal)) return clip;
+            return null;
+        }
+
+        internal void Sample(int index, float seconds, int blendIndex = -1, float blend = 0f, bool loop = true)
+        {
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (!clips[i]) continue;
+                float weight = i == index ? 1f - blend : i == blendIndex ? blend : 0f;
+                mixer.SetInputWeight(i, weight);
+                if (weight <= 0f) continue;
+                float time = loop ? Mathf.Repeat(seconds, clips[i].length) :
+                    Mathf.Clamp(seconds, 0f, Mathf.Max(0f, clips[i].length - .001f));
+                nodes[i].SetTime(time);
+            }
+            graph.Evaluate(0f);
+        }
+
+        internal void Dispose()
+        {
+            if (!graph.IsValid()) return;
+            graph.Destroy();
+            if (!animator) return;
+            animator.applyRootMotion = rootMotion;
+            animator.cullingMode = culling;
+            animator.enabled = enabled;
         }
     }
 }

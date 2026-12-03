@@ -82,6 +82,7 @@ namespace FarAwayHome.Gameplay
         }
         public int InviteCompanions()
         {
+            guests.RemoveAll(guest => !guest);
             int count=0;
             foreach(var ally in CompanionBedSleep.ActiveResidents.ToArray())
             {
@@ -95,8 +96,8 @@ namespace FarAwayHome.Gameplay
         }
         public void ReturnCompanions()
         {
-            foreach(var guest in guests.ToArray())if(guest)guest.EndSwim();
-            guests.Clear();
+            foreach (var guest in guests)
+                if (guest) guest.SwimToDeck();
         }
         public void Swim(PlayerCharacterController actor,CharacterController body,PlayerInputHandler input)
         {

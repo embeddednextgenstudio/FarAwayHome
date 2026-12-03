@@ -19,7 +19,12 @@ namespace FarAwayHome.Gameplay
         NavMeshAgent nav;
         bool followerEnabled,driverEnabled,companionEnabled,navEnabled,animatorEnabled;
         bool initialized;
-        float started;
+        float started, routeAngle, exitAt, exitDuration;
+        bool approachingEdge, returnToDeck;
+        Vector3 exitStart, exitTarget;
+        Transform head;
+        ActivityClipPlayback swimming;
+        static AnimationClip swimClip, treadClip, edgeClip;
         WaterActivityWardrobe clothing;
         GameObject stowedWeapon;
         bool restoreWeaponVisibility;
@@ -51,8 +56,21 @@ namespace FarAwayHome.Gameplay
         void Bind()
         {
             animator=GetComponentInChildren<Animator>();
-            if(!animator||!animator.isHuman||!Pool)return;
-            animatorEnabled=animator.enabled;animator.enabled=false;
+            if(!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid || !Pool) return;
+            animatorEnabled = animator.enabled;
+            swimClip ??= ActivityClipPlayback.Load("NpcSwimming/Swimming");
+            treadClip ??= ActivityClipPlayback.Load("NpcSwimming/Treading Water");
+            edgeClip ??= ActivityClipPlayback.Load("NpcSwimming/Swimming To Edge");
+            head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (swimClip && head)
+            {
+                swimming = new ActivityClipPlayback(animator, swimClip, treadClip, edgeClip);
+                started = Time.time;
+                routeAngle = Phase;
+                initialized = true;
+                return;
+            }
+            animator.enabled = false;
             leftArm=animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             rightArm=animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             leftForearm=animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
@@ -63,23 +81,56 @@ namespace FarAwayHome.Gameplay
             la=leftArm.localRotation;ra=rightArm.localRotation;
             lf=leftForearm.localRotation;rf=rightForearm.localRotation;
             ll=leftLeg.localRotation;rl=rightLeg.localRotation;
-            started=Time.time;initialized=true;
+            started = Time.time; routeAngle = Phase; initialized = true;
         }
         void LateUpdate()
         {
             if(!Pool)return;
             StowWeapon();
-            if(!leftArm||!rightArm||!leftLeg||!rightLeg){Bind();if(!leftArm||!rightArm||!leftLeg||!rightLeg)return;}
-            if(!initialized)return;
-            float t=(Time.time-started)*.15f+Phase;
+            if (!initialized) Bind();
+            if (!initialized) return;
+            float seconds = Time.time - started;
+            float rest = Mathf.Repeat(seconds + Phase * 7f, 20f);
+            float tread = swimming != null && treadClip && !approachingEdge
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(15f, 15.6f, rest)) *
+                  Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(18.8f, 18.2f, rest))
+                : 0f;
+            routeAngle += Time.deltaTime * .15f * (1f - tread);
+            float t = routeAngle;
             Vector2 radius = ShorelineRoute ? ShoreRadius : new Vector2(Pool.WaterSize.x * .30f, Pool.WaterSize.y * .23f);
             Vector2 center = ShorelineRoute ? ShoreCenter : Vector2.zero;
             var local=new Vector3(center.x + Mathf.Cos(t)*radius.x,Pool.Surface-.06f+Mathf.Sin(t*7)*.035f,center.y + Mathf.Sin(t)*radius.y);
             var direction=Pool.transform.TransformDirection(new Vector3(-Mathf.Sin(t)*radius.x,0,Mathf.Cos(t)*radius.y));
             var position=Pool.transform.TransformPoint(local);
-            var rotation=Quaternion.LookRotation(direction,Vector3.up)*Quaternion.Euler(90,0,0);
-            if(Pool.Waves){position.y=Pool.Waves.HeightAt(position)-.06f;rotation=Quaternion.FromToRotation(Vector3.up,Pool.Waves.NormalAt(position))*rotation;}
-            transform.SetPositionAndRotation(position,rotation);
+            float edgeTime = Time.time - exitAt;
+            if (approachingEdge)
+            {
+                position = Vector3.Lerp(exitStart, exitTarget, Mathf.Clamp01(edgeTime / exitDuration));
+                position.y = Pool.transform.TransformPoint(Vector3.up * Pool.Surface).y - .06f;
+                Vector3 edgeDirection = Vector3.ProjectOnPlane(exitTarget - exitStart, Vector3.up);
+                if (edgeDirection.sqrMagnitude > .001f) direction = edgeDirection;
+            }
+            var rotation = Quaternion.LookRotation(direction, Vector3.up);
+            if (swimming == null) rotation *= Quaternion.Euler(90, 0, 0);
+            if (Pool.Waves)
+            {
+                position.y = Pool.Waves.HeightAt(position) - .06f;
+                rotation = Quaternion.FromToRotation(Vector3.up, Pool.Waves.NormalAt(position)) * rotation;
+            }
+            transform.SetPositionAndRotation(position, rotation);
+            if (swimming != null)
+            {
+                if (approachingEdge && edgeClip)
+                    swimming.Sample(2, edgeTime / exitDuration * edgeClip.length, loop: false);
+                else swimming.Sample(0, seconds + Phase, 1, tread);
+                if (head) transform.position += Vector3.up * (position.y + .14f - head.position.y);
+            }
+            if (returnToDeck && edgeTime >= exitDuration)
+            {
+                EndSwim();
+                return;
+            }
+            if (swimming != null) return;
             float stroke=(Time.time-started)*3.2f+Phase;
             leftArm.localRotation=la*Quaternion.Euler(Mathf.Sin(stroke)*42,0,-28);
             rightArm.localRotation=ra*Quaternion.Euler(Mathf.Sin(stroke+Mathf.PI)*42,0,28);
@@ -88,13 +139,29 @@ namespace FarAwayHome.Gameplay
             leftLeg.localRotation=ll*Quaternion.Euler(Mathf.Sin(stroke*2)*11,0,0);
             rightLeg.localRotation=rl*Quaternion.Euler(-Mathf.Sin(stroke*2)*11,0,0);
         }
-        internal void FinishAmbientSwim()
+        internal void ApproachEdge(Vector3 target, float duration)
         {
-            if (animator) animator.enabled = animatorEnabled;
-            enabled = false;
-            initialized = false;
-            leftArm = rightArm = leftLeg = rightLeg = null;
+            if (!initialized || approachingEdge) return;
+            approachingEdge = true;
+            exitStart = transform.position;
+            exitTarget = target;
+            exitAt = Time.time;
+            exitDuration = Mathf.Max(.1f, duration);
         }
+
+        internal void SwimToDeck()
+        {
+            if (!Pool || !Pool.ExitPoint || !initialized)
+            {
+                EndSwim();
+                return;
+            }
+            float distance = Vector3.ProjectOnPlane(Pool.ExitPoint.position - transform.position, Vector3.up).magnitude;
+            ApproachEdge(Pool.ExitPoint.position, Mathf.Clamp(distance / 2f, 1.5f, 5f));
+            returnToDeck = true;
+        }
+
+        internal void FinishAmbientSwim() => enabled = false;
 
         void StowWeapon()
         {
@@ -115,7 +182,14 @@ namespace FarAwayHome.Gameplay
             restoreWeaponVisibility = false;
         }
 
-        void OnDisable() => RestoreWeapon();
+        void OnDisable()
+        {
+            RestoreWeapon();
+            swimming?.Dispose();
+            swimming = null;
+            if (initialized && animator) animator.enabled = animatorEnabled;
+            initialized = approachingEdge = returnToDeck = false;
+        }
         void OnDestroy()
         {
             RestoreWeapon();
@@ -130,7 +204,6 @@ namespace FarAwayHome.Gameplay
                 transform.SetPositionAndRotation(Pool.ExitPoint.position+Vector3.right*Mathf.Sin(Phase)*2,
                     Pool.ExitPoint.rotation);
             }
-            if(animator)animator.enabled=animatorEnabled;
             if(nav){if(NavMesh.SamplePosition(transform.position,out var h,2,NavMesh.AllAreas)){transform.position=h.position;nav.enabled=navEnabled;}}
             if(follower)follower.enabled=followerEnabled;
             if(driver)driver.enabled=driverEnabled;

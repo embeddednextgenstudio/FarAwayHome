@@ -6,19 +6,19 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using TMPro;
 namespace FarAwayHome.Gameplay {
-public sealed class LakeResortWorld:MonoBehaviour {
+public sealed partial class LakeResortWorld:MonoBehaviour {
  public GameObject[] Fish;public GameObject Dolphin,PlayerAvatar,FemalePatron;public AnimationClip[] FishSwim;public AnimationClip DolphinSwim;public Material WallMaterial,FloorMaterial;
  LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Register(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
  static void Loaded(Scene scene,LoadSceneMode mode){if(scene.name!="Main_Scene"||FindAnyObjectByType<LakeResortWorld>())return;var prefab=Resources.Load<LakeResortWorld>("LakeHelixResort");if(prefab)Instantiate(prefab);}
  void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>()); AddBeachCampfire(shore.GetComponent<MeshCollider>());}}
- void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
+ void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});if(skateparkArrival)entries.Add(new FieldTerminal.Location{Name="Helix Skatepark",Point=skateparkArrival});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
  Material Mat(string n,Color c,float smooth=.3f,float metallic=0){var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=n};m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",smooth);m.SetFloat("_Metallic",metallic);owned.Add(m);return m;}
  GameObject Box(string n,Vector3 p,Vector3 size,Material m,Transform parent=null,bool solid=true){var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=n;g.transform.SetParent(parent?parent:transform,false);g.transform.localPosition=p;g.transform.localScale=size;g.GetComponent<Renderer>().sharedMaterial=m;if(!solid)Destroy(g.GetComponent<Collider>());return g;}
  Transform Point(string n,Vector3 p,Transform parent=null){var t=new GameObject(n).transform;t.SetParent(parent?parent:transform,false);t.localPosition=p;return t;}
  void Label(string text,Vector3 p,float size,Transform parent=null){var t=Point(text,p,parent);var tmp=t.gameObject.AddComponent<TextMeshPro>();tmp.text=text;tmp.fontSize=size;tmp.alignment=TextAlignmentOptions.Center;tmp.color=new Color(.62f,.95f,.95f);tmp.textWrappingMode=TextWrappingModes.NoWrap;tmp.rectTransform.sizeDelta=new Vector2(20,3);}
  void Build(){sand=Mat("Helix warm mineral sand",new Color(.73f,.57f,.37f),.12f);stone=Mat("Helix mineral composite",new Color(.22f,.25f,.26f));metal=Mat("Helix brushed alloy",new Color(.13f,.18f,.2f),.6f,.6f);wood=Mat("Helix boardwalk",new Color(.25f,.15f,.09f));fabric=Mat("Helix turquoise upholstery",new Color(.04f,.32f,.35f));cyan=Mat("Helix illuminated wayfinding",new Color(.2f,.8f,.8f));cyan.EnableKeyword("_EMISSION");cyan.SetColor("_EmissionColor",new Color(.15f,.6f,.7f));
- if(WallMaterial){stone=new Material(WallMaterial);owned.Add(stone);}if(FloorMaterial){metal=new Material(FloorMaterial);owned.Add(metal);}SandTexture();Beach();Promenade();Gym();Wildlife();BakeNavigation();}
+ if(WallMaterial){stone=new Material(WallMaterial);owned.Add(stone);}if(FloorMaterial){metal=new Material(FloorMaterial);owned.Add(metal);}SandTexture();Beach();Promenade();Gym();BuildSkatepark();Wildlife();BakeNavigation();}
 
  // Exterior-only dressing, fitted to the nearest authored tower core at the resort.
  System.Collections.IEnumerator DressResortTower()
@@ -260,8 +260,24 @@ public sealed class LakeResortWorld:MonoBehaviour {
      new Vector3(-9,.36f,-2.8f), 1, false, true);
  AddGymPatron(ResortHumanMotion.PopulationModel(population, true, 1) ?? ResortHumanMotion.ClothedModel("Adventurer 1"),
      new Vector3(-3,.36f,-2.8f), 2, true, true);
+
+ AddStrengthPatron("Situps", -8f, 3, false, floorExercise: true);
+ AddStrengthPatron("Clean And Jerk", -2f, 4, true, floorExercise: false);
+ AddStrengthPatron("Snatch", 4f, 5, false, floorExercise: false);
+
+ void AddStrengthPatron(string activity, float x, int index, bool female, bool floorExercise)
+ {
+     var clip = ActivityClipPlayback.Load("NpcSports/" + activity);
+     if (!clip) return;
+     var model = ResortHumanMotion.PopulationModel(population, female, index) ??
+         (female ? ResortHumanMotion.ClothedModel("Adventurer 1") : PlayerAvatar);
+     Vector3 position = new Vector3(x, .12f, 7.6f);
+     Box("Training mat", position - Vector3.up * .06f, new Vector3(2f, .08f, 2.8f), fabric, building);
+     AddGymPatron(model, position, index, female, false, clip, floorExercise);
  }
- void AddGymPatron(GameObject prefab, Vector3 at, int index, bool female, bool cardio)
+ }
+ void AddGymPatron(GameObject prefab, Vector3 at, int index, bool female, bool cardio,
+     AnimationClip clip = null, bool floorExercise = false)
  {
      if (!prefab) return;
      var npc = Point("Fitness patron " + (index + 1), at, building);
@@ -272,7 +288,9 @@ public sealed class LakeResortWorld:MonoBehaviour {
      var motion = npc.gameObject.AddComponent<ResortHumanMotion>();
      motion.Phase = index * 1.7f;
      motion.Cardio = cardio;
-     motion.HandWeights = !cardio;
+     motion.HandWeights = !cardio && !floorExercise;
+     motion.ActivityClip = clip;
+     motion.FloorExercise = floorExercise;
      motion.NormalizeHeight = true;
      motion.EquipmentMaterial = stone;
      ResortHumanMotion.EnablePatronDialogue(npc.gameObject, index, female);
@@ -431,7 +449,7 @@ public sealed class LakeResortWorld:MonoBehaviour {
      controller.Setup(character, pool, beach, slot, true);
  }
  void Wildlife(){for(int i=0;i<18;i++){bool dolphin=i>=16;var prefab=dolphin?Dolphin:Fish!=null&&Fish.Length>0?Fish[i%Fish.Length]:null;if(!prefab)continue;var root=Point(dolphin?"Lake dolphin":"Lake schooling fish",Vector3.zero);var model=Instantiate(prefab,root);var bounds=new Bounds();bool first=true;foreach(var r in model.GetComponentsInChildren<Renderer>()){if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);r.shadowCastingMode=ShadowCastingMode.Off;}float length=Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);float scale=(dolphin?2.5f:.38f)/Mathf.Max(.01f,length);model.transform.localScale=Vector3.one*scale;model.transform.localPosition=-root.InverseTransformPoint(bounds.center)*scale;foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;var w=root.gameObject.AddComponent<LakeResortWildlife>();w.Lake=lake;w.Dolphin=dolphin;w.Phase=i*2.399f;w.SwimClip=dolphin?DolphinSwim:FishSwim!=null&&FishSwim.Length>0?FishSwim[i%FishSwim.Length]:null;}}
- void BakeNavigation(){var sources=new List<NavMeshBuildSource>();foreach(var c in GetComponentsInChildren<BoxCollider>())if(c.enabled)sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Box,transform=c.transform.localToWorldMatrix*Matrix4x4.Translate(c.center),size=c.size});foreach(var c in GetComponentsInChildren<MeshCollider>())sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Mesh,transform=c.transform.localToWorldMatrix,sourceObject=c.sharedMesh});var settings=NavMesh.GetSettingsByIndex(0);settings.overrideVoxelSize=true;settings.voxelSize=.15f;var data=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(transform.TransformPoint(new Vector3(-116,2,-42)),new Vector3(70,15,100)),Vector3.zero,Quaternion.identity);if(data){owned.Add(data);navigation.Add(NavMesh.AddNavMeshData(data));links.Add(NavMesh.AddLink(new NavMeshLinkData{startPosition=transform.TransformPoint(new Vector3(-123,.72f,-4)),endPosition=transform.TransformPoint(new Vector3(-123,.54f,-10)),width=2,bidirectional=true,agentTypeID=settings.agentTypeID,costModifier=-1,area=0}));}}
+ void BakeNavigation(){var sources=new List<NavMeshBuildSource>();foreach(var c in GetComponentsInChildren<BoxCollider>())if(c.enabled)sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Box,transform=c.transform.localToWorldMatrix*Matrix4x4.Translate(c.center),size=c.size});foreach(var c in GetComponentsInChildren<MeshCollider>())sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Mesh,transform=c.transform.localToWorldMatrix,sourceObject=c.sharedMesh});var settings=NavMesh.GetSettingsByIndex(0);settings.overrideVoxelSize=true;settings.voxelSize=.15f;var data=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(transform.TransformPoint(new Vector3(-116,2,-62)),new Vector3(70,15,146)),Vector3.zero,Quaternion.identity);if(data){owned.Add(data);navigation.Add(NavMesh.AddNavMeshData(data));links.Add(NavMesh.AddLink(new NavMeshLinkData{startPosition=transform.TransformPoint(new Vector3(-123,.72f,-4)),endPosition=transform.TransformPoint(new Vector3(-123,.54f,-10)),width=2,bidirectional=true,agentTypeID=settings.agentTypeID,costModifier=-1,area=0}));}}
  void OnDestroy(){foreach(var link in links)NavMesh.RemoveLink(link);foreach(var n in navigation)if(n.valid)n.Remove();foreach(var o in owned)if(o)Destroy(o);}
 }
 public sealed class ResortSwimPanel:MonoBehaviour {
@@ -581,7 +599,11 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
 
         if (phase == 2)
         {
-            if (Time.time < until) return;
+            if (Time.time < until)
+            {
+                if (until - Time.time <= 2.2f) swimmer.ApproachEdge(entry, until - Time.time);
+                return;
+            }
             swimmer.FinishAmbientSwim();
             stride.enabled = true;
             transform.SetPositionAndRotation(entry, Quaternion.identity);

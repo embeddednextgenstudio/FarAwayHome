@@ -1,0 +1,24 @@
+Europa model credits
+
+Alien Fish (animated) by Jungle Jim
+https://skfb.ly/pDVUJ
+https://creativecommons.org/licenses/by/4.0/
+
+Tillapia Buttikoferi fish by Ra_in_coat
+https://skfb.ly/XLqG
+https://creativecommons.org/licenses/by/4.0/
+
+Submarine by IrisProcess
+https://skfb.ly/oPtNo
+https://creativecommons.org/licenses/by/4.0/
+
+Manta Ray Birostris (animated) by Violaine
+https://skfb.ly/FDy8
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+The models were fitted to Europa's world scale, positioned and rotated for gameplay, and assigned Unity materials using their supplied color textures. The tilapia source was converted from Blender to FBX.
+Ice planet with procedural textures by imperioame
+https://skfb.ly/oxELK
+https://creativecommons.org/licenses/by/4.0/
+
+The supplied ice-world color texture is mapped to a Unity sphere for the Europa arrival shot.
