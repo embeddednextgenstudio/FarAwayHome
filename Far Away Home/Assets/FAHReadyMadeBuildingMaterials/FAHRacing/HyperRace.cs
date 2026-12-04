@@ -32,7 +32,6 @@ namespace FAH.Racing
   const int StartRow = 2, CloseRow = 3;
   GUIStyle menuButton, focusedMenuButton;
   float startTime;
-  bool introPlaying, watchedIntro;
   string notice="";
   class Circuit { public string name; public Vector3[] p=new Vector3[N]; public float[] d=new float[N+1]; }
   class Racer { public Transform craft; public string name; public float distance,speed,lane,finish=-1; public int gates; public float bank, energy=1f, splitAt, lastSplit, bestSplit; public bool boosting; }
@@ -189,17 +188,11 @@ namespace FAH.Racing
    dialogue=false;racing=true;results=false;player.gameObject.SetActive(false);
    Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;
    UpdateRaceCamera(racers[0]);
-   if (!watchedIntro)
-   {
-    introPlaying = AnimeStoryPlayback.TryPlay(gameObject.scene, "HyperRacingIntro", StartCountdown);
-    watchedIntro = introPlaying;
-   }
-   if (!introPlaying) StartCountdown();
+   StartCountdown();
   }
 
   void StartCountdown()
   {
-   introPlaying = false;
    if (!racing || !isActiveAndEnabled) return;
    startTime = Time.time+3f;
    StartRaceAudio();
@@ -226,7 +219,6 @@ namespace FAH.Racing
     return;
    }
    if(!racing){if((k?.rKey.wasPressedThisFrame==true||pad?.buttonNorth.wasPressedThisFrame==true) && Nearby(out var actor))OpenDialogue(actor);return;}
-   if (introPlaying) return;
    if(k?.vKey.wasPressedThisFrame==true || pad?.rightStickButton.wasPressedThisFrame==true){cockpit=!cockpit;cameraReady=false;}
    if(cancel){Return();return;}
    if (results)
@@ -258,7 +250,7 @@ namespace FAH.Racing
   int Rank(Racer p){int rank=1;foreach(var r in racers)if(r!=p && (p.finish>=0?r.finish>=0 && r.finish<p.finish:r.finish>=0 || r.distance>p.distance))rank++;return rank;}
   void OnGUI()
   {
-   if(!ready || introPlaying)return;
+   if(!ready)return;
    if(dialogue)
    {
     DrawRegistrarMenu();
@@ -366,11 +358,6 @@ namespace FAH.Racing
   void Return()
   {
    if(!racing)return;racing=false;results=false;SetCircuitVisibility(false);
-   if (introPlaying)
-   {
-    introPlaying = false;
-    AnimeStoryPlayback.Cancel(StartCountdown);
-   }
    if(raceCamera)
    {
     raceCamera.enabled=false;

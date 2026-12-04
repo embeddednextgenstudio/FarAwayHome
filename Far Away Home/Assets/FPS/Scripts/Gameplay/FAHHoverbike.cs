@@ -35,7 +35,6 @@ namespace FarAwayHome.Gameplay
         int m_LastExitFrame = -1;
         int m_MountedFrame = -1;
         GUIStyle m_PromptStyle;
-        TunnelRideFilm m_TunnelFilm;
 
         internal static FAHHoverbike PlayerRide { get; private set; }
         public bool IsDriving => m_Player != null;
@@ -94,7 +93,6 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
-            if (m_TunnelFilm && m_TunnelFilm.Showing) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
             if (m_Team.IsEscorting)
@@ -150,9 +148,7 @@ namespace FarAwayHome.Gameplay
             PlayerRide = this;
             vehicleInput=driver.GetComponent<PlayerInputHandler>();
             vehicleInput?.SetMountedControl(this,GameplayControlContext.Hovercraft);
-            if (!m_TunnelFilm) m_TunnelFilm = gameObject.AddComponent<TunnelRideFilm>();
             mountedInvasion = FindAnyObjectByType<MarsInvasion>();
-            if (!mountedInvasion || !mountedInvasion.IsInvasionTransport(this)) m_TunnelFilm.BeginRide();
             m_PlayerControllerEnabled = driver.enabled;
             bool hasPassengerSeat = !SoloVariant && PassengerSeat.Seat && PassengerSeat.Seat != DriverSeat.Seat &&
                 (PassengerSeat.Seat.position - DriverSeat.Seat.position).sqrMagnitude >= .65f * .65f;
@@ -176,7 +172,6 @@ namespace FarAwayHome.Gameplay
         void FixedUpdate()
         {
             if (!HasDriver) return;
-            if (IsDriving && m_TunnelFilm && m_TunnelFilm.HoldBike(m_Crew.Passenger)) return;
             float dt = Time.fixedDeltaTime;
             float desiredSpeed = m_Braking ? 0f : m_Throttle * TopSpeed * (m_Throttle < 0f ? .26f : 1f);
             m_Speed = Mathf.MoveTowards(m_Speed, desiredSpeed, (m_Braking ? 21f : 9f) * dt);
@@ -229,7 +224,7 @@ namespace FarAwayHome.Gameplay
             }
             m_Crew.UpdateSeating();
             if (IsDriving) UpdateRiderView();
-            if (IsDriving && !m_Crew.AllyDriving && (!m_TunnelFilm || !m_TunnelFilm.Showing) && !PhotoMode.CapturesInput && Time.timeScale > 0f &&
+            if (IsDriving && !m_Crew.AllyDriving && !PhotoMode.CapturesInput && Time.timeScale > 0f &&
                 (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this))) TickPassengerGunner();
         }
 
@@ -283,7 +278,6 @@ namespace FarAwayHome.Gameplay
             vehicleInput?.ClearMountedControl(this);
             if (m_Escort) m_Escort.StopEscort();
             m_Escort=null;
-            if (m_TunnelFilm) m_TunnelFilm.EndRide();
             var driver = m_Player;
             m_LastExitFrame = Time.frameCount;
             mountedInvasion = null;
@@ -341,7 +335,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (m_Team.IsEscorting || FieldTerminal.CapturesInput || (m_TunnelFilm && m_TunnelFilm.Showing) ||
+            if (m_Team.IsEscorting || FieldTerminal.CapturesInput ||
                 PhotoMode.IsActive || !vehicleInput || (!IsDriving && !vehicleInput.OwnsContextInteraction(this))) return;
             string use = vehicleInput.BindingName(UnifiedControl.Interact, vehicleInput.UsesGamepad);
             string crewCommand = vehicleInput.BindingName(UnifiedControl.Companion, vehicleInput.UsesGamepad);

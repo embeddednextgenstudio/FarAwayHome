@@ -36,7 +36,10 @@ namespace FarAwayHome.SpaceTravel
         bool landAfterLaunch;
         StarMapCatalog navigationCatalog;
         FreeRoamSession navigationSession;
-        FAHSpaceport sidonPort, relayPort, approachPort, hologramArrival;
+        FAHSpaceport sidonPort, relayPort, europaPort, approachPort, hologramArrival;
+        Material europaIce, europaTrim;
+        float hyperProgress = -1f;
+        bool OverEuropa => europaPort && (approachPort ? approachPort == europaPort : CurrentPort == europaPort);
         SidonSurface sidon;
         FAHNavigationHolograms navigationHolograms;
         bool OverSidon => sidonPort && (approachPort ? approachPort==sidonPort : CurrentPort==sidonPort);
@@ -81,6 +84,8 @@ namespace FarAwayHome.SpaceTravel
         string LandingBlock(string id)
         {
             if (!NavigationReady()) return "Navigation is unavailable in the current mission or flight state.";
+            if (id == EuropaDive.SiteId && !europaPort)
+                return Resources.Load<Texture2D>("EuropaModels/EuropaIceColor") ? null : "Europa landing data is unavailable.";
             if (id==SidonSurface.SiteId && !sidonPort)
                 return Resources.Load<Texture2D>("Sidon/AlienLandscape") ? null : "Earth landing data is unavailable.";
             if (id==OrbitalStationHub.SiteId && !relayPort)
@@ -88,7 +93,7 @@ namespace FarAwayHome.SpaceTravel
             var port = NavigationPort(id);
             if (!port || !port.isActiveAndEnabled || !port.LandingAnchor || !port.PlayerArrival)
                 return "This landing corridor has no active port.";
-            return State == FlightState.Docked && port == CurrentPort ? "The Vesper is already docked here." : null;
+            return State == FlightState.Docked && port == CurrentPort && port != europaPort ? "The Vesper is already docked here." : null;
         }
 
         FAHSpaceport NavigationPort(string id)
@@ -99,7 +104,64 @@ namespace FarAwayHome.SpaceTravel
             if (site == null || site.scene != gameObject.scene.name || !Application.CanStreamedLevelBeLoaded(site.scene))
                 return null;
             return id switch { "helix" => FirstSpaceport, "meridian" => SecondSpaceport,
-                SidonSurface.SiteId => EnsureSidonPort(), OrbitalStationHub.SiteId => EnsureRelayPort(), _ => null };
+                SidonSurface.SiteId => EnsureSidonPort(), OrbitalStationHub.SiteId => EnsureRelayPort(),
+                EuropaDive.SiteId => EnsureEuropaPort(), _ => null };
+        }
+
+        bool DepartEarthByShip(Transform actor) =>
+            Player == actor && sidonPort && CurrentPort == sidonPort && State == FlightState.Docked &&
+            SidonSurface.Contains(actor.position);
+
+        string SurfaceTravelBlock(Transform actor, string site)
+        {
+            if (Player != actor || !ExteriorShip || !InteriorArrival || IsBusy || Aboard ||
+                State != FlightState.Docked || !CurrentPort)
+                return "Board an available ship to plot a route.";
+            var destination = NavigationPort(site);
+            if (!destination) return "The destination is unavailable.";
+            return destination == CurrentPort && destination != europaPort ? "You are already here." : null;
+        }
+
+        bool TravelFromSurface(Transform actor, string site)
+        {
+            if (SurfaceTravelBlock(actor, site) != null || !Board(CurrentPort)) return false;
+            navigationSession = FindAnyObjectByType<FreeRoamSession>();
+            var destination = NavigationPort(site);
+            if (destination != europaPort) hologramArrival = destination;
+            ConfirmNavigation(site);
+            return IsBusy || (europaPort && CurrentPort == europaPort);
+        }
+
+        FAHSpaceport EnsureEuropaPort()
+        {
+            if (europaPort) return europaPort;
+            var iceTexture = Resources.Load<Texture2D>("EuropaModels/EuropaIceColor");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!iceTexture || !shader) return null;
+            europaIce = new Material(shader) { mainTexture = iceTexture, color = new Color(.67f, .83f, .95f) };
+            europaTrim = new Material(shader) { color = new Color(.22f, .84f, 1f) };
+            var sector = Anchor(transform, "Europa ice field", Vector3.zero);
+            sector.SetPositionAndRotation(new Vector3(11000f, 0f, 6800f), Quaternion.identity);
+            europaPort = CreateRemotePort(sector, "Europa Research Station", europaIce, europaTrim);
+            PortPart(sector, "Ice sheet", new Vector3(0f, -1.6f, 0f), new Vector3(1800f, 2f, 1800f), europaIce);
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = i * Mathf.PI / 6f;
+                PortPart(sector, "Ice ridge", new Vector3(Mathf.Cos(angle) * 112f, 4f, Mathf.Sin(angle) * 112f),
+                    new Vector3(11f + i % 4 * 3f, 9f + i % 3 * 5f, 22f), europaIce);
+            }
+            return europaPort;
+        }
+
+        void BeginEuropaDive()
+        {
+            EuropaDive.LaunchFromOrbit(gameObject.scene, () =>
+            {
+                if (!this) return;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                Launch();
+            });
         }
 
         FAHSpaceport EnsureSidonPort()
@@ -146,9 +208,9 @@ namespace FarAwayHome.SpaceTravel
 
         string PortId(FAHSpaceport port) => !port ? null : port == FirstSpaceport ? "helix" :
             port == SecondSpaceport ? "meridian" : port == sidonPort ? SidonSurface.SiteId :
-            port == relayPort ? OrbitalStationHub.SiteId : null;
+            port == relayPort ? OrbitalStationHub.SiteId : port == europaPort ? EuropaDive.SiteId : null;
 
-        int TravelSector(FAHSpaceport port) => !port ? 0 : port==sidonPort ? 1 : port==relayPort ? 2 : 0;
+        int TravelSector(FAHSpaceport port) => !port ? 0 : port==sidonPort ? 1 : port==relayPort ? 2 : port==europaPort ? 3 : 0;
 
         void PlotLanding(string site)
         {
@@ -162,7 +224,7 @@ namespace FarAwayHome.SpaceTravel
             var port = NavigationPort(site);
             if (!port) return;
             plottedLanding = site;
-            navigationSession.SaveNow();
+            if (navigationSession) navigationSession.SaveNow();
         }
 
         void ConfirmNavigation(string site)
@@ -170,6 +232,13 @@ namespace FarAwayHome.SpaceTravel
             if (LandingBlock(site) != null) return;
             PlotLanding(site);
             if (plottedLanding!=site) return;
+            if (site == EuropaDive.SiteId && CurrentPort == europaPort && State == FlightState.Docked)
+            {
+                plottedLanding = null;
+                hologramArrival = null;
+                BeginEuropaDive();
+                return;
+            }
             if (State == FlightState.InOrbit) Land(NavigationPort(site));
             else
             {
@@ -250,9 +319,6 @@ namespace FarAwayHome.SpaceTravel
             if (!ExteriorShip) return;
             var parts = ExteriorShip.GetComponentsInChildren<Renderer>();
             if (parts.Length == 0) return;
-            exteriorMeshes = parts;
-            exteriorMeshEnabled = new bool[parts.Length];
-            for (int i = 0; i < parts.Length; i++) exteriorMeshEnabled[i] = parts[i].enabled;
             var sounds = Resources.Load<GameObject>("WorldAdditions/spaceship-audio");
             var cue = sounds ? sounds.transform.Find("Interceptor") : null;
             var fallback = cue ? cue.GetComponent<AudioSource>() : null;
@@ -275,6 +341,9 @@ namespace FarAwayHome.SpaceTravel
                 hull.center = ExteriorShip.InverseTransformPoint(bounds.center);
                 hull.size = ExteriorShip.InverseTransformVector(bounds.size);
             }
+            exteriorMeshes = InstallJetExterior(parts);
+            exteriorMeshEnabled = new bool[exteriorMeshes.Length];
+            for (int i = 0; i < exteriorMeshes.Length; i++) exteriorMeshEnabled[i] = exteriorMeshes[i].enabled;
             galaxy = Resources.Load<Material>("WorldAdditions/invasion-galaxy-sky");
         }
 
@@ -327,7 +396,7 @@ namespace FarAwayHome.SpaceTravel
 
         void UpdateCamera()
         {
-            bool flyby = State == FlightState.Launching || State == FlightState.Landing;
+            bool flyby = State == FlightState.Launching || State == FlightState.Landing || State == FlightState.Hypertravel;
             bool inside = cockpitView && !flyby;
             if (flyby)
             {
@@ -351,7 +420,7 @@ namespace FarAwayHome.SpaceTravel
                     exteriorMeshes[i].enabled = !inside && exteriorMeshEnabled[i];
             if (engine) engine.pitch = .8f + Mathf.Abs(speed) / 300f;
             var sky = flightCamera.GetComponent<Skybox>();
-            sky.material=ExteriorShip.position.y>320f ? galaxy : OverSidon && sidon ? sidon.Sky : null;
+            sky.material = ExteriorShip.position.y > 320f || OverEuropa ? galaxy : OverSidon && sidon ? sidon.Sky : null;
             sky.enabled=sky.material;
             bool closeToStation=relayPort && (approachPort==relayPort || (CurrentPort==relayPort &&
                 (ExteriorShip.position-relayPort.TouchdownPoint).sqrMagnitude<800f*800f));
@@ -388,12 +457,21 @@ namespace FarAwayHome.SpaceTravel
 
         void OnEnable()
         {
+            FieldTerminal.DepartEarthByShip = DepartEarthByShip;
+            FieldTerminal.SurfaceShipBlock = SurfaceTravelBlock;
+            FieldTerminal.StartSurfaceShipRoute = TravelFromSurface;
             FreeRoamSession.CaptureShip += CaptureFlight;
             FreeRoamSession.RestoreShip += RestoreFlight;
         }
 
         void OnDisable()
         {
+            if (FieldTerminal.StartSurfaceShipRoute == TravelFromSurface)
+            {
+                FieldTerminal.DepartEarthByShip = null;
+                FieldTerminal.SurfaceShipBlock = null;
+                FieldTerminal.StartSurfaceShipRoute = null;
+            }
             FreeRoamSession.CaptureShip -= CaptureFlight;
             FreeRoamSession.RestoreShip -= RestoreFlight;
             var terminal = FieldTerminal.Instance;
@@ -402,6 +480,7 @@ namespace FarAwayHome.SpaceTravel
             approachPort = null;
             hologramArrival = null;
             ReleaseHelm();
+            hyperProgress = -1f;
             EndOrbitalPatrol();
         }
 
@@ -443,11 +522,80 @@ namespace FarAwayHome.SpaceTravel
             return Mathf.Abs(local.x) <= 52f && Mathf.Abs(local.z) <= 52f && Mathf.Abs(local.y) <= 10f;
         }
 
-        IEnumerator Approach(Vector3 end, Quaternion rotation)
+        Renderer[] InstallJetExterior(Renderer[] previous)
+        {
+            var prefab = PlayerJet.LoadPrefab();
+            if (!prefab)
+            {
+                Debug.LogError("Player jet prefab unavailable for orbital travel.", this);
+                return previous;
+            }
+
+            // Keep the ship root and docking clearance for existing Free Roam saves.
+            var jet = MakeOrbitVisual(prefab, "Player jet exterior", 14f, ExteriorShip);
+            var meshes = jet.GetComponentsInChildren<Renderer>();
+            if (meshes.Length == 0)
+            {
+                Destroy(jet.gameObject);
+                Debug.LogError("Player jet prefab contains no active renderers.", this);
+                return previous;
+            }
+
+            var bounds = meshes[0].bounds;
+            foreach (var mesh in meshes)
+            {
+                bounds.Encapsulate(mesh.bounds);
+                mesh.gameObject.layer = previous[0].gameObject.layer;
+            }
+            jet.position += Vector3.up * (ExteriorShip.position.y - bounds.min.y - keelHeight);
+            foreach (var renderer in previous) renderer.enabled = false;
+            return meshes;
+        }
+
+        IEnumerator Hypertravel()
+        {
+            State = FlightState.Hypertravel;
+            PlayShipCue(SciFiSoundBank.Cue.Launch, .6f);
+            Vector3 origin = ExteriorShip.position;
+            Vector3 heading = ExteriorShip.forward;
+            const float duration = 2.4f;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                hyperProgress = t / duration;
+                float displacement = hyperProgress * hyperProgress * hyperProgress * 12000f;
+                ExteriorShip.position = origin + heading * displacement;
+                ExteriorShip.position = new Vector3(ExteriorShip.position.x, Mathf.Max(origin.y, 900f), ExteriorShip.position.z);
+                yield return null;
+            }
+            hyperProgress = -1f;
+        }
+
+        void DrawHypertravel()
+        {
+            var matrix = GUI.matrix;
+            var tint = GUI.color;
+            var center = new Vector2(Screen.width * .5f, Screen.height * .45f);
+            float strength = Mathf.SmoothStep(0f, 1f, hyperProgress * 3f);
+            float flash = Mathf.SmoothStep(0f, .9f, Mathf.InverseLerp(.82f, 1f, hyperProgress));
+            for (int i = 0; i < 38; i++)
+            {
+                float radius = 65f + Mathf.Repeat(i * .317f + hyperProgress * (1f + strength), 1f) * Screen.width * .55f;
+                GUI.color = new Color(.56f, .84f, 1f, strength * (.18f + i % 4 * .12f));
+                GUIUtility.RotateAroundPivot(i * 137.508f, center);
+                GUI.DrawTexture(new Rect(center.x + radius, center.y, 26f + radius * .22f * strength, 1f + strength * 2f),
+                    Texture2D.whiteTexture);
+                GUI.matrix = matrix;
+            }
+            GUI.color = new Color(.65f, .86f, 1f, flash);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = tint;
+        }
+
+        IEnumerator Approach(Vector3 end, Quaternion rotation, float durationScale = 1f)
         {
             Vector3 start = ExteriorShip.position;
             Quaternion initial = ExteriorShip.rotation;
-            float duration = Mathf.Max(.1f, TransitionSeconds);
+            float duration = Mathf.Max(.1f, TransitionSeconds * durationScale);
             for (float t = 0; t < duration; t += Time.deltaTime)
             {
                 float u = Mathf.SmoothStep(0, 1, t / duration);
@@ -502,6 +650,7 @@ namespace FarAwayHome.SpaceTravel
                 return;
             }
             if (!AtHelm || !flightCamera) return;
+            if (hyperProgress >= 0f) DrawHypertravel();
             string status=IsBusy ? "VESPER-9  ·  "+State+(approachPort ? "  ·  "+approachPort.DisplayName : "") :
                 "VESPER-9  ·  "+speed.ToString("F0")+" m/s  |  F / Y · Destination holograms";
             GUI.Box(new Rect(12,Screen.height-68,466,36),status);

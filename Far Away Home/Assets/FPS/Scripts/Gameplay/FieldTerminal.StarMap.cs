@@ -17,6 +17,10 @@ namespace FarAwayHome.Gameplay
         string starPort, starRoute;
         bool starOrbit, starFromHub;
 
+        public static Func<Transform, bool> DepartEarthByShip;
+        public static Func<Transform, string, string> SurfaceShipBlock;
+        public static Func<Transform, string, bool> StartSurfaceShipRoute;
+
         void OpenDirectPlanetNavigation()
         {
             var session = FindAnyObjectByType<FreeRoamSession>();
@@ -34,22 +38,31 @@ namespace FarAwayHome.Gameplay
                 return "Disembark before travelling.";
             if (MarsInvasion.CapturesInput || MarsInvasion.PreventsRest(Player.transform.position))
                 return "Clear the current battle before travelling.";
-            return destination is "helix" or "meridian" or "sidon-valley" or OrbitalStationHub.SiteId
+            if (UsesShipRoute(destination))
+                return SurfaceShipBlock != null
+                    ? SurfaceShipBlock(Player.transform, destination)
+                    : "Orbital transport is unavailable.";
+            return destination is "helix" or "meridian" or OrbitalStationHub.SiteId
                 ? null : "No public route is available.";
         }
+
+        bool UsesShipRoute(string site) =>
+            site is SidonSurface.SiteId or EuropaDive.SiteId ||
+            DepartEarthByShip?.Invoke(Player.transform) == true;
 
         void TravelFromHub(FreeRoamSession session, string site)
         {
             if (!session || DirectTravelBlock(site) != null) return;
+            if (UsesShipRoute(site))
+            {
+                if (StartSurfaceShipRoute?.Invoke(Player.transform, site) != true)
+                    session.Notify("The ship could not start this route.");
+                return;
+            }
             Vector3 arrival;
             string name;
             switch (site)
             {
-                case "sidon-valley":
-                    if (!SidonSurface.Ensure()) { session.Notify("Canopy Landing is unavailable."); return; }
-                    arrival = SidonSurface.Landing + new Vector3(-13f, .1f, -4f);
-                    name = "Canopy Landing · Earth";
-                    break;
                 case OrbitalStationHub.SiteId:
                     if (!OrbitalStationHub.Ensure()) { session.Notify("The orbital station is unavailable."); return; }
                     arrival = OrbitalStationHub.Dock + Vector3.up * .25f;

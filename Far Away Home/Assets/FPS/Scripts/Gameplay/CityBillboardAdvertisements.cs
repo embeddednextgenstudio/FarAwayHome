@@ -196,8 +196,7 @@ namespace FarAwayHome.Gameplay
             int index = (epoch + screen.Offset) % playlist.Count;
             var ad = playlist[index];
             float elapsed = clock - epoch * SlotSeconds;
-            int frame = Mathf.Min(Columns*Rows-1,Mathf.FloorToInt(elapsed / ad.Duration * Columns*Rows));
-            SetFrame(ad,frame);
+            SetFrame(ad, 0);
             if (screen.Slot == index) return;
             screen.Front.sharedMaterial = screen.Back.sharedMaterial = ad.Surface;
             screen.Slot = index;

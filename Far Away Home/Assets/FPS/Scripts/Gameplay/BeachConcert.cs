@@ -118,7 +118,9 @@ namespace FarAwayHome.Gameplay
             var board=new GameObject("Now performing");board.transform.SetParent(transform,false);board.transform.localPosition=new Vector3(0,2.6f,3.48f);
             title=board.AddComponent<TextMeshPro>();title.fontSize=3;title.alignment=TextAlignmentOptions.Center;title.rectTransform.sizeDelta=new Vector2(16,2);title.text="ALL EYES ON ME / GIRLPOWER";
             // Connect the original dock to the concert without cutting across the swim beach.
-            Box("North shore promenade",new Vector3(-8,.02f,-23),new Vector3(4,.24f,46),steel);
+            var path = Box("North shore promenade", new Vector3(-8,.02f,-23), new Vector3(4,.24f,46), steel);
+            var boardwalk = LakeResortWorld.CreateLakeSurface("Boardwalk", .19f, owned);
+            LakeResortWorld.AddBoardwalkTop(path.transform, boardwalk, owned, false);
             console=Box("Concert song selector",new Vector3(-8,.95f,-8),new Vector3(.9f,1.5f,.45f),black).transform;
             Label("E / X · NEXT SONG",new Vector3(-8,2.1f,-8.3f),2);
         }

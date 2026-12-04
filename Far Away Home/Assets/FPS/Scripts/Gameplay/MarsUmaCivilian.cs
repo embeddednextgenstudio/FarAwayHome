@@ -26,6 +26,7 @@ namespace FarAwayHome.Gameplay
         internal bool StreetFallback;
         internal bool PassiveDialogue;
         internal bool DialogueFemale;
+        internal bool? DialogueVoiceFemaleOverride;
         internal string DialogueName;
         internal string DialogueLabel => string.IsNullOrEmpty(DialogueName) ? "Resident" : DialogueName;
         internal int CityDistrict = -1;
@@ -485,8 +486,8 @@ namespace FarAwayHome.Gameplay
         {
             var avatar = GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>();
             string race = avatar ? avatar.activeRace.name : null;
-            bool female = string.IsNullOrEmpty(race) ? DialogueFemale :
-                race.IndexOf("female", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            bool female = DialogueVoiceFemaleOverride ?? (string.IsNullOrEmpty(race) ? DialogueFemale :
+                race.IndexOf("female", System.StringComparison.OrdinalIgnoreCase) >= 0);
             var clip = line.Record(female);
             if (!clip) return 0f;
             if (!ambientVoice)

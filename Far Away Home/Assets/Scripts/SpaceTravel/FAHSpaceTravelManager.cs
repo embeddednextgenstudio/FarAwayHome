@@ -11,7 +11,7 @@ namespace FarAwayHome.SpaceTravel
     /// </summary>
     public sealed partial class FAHSpaceTravelManager : MonoBehaviour
     {
-        public enum FlightState { Docked, Launching, InOrbit, Landing }
+        public enum FlightState { Docked, Launching, InOrbit, Landing, Hypertravel }
         [Header("Assign in the Unity scene")]
         public FAHSpaceport FirstSpaceport;
         public FAHSpaceport SecondSpaceport;
@@ -24,7 +24,7 @@ namespace FarAwayHome.SpaceTravel
         [Min(0.1f)] public float TransitionSeconds = 3.5f;
         public FlightState State { get; private set; } = FlightState.Docked;
         public FAHSpaceport CurrentPort { get; private set; }
-        public bool IsBusy => State == FlightState.Launching || State == FlightState.Landing;
+        public bool IsBusy => State is FlightState.Launching or FlightState.Landing or FlightState.Hypertravel;
 
         void Awake()
         {
@@ -93,7 +93,14 @@ namespace FarAwayHome.SpaceTravel
             State = FlightState.Launching;
             PlayShipCue(SciFiSoundBank.Cue.Launch,.48f);
             Vector3 start = ExteriorShip.position;
-            yield return Approach(start + Vector3.up * OrbitHeight + ExteriorShip.forward * 240f, ExteriorShip.rotation);
+            Quaternion heading = ExteriorShip.rotation;
+            bool cinematicDeparture = CurrentPort && (CurrentPort == sidonPort || CurrentPort == europaPort);
+            if (cinematicDeparture)
+            {
+                Quaternion climb = heading * Quaternion.Euler(-32f, 0f, 0f);
+                yield return Approach(start + Vector3.up * 145f + ExteriorShip.forward * 110f, climb, .65f);
+            }
+            yield return Approach(start + Vector3.up * OrbitHeight + (heading * Vector3.forward) * 540f, heading);
             State = FlightState.InOrbit;
             PlayShipCue(SciFiSoundBank.Cue.Orbit,.39f);
             if (landAfterLaunch)
@@ -142,12 +149,17 @@ namespace FarAwayHome.SpaceTravel
         IEnumerator LandingSequence(FAHSpaceport destination)
         {
             State = FlightState.Landing;
-            approachPort = destination;
             EndOrbitalPatrol();
             EngageHelm();
-            if (TravelSector(CurrentPort)!=TravelSector(destination))
+            bool interplanetary = TravelSector(CurrentPort) != TravelSector(destination);
+            bool cinematicLanding = destination == sidonPort || destination == europaPort;
+            if (interplanetary && (cinematicLanding || CurrentPort == sidonPort || CurrentPort == europaPort))
+                yield return Hypertravel();
+
+            State = FlightState.Landing;
+            approachPort = destination;
+            if (interplanetary)
             {
-                // Stay on the same deck and scene. Switch planetary sectors while the orbital camera hides the surface.
                 SetOrbitalView(false);
                 ExteriorShip.SetPositionAndRotation(destination.TouchdownPoint + Vector3.up * OrbitHeight -
                     destination.LandingAnchor.forward * 150f,destination.LandingAnchor.rotation);
@@ -156,8 +168,20 @@ namespace FarAwayHome.SpaceTravel
                 yield return new WaitForSeconds(.65f);
             }
             PlayShipCue(SciFiSoundBank.Cue.Landing,.49f);
-            yield return Approach(destination.TouchdownPoint + Vector3.up * 160f, destination.LandingAnchor.rotation);
-            yield return Approach(destination.TouchdownPoint + Vector3.up * keelHeight, destination.LandingAnchor.rotation);
+            Quaternion runway = destination.LandingAnchor.rotation;
+            Vector3 final = destination.TouchdownPoint + Vector3.up * keelHeight;
+            if (cinematicLanding)
+            {
+                var intercept = destination.TouchdownPoint + Vector3.up * 160f - destination.LandingAnchor.forward * 300f;
+                yield return Approach(intercept, runway * Quaternion.Euler(12f, 0f, 0f));
+                yield return Approach(final + Vector3.up * 12f - destination.LandingAnchor.forward * 44f, runway, .72f);
+                yield return Approach(final, runway, .52f);
+            }
+            else
+            {
+                yield return Approach(destination.TouchdownPoint + Vector3.up * 160f, runway);
+                yield return Approach(final, runway);
+            }
             ReleaseHelm();
             CurrentPort = destination;
             approachPort = null;
@@ -165,8 +189,9 @@ namespace FarAwayHome.SpaceTravel
             if (PortId(destination) == plottedLanding) plottedLanding = null;
             bool disembark=hologramArrival==destination;
             hologramArrival=null;
-            if(disembark) Disembark();
+            if (disembark && destination != europaPort) Disembark();
             if (navigationSession) navigationSession.SaveNow();
+            if (destination == europaPort) BeginEuropaDive();
         }
 
         public void Disembark()

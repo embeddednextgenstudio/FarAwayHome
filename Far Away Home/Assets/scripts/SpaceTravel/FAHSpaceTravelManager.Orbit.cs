@@ -63,16 +63,17 @@ namespace FarAwayHome.SpaceTravel
         void EnsurePlanet()
         {
             if (planet) return;
-            if (OverSidon && sidon && sidon.OrbitSurface)
+            Material surface = OverEuropa ? europaIce : OverSidon && sidon ? sidon.OrbitSurface : null;
+            if (surface)
             {
                 var globe=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                globe.name="Earth · orbital globe";
+                globe.name = OverEuropa ? "Europa · orbital globe" : "Earth · orbital globe";
                 globe.layer=VesperOrbitLayer;
                 planet=globe.transform;
                 planet.SetParent(transform,false);
                 planet.localScale=Vector3.one*2200f;
                 globe.GetComponent<Collider>().enabled=false;
-                globe.GetComponent<Renderer>().sharedMaterial=sidon.OrbitSurface;
+                globe.GetComponent<Renderer>().sharedMaterial = surface;
             }
             else
             {

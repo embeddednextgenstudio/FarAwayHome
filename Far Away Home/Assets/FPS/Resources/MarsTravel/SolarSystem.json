@@ -41,6 +41,34 @@
       "description": "The Martian colonies took in refugees from Earth. Visit Helix and Glass Meridian.",
       "environment": "Gravity 3.7 m/s² · thin CO₂ atmosphere · dust storms.",
       "status": "Available"
+    },
+    {
+      "id": "jupiter",
+      "name": "Jupiter",
+      "parent": "sol",
+      "kind": "Gas giant",
+      "orbit": 9.6,
+      "size": 0.97,
+      "speed": 0.08,
+      "phase": 133,
+      "color": "#d9a77d",
+      "description": "Navigation reference for the Jovian system.",
+      "environment": "Gas giant · no surface landing.",
+      "status": "Future"
+    },
+    {
+      "id": "europa",
+      "name": "Europa",
+      "parent": "jupiter",
+      "kind": "Moon",
+      "orbit": 1.38,
+      "size": 0.34,
+      "speed": 0.47,
+      "phase": 37,
+      "color": "#a5d9ef",
+      "description": "Hypertravel to Jupiter’s icy moon and pilot a research sub beneath its crust.",
+      "environment": "Ice plains above a dark, subsurface ocean.",
+      "status": "Available"
     }
   ],
   "sites": [
@@ -70,6 +98,13 @@
       "body": "mars",
       "name": "Orbital Station",
       "description": "Dock at the orbital relay and explore its observation concourse.",
+      "scene": "Main_Scene"
+    },
+    {
+      "id": "europa-research",
+      "body": "europa",
+      "name": "Europa Research Station",
+      "description": "Land on the ice and transfer to the research submarine.",
       "scene": "Main_Scene"
     }
   ]

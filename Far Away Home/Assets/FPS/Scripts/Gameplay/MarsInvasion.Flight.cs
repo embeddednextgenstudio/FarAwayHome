@@ -6,6 +6,12 @@ using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
+    public static class PlayerJet
+    {
+        public static GameObject LoadPrefab() =>
+            Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
+    }
+
     internal sealed partial class MarsInvasion
     {
         const float FighterHull = 230f, CommanderHull = 560f;
@@ -92,8 +98,7 @@ namespace FarAwayHome.Gameplay
                 SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))return false;
             var cc=player.GetComponent<CharacterController>();
             if(!cc||(!departing&&!cc.enabled)){if(departing)Debug.LogWarning("[Airlock] Character controller missing.");return false;}
-            var asset=Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
-            if(!asset)asset=Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
+            var asset = PlayerJet.LoadPrefab();
             if(!asset){if(departing)Debug.LogWarning("[Airlock] Fighter prefab missing.");return false;}
             if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station")){Debug.LogWarning("[Airlock] Station prefab missing.");return false;}
             if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;orbitalReturnSaved=false;}
@@ -647,8 +652,7 @@ namespace FarAwayHome.Gameplay
         void PreparePursuit()
         {
             EndMayCombatMotion();
-            humanFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
-            if (!humanFighterPrefab) humanFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-human-fighter");
+            humanFighterPrefab = PlayerJet.LoadPrefab();
             earthFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-earth-gunship");
             if (!earthFighterPrefab) earthFighterPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-earth-fighter");
             if (!humanFighterPrefab || !earthFighterPrefab)

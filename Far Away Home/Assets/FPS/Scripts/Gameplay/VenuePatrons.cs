@@ -11,7 +11,7 @@ namespace FarAwayHome.Gameplay
         public AnimationClip Walk;
         public bool CampfireConversation;
         int conversation, turn;
-        float nextLine, captionUntil;
+        float nextLine, captionUntil, greetingUntil;
         string caption;
         static readonly string[][] CampfireLines = {
             new[]{"I never thought I would sit beside a lake on Mars.","Neither did I. My family back on Earth still thinks I live in a pressure suit.","Send them a picture of this place.","Maybe tomorrow. Tonight I just want to enjoy the fire."},
@@ -50,6 +50,8 @@ namespace FarAwayHome.Gameplay
             campfireVoice=host.GetComponent<AudioSource>();
             if(!campfireVoice)campfireVoice=host.gameObject.AddComponent<AudioSource>();
             campfireVoice.playOnAwake=false;campfireVoice.loop=false;
+            campfireVoice.pitch = 1f;
+            campfireVoice.dopplerLevel = 0f;
             campfireVoice.spatialBlend=1;campfireVoice.minDistance=2;campfireVoice.maxDistance=14;
             campfireVoice.rolloffMode=AudioRolloffMode.Linear;campfireVoice.volume=.85f;
             campfireLip=actor.GetComponentInChildren<CompanionAudioLipSync>(true);
@@ -59,9 +61,34 @@ namespace FarAwayHome.Gameplay
             campfireLip.NotifyVoiceStarted(campfireVoice,clip);
             return clip.length;
         }
+        internal Transform FindCampfireGuest(Vector3 from, float range)
+        {
+            if (!CampfireConversation || (campfireVoice && campfireVoice.isPlaying) || Time.unscaledTime < greetingUntil)
+                return null;
+
+            Transform guest = null;
+            float closest = range * range;
+            foreach (var patron in patrons)
+            {
+                if (!patron.Driver) continue;
+                float distance = (patron.Driver.transform.position - from).sqrMagnitude;
+                if (distance < 1.6f * 1.6f || distance >= closest) continue;
+                closest = distance;
+                guest = patron.Driver.transform;
+            }
+            return guest;
+        }
+
+        internal void PauseForResidentGreeting(float seconds)
+        {
+            greetingUntil = Time.unscaledTime + seconds;
+            nextLine = Mathf.Max(nextLine, greetingUntil);
+            caption = null;
+        }
+
         void TickCampfire()
         {
-            if(!CampfireConversation)return;
+            if (!CampfireConversation || Time.unscaledTime < greetingUntil) return;
             var camera=Camera.main;
             if(!camera || (camera.transform.position-transform.position).sqrMagnitude>144f || patrons.Count<2 || MarsInvasion.CapturesInput || PhotoMode.CapturesInput || DialogueCloseUp.IsActive)
             { StopCampfireVoice(); caption=null; nextLine=Time.unscaledTime+3f; return; }
@@ -204,8 +231,10 @@ namespace FarAwayHome.Gameplay
                 var camera=Camera.main;
                 float distance=camera?(camera.transform.position-transform.position).sqrMagnitude:100000f;
                 bool attending=venue&&venue.InUse;
-                if ((attending||distance<(CampfireConversation?180f*180f:36f*36f)) && patrons.Count==0) Spawn();
-                else if (!attending && distance>(CampfireConversation?220f*220f:47f*47f) && patrons.Count>0) Release();
+                if (patrons.Count == 0 && (CampfireConversation || attending || distance < 36f * 36f))
+                    Spawn();
+                else if (!CampfireConversation && !attending && distance > 47f * 47f && patrons.Count > 0)
+                    Release();
             }
             foreach(var crew in patrons) crew.UpdateSeating();
             TickCampfire();
@@ -223,6 +252,15 @@ namespace FarAwayHome.Gameplay
                     Seat=Seats[i],LeftHand=new Vector3(-.19f,.02f,.31f),RightHand=new Vector3(.16f,.03f,.31f),
                     LeftFoot=new Vector3(-.15f,-.55f,.36f),RightFoot=new Vector3(.15f,-.55f,.38f),Lean=5f
                 },default,transform.position,playerDriver:false);
+                if (CampfireConversation && crew.Driver)
+                {
+                    // These four seated avatars stay visible while the player circles the fire.
+                    // UMA distance changes can rebuild the skinned mesh during a conversation.
+                    foreach (var lod in crew.Driver.GetComponentsInChildren<UMA.Examples.UMASimpleLOD>(true))
+                        lod.enabled = false;
+                    foreach (var lod in crew.Driver.GetComponentsInChildren<LODGroup>(true))
+                        lod.ForceLOD(0);
+                }
                 patrons.Add(crew);
             }
             if(ServicePath && Walk && Walk.isHumanMotion)

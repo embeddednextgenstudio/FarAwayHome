@@ -10,6 +10,11 @@ namespace FarAwayHome.Gameplay
 {
     public sealed class EuropaDive : MonoBehaviour
     {
+        public const string SiteId = "europa-research";
+        Scene returnScene;
+        List<GameObject> pausedWorld;
+        System.Action depart;
+
         const string Models = "EuropaModels/";
         const string GuideKey = "FAH.Europa.FieldGuide.v1";
         static readonly Vector3 Station = new(0, -8, 0);
@@ -73,6 +78,46 @@ namespace FarAwayHome.Gameplay
             SceneManager.SetActiveScene(sea);
             new GameObject("Europa expedition").AddComponent<EuropaDive>();
             SceneManager.UnloadSceneAsync(source);
+        }
+
+        public static void LaunchFromOrbit(Scene source, System.Action onDeparture)
+        {
+            var sea = SceneManager.CreateScene("Europa Ocean");
+            SceneManager.SetActiveScene(sea);
+            var expedition = new GameObject("Europa expedition").AddComponent<EuropaDive>();
+            expedition.returnScene = source;
+            expedition.depart = onDeparture;
+            expedition.pausedWorld = new List<GameObject>();
+            foreach (var root in source.GetRootGameObjects())
+            {
+                if (!root.activeSelf) continue;
+                expedition.pausedWorld.Add(root);
+                root.SetActive(false);
+            }
+        }
+
+        void LeaveDive()
+        {
+            if (returning) return;
+            returning = true;
+            CaptureCursor(false);
+            if (!returnScene.IsValid() || !returnScene.isLoaded)
+            {
+                SceneManager.LoadScene("IntroMenu");
+                return;
+            }
+
+            var sea = gameObject.scene;
+            var world = pausedWorld;
+            var resume = depart;
+            SceneManager.SetActiveScene(returnScene);
+            var unloading = SceneManager.UnloadSceneAsync(sea);
+            unloading.completed += _ =>
+            {
+                foreach (var root in world)
+                    if (root) root.SetActive(true);
+                resume?.Invoke();
+            };
         }
 
         void Start()
@@ -184,7 +229,7 @@ namespace FarAwayHome.Gameplay
             CaptureCursor(true);
             Notice("Follow the reef beacon and scan marine life.");
             modelCredits = Resources.Load<TextAsset>(Models + "Credits");
-            BeginArrival();
+            if (depart == null) BeginArrival();
         }
 
         void ConfigureSubmarineEffects()
@@ -829,7 +874,7 @@ namespace FarAwayHome.Gameplay
 
         void StartSubmarineAudio()
         {
-            var theme = Resources.Load<AudioClip>("EuropaAudio/Exploration_Loop");
+            var theme = GameMusic.Enabled ? Resources.Load<AudioClip>("EuropaAudio/Exploration_Loop") : null;
             if (theme)
             {
                 expeditionMusic = CreateLoop("Unknown Horizons exploration music", transform, theme);
@@ -1111,9 +1156,9 @@ namespace FarAwayHome.Gameplay
                 if (GUI.Button(new Rect(w * .36f, h * .43f, w * .28f, 38f), "Resume") ||
                     Gamepad.current?.buttonSouth.wasPressedThisFrame == true)
                 { missionMenu = false; CaptureCursor(true); }
-                if (GUI.Button(new Rect(w * .36f, h * .49f, w * .28f, 38f), "Return to title / Y") ||
+                if (GUI.Button(new Rect(w * .36f, h * .49f, w * .28f, 38f), (depart == null ? "Return to title / Y" : "Launch to orbit / Y")) ||
                     Gamepad.current?.buttonNorth.wasPressedThisFrame == true)
-                { returning = true; CaptureCursor(false); SceneManager.LoadScene("IntroMenu"); }
+                LeaveDive();
                 if (modelCredits && GUI.Button(new Rect(w * .36f, h * .55f, w * .28f, 38f), "Model credits"))
                     creditsOpen = true;
                 return;

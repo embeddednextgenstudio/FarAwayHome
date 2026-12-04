@@ -32,7 +32,12 @@ namespace FarAwayHome.Story
             paragraphs = asset.text.Replace("\r\n","\n").Split(new[]{"\n\n"}, StringSplitOptions.RemoveEmptyEntries);
             if (paragraphs.Length == 0) return;
             index = 0; title = false; playing = true;
-            if (music) music.Play();
+            if (music)
+            {
+                music.mute = !FarAwayHome.Gameplay.GameMusic.Enabled;
+                if (FarAwayHome.Gameplay.GameMusic.Enabled) music.Play();
+                else music.Stop();
+            }
             var clip = fullNarration ? fullNarration : Resources.Load<AudioClip>("Story/OpeningVoice");
             continuous = clip != null;
             if (continuous)

@@ -3,10 +3,15 @@ using UnityEngine.SceneManagement;
 
 namespace FarAwayHome.Gameplay
 {
+    public static class GameMusic
+    {
+        public static bool Enabled { get; } = false;
+    }
+
     [DisallowMultipleComponent]
     internal sealed class MarsScore : MonoBehaviour
     {
-        internal static bool MusicEnabled { get; } = true;
+        internal static bool MusicEnabled => GameMusic.Enabled;
 
         internal enum Cue { Exploration, Meridian, Approach, Combat, Reinforcements, Transit, Dogfight,
             DogfightPressure, DogfightFinal, Victory, Defeat, Aftermath, Roadside }
@@ -33,7 +38,7 @@ namespace FarAwayHome.Gameplay
         {
             bool world = scene.name == "Main_Scene";
             bool arcade = scene.name == "Arcade_Level" || scene.name == "Space_Shooter_Arcade_Game";
-            if (!world && !arcade) return;
+            if (MusicEnabled && !world && !arcade) return;
             var library = MusicEnabled ? Resources.Load<GameObject>("WorldAdditions/mars-score-library") : null;
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var source in root.GetComponentsInChildren<AudioSource>(true))
@@ -51,7 +56,12 @@ namespace FarAwayHome.Gameplay
                     };
                     if (!MusicEnabled)
                     {
-                        if (cue.HasValue || source.clip.name == "Reboot My Heart Song") source.mute = true;
+                        if (cue.HasValue || IsStandaloneMusic(source.clip.name))
+                        {
+                            source.playOnAwake = false;
+                            source.mute = true;
+                            source.Stop();
+                        }
                         continue;
                     }
                     if (world && source.clip.name == "Reboot My Heart Song")
@@ -75,6 +85,12 @@ namespace FarAwayHome.Gameplay
                     if (playing) source.Play();
                 }
         }
+
+        static bool IsStandaloneMusic(string clipName) =>
+            clipName is "Far Away Home Tension" or "SCIFI_Music_Awat" or "Safe_area_Loop" or
+                "03_Neon_District_Full" or "Main_Level_Music_Made_By_Awat" or "BeepBox-Song" or
+                "Reboot My Heart Song" or "Happy_Beat_Awat" or "Universe Music" or "Battle Music" or
+                "Royalty Free Sci-Fi Synth - The Visitor Copyright Safe Music - White Bat Audio (128k)";
 
         static bool IsMediaSource(Transform source)
         {

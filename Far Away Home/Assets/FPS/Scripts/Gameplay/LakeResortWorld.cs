@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -6,12 +7,477 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using TMPro;
 namespace FarAwayHome.Gameplay {
+internal sealed class HelixResidentDialogue : MonoBehaviour
+{
+    const string Folder = "HelixResidents/";
+    static HelixResidentDialogue current;
+    Unity.FPS.Gameplay.PlayerInputHandler input;
+    Transform anchor;
+    AudioSource voice;
+    CompanionAudioLipSync lipSync;
+    string line;
+    GUIStyle subtitleStyle;
+    Unity.FPS.Gameplay.PlayerCharacterController listener;
+    enum Venue { Transit, Lake, Concert, Fire, Sports }
+    (Vector3 Position, Venue Venue)[] route;
+    int nextStop;
+    Quaternion conversationFacing;
+    bool dwelling, playerDialogue;
+    float leaveAt, nextGreeting;
+    Transform guest;
+    AudioSource guestVoice;
+    string guestLabel, caption;
+    AudioClip queuedReply;
+    string queuedReplyText;
+
+    static readonly Dictionary<string, string> SocialLines = new()
+    {
+        ["GioLake"] = "Hey, good to see you out here. You spend a whole shift listening to warning buzzers, and then the lake makes a noise like that. Makes the walk down worth it.",
+        ["GioConcert"] = "Hey, you lot know how to enjoy an evening. I was only going to stay a minute. Look how that turned out.",
+        ["GioSports"] = "Want me to spot you? Take your time on the way down and keep your back steady. A clean rep beats a fast one.",
+        ["GioFire"] = "Is there room for one more? I brought absolutely nothing except a story, and even that one's only half true.",
+        ["ValentineLake"] = "Hi! I heard someone laughing from the boardwalk. It's good to see people having fun out here. Mind if I stay a minute?",
+        ["ValentineConcert"] = "I'm glad I came down tonight. Look at everyone. You can spend all week passing the same faces and only really meet them at something like this.",
+        ["ValentineSports"] = "Hey, that looked good. Want a hand with the next set? Take a breath first. There's no clock on doing it properly.",
+        ["ValentineFire"] = "Hey, everyone. I like seeing you all this happy. I was going to head home, but I think I'll stay for one more story.",
+        ["ReplyLake"] = "Please do. The lake's at its best when everybody stops rushing.",
+        ["ReplyConcert"] = "Stick around. It's good to see more people coming down from the city.",
+        ["ReplySports"] = "Thanks. A spot would help. I think I was rushing that last rep.",
+        ["ReplyFire"] = "Pull up a seat. The good stories are the ones that get better every time we tell them.",
+    };
+    Transform rigOffset;
+    SkinnedMeshRenderer[] soleMeshes;
+    Mesh soleSample;
+    readonly List<Vector3> soleVertices = new();
+    readonly (Transform Shoulder, Transform Elbow, Transform Wrist)[] arms =
+        new (Transform, Transform, Transform)[2];
+    float waitUntil;
+    Avatar ownedAvatar;
+    Animator animator;
+    static readonly int Walking = Animator.StringToHash("IsWalking");
+    static readonly int Social = Animator.StringToHash("Social");
+
+    internal static void Spawn(Transform resort, string name, Vector3 position, float facing, string line)
+    {
+        var prefab = Resources.Load<GameObject>(Folder + name);
+        var clip = Resources.Load<AudioClip>(Folder + name + "Voice");
+        if (!prefab || !clip)
+        {
+            Debug.LogWarning("Missing Lake Helix NPC model or dialogue for " + name, resort);
+            return;
+        }
+
+        var root = new GameObject(name).transform;
+        root.SetParent(resort, false);
+        root.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, facing, 0f));
+        var visual = new GameObject("Grounded visual").transform;
+        visual.SetParent(root, false);
+        var actor = Instantiate(prefab, visual, false);
+        var bones = actor.GetComponentsInChildren<Transform>(true);
+
+        var resident = root.gameObject.AddComponent<HelixResidentDialogue>();
+        resident.rigOffset = visual;
+        var skins = actor.GetComponentsInChildren<SkinnedMeshRenderer>();
+        resident.soleMeshes = skins.Where(skin => skin.sharedMesh &&
+            (skin.name.IndexOf("shoe", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+             skin.sharedMesh.name.IndexOf("shoe", System.StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
+        if (resident.soleMeshes.Length == 0) resident.soleMeshes = skins;
+        resident.soleSample = new Mesh { name = name + " shoe pose sample" };
+        resident.arms[0] = FindArm(bones, ".L");
+        resident.arms[1] = FindArm(bones, ".R");
+        resident.line = line;
+        resident.SetupRoute(resort);
+        resident.BindMixamo(actor, bones);
+        resident.GroundShoes();
+        var speaker = new GameObject("Dialogue");
+        resident.anchor = speaker.transform;
+        var head = FindBone(bones, "head");
+        resident.anchor.SetParent(head ? head : root, false);
+        if (!head) resident.anchor.localPosition = Vector3.up * 1.48f;
+        resident.voice = speaker.AddComponent<AudioSource>();
+        resident.voice.clip = clip;
+        resident.voice.playOnAwake = false;
+        resident.voice.spatialBlend = 1f;
+        resident.voice.dopplerLevel = 0f;
+        resident.voice.pitch = 1f;
+        resident.voice.rolloffMode = AudioRolloffMode.Linear;
+        resident.voice.minDistance = 2f;
+        resident.voice.maxDistance = 9f;
+        var jaw = FindBone(bones, "jaw");
+        if (jaw)
+        {
+            resident.lipSync = actor.AddComponent<CompanionAudioLipSync>();
+            resident.lipSync.Jaw = jaw;
+            // MakeHuman's jaw-local axes are rotated relative to the character.
+            resident.lipSync.JawLocalAxis = jaw.InverseTransformDirection(root.right);
+            resident.lipSync.MaxJawDegrees = 16f;
+            resident.lipSync.AudioSensitivity = 10f;
+            resident.lipSync.VoiceSource = resident.voice;
+        }
+    }
+
+    static Transform FindBone(Transform[] bones, string name) =>
+        System.Array.Find(bones, bone => bone.name == name);
+
+    static (Transform Shoulder, Transform Elbow, Transform Wrist) FindArm(Transform[] bones, string side) =>
+        (FindBone(bones, "upperarm01" + side), FindBone(bones, "lowerarm01" + side), FindBone(bones, "wrist" + side));
+
+    static void AimBone(Transform joint, Transform next, Vector3 direction)
+    {
+        if (joint && next && (next.position - joint.position).sqrMagnitude > .0001f)
+            joint.rotation = Quaternion.FromToRotation(next.position - joint.position, direction) * joint.rotation;
+    }
+
+    void GroundShoes()
+    {
+        float lowest = float.PositiveInfinity;
+        foreach (var renderer in soleMeshes)
+        {
+            if (!renderer || !renderer.enabled || !renderer.sharedMesh) continue;
+            renderer.BakeMesh(soleSample);
+            soleSample.GetVertices(soleVertices);
+            foreach (var vertex in soleVertices)
+                lowest = Mathf.Min(lowest, transform.InverseTransformPoint(renderer.transform.TransformPoint(vertex)).y);
+        }
+        // The animation can change hip height, so correct the visual after the pose is applied.
+        if (!float.IsInfinity(lowest)) rigOffset.localPosition -= Vector3.up * lowest;
+    }
+
+    void LateUpdate()
+    {
+        if (Time.deltaTime <= 0f) return;
+        foreach (var arm in arms)
+        {
+            if (!arm.Shoulder || !arm.Elbow || !arm.Wrist) continue;
+            Vector3 fromShoulder = transform.InverseTransformVector(arm.Wrist.position - arm.Shoulder.position);
+            if (fromShoulder.z >= -.14f || fromShoulder.y >= -.10f) continue;
+            float side = Mathf.Sign(transform.InverseTransformPoint(arm.Shoulder.position).x);
+            AimBone(arm.Shoulder, arm.Elbow, transform.TransformDirection(new Vector3(side * .17f, -1f, 0f)));
+            AimBone(arm.Elbow, arm.Wrist, transform.TransformDirection(new Vector3(side * .02f, -1f, .20f)));
+        }
+        GroundShoes();
+    }
+
+    void BindMixamo(GameObject actor, Transform[] bones)
+    {
+        var motions = Resources.Load<HelixResidentMotion>(Folder + "SharedCivilianMotion");
+        if (!motions || !motions.Controller) return;
+        var map = new List<(string Human, string Bone)>
+        {
+            ("Hips", "root"), ("Spine", "spine05"), ("Chest", "spine03"),
+            ("UpperChest", "spine01"), ("Neck", "neck01"), ("Head", "head")
+        };
+        foreach (var side in new[] { (Human: "Left", Bone: ".L"), (Human: "Right", Bone: ".R") })
+        {
+            map.Add((side.Human + "Shoulder", "clavicle" + side.Bone));
+            map.Add((side.Human + "UpperArm", "upperarm01" + side.Bone));
+            map.Add((side.Human + "LowerArm", "lowerarm01" + side.Bone));
+            map.Add((side.Human + "Hand", "wrist" + side.Bone));
+            map.Add((side.Human + "UpperLeg", "upperleg01" + side.Bone));
+            map.Add((side.Human + "LowerLeg", "lowerleg01" + side.Bone));
+            map.Add((side.Human + "Foot", "foot" + side.Bone));
+            map.Add((side.Human + "Toes", "toe1-1" + side.Bone));
+        }
+
+        // MakeHuman supplies an A-pose. Build the humanoid reference with straight T-pose arms.
+        var originalRotations = bones.Select(bone => bone.localRotation).ToArray();
+        foreach (var arm in arms)
+        {
+            if (!arm.Shoulder || !arm.Elbow || !arm.Wrist) continue;
+            float side = Mathf.Sign(actor.transform.InverseTransformPoint(arm.Shoulder.position).x);
+            Vector3 lateral = actor.transform.right * side;
+            AimBone(arm.Shoulder, arm.Elbow, lateral);
+            AimBone(arm.Elbow, arm.Wrist, lateral);
+        }
+
+        var description = new HumanDescription
+        {
+            human = map.Where(pair => FindBone(bones, pair.Bone)).Select(pair => new HumanBone
+            {
+                humanName = pair.Human, boneName = pair.Bone, limit = new HumanLimit { useDefaultValues = true }
+            }).ToArray(),
+            skeleton = bones.Select(bone => new SkeletonBone
+            {
+                name = bone.name, position = bone.localPosition, rotation = bone.localRotation, scale = bone.localScale
+            }).ToArray(),
+            armStretch = .05f, legStretch = .05f, upperArmTwist = .5f, lowerArmTwist = .5f,
+            upperLegTwist = .5f, lowerLegTwist = .5f
+        };
+        ownedAvatar = AvatarBuilder.BuildHumanAvatar(actor, description);
+        for (int i = 0; i < bones.Length; i++) bones[i].localRotation = originalRotations[i];
+        if (!ownedAvatar || !ownedAvatar.isValid || !ownedAvatar.isHuman)
+        {
+            Debug.LogWarning("Could not retarget shared civilian animations to " + name, this);
+            return;
+        }
+
+        animator = actor.GetComponent<Animator>();
+        if (!animator) animator = actor.AddComponent<Animator>();
+        animator.avatar = ownedAvatar;
+        animator.applyRootMotion = false;
+        animator.fireEvents = false;
+        animator.runtimeAnimatorController = motions.Controller;
+    }
+
+    void Update()
+    {
+        if (!input)
+        {
+            listener = FindAnyObjectByType<Unity.FPS.Gameplay.PlayerCharacterController>();
+            if (listener && listener.TryGetComponent(out input))
+                input.RegisterContextInteraction(this, anchor, "Talk to " + name, 3.5f, 29,
+                    () => !PhotoMode.CapturesInput && !DialogueCloseUp.IsActive && !voice.isPlaying, Speak);
+        }
+
+        if (Time.deltaTime <= 0f) return;
+        TickSpeech();
+        if (current == this)
+        {
+            Turn(conversationFacing);
+            if (animator) animator.SetBool(Walking, false);
+            return;
+        }
+        TickRoute();
+    }
+
+    void SetupRoute(Transform resort)
+    {
+        bool gio = name == "Gio";
+        float lane = gio ? .45f : -.45f;
+        var fire = resort.Find("Helix beach campfire gathering");
+        float fireZ = fire ? fire.localPosition.z : -25f;
+        route = new[]
+        {
+            (new Vector3(-129.9f + lane, .62f, -12f), Venue.Lake),
+            (new Vector3(-130f + lane, .62f, 0f), Venue.Transit),
+            (new Vector3(-130f + lane, .64f, 28f), Venue.Concert),
+            (new Vector3(-130f + lane, .62f, 0f), Venue.Transit),
+            (new Vector3(-130f + lane, .62f, fireZ), Venue.Transit),
+            (new Vector3(-134f, .42f, fireZ + lane), Venue.Fire),
+            (new Vector3(-130f + lane, .62f, fireZ), Venue.Transit),
+            (new Vector3(-130f + lane, .62f, -49.5f), Venue.Transit),
+            (new Vector3(-114f, .63f, -49.5f + lane), Venue.Transit),
+            (new Vector3(-114f + lane, .66f, -53.7f), Venue.Sports),
+            (new Vector3(-114f, .63f, -49.5f + lane), Venue.Transit),
+            (new Vector3(-130f + lane, .62f, -49.5f), Venue.Transit)
+        };
+        nextStop = gio ? 0 : 4;
+        waitUntil = Time.time + (gio ? 3f : 6f);
+    }
+
+    void TickRoute()
+    {
+        var stop = route[nextStop];
+        bool walking = false;
+        if (dwelling)
+        {
+            if (Time.time >= nextGreeting && Time.time < leaveAt)
+            {
+                nextGreeting = Time.time + 1.5f;
+                if (TryGreet(stop.Venue)) nextGreeting = float.PositiveInfinity;
+            }
+            if (Time.time >= leaveAt)
+            {
+                dwelling = false;
+                nextStop = (nextStop + 1) % route.Length;
+            }
+        }
+        else if (Time.time >= waitUntil)
+        {
+            Vector3 offset = stop.Position - transform.localPosition;
+            offset.y = 0f;
+            if (offset.sqrMagnitude <= .035f)
+            {
+                if (stop.Venue == Venue.Transit) nextStop = (nextStop + 1) % route.Length;
+                else
+                {
+                    dwelling = true;
+                    nextGreeting = Time.time + 1.25f;
+                    leaveAt = Time.time + 14f;
+                }
+            }
+            else
+            {
+                Quaternion direction = Quaternion.LookRotation(offset);
+                Turn(direction);
+                walking = Quaternion.Angle(transform.localRotation, direction) < 22f;
+                if (walking)
+                {
+                    Vector3 flatTarget = new(stop.Position.x, transform.localPosition.y, stop.Position.z);
+                    var next = Vector3.MoveTowards(transform.localPosition, flatTarget, 1.05f * Time.deltaTime);
+                    next.y = WalkSurface(next, stop.Position.y);
+                    transform.localPosition = next;
+                }
+            }
+        }
+        if (animator) animator.SetBool(Walking, walking);
+    }
+
+    float WalkSurface(Vector3 next, float expected)
+    {
+        var parent = transform.parent;
+        Vector3 origin = parent.TransformPoint(new Vector3(next.x, expected + .48f, next.z));
+        if (Physics.Raycast(origin, Vector3.down, out var hit, .9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+            hit.normal.y > .7f && !hit.rigidbody)
+        {
+            float floor = parent.InverseTransformPoint(hit.point).y;
+            if (Mathf.Abs(floor - expected) < .31f) return floor;
+        }
+        return expected;
+    }
+
+    bool TryGreet(Venue venue)
+    {
+        if (current || !listener || (listener.transform.position - transform.position).sqrMagnitude > 23f * 23f ||
+            FieldTerminal.CapturesInput || PhotoMode.CapturesInput || DialogueCloseUp.IsActive) return false;
+
+        VenuePatrons firePatrons = null;
+        switch (venue)
+        {
+            case Venue.Lake:
+                guest = NearestGuest(FindObjectsByType<ResortBeachVisitor>(FindObjectsSortMode.None));
+                guestLabel = "Lakeside guest";
+                break;
+            case Venue.Concert:
+                guest = NearestGuest(FindObjectsByType<BeachConcertActor>(FindObjectsSortMode.None).Where(actor => !actor.Singer));
+                guestLabel = "Concert guest";
+                break;
+            case Venue.Fire:
+                var fire = transform.parent.Find("Helix beach campfire gathering");
+                firePatrons = fire ? fire.GetComponent<VenuePatrons>() : null;
+                guest = firePatrons ? firePatrons.FindCampfireGuest(transform.position, 6.2f) : null;
+                guestLabel = "Campfire guest";
+                break;
+            case Venue.Sports:
+                guest = NearestGuest(FindObjectsByType<ResortHumanMotion>(FindObjectsSortMode.None)
+                    .Where(patron => patron.transform.IsChildOf(transform.parent) && patron.name.StartsWith("Fitness patron")));
+                guestLabel = "Gym guest";
+                break;
+        }
+        if (!guest) return false;
+
+        string key = name + venue;
+        var clip = Resources.Load<AudioClip>(Folder + key);
+        queuedReply = Resources.Load<AudioClip>(Folder + "Reply" + venue);
+        if (!clip || !queuedReply) return false;
+        queuedReplyText = SocialLines["Reply" + venue];
+        if (firePatrons) firePatrons.PauseForResidentGreeting(clip.length + queuedReply.length + 2f);
+        playerDialogue = false;
+        BeginSpeech(clip, SocialLines[key], guest.position);
+        return true;
+    }
+
+    Transform NearestGuest<T>(IEnumerable<T> candidates) where T : Component
+    {
+        Transform closest = null;
+        float range = 6.2f * 6.2f;
+        foreach (var candidate in candidates)
+        {
+            if (!candidate || !candidate.gameObject.activeInHierarchy) continue;
+            var offset = candidate.transform.position - transform.position;
+            if (Mathf.Abs(offset.y) > 1.45f || offset.sqrMagnitude < 1.6f * 1.6f || offset.sqrMagnitude >= range) continue;
+            closest = candidate.transform;
+            range = offset.sqrMagnitude;
+        }
+        return closest;
+    }
+
+    void Turn(Quaternion facing) =>
+        transform.localRotation = Quaternion.RotateTowards(transform.localRotation, facing, 150f * Time.deltaTime);
+
+    void Speak()
+    {
+        if (current) current.StopSpeech();
+        playerDialogue = true;
+        var clip = Resources.Load<AudioClip>(Folder + name + "Voice");
+        if (clip) BeginSpeech(clip, line, listener ? listener.transform.position : transform.position + transform.forward);
+    }
+
+    void BeginSpeech(AudioClip clip, string text, Vector3 face)
+    {
+        current = this;
+        conversationFacing = transform.localRotation;
+        Vector3 look = transform.parent.InverseTransformPoint(face) - transform.localPosition;
+        look.y = 0f;
+        if (look.sqrMagnitude > .04f) conversationFacing = Quaternion.LookRotation(look);
+        caption = name + " · " + text;
+        voice.clip = clip;
+        voice.Play();
+        if (lipSync) lipSync.NotifyVoiceStarted(voice, clip);
+        if (animator) animator.SetTrigger(Social);
+    }
+
+    void TickSpeech()
+    {
+        if (current != this || voice.isPlaying || (guestVoice && guestVoice.isPlaying)) return;
+        if (!playerDialogue && queuedReply && guest && guest.gameObject.activeInHierarchy)
+        {
+            if (!guestVoice)
+            {
+                var response = new GameObject("Social guest voice").transform;
+                response.SetParent(transform, false);
+                guestVoice = response.gameObject.AddComponent<AudioSource>();
+                guestVoice.playOnAwake = false;
+                guestVoice.spatialBlend = 1f;
+                guestVoice.dopplerLevel = 0f;
+                guestVoice.rolloffMode = AudioRolloffMode.Linear;
+                guestVoice.minDistance = 2f;
+                guestVoice.maxDistance = 12f;
+            }
+            guestVoice.transform.position = guest.position + Vector3.up;
+            guestVoice.clip = queuedReply;
+            queuedReply = null;
+            caption = guestLabel + " · " + queuedReplyText;
+            guestVoice.Play();
+            return;
+        }
+        StopSpeech();
+    }
+
+    void StopSpeech()
+    {
+        if (voice) voice.Stop();
+        if (guestVoice) guestVoice.Stop();
+        if (lipSync) lipSync.StopVoice();
+        queuedReply = null;
+        guest = null;
+        caption = null;
+        if (current == this) current = null;
+    }
+
+    void OnDestroy()
+    {
+        if (ownedAvatar) Destroy(ownedAvatar);
+        if (soleSample) Destroy(soleSample);
+    }
+
+    void OnDisable()
+    {
+        StopSpeech();
+        if (current == this) current = null;
+    }
+
+    void OnGUI()
+    {
+        if (current != this || string.IsNullOrEmpty(caption) || FieldTerminal.CapturesInput || PhotoMode.CapturesInput ||
+            !listener || (listener.transform.position - transform.position).sqrMagnitude > 12f * 12f) return;
+        subtitleStyle ??= new GUIStyle(GUI.skin.box)
+        {
+            alignment = TextAnchor.MiddleCenter, fontSize = 17, wordWrap = true, padding = new RectOffset(14, 14, 8, 8)
+        };
+        float width = Mathf.Min(Screen.width * .82f, 780f);
+        string subtitle = caption;
+        float height = subtitleStyle.CalcHeight(new GUIContent(subtitle), width);
+        GUI.Box(new Rect((Screen.width - width) * .5f, Screen.height * .77f, width, height), subtitle, subtitleStyle);
+    }
+}
+
 public sealed partial class LakeResortWorld:MonoBehaviour {
  public GameObject[] Fish;public GameObject Dolphin,PlayerAvatar,FemalePatron;public AnimationClip[] FishSwim;public AnimationClip DolphinSwim;public Material WallMaterial,FloorMaterial;
  LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Register(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
  static void Loaded(Scene scene,LoadSceneMode mode){if(scene.name!="Main_Scene"||FindAnyObjectByType<LakeResortWorld>())return;var prefab=Resources.Load<LakeResortWorld>("LakeHelixResort");if(prefab)Instantiate(prefab);}
- void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>()); AddBeachCampfire(shore.GetComponent<MeshCollider>());}}
+ void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>()); AddBeachCampfire(shore.GetComponent<MeshCollider>());} SpawnSocialResidents();}
  void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});if(skateparkArrival)entries.Add(new FieldTerminal.Location{Name="Helix Skatepark",Point=skateparkArrival});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
  Material Mat(string n,Color c,float smooth=.3f,float metallic=0){var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=n};m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",smooth);m.SetFloat("_Metallic",metallic);owned.Add(m);return m;}
  GameObject Box(string n,Vector3 p,Vector3 size,Material m,Transform parent=null,bool solid=true){var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=n;g.transform.SetParent(parent?parent:transform,false);g.transform.localPosition=p;g.transform.localScale=size;g.GetComponent<Renderer>().sharedMaterial=m;if(!solid)Destroy(g.GetComponent<Collider>());return g;}
@@ -243,7 +709,176 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
  Station("Relax by the lake",new Vector3(-121,1.1f,z),LakeResortExercise.Use.Relax,new Vector3(4,0,0));}
  Label("HELIX SHORES · BEACH RESORT",new Vector3(-127,3.9f,-12),1.4f);Label("SWIMMING BEACH  →",new Vector3(-113,1.8f,-44),.85f);
  var pool=lake.GetComponent<CommunalPool>();if(pool){var panel=Box("Resort swim invitations",new Vector3(-111,1,-44),new Vector3(.8f,1,.35f),metal);var localPool=panel.AddComponent<ResortSwimPanel>();localPool.Pool=pool;Label("E / X · SWIM TOGETHER",new Vector3(-111,2,-44.2f),.65f);}}
- void Promenade(){Box("Dock to resort promenade",new Vector3(-130,.51f,-34),new Vector3(4,.22f,68),wood);for(int i=0;i<17;i++)Box("Boardwalk joint",new Vector3(-130,.625f,-i*4),new Vector3(4,.012f,.035f),metal,null,false);Box("Sports entrance path",new Vector3(-122,.51f,-49.5f),new Vector3(16,.22f,4),wood);Label("← DOCK    BEACH →    SPORTS ↓",new Vector3(-130,2.4f,-9),.75f);}
+ void Promenade()
+ {
+     var boardwalk = CreateLakeSurface("Boardwalk", .19f, owned);
+     var promenade = Box("Dock to resort promenade", new Vector3(-130, .51f, -34), new Vector3(4, .22f, 68), wood);
+     var sportsPath = Box("Sports entrance path", new Vector3(-122, .51f, -49.5f), new Vector3(16, .22f, 4), wood);
+     if (boardwalk)
+     {
+         AddBoardwalkTop(promenade.transform, boardwalk, owned, false);
+         // The first two metres of the spur share the promenade's surface.
+         AddBoardwalkTop(sportsPath.transform, boardwalk, owned, true, trimMinX: 2f);
+         AddBoardwalkTop(lake.transform.Find("Boardwalk approach step"), boardwalk, owned, true);
+         AddBoardwalkTop(lake.transform.Find("Boardwalk middle step"), boardwalk, owned, true);
+         AddBoardwalkTop(lake.transform.Find("Connected lake boardwalk"), boardwalk, owned, true);
+         // The north two metres of the dock platform sit flush inside the pier.
+         AddBoardwalkTop(lake.transform.Find("Dock waiting platform"), boardwalk, owned, false, trimMaxZ: 2f);
+     }
+
+     var ivy = CreateLakeSurface("Ivy", .26f, owned);
+     var beach = transform.Find("Sloping sand beach").GetComponent<MeshCollider>();
+     if (ivy && beach)
+     {
+         Physics.SyncTransforms();
+         AddIvyVerge(beach, ivy, -132.35f, -137f, -57f, -40f);
+         AddIvyVerge(beach, ivy, -132.35f, -136f, -36f, -22f);
+         AddIvyVerge(beach, ivy, -132.35f, -135.7f, -18f, -10f);
+         AddIvyVerge(beach, ivy, -127.65f, -125.6f, -36f, -26f);
+     }
+     Label("← DOCK    BEACH →    SPORTS ↓", new Vector3(-130, 2.4f, -9), .75f);
+ }
+
+ void SpawnSocialResidents()
+ {
+     HelixResidentDialogue.Spawn(transform, "Gio", new Vector3(-126.3f, .60f, -4.7f), -90f,
+         "If the dock lights blink twice, that's me testing a relay. If they blink three times, give the pier a minute. Last week I dropped a wrench in the lake and the race marshal logged it as an unofficial entrant.");
+     HelixResidentDialogue.Spawn(transform, "Valentine", new Vector3(-131.3f, .62f, -21f), 90f,
+         "I keep a field recorder by the shore. At dusk, the boardwalk creaks before the wind reaches the water. Everybody wants the sound of Mars to be rocket engines. I think it's the little noises people make when they decide to stay.");
+ }
+
+ internal static Material CreateLakeSurface(string surface, float smoothness, List<Object> owned)
+ {
+     const string folder = "LakeHelixSurfaces/";
+     var color = Resources.Load<Texture2D>(folder + surface + "Color");
+     if (!color) return null;
+     var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Helix " + surface };
+     material.SetColor("_BaseColor", Color.white);
+     material.SetFloat("_Smoothness", smoothness);
+     material.SetFloat("_Metallic", 0f);
+     owned.Add(material);
+     material.SetTexture("_BaseMap", color);
+     var normal = Resources.Load<Texture2D>(folder + surface + "Normal");
+     if (normal)
+     {
+         material.SetTexture("_BumpMap", normal);
+         material.SetFloat("_BumpScale", surface == "Boardwalk" ? 1.12f : 1f);
+         material.EnableKeyword("_NORMALMAP");
+     }
+     var occlusion = Resources.Load<Texture2D>(folder + surface + "Occlusion");
+     if (occlusion)
+     {
+         material.SetTexture("_OcclusionMap", occlusion);
+         material.SetFloat("_OcclusionStrength", .75f);
+         material.EnableKeyword("_OCCLUSIONMAP");
+     }
+     return material;
+ }
+
+ internal static void AddBoardwalkTop(Transform deck, Material material, List<Object> owned, bool runsAlongX,
+     float trimMinX = 0f, float trimMaxZ = 0f)
+ {
+     if (!deck || !material || !deck.TryGetComponent<BoxCollider>(out var box)) return;
+     Vector3 dimensions = Vector3.Scale(box.size, deck.lossyScale);
+     Vector3 min = box.center - box.size * .5f;
+     Vector3 max = box.center + box.size * .5f;
+     var filter = deck.GetComponent<MeshFilter>();
+     if (!filter || !filter.sharedMesh || !filter.sharedMesh.isReadable) return;
+
+     // Replace the original top face while preserving the deck sides and BoxCollider.
+     var shell = Instantiate(filter.sharedMesh);
+     var shellVertices = shell.vertices;
+     var originalTriangles = shell.triangles;
+     var sides = new List<int>(originalTriangles.Length);
+     for (int i = 0; i < originalTriangles.Length; i += 3)
+     {
+         int a = originalTriangles[i], b = originalTriangles[i + 1], c = originalTriangles[i + 2];
+         if (Mathf.Approximately(shellVertices[a].y, max.y) &&
+             Mathf.Approximately(shellVertices[b].y, max.y) &&
+             Mathf.Approximately(shellVertices[c].y, max.y)) continue;
+         sides.Add(a); sides.Add(b); sides.Add(c);
+     }
+     shell.SetTriangles(sides, 0);
+     filter.sharedMesh = shell;
+     owned.Add(shell);
+
+     min.x += trimMinX / deck.lossyScale.x;
+     max.z -= trimMaxZ / deck.lossyScale.z;
+     float y = max.y;
+     var mesh = new Mesh { name = "Weathered boards" };
+     mesh.vertices = new Vector3[]
+     {
+         new(min.x, y, min.z), new(min.x, y, max.z), new(max.x, y, min.z), new(max.x, y, max.z)
+     };
+     if (runsAlongX)
+     {
+         float across = dimensions.z / 1.8f;
+         float along = (dimensions.x - trimMinX) / 1.65f;
+         // Align boards across adjoining steps and the pier using the same parent-space origin.
+         float start = (deck.localPosition.x - dimensions.x * .5f + trimMinX) / 1.65f;
+         mesh.uv = new Vector2[] { new(across, start), new(0, start), new(across, start + along), new(0, start + along) };
+     }
+     else
+     {
+         float across = dimensions.x / 1.8f;
+         float along = (dimensions.z - trimMaxZ) / 1.65f;
+         mesh.uv = new Vector2[] { Vector2.zero, new(0, along), new(across, 0), new(across, along) };
+     }
+     mesh.triangles = new[] { 0, 1, 2, 2, 1, 3 };
+     mesh.RecalculateNormals();
+     mesh.RecalculateTangents();
+     owned.Add(mesh);
+     var top = new GameObject("Weathered boards") { layer = deck.gameObject.layer };
+     top.transform.SetParent(deck, false);
+     top.AddComponent<MeshFilter>().sharedMesh = mesh;
+     top.AddComponent<MeshRenderer>().sharedMaterial = material;
+ }
+
+ void AddIvyVerge(MeshCollider beach, Material ivy, float inner, float outer, float start, float end)
+ {
+     const int across = 4;
+     int rows = Mathf.CeilToInt(end - start);
+     var vertices = new List<Vector3>();
+     var uv = new List<Vector2>();
+     var triangles = new List<int>();
+     for (int row = 0; row <= rows; row++)
+     {
+         float z = Mathf.Lerp(start, end, (float)row / rows);
+         float edge = Mathf.Sin(z * .91f) * .32f;
+         float taper = Mathf.SmoothStep(.35f, 1f, Mathf.Min(row, rows - row) / 3f);
+         for (int column = 0; column <= across; column++)
+         {
+             float x = Mathf.Lerp(Mathf.Min(inner, outer), Mathf.Max(inner, outer), (float)column / across);
+             x = inner + (x - inner) * taper + edge * .55f;
+             var ray = new Ray(transform.TransformPoint(new Vector3(x, 6f, z)), -transform.up);
+             if (!beach.Raycast(ray, out var hit, 12f)) return;
+             var point = transform.InverseTransformPoint(hit.point) + Vector3.up * .016f;
+             vertices.Add(point);
+             uv.Add(new Vector2(x, z) / 1.15f);
+             if (row == rows || column == across) continue;
+             int a = row * (across + 1) + column;
+             int b = a + across + 1;
+             triangles.Add(a); triangles.Add(b); triangles.Add(a + 1);
+             triangles.Add(a + 1); triangles.Add(b); triangles.Add(b + 1);
+         }
+     }
+     AddLakeSurface("Ivy ground cover", ivy, vertices, uv, triangles);
+ }
+
+ void AddLakeSurface(string name, Material material, List<Vector3> vertices, List<Vector2> uv, List<int> triangles)
+ {
+     var mesh = new Mesh { name = name };
+     mesh.SetVertices(vertices);
+     mesh.SetUVs(0, uv);
+     mesh.SetTriangles(triangles, 0);
+     mesh.RecalculateNormals();
+     mesh.RecalculateTangents();
+     mesh.RecalculateBounds();
+     owned.Add(mesh);
+     var surface = Point(name, Vector3.zero).gameObject;
+     surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+     surface.AddComponent<MeshRenderer>().sharedMaterial = material;
+ }
  void Station(string n,Vector3 p,LakeResortExercise.Use kind,Vector3 partner,Transform parent=null){var t=Point(n,p,parent);var a=t.gameObject.AddComponent<LakeResortExercise>();a.Activity=kind;a.Label=n;a.Avatar=PlayerAvatar;if(partner.sqrMagnitude>.1f)a.Partner=Point("Ally activity position",partner,t);a.ViewPoint=Point("Activity camera",new Vector3(2,2.3f,4),t);}
  void Gym(){building=Point("HELIX SPORTS · open-air fitness pavilion",new Vector3(-114,.63f,-61));Box("Sports foundation",new Vector3(0,-.25f,0),new Vector3(29,.5f,23),stone,building);Box("Rubber training floor",new Vector3(0,.015f,0),new Vector3(27,.03f,21),metal,building);Box("Roof",new Vector3(0,4.7f,0),new Vector3(29,.3f,23),stone,building);Box("Back wall",new Vector3(0,2.3f,-11),new Vector3(29,4.6f,.3f),stone,building);Box("West wall",new Vector3(-14.3f,2.3f,0),new Vector3(.3f,4.6f,23),stone,building);Box("East wall",new Vector3(14.3f,2.3f,0),new Vector3(.3f,4.6f,23),stone,building);
  // Front remains open: no invisible door or raised threshold to trap followers.
@@ -423,9 +1058,9 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      // Adopt authored scene instances independently, without duplicating models.
      AdoptBeachVisitor("Diana", pool, beach, 2);
      AdoptBeachVisitor("Lolian", pool, beach, 3);
-     AdoptBeachVisitor("Frank", pool, beach, 4);
+     AdoptBeachVisitor("Frank", pool, beach, 4, female: false);
  }
- void AdoptBeachVisitor(string characterName, CommunalPool pool, MeshCollider beach, int slot)
+ void AdoptBeachVisitor(string characterName, CommunalPool pool, MeshCollider beach, int slot, bool female = true)
  {
      var character = GameObject.Find(characterName);
      if (!character || character.GetComponentInParent<ResortBeachVisitor>()) return;
@@ -446,7 +1081,7 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      var anchor = Point(characterName + " beach NPC", transform.InverseTransformPoint(position));
      anchor.rotation = character.transform.rotation;
      var controller = anchor.gameObject.AddComponent<ResortBeachVisitor>();
-     controller.Setup(character, pool, beach, slot, true);
+     controller.Setup(character, pool, beach, slot, adopt: true, female: female);
  }
  void Wildlife(){for(int i=0;i<18;i++){bool dolphin=i>=16;var prefab=dolphin?Dolphin:Fish!=null&&Fish.Length>0?Fish[i%Fish.Length]:null;if(!prefab)continue;var root=Point(dolphin?"Lake dolphin":"Lake schooling fish",Vector3.zero);var model=Instantiate(prefab,root);var bounds=new Bounds();bool first=true;foreach(var r in model.GetComponentsInChildren<Renderer>()){if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);r.shadowCastingMode=ShadowCastingMode.Off;}float length=Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);float scale=(dolphin?2.5f:.38f)/Mathf.Max(.01f,length);model.transform.localScale=Vector3.one*scale;model.transform.localPosition=-root.InverseTransformPoint(bounds.center)*scale;foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;var w=root.gameObject.AddComponent<LakeResortWildlife>();w.Lake=lake;w.Dolphin=dolphin;w.Phase=i*2.399f;w.SwimClip=dolphin?DolphinSwim:FishSwim!=null&&FishSwim.Length>0?FishSwim[i%FishSwim.Length]:null;}}
  void BakeNavigation(){var sources=new List<NavMeshBuildSource>();foreach(var c in GetComponentsInChildren<BoxCollider>())if(c.enabled)sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Box,transform=c.transform.localToWorldMatrix*Matrix4x4.Translate(c.center),size=c.size});foreach(var c in GetComponentsInChildren<MeshCollider>())sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Mesh,transform=c.transform.localToWorldMatrix,sourceObject=c.sharedMesh});var settings=NavMesh.GetSettingsByIndex(0);settings.overrideVoxelSize=true;settings.voxelSize=.15f;var data=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(transform.TransformPoint(new Vector3(-116,2,-62)),new Vector3(70,15,146)),Vector3.zero,Quaternion.identity);if(data){owned.Add(data);navigation.Add(NavMesh.AddNavMeshData(data));links.Add(NavMesh.AddLink(new NavMeshLinkData{startPosition=transform.TransformPoint(new Vector3(-123,.72f,-4)),endPosition=transform.TransformPoint(new Vector3(-123,.54f,-10)),width=2,bidirectional=true,agentTypeID=settings.agentTypeID,costModifier=-1,area=0}));}}
@@ -502,12 +1137,13 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
     Vector3 land, promenade, entry;
     float next, until;
     int phase, index;
-    bool visible, adoptSceneModel, evacuating;
+    bool visible, adoptSceneModel, evacuating, dialogueFemale;
 
-    internal void Setup(GameObject prefab, CommunalPool venue, MeshCollider sand, int slot, bool adopt = false)
+    internal void Setup(GameObject prefab, CommunalPool venue, MeshCollider sand, int slot, bool adopt = false, bool female = true)
     {
         model = prefab;
         adoptSceneModel = adopt;
+        dialogueFemale = female;
         pool = venue;
         beach = sand;
         index = slot;
@@ -710,7 +1346,7 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         capsule.radius = .26f;
         capsule.center = Vector3.up * .88f;
         transform.position = promenade;
-        ResortHumanMotion.EnablePatronDialogue(gameObject, index, true, adoptSceneModel ? model.name : model.name == "Lili" ? "Lili" : null);
+        ResortHumanMotion.EnablePatronDialogue(gameObject, index, dialogueFemale, adoptSceneModel ? model.name : model.name == "Lili" ? "Lili" : null, voiceFemaleOverride: dialogueFemale ? (bool?)null : false);
         speech = GetComponent<MarsUmaCivilian>();
     }
 

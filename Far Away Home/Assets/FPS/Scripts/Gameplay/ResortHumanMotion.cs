@@ -53,11 +53,12 @@ namespace FarAwayHome.Gameplay
             return matches.Count == 0 ? null : matches[(int)((uint)index % (uint)matches.Count)];
         }
 
-        internal static void EnablePatronDialogue(GameObject actor, int index, bool female, string name = null)
+        internal static void EnablePatronDialogue(GameObject actor, int index, bool female, string name = null, bool? voiceFemaleOverride = null)
         {
             var speech = actor.AddComponent<MarsUmaCivilian>();
             speech.PassiveDialogue = true;
             speech.DialogueFemale = female;
+            speech.DialogueVoiceFemaleOverride = voiceFemaleOverride;
             speech.DialogueName = name;
             speech.CityDistrict = CityStreet.District(actor.transform.position);
             speech.Role = (MarsUmaCivilian.CivilianRole)(index % 5);
