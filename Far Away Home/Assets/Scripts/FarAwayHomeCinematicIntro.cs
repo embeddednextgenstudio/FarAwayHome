@@ -18,6 +18,10 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     public float FirstLogoSeconds = 3f;
     public float SecondLogoSeconds = 3f;
     public float TitleRevealSeconds = 2f;
+    [Header("Studio intro MP4 (replaces both static logos when installed)")]
+    [Tooltip("MP4 filename without extension in StreamingAssets/Branding. If absent, the original logos are shown.")]
+    public string StudioIntroFileName = "ENX_Studio_Intro";
+    [Min(0.1f)] public float StudioIntroSeconds = 12f;
     public bool AllowSkip = true;
 
     [Header("Optional recorded flythrough behind title and Press Start")]
@@ -28,7 +32,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     public string NuclearCutsceneFileName = "15-second_fictional_AAA_game_cinematic__continuous_first-person_";
     VideoPlayer m_StoryVideo;
     bool m_StoryCinematic, m_StoryHandled, m_StoryPrepared;
-    float LogoEnd => FirstLogoSeconds + SecondLogoSeconds;
+    float LogoEnd => m_UseStudioVideo ? StudioIntroSeconds : FirstLogoSeconds + SecondLogoSeconds;
+    VideoPlayer m_StudioVideo;
+    bool m_UseStudioVideo;
+    bool m_StudioPrepared;
+    float m_StudioPrepareDeadline;
     float m_StoryPrepareDeadline;
     VideoPlayer m_Video;
     Texture2D m_White;
@@ -80,7 +88,10 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_White.hideFlags = HideFlags.DontSave;
         m_MenuShade = CreateMenuShade();
         m_Elapsed = 0f;
-        if (FreeRoamSession.ConsumeChapterMenuRequest())
+        // Never play the branding animation when returning directly to chapter selection.
+        bool returningToChapters = FreeRoamSession.ConsumeChapterMenuRequest();
+        if (!returningToChapters) BeginStudioIntro();
+        if (returningToChapters)
         {
             m_StoryHandled = m_Menu = m_ModeSelection = m_ChapterMenu = true;
             m_Elapsed = LogoEnd + TitleRevealSeconds;
@@ -105,6 +116,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void OnDestroy()
     {
+        if (m_StudioVideo != null)
+        {
+            m_StudioVideo.prepareCompleted -= OnStudioPrepared;
+            m_StudioVideo.errorReceived -= OnStudioError;
+            m_StudioVideo.Stop();
+        }
         if (m_StoryVideo != null)
         {
             m_StoryVideo.prepareCompleted -= OnStoryPrepared;
@@ -117,6 +134,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void Update()
     {
+        if (m_UseStudioVideo && !m_StudioPrepared && !m_StoryHandled)
+        {
+            if (Time.realtimeSinceStartup > m_StudioPrepareDeadline) FailStudioIntro("video preparation timed out");
+            else return; // Give the decoder time to prepare; never cut off the first frames.
+        }
         if (m_StoryCinematic)
         {
             var keys = Keyboard.current;
@@ -132,6 +154,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_Elapsed += Time.unscaledDeltaTime;
         if (!m_StoryHandled && m_Elapsed >= LogoEnd)
         {
+            if (m_StudioVideo) m_StudioVideo.Stop();
             m_StoryHandled = true;
             if (OpeningStoryVideo || HasNuclearCutscene())
             {
@@ -267,6 +290,68 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         }
 
         BeginSelectedMode();
+    }
+
+    string StudioIntroPath()
+    {
+        if (string.IsNullOrWhiteSpace(StudioIntroFileName)) return null;
+        string name = Path.GetFileNameWithoutExtension(StudioIntroFileName.Trim());
+        if (string.IsNullOrEmpty(name) || name == "." || name == "..") return null;
+        return Path.Combine(Application.streamingAssetsPath, "Branding", name + ".mp4");
+    }
+
+    void BeginStudioIntro()
+    {
+        string path = StudioIntroPath();
+        if (string.IsNullOrEmpty(path) || (!path.Contains("://") && !File.Exists(path))) return;
+        m_UseStudioVideo = true;
+        m_StudioPrepared = false;
+        m_StudioVideo = gameObject.AddComponent<VideoPlayer>();
+        m_StudioVideo.playOnAwake = false;
+        m_StudioVideo.isLooping = false;
+        m_StudioVideo.source = VideoSource.Url;
+        m_StudioVideo.url = path;
+        m_StudioVideo.renderMode = VideoRenderMode.APIOnly;
+        m_StudioVideo.audioOutputMode = VideoAudioOutputMode.Direct;
+        m_StudioVideo.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+        m_StudioVideo.waitForFirstFrame = true;
+        m_StudioVideo.prepareCompleted += OnStudioPrepared;
+        m_StudioVideo.errorReceived += OnStudioError;
+        m_StudioPrepareDeadline = Time.realtimeSinceStartup + 20f;
+        m_StudioVideo.Prepare();
+    }
+
+    void OnStudioPrepared(VideoPlayer player)
+    {
+        if (!m_UseStudioVideo) return;
+        if (player.audioTrackCount > 0)
+        {
+            player.controlledAudioTrackCount = 1;
+            player.EnableAudioTrack(0, true);
+            player.SetDirectAudioVolume(0, 1f);
+        }
+        m_StudioPrepared = true;
+        m_Elapsed = 0f;
+        player.Play();
+    }
+
+    void OnStudioError(VideoPlayer player, string error) { FailStudioIntro(error); }
+
+    void FailStudioIntro(string error)
+    {
+        if (!m_UseStudioVideo) return;
+        Debug.LogWarning("Far Away Home studio intro video failed; using original logos: " + error, this);
+        m_UseStudioVideo = false;
+        m_StudioPrepared = false;
+        m_Elapsed = 0f;
+        if (m_StudioVideo != null)
+        {
+            m_StudioVideo.prepareCompleted -= OnStudioPrepared;
+            m_StudioVideo.errorReceived -= OnStudioError;
+            m_StudioVideo.Stop();
+            Destroy(m_StudioVideo);
+            m_StudioVideo = null;
+        }
     }
 
     string NuclearCutscenePath()
@@ -493,6 +578,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         {
             GUI.DrawTexture(new Rect(0, 0, w, h), m_Video.texture, ScaleMode.ScaleAndCrop);
             Fill(new Rect(0, 0, w, h), new Color(0f, .015f, .04f, .44f));
+        }
+        // The studio movie takes the place of BOTH static splash logos.
+        // Keep the story cinematic, title reveal, and mode-selection flow unchanged.
+        if (m_UseStudioVideo && m_Elapsed < LogoEnd)
+        {
+            Fill(new Rect(0, 0, w, h), Color.black);
+            if (m_StudioPrepared && m_StudioVideo != null && m_StudioVideo.texture != null)
+                GUI.DrawTexture(new Rect(0, 0, w, h), m_StudioVideo.texture, ScaleMode.ScaleToFit);
+            return;
         }
         // Subtle deterministic star field and cyan horizon; no shaders, assets or particles required.
         for (int i = 0; (!m_EndlessFloor || m_Elapsed < logoEnd) && i < 85; i++)
