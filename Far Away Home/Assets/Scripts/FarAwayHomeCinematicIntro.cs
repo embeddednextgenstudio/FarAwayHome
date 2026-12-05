@@ -39,6 +39,9 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     float m_StudioPrepareDeadline;
     float m_StoryPrepareDeadline;
     VideoPlayer m_Video;
+    AudioSource m_TitleMusic;
+    bool m_UseTitleLoop;
+    bool m_TitleLoopStarted;
     Texture2D m_White;
     Texture2D m_EndlessFloor;
     GUIStyle m_Title, m_Subtitle, m_Prompt, m_Small;
@@ -102,20 +105,85 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             if (opening) OpeningStoryVideo = opening.Clip;
         }
         m_EndlessFloor = Resources.Load<Texture2D>("IntroMenu/EndlessFloor");
-        if (!m_EndlessFloor && FlythroughVideo != null)
+        string titlePath = Path.Combine(Application.streamingAssetsPath, "Branding", "FarAwayHomeTitle.mp4");
+        m_UseTitleLoop = titlePath.Contains("://") || File.Exists(titlePath);
+        if (m_UseTitleLoop || (!m_EndlessFloor && FlythroughVideo))
         {
             m_Video = gameObject.AddComponent<VideoPlayer>();
             m_Video.playOnAwake = false;
             m_Video.isLooping = true;
             m_Video.renderMode = VideoRenderMode.APIOnly;
             m_Video.audioOutputMode = VideoAudioOutputMode.None;
-            m_Video.clip = FlythroughVideo;
+            m_Video.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+            m_Video.waitForFirstFrame = true;
+            if (m_UseTitleLoop)
+            {
+                m_Video.source = VideoSource.Url;
+                m_Video.url = titlePath;
+                m_Video.errorReceived += OnTitleLoopError;
+            }
+            else
+            {
+                m_Video.clip = FlythroughVideo;
+                m_Video.Play();
+            }
+        }
+
+        var music = Resources.Load<AudioClip>("TitleAtmosphere");
+        if (music)
+        {
+            m_TitleMusic = gameObject.AddComponent<AudioSource>();
+            m_TitleMusic.playOnAwake = false;
+            m_TitleMusic.clip = music;
+            m_TitleMusic.loop = true;
+            m_TitleMusic.spatialBlend = 0f;
+        }
+    }
+
+    void OnTitleLoopError(VideoPlayer player, string message)
+    {
+        player.errorReceived -= OnTitleLoopError;
+        player.Stop();
+        m_UseTitleLoop = false;
+        Debug.LogWarning($"Title video unavailable: {message}", this);
+        if (!m_EndlessFloor && FlythroughVideo)
+        {
+            player.source = VideoSource.VideoClip;
+            player.clip = FlythroughVideo;
+            player.Play();
+        }
+    }
+
+    void UpdateTitleMedia()
+    {
+        if (!m_StoryHandled || m_Prologue || m_Loading) return;
+        if (m_UseTitleLoop && !m_TitleLoopStarted)
+        {
+            m_TitleLoopStarted = true;
             m_Video.Play();
+        }
+        if (!m_TitleMusic) return;
+        if (!m_TitleMusic.isPlaying)
+        {
+            m_TitleMusic.volume = 0f;
+            m_TitleMusic.Play();
+        }
+        m_TitleMusic.volume = Mathf.MoveTowards(m_TitleMusic.volume, .7f, Time.unscaledDeltaTime * .6f);
+    }
+
+    void OnDisable()
+    {
+        if (m_TitleMusic) m_TitleMusic.Stop();
+        if (m_UseTitleLoop && m_Video)
+        {
+            m_Video.Pause();
+            m_TitleLoopStarted = false;
         }
     }
 
     void OnDestroy()
     {
+        if (m_Video != null) m_Video.errorReceived -= OnTitleLoopError;
         if (m_StudioVideo != null)
         {
             m_StudioVideo.prepareCompleted -= OnStudioPrepared;
@@ -162,6 +230,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
                 return;
             }
         }
+        UpdateTitleMedia();
         float introEnd = LogoEnd + TitleRevealSeconds;
         if (m_Elapsed >= introEnd) m_Menu = true;
         var keyboard = Keyboard.current;
@@ -234,6 +303,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         if (m_Loading) return;
         m_Loading = true;
+        if (m_TitleMusic) m_TitleMusic.Stop();
+        if (m_Video) m_Video.Stop();
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
         EuropaDive.Launch();
     }
@@ -431,7 +502,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             m_StoryVideo = null;
         }
         m_Elapsed = LogoEnd;
-        if (m_Video) m_Video.Play();
+        if (!m_UseTitleLoop && m_Video) m_Video.Play();
     }
 
     void BeginSelectedMode()
@@ -442,6 +513,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             m_Prologue = true;
             m_PrologueAt = Time.unscaledTime;
             if (m_Video) m_Video.Pause();
+            if (m_TitleMusic) m_TitleMusic.Stop();
             m_PrologueCharacters = 0;
             m_PrologueRevealSeconds = HomecomingPrologue.Length / 38f;
             return;
@@ -482,6 +554,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     IEnumerator LoadGame()
     {
+        if (m_TitleMusic) m_TitleMusic.Stop();
         if (m_Video)
         {
             m_Video.Stop();
@@ -574,7 +647,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         {
             DrawCorridor(w, h, m_Elapsed - logoEnd);
         }
-        else if (m_Video != null && m_Video.texture != null)
+        else if (!m_UseTitleLoop && m_Video != null && m_Video.texture != null)
         {
             GUI.DrawTexture(new Rect(0, 0, w, h), m_Video.texture, ScaleMode.ScaleAndCrop);
             Fill(new Rect(0, 0, w, h), new Color(0f, .015f, .04f, .44f));
@@ -613,23 +686,33 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         t -= SecondLogoSeconds;
         float titleAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / Mathf.Max(.1f, TitleRevealSeconds)));
         var screen = new Rect(0f, 0f, w, h);
-        GUI.DrawTexture(screen, m_MenuShade);
-        DrawMenuFrame(new Rect(w * .045f, h * .065f, w * .91f, h * .87f), titleAlpha);
+        bool showTitleLoop = m_UseTitleLoop && m_Video.isPrepared && m_Video.texture != null && !m_ModeSelection;
+        if (showTitleLoop)
+        {
+            Fill(screen, new Color(.015f, .021f, .048f));
+            GUI.DrawTexture(screen, m_Video.texture, ScaleMode.ScaleToFit);
+        }
+        else
+        {
+            GUI.DrawTexture(screen, m_MenuShade);
+            DrawMenuFrame(new Rect(w * .045f, h * .065f, w * .91f, h * .87f), titleAlpha);
 
-        Color old = GUI.color;
-        GUI.color = new Color(.90f, .97f, 1f, titleAlpha);
-        m_Title.fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(w * .082f, h * .16f), 25f, 136f));
-        GUI.Label(new Rect(w * .07f, h * .205f, w * .86f, h * .23f), "FAR AWAY HOME", m_Title);
-        GUI.color = new Color(MenuCyan.r, MenuCyan.g, MenuCyan.b, titleAlpha);
-        GUI.Label(new Rect(w * .1f, h * .429f, w * .8f, h * .065f), "M A R S   C O L O N Y", m_Subtitle);
-        GUI.color = old;
-        float rule = w * .195f * titleAlpha;
-        Fill(new Rect(w * .5f - rule, h * .421f, rule * 2f, 1f), new Color(.28f, .91f, 1f, .55f * titleAlpha));
+            Color old = GUI.color;
+            GUI.color = new Color(.90f, .97f, 1f, titleAlpha);
+            m_Title.fontSize = Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(w * .082f, h * .16f), 25f, 136f));
+            GUI.Label(new Rect(w * .07f, h * .205f, w * .86f, h * .23f), "FAR AWAY HOME", m_Title);
+            GUI.color = new Color(MenuCyan.r, MenuCyan.g, MenuCyan.b, titleAlpha);
+            GUI.Label(new Rect(w * .1f, h * .429f, w * .8f, h * .065f), "M A R S   C O L O N Y", m_Subtitle);
+            GUI.color = old;
+            float rule = w * .195f * titleAlpha;
+            Fill(new Rect(w * .5f - rule, h * .421f, rule * 2f, 1f), new Color(.28f, .91f, 1f, .55f * titleAlpha));
+        }
         if (!m_Menu) return;
 
         if (m_Loading)
         {
-            GUI.Label(new Rect(w * .24f, h * .64f, w * .52f, h * .085f), "LOADING MARS", m_Prompt);
+            GUI.Label(new Rect(w * .24f, h * (showTitleLoop ? .78f : .64f), w * .52f, h * .085f),
+                "LOADING MARS", m_Prompt);
             return;
         }
 
@@ -637,9 +720,14 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_Small.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .021f, 17f, 30f));
         if (!m_ModeSelection)
         {
-            var start = new Rect(w * .34f, h * .63f, w * .32f, h * .105f);
+            var start = showTitleLoop
+                ? new Rect(w * .39f, h * .785f, w * .22f, h * .06f)
+                : new Rect(w * .34f, h * .63f, w * .32f, h * .105f);
+            if (showTitleLoop)
+                m_Prompt.fontSize = Mathf.RoundToInt(Mathf.Clamp(h * .027f, 16f, 30f));
             if (MenuButton(start, "PRESS START", m_Prompt, MenuCyan, true)) OpenModeSelection();
-            GUI.Label(new Rect(w * .08f, h * .81f, w * .84f, h * .12f), "ENTER / A / START", m_Small);
+            GUI.Label(new Rect(w * .08f, h * (showTitleLoop ? .85f : .81f), w * .84f, h * .12f),
+                "ENTER / A / START", m_Small);
             return;
         }
 
