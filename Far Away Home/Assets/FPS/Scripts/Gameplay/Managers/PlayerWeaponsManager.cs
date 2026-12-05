@@ -106,6 +106,10 @@ namespace Unity.FPS.Gameplay
         float m_TimeStartedWeaponSwitch;
         WeaponSwitchState m_WeaponSwitchState;
         int m_WeaponSwitchNewWeaponIndex;
+        int m_QueuedWeaponIndex = -1;
+        float m_DrawFireBufferedUntil = float.NegativeInfinity;
+        float m_HandlingRoll, m_RecoilPitch;
+        Quaternion m_WeaponRestRotation;
 
         void Start()
         {
@@ -120,12 +124,13 @@ namespace Unity.FPS.Gameplay
             DebugUtility.HandleErrorIfNullGetComponent<PlayerCharacterController, PlayerWeaponsManager>(
                 m_PlayerCharacterController, this, gameObject);
 
+            m_WeaponRestRotation = WeaponParentSocket.localRotation;
             SetFov(DefaultFov);
 
             OnSwitchedToWeapon += OnWeaponSwitched;
 
             var catalog = FarAwayHome.Gameplay.CityWeaponCatalog.Current;
-            if (catalog) WeaponSwitchDelay = Mathf.Min(WeaponSwitchDelay, .28f);
+            if (catalog) WeaponSwitchDelay = Mathf.Min(WeaponSwitchDelay, .145f);
             if (catalog && StartingWeapons.Exists(weapon => weapon))
             {
                 AddWeapon(catalog.StartingSidearm);
@@ -146,6 +151,8 @@ namespace Unity.FPS.Gameplay
                 FarAwayHome.Gameplay.PhotoMode.CapturesInput)
             {
                 IsAiming = false;
+                m_DrawFireBufferedUntil = float.NegativeInfinity;
+                m_QueuedWeaponIndex = -1;
                 CancelWeaponBash();
                 if (activeWeapon)
                     activeWeapon.CancelFiring();
@@ -185,7 +192,7 @@ namespace Unity.FPS.Gameplay
                     return;
                 }
 
-                if (!activeWeapon.AutomaticReload && m_InputHandler.GetReloadButtonDown() && activeWeapon.CurrentAmmoRatio < 1.0f)
+                if (activeWeapon.SupportsReload && m_InputHandler.GetReloadButtonDown() && activeWeapon.CurrentAmmoRatio < 1f)
                 {
                     IsAiming = false;
                     activeWeapon.StartReloadAnimation();
@@ -202,8 +209,10 @@ namespace Unity.FPS.Gameplay
                 activeWeapon.SpreadMultiplier = (IsAiming ? .55f : 1f) * (1f + .35f * movement) * stance;
 
                 // handle shooting
+                bool fireDown = m_InputHandler.GetFireInputDown() || Time.time <= m_DrawFireBufferedUntil;
+                m_DrawFireBufferedUntil = float.NegativeInfinity;
                 bool hasFired = activeWeapon.HandleShootInputs(
-                    m_InputHandler.GetFireInputDown(),
+                    fireDown,
                     m_InputHandler.GetFireInputHeld(),
                     m_InputHandler.GetFireInputReleased());
 
@@ -211,15 +220,24 @@ namespace Unity.FPS.Gameplay
                 if (hasFired)
                 {
                     LastFiredAt = Time.time;
-                    float recoilScale = activeWeapon.UsesCleanPresentation ? .075f : 1f;
+                    float recoilScale = activeWeapon.UsesCleanPresentation ? (IsAiming ? .09f : .115f) : 1f;
+                    if (activeWeapon.UsesCleanPresentation)
+                        m_RecoilPitch = Mathf.Min(8f, m_RecoilPitch + activeWeapon.RecoilForce * (IsAiming ? 3f : 4.7f));
                     m_AccumulatedRecoil += Vector3.back * (recoilScale * activeWeapon.RecoilForce);
                     m_AccumulatedRecoil = Vector3.ClampMagnitude(m_AccumulatedRecoil, MaxRecoilDistance);
                 }
             }
 
-            // weapon switch handling
-            if ((!IsAiming || (activeWeapon && activeWeapon.UsesCleanPresentation)) &&
-                (m_WeaponSwitchState == WeaponSwitchState.Up || m_WeaponSwitchState == WeaponSwitchState.Down))
+            bool changingWeapons = m_WeaponSwitchState is WeaponSwitchState.PutDownPrevious or WeaponSwitchState.PutUpNew;
+            if (changingWeapons && m_InputHandler.GetFireInputDown())
+                m_DrawFireBufferedUntil = Time.time + .32f;
+            int directSlot = m_InputHandler.GetSelectWeaponInput() - 1;
+            if (directSlot >= 0 && GetWeaponAtSlotIndex(directSlot))
+            {
+                if (changingWeapons) m_QueuedWeaponIndex = directSlot;
+                else SwitchToWeaponIndex(directSlot);
+            }
+            else if ((!IsAiming || (activeWeapon && activeWeapon.UsesCleanPresentation)) && !changingWeapons)
             {
                 int switchWeaponInput = m_InputHandler.GetSwitchWeaponInput();
                 if (switchWeaponInput != 0)
@@ -227,15 +245,7 @@ namespace Unity.FPS.Gameplay
                     bool switchUp = switchWeaponInput > 0;
                     SwitchWeapon(switchUp);
                 }
-                else
-                {
-                    switchWeaponInput = m_InputHandler.GetSelectWeaponInput();
-                    if (switchWeaponInput != 0)
-                    {
-                        if (GetWeaponAtSlotIndex(switchWeaponInput - 1) != null)
-                            SwitchToWeaponIndex(switchWeaponInput - 1);
-                    }
-                }
+
             }
 
             // Pointing at enemy handling
@@ -276,7 +286,13 @@ namespace Unity.FPS.Gameplay
             if (!m_BashingWeapon)
             {
                 CancelWeaponBash();
-                WeaponParentSocket.localPosition = readyPosition;
+                var weapon = GetActiveWeapon();
+                float reload = weapon && weapon.UsesCleanPresentation && weapon.IsReloading
+                    ? Mathf.Sin(weapon.ReloadProgress * Mathf.PI) : 0f;
+                m_HandlingRoll = Mathf.Lerp(m_HandlingRoll, reload, 1f - Mathf.Exp(-Time.deltaTime * 28f));
+                WeaponParentSocket.localPosition = readyPosition + new Vector3(.045f, -.115f, -.05f) * m_HandlingRoll;
+                WeaponParentSocket.localRotation = m_WeaponRestRotation *
+                    Quaternion.Euler(12f * m_HandlingRoll - m_RecoilPitch, 0f, -21f * m_HandlingRoll);
                 return;
             }
 
@@ -387,6 +403,7 @@ namespace Unity.FPS.Gameplay
             UpdateWeaponAiming();
             UpdateWeaponBob();
             UpdateWeaponRecoil();
+            m_RecoilPitch *= Mathf.Exp(-Time.deltaTime * 18f);
             UpdateWeaponSwitching();
 
             ApplyWeaponBashPose(m_WeaponMainLocalPosition + m_WeaponBobLocalPosition + m_WeaponRecoilLocalPosition);
@@ -430,6 +447,11 @@ namespace Unity.FPS.Gameplay
         {
             if (force || (newWeaponIndex != ActiveWeaponIndex && newWeaponIndex >= 0))
             {
+                if (force)
+                {
+                    m_QueuedWeaponIndex = -1;
+                    m_DrawFireBufferedUntil = float.NegativeInfinity;
+                }
                 GetActiveWeapon()?.InterruptUse();
                 IsAiming = false;
 
@@ -606,6 +628,13 @@ namespace Unity.FPS.Gameplay
                 else if (m_WeaponSwitchState == WeaponSwitchState.PutUpNew)
                 {
                     m_WeaponSwitchState = WeaponSwitchState.Up;
+                    int queued = m_QueuedWeaponIndex;
+                    m_QueuedWeaponIndex = -1;
+                    if (queued >= 0 && queued != ActiveWeaponIndex && GetWeaponAtSlotIndex(queued))
+                    {
+                        SwitchToWeaponIndex(queued);
+                        switchingTimeFactor = 0f;
+                    }
                 }
             }
 

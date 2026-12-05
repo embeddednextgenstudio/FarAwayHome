@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
         RenderTexture m_Texture;
         GameObject m_CameraObject;
         GUIStyle m_LabelStyle;
-        bool m_Initialized, m_ShowFeed;
+        bool m_Initialized, m_ShowFeed, m_FeedUnavailable;
         double m_NextCapture;
         const double CaptureInterval = 1.0 / 6.0;
         static readonly List<CompanionCameraOverlay> active = new();
@@ -93,7 +93,7 @@ namespace FarAwayHome.Gameplay
         void Initialize()
         {
             if (m_Initialized) return;
-            TextureWidth = Mathf.Clamp(TextureWidth, 256, 384);
+            TextureWidth = InvasionGraphicsBudget.Reduced ? 256 : Mathf.Clamp(TextureWidth, 256, 384);
             TextureHeight = TextureWidth * 9 / 16;
             m_Texture = new RenderTexture(TextureWidth, TextureHeight, 16, RenderTextureFormat.ARGB32)
             {
@@ -101,7 +101,13 @@ namespace FarAwayHome.Gameplay
                 useMipMap = false,
                 autoGenerateMips = false
             };
-            m_Texture.Create();
+            if (!m_Texture.Create())
+            {
+                Destroy(m_Texture);
+                m_Texture = null;
+                m_FeedUnavailable = true;
+                return;
+            }
             m_CameraObject = new GameObject("Companion Ally Camera (runtime)");
             // Keep the camera independent of the companion's animator and sleeping root motion.
             m_CameraObject.transform.position = DesiredPosition();
@@ -165,7 +171,7 @@ namespace FarAwayHome.Gameplay
                 m_NextCapture = 0;
                 return;
             }
-            if (!m_Initialized) Initialize();
+            if (!m_Initialized && !m_FeedUnavailable) Initialize();
             if (!m_Camera) return;
             double now = Time.unscaledTimeAsDouble;
             m_Camera.enabled = m_ShowFeed && now >= m_NextCapture;
@@ -174,7 +180,7 @@ namespace FarAwayHome.Gameplay
                 m_NextCapture = 0;
                 return;
             }
-            if (m_Camera.enabled) m_NextCapture = now + CaptureInterval;
+            if (m_Camera.enabled) m_NextCapture = now + (InvasionGraphicsBudget.Reduced ? .14 : CaptureInterval);
             m_Camera.fieldOfView = IsOrbitalComms ? 35f : SelfieFieldOfView;
             m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
             m_Camera.clearFlags = IsOrbitalComms ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;

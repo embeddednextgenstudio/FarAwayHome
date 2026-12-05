@@ -21,6 +21,8 @@ MonoBehaviour:
     Prefab: {fileID: 8323776800172828795, guid: 58ddb2a42e4c4a0f8ac80ac9be87e9af, type: 3}
   - Id: 6c54f7c3778d43ca90435f7ae4cc7781
     Prefab: {fileID: 8323776800172828795, guid: 6c54f7c3778d43ca90435f7ae4cc7781, type: 3}
+  - Id: 77cb789e43fe4f08907959fbcf6add0e
+    Prefab: {fileID: 8323776800172828795, guid: 77cb789e43fe4f08907959fbcf6add0e, type: 3}
   legacyWeapons:
   - Id: b98e66f7b2ae4a441a2889bb8d60bcdb
     Prefab: {fileID: 1579530475174298641, guid: b98e66f7b2ae4a441a2889bb8d60bcdb, type: 3}

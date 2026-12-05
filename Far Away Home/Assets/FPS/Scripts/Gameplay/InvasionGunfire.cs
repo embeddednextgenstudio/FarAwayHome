@@ -15,13 +15,14 @@ namespace FarAwayHome.Gameplay
         Material particleMaterial;
         Light kickLight;
         float lightUntil;
+        int impactFrame = -1, impactsThisFrame;
 
         void Awake() => Report = FAHArmoryPresentation.CombatReport(true);
 
         void Update()
         {
             var current = Player ? Player.GetActiveWeapon() : null;
-            if (current && !IsRifle(current.WeaponName) && !InvasionTacticalCamera.VisualMuzzle(current)) current = null;
+            if (current && !current.UsesCleanPresentation && !IsRifle(current.WeaponName) && !InvasionTacticalCamera.VisualMuzzle(current)) current = null;
             if (current != bound)
             {
                 Unbind();
@@ -33,6 +34,7 @@ namespace FarAwayHome.Gameplay
 
                     bound.MuzzleFlashPrefab = null;
                     bound.OnShootProcessed += OnPlayerShot;
+                    bound.OnInstantShotResolved += OnPlayerBulletImpact;
                 }
             }
             if (kickLight && Time.time >= lightUntil) kickLight.enabled = false;
@@ -52,10 +54,23 @@ namespace FarAwayHome.Gameplay
             var muzzle = bound.WeaponMuzzle;
             var visualMuzzle = InvasionTacticalCamera.VisualMuzzle(bound);
             if (!visualMuzzle) visualMuzzle = muzzle;
-            Flash(visualMuzzle.position, visualMuzzle.forward, 1.05f);
-            if (Physics.Raycast(muzzle.position + muzzle.forward * .25f, muzzle.forward, out var hit, 120f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.distance > .5f &&
-                !hit.transform.IsChildOf(Player.transform)) Impact(hit.point, hit.normal);
+            float scale = bound.BulletsPerShot > 1 || bound.MaxAmmo == 1 ? 1.65f : bound.RecoilForce + .48f;
+            Flash(visualMuzzle.position, visualMuzzle.forward, scale);
+        }
+
+        void OnPlayerBulletImpact(ShotResult shot)
+        {
+            if (!shot.Collider || shot.Normal.sqrMagnitude < .01f ||
+                (shot.End - shot.Origin).sqrMagnitude < .2f) return;
+            if (impactFrame != Time.frameCount)
+            {
+                impactFrame = Time.frameCount;
+                impactsThisFrame = 0;
+            }
+            if (impactsThisFrame >= 3) return;
+            impactsThisFrame++;
+            if (shot.HealthDamage > 0f && shot.Collider.GetComponentInParent<FAHHumanCombatImpact>()) return;
+            Impact(shot.End, shot.Normal);
         }
 
         internal void Flash(Vector3 position, Vector3 forward, float scale)
@@ -156,6 +171,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!bound) return;
             bound.OnShootProcessed -= OnPlayerShot;
+            bound.OnInstantShotResolved -= OnPlayerBulletImpact;
 
             bound.MuzzleFlashPrefab = originalFlash;
             bound = null;

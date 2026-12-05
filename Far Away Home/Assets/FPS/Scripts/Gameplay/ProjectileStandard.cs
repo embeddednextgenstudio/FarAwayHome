@@ -52,6 +52,10 @@ namespace Unity.FPS.Gameplay
         [Tooltip("Determines if the projectile inherits the velocity that the weapon's muzzle had when firing")]
         public bool InheritWeaponVelocity = false;
 
+        [Min(0f)] public float StreetAircraftTurnRate;
+        public bool StingerCamera;
+        Transform streetAircraftLock;
+
         [Header("Damage")] [Tooltip("Damage of the projectile")]
         public float Damage = 40f;
 
@@ -102,6 +106,8 @@ namespace Unity.FPS.Gameplay
             }
             m_LastRootPosition = Root.position;
             m_Velocity = transform.forward * Speed;
+            if (StreetAircraftTurnRate > 0f)
+                streetAircraftLock = MarsInvasion.AcquireStreetAircraft(m_ProjectileBase.Owner);
             m_IgnoredColliders = new List<Collider>();
             transform.position += m_ProjectileBase.InheritedMuzzleVelocity * Time.deltaTime;
 
@@ -114,6 +120,7 @@ namespace Unity.FPS.Gameplay
             if (playerWeaponsManager)
             {
                 m_HasTrajectoryOverride = true;
+                if (StingerCamera) gameObject.AddComponent<StingerFollowCamera>().Initialize(playerWeaponsManager);
 
                 var playerController = playerWeaponsManager.GetComponent<PlayerCharacterController>();
                 Transform aim = playerController && playerController.PlayerCamera
@@ -137,6 +144,7 @@ namespace Unity.FPS.Gameplay
                     if (IsHitValid(hit))
                     {
                         OnHit(hit.point, hit.normal, hit.collider);
+                        return;
                     }
                 }
             }
@@ -182,7 +190,7 @@ namespace Unity.FPS.Gameplay
             float falloff = Mathf.InverseLerp(FalloffStartRatio, 1f, rangeRatio);
             float damage = Damage * Mathf.Lerp(1f, DamageAtMaxRange, falloff);
             float applied = ApplyImpact(hit.point, hit.normal, hit.collider, owner, damage, false);
-            return new ShotResult(origin, hit.point, hit.collider, applied);
+            return new ShotResult(origin, hit.point, hit.collider, applied, hit.normal);
         }
 
         bool TryFindImpact(Vector3 origin, Vector3 direction, float distance, GameObject owner, out RaycastHit closest)
@@ -213,6 +221,14 @@ namespace Unity.FPS.Gameplay
         {
             if (m_DidHit || InstantHitRange > 0f)
                 return;
+
+            if (streetAircraftLock && streetAircraftLock.gameObject.activeInHierarchy)
+            {
+                Vector3 bearing = streetAircraftLock.position + Vector3.up * .5f - transform.position;
+                if (bearing.sqrMagnitude > .01f)
+                    m_Velocity = Vector3.RotateTowards(m_Velocity, bearing.normalized * Speed,
+                        StreetAircraftTurnRate * Mathf.Deg2Rad * Time.deltaTime, 0f);
+            }
 
             // Move
             transform.position += m_Velocity * Time.deltaTime;

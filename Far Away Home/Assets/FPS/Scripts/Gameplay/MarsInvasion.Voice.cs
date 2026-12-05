@@ -18,12 +18,21 @@ namespace FarAwayHome.Gameplay
         const string MayVictory = "Commander down. Let's take these birds back to Mars.";
         const string MayDebrief = "That wreck is still transmitting. This was only the first attack.";
 
-        void Speak(string key, string speaker, string line, bool ally = false, Transform actor = null)
+        void Speak(string key, string speaker, string line, bool ally = false, Transform actor = null,
+            AudioClip recordedTake = null)
         {
             if (!ally && allySpeaking && Time.unscaledTime < subtitleUntil) return;
-            var clip = string.IsNullOrEmpty(key) ? null : Resources.Load<AudioClip>("InvasionDialogue/" + key);
-            if(string.Equals(speaker,"Maxime",System.StringComparison.OrdinalIgnoreCase))clip=MaximeVoice.Resolve(line,clip);
-            if (MaximeVoice.IsPlayerName(speaker)) { clip = MaximeVoice.Player(line,clip); ally = false; }
+            int preview = storyboardPresentation && previewStoryboardDialogue
+                ? System.Array.IndexOf(StoryboardVoiceKeys, key) : -1;
+            var clip = recordedTake ? recordedTake : preview >= 0 || string.IsNullOrEmpty(key)
+                ? null : Resources.Load<AudioClip>("InvasionDialogue/" + key);
+            if (preview >= 0) line = StoryboardVoicePreview[preview];
+            if (preview < 0 && string.Equals(speaker, "Maxime", System.StringComparison.OrdinalIgnoreCase)) clip = MaximeVoice.Resolve(line, clip);
+            if (MaximeVoice.IsPlayerName(speaker))
+            {
+                if (!recordedTake) clip = MaximeVoice.Player(line, clip);
+                ally = false;
+            }
             if (!dialogue)
             {
                 var emitter = new GameObject("Invasion dialogue");
@@ -40,8 +49,8 @@ namespace FarAwayHome.Gameplay
             StopStoryDialogue();
             if (clip)
             {
-                radio.enabled = !ally;
-                grit.enabled = !ally;
+                radio.enabled = !ally && !recordedTake;
+                grit.enabled = !ally && !recordedTake;
                 dialogue.pitch = 1f;
                 dialogue.clip = clip;
                 dialogue.Play();
@@ -71,6 +80,32 @@ namespace FarAwayHome.Gameplay
             if (storyLipSync) storyLipSync.ClearStoryVoice(dialogue);
             storyLipSync = null;
             if (dialogue) dialogue.Stop();
+        }
+
+        [SerializeField] bool playMaximusRooftopVoiceTest = true;
+
+        static readonly (string Key, string Caption)[] RooftopTakes =
+        {
+            ("maximus_roof_mayday", "Mayday, mayday! We need help."),
+            ("maximus_roof_cover", "Take cover!"),
+            ("maximus_roof_jets", "Where the hell are these goddamn jets coming from? We need to take them out now!")
+        };
+
+        int rooftopTake;
+        float nextRooftopLine;
+
+        void TickMaximusRooftopVoice()
+        {
+            float now = Time.unscaledTime;
+            if (!playMaximusRooftopVoiceTest || !cityAssaultRoot || rooftopTake >= RooftopTakes.Length ||
+                now < storyboardPhaseStarted + 2f || now < nextRooftopLine || now < subtitleUntil ||
+                FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
+
+            var take = RooftopTakes[rooftopTake++];
+            var clip = Resources.Load<AudioClip>("InvasionDialogue/" + take.Key);
+            if (!clip) return;
+            Speak(null, "Maximus", take.Caption, recordedTake: clip);
+            nextRooftopLine = subtitleUntil + .65f;
         }
 
         bool combatTauntPlayed, combatReplyPending;

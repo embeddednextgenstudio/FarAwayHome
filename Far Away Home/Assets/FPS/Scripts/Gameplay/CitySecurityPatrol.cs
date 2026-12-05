@@ -64,6 +64,23 @@ namespace FarAwayHome.Gameplay
             return false;
         }
 
+        internal static Health ClosestAssaultOfficer(Vector3 point, float range)
+        {
+            if (!active) return null;
+            Health closest = null;
+            float best = range * range;
+            foreach (var unit in active.units)
+            {
+                if (unit.IsBot || !unit.Body || !unit.Body.gameObject.activeInHierarchy ||
+                    !unit.Health || unit.Health.CurrentHealth <= 0f) continue;
+                float distance = (unit.Body.position - point).sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                closest = unit.Health;
+            }
+            return closest;
+        }
+
         internal static void ReportPoliceHit(Vector3 point, GameObject source)
         {
             if (!active || !source || !active.player || MarsInvasion.StreetBattleAt(point) ||
@@ -77,7 +94,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!player || player.IsDead || MarsInvasion.CapturesInput ||
+            if (!player || player.IsDead || MarsInvasion.CapturesInput || MarsInvasion.SuppressSurfaceWeather ||
                 AnimeStoryPlayback.IsActive || Time.timeScale <= 0f) return;
             Transform vehicle = MeridianTrafficCar.ActiveStolenVehicle;
             var view = Camera.main;

@@ -66,6 +66,7 @@ namespace FarAwayHome.Gameplay
 
         public static void RequestHomecoming(bool selected, MissionChapter chapter = MissionChapter.FullMission)
         {
+            if (selected) InvasionGraphicsBudget.PrepareLaunch();
             homecomingRequested = selected;
             chapterRequested = selected ? chapter : MissionChapter.FullMission;
         }

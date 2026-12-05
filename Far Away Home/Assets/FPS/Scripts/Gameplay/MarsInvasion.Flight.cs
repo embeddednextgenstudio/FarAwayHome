@@ -472,6 +472,7 @@ namespace FarAwayHome.Gameplay
         void EnterFreeJetOrbit(Vector3 entry)
         {
             freeEntry=entry;freeInSpace=true;
+            StopSurfaceCombatAudio();
             freeOrbit=new GameObject("Free roam Mars orbit");
             freeOrbit.transform.position=new Vector3(entry.x,2850f,entry.z);
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-mars");

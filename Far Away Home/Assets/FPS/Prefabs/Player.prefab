@@ -541,9 +541,10 @@ MonoBehaviour:
   - {fileID: 8223674029651735323}
   - {fileID: 8145349454922729230}
   IsJetpackUnlockedAtStart: 0
-  JetpackAcceleration: 8
+  JetpackAcceleration: 12
+  MaxAscentSpeed: 16
   JetpackDownwardVelocityCancelingFactor: 1
-  ConsumeDuration: 1.5
+  ConsumeDuration: 14
   RefillDurationGrounded: 2
   RefillDurationInTheAir: 5
   RefillDelay: 1

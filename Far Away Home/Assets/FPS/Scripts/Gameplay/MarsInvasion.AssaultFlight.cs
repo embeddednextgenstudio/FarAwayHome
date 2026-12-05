@@ -21,6 +21,7 @@ namespace FarAwayHome.Gameplay
         Quaternion ascentOrientation;
         int strikeSequence;
         Transform focusJet;
+        Transform citySortieImpacts;
         readonly Vector2[] urbanTargets = { new(43, -48), new(102, 4), new(154, -38), new(202, 12) };
 
         void BeginCitySortie()
@@ -30,6 +31,7 @@ namespace FarAwayHome.Gameplay
             cinematicGroundOrigin = new GameObject("Glass Meridian air defense");
             cinematicGroundOrigin.transform.SetParent(group.transform, false);
             cinematicGroundOrigin.transform.position = new Vector3(1080f, -5.9f, -75f);
+            citySortieImpacts = Marker("City sortie impact effects", cinematicGroundOrigin.transform.position);
             orbit = cinematicGroundOrigin;
             leadJet.SetParent(orbit.transform, true);
             mayJet.SetParent(orbit.transform, true);
@@ -191,14 +193,14 @@ namespace FarAwayHome.Gameplay
         System.Collections.IEnumerator CityImpact(Vector3 point, float delay, int sortie)
         {
             yield return new WaitForSeconds(delay);
-            if (!urbanSortie || sortie != strikeSequence || fighterDestroyed) yield break;
+            if (!urbanSortie || sortie != strikeSequence || fighterDestroyed || !citySortieImpacts) yield break;
             PodImpact(point);
-            EmitFlightBlast(group.transform, point + Vector3.up, group.layer, 1.45f);
-            Burn(point + Vector3.up * .12f, 2.8f, 23f);
+            EmitFlightBlast(citySortieImpacts, point + Vector3.up, group.layer, 1.45f);
+            Burn(point + Vector3.up * .12f, 2.8f, 23f, citySortieImpacts);
             var fx = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
             if (fx)
             {
-                var blast = Instantiate(fx, point + Vector3.up * .3f, Quaternion.identity, group.transform);
+                var blast = Instantiate(fx, point + Vector3.up * .3f, Quaternion.identity, citySortieImpacts);
                 blast.transform.localScale = Vector3.one * 2.6f;
                 Destroy(blast, 4.5f);
             }
@@ -219,6 +221,12 @@ namespace FarAwayHome.Gameplay
         void LeaveCitySortie()
         {
             urbanSortie = false;
+            if (citySortieImpacts)
+            {
+                citySortieImpacts.gameObject.SetActive(false);
+                Destroy(citySortieImpacts.gameObject);
+                citySortieImpacts = null;
+            }
             RetireStreetBattle();
             SetCockpitMode(false);
             if (waspCockpit) Destroy(waspCockpit);

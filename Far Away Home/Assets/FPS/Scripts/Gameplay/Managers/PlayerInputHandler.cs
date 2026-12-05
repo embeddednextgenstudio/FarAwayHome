@@ -169,12 +169,14 @@ namespace Unity.FPS.Gameplay
 
         public bool GetFireInputDown()
         {
-            return GetFireInputHeld() && !m_FireInputWasHeld;
+            return CanProcessGameplayInput() && !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup &&
+                (m_FireAction.WasPressedThisFrame() || (m_FireAction.IsPressed() && !m_FireInputWasHeld));
         }
 
         public bool GetFireInputReleased()
         {
-            return !FarAwayHome.Gameplay.DialogueCloseUp.IsActive && !GetFireInputHeld() && m_FireInputWasHeld;
+            return CanProcessGameplayInput() && !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup &&
+                (m_FireAction.WasReleasedThisFrame() || (!m_FireAction.IsPressed() && m_FireInputWasHeld));
         }
 
         public bool GetFireInputHeld()

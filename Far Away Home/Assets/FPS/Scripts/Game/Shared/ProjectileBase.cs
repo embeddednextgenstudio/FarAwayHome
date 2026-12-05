@@ -1,18 +1,19 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Events;
 
 namespace Unity.FPS.Game
 {
     public readonly struct ShotResult
     {
-        public readonly Vector3 Origin, End;
+        public readonly Vector3 Origin, End, Normal;
         public readonly Collider Collider;
         public readonly float HealthDamage;
 
-        public ShotResult(Vector3 origin, Vector3 end, Collider collider, float healthDamage)
+        public ShotResult(Vector3 origin, Vector3 end, Collider collider, float healthDamage, Vector3 normal = default)
         {
             Origin = origin;
             End = end;
+            Normal = normal;
             Collider = collider;
             HealthDamage = Mathf.Max(0f, healthDamage);
         }

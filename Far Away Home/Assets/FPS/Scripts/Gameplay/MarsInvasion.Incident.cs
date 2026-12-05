@@ -526,9 +526,10 @@ namespace FarAwayHome.Gameplay
             return Ground(raidCenter + new Vector3(offset, 0f, 8.4f)) + Vector3.up * height;
         }
 
-        void Burn(Vector3 position, float size, float duration = 0f)
+        void Burn(Vector3 position, float size, float duration = 0f, Transform parent = null)
         {
-            if (FAHFluidFire.TryAttach(group.transform, position, size * 4f, size * 6.5f, 1.65f, duration))
+            if (!parent) parent = group.transform;
+            if (FAHFluidFire.TryAttach(parent, position, size * 4f, size * 6.5f, 1.65f, duration))
                 return;
 
             if (!EnsureIncidentParticleMaterials()) return;
@@ -540,7 +541,7 @@ namespace FarAwayHome.Gameplay
             {
                 var go = new GameObject(flame ? "Street fire" : "Rising smoke");
                 if (duration > 0f) Destroy(go, duration);
-                go.transform.SetParent(group.transform, false);
+                go.transform.SetParent(parent, false);
                 go.transform.SetPositionAndRotation(position, Quaternion.Euler(-90f, 0f, 0f));
                 var ps = go.AddComponent<ParticleSystem>();
                 ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

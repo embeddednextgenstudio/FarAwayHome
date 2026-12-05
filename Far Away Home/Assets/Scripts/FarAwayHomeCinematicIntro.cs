@@ -383,9 +383,16 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     IEnumerator LoadGame()
     {
-        // Give the menu a frame to display loading feedback before the scene activates.
+        if (m_Video)
+        {
+            m_Video.Stop();
+            m_Video.clip = null;
+            m_Video.url = string.Empty;
+        }
+
+        // Release the menu video decoder before the Mars scene starts allocating graphics resources.
         yield return null;
-        SceneManager.LoadScene(StartScene);
+        yield return SceneManager.LoadSceneAsync(StartScene, LoadSceneMode.Single);
     }
 
     void EnsureStyles()

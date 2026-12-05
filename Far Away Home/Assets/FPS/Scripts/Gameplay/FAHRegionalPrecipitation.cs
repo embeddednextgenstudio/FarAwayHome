@@ -27,11 +27,7 @@ namespace FarAwayHome.Gameplay
             rainAmount=Mode==WeatherMode.Rain || Mode==WeatherMode.Thunderstorm?WeatherIntensity:0;
             snowAmount=Mode==WeatherMode.Snow?WeatherIntensity:0;
             if(!FollowTarget && Camera.main)FollowTarget=Camera.main.transform;
-            bool cards=UseVertexWeatherCards && weatherCards!=null && weatherCards.Valid;
-            weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
-            SetEmission(RainParticles,cards?0:rainAmount*1250f);
-            SetEmission(SnowParticles,cards?0:snowAmount*55f);
-            UpdateRainDetail();
+            ApplyLocalPrecipitation();
         }
         [Header("Weather")]
         public WeatherMode Mode = WeatherMode.Clear;
@@ -183,18 +179,18 @@ namespace FarAwayHome.Gameplay
                 rainAudio=gameObject.AddComponent<AudioSource>();rainAudio.clip=rainClip;rainAudio.loop=true;rainAudio.spatialBlend=0;rainAudio.volume=0;
             }
         }
-        void UpdateRainDetail()
+        void UpdateRainDetail(Transform target, float localRain)
         {
             if(rainAudio){
-                rainAudio.volume=rainAmount*.38f;
-                if(rainAmount>.02f&&!rainAudio.isPlaying)rainAudio.Play();
-                else if(rainAmount<=.02f&&rainAudio.isPlaying)rainAudio.Stop();
+                rainAudio.volume = localRain * .38f;
+                if (localRain > .02f && !rainAudio.isPlaying) rainAudio.Play();
+                else if (localRain <= .02f && rainAudio.isPlaying) rainAudio.Stop();
             }
-            if(!splashes||!FollowTarget||rainAmount<.05f||Time.time<nextSplash)return;
+            if (!splashes || !target || localRain < .05f || Time.time < nextSplash) return;
             nextSplash=Time.time+.07f;
-            for(int i=0;i<Mathf.CeilToInt(rainAmount*9);i++){
+            for(int i=0;i<Mathf.CeilToInt(localRain * 9f);i++){
                 Vector2 offset=Random.insideUnitCircle*14;
-                Vector3 origin=FollowTarget.position+new Vector3(offset.x,3,offset.y);
+                Vector3 origin = target.position + new Vector3(offset.x, 3f, offset.y);
                 if(!Physics.Raycast(origin,Vector3.down,out var hit,12,~0,QueryTriggerInteraction.Ignore))continue;
                 if(hit.normal.y<.65f||!hit.collider.GetComponentInParent<CinderRoadSurface>())continue;
                 for(int j=0;j<3;j++){
@@ -230,17 +226,11 @@ namespace FarAwayHome.Gameplay
             SetEmission(SnowParticles,0f);
             if (LightningLight) LightningLight.enabled = false;
         }
-        void Update()
+        void LateUpdate()
         {
             if (!Application.isPlaying) return;
             if (!FollowTarget && Camera.main) FollowTarget = Camera.main.transform;
-            if (FollowTarget)
-            {
-                Vector3 origin = FollowTarget.position + Vector3.up * 10f;
-                if (RainParticles) RainParticles.transform.position = origin;
-                if (SnowParticles) SnowParticles.transform.position = origin;
-                if (LightningLight) LightningLight.transform.position = FollowTarget.position + new Vector3(0f,18f,0f);
-            }
+
             float dt = Time.deltaTime;
             int weatherOverride=WeatherOverride;
             if(weatherOverride>0)
@@ -264,18 +254,14 @@ namespace FarAwayHome.Gameplay
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
             UpdateWetSurfaces(dt);
-            if(WetCharacters)
+            bool exposed = ApplyLocalPrecipitation();
+            if (WetCharacters && exposed)
             {
                 characterWetness ??= new FAHCharacterWetness();
-                characterWetness.Tick(FollowTarget,rainAmount,CharacterWetnessRadius);
+                characterWetness.Tick(FollowTarget, rainAmount, CharacterWetnessRadius);
             }
             else characterWetness?.Dispose();
-            bool cards = UseVertexWeatherCards && weatherCards != null && weatherCards.Valid;
-            weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
-            SetEmission(RainParticles,cards?0:rainAmount * 1250f);
-            UpdateRainDetail();
-            SetEmission(SnowParticles,cards?0:snowAmount * 55f);
-            if (Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
+            if (exposed && Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
             {
                 lightningTimer -= dt;
                 if (lightningTimer <= 0f)
@@ -285,13 +271,53 @@ namespace FarAwayHome.Gameplay
                         Mathf.Max(MinimumLightningInterval,MaximumLightningInterval));
                 }
             }
-            lightningFlash = Mathf.MoveTowards(lightningFlash,0f,dt * 6f);
+            lightningFlash = exposed ? Mathf.MoveTowards(lightningFlash, 0f, dt * 6f) : 0f;
             if (LightningLight)
             {
                 LightningLight.intensity = LightningPeakIntensity * lightningFlash;
                 LightningLight.enabled = lightningFlash > .02f;
             }
         }
+        bool ApplyLocalPrecipitation()
+        {
+            var camera = MarsInvasion.EnvironmentCamera;
+            if (!camera) camera = Camera.main;
+            var target = camera ? camera.transform : FollowTarget;
+            bool hasPrecipitation = rainAmount > .001f || snowAmount > .001f;
+            bool exposed = target && !MarsInvasion.SuppressSurfaceWeather &&
+                (!hasPrecipitation || !HasOverheadCover(target.position));
+            float localRain = exposed ? rainAmount : 0f;
+            float localSnow = exposed ? snowAmount : 0f;
+            if (target)
+            {
+                Vector3 origin = target.position + Vector3.up * 10f;
+                if (RainParticles) RainParticles.transform.position = origin;
+                if (SnowParticles) SnowParticles.transform.position = origin;
+                if (LightningLight) LightningLight.transform.position = target.position + Vector3.up * 18f;
+            }
+
+            bool cards = UseVertexWeatherCards && weatherCards != null && weatherCards.Valid;
+            weatherCards?.Update(target, cards ? localRain : 0f, cards ? localSnow : 0f);
+            SetEmission(RainParticles, cards ? 0f : localRain * 1250f);
+            SetEmission(SnowParticles, cards ? 0f : localSnow * 55f);
+            if (!exposed)
+            {
+                if (RainParticles && RainParticles.particleCount > 0) RainParticles.Clear();
+                if (SnowParticles && SnowParticles.particleCount > 0) SnowParticles.Clear();
+                if (splashes && splashes.particleCount > 0) splashes.Clear();
+            }
+            UpdateRainDetail(target, localRain);
+            return exposed;
+        }
+
+        static bool HasOverheadCover(Vector3 eye)
+        {
+            const float roofSearch = 42f;
+            // Roof meshes may expose only the top face to physics queries.
+            return Physics.Raycast(eye + Vector3.up * roofSearch, Vector3.down, roofSearch - .25f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
         WeatherMode PickWeather()
         {
             // Clear conditions are common; precipitation is optional per region.

@@ -39,6 +39,32 @@ public sealed class WeaponControllerTests
     }
 
     [Test]
+    public void ManualEnergyReloadRefillsWithoutUsingReserve()
+    {
+        weapon.AutomaticReload = true;
+        weapon.EnergyReloadDuration = 1.1f;
+        weapon.RestoreAmmo(2f, 4);
+        weapon.StartReloadAnimation();
+        Assert.That(weapon.IsReloading, Is.True);
+        Assert.That(weapon.SavedAmmo, Is.EqualTo(2f));
+        CompleteReload();
+        Assert.That(weapon.GetCurrentAmmo(), Is.EqualTo(8));
+        Assert.That(weapon.SavedReserve, Is.EqualTo(4));
+    }
+
+    [Test]
+    public void SingleRoundLauncherKeepsItsAutomaticCycle()
+    {
+        var launcher = AssetDatabase.LoadAssetAtPath<WeaponController>("Assets/FPS/Prefabs/Weapons/Weapon_Skybreaker.prefab");
+        Assert.That(launcher, Is.Not.Null);
+        Assert.That(launcher.SupportsReload, Is.False);
+        Assert.That(launcher.MaxAmmo, Is.EqualTo(1));
+        Assert.That(launcher.ShootType, Is.EqualTo(WeaponShootType.Manual));
+        Assert.That(launcher.BulletsPerShot, Is.EqualTo(1));
+        Assert.That(launcher.DelayBetweenShots, Is.GreaterThan(((ProjectileStandard)launcher.ProjectilePrefab).MaxLifeTime));
+    }
+
+    [Test]
     public void InterruptedReloadDoesNotMoveAmmunition()
     {
         weapon.RestoreAmmo(0f, 2);
@@ -86,9 +112,12 @@ public sealed class WeaponControllerTests
     {
         var catalog = Resources.Load<CityWeaponCatalog>("CityWeaponCatalog");
         Assert.That(catalog, Is.Not.Null);
-        Assert.That(catalog.Weapons.Count, Is.EqualTo(4));
+        Assert.That(catalog.Weapons.Count, Is.EqualTo(5));
+        int instantHitWeapons = 0;
         foreach (var entry in catalog.Weapons)
         {
+            if (entry.Prefab && entry.Prefab.MaxAmmo == 1) continue;
+            instantHitWeapons++;
             Assert.That(entry.Prefab, Is.Not.Null, entry.Id);
             Assert.That(entry.Prefab.UsesCleanPresentation, Is.True, entry.Id);
             Assert.That(entry.Prefab.ShootType, Is.EqualTo(WeaponShootType.Automatic), entry.Id);
@@ -100,7 +129,10 @@ public sealed class WeaponControllerTests
             Assert.That(entry.Prefab.WeaponRoot, Is.Not.Null, entry.Id);
             Assert.That(entry.Prefab.WeaponMuzzle.IsChildOf(entry.Prefab.WeaponRoot.transform), Is.True, entry.Id);
             Assert.That(((ProjectileStandard)entry.Prefab.ProjectilePrefab).InstantHitRange, Is.Positive, entry.Id);
+            Assert.That(entry.Prefab.ShotVariations.Length, Is.GreaterThanOrEqualTo(2), entry.Id);
+            Assert.That(entry.Prefab.SupportsReload, Is.True, entry.Id);
         }
+        Assert.That(instantHitWeapons, Is.EqualTo(4));
     }
 
     [Test]
@@ -125,6 +157,7 @@ public sealed class WeaponControllerTests
             Assert.That(projectile.TryResolveInstantShot(weapon, Vector3.forward, out var result), Is.True);
             Assert.That(result.Collider.gameObject, Is.SameAs(first));
             Assert.That(result.HealthDamage, Is.Zero);
+            Assert.That(Vector3.Dot(result.Normal, Vector3.back), Is.GreaterThan(.99f));
             Assert.That(Vector3.Distance(result.End, result.Origin), Is.EqualTo(2.5f).Within(.02f));
         }
         finally

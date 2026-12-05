@@ -260,7 +260,7 @@ namespace FarAwayHome.Gameplay
     internal sealed class ActivityClipPlayback
     {
         readonly Animator animator;
-        readonly bool rootMotion, enabled;
+        readonly bool rootMotion, enabled, fireEvents;
         readonly AnimatorCullingMode culling;
         readonly AnimationClip[] clips;
         readonly AnimationClipPlayable[] nodes;
@@ -273,6 +273,8 @@ namespace FarAwayHome.Gameplay
             this.clips = clips;
             rootMotion = animator.applyRootMotion;
             enabled = animator.enabled;
+            fireEvents = animator.fireEvents;
+            animator.fireEvents = false;
             culling = animator.cullingMode;
             animator.enabled = true;
             animator.applyRootMotion = false;
@@ -324,6 +326,7 @@ namespace FarAwayHome.Gameplay
             animator.applyRootMotion = rootMotion;
             animator.cullingMode = culling;
             animator.enabled = enabled;
+            animator.fireEvents = fireEvents;
         }
     }
 }

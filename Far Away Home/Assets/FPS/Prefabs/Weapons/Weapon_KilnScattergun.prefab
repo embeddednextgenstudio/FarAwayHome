@@ -68,6 +68,12 @@ MonoBehaviour:
   AimZoomRatio: 0.58
   AimOffset: {x: 0, y: 0, z: 0}
   AutomaticReload: 1
+  EnergyReloadDuration: 1.32
+  ReloadSfx: {fileID: 8300000, guid: af63539a5e39c99489395bdea2471f60, type: 3}
+  ShotVariations:
+  - {fileID: 8300000, guid: 1df1429981f76644097c7fd47fc5f239, type: 3}
+  - {fileID: 8300000, guid: 517cb4111b60bc444813bbc62a479e05, type: 3}
+  - {fileID: 8300000, guid: 6349a640dc07c3b4389c205f5b5a5145, type: 3}
   HasPhysicalBullets: 0
   ClipSize: 6
   ShellCasing: {fileID: 0}

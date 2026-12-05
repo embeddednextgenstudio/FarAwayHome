@@ -48,7 +48,10 @@ namespace Unity.FPS.UI
             var weapon=weapons?weapons.GetActiveWeapon():null;
             Panel(new Rect(width-350,height-132,320,102),Teal);GUI.Label(new Rect(width-330,height-124,280,25),weapon?weapon.WeaponName.ToUpperInvariant():"UNARMED",small);
             string ammo=weapon?(weapon.HasPhysicalBullets?weapon.GetCurrentAmmo()+"  /  "+weapon.GetCarriedPhysicalBullets():Mathf.RoundToInt(weapon.CurrentAmmoRatio*100)+"% ENERGY"):"FREE ROAM";
-            GUI.Label(new Rect(width-330,height-96,280,45),ammo,large);GUI.Label(new Rect(width-330,height-54,280,24),weapon?"V / LT+RS BASH    R RELOAD    1–5":"P  COMMLINK     M  MAP",small);
+            string controls = weapon && weapon.SupportsReload ? "R RELOAD    1–5 SWITCH" : "1–5 SWITCH";
+            GUI.Label(new Rect(width-330,height-96,280,45),weapon && weapon.IsReloading ? "RELOADING" : weapon && !weapon.SupportsReload && weapon.MaxAmmo == 1 && weapon.GetCurrentAmmo() == 0 ? "CYCLING" : ammo,large);
+            GUI.Label(new Rect(width-330,height-54,280,24),weapon ? controls : "P  COMMLINK     M  MAP",small);
+            if (weapon && weapon.IsReloading) Meter(width-330,height-31,280,weapon.ReloadProgress,Amber);
             if(!range||!range.Running){GUI.Label(new Rect(30,94,470,28),"TAB  OPTIONS     P  PHONE     M  MAP",small);}
             else if(range.PresentationEnabled)
             {

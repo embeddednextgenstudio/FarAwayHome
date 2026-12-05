@@ -22,7 +22,7 @@ namespace FarAwayHome.Gameplay
         {
             internal Health Health;
             internal FAHHumanCombatImpact Impact;
-            internal bool Lost, ShieldFitted, Armed;
+            internal bool Lost, ShieldFitted, Armed, Pleaded;
             internal float NextDefense, DefendUntil;
             internal Transform Sidearm;
             internal Vector3 Muzzle;
@@ -212,6 +212,17 @@ namespace FarAwayHome.Gameplay
             float nearest = 42f * 42f;
             Transform target = null;
             Vector3 origin = enemy.Body.transform.position;
+            if (enemy.Rooftop)
+            {
+                if (companion && lane % 3 == 1 && (companion.position - origin).sqrMagnitude < 64f * 64f)
+                    return companion;
+                return player && !player.IsDead ? player.transform : null;
+            }
+            if (streetBattle && phase == Phase.Battle && lane % 4 == 0)
+            {
+                var officer = CitySecurityPatrol.ClosestAssaultOfficer(origin, 36f);
+                if (officer) return officer.transform;
+            }
             if (streetBattle && lane % 4 != 0)
             {
                 foreach (var pair in streetResidents)
@@ -289,15 +300,21 @@ namespace FarAwayHome.Gameplay
                 FAHHumanCombatImpact.EmitBlood(impact, direction, 4);
                 return;
             }
+            bool fatal = health.CurrentHealth <= 0;
+            ApplyResidentImpact(target, resident, region, impact, direction, fatal);
+            if (fatal) LoseResident(target, resident);
+        }
+
+        static void ApplyResidentImpact(Transform target, ProtectedResident resident, HumanHitRegion region,
+            Vector3 point, Vector3 direction, bool fatal)
+        {
             if (!resident.Impact)
             {
                 resident.Impact = target.GetComponent<FAHHumanCombatImpact>();
                 if (!resident.Impact) resident.Impact = target.gameObject.AddComponent<FAHHumanCombatImpact>();
                 resident.Impact.Configure(target.GetComponentInChildren<Animator>(), true, false, false);
             }
-            bool fatal = health.CurrentHealth <= 0;
-            resident.Impact.ShowHit(region, impact, direction, fatal);
-            if (fatal) LoseResident(target, resident);
+            resident.Impact.ShowHit(region, point, direction, fatal);
         }
 
         void LoseResident(Transform target, ProtectedResident resident)

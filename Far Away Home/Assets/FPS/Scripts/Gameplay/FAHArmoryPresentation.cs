@@ -51,7 +51,8 @@ namespace FarAwayHome.Gameplay
             weapon.WeaponName = DisplayName(weapon.WeaponName);
             var frame = Select(weapon.WeaponName);
             if (weapon.UseContinuousShootSound) return;
-            weapon.ShootSfx = Clip(frame, false);
+            if (weapon.ShotVariations == null || weapon.ShotVariations.Length == 0)
+                weapon.ShootSfx = Clip(frame, false);
             weapon.ChangeWeaponSfx = Clip(frame, true);
         }
 

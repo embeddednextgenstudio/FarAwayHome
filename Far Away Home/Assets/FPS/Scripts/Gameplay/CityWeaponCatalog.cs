@@ -19,6 +19,8 @@ namespace FarAwayHome.Gameplay
         internal static CityWeaponCatalog Current => current ? current : current = Resources.Load<CityWeaponCatalog>("CityWeaponCatalog");
         internal WeaponController StartingSidearm => weapons[0].Prefab;
         internal WeaponController MissionCarbine => weapons[1].Prefab;
+        internal WeaponController StreetRocketLauncher => Array.Find(weapons,
+            entry => entry.Id == "77cb789e43fe4f08907959fbcf6add0e").Prefab;
         public System.Collections.Generic.IReadOnlyList<FreeRoamSession.WeaponEntry> Weapons => weapons;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

@@ -74,15 +74,36 @@ namespace FarAwayHome.Gameplay
             audio.Play();
         }
 
-        void PlayEnemySound(AudioClip clip, Vector3 position, float volume, float pitch, float spatialBlend = 1f)
+        Transform surfaceCombatAudio;
+
+        void StopSurfaceCombatAudio()
         {
-            if (!clip) return;
+            if (!surfaceCombatAudio) return;
+            surfaceCombatAudio.gameObject.SetActive(false);
+            Destroy(surfaceCombatAudio.gameObject);
+            surfaceCombatAudio = null;
+        }
+
+        void PlayEnemySound(AudioClip clip, Vector3 position, float volume, float pitch, float spatialBlend = 1f,
+            float surfaceRange = 0f)
+        {
+            if (!clip || (surfaceRange > 0f && SuppressSurfaceWeather)) return;
             var source = new GameObject("Invasion audio");
+            if (surfaceRange > 0f)
+            {
+                if (!surfaceCombatAudio)
+                {
+                    surfaceCombatAudio = new GameObject("Mission surface combat audio").transform;
+                    surfaceCombatAudio.SetParent(transform, false);
+                }
+                source.transform.SetParent(surfaceCombatAudio, false);
+            }
             source.transform.position = position;
             var audio = source.AddComponent<AudioSource>();
-            audio.spatialBlend = spatialBlend;
-            audio.minDistance = 5f;
-            audio.maxDistance = 75f;
+            audio.spatialBlend = surfaceRange > 0f ? 1f : spatialBlend;
+            audio.minDistance = surfaceRange > 100f ? 16f : 5f;
+            audio.maxDistance = surfaceRange > 0f ? surfaceRange : 75f;
+            if (surfaceRange > 0f) audio.rolloffMode = AudioRolloffMode.Linear;
             audio.pitch = pitch;
             audio.PlayOneShot(clip, volume);
             Destroy(source, clip.length / pitch + .2f);
@@ -300,7 +321,14 @@ namespace FarAwayHome.Gameplay
                 float drop = Mathf.Max(0, time - 2.2f - i * .28f);
                 p.localPosition = new Vector3((i - 1) * (2.3f + drop), -3.65f - 2f * drop, -2 + i + 9f * drop);
             }
-            cinema.transform.SetPositionAndRotation(orbit.transform.position + new Vector3(-3, 2.8f, 0),
+            var offset = new Vector3(-3f, 2.8f, 0f);
+            if (storyboardPresentation)
+            {
+                float push = Mathf.SmoothStep(0f, 1f, t);
+                offset += new Vector3(3.2f, -1.5f, 5.5f) * push;
+                cinema.fieldOfView = Mathf.Lerp(63f, 49f, push);
+            }
+            cinema.transform.SetPositionAndRotation(orbit.transform.position + offset,
                 Quaternion.Euler(0f, 5f, 0f));
         }
 
@@ -326,8 +354,10 @@ namespace FarAwayHome.Gameplay
         Vector3 ImpactShake()
         {
             float elapsed = Time.unscaledTime - lastImpact;
-            if (elapsed >= .46f) return Vector3.zero;
-            float intensity = .35f * Mathf.Pow(1f - elapsed / .46f, 2);
+            float duration = storyboardPresentation ? .62f : .46f;
+            if (elapsed >= duration) return Vector3.zero;
+            float strength = storyboardPresentation ? .63f * storyboardImpactMotion : .35f;
+            float intensity = strength * Mathf.Pow(1f - elapsed / duration, 2);
             return new Vector3(Mathf.Sin(elapsed * 109f), Mathf.Cos(elapsed * 146f), 0) * intensity;
         }
 
@@ -335,13 +365,19 @@ namespace FarAwayHome.Gameplay
         {
             LakeResortWorld.ReactToCombatImpact(at);
             lastImpact = Time.unscaledTime;
-            PlayEnemySound(commanderDeath, at, 1.2f, .57f);
+            PlayEnemySound(commanderDeath, at, 1.2f, .57f, surfaceRange: phase == Phase.CarrierDeck ? 0f : 110f);
             var flare = new GameObject("Pod impact flare").AddComponent<Light>();
             flare.transform.position = at + Vector3.up;
             flare.range = 16;
             flare.color = new Color(1f, .23f, .045f);
             flare.intensity = 13f;
             Destroy(flare.gameObject, .16f);
+            if (storyboardPresentation)
+            {
+                int count = QualitySettings.GetQualityLevel() == 0 ? 14 : 32;
+                FAHProceduralCombatFX.EmitSparks(at + Vector3.up * .25f, new Vector3(.3f, 1f, 0f),
+                    new Color(1f, .52f, .16f), count, 16f);
+            }
         }
 
         void LandPods(bool instantly, float time = 0)

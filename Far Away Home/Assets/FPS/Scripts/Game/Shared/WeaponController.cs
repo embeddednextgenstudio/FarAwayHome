@@ -80,6 +80,9 @@ namespace Unity.FPS.Game
         [Tooltip("Should the player manually reload")]
         public bool AutomaticReload = true;
         [Min(0f)] public float ManualReloadDuration = 1.4f;
+        [Min(0f)] public float EnergyReloadDuration;
+        public AudioClip ReloadSfx;
+        public AudioClip[] ShotVariations;
         [Tooltip("Has physical clip on the weapon and ammo shells are ejected when firing")]
         public bool HasPhysicalBullets = false;
         [Tooltip("Number of bullets in a clip")]
@@ -149,6 +152,8 @@ namespace Unity.FPS.Game
         int m_BurstShotsRemaining;
         float m_NextBurstShotAt;
         float m_ReloadCompleteAt;
+        float m_ReloadStartedAt;
+        int m_ShotVariationIndex;
         float m_BufferedShotUntil = Mathf.NegativeInfinity;
         float m_NextAutomaticShotAt = Mathf.NegativeInfinity;
         float m_LastTimeShot = Mathf.NegativeInfinity;
@@ -183,6 +188,8 @@ namespace Unity.FPS.Game
         AudioSource m_ShootAudioSource;
 
         public bool IsReloading { get; private set; }
+        public bool SupportsReload => !AutomaticReload || EnergyReloadDuration > 0f;
+        public float ReloadProgress => IsReloading ? Mathf.InverseLerp(m_ReloadStartedAt, m_ReloadCompleteAt, Time.time) : 0f;
 
         const string k_AnimAttackParameter = "Attack";
 
@@ -250,21 +257,27 @@ namespace Unity.FPS.Game
             if (!IsReloading)
                 return;
 
-            int loaded = Mathf.Min(m_CarriedPhysicalBullets, Mathf.Max(0, MaxAmmo - Mathf.CeilToInt(m_CurrentAmmo)));
-            m_CurrentAmmo += loaded;
-            m_CarriedPhysicalBullets -= loaded;
+            if (AutomaticReload) m_CurrentAmmo = MaxAmmo;
+            else
+            {
+                int loaded = Mathf.Min(m_CarriedPhysicalBullets, Mathf.Max(0, MaxAmmo - Mathf.CeilToInt(m_CurrentAmmo)));
+                m_CurrentAmmo += loaded;
+                m_CarriedPhysicalBullets -= loaded;
+            }
             IsReloading = false;
         }
 
         public void StartReloadAnimation()
         {
-            if (AutomaticReload || IsReloading || IsCharging || m_CarriedPhysicalBullets <= 0 ||
-                Mathf.CeilToInt(m_CurrentAmmo) >= MaxAmmo)
+            if (!SupportsReload || IsReloading || IsCharging || (!AutomaticReload && m_CarriedPhysicalBullets <= 0) ||
+                m_CurrentAmmo >= MaxAmmo)
                 return;
 
             CancelFiring();
             IsReloading = true;
-            m_ReloadCompleteAt = Time.time + ManualReloadDuration;
+            m_ReloadStartedAt = Time.time;
+            m_ReloadCompleteAt = m_ReloadStartedAt + (AutomaticReload ? EnergyReloadDuration : ManualReloadDuration);
+            if (ReloadSfx && m_ShootAudioSource) m_ShootAudioSource.PlayOneShot(ReloadSfx, .72f);
             Animator animator = WeaponAnimator ? WeaponAnimator : GetComponent<Animator>();
             if (!animator || !animator.isActiveAndEnabled || !animator.runtimeAnimatorController)
                 return;
@@ -316,10 +329,13 @@ namespace Unity.FPS.Game
 
         void UpdateAmmo()
         {
-            if (AutomaticReload && m_LastTimeShot + AmmoReloadDelay < Time.time && m_CurrentAmmo < MaxAmmo && !IsCharging)
+            if (AutomaticReload && !IsReloading && m_LastTimeShot + AmmoReloadDelay < Time.time && m_CurrentAmmo < MaxAmmo && !IsCharging)
             {
                 // reloads weapon over time
+                float previousAmmo = m_CurrentAmmo;
                 m_CurrentAmmo += AmmoReloadRate * Time.deltaTime;
+                if (MaxAmmo == 1 && IsWeaponActive && previousAmmo < 1f && m_CurrentAmmo >= 1f && ReloadSfx)
+                    m_ShootAudioSource.PlayOneShot(ReloadSfx, .52f);
 
                 // limits ammo to max value
                 m_CurrentAmmo = Mathf.Clamp(m_CurrentAmmo, 0, MaxAmmo);
@@ -421,7 +437,10 @@ namespace Unity.FPS.Game
         public bool HandleShootInputs(bool inputDown, bool inputHeld, bool inputUp)
         {
             if (IsReloading)
-                return false;
+            {
+                if (!AutomaticReload || !inputDown || m_CurrentAmmo < 1f) return false;
+                IsReloading = false;
+            }
 
             bool wasFiring = m_WantsToShoot;
             m_WantsToShoot = inputDown || inputHeld;
@@ -606,9 +625,12 @@ namespace Unity.FPS.Game
             m_LastTimeShot = Time.time;
 
             // play shoot SFX
-            if (ShootSfx && !UseContinuousShootSound)
+            if (!UseContinuousShootSound)
             {
-                m_ShootAudioSource.PlayOneShot(ShootSfx);
+                var report = ShootSfx;
+                if (ShotVariations != null && ShotVariations.Length > 0)
+                    report = ShotVariations[m_ShotVariationIndex++ % ShotVariations.Length] ?? report;
+                if (report) m_ShootAudioSource.PlayOneShot(report, ShotVariations?.Length > 0 ? .8f : 1f);
             }
 
             // Trigger attack animation if there is any
