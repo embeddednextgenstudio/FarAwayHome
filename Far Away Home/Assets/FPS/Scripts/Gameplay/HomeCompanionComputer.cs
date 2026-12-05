@@ -614,7 +614,7 @@ namespace FarAwayHome.Gameplay
             if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
             if (!IsOpen)
             {
-                if (m_ShowPrompt && !CapturesInput)
+                if (m_ShowPrompt && !CapturesInput && !DialogueCloseUp.IsActive)
                     GUI.Box(new Rect((Screen.width - 330f) / 2f, Screen.height * .64f, 330f, 30f),
                         "E / X  ·  Companion computer");
                 return;

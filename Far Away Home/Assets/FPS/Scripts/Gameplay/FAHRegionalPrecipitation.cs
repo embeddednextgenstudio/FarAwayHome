@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FarAwayHome.Gameplay
 {
@@ -27,10 +28,7 @@ namespace FarAwayHome.Gameplay
             rainAmount=Mode==WeatherMode.Rain || Mode==WeatherMode.Thunderstorm?WeatherIntensity:0;
             snowAmount=Mode==WeatherMode.Snow?WeatherIntensity:0;
             if(!FollowTarget && Camera.main)FollowTarget=Camera.main.transform;
-            bool cards=UseVertexWeatherCards && weatherCards!=null && weatherCards.Valid;
-            weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
-            SetEmission(RainParticles,cards?0:rainAmount*1250f);
-            SetEmission(SnowParticles,cards?0:snowAmount*55f);
+            UpdatePrecipitationVisuals();
             UpdateRainDetail();
         }
         [Header("Weather")]
@@ -38,6 +36,23 @@ namespace FarAwayHome.Gameplay
         public bool AutomaticWeather = true;
         public bool UseVertexWeatherCards = true;
         FAHWeatherCards weatherCards;
+        CityNatureWeather cityNature;
+        bool cityWeatherOnly;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterCityWeather()
+        {
+            SceneManager.sceneLoaded -= InstallCityWeather;
+            SceneManager.sceneLoaded += InstallCityWeather;
+        }
+
+        static void InstallCityWeather(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != "Main_Scene" || FindAnyObjectByType<FAHRegionalPrecipitation>(FindObjectsInactive.Include)) return;
+            var root = new GameObject("City regional precipitation");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            root.AddComponent<FAHRegionalPrecipitation>().cityWeatherOnly = true;
+        }
         [Min(10f)] public float ChangeEverySeconds = 180f;
         [Min(1f)] public float TransitionSeconds = 8f;
         [Range(0f,1f)] public float WeatherIntensity = .65f;
@@ -213,7 +228,12 @@ namespace FarAwayHome.Gameplay
         WeatherMode lastMode;
         void OnEnable()
         {
-            if(Application.isPlaying) { ConfigureRain(); weatherCards = new FAHWeatherCards(transform); }
+            if (Application.isPlaying)
+            {
+                ConfigureRain();
+                weatherCards = new FAHWeatherCards(transform);
+                cityNature = new CityNatureWeather(transform);
+            }
             timer = 0f;
             lightningTimer = Random.Range(MinimumLightningInterval, Mathf.Max(MinimumLightningInterval,MaximumLightningInterval));
             lastMode = Mode;
@@ -222,6 +242,7 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             weatherCards?.Dispose(); weatherCards=null;
+            cityNature?.Dispose(); cityNature = null;
             RestoreWetSurfaces();
             characterWetness?.Dispose();
             if(rainAudio)rainAudio.Stop();
@@ -259,8 +280,9 @@ namespace FarAwayHome.Gameplay
             }
             if (Mode != lastMode) { lastMode = Mode; lightningTimer = MinimumLightningInterval; }
             float step = dt / Mathf.Max(1f,TransitionSeconds);
-            float rainTarget = (Mode == WeatherMode.Rain || Mode == WeatherMode.Thunderstorm) ? WeatherIntensity : 0f;
-            float snowTarget = Mode == WeatherMode.Snow ? WeatherIntensity : 0f;
+            bool inRegion = !cityWeatherOnly || (FollowTarget && CityNatureWeather.InCity(FollowTarget.position));
+            float rainTarget = inRegion && (Mode == WeatherMode.Rain || Mode == WeatherMode.Thunderstorm) ? WeatherIntensity : 0f;
+            float snowTarget = inRegion && Mode == WeatherMode.Snow ? WeatherIntensity : 0f;
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
             UpdateWetSurfaces(dt);
@@ -270,11 +292,8 @@ namespace FarAwayHome.Gameplay
                 characterWetness.Tick(FollowTarget,rainAmount,CharacterWetnessRadius);
             }
             else characterWetness?.Dispose();
-            bool cards = UseVertexWeatherCards && weatherCards != null && weatherCards.Valid;
-            weatherCards?.Update(FollowTarget,cards?rainAmount:0,cards?snowAmount:0);
-            SetEmission(RainParticles,cards?0:rainAmount * 1250f);
+            UpdatePrecipitationVisuals();
             UpdateRainDetail();
-            SetEmission(SnowParticles,cards?0:snowAmount * 55f);
             if (Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
             {
                 lightningTimer -= dt;
@@ -292,6 +311,17 @@ namespace FarAwayHome.Gameplay
                 LightningLight.enabled = lightningFlash > .02f;
             }
         }
+        void UpdatePrecipitationVisuals()
+        {
+            Vector2 remaining = cityNature?.Update(FollowTarget, rainAmount, snowAmount, Mode == WeatherMode.Thunderstorm)
+                ?? new Vector2(rainAmount, snowAmount);
+            if (cityWeatherOnly && (!FollowTarget || !CityNatureWeather.InCity(FollowTarget.position))) remaining = Vector2.zero;
+            bool cards = UseVertexWeatherCards && weatherCards != null && weatherCards.Valid;
+            weatherCards?.Update(FollowTarget, cards ? remaining.x : 0f, cards ? remaining.y : 0f);
+            SetEmission(RainParticles, cards ? 0f : remaining.x * 1250f);
+            SetEmission(SnowParticles, cards ? 0f : remaining.y * 55f);
+        }
+
         WeatherMode PickWeather()
         {
             // Clear conditions are common; precipitation is optional per region.

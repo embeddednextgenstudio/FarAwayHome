@@ -113,6 +113,9 @@ namespace Unity.FPS.Gameplay
         [Header("Stance")] [Tooltip("Ratio (0-1) of the character height where the camera will be at")]
         public float CameraHeightRatio = 0.9f;
 
+        [Tooltip("Additional first-person eye height while standing, in metres")]
+        public float StandingCameraHeightOffset;
+
         [Tooltip("Height of character when standing")]
         public float CapsuleHeightStanding = 1.8f;
 
@@ -607,12 +610,14 @@ namespace Unity.FPS.Gameplay
         void UpdateCharacterHeight(bool force)
         {
             if (FarAwayHome.Gameplay.DialogueCloseUp.OwnsView(PlayerCamera)) return;
+            float cameraHeight = m_TargetCharacterHeight * CameraHeightRatio +
+                (IsCrouching ? 0f : StandingCameraHeightOffset);
             // Update height instantly
             if (force)
             {
                 m_Controller.height = m_TargetCharacterHeight;
                 m_Controller.center = Vector3.up * m_Controller.height * 0.5f;
-                PlayerCamera.transform.localPosition = Vector3.up * m_TargetCharacterHeight * CameraHeightRatio;
+                PlayerCamera.transform.localPosition = Vector3.up * cameraHeight;
                 m_Actor.AimPoint.transform.localPosition = m_Controller.center;
             }
             // Update smooth height
@@ -623,7 +628,7 @@ namespace Unity.FPS.Gameplay
                     CrouchingSharpness * Time.deltaTime);
                 m_Controller.center = Vector3.up * m_Controller.height * 0.5f;
                 PlayerCamera.transform.localPosition = Vector3.Lerp(PlayerCamera.transform.localPosition,
-                    Vector3.up * m_TargetCharacterHeight * CameraHeightRatio, CrouchingSharpness * Time.deltaTime);
+                    Vector3.up * cameraHeight, CrouchingSharpness * Time.deltaTime);
                 m_Actor.AimPoint.transform.localPosition = m_Controller.center;
             }
         }

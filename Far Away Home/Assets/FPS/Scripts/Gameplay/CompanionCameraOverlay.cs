@@ -155,7 +155,8 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             SelectFeed();
-            m_ShowFeed = !MarsInvasion.CapturesInput && !MarsInvasion.FreeFlightActive && selected == this && (ShowCamera || IsOrbitalComms) && !PhotoMode.CapturesInput &&
+            m_ShowFeed = Time.timeScale > 0f && !Social.SocialWorld.CapturesInput &&
+                !MarsInvasion.CapturesInput && !MarsInvasion.FreeFlightActive && selected == this && (ShowCamera || IsOrbitalComms) && !PhotoMode.CapturesInput &&
                 !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&
                 !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive &&
                 !RoseyKissCutscene.IsActive && !LakeRaceIntroduction.IsActive && !CinemaMovieScreen.IsScreening;
@@ -168,12 +169,7 @@ namespace FarAwayHome.Gameplay
             if (!m_Initialized) Initialize();
             if (!m_Camera) return;
             double now = Time.unscaledTimeAsDouble;
-            m_Camera.enabled = m_ShowFeed && now >= m_NextCapture;
-            if (!m_ShowFeed)
-            {
-                m_NextCapture = 0;
-                return;
-            }
+            m_Camera.enabled = now >= m_NextCapture;
             if (m_Camera.enabled) m_NextCapture = now + CaptureInterval;
             m_Camera.fieldOfView = IsOrbitalComms ? 35f : SelfieFieldOfView;
             m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
@@ -191,7 +187,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (MarsInvasion.CapturesInput) return;
+            if (Time.timeScale <= 0f || Social.SocialWorld.CapturesInput || MarsInvasion.CapturesInput) return;
             if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive || CinemaMovieScreen.IsScreening)) return;
             if (Event.current.type != EventType.Repaint || PhotoMode.IsActive) return;
             if (m_Camera == null || !m_ShowFeed || m_Texture == null) return;

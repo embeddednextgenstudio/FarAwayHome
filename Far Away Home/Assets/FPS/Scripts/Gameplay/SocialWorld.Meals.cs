@@ -29,6 +29,15 @@ namespace FarAwayHome.Gameplay.Social
             meal.sick = false;
         }
 
+        internal void RecordAllyFoodGift(CompanionBedSleep ally)
+        {
+            if (Ledger == null || SaveReadOnly) return;
+            string id = FieldTerminal.AllyInventoryId(ally);
+            MarkResidentFed(id);
+            Ledger.Record(id, "player", SocialAct.Help, "You brought me food.");
+            Save();
+        }
+
         internal bool AllyFedRecently(CompanionBedSleep ally, double withinHours)
         {
             if (Ledger == null || !ally) return false;

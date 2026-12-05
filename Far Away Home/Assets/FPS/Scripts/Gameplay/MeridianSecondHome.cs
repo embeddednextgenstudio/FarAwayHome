@@ -25,13 +25,17 @@ namespace FarAwayHome.Gameplay
         {
             yield return new WaitForSeconds(2f);
             if(!OriginalHome||!SecondHome)yield break;
+            OpenUpHall();
             Vector3 offset=SecondHome.position-OriginalHome.position;
             foreach(var arcade in FindObjectsByType<HomeArcade>(FindObjectsInactive.Include))
             {
                 if(arcade.RacingCabinet||(arcade.transform.position-OriginalHome.position).sqrMagnitude>18*18)continue;
                 var duplicate=Instantiate(arcade.gameObject,SecondHome,true);
                 duplicate.name="Meridian Stellar Run Arcade";
-                duplicate.transform.position+=offset;
+                // The second cabinet is created 1.5 m to the left by HomeArcade.Start.
+                duplicate.transform.localPosition = new Vector3(-6.32f, .01f, 2.65f);
+                duplicate.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                duplicate.GetComponent<HomeArcade>().SkipFireside = true;
             }
             foreach(var station in FindObjectsByType<FreeRoamShop>(FindObjectsInactive.Include))
             {
@@ -42,6 +46,38 @@ namespace FarAwayHome.Gameplay
                 duplicate.transform.position+=offset;
             }
             HomeCompanionShower.GetOrCreate(SecondInterior);
+        }
+
+        void OpenUpHall()
+        {
+            var living = SecondHome.Find("Level 1/Living Area");
+            if (living)
+            {
+                foreach (var name in new[] { "Sofa", "Coffee Table", "Fireside lounge" })
+                {
+                    var item = living.Find(name);
+                    if (item) item.gameObject.SetActive(false);
+                }
+            }
+
+            var dining = SecondHome.Find("Large shared rooms/Shared dining room");
+            if (!dining) return;
+            foreach (Transform item in dining)
+            {
+                Vector3 position = item.localPosition;
+                switch (item.name)
+                {
+                    case "Dining tabletop":
+                        item.localScale = new Vector3(4.8f, item.localScale.y, 1.3f);
+                        break;
+                    case "Table support":
+                        item.localPosition = new Vector3(Mathf.Sign(position.x) * 1.75f, position.y, position.z);
+                        break;
+                    case "Dining chair":
+                        item.localPosition = new Vector3(position.x * .64f, position.y, Mathf.Sign(position.z) * 1.35f);
+                        break;
+                }
+            }
         }
 
         void Update()

@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
         }
 
         const int WeaponPrice = 10;
-        const string Ration = "ration", Water = "water", Jacket = "field-jacket";
+        const string Ration = FreeRoamEconomy.Ration, Water = "water", Jacket = "field-jacket";
         readonly List<(Transform Crate, string Key)> storage = new();
         float nextStorageScan;
         int inventoryPane;
@@ -203,9 +203,32 @@ namespace FarAwayHome.Gameplay
                         var weapon=weapons.GetWeaponAtSlotIndex(slot);
                         if(weapon)carried.Add((slot,weapon));
                     }
+                int giftable = packing ? visible.Count(item => FreeRoamEconomy.CanGiftFood(item.Item)) : 0;
+                bool fitting = inventoryPane == 2 && nearby && nearby.HasUnderwearFitting;
                 scroll=GUI.BeginScrollView(new Rect(27,144,602,390),scroll,
-                    new Rect(0,0,572,Mathf.Max(386,49*(visible.Length+carried.Count))));
+                    new Rect(0,0,572,Mathf.Max(386,49*(visible.Length+carried.Count+(packing||fitting?1:0)))));
                 float y=0;
+                if (packing)
+                {
+                    GUI.Label(new Rect(7,4,235,38), $"Food  {economy.BackpackFoodCount} / {FreeRoamEconomy.BackpackFoodLimit}", body);
+                    if (InventoryButton(!nearby || giftable < FreeRoamEconomy.AllyFoodBatch,
+                        new Rect(343,4,212,38), $"Give {FreeRoamEconomy.AllyFoodBatch} food to ally", button))
+                    {
+                        GiveInventoryFood(economy, nearby, FreeRoamEconomy.AllyFoodBatch);
+                        GUI.EndScrollView();
+                        return;
+                    }
+                    y+=49;
+                }
+                if (fitting)
+                {
+                    if (InventoryButton(false, new Rect(7,4,548,38),
+                        nearby.IsWearingUnderwear ? "Put street clothes back on" : "Try on fitted underwear", button))
+                        inventoryMessage = nearby.ToggleUnderwearFitting()
+                            ? nearby.IsWearingUnderwear ? "Fitted underwear on." : "Street clothes restored."
+                            : "Meet inside the home to try on underwear.";
+                    y+=49;
+                }
                 foreach(var item in visible)
                 {
                     string title=ItemTitle(item.Item,session);
@@ -218,8 +241,12 @@ namespace FarAwayHome.Gameplay
                     {
                         if(GUI.Button(new Rect(257,y+4,283,38),"Take to backpack",button))
                         {
-                            item.Holder=null;
-                            Commit(economy,"Moved to backpack.");
+                            if (economy.CanAddToBackpack(item.Item))
+                            {
+                                item.Holder=null;
+                                Commit(economy,"Moved to backpack.");
+                            }
+                            else inventoryMessage = FreeRoamEconomy.FoodLimitMessage;
                         }
                     }
                     else
@@ -231,7 +258,11 @@ namespace FarAwayHome.Gameplay
                         if(InventoryButton(!usable,new Rect(250,y+4,88,38),garment&&item.Item!=Jacket?"Gift":action,button))
                             UseItem(item,economy,session,weapons);
                         if(InventoryButton(locker==null,new Rect(343,y+4,94,38),"Store",button))MoveItem(item,locker,economy);
-                        if(InventoryButton(!nearby,new Rect(442,y+4,113,38),"Give",button))MoveItem(item,allyKey,economy);
+                        if (InventoryButton(!nearby,new Rect(442,y+4,113,38),"Give",button))
+                        {
+                            if (FreeRoamEconomy.CanGiftFood(item.Item)) GiveInventoryFood(economy, nearby, 1, item);
+                            else MoveItem(item,allyKey,economy);
+                        }
                     }
                     y+=49;
                 }
@@ -264,8 +295,14 @@ namespace FarAwayHome.Gameplay
             GUI.Box(new Rect(643,88,314,530),GUIContent.none);
             GUI.Label(new Rect(663,105,271,47),$"MAXIMUS   {economy.Data.credits} CR",selected);
             GUI.Label(new Rect(664,150,269,53),$"Health {(health?health.CurrentHealth:0):0}\nNutrition {economy.Data.hunger:0}%",body);
-            if (economy.Data.ownPlayerJacket && GUI.Button(new Rect(666, 384, 261, 36),
-                economy.Data.playerOutfit == 1 ? "Wear standard kit" : "Wear field jacket", button))
+            bool wearingSuit = economy.Data.playerSpacesuit;
+            if (GUI.Button(new Rect(666, 384, 128, 36), wearingSuit ? "Remove suit" : "Astronaut suit", button))
+            {
+                economy.Data.playerSpacesuit = !wearingSuit;
+                Commit(economy, wearingSuit ? "Regular outfit equipped." : "Astronaut suit equipped.");
+            }
+            if (economy.Data.ownPlayerJacket && InventoryButton(economy.Data.playerSpacesuit,
+                new Rect(799, 384, 128, 36), economy.Data.playerOutfit == 1 ? "Standard kit" : "Field jacket", button))
                 economy.BuyPlayerJacket();
             if (nearby && economy.Data.ownAllyClothes && GUI.Button(new Rect(666, 424, 261, 36),
                 economy.Data.allyOutfit == 1 ? "Ally: wear uniform" : "Ally: wear casual clothes", button))
@@ -303,14 +340,13 @@ namespace FarAwayHome.Gameplay
             }
             if (!string.IsNullOrEmpty(detailItem))
             {
-                                bool wardrobeAvailable = economy.Data.ownPlayerJacket || (nearby && economy.Data.ownAllyClothes);
-                float captionY = wardrobeAvailable ? 468f : 384f;
+                float captionY = nearby && economy.Data.ownAllyClothes ? 468f : 428f;
                 string caption=detailWeapon?ShopWeaponName(detailWeapon):ItemTitle(detailItem,session);
                 GUI.Label(new Rect(666,captionY,278,35),caption,selected);
                 if(detailTarget)GUI.DrawTexture(new Rect(666,captionY+39f,260,599f-captionY-39f),detailTarget,ScaleMode.ScaleToFit);
             }
-                        else if (!economy.Data.ownPlayerJacket && (!nearby || !economy.Data.ownAllyClothes))
-                GUI.Label(new Rect(666,411,260,58),"Choose an item to inspect.",body);
+            else
+                GUI.Label(new Rect(666,468,260,58),"Choose an item to inspect.",body);
         }
 
         static bool InventoryButton(bool disabled, Rect rect, string label, GUIStyle style)
@@ -441,9 +477,17 @@ namespace FarAwayHome.Gameplay
             Commit(economy, $"{ShopWeaponName(entry.Prefab)} added to backpack.");
         }
 
+        void GiveInventoryFood(FreeRoamEconomy economy, CompanionBedSleep ally, int quantity, InventoryItem item = null)
+        {
+            inventoryMessage = economy.GiveAllyFood(ally, quantity, item)
+                ? $"Gave {quantity} food to {ally.CompanionName}."
+                : "Food could not be given to the ally.";
+        }
+
         void BuySupply(string item, int price, FreeRoamEconomy economy)
         {
             var data = economy.Data;
+            if (!economy.CanAddToBackpack(item)) { inventoryMessage = FreeRoamEconomy.FoodLimitMessage; return; }
             if (data.credits < price) { inventoryMessage = "Not enough credits."; return; }
             if (item == Jacket && data.inventory.Exists(x => x.Item == Jacket && string.IsNullOrEmpty(x.Holder)))
             { inventoryMessage = "You already have a jacket in your backpack."; return; }

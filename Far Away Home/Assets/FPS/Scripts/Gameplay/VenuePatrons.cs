@@ -254,10 +254,7 @@ namespace FarAwayHome.Gameplay
                 },default,transform.position,playerDriver:false);
                 if (CampfireConversation && crew.Driver)
                 {
-                    // These four seated avatars stay visible while the player circles the fire.
-                    // UMA distance changes can rebuild the skinned mesh during a conversation.
-                    foreach (var lod in crew.Driver.GetComponentsInChildren<UMA.Examples.UMASimpleLOD>(true))
-                        lod.enabled = false;
+                    ResortHumanMotion.LimitBeachAvatarAtlas(crew.Driver);
                     foreach (var lod in crew.Driver.GetComponentsInChildren<LODGroup>(true))
                         lod.ForceLOD(0);
                 }

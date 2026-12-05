@@ -16,13 +16,29 @@ namespace FarAwayHome.Gameplay
         static readonly List<HeroCelLighting> Heroes = new();
         static readonly Plane[] Frustum = new Plane[6];
         static readonly CelPass Pass = new();
-        static Material material;
+        const string NaturalLightingKey = "FAH.NaturalCharacterLighting";
+        static Material material, naturalMaterial, portraitMaterial;
+        static readonly int PortraitStrength = Shader.PropertyToID("_PortraitStrength");
+        static bool naturalLighting = true;
+
+        public static bool NaturalLighting
+        {
+            get => naturalLighting;
+            set
+            {
+                if (naturalLighting == value) return;
+                naturalLighting = value;
+                PlayerPrefs.SetInt(NaturalLightingKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
         readonly List<SkinnedMeshRenderer> skins = new();
         DynamicCharacterAvatar avatar;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterScenes()
         {
+            naturalLighting = PlayerPrefs.GetInt(NaturalLightingKey, 1) != 0;
             SceneManager.sceneLoaded -= StyleScene;
             SceneManager.sceneLoaded += StyleScene;
         }
@@ -57,6 +73,13 @@ namespace FarAwayHome.Gameplay
             {
                 var shader = Resources.Load<Shader>("HeroCelLighting");
                 if (shader && shader.isSupported) material = CoreUtils.CreateEngineMaterial(shader);
+                var portraitShader = Resources.Load<Shader>("Natural Dialogue Portrait");
+                if (portraitShader && portraitShader.isSupported)
+                {
+                    naturalMaterial = CoreUtils.CreateEngineMaterial(portraitShader);
+                    portraitMaterial = CoreUtils.CreateEngineMaterial(portraitShader);
+                    portraitMaterial.SetFloat(PortraitStrength, 1f);
+                }
                 RenderPipelineManager.beginCameraRendering += BeginCamera;
             }
             Heroes.Add(this);
@@ -151,12 +174,14 @@ namespace FarAwayHome.Gameplay
             if (Heroes.Count != 0) return;
             RenderPipelineManager.beginCameraRendering -= BeginCamera;
             CoreUtils.Destroy(material);
-            material = null;
+            CoreUtils.Destroy(naturalMaterial);
+            CoreUtils.Destroy(portraitMaterial);
+            material = naturalMaterial = portraitMaterial = null;
         }
 
         static void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (!material || camera.cameraType != CameraType.Game) return;
+            if ((!material && !naturalMaterial) || camera.cameraType != CameraType.Game) return;
             var cameraData = camera.GetUniversalAdditionalCameraData();
             cameraData.scriptableRenderer?.EnqueuePass(Pass);
         }
@@ -164,7 +189,12 @@ namespace FarAwayHome.Gameplay
         sealed class CelPass : ScriptableRenderPass
         {
             static readonly HashSet<SkinnedMeshRenderer> SeenSkins = new();
-            sealed class DrawData { public readonly List<SkinnedMeshRenderer> visible = new(); }
+            sealed class DrawData
+            {
+                public readonly List<SkinnedMeshRenderer> visible = new();
+                public readonly List<SkinnedMeshRenderer> portraits = new();
+                public Material ordinary, closeup;
+            }
 
             public CelPass() { renderPassEvent = RenderPassEvent.AfterRenderingOpaques; }
 
@@ -172,9 +202,15 @@ namespace FarAwayHome.Gameplay
             {
                 var targets = frame.Get<UniversalResourceData>();
                 var camera = frame.Get<UniversalCameraData>().camera;
+                if (!(naturalLighting && naturalMaterial) && !material) return;
                 GeometryUtility.CalculateFrustumPlanes(camera, Frustum);
                 using var builder = graph.AddRasterRenderPass<DrawData>("Hero cel lighting", out var data);
                 data.visible.Clear();
+                data.portraits.Clear();
+                data.ordinary = naturalLighting && naturalMaterial ? naturalMaterial : material;
+                data.closeup = naturalLighting ? portraitMaterial : null;
+                Transform subject = data.closeup ? DialogueCloseUp.PortraitSubject(camera) : null;
+                bool photoPortrait = data.closeup && PhotoMode.OwnsLightingCamera(camera);
                 SeenSkins.Clear();
                 foreach (var hero in Heroes)
                 foreach (var skin in hero.skins)
@@ -182,7 +218,11 @@ namespace FarAwayHome.Gameplay
                     if (skin && skin.enabled && !skin.forceRenderingOff && skin.gameObject.activeInHierarchy &&
                         skin.shadowCastingMode != ShadowCastingMode.ShadowsOnly && skin.sharedMesh &&
                         (camera.cullingMask & (1 << skin.gameObject.layer)) != 0 &&
-                        GeometryUtility.TestPlanesAABB(Frustum, skin.bounds) && SeenSkins.Add(skin)) data.visible.Add(skin);
+                        GeometryUtility.TestPlanesAABB(Frustum, skin.bounds) && SeenSkins.Add(skin))
+                    {
+                        if (photoPortrait || (subject && skin.transform.IsChildOf(subject))) data.portraits.Add(skin);
+                        else data.visible.Add(skin);
+                    }
                 }
                 builder.SetRenderAttachment(targets.activeColorTexture, 0, AccessFlags.ReadWrite);
                 builder.SetRenderAttachmentDepth(targets.activeDepthTexture, AccessFlags.Read);
@@ -190,7 +230,10 @@ namespace FarAwayHome.Gameplay
                 {
                     foreach (var skin in draw.visible)
                         for (int i = 0; i < skin.sharedMesh.subMeshCount; ++i)
-                            ctx.cmd.DrawRenderer(skin, material, i, 0);
+                            ctx.cmd.DrawRenderer(skin, draw.ordinary, i, 0);
+                    foreach (var skin in draw.portraits)
+                        for (int i = 0; i < skin.sharedMesh.subMeshCount; ++i)
+                            ctx.cmd.DrawRenderer(skin, draw.closeup, i, 0);
                 });
             }
         }

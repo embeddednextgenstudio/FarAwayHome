@@ -31,9 +31,9 @@ namespace FarAwayHome.Gameplay
         public Character[] Characters;
         public Voice[] Voices;
         public static bool IsCharacterAvailable(Character character,bool developmentUnlocked) =>
-            character == null || ((developmentUnlocked && (Application.isEditor || Debug.isDebugBuild)) ||
-            (!character.DevelopmentOnly && !RestrictedIdentity(character.Label) && !RestrictedIdentity(character.ResourceName) &&
-             (!character.Model || !RestrictedIdentity(character.Model.name))));
+            character == null || (!RestrictedIdentity(character.Label) && !RestrictedIdentity(character.ResourceName) &&
+            (!character.Model || !RestrictedIdentity(character.Model.name)) &&
+            (!character.DevelopmentOnly || developmentUnlocked && (Application.isEditor || Debug.isDebugBuild)));
 
         internal static bool RestrictedIdentity(string value) => !string.IsNullOrEmpty(value) &&
             value.IndexOf("Undressed", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -55,7 +55,9 @@ namespace FarAwayHome.Gameplay
             if (m_Imports.Characters == null) return;
 
             RuntimeAnimatorController controller = Models[0].Controller;
-            Models = Models.Concat(m_Imports.Characters.Where(character => character != null && (character.Model || !string.IsNullOrEmpty(character.ResourceName)))
+            // Keep removed entries as hidden slots so saved model indices still refer to the same characters.
+            Models = Models.Concat(m_Imports.Characters.Where(character => character != null &&
+                (character.Model || !string.IsNullOrEmpty(character.ResourceName) || HomeCompanionImports.RestrictedIdentity(character.Label)))
                 .Select(character => new ModelPreset
                 {
                     Label = character.Label, Model = character.Model, Imported = character, DialogueProfile=character.DialogueProfile,

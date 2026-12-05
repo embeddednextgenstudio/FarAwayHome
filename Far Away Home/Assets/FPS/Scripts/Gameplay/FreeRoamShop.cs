@@ -45,7 +45,8 @@ namespace FarAwayHome.Gameplay
             else if (Station == Kind.Food)
             {
                 if ((k != null && k.rKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame))
-                    Show(economy.BuyMilk() ? "Baby milk added to backpack." : "Baby milk costs 5 credits.");
+                    Show(!economy.CanAddToBackpack(FreeRoamEconomy.Milk) ? FreeRoamEconomy.FoodLimitMessage :
+                        economy.BuyMilk() ? "Baby milk added to backpack." : "Baby milk costs 5 credits.");
                 else if (pressed)
                     Show(economy.BuyMeal(Player.GetComponent<Health>()) ? "Meal eaten · restored hunger and health" : "A meal costs 12 credits.");
             }

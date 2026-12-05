@@ -19,6 +19,7 @@ namespace FarAwayHome.Gameplay
             public System.Collections.Generic.List<AllyWallet> allyCredits = new();
             public System.Collections.Generic.List<string> keepWaterClothes = new();
             public bool ownPlayerJacket, ownAllyClothes;
+            public bool playerSpacesuit;
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
         }
@@ -49,6 +50,7 @@ namespace FarAwayHome.Gameplay
 
         internal void InitializeStartingBalance()
         {
+            InitializeStartingFood();
             if (Data.startingBalanceVersion >= StartingBalanceVersion) return;
             Data.credits = Math.Max(Data.credits, StartingCredits);
             Data.startingBalanceVersion = StartingBalanceVersion;

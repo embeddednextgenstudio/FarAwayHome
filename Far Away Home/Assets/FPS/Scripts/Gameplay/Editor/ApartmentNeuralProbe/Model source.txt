@@ -1,0 +1,1 @@
+This editor-only experiment uses the BSD-3-Clause Mosaic weights from https://github.com/onnx/models/tree/main/validated/vision/style_transfer/fast_neural_style. Copyright remains with the upstream authors.

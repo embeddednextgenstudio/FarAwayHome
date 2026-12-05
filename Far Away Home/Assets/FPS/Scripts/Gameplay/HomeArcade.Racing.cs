@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
         float distance, speed, lane, charge, raceTime, nextCollision;
         bool wasBoosting;
         internal bool RacingCabinet { get; private set; }
+        internal bool SkipFireside { get; set; }
         bool RaceFinished => distance >= FinishDistance;
         int Place
         {
@@ -29,7 +30,7 @@ namespace FarAwayHome.Gameplay
         void Start()
         {
             if (RacingCabinet || neighbor || !texture) return;
-            HomeFireside.Install(this);
+            if (!SkipFireside) HomeFireside.Install(this);
             var cabinet = Instantiate(gameObject, transform.parent);
             if (!transform.parent && cabinet.scene != gameObject.scene)
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cabinet, gameObject.scene);

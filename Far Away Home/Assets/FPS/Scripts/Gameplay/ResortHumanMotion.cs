@@ -76,6 +76,20 @@ namespace FarAwayHome.Gameplay
                 visual.localScale *= 1.54f / height;
         }
 
+        internal static void LimitBeachAvatarAtlas(GameObject visual)
+        {
+            // These persistent background avatars share the beach's render memory budget.
+            foreach (var avatar in visual.GetComponentsInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>(true))
+            {
+                float scale = avatar.AtlasResolutionScale;
+                avatar.AtlasResolutionScale = scale > 0f ? Mathf.Min(scale, .5f) : .5f;
+            }
+
+            // Distance-triggered texture changes would overwrite the atlas cap and queue rebuilds.
+            foreach (var lod in visual.GetComponentsInChildren<UMA.Examples.UMASimpleLOD>(true))
+                lod.enabled = false;
+        }
+
         public static void PrepareVisual(GameObject visual)
         {
             HeroCelLighting.Attach(visual);

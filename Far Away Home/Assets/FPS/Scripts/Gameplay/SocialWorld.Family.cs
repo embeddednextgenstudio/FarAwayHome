@@ -471,6 +471,12 @@ namespace FarAwayHome.Gameplay.Social
             var food = economy ? economy.Data.inventory?.Find(x => string.IsNullOrEmpty(x.Holder) &&
                 FreeRoamEconomy.CanGiftFood(x.Item)) : null;
             if (food == null) { notice = "Carry a meal, ration, fruit or greens."; return; }
+            if (person.TryGetComponent<CompanionBedSleep>(out var ally))
+            {
+                notice = economy.GiveAllyFood(ally, 1, food) ? "Food given to " + person.DisplayName + "." :
+                    "Food could not be given to the ally.";
+                return;
+            }
             economy.Data.inventory.Remove(food);
             if (person.TryGetComponent<Health>(out var health)) health.Heal(health.MaxHealth * .20f);
             MarkResidentFed(person.Id);

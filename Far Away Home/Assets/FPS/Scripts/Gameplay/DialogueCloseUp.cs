@@ -1,5 +1,6 @@
 using Unity.FPS.Gameplay;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FarAwayHome.Gameplay
 {
@@ -10,6 +11,7 @@ namespace FarAwayHome.Gameplay
         static DialogueCloseUp active;
         readonly RaycastHit[] hits = new RaycastHit[16];
         Camera view;
+        bool portraitAvailable;
         GameObject conversationHud;bool conversationHudWasActive;
         GameObject weaponCamera;
         bool weaponWasActive;
@@ -48,6 +50,8 @@ namespace FarAwayHome.Gameplay
 
         internal static bool IsActive => active;
         internal static bool OwnsView(Camera camera) => active && active.view == camera;
+        internal static Transform PortraitSubject(Camera camera) =>
+            OwnsView(camera) && active.portraitAvailable ? active.subject : null;
         internal static Vector3 ViewOrigin(Camera camera)
         {
             if (active && active.view == camera)
@@ -191,6 +195,7 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (active != this) return;
+            portraitAvailable = false;
             if (!subject || !owner || !owner.isActiveAndEnabled || Camera.main != view)
             {
                 Restore();
@@ -275,6 +280,11 @@ namespace FarAwayHome.Gameplay
             view.fieldOfView = interacting ? Mathf.Lerp(51f, 42f, mouthAmount) : 35f;
             UpdateMouth();
             if (interactionHands != null) PoseHands(direction, face);
+
+            if (!head || interacting || fromBehind) return;
+            portraitAvailable = true;
+            if (Time.timeScale > 0f && (Keyboard.current?.f10Key.wasPressedThisFrame == true || Gamepad.current?.leftStickButton.wasPressedThisFrame == true))
+                HeroCelLighting.NaturalLighting = !HeroCelLighting.NaturalLighting;
         }
 
         void PoseHands(Vector3 direction, Vector3 face)
@@ -405,6 +415,14 @@ namespace FarAwayHome.Gameplay
             return distance;
         }
 
+        void OnGUI()
+        {
+            if (active != this || !portraitAvailable || Event.current.type != EventType.Repaint) return;
+            float width = Mathf.Min(275f, Screen.width - 24f);
+            GUI.Box(new Rect(Screen.width - width - 12f, 16f, width, 27f),
+                HeroCelLighting.NaturalLighting ? "F10 / L3  Natural lighting · On" : "F10 / L3  Natural lighting · Off");
+        }
+
         void OnDisable()
         {
             if (active == this) Restore();
@@ -414,6 +432,7 @@ namespace FarAwayHome.Gameplay
         {
             if(conversationHud)conversationHud.SetActive(conversationHudWasActive);conversationHud=null;
             active = null;
+            portraitAvailable = false;
             RestoreMouth();
             if (interactionHands != null) interactionHands.HideInteraction();
             interactionHands = null;

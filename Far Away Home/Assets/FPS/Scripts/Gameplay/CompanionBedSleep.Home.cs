@@ -628,9 +628,25 @@ namespace FarAwayHome.Gameplay
                 RemoveBoots();
         }
 
-        void ChangeIntoBaseLayer(bool skinTone = false)
+        internal bool HasUnderwearFitting => !m_UmaWardrobe && BaseLayerLowerBody && BaseLayerTop && HomeTop && HomePants;
+        internal bool IsWearingUnderwear => m_WearingBaseLayer;
+
+        internal bool ToggleUnderwearFitting()
         {
-            if (!HomeCompanionComputer.DevelopmentUnlocked) return;
+            if (!HasUnderwearFitting || !CanSpendTimeTogether() || !IsInsideHome(transform.position))
+                return false;
+            if (m_WearingBaseLayer)
+            {
+                RestoreUniform();
+                return true;
+            }
+            ChangeIntoBaseLayer(fromFitting: true);
+            return m_WearingBaseLayer;
+        }
+
+        void ChangeIntoBaseLayer(bool skinTone = false, bool fromFitting = false)
+        {
+            if (!fromFitting && !HomeCompanionComputer.DevelopmentUnlocked) return;
             if (m_UmaWardrobe)
             {
                 SetUmaOutfit(skinTone ? 4 : 3);

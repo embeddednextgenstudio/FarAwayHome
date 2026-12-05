@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67390eeecc3f481fb134cb6a8577c89a, type: 3}
+  m_Name: All Nature City Effects
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CityNatureAssets
+  ParticleShader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  MeshShader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  Bee: {fileID: 1017164405197158, guid: 267a42c8475f6d94f97924478147d71a, type: 3}
+  Fly: {fileID: 1017164405197158, guid: 17db03e7da72de84a808c2b233327bef, type: 3}
+  Butterfly: {fileID: 1415137966447154, guid: d10e13372d41b754cb05474680f880e5, type: 3}
+  Leaf: {fileID: 1017164405197158, guid: aa8176dad11a5944d8df6a324acc5bb1, type: 3}
+  Fluff: {fileID: 1017164405197158, guid: f677e2a69cdca9846b313bec6bdd1287, type: 3}
+  Fire: {fileID: 2384945070015915866, guid: 354a17008ee0e38468b6cc179340dea8, type: 3}
+  Fog: {fileID: 157415490486154059, guid: 1b58889aa6fc6af479ecf0687f453907, type: 3}
+  Rain: {fileID: 7200506515295003088, guid: 9524b2fdacbe4be4d88ddf027e0664e7, type: 3}
+  Snow: {fileID: 8409823294898916038, guid: 9bf11376a8236d3428c2074c4d762926, type: 3}
+  Snowstorm: {fileID: 8409823294898916038, guid: 2e8eb4705fdbefb48961cf4d13569b4f, type: 3}
+  SparrowSong: {fileID: 8300000, guid: ba9e76e40d5f827458e3d17460e6232c, type: 3}
+  SparrowSongAlternate: {fileID: 8300000, guid: cdd2bf3db646249429213541df377729, type: 3}

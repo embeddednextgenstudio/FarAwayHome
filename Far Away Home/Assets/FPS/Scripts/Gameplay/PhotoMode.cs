@@ -44,6 +44,7 @@ namespace FarAwayHome.Gameplay
         }
 
         public static bool CapturesInput => IsActive || s_ClosedFrame == Time.frameCount;
+        internal static bool OwnsLightingCamera(Camera camera) => s_Open && !s_Open.m_AlbumOpen && s_Open.m_View == camera;
 
         readonly List<Canvas> m_HiddenCanvases = new();
         readonly RaycastHit[] m_CameraHits = new RaycastHit[16];
@@ -152,11 +153,30 @@ namespace FarAwayHome.Gameplay
                 m_Capturing = false;
                 ShowPhotoStatus("Capture timed out. Keep the game view open and try again.");
             }
+            if (!m_Capturing && (keyboard?.kKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true))
+            {
+                ToggleAllyEditor();
+                return;
+            }
+            if (m_AllyEditorOpen)
+            {
+                if (m_GroupAnchor) m_GroupPlayer.UpdateSeating();
+                if (!m_Capturing)
+                {
+                    UpdateAllyEditor(keyboard, pad);
+                    if (Mouse.current?.leftButton.wasPressedThisFrame == true ||
+                        keyboard?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                        BeginCapture(false);
+                }
+                return;
+            }
             if (album && !m_Capturing)
             {
                 OpenAlbum();
                 return;
             }
+            if (!m_Capturing && keyboard?.f10Key.wasPressedThisFrame == true)
+                HeroCelLighting.NaturalLighting = !HeroCelLighting.NaturalLighting;
             if (keyboard != null && keyboard.hKey.wasPressedThisFrame)
                 m_HideControls = !m_HideControls;
 
@@ -334,11 +354,16 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             bool showStatus = m_Status != null && Time.unscaledTime < m_StatusUntil;
-            if (m_HideControls && !showStatus) return;
+            if (m_HideControls && !showStatus && !m_AllyEditorOpen) return;
             m_Text ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 17 };
             float width = Mathf.Min(930f, Screen.width - 32f);
             var panel = new Rect((Screen.width - width) * .5f, Screen.height - 121f, width, 105f);
             string status = showStatus ? m_Status : "";
+            if (m_AllyEditorOpen && m_GroupGuests.Count > 0)
+            {
+                GUI.Box(panel, AllyEditorHelp(), m_Text);
+                return;
+            }
             if (m_HideControls)
             {
                 GUI.Box(new Rect(panel.x, Screen.height - 54f, panel.width, 38f), status, m_Text);
@@ -348,7 +373,7 @@ namespace FarAwayHome.Gameplay
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
                 "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
-                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    Esc / B / R3 · Exit", m_Text);
+                $"K / D-pad Right · Ally controls    B / D-pad Left · Group pose    L / L3 · Gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    F10 · Natural lighting {(HeroCelLighting.NaturalLighting ? "on" : "off")}    Esc / B / R3 · Exit", m_Text);
         }
 
         void OnDisable()

@@ -193,14 +193,18 @@ namespace FarAwayHome.Gameplay
             yield return new WaitForSeconds(delay);
             if (!urbanSortie || sortie != strikeSequence || fighterDestroyed) yield break;
             PodImpact(point);
-            EmitFlightBlast(group.transform, point + Vector3.up, group.layer, 1.45f);
             Burn(point + Vector3.up * .12f, 2.8f, 23f);
-            var fx = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
-            if (fx)
+            if (!MissionWarFxPool.Play(orbit.transform, MissionWarFxPool.Effect.CityStrike,
+                    point + Vector3.up * .3f, Quaternion.identity, group.layer, 1.6f))
             {
-                var blast = Instantiate(fx, point + Vector3.up * .3f, Quaternion.identity, group.transform);
-                blast.transform.localScale = Vector3.one * 2.6f;
-                Destroy(blast, 4.5f);
+                EmitFlightBlast(group.transform, point + Vector3.up, group.layer, 1.45f);
+                var fx = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
+                if (fx)
+                {
+                    var blast = Instantiate(fx, point + Vector3.up * .3f, Quaternion.identity, group.transform);
+                    blast.transform.localScale = Vector3.one * 2.6f;
+                    Destroy(blast, 4.5f);
+                }
             }
             foreach (var pair in streetResidents)
             {

@@ -38,6 +38,7 @@ namespace FarAwayHome.Gameplay
             push = pushClip;
             visual = Instantiate(avatar, transform, false).transform;
             ResortHumanMotion.PrepareVisual(visual.gameObject);
+            ResortHumanMotion.LimitBeachAvatarAtlas(visual.gameObject);
             board = new GameObject("Skateboard").transform;
             board.SetParent(transform, false);
 
@@ -209,7 +210,12 @@ namespace FarAwayHome.Gameplay
                             HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot);
                         rightLeg = new CompanionRinseMotion.Limb(animator,
                             HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot);
-                        if (ride || push) playback = new ActivityClipPlayback(animator, ride ? ride : push, push, walk, idle);
+                        if (ride || push)
+                        {
+                            // This graph samples poses only. The reused walk clip has player footstep events.
+                            animator.fireEvents = false;
+                            playback = new ActivityClipPlayback(animator, ride ? ride : push, push, walk, idle);
+                        }
                     }
                 }
             }

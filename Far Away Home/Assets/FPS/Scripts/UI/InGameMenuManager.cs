@@ -91,7 +91,7 @@ namespace Unity.FPS.UI
             GUI.depth=-100;
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             float width=Mathf.Min(900f,Screen.width/scale*.60f);
-            GUILayout.BeginArea(new Rect(40f,Screen.height/scale*.60f,width,150f),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(40f,Screen.height/scale*.60f,width,180f),GUI.skin.box);
             int selected=FAHRegionalPrecipitation.WeatherOverride;
             GUILayout.Label("WEATHER  /  "+WeatherChoices[selected].ToUpperInvariant());
             GUILayout.BeginHorizontal();
@@ -105,6 +105,10 @@ namespace Unity.FPS.UI
             }
             GUILayout.EndHorizontal();
             GUILayout.Label("Manual weather applies immediately. Automatic restores the normal cycle.");
+            GUILayout.Space(8f);
+            bool natural = GUILayout.Toggle(HeroCelLighting.NaturalLighting, " Natural character lighting (F10 / Y)",
+                GUILayout.Height(30f));
+            if (natural != HeroCelLighting.NaturalLighting) HeroCelLighting.NaturalLighting = natural;
             GUILayout.EndArea();
             GUI.depth=oldDepth;
             GUI.matrix=old;
@@ -134,6 +138,10 @@ namespace Unity.FPS.UI
                 HomeCompanionComputer.CapturesInput || PhotoMode.CapturesInput || FieldTerminal.CapturesInput ||
                 FieldTerminal.ClosedThisFrame || m_PlayerInputsHandler.ControlContext == GameplayControlContext.RadialMenu ||
                 m_PlayerInputsHandler.ActivityCapturesInput) return;
+
+            if (MenuRoot.activeInHierarchy && (!ControlImage || !ControlImage.activeSelf) &&
+                (Keyboard.current?.f10Key.wasPressedThisFrame == true || Gamepad.current?.buttonNorth.wasPressedThisFrame == true))
+                HeroCelLighting.NaturalLighting = !HeroCelLighting.NaturalLighting;
 
             // Lock cursor when clicking outside of menu
             if (!MenuRoot.activeSelf && Mouse.current?.leftButton.wasPressedThisFrame == true)

@@ -530,9 +530,6 @@ namespace FarAwayHome.Gameplay
                 fallback.transform.localScale=new Vector3(80,35,65);fallback.GetComponent<Collider>().enabled=false;miningStation=fallback.transform;
             }
             Debug.Log("[Khepri] Mining outpost spawned at "+miningStation.position);
-            AddStarField(freeOrbit.transform,1800f);
-            OrbitalBackdrop.AddNebula(freeOrbit.transform,freeOrbitAssets);
-            if(fightStars)freeOrbitAssets.Add(fightStars);
             if(freeDust)freeDust.SetActive(false);
             freeOrbit.AddComponent<OrbitalDustVisual>().Build(FreeOrbitAsteroids.Center);
             var visuals=freeOrbit.AddComponent<OrbitalVisualV2>();visuals.Setup(cinema,OrbitalLayer,freeStation,miningStation);
@@ -549,6 +546,13 @@ namespace FarAwayHome.Gameplay
             freeJetPitch=0;
             cinema.cullingMask=1<<OrbitalLayer;cinema.clearFlags=CameraClearFlags.SolidColor;
             cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=10000f;
+            if (!OrbitalProceduralSky.TryCreate(freeOrbit.transform, cinema, OrbitalLayer))
+            {
+                AddStarField(freeOrbit.transform,1800f);
+                OrbitalBackdrop.AddNebula(freeOrbit.transform,freeOrbitAssets);
+                SetRenderLayer(freeOrbit.transform, OrbitalLayer);
+                if(fightStars)freeOrbitAssets.Add(fightStars);
+            }
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
         void ReturnFreeJetToMars()
@@ -784,7 +788,6 @@ namespace FarAwayHome.Gameplay
             leadJet.SetParent(orbit.transform, true);
             mayJet.SetParent(orbit.transform, true);
             enemyJet.SetParent(orbit.transform, true);
-            AddStarField(orbit.transform, 680f);
             var asteroids = new GameObject("Mission asteroid belt");
             asteroids.transform.SetParent(orbit.transform, false);
             asteroids.AddComponent<FreeOrbitAsteroids>().BuildMissionBackdrop(Quaternion.Euler(0f, RunwayYaw, 0f));
@@ -805,7 +808,13 @@ namespace FarAwayHome.Gameplay
             cinema.clearFlags = CameraClearFlags.SolidColor;
             cinema.backgroundColor = new Color(.004f, .007f, .018f);
             cinema.farClipPlane = 1000f;
-            ApplySpaceSky();
+            if (!OrbitalProceduralSky.TryCreate(orbit.transform, cinema, OrbitalLayer))
+            {
+                AddStarField(orbit.transform, 680f);
+                SetRenderLayer(orbit.transform, OrbitalLayer);
+                ApplySpaceSky();
+            }
+            else streetNear = cinema.nearClipPlane;
             FitInterceptorView();
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -1274,9 +1283,15 @@ namespace FarAwayHome.Gameplay
                 if (distance < best) { best=distance; point=candidate; }
             }
             if (float.IsPositiveInfinity(best)) point=ship.position+ship.up;
-            var sparks = JetDamageEmitter(root,"Hot impact sparks",point,0f,new Color(1f,.55f,.12f),.16f,.45f,9f,true);
-            sparks.Emit(18);
-            Destroy(sparks.gameObject,1.2f);
+            Vector3 outward = from - point;
+            var hitRotation = outward.sqrMagnitude > .0001f ? Quaternion.LookRotation(outward) : ship.rotation;
+            if (!MissionWarFxPool.Play(orbit ? orbit.transform : group.transform, MissionWarFxPool.Effect.HullImpact,
+                    point, hitRotation, ship.gameObject.layer, .7f))
+            {
+                var sparks = JetDamageEmitter(root,"Hot impact sparks",point,0f,new Color(1f,.55f,.12f),.16f,.45f,9f,true);
+                sparks.Emit(18);
+                Destroy(sparks.gameObject,1.2f);
+            }
             if (integrity <= .75f && !root.Find("Damaged hull sparks"))
                 JetDamageEmitter(root,"Damaged hull sparks",point,5f,new Color(1f,.48f,.08f),.12f,.55f,3f,true);
             if (integrity <= .78f && !root.Find("Hull smoke"))
@@ -1370,6 +1385,8 @@ namespace FarAwayHome.Gameplay
                 target.position, .64f, boss ? .84f : 1f, .45f);
             var parent = orbit ? orbit.transform : group.transform;
             int layer = urbanSortie ? target.gameObject.layer : OrbitalLayer;
+            if (MissionWarFxPool.Play(parent, MissionWarFxPool.Effect.FighterBlast,
+                    target.position, Quaternion.identity, layer, boss ? 2.8f : 1.5f)) return;
             EmitFlightBlast(parent, target.position, layer, boss ? 2f : 1f);
             var effect = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
             if (!effect) return;

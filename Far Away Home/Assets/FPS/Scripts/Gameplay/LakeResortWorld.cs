@@ -959,7 +959,8 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
          TowerPipe(root,-d*.55f+Vector3.up*.13f,d*.55f+Vector3.up*.27f,.095f,charred);
      }
      Box("Glowing coals",new Vector3(0,.08f,0),new Vector3(.85f,.12f,.85f),ember,root,false);
-     if (!FAHFluidFire.TryAttach(root, root.position + Vector3.up * .15f, 2.8f, 3.5f, .8f))
+     if (!CityNatureAssets.AttachFire(root) &&
+         !FAHFluidFire.TryAttach(root, root.position + Vector3.up * .15f, 2.8f, 3.5f, .8f))
      {
          TowerSteam(root,new Vector3(0,.4f,0));
          var smoke=root.GetComponentInChildren<ParticleSystem>();

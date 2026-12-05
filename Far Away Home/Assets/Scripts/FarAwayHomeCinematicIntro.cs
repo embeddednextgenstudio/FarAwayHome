@@ -53,6 +53,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         (FreeRoamSession.MissionChapter.Epilogue, "Home epilogue and shower")
     };
     bool m_Loading;
+    AsyncOperation m_SceneLoad;
     bool m_Homecoming;
     bool m_Prologue;
     float m_PrologueAt;
@@ -383,9 +384,9 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     IEnumerator LoadGame()
     {
-        // Give the menu a frame to display loading feedback before the scene activates.
+        // Let the loading UI repaint before starting scene I/O.
         yield return null;
-        SceneManager.LoadScene(StartScene);
+        m_SceneLoad = SceneManager.LoadSceneAsync(StartScene, LoadSceneMode.Single);
     }
 
     void EnsureStyles()
@@ -512,14 +513,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         Fill(new Rect(w * .5f - rule, h * .421f, rule * 2f, 1f), new Color(.28f, .91f, 1f, .55f * titleAlpha));
         if (!m_Menu) return;
 
-        if (m_Loading)
-        {
-            GUI.Label(new Rect(w * .24f, h * .64f, w * .52f, h * .085f), "LOADING MARS", m_Prompt);
-            return;
-        }
-
         m_Prompt.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .035f, 23f, 48f));
         m_Small.fontSize = Mathf.RoundToInt(Mathf.Clamp(w * .021f, 17f, 30f));
+        if (m_Loading)
+        {
+            GUI.Label(new Rect(w * .15f, h * .61f, w * .7f, h * .09f),
+                m_EuropaSelected ? "LOADING EUROPA" : "LOADING MARS", m_Prompt);
+            if (!m_EuropaSelected) DrawMarsLoadingProgress(w, h);
+            return;
+        }
         if (!m_ModeSelection)
         {
             var start = new Rect(w * .34f, h * .63f, w * .32f, h * .105f);
@@ -542,6 +544,17 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (MenuButton(chapters, "MISSION 1 CHAPTERS", m_Small, MenuAmber)) OpenChapterMenu();
         GUI.Label(new Rect(w * .08f, h * .885f, w * .84f, h * .08f),
             "← / → Mars modes   ·   ↑ Europa   ·   ↓ Chapters   ·   Enter / A Confirm", m_Small);
+    }
+
+    void DrawMarsLoadingProgress(float w, float h)
+    {
+        // Unity reserves the last 10% of scene progress for activation.
+        float progress = m_SceneLoad == null ? 0f : Mathf.Clamp01(m_SceneLoad.progress / .9f);
+        var track = new Rect(w * .3f, h * .73f, w * .4f, Mathf.Max(4f, h * .009f));
+        Fill(track, new Color(.09f, .18f, .24f, .95f));
+        Fill(new Rect(track.x, track.y, track.width * progress, track.height), MenuCyan);
+        string status = progress >= 1f ? "Entering Mars" : $"Reading scene data  {Mathf.FloorToInt(progress * 100f)}%";
+        GUI.Label(new Rect(w * .15f, h * .765f, w * .7f, h * .08f), status, m_Small);
     }
 
     void DrawChapterMenu(float w, float h)

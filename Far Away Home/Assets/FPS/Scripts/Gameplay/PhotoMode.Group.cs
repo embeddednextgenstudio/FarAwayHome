@@ -15,6 +15,9 @@ namespace FarAwayHome.Gameplay
             public Vector3 Position;
             public Quaternion Rotation;
             public HumanPose Pose;
+            public PortraitFace Face;
+            public Vector3 Floor, StagingOrigin;
+            public int PoseIndex, ExpressionIndex;
         }
 
         readonly List<GroupGuest> m_GroupGuests = new();
@@ -31,7 +34,7 @@ namespace FarAwayHome.Gameplay
 
         void ToggleGroup()
         {
-            if (m_GroupAnchor) { ClearGroup(); ShowPhotoStatus("Group pose cleared."); return; }
+            if (m_GroupAnchor || m_GroupGuests.Count != 0) { ClearGroup(); ShowPhotoStatus("Photo staging cleared."); return; }
             if (m_MountedCamera || PlayerCompanionActivities.IsActive || LeisureVenue.IsActive || HomeArcade.IsActive)
             {
                 ShowPhotoStatus("Start a group photo while standing on foot.");
@@ -70,10 +73,8 @@ namespace FarAwayHome.Gameplay
             foreach (var guest in candidates)
             {
                 if (m_GroupGuests.Count>=3) break;
-                if (!guest.isActiveAndEnabled || guest.VehicleSeated || guest.IsSeparated ||
-                    (guest.transform.position-original).sqrMagnitude>40f*40f ||
-                    !guest.TryGetComponent<Unity.FPS.Game.Health>(out var health) || health.CurrentHealth<=0f ||
-                    !guest.TryGetComponent<Animator>(out var animator) || !animator.isHuman || !animator.avatar) continue;
+                if ((guest.transform.position-original).sqrMagnitude>40f*40f ||
+                    !CanStageAlly(guest, out var animator)) continue;
                 int index=m_GroupGuests.Count;
                 for(int spot=index;spot<places.Length;spot++)
                 {
@@ -98,6 +99,8 @@ namespace FarAwayHome.Gameplay
             var actor=guest.transform;
             var item=new GroupGuest{Guest=guest,Animator=animator,AnimatorEnabled=animator.enabled,Position=actor.position,Rotation=actor.rotation};
             item.Agent=guest.GetComponent<NavMeshAgent>();
+            item.Face=new PortraitFace(animator);
+            item.Floor=item.StagingOrigin=point;
             item.AgentEnabled=item.Agent&&item.Agent.enabled;
             if(item.AgentEnabled)
             {
@@ -106,21 +109,9 @@ namespace FarAwayHome.Gameplay
             }
             using var handler=new HumanPoseHandler(animator.avatar,animator.transform);
             handler.GetHumanPose(ref item.Pose);
-            var neutral=new HumanPose{bodyPosition=item.Pose.bodyPosition,bodyRotation=Quaternion.identity,
-                muscles=new float[HumanTrait.MuscleCount]};
-            string[] muscles=HumanTrait.MuscleName;
-            for(int i=0;i<muscles.Length;i++)
-            {
-                string name=muscles[i];
-                if(name.Contains("Arm Down-Up")) neutral.muscles[i]=-.74f;
-                else if(name.Contains("Forearm Stretch")) neutral.muscles[i]=-.10f;
-            }
             animator.enabled=false;
             actor.SetPositionAndRotation(point,facing);
-            handler.SetHumanPose(ref neutral);
-            var footL=animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-            var footR=animator.GetBoneTransform(HumanBodyBones.RightFoot);
-            if(footL&&footR)actor.position+=Vector3.up*(point.y+.067f-Mathf.Min(footL.position.y,footR.position.y));
+            ApplyAllyPose(item);
             m_GroupGuests.Add(item);
         }
 
@@ -131,7 +122,7 @@ namespace FarAwayHome.Gameplay
             return point;
         }
 
-        bool ClearGroupSpot(Vector3 point)
+        bool ClearGroupSpot(Vector3 point, CompanionBedSleep movingAlly = null)
         {
             int count=Physics.OverlapCapsuleNonAlloc(point+Vector3.up*.34f,point+Vector3.up*1.57f,.27f,
                 m_GroupHits,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -139,7 +130,7 @@ namespace FarAwayHome.Gameplay
             {
                 Transform hit=m_GroupHits[i].transform;
                 if(hit.IsChildOf(m_Player.transform))continue;
-                if(hit.GetComponentInParent<CompanionBedSleep>() is CompanionBedSleep guest && !IsStaged(guest))continue;
+                if(hit.GetComponentInParent<CompanionBedSleep>() is CompanionBedSleep guest && (guest == movingAlly || (!movingAlly && !IsStaged(guest))))continue;
                 return false;
             }
             return true;
@@ -147,7 +138,8 @@ namespace FarAwayHome.Gameplay
 
         void ClearGroup()
         {
-            if (!m_GroupAnchor) return;
+            m_AllyEditorOpen = false;
+            m_EditedAlly = 0;
             foreach(var item in m_GroupGuests)
             {
                 if(!item.Guest)continue;
@@ -156,6 +148,7 @@ namespace FarAwayHome.Gameplay
                 {
                     using var handler=new HumanPoseHandler(item.Animator.avatar,item.Animator.transform);
                     handler.SetHumanPose(ref item.Pose);
+                    item.Face.Restore();
                     item.Animator.enabled=item.AnimatorEnabled;
                 }
                 if(item.AgentEnabled && item.Agent && NavMesh.SamplePosition(item.Position,out var nav,.30f,item.Agent.areaMask))
@@ -165,6 +158,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             m_GroupGuests.Clear();
+            if (!m_GroupAnchor) return;
             m_GroupPlayer.Exit(m_GroupAnchor,m_GroupAnchor.position);
             Destroy(m_GroupAnchor.gameObject);
             m_GroupAnchor=null;

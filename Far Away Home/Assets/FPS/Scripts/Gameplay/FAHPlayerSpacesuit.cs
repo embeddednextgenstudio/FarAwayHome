@@ -32,6 +32,11 @@ namespace FarAwayHome.Gameplay
         readonly Transform[] rig = new Transform[Joints.Length];
         readonly Transform[] suit = new Transform[Joints.Length];
         Renderer[] original;
+        bool[] originalRenderingState;
+        bool suitVisible;
+
+        internal static bool IsEquipped =>
+            FreeRoamEconomy.Instance && FreeRoamEconomy.Instance.Data.playerSpacesuit;
         SkinnedMeshRenderer[] fitted;
         Material[] materials;
         Animator animator;
@@ -45,6 +50,12 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            if (!IsEquipped)
+            {
+                SetSuitVisible(false);
+                return;
+            }
+
             if (fitted == null)
             {
                 if (Time.unscaledTime < retryAt) return;
@@ -53,9 +64,25 @@ namespace FarAwayHome.Gameplay
             }
 
             UpdateJoints();
-            foreach (Renderer renderer in original)
-                if (renderer) renderer.forceRenderingOff = true;
+            SetSuitVisible(true);
         }
+
+        void SetSuitVisible(bool visible)
+        {
+            if (fitted == null || suitVisible == visible) return;
+            suitVisible = visible;
+            foreach (var renderer in fitted)
+                if (renderer) renderer.enabled = visible;
+            for (int i = 0; i < original.Length; i++)
+            {
+                var renderer = original[i];
+                if (!renderer) continue;
+                if (visible) originalRenderingState[i] = renderer.forceRenderingOff;
+                renderer.forceRenderingOff = visible || originalRenderingState[i];
+            }
+        }
+
+        void OnDisable() => SetSuitVisible(false);
 
         bool TryFit()
         {
@@ -89,6 +116,7 @@ namespace FarAwayHome.Gameplay
                             Vector3.Distance(rig[10].position, rig[11].position) + .24f) /
                            Mathf.Max(.001f, transform.lossyScale.y);
             original = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            originalRenderingState = new bool[original.Length];
 
             var bindPoses = new Matrix4x4[Joints.Length];
             for (int i = 0; i < suit.Length; i++)
@@ -222,9 +250,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
-            if (original != null)
-                foreach (var renderer in original)
-                    if (renderer) renderer.forceRenderingOff = false;
+            SetSuitVisible(false);
             if (fitted != null)
                 foreach (var renderer in fitted)
                     if (renderer) Destroy(renderer.sharedMesh);
@@ -291,7 +317,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            bool visible = weapons && weapons.WeaponCamera && weapons.WeaponCamera.isActiveAndEnabled &&
+            bool visible = FAHPlayerSpacesuit.IsEquipped && weapons && weapons.WeaponCamera && weapons.WeaponCamera.isActiveAndEnabled &&
                 weapons.GetActiveWeapon();
             foreach (Transform part in transform)
                 if (part.gameObject.activeSelf != visible) part.gameObject.SetActive(visible);

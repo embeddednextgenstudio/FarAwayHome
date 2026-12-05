@@ -185,6 +185,7 @@ namespace FarAwayHome.Gameplay
                 Part(park,"Garden bench",PrimitiveType.Cube,new Vector3(side*2.09f,.45f,-2.8f),new Vector3(.60f,.23f,2.1f),wood,true);
                 Part(park,"Park wayfinding light",PrimitiveType.Cube,new Vector3(side*1.3f,.72f,-6.9f),new Vector3(.12f,1.40f,.12f),lightStrip);
             }
+            CityNatureHabitat.Install(park, new Vector3(-4.3f, .18f, -2f));
             BuildPavilion(park,label);
         }
 

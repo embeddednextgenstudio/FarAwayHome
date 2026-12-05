@@ -124,6 +124,7 @@ namespace FarAwayHome.Gameplay
                 Box("Plaza edge", new Vector3(-77f,.44f,side*8.25f), new Vector3(25.2f,.88f,.18f), deck, true);
                 Box("Shuttle lane marker", new Vector3(-75f,.008f,side*3.55f), new Vector3(20f,.018f,.10f), marker, false);
             }
+            CityNatureHabitat.Install(city.transform, new Vector3(-78f, .04f, 5.2f));
             var sign = new GameObject(CityName + " arrival sign").AddComponent<TextMeshPro>();
             sign.transform.SetParent(city.transform, false);
             sign.transform.SetLocalPositionAndRotation(new Vector3(-70f,2.25f, -5.6f), Quaternion.Euler(0,-90f,0));

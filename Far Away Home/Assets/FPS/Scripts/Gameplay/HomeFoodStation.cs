@@ -74,7 +74,9 @@ namespace FarAwayHome.Gameplay
             if (NearPlot && (!NearKitchen || (Player.transform.position - plot.position).sqrMagnitude <
                 (Player.transform.position - transform.position).sqrMagnitude))
             {
-                Show(economy.Harvest() ? "Picked two fruit and two greens. They are in your backpack." : "The garden regrows tomorrow.");
+                Show(!economy.CanHarvest ? "The garden regrows tomorrow." :
+                    economy.Harvest() ? "Picked two fruit and two greens. They are in your backpack." :
+                    "Leave room for four food items in your backpack.");
                 return;
             }
             opened = this;
@@ -195,7 +197,11 @@ namespace FarAwayHome.Gameplay
                     {
                         GUILayout.BeginHorizontal();
                         GUILayout.Label(FreeRoamEconomy.FoodName(item.Item));
-                        if (GUILayout.Button("Take")) { item.Holder = null; economy.Commit(); }
+                        if (GUILayout.Button("Take"))
+                        {
+                            if (economy.CanAddToBackpack(item.Item)) { item.Holder = null; economy.Commit(); }
+                            else Show(FreeRoamEconomy.FoodLimitMessage);
+                        }
                         if (FreeRoamEconomy.IsPrepared(item.Item) && GUILayout.Button("Serve family"))
                         {
                             economy.Data.inventory.Remove(item);

@@ -137,7 +137,6 @@ namespace FarAwayHome.Gameplay
                 pod.localPosition = new Vector3((i - 1) * 2.3f, -3.65f, -2f + i);
                 pod.localRotation = Quaternion.Euler(34, 0, 12);
             }
-            AddStarField(orbit.transform, 185f);
             foreach (var child in orbit.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = OrbitalLayer;
             var key = new GameObject("Orbital lighting").AddComponent<Light>();
             key.transform.SetParent(orbit.transform, false);
@@ -155,7 +154,13 @@ namespace FarAwayHome.Gameplay
             cinema.clearFlags = CameraClearFlags.SolidColor;
             cinema.backgroundColor = new Color(.007f, .01f, .025f);
             cinema.farClipPlane = 250f;
-            ApplySpaceSky();
+            if (!OrbitalProceduralSky.TryCreate(orbit.transform, cinema, OrbitalLayer))
+            {
+                AddStarField(orbit.transform, 185f);
+                SetRenderLayer(orbit.transform, OrbitalLayer);
+                ApplySpaceSky();
+            }
+            else streetNear = cinema.nearClipPlane;
             orbitalView = true;
         }
 

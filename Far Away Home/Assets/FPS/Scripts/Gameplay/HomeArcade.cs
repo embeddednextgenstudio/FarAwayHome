@@ -81,7 +81,21 @@ namespace FarAwayHome.Gameplay
             bool fire=(k!=null&&k.spaceKey.isPressed)||(pad!=null&&pad.buttonSouth.isPressed);
             steer=k!=null?(k.dKey.isPressed?1f:0f)-(k.aKey.isPressed?1f:0f):0f;
             if(pad!=null)steer=Mathf.Clamp(steer+pad.leftStick.x.ReadValue(),-1f,1f);
-            if (RacingCabinet)
+            bool switchGame = k?.tabKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true;
+            if (!RacingCabinet && switchGame)
+            {
+                dimensionShift = !dimensionShift;
+                ResetRound();
+                Draw();
+                return;
+            }
+            if (dimensionShift)
+            {
+                if (ShiftCleared && (k?.enterKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true))
+                    BeginDimensionShift();
+                TickDimensionShift();
+            }
+            else if (RacingCabinet)
             {
                 bool accelerate = (k != null && (k.wKey.isPressed || k.upArrowKey.isPressed)) ||
                     (pad != null && pad.rightTrigger.ReadValue() > .2f);
@@ -153,11 +167,12 @@ namespace FarAwayHome.Gameplay
             if(speaker)speaker.Stop();
             if(weaponVisible&&weapons)weapons.SetActive(true);
             if(Player)Player.enabled=playerEnabled;
+            dimensionShift = false;
             ResetRound();
             Draw();
         }
 
-        void ResetRound(){ResetRace();ship=Width*.5f;score=0;lives=3;shots.Clear();enemies.Clear();nextEnemy=Time.time+.6f;nextShot=0f;steer=0f;}
+        void ResetRound(){if(dimensionShift)BeginDimensionShift();ResetRace();ship=Width*.5f;score=0;lives=3;shots.Clear();enemies.Clear();nextEnemy=Time.time+.6f;nextShot=0f;steer=0f;}
 
         void Tick(float dt,bool fire)
         {
@@ -192,6 +207,13 @@ namespace FarAwayHome.Gameplay
         void Draw()
         {
             if(!texture)return;
+            if (dimensionShift)
+            {
+                DrawDimensionShift();
+                texture.SetPixels32(pixels);
+                texture.Apply(false);
+                return;
+            }
             if (RacingCabinet)
             {
                 DrawRace();
@@ -238,8 +260,9 @@ namespace FarAwayHome.Gameplay
         {
             if(PhotoMode.IsActive)return;
             if(!active&&!Nearby)return;
-            string text=RacingCabinet ? RaceCaption() : !active?"E / X · Stellar Run arcade":lives<=0?$"Game over · Score {score} · Enter / Start to replay":
-                $"Stellar Run · Score {score}     A/D or stick · Move     Space / A · Fire    Z / RB · Zoom    ESC / B · Leave";
+            string text=RacingCabinet ? RaceCaption() : !active ? "E / X · Play Stellar Run or Dimension Shift" :
+                dimensionShift ? DimensionShiftCaption() : lives<=0 ? $"Game over · Score {score} · Enter / Start Replay · Tab / Y Dimension Shift · Esc / B Leave" :
+                $"Stellar Run · Score {score} · A/D or Stick Move · Space / A Fire · Z / RB Zoom\nTab / Y Dimension Shift · Esc / B Leave";
             caption??=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,wordWrap=true};
             caption.fontSize=Mathf.Clamp(Screen.height/47,15,22);
             float width=Mathf.Min(790f,Screen.width-22f);
