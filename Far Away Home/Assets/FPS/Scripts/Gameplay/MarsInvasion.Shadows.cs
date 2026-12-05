@@ -209,9 +209,8 @@ namespace FarAwayHome.Gameplay
                 Announce(shadowsHoldAlly ? "Maxime is holding position" : "Maxime is following");
             }
             float age = Time.unscaledTime - shadowsStageStart;
-            bool ready = shadowsStage != ShadowsStage.Travel || ShadowsDriving ||
-                (ShadowsGroundPoint - shadowsCheckpoint).sqrMagnitude > 11f * 11f;
-            ready = ready && TickShadowsComms();
+            bool ready = (shadowsStage != ShadowsStage.Travel || CanPlayShadowsTravelCue()) &&
+                TickShadowsComms();
             bool advance = ready || (skip && age > .9f);
             switch (shadowsStage)
             {
@@ -220,11 +219,11 @@ namespace FarAwayHome.Gameplay
                     if (advance) BeginShadowsTravel();
                     break;
                 case ShadowsStage.Travel:
-                    TickShadowsTravel();
+                    TickShadowsTravel(ready);
                     if (shadowsStage != ShadowsStage.Travel) break;
                     if (Vector3.ProjectOnPlane(ShadowsGroundPoint - shadowsOutpost.position, Vector3.up)
                         .sqrMagnitude <= 110f * 110f) BuildShadowsOutpost();
-                    if (!ready) break;
+                    if (!ready || ShadowsDriving || !player.IsGrounded) break;
                     if (AtShadowsLandingPad()) ArriveShadowsOutpost(true);
                     else if ((ShadowsGroundPoint - shadowsOutpost.position).sqrMagnitude <= 15f * 15f &&
                              Mathf.Abs(ShadowsGroundPoint.y - shadowsOutpost.position.y) <= 3f)
@@ -457,19 +456,39 @@ namespace FarAwayHome.Gameplay
                 shadowsWingBike.SetPositionAndRotation(may.position + heading * new Vector3(3.2f, 1f, 1.8f), heading);
             }
             SetShadowsStage(ShadowsStage.Travel, shadowsBike ? shadowsBike.transform : shadowsOutpost,
-                shadowsBike ? "Board the hovercraft at the ground-level pickup" : "Reach Voss's research base", 7, 9);
+                shadowsBike ? "Board the hovercraft at the ground-level pickup" : "Reach Voss's research base", 7, 10);
         }
 
-        void TickShadowsTravel()
+        bool CanPlayShadowsTravelCue()
         {
-            if (!shadowsBike || !shadowsBike.IsDriving)
+            if (shadowsCue == 7)
             {
-                if (!player.IsGrounded)
+                // Start the exchange once the player sets out. Small moves around the pickup
+                // should leave time to board, and altitude alone does not count as departure.
+                float departureDistance = ShadowsDriving ? 6f : 20f;
+                return Vector3.ProjectOnPlane(ShadowsGroundPoint - shadowsCheckpoint, Vector3.up)
+                    .sqrMagnitude >= departureDistance * departureDistance || AtShadowsLandingPad();
+            }
+
+            // Give Voss time to call in before the parking or landing handoff.
+            return shadowsCue != 9 || AtShadowsLandingPad() ||
+                Vector3.ProjectOnPlane(ShadowsGroundPoint - shadowsOutpost.position, Vector3.up)
+                    .sqrMagnitude <= 40f * 40f;
+        }
+
+        void TickShadowsTravel(bool dialogueFinished)
+        {
+            if (!ShadowsDriving)
+            {
+                TickShadowsAirApproach();
+                if (shadowsAllyAirborne && !player.IsGrounded)
                 {
                     shadowsTarget = shadowsApron;
                     shadowsObjective = "Land at Voss's outpost";
                 }
-                else if (shadowsBike && (player.transform.position - shadowsBike.transform.position).sqrMagnitude < 12f * 12f)
+                else if (shadowsBike &&
+                    Vector3.ProjectOnPlane(player.transform.position - shadowsBike.transform.position, Vector3.up)
+                        .sqrMagnitude < 12f * 12f)
                 {
                     shadowsTarget = shadowsBike.transform;
                     shadowsObjective = "Board the hovercraft";
@@ -479,7 +498,6 @@ namespace FarAwayHome.Gameplay
                     shadowsTarget = shadowsOutpost;
                     shadowsObjective = "Voss's pressure door";
                 }
-                TickShadowsAirApproach();
                 if (!shadowsAllyAirborne) TickShadowsCompanion();
                 return;
             }
@@ -489,13 +507,13 @@ namespace FarAwayHome.Gameplay
             var routePoint = shadowsVossRoute[shadowsVossRouteStep];
             if (Vector3.ProjectOnPlane(rider.position - routePoint.position, Vector3.up).sqrMagnitude <= 9f * 9f)
             {
-                if (shadowsVossRouteStep == shadowsVossRoute.Length - 1)
+                if (shadowsVossRouteStep < shadowsVossRoute.Length - 1)
+                    routePoint = shadowsVossRoute[++shadowsVossRouteStep];
+                else if (dialogueFinished)
                 {
-                    if (shadowsCue >= shadowsCueEnd && Time.unscaledTime >= shadowsNextLine)
-                        ArriveShadowsOutpost(viaRoad: true);
+                    ArriveShadowsOutpost(viaRoad: true);
                     return;
                 }
-                routePoint = shadowsVossRoute[++shadowsVossRouteStep];
             }
             shadowsTarget = routePoint;
             shadowsObjective = shadowsVossRouteStep == shadowsVossRoute.Length - 1
@@ -563,7 +581,8 @@ namespace FarAwayHome.Gameplay
             PlaceShadowsCompanion(Ground(foot + Vector3.left * 2f), Vector3.forward);
             SetShadowsCheckpoint(foot, Quaternion.identity);
             SaveShadowsCheckpoint(ShadowsStage.Outpost);
-            SetShadowsStage(ShadowsStage.Outpost, shadowsVoss, "Enter the research base and report to Dr. Voss", shadowsUsedCheckpoint ? 10 : 9, 12);
+            int firstLine = shadowsUsedCheckpoint || shadowsStage == ShadowsStage.Travel ? 10 : 9;
+            SetShadowsStage(ShadowsStage.Outpost, shadowsVoss, "Enter the research base and report to Dr. Voss", firstLine, 12);
             if (shadowsUsedCheckpoint) Announce("MISSION 02 · Checkpoint restored");
             shadowsUsedCheckpoint = false;
         }
