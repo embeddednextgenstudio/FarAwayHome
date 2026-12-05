@@ -146,6 +146,7 @@ namespace FarAwayHome.LivingWorld
 
         internal static void DrawWaypoint(Camera view)
         {
+            if (MarsInvasion.ShadowsOutsideMeridian) return;
             FAHLivingWorldShop target = null;
             float distance = float.PositiveInfinity;
             foreach (var shop in shops)

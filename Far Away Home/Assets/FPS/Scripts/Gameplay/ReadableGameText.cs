@@ -6,7 +6,9 @@ namespace FarAwayHome.Gameplay
     {
         static readonly GUIContent Caption = new();
         static readonly GUIContent Speaker = new();
-        static GUIStyle textStyle, speakerStyle;
+        static GUIStyle textStyle, speakerStyle, compactStyle;
+        static readonly GUIContent CompactCaption = new();
+        static GUISkin compactSkin;
         static GUISkin skin;
 
         public static int SubtitleFontSize(float width, float height) =>
@@ -16,6 +18,33 @@ namespace FarAwayHome.Gameplay
             DrawCaption(text, speaker, bottom, true);
 
         public static void DrawNotice(string text, float top) => DrawCaption(text, null, top, false);
+
+        public static void DrawCompactSubtitle(string text, string speaker, float bottom)
+        {
+            if (string.IsNullOrWhiteSpace(text) || Event.current.type != EventType.Repaint) return;
+            if (compactStyle == null || compactSkin != GUI.skin)
+            {
+                compactSkin = GUI.skin;
+                compactStyle = new GUIStyle(compactSkin.label)
+                {
+                    alignment = TextAnchor.UpperCenter,
+                    fontStyle = FontStyle.Bold,
+                    wordWrap = true
+                };
+            }
+            var style = compactStyle;
+            style.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .026f), 15, 30);
+            var content = CompactCaption;
+            content.text = string.IsNullOrWhiteSpace(speaker) ? text : speaker + "  ·  " + text;
+            float width = Screen.width * .74f;
+            float height = style.CalcHeight(content, width);
+            var position = new Rect((Screen.width - width) * .5f, Screen.height * bottom - height, width, height + 4f);
+            style.normal.textColor = new Color(0f,0f,0f,.88f);
+            for (int i = -1; i <= 1; i += 2)
+                GUI.Label(new Rect(position.x + i, position.y + 2f, position.width, position.height), content, style);
+            style.normal.textColor = new Color(.97f,.99f,1f);
+            GUI.Label(position, content, style);
+        }
 
         static void DrawCaption(string text, string speaker, float anchor, bool subtitle)
         {

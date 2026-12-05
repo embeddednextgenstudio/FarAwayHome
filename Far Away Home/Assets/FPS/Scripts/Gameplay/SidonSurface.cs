@@ -53,6 +53,13 @@ namespace FarAwayHome.Gameplay
         static float LakeDistance(float x,float z) => new Vector2((x-Lake.x)/33f,(z-Lake.y)/47f).magnitude;
         static float Grid(int point,int count) => (point/(count-1f)-.5f)*Span;
 
+        static float IndustryParcel(float x, float z)
+        {
+            if (!MarsInvasion.OnShadowsEarth) return 0f;
+            float edge = Mathf.Max((Mathf.Abs(x + 126f) - 48f) / 18f, (Mathf.Abs(z) - 90f) / 22f);
+            return 1f - Mathf.SmoothStep(0f, 1f, edge);
+        }
+
         static float HeightAt(float x,float z)
         {
             float hills=(Mathf.PerlinNoise(x*.013f+71f,z*.013f+26f)-.46f)*16f+
@@ -63,7 +70,8 @@ namespace FarAwayHome.Gameplay
                 height=Mathf.Lerp(height,hills*.28f,1f-Mathf.SmoothStep(0f,1f,
                     Mathf.InverseLerp(2.5f,12f,Mathf.Abs(x-TrailX(z)))));
             height*=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(29f,51f,new Vector2(x,z).magnitude));
-            return height+19f*Mathf.Pow(Mathf.InverseLerp(226f,Span*.49f,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z))),2f);
+            height += 19f * Mathf.Pow(Mathf.InverseLerp(226f, Span * .49f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z))), 2f);
+            return Mathf.Lerp(height, 0f, IndustryParcel(x, z));
         }
 
         void Build(Texture2D panorama,Texture2D stone,Shader panoramic,Shader lit)
@@ -170,12 +178,15 @@ namespace FarAwayHome.Gameplay
             var bark=Paint(lit,"Canopy bark",new Color(.29f,.21f,.13f));
             var green=Paint(lit,"Olive canopy",new Color(.39f,.50f,.17f));
             var teal=Paint(lit,"Blue-green canopy",new Color(.21f,.45f,.35f));
-            var canopy=BuildCanopy();
+            var project = MarsInvasion.OnShadowsEarth ? Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets") : null;
+            var treePrefab = project ? project.EarthTree : null;
+            var canopy = treePrefab ? null : BuildCanopy();
+            var treeMaterials = new Dictionary<Material, Material>();
             var random=new System.Random(6804);
             for(int i=0;i<112;i++)
             {
                 float x=random.Next(-294,295),z=random.Next(-288,292);
-                if(x*x+z*z<48f*48f || LakeDistance(x,z)<1.28f ||
+                if(IndustryParcel(x,z) > .05f || x*x+z*z<48f*48f || LakeDistance(x,z)<1.28f ||
                    (z>14f && z<193f && Mathf.Abs(x-TrailX(z))<10f) ||
                    (x>4f && x<42f && z>77f && z<107f)) continue;
                 var at=OnGround(x,z);
@@ -187,6 +198,58 @@ namespace FarAwayHome.Gameplay
                     boulder.localRotation=Quaternion.Euler(7f,i*37f,14f);
                     continue;
                 }
+                if (treePrefab)
+                {
+                    var imported = Instantiate(treePrefab, transform, false);
+                    imported.name = "Canopy Landing fir";
+                    var parts = imported.GetComponentsInChildren<Renderer>(true);
+                    if (parts.Length > 0)
+                    {
+                        Bounds bounds = parts[0].bounds;
+                        foreach (var part in parts) bounds.Encapsulate(part.bounds);
+                        float scale = (6f + size * 1.9f) / Mathf.Max(.12f, bounds.size.y);
+                        Vector3 bottom = bounds.center - transform.position - Vector3.up * bounds.extents.y;
+                        imported.transform.localScale *= scale;
+                        imported.transform.localRotation = Quaternion.Euler(0f, i * 79f, 0f);
+                        imported.transform.localPosition = at - imported.transform.localRotation * (bottom * scale);
+                        foreach (var part in parts)
+                        {
+                            part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            var slots = part.sharedMaterials;
+                            for (int slot = 0; slot < slots.Length; slot++)
+                            {
+                                var original = slots[slot];
+                                if (!original) continue;
+                                if (!treeMaterials.TryGetValue(original, out var compatible))
+                                {
+                                    compatible = Own(new Material(lit) { name = original.name + " Canopy URP" });
+                                    compatible.mainTexture = original.mainTexture;
+                                    if (original.HasProperty("_Color")) compatible.color = original.GetColor("_Color");
+                                    var normal = original.HasProperty("_BumpMap") ? original.GetTexture("_BumpMap") : null;
+                                    if (normal)
+                                    {
+                                        compatible.SetTexture("_BumpMap", normal);
+                                        compatible.EnableKeyword("_NORMALMAP");
+                                    }
+                                    if (original.name.Contains("Leaves"))
+                                    {
+                                        compatible.SetFloat("_AlphaClip", 1f);
+                                        compatible.SetFloat("_Cutoff", .42f);
+                                        compatible.SetFloat("_Cull", 0f);
+                                        compatible.EnableKeyword("_ALPHATEST_ON");
+                                        compatible.SetOverrideTag("RenderType", "TransparentCutout");
+                                        compatible.renderQueue = 2450;
+                                    }
+                                    treeMaterials.Add(original, compatible);
+                                }
+                                slots[slot] = compatible;
+                            }
+                            part.sharedMaterials = slots;
+                        }
+                    }
+                    continue;
+                }
+
                 var tree=new GameObject("Earth shade tree");
                 tree.transform.SetParent(transform,false);
                 tree.transform.localPosition=at;

@@ -248,13 +248,13 @@ namespace FarAwayHome.Gameplay
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;
             string heading=page switch
             {
-                Page.Map => globeOpen ? "MARS · GLOBE" : "MARS · 3D MAP",
+                Page.Map => FreeRoamSession.InNewEden ? "EARTH · NEW EDEN" : globeOpen ? "MARS · GLOBE" : "MARS · 3D MAP",
                 Page.StarMap => starFromHub ? "PLANETS" : "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.WeaponShop => "WEAPON SHOP", Page.SaveLoad => "SAVE & LOAD", Page.Hub => "FIELD COMMAND", Page.Companion => "COMPANION", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
                 _ => "COMMLINK · MESSAGES"
             };
             GUI.Label(new Rect(30f,20f,540f,53f),heading,title);
-            if (page == Page.Map && Player.isActiveAndEnabled && GUI.Button(new Rect(523,26,160,38),
+            if (page == Page.Map && !FreeRoamSession.InNewEden && Player.isActiveAndEnabled && GUI.Button(new Rect(523,26,160,38),
                 globeOpen ? "Map · G/X" : "Globe · G/X", globeOpen ? selected : button)) ToggleGlobe();
             if (Player.gameObject.activeInHierarchy && page == Page.Map && GUI.Button(new Rect(693,26,147,38),"Equipment",button)) SetPage(Page.Inventory);
             else if (page == Page.Inventory && GUI.Button(new Rect(693,26,147,38),"Map",button)) SetPage(Page.Map);

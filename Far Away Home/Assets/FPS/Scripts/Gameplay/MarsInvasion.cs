@@ -27,10 +27,13 @@ namespace FarAwayHome.Gameplay
         };
         internal static bool CapturesInput { get; private set; }
         internal static bool OnShadowsEarth => streetDirector && streetDirector.shadowsEarthActive;
+        internal static bool ShadowsOutsideMeridian => streetDirector && streetDirector.ShadowsActive &&
+            (streetDirector.phase == Phase.Shadows || streetDirector.phase == Phase.Dogfight) &&
+            streetDirector.shadowsStage != ShadowsStage.Rooftop;
         internal static Camera EnvironmentCamera => streetDirector && streetDirector.isActiveAndEnabled
             ? streetDirector.cinema : null;
         internal static bool SuppressSurfaceWeather => streetDirector && streetDirector.isActiveAndEnabled &&
-            (streetDirector.orbitalView || streetDirector.freeInSpace || streetDirector.shadowsEarthActive ||
+            (streetDirector.orbitalView || streetDirector.freeInSpace || streetDirector.shadowsEarthActive || streetDirector.InsideShadowsVossBase() ||
              streetDirector.phase is Phase.Ascent or Phase.Boarding or Phase.CarrierDeck or Phase.Victory or Phase.OrbitCruise);
         internal static bool PreventsRest(Vector3 position) =>
             StreetBattleAt(position) || (streetDirector && streetDirector.phase == Phase.CarrierDeck &&
@@ -258,7 +261,6 @@ namespace FarAwayHome.Gameplay
             switch (phase)
             {
                 case Phase.Shadows:
-                    TickShadowsSanctuary();
                     TickShadowsOfEarth();
                     break;
                 case Phase.Waiting:
@@ -487,7 +489,7 @@ namespace FarAwayHome.Gameplay
             cinema.CopyFrom(camera);
             cinema.targetTexture = null;
             cinema.depth = camera.depth + 10f;
-            ApplyEditorMarsSky();
+            if (!ShadowsActive) ApplyEditorMarsSky();
             cinema.enabled = true;
             cinema.tag = "MainCamera";
             cinema.transform.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
@@ -1289,7 +1291,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (homeFade > 0f) { DrawHomeFade(); return; }
-            if (chapter != FreeRoamSession.MissionChapter.FullMission)
+            if (chapter != FreeRoamSession.MissionChapter.FullMission && !ShadowsActive)
                 GUI.Box(new Rect((Screen.width - 250f) * .5f, Screen.height - 30f, 250f, 25f),
                     ShadowsActive ? "F7 · Return to title" : "F7 / Menu · Return to chapters");
             if (freeJet) { DrawFreeJet(); return; }

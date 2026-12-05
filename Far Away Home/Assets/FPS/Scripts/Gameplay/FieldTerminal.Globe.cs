@@ -55,6 +55,7 @@ namespace FarAwayHome.Gameplay
 
         void ToggleGlobe()
         {
+            if (FreeRoamSession.InNewEden) return;
             globeOpen = !globeOpen;
             travelStatus = null;
             if (globeOpen)

@@ -21,7 +21,8 @@ namespace FarAwayHome.Gameplay
         Transform shadowsTransitRoot, shadowsTransitShip, shadowsTransitPlanet;
         Vector3 shadowsTransitStart;
         GameObject shadowsAtmosphere;
-        bool shadowsWaterRepaired, shadowsAudioReady;
+        bool shadowsWaterRepaired, shadowsAudioReady, shadowsEarthApproach;
+        float shadowsEarthApproachAt;
 
         void PrepareShadowsCombatAudio()
         {
@@ -33,6 +34,9 @@ namespace FarAwayHome.Gameplay
         void StartShadowsTransit(bool returning)
         {
             PrepareShadowsCombatAudio();
+            if (!returning && shadowsEarthRaiders != null)
+                foreach (var raider in shadowsEarthRaiders)
+                    if (raider.Body) raider.Body.SetActive(false);
             if (!cinema) TakeCamera();
             SetShadowsStage(returning ? ShadowsStage.MarsTransit : ShadowsStage.EarthTransit, null,
                 returning ? "Return to Mars with Kai" : "Fly to Earth", returning ? 0 : 15, returning ? 0 : 17);
@@ -43,25 +47,34 @@ namespace FarAwayHome.Gameplay
             {
                 shadowsTransitShip = Fighter(asset, shadowsTransitRoot, "Maximus's transit interceptor");
                 AddShipEngine(shadowsTransitShip, shipEngine, .12f, .35f);
+                Fighter(asset, shadowsTransitShip, "Maxime's interceptor").localPosition = new Vector3(-12f, 2f, -7f);
                 if (returning)
-                {
-                    Fighter(asset, shadowsTransitShip, "Maxime's interceptor").localPosition = new Vector3(-12f, 2f, -7f);
                     Fighter(asset, shadowsTransitShip, "Kai's interceptor").localPosition = new Vector3(12f, 1.4f, -8f);
-                }
             }
             else shadowsTransitShip = ShadowsMarker(shadowsTransitRoot, "Interceptor camera anchor", Vector3.zero);
 
-            var globe = Resources.Load<GameObject>(returning ? "WorldAdditions/invasion-mars" : "WorldAdditions/scifi-display-earth");
-            if (globe)
+            if (returning)
             {
-                shadowsTransitPlanet = Fighter(globe, shadowsTransitRoot, returning ? "Mars" : "Earth");
-                shadowsTransitPlanet.localPosition = new Vector3(15f, -17f, 122f);
-                shadowsTransitPlanet.localScale *= returning ? .115f : .45f;
+                var mars = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
+                if (mars)
+                {
+                    shadowsTransitPlanet = Instantiate(mars, shadowsTransitRoot, false).transform;
+                    shadowsTransitPlanet.localPosition = new Vector3(12f, -44f, 151f);
+                    shadowsTransitPlanet.localScale = Vector3.one * .174f;
+                }
             }
             else
-                shadowsTransitPlanet = ShadowsPart(shadowsTransitRoot, returning ? "Mars" : "Earth",
-                    new Vector3(11f, -16f, 122f), Vector3.one * 71f, returning ? shadowsStone : shadowsSignal,
-                    false, PrimitiveType.Sphere);
+            {
+                shadowsTransitPlanet = CreateShadowsOrbitalEarth(shadowsTransitRoot, new Vector3(14f, -31f, 141f), 92f);
+            }
+            AddStarField(shadowsTransitRoot, 245f);
+            var light = new GameObject("Orbital key light").AddComponent<Light>();
+            light.transform.SetParent(shadowsTransitRoot, false);
+            light.transform.localRotation = Quaternion.Euler(27f, -34f, 0f);
+            light.type = LightType.Directional;
+            light.cullingMask = 1 << OrbitalLayer;
+            light.intensity = 2.25f;
+            light.color = new Color(.83f, .92f, 1f);
             SetRenderLayer(shadowsTransitRoot, OrbitalLayer);
             shadowsTransitStart = shadowsTransitRoot.position;
             SaveShadowsCameraSettings();
@@ -80,6 +93,8 @@ namespace FarAwayHome.Gameplay
             cinema.clearFlags = CameraClearFlags.SolidColor;
             cinema.backgroundColor = new Color(.007f, .01f, .024f);
             cinema.farClipPlane = 900f;
+            cinema.fieldOfView = 60f;
+            ApplySpaceSky();
         }
 
         void TickShadowsTransit(float elapsed, bool returning)
@@ -95,31 +110,87 @@ namespace FarAwayHome.Gameplay
                 1f - Mathf.Exp(-Time.unscaledDeltaTime * 5f));
             shadowsTransitShip.rotation = Quaternion.Euler(0f, returning ? -2f : 2f, -drift * 2f);
             if (shadowsTransitPlanet) shadowsTransitPlanet.Rotate(Vector3.up, Time.unscaledDeltaTime * 3f, Space.World);
-            var offset = new Vector3(-8f, 4.2f, -14f);
+            var offset = Vector3.Lerp(new Vector3(-11f, 4.5f, -15f), new Vector3(-6f, 3f, -12f), fraction);
+            var focus = shadowsTransitShip.position + Vector3.forward * 16f;
+            if (shadowsTransitPlanet) focus = Vector3.Lerp(focus, shadowsTransitPlanet.position, .25f);
             cinema.transform.SetPositionAndRotation(shadowsTransitShip.position + offset,
-                Quaternion.LookRotation(Vector3.forward * 13f - offset));
+                Quaternion.LookRotation(focus - shadowsTransitShip.position - offset));
         }
 
         void ClearShadowsTransit()
         {
             if (shadowsTransitRoot) Destroy(shadowsTransitRoot.gameObject);
             shadowsTransitRoot = shadowsTransitShip = shadowsTransitPlanet = null;
+            ClearFreeOrbit();
             if (orbitalView) EndOrbitalShot();
             if (cinema) ReleaseCamera();
         }
 
+        void StartShadowsEarthApproach()
+        {
+            EndOrbitalShot();
+            if (shadowsTransitRoot) Destroy(shadowsTransitRoot.gameObject);
+            ClearFreeOrbit();
+            shadowsTransitRoot = null;
+            shadowsTransitShip = shadowsTransitPlanet = null;
+            shadowsEarthActive = true;
+            ApplyShadowsEarthLighting();
+            BuildShadowsEarth();
+            var surface = SidonSurface.Ensure();
+            if (surface && surface.Sky)
+            {
+                RenderSettings.skybox = surface.Sky;
+                var sky = cinema.GetComponent<Skybox>() ?? cinema.gameObject.AddComponent<Skybox>();
+                sky.material = surface.Sky;
+                sky.enabled = true;
+            }
+            cinema.clearFlags = CameraClearFlags.Skybox;
+            cinema.farClipPlane = 740f;
+            cinema.fieldOfView = 52f;
+            var interceptors = PlayerJet.LoadPrefab();
+            if (interceptors)
+            {
+                shadowsTransitRoot = Marker("Canopy Landing approach", shadowsEarth.position);
+                shadowsTransitShip = Fighter(interceptors, shadowsTransitRoot, "Maximus's interceptor");
+                Fighter(interceptors, shadowsTransitShip, "Maxime's interceptor").localPosition = new Vector3(-8f, 1f, -4f);
+                AddShipEngine(shadowsTransitShip, shipEngine, .24f, .8f);
+            }
+            shadowsEarthApproachAt = Time.unscaledTime;
+            shadowsEarthApproach = true;
+            TickShadowsEarthApproach();
+        }
+
+        bool TickShadowsEarthApproach()
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - shadowsEarthApproachAt) / 5.2f);
+            float easing = Mathf.SmoothStep(0f, 1f, t);
+            Vector3 landing = shadowsEarth.position;
+            Vector3 ship = landing + new Vector3(-6f * (1f - easing), Mathf.Lerp(55f, 3f, easing),
+                Mathf.Lerp(-122f, -5f, easing));
+            if (shadowsTransitShip)
+                shadowsTransitShip.SetPositionAndRotation(ship, Quaternion.Euler(Mathf.Lerp(15f, 0f, easing), 0f, 0f));
+            var cameraPosition = ship + Vector3.Lerp(new Vector3(24f, 13f, -28f), new Vector3(10f, 7f, -13f), easing);
+            var focus = Vector3.Lerp(ship + Vector3.forward * 23f, landing + Vector3.forward * 34f, .55f);
+            cinema.transform.SetPositionAndRotation(cameraPosition, Quaternion.LookRotation(focus - cameraPosition));
+            return t >= 1f;
+        }
+
         void EnterShadowsEarth()
         {
+            shadowsEarthApproach = false;
             PrepareShadowsCombatAudio();
             ClearShadowsTransit();
             shadowsEarthActive = true;
             ApplyShadowsEarthLighting();
             BuildShadowsEarth();
+            var surface = SidonSurface.Ensure();
+            if (surface && surface.Sky) RenderSettings.skybox = surface.Sky;
             MovePlayer(shadowsEarth.position, Quaternion.identity);
             PlaceShadowsCompanion(shadowsEarth.position + Vector3.left * 2.4f, Vector3.forward);
             SetShadowsCheckpoint(shadowsEarth.position, Quaternion.identity);
             SaveShadowsCheckpoint(ShadowsStage.NewEden);
             SetShadowsStage(ShadowsStage.NewEden, shadowsMechanic, "Ask the New Eden mechanic about Kai");
+            Announce("EARTH · NEW EDEN");
         }
 
         void RepairShadowsWaterPump()
@@ -258,17 +329,9 @@ namespace FarAwayHome.Gameplay
             foreach (var guard in shadowsSentries) guard.NextShot = Time.time + 1.5f;
         }
 
-        void StartShadowsKronScene()
-        {
-            BuildShadowsKronRoom();
-            TakeCamera();
-            SetShadowsStage(ShadowsStage.Kron, shadowsKron, "Captain Kron", 21, 23);
-        }
-
         void BeginShadowsHangar()
         {
             if (cinema) ReleaseCamera();
-            if (shadowsKronWorld) Destroy(shadowsKronWorld);
             var entry = shadowsHangar.position - Vector3.forward * 12f;
             SetShadowsCheckpoint(entry, Quaternion.identity);
             if (shadowsUsedCheckpoint || !NearShadows(shadowsData, 6f))
@@ -369,6 +432,7 @@ namespace FarAwayHome.Gameplay
             urbanSortie = false;
             StopSurfaceCombatAudio();
             if (orbitalView) EndOrbitalShot();
+            ClearFreeOrbit();
             StartShadowsTransit(true);
         }
 
@@ -378,13 +442,12 @@ namespace FarAwayHome.Gameplay
             ClearShadowsTransit();
             shadowsEarthActive = false;
             RestoreShadowsEarthLighting();
-            if (shadowsKai) shadowsKai.SetParent(shadowsMarsWorld.transform, true);
-            else shadowsKai = ShadowsActor(shadowsMarsWorld.transform, soldierModel, "Kai", shadowsVoss.position, Vector3.back);
-            if (shadowsEarthWorld) Destroy(shadowsEarthWorld);
+            UnloadShadowsEarth();
+            shadowsKai = SpawnShadowsKai(shadowsMarsWorld.transform, Vector3.zero);
             Vector3 entry = shadowsVoss.position + Vector3.back * 5f;
             MovePlayer(entry, Quaternion.identity);
             PlaceShadowsCompanion(entry + Vector3.left * 2f, Vector3.forward);
-            shadowsKai.SetPositionAndRotation(shadowsVoss.position + Vector3.right * 2.6f, Quaternion.LookRotation(Vector3.back));
+            shadowsKai.SetPositionAndRotation(shadowsVoss.position + Vector3.forward * 2.1f, Quaternion.LookRotation(Vector3.back));
             SetShadowsCheckpoint(entry, Quaternion.identity);
             SaveShadowsCheckpoint(ShadowsStage.Debrief);
             SetShadowsStage(ShadowsStage.Debrief, shadowsVoss, "Debrief with Voss and Kai");
@@ -396,19 +459,17 @@ namespace FarAwayHome.Gameplay
             SetShadowsStage(ShadowsStage.Debrief, shadowsVoss, "The man behind the war", 26, 29);
         }
 
-        void BeginShadowsMoonTeaser()
-        {
-            if (!cinema) TakeCamera();
-            if (!shadowsMoon)
-                shadowsMoon = ShadowsPart(shadowsMarsWorld.transform, "Lunar lead hologram",
-                    shadowsVoss.position + new Vector3(1.7f, 2.25f, 1.7f), Vector3.one * 1.35f,
-                    shadowsSignal, false, PrimitiveType.Sphere);
-            SetShadowsStage(ShadowsStage.Moon, shadowsMoon, "Ghosts of the Moon", 29, 30);
-        }
-
         void ReleaseShadows()
         {
             RestoreShadowsEarthLighting();
+            UnloadShadowsEarth();
+            if (shadowsJetpack) shadowsJetpack.ConsumeDuration = shadowsOriginalFlightFuel;
+            foreach (var original in shadowsHiddenBaseSources)
+                if (original) original.SetActive(true);
+            if (ShadowsActive) ClearFreeOrbit();
+            if (shadowsKaiAvatar) Destroy(shadowsKaiAvatar);
+            if (shadowsVossAvatar) Destroy(shadowsVossAvatar);
+            if (shadowsAllyThrusters) Destroy(shadowsAllyThrusters.gameObject);
             foreach (var material in shadowsMaterials)
                 if (material) Destroy(material);
             shadowsMaterials.Clear();

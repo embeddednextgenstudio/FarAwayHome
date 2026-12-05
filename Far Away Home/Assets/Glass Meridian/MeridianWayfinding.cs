@@ -15,7 +15,8 @@ public sealed class MeridianWayfinding : MonoBehaviour
     }
     void OnGUI()
     {
-        if(!player || FarAwayHome.Gameplay.FieldTerminal.CapturesInput)return;
+        if(!player || FarAwayHome.Gameplay.FreeRoamSession.HideMeridianWayfinding ||
+            FarAwayHome.Gameplay.FieldTerminal.CapturesInput)return;
         label??=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold};
         var pos=player.position-transform.position;
         if(LocalDistrictOnly && Mathf.Max(Mathf.Abs(pos.x),Mathf.Abs(pos.z))>278)return;

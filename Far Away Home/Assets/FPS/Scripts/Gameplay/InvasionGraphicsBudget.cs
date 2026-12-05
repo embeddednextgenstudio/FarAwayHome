@@ -25,7 +25,7 @@ namespace FarAwayHome.Gameplay
                 Apply();
             if (shadowsProfile && invasionPipeline)
             {
-                invasionPipeline.renderScale = Mathf.Min(invasionPipeline.renderScale, .65f);
+                invasionPipeline.renderScale = Mathf.Min(invasionPipeline.renderScale, .72f);
                 invasionPipeline.msaaSampleCount = 1;
                 invasionPipeline.shadowCascadeCount = 1;
             }

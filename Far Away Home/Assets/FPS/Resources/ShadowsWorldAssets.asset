@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46b59c2b99274c549735c0e0cb15a878, type: 3}
+  m_Name: ShadowsWorldAssets
+  m_EditorClassIdentifier: 
+  BrokenWall: {fileID: 919132149155446097, guid: 1d2a551df8ad55c4d9ea04a923532b56, type: 3}
+  WindowWall: {fileID: 919132149155446097, guid: 35fe495de86afce4191bc84e4f4af6c6, type: 3}
+  CableRig: {fileID: 919132149155446097, guid: 09a31775d37668b4f81bd861e59a6765, type: 3}
+  CargoCase: {fileID: 919132149155446097, guid: 89f2b461cc0a88241bdfd16681083652, type: 3}
+  Concrete: {fileID: 2100000, guid: cbd600e5856b38d4085621a759e5a290, type: 2}
+  Asphalt: {fileID: 2100000, guid: 9512ae94ef3f8c94ea1c14a905d85741, type: 2}
+  OxideSteel: {fileID: 2100000, guid: baaeaeedcd6247045bd4cfb343881e43, type: 2}
+  MarsMech: {fileID: 100046, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
+  EarthTree: {fileID: 100000, guid: 403ffafce8266a14397910cd8b678d08, type: 3}
+  EarthMap: {fileID: 2800000, guid: 30e04fae85b254e4a8094261f79b68b1, type: 3}

@@ -27,7 +27,7 @@ namespace FarAwayHome.Gameplay
             var clip = recordedTake ? recordedTake : preview >= 0 || string.IsNullOrEmpty(key)
                 ? null : Resources.Load<AudioClip>("InvasionDialogue/" + key);
             if (preview >= 0) line = StoryboardVoicePreview[preview];
-            if (preview < 0 && string.Equals(speaker, "Maxime", System.StringComparison.OrdinalIgnoreCase)) clip = MaximeVoice.Resolve(line, clip);
+            if (!recordedTake && preview < 0 && string.Equals(speaker, "Maxime", System.StringComparison.OrdinalIgnoreCase)) clip = MaximeVoice.Resolve(line, clip);
             if (MaximeVoice.IsPlayerName(speaker))
             {
                 if (!recordedTake) clip = MaximeVoice.Player(line, clip);
@@ -63,6 +63,7 @@ namespace FarAwayHome.Gameplay
                     if (storyLipSync.Jaw)
                         storyLipSync.JawLocalAxis = storyLipSync.Jaw.InverseTransformDirection(speakerActor.right);
                     storyLipSync.SetStoryVoice(dialogue);
+                    storyLipSync.NotifyVoiceStarted(clip);
                 }
             }
 
@@ -128,7 +129,8 @@ namespace FarAwayHome.Gameplay
         void DrawVoiceCaption()
         {
             if (string.IsNullOrEmpty(activeSubtitle) || Time.unscaledTime >= subtitleUntil) return;
-            ReadableGameText.DrawSubtitle(activeSubtitle, activeSpeaker, cinema ? .79f : .86f);
+            if (ShadowsActive) ReadableGameText.DrawCompactSubtitle(activeSubtitle, activeSpeaker, cinema ? .94f : .90f);
+            else ReadableGameText.DrawSubtitle(activeSubtitle, activeSpeaker, cinema ? .79f : .86f);
         }
     }
 }

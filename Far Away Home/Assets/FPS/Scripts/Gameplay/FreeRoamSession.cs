@@ -64,6 +64,8 @@ namespace FarAwayHome.Gameplay
         static MissionChapter chapterRequested;
         internal static bool InvasionLaunchRequested => homecomingRequested;
         internal static bool ShadowsLaunchRequested => homecomingRequested && chapterRequested == MissionChapter.ShadowsOfEarth;
+        public static bool InNewEden => MarsInvasion.OnShadowsEarth;
+        public static bool HideMeridianWayfinding => MarsInvasion.ShadowsOutsideMeridian;
         public static bool HasShadowsCheckpoint => PlayerPrefs.HasKey(MarsInvasion.ShadowsCheckpointKey);
 
         public static void ResetShadowsCheckpoint()
@@ -242,7 +244,8 @@ namespace FarAwayHome.Gameplay
         {
             if (!ready || resetting || returnAt >= 0f) return;
             returnAt = Time.unscaledTime + 1.4f;
-            Notify(OpeningInProgress ? "Recovering at the Glass Meridian checkpoint…" : "Recovering at the clinic…");
+            Notify(OpeningInProgress ? (InNewEden ? "Recovering at the New Eden checkpoint…" : "Recovering at the mission checkpoint…")
+                : "Recovering at the clinic…");
             Save();
         }
 
@@ -272,7 +275,8 @@ namespace FarAwayHome.Gameplay
             }
             var economy=GetComponent<FreeRoamEconomy>();
             if(economy) economy.Data.hunger=Mathf.Max(50f,economy.Data.hunger);
-            Notify(returnedToMeridian ? "Recovered at the Glass Meridian checkpoint." : "You woke up at the clinic.");
+            Notify(returnedToMeridian ? (InNewEden ? "Recovered at the New Eden checkpoint." : "Recovered at the mission checkpoint.")
+                : "You woke up at the clinic.");
             Save();
         }
 

@@ -1,19 +1,30 @@
 using Unity.FPS.Game;
 using UnityEngine;
+using TMPro;
 
 namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion
     {
-        static readonly Vector3 NewEdenOrigin = new(4200f, 1260f, -3600f);
-        Material shadowsStone, shadowsSteel, shadowsSignal, shadowsWarm, shadowsGreen, shadowsGlass;
-        Transform shadowsSauropod;
-        Transform[] shadowsSauropodLegs;
+        internal static readonly Vector3 NewEdenOrigin = SidonSurface.Landing + new Vector3(-126f, 0f, 0f);
+        Material shadowsStone, shadowsSteel, shadowsSignal, shadowsWarm;
+        ShadowsWorldAssets shadowsAssets;
+        Avatar shadowsKaiAvatar;
+        static readonly Vector3 VossBaseOrigin = new(-179.6f, -11.4f, 93.77f);
+        GameObject shadowsVossBase;
+        readonly System.Collections.Generic.List<GameObject> shadowsHiddenBaseSources = new(2);
+        Transform[] shadowsDefenseMechs;
+        Combatant[] shadowsEarthRaiders;
+        float shadowsNextRaidShot, shadowsNextDefenseShot;
+        bool shadowsDefenseAuthorized;
         bool shadowsLightingCaptured, previousFog;
         Color previousFogColor;
         FogMode previousFogMode;
         float previousFogDensity;
         Material previousShadowsSky;
+        Light shadowsEarthSun;
+        Color previousShadowsSunColor, previousShadowsAmbient;
+        float previousShadowsCameraFar;
 
         void ApplyShadowsEarthLighting()
         {
@@ -24,6 +35,16 @@ namespace FarAwayHome.Gameplay
             previousFogMode = RenderSettings.fogMode;
             previousFogDensity = RenderSettings.fogDensity;
             previousShadowsSky = RenderSettings.skybox;
+            previousShadowsAmbient = RenderSettings.ambientLight;
+            RenderSettings.ambientLight = new Color(.57f, .65f, .69f);
+            shadowsEarthSun = RenderSettings.sun;
+            if (shadowsEarthSun)
+            {
+                previousShadowsSunColor = shadowsEarthSun.color;
+                shadowsEarthSun.color = new Color(1f, .95f, .88f);
+            }
+            previousShadowsCameraFar = player.PlayerCamera.farClipPlane;
+            player.PlayerCamera.farClipPlane = 740f;
             var shader = Shader.Find("Skybox/Procedural");
             if (shader)
             {
@@ -46,6 +67,9 @@ namespace FarAwayHome.Gameplay
             if (!shadowsLightingCaptured) return;
             shadowsLightingCaptured = false;
             RenderSettings.skybox = previousShadowsSky;
+            RenderSettings.ambientLight = previousShadowsAmbient;
+            if (shadowsEarthSun) shadowsEarthSun.color = previousShadowsSunColor;
+            if (player && player.PlayerCamera) player.PlayerCamera.farClipPlane = previousShadowsCameraFar;
             RenderSettings.fog = previousFog;
             RenderSettings.fogMode = previousFogMode;
             RenderSettings.fogDensity = previousFogDensity;
@@ -59,18 +83,7 @@ namespace FarAwayHome.Gameplay
             shadowsSteel = ShadowsMaterial(shader, new Color(.10f, .16f, .19f));
             shadowsSignal = ShadowsMaterial(shader, new Color(.06f, .64f, .61f), true);
             shadowsWarm = ShadowsMaterial(shader, new Color(.97f, .47f, .16f), true);
-            shadowsGreen = ShadowsMaterial(shader, new Color(.22f, .38f, .23f));
-            shadowsGlass = ShadowsMaterial(shader, new Color(.28f, .68f, .63f, .17f));
-            if (shadowsGlass.HasProperty("_Surface"))
-            {
-                shadowsGlass.SetFloat("_Surface", 1f);
-                shadowsGlass.SetOverrideTag("RenderType", "Transparent");
-                shadowsGlass.SetFloat("_SrcBlend", 5f);
-                shadowsGlass.SetFloat("_DstBlend", 10f);
-                shadowsGlass.SetFloat("_ZWrite", 0f);
-                shadowsGlass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                shadowsGlass.renderQueue = 3000;
-            }
+
         }
 
         Material ShadowsMaterial(Shader shader, Color color, bool glow = false)
@@ -110,11 +123,13 @@ namespace FarAwayHome.Gameplay
         {
             if (!model) model = soldierModel;
             var actor = Instantiate(model, parent, false);
+            RepairShadowsActorMaterials(actor);
             actor.name = name;
             actor.transform.SetLocalPositionAndRotation(at, Quaternion.LookRotation(forward));
             foreach (var shape in actor.GetComponentsInChildren<Collider>(true)) shape.enabled = false;
             foreach (var body in actor.GetComponentsInChildren<Rigidbody>(true))
             { body.isKinematic = true; body.detectCollisions = false; }
+            ImportedFPSLibrary.RemoveAuthoringCameras(actor);
             var rig = actor.GetComponentInChildren<Animator>(true);
             if (rig && rig.isHuman && cast.CivilianIdle)
             {
@@ -126,6 +141,8 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform shadowsOutpostSite;
+        Transform[] shadowsVossRoute;
+        int shadowsVossRouteStep;
 
         void BuildShadowsMars()
         {
@@ -150,139 +167,253 @@ namespace FarAwayHome.Gameplay
                 ShadowsPart(shadowsMarsWorld.transform, "Warm drink", roof + new Vector3(-1.1f, .55f, -i * 1.3f),
                     new Vector3(.14f, .18f, .14f), shadowsWarm, false, PrimitiveType.Cylinder);
 
-            Vector3 outpost = Opening + new Vector3(-382f, 0f, 150f);
-            if (TryAssaultGround(outpost, out var outpostFoot)) outpost = outpostFoot;
-            shadowsOutpostSite = ShadowsMarker(shadowsMarsWorld.transform, "Voss research outpost", outpost + Vector3.up * .16f);
-            shadowsOutpost = ShadowsMarker(shadowsOutpostSite, "Outpost gate", new Vector3(0f, .12f, -19f));
+            var gate = Ground(new Vector3(-194.6f, -13.2f, 64.77f));
+            var apron = Ground(new Vector3(-168.5f, -13.2f, 60f));
+            shadowsOutpostSite = ShadowsMarker(shadowsMarsWorld.transform, "Voss research outpost", VossBaseOrigin);
+            shadowsOutpost = ShadowsMarker(shadowsOutpostSite, "Voss research base entrance", gate - VossBaseOrigin);
+            shadowsApron = ShadowsMarker(shadowsOutpostSite, "Voss research base landing pad", apron - VossBaseOrigin);
         }
 
         bool TryFindShadowsDeparture(out Vector3 road, out Quaternion heading)
         {
-            Vector3 requested = Opening + new Vector3(-90f, 0f, 45f);
-            for (int i = 0; i < 144; i++)
+            Vector3 firstSurveyed = Ground(new Vector3(-194.6f, -13.3f, 13f));
+            var route = new System.Collections.Generic.List<Vector3> { firstSurveyed };
+            Vector3 surveyedFoot = firstSurveyed;
+            // Extend the course across the existing ground only while the driving lane remains clear.
+            for (int step = 1; step <= 60; step++)
             {
-                float angle = i * 2.399963f;
-                float radius = 8f * Mathf.Sqrt(i);
-                Vector3 candidate = requested + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-                if (!CityStreet.LocalGround(group.transform, candidate, 1.4f, 12f, out road)) continue;
-                Vector3 approach = shadowsOutpost.position - Vector3.forward * 12f;
-                Vector3 bearing = Vector3.ProjectOnPlane(approach - road, Vector3.up);
-                if (bearing.sqrMagnitude < 40f * 40f) continue;
-                Vector3 forward = bearing.normalized;
-                heading = Quaternion.LookRotation(forward);
-                if (!ClearShadowsDeparture(road, forward, heading * Vector3.right) ||
-                    !TraceShadowsAccessLane(road, forward, bearing.magnitude, approach.y)) continue;
-                MarkShadowsAccessLane(road, forward, bearing.magnitude);
-                return true;
+                Vector3 sample = surveyedFoot + Vector3.back * 2f;
+                if (!CityStreet.LocalGround(group.transform, sample, .7f, .8f, out var next)) break;
+                Vector3 move = next - surveyedFoot;
+                if (Physics.SphereCast(surveyedFoot + Vector3.up * 1.15f, .78f,
+                    move.normalized, out _, move.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) break;
+                surveyedFoot = next;
+                if (step % 10 == 0) route.Add(surveyedFoot);
             }
-            road = default;
-            heading = Quaternion.identity;
-            return false;
-        }
+            route.Reverse();
+            route.Add(new Vector3(-194.6f, -13.3f, 32f));
+            route.Add(new Vector3(-194.6f, -13.3f, 49f));
+            route.Add(shadowsOutpost.position);
+            var points = route.ToArray();
+            for (int i = 0; i < points.Length; i++)
+                points[i] = Ground(points[i]);
+            road = points[0];
+            heading = Quaternion.LookRotation(Vector3.forward);
 
-        bool ClearShadowsDeparture(Vector3 road, Vector3 forward, Vector3 right)
-        {
-            for (int lane = -1; lane <= 1; lane++)
+            if (CityStreet.LocalGround(group.transform, road, .75f, .8f, out var surveyed)) road = surveyed;
+            shadowsTravelMarkers = new GameObject("Voss base access markers");
+            shadowsTravelMarkers.transform.SetParent(shadowsMarsWorld.transform, false);
+            var markers = shadowsTravelMarkers.transform;
+            shadowsVossRoute = new Transform[points.Length - 1];
+            for (int i = 1; i < points.Length; i++)
             {
-                Vector3 previous = road + right * (lane * 3f) - forward * 3f;
-                if (!CityStreet.LocalGround(group.transform, previous, 1.1f, 1.1f, out previous)) return false;
-                for (int step = 0; step < 19; step++)
-                {
-                    if (Physics.CheckCapsule(previous + Vector3.up * 1.05f, previous + Vector3.up * 2.25f,
-                        .95f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
-                    if (step == 18) break;
-                    Vector3 next = previous + forward * 1.5f;
-                    if (!CityStreet.LocalGround(group.transform, next, .6f, .6f, out next) ||
-                        Physics.SphereCast(previous + Vector3.up * 1.15f, .8f, (next - previous).normalized,
-                            out _, (next - previous).magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                        return false;
-                    previous = next;
-                }
+                shadowsVossRoute[i - 1] = ShadowsMarker(markers,
+                    i == points.Length - 1 ? "Voss base parking" : "Voss base approach", points[i]);
+                foreach (float side in new[] { -1f, 1f })
+                    ShadowsPart(markers, "Approach beacon", points[i] + new Vector3(side * 3.6f, .7f, 0f),
+                        new Vector3(.18f, 1.4f, .18f), shadowsSignal, false);
             }
             return true;
         }
 
-        bool TraceShadowsAccessLane(Vector3 road, Vector3 forward, float distance, float gateHeight)
+        internal bool TryGetShadowsVossRoute(Vector3 origin, Vector3 target, out Vector3[] points)
         {
-            var previous = road;
-            for (float meters = 1.5f; meters < distance; meters += 1.5f)
-            {
-                var next = previous + forward * 1.5f;
-                if (!CityStreet.LocalGround(group.transform, next, .9f, .9f, out next)) return false;
-                Vector3 step = next - previous;
-                if (Physics.SphereCast(previous + Vector3.up * 1.25f, .8f, step.normalized,
-                    out _, step.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
-                previous = next;
-            }
-            return Mathf.Abs(previous.y - gateHeight) <= 5f;
-        }
-
-        void MarkShadowsAccessLane(Vector3 road, Vector3 forward, float distance)
-        {
-            shadowsTravelMarkers = new GameObject("Outpost access lane markers");
-            shadowsTravelMarkers.transform.SetParent(shadowsMarsWorld.transform, false);
-            var position = road;
-            for (int step = 1; step * 1.5f < distance; step++)
-            {
-                if (!CityStreet.LocalGround(group.transform, position + forward * 1.5f, .9f, .9f, out position))
-                    break;
-                if (step % 12 != 0) continue;
-                Vector3 right = Vector3.Cross(Vector3.up, forward);
-                for (int side = -1; side <= 1; side += 2)
-                    ShadowsPart(shadowsTravelMarkers.transform, "Outpost lane beacon",
-                        position + right * (side * 2.1f) + Vector3.up * 1.3f,
-                        new Vector3(.22f, 2.6f, .22f), shadowsSignal, false);
-            }
+            points = null;
+            if (!ShadowsDriving || shadowsVossRoute == null || !shadowsTarget ||
+                (target - shadowsTarget.position).sqrMagnitude >= .01f) return false;
+            points = new Vector3[shadowsVossRoute.Length - shadowsVossRouteStep + 1];
+            points[0] = origin;
+            for (int i = 1; i < points.Length; i++) points[i] = shadowsVossRoute[shadowsVossRouteStep + i - 1].position;
+            return true;
         }
 
         void BuildShadowsOutpost()
         {
             if (shadowsVoss) return;
             var site = shadowsOutpostSite;
-            ShadowsPart(site, "Outpost foundation", new Vector3(0f, -.25f, 3f),
-                new Vector3(53f, .5f, 62f), shadowsStone);
-            for (int side = -1; side <= 1; side += 2)
+            Transform lab = site;
+            var source = Resources.Load<GameObject>("WorldAdditions/dr-voss-base-mission02");
+            if (source)
             {
-                ShadowsPart(site, "Security gate pier", new Vector3(side * 5f, 2.5f, -20f),
-                    new Vector3(1.25f, 5f, 1.25f), shadowsSteel);
-                ShadowsPart(site, "Gate status", new Vector3(side * 5f, 3.8f, -20.65f),
-                    new Vector3(.64f, .25f, .07f), shadowsSignal, false);
+                foreach (var candidate in FindObjectsByType<Transform>(FindObjectsInactive.Include))
+                {
+                    if (candidate.gameObject.scene != gameObject.scene || !candidate.gameObject.activeSelf ||
+                        (candidate.name != "Base_Wall_Dr_Voss" && candidate.name != "Dr. Voss Base")) continue;
+                    if ((candidate.position - VossBaseOrigin).sqrMagnitude > 55f * 55f) continue;
+                    shadowsHiddenBaseSources.Add(candidate.gameObject);
+                    candidate.gameObject.SetActive(false);
+                }
+                shadowsVossBase = Instantiate(source, site, false);
+                shadowsVossBase.name = "Dr. Voss Research Base";
+                SeatShadowsBaseProps();
+                lab = shadowsVossBase.transform.Find("Briefing Anchor");
+                var door = shadowsVossBase.transform.Find("Pressure door");
+                door.gameObject.SetActive(false);
+                var sliding = door.GetComponent<FAHModularSlidingDoor>();
+                if (!sliding) sliding = door.gameObject.AddComponent<FAHModularSlidingDoor>();
+                sliding.leftPanel = door.Find("Left pressure leaf");
+                sliding.rightPanel = door.Find("Right pressure leaf");
+                sliding.slideDistance = 1.48f;
+                sliding.speed = 3.8f;
+                sliding.triggerDistance = 4.1f;
+                sliding.holdTime = 2.2f;
+                door.gameObject.SetActive(true);
+                ShadowsWorldLabel(door, "VOSS  /  RESEARCH", new Vector3(0f, 3.95f, -.34f), .48f);
             }
-            ShadowsPart(site, "Sanctuary habitat", new Vector3(-13f, .28f, 4f),
-                new Vector3(19f, .55f, 24f), shadowsGreen);
-            ShadowsPart(site, "Sanctuary viewing glass", new Vector3(-3.35f, 2.45f, 4f),
-                new Vector3(.11f, 4.8f, 24f), shadowsGlass);
-            ShadowsPart(site, "Sanctuary canopy", new Vector3(-13f, 5.2f, 4f),
-                new Vector3(19f, .4f, 24f), shadowsSteel);
-            for (int i = 0; i < 8; i++)
+            else
             {
-                float x = -20f + (i % 3) * 4.3f;
-                float z = -4f + i * 2.3f;
-                ShadowsPart(site, "Habitat planting", new Vector3(x, .92f, z), new Vector3(2f, 1.8f, 2.2f),
-                    shadowsGreen, false, PrimitiveType.Sphere);
+                Debug.LogError("Mission 02: Dr. Voss base prefab is missing.", this);
+                lab = ShadowsMarker(site, "Voss fallback briefing point", shadowsOutpost.localPosition + Vector3.right * 5f);
             }
-            BuildShadowsSauropod(site);
-            var lab = ShadowsMarker(site, "Voss briefing lab", new Vector3(8f, 0f, 14f));
-            ShadowsPart(lab, "Briefing room rear", new Vector3(0f, 2.1f, 5.8f),
-                new Vector3(15f, 4.4f, .35f), shadowsSteel);
-            ShadowsPart(lab, "Briefing roof", new Vector3(0f, 4.4f, 0f),
-                new Vector3(15f, .45f, 12f), shadowsSteel);
-            ShadowsPart(lab, "Flight recorder table", new Vector3(0f, .67f, 2.9f),
-                new Vector3(2.5f, 1.32f, .9f), shadowsSteel);
-            ShadowsPart(lab, "Recorder projection", new Vector3(0f, 2.35f, 3.1f),
-                new Vector3(1.75f, 1.75f, 1.75f), shadowsSignal, false, PrimitiveType.Sphere);
-            shadowsVoss = ShadowsActor(lab, Resources.Load<GameObject>("Genesis/Scientist"),
-                "Dr. Elias Voss", new Vector3(-2.2f, 0f, 1f), Vector3.back);
-            shadowsApron = ShadowsMarker(site, "Outpost interceptor", new Vector3(17f, .05f, -12f));
-            BuildShadowsPad(site, shadowsApron.localPosition);
+
+            shadowsAssets ??= Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+            shadowsVoss = SpawnShadowsHuman(lab, "HelixResidents/Valentine", "Dr. Voss", Vector3.zero, ref shadowsVossAvatar);
+            StyleShadowsClothing(shadowsVoss, "casualsuit", new Color(.89f, .94f, .95f), false);
+            AddShadowsUniformMark(shadowsVoss, shadowsSignal);
+            BuildShadowsPad(site, shadowsApron.localPosition, existingGround: true);
+            BuildShadowsBaseDefense();
+            Physics.SyncTransforms();
         }
 
-        void BuildShadowsPad(Transform site, Vector3 at)
+        void SeatShadowsBaseProps()
         {
-            ShadowsPart(site, "Interceptor apron", at - Vector3.up * .18f, new Vector3(14f, .32f, 20f), shadowsSteel);
-            for (int side = -1; side <= 1; side += 2)
-                ShadowsPart(site, "Apron strip", at + new Vector3(side * 5.6f, .02f, 0f),
-                    new Vector3(.12f, .06f, 15f), shadowsSignal, false);
+            var root = shadowsVossBase.transform;
+            var contents = root.Find("Dr. Voss Base");
+            if (contents)
+            {
+                float bottom = float.PositiveInfinity;
+                foreach (var renderer in contents.GetComponentsInChildren<Renderer>(true))
+                    bottom = Mathf.Min(bottom, renderer.bounds.min.y);
+                if (!float.IsInfinity(bottom))
+                    contents.position += Vector3.up * Mathf.Max(0f, root.position.y + .025f - bottom);
+            }
+            var wall = root.Find("Base_Wall_Dr_Voss");
+            if (!wall) return;
+            var aperture = root.TransformPoint(new Vector3(-15f, 1.15f, -22.5f));
+            foreach (var renderer in wall.GetComponentsInChildren<Renderer>(true))
+            {
+                var bounds = renderer.bounds;
+                bool extraDoorFacing = Mathf.Abs(bounds.center.z - aperture.z) < .70f &&
+                    Mathf.Abs(bounds.center.x - aperture.x) < .30f &&
+                    bounds.min.y < aperture.y + .3f && bounds.size.x <= 3.2f;
+                bool duplicateGlazing = bounds.size.y > 1.2f && Mathf.Min(bounds.size.x, bounds.size.z) < .15f &&
+                    System.Array.Exists(renderer.sharedMaterials, m => m && m.renderQueue >= 3000 &&
+                        (m.name.Contains("Glass", System.StringComparison.OrdinalIgnoreCase) || m.name.Contains("Window", System.StringComparison.OrdinalIgnoreCase)));
+                if (!extraDoorFacing && !duplicateGlazing) continue;
+                renderer.enabled = false;
+                if (extraDoorFacing)
+                    foreach (var collider in renderer.GetComponents<Collider>()) collider.enabled = false;
+            }
+        }
+
+        bool InsideShadowsVossBase()
+        {
+            if (!shadowsVossBase || !player || shadowsEarthActive) return false;
+            var local = shadowsVossBase.transform.InverseTransformPoint(player.transform.position + Vector3.up);
+            return Mathf.Abs(local.x) < 22.25f && Mathf.Abs(local.z) < 22.25f && local.y >= 0f && local.y < 10.4f;
+        }
+
+        void BuildShadowsBaseDefense()
+        {
+            var mech = shadowsAssets ? shadowsAssets.MarsMech : null;
+            if (!mech) return;
+            shadowsDefenseMechs = new Transform[2];
+            var site = shadowsOutpostSite;
+            for (int i = 0; i < shadowsDefenseMechs.Length; i++)
+            {
+                Vector3 foot = Ground(shadowsOutpost.position + new Vector3(i == 0 ? -7.5f : 8.5f, 0, 3.5f));
+                var guard = ShadowsMarker(site, $"Mars defense mech {i + 1}", site.InverseTransformPoint(foot));
+                guard.localRotation = Quaternion.Euler(0, 180f, 0);
+                var armor = DressShadowsStructure(guard, mech, new Vector3(0f, 2.1f, 0f), new Vector3(3.2f, 4.2f, 2.7f),
+                    Quaternion.identity, solid: true);
+                if (armor) RepairShadowsActorMaterials(armor.gameObject);
+                ShadowsPart(guard, "Mars friendly identification light", new Vector3(0f, 2.62f, 1.42f),
+                    new Vector3(.38f, .11f, .12f), shadowsSignal, false);
+                shadowsDefenseMechs[i] = guard;
+            }
+        }
+
+        void TickShadowsBaseDefense()
+        {
+            if (shadowsDefenseMechs == null || shadowsEarthActive || cinema || shadowsStage != ShadowsStage.Outpost) return;
+            float now = Time.time;
+            if (shadowsEarthRaiders == null)
+            {
+                if (!NearShadows(shadowsOutpost, 20f) || Time.unscaledTime - shadowsStageStart < 6f) return;
+                PrepareShadowsCombatAudio();
+                shadowsEarthRaiders = new Combatant[2];
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 foot = Ground(shadowsOutpost.position + new Vector3(i == 0 ? -7.5f : 8.5f, 0f, -27f));
+                    shadowsEarthRaiders[i] = SpawnEnemy("Earth raider · Voss perimeter", soldierModel, foot, 80f, 1.78f);
+                    shadowsEarthRaiders[i].Body.transform.SetParent(shadowsMarsWorld.transform, true);
+                    RepairShadowsActorMaterials(shadowsEarthRaiders[i].Body);
+                }
+                shadowsNextRaidShot = now + 1.25f;
+            }
+
+            if (now >= shadowsNextRaidShot)
+            {
+                shadowsNextRaidShot = now + 1.65f;
+                for (int i = 0; i < shadowsEarthRaiders.Length; i++)
+                {
+                    var raider = shadowsEarthRaiders[i];
+                    var mech = shadowsDefenseMechs[i];
+                    var hull = mech.position + Vector3.up * 2f;
+                    if (!raider.Alive || !LineOfFire(raider.Aim, hull, raider.Body.transform, mech)) continue;
+                    Face(raider.Body.transform, hull);
+                    raider.Motion?.Fire();
+                    Beam(raider.Aim, hull, false);
+                    if (!shadowsDefenseAuthorized)
+                    {
+                        shadowsDefenseAuthorized = true;
+                        shadowsNextDefenseShot = now + .55f;
+                        Announce("Mars defense mechs returning fire");
+                    }
+                }
+            }
+
+            if (!shadowsDefenseAuthorized || now < shadowsNextDefenseShot) return;
+            shadowsNextDefenseShot = now + .88f;
+            for (int i = 0; i < shadowsEarthRaiders.Length; i++)
+            {
+                var raider = shadowsEarthRaiders[i];
+                var mech = shadowsDefenseMechs[i];
+                Vector3 muzzle = mech.position + Vector3.up * 2.7f + mech.forward * 1.65f;
+                if (!raider.Alive || !LineOfFire(muzzle, raider.Aim, mech, raider.Body.transform)) continue;
+                Face(mech, raider.Aim);
+                Beam(muzzle, raider.Aim, true);
+                raider.Health.TakeDamage(29f, mech.gameObject);
+            }
+        }
+
+        bool AtShadowsLandingPad()
+        {
+            if (!shadowsApron || !player.IsGrounded || (shadowsBike && shadowsBike.IsDriving)) return false;
+            Vector3 offset = player.transform.position - shadowsApron.position;
+            return Mathf.Abs(offset.x) <= 6.7f && Mathf.Abs(offset.z) <= 9f &&
+                offset.y >= -.4f && offset.y <= 1.65f;
+        }
+
+        void BuildShadowsPad(Transform site, Vector3 at, bool existingGround = false)
+        {
+            if (!existingGround)
+            {
+                ShadowsPart(site, "Interceptor apron", at - Vector3.up * .18f, new Vector3(14f, .32f, 20f), shadowsSteel);
+                for (int side = -1; side <= 1; side += 2)
+                    ShadowsPart(site, "Apron strip", at + new Vector3(side * 5.6f, .02f, 0f),
+                        new Vector3(.12f, .06f, 15f), shadowsSignal, false);
+            }
+            else
+            {
+                for (int side = -1; side <= 1; side += 2)
+                for (int row = -1; row <= 1; row++)
+                {
+                    Vector3 stripe = Ground(site.TransformPoint(at + new Vector3(side * 5f, 0f, row * 4f)));
+                    ShadowsPart(site, "Voss apron lamp", site.InverseTransformPoint(stripe) + Vector3.up * .11f,
+                        new Vector3(.37f, .14f, .38f), shadowsSignal, false);
+                }
+            }
             var jet = PlayerJet.LoadPrefab();
             if (!jet) return;
             var display = Fighter(jet, site, "Parked interceptor");
@@ -293,73 +424,94 @@ namespace FarAwayHome.Gameplay
             { body.isKinematic = true; body.detectCollisions = false; }
         }
 
-        void BuildShadowsSauropod(Transform site)
-        {
-            shadowsSauropod = ShadowsMarker(site, "Reconstructed sauropod", new Vector3(-12f, .51f, 2.4f));
-            ShadowsPart(shadowsSauropod, "Body", new Vector3(0f, 2.08f, 0f), new Vector3(1.65f, 1.7f, 4.5f),
-                shadowsGreen, false, PrimitiveType.Sphere);
-            var neck = ShadowsPart(shadowsSauropod, "Neck", new Vector3(0f, 3.1f, 1.45f),
-                new Vector3(.54f, 2.64f, .59f), shadowsGreen, false, PrimitiveType.Capsule);
-            neck.localRotation = Quaternion.Euler(24f, 0f, 0f);
-            ShadowsPart(shadowsSauropod, "Head", new Vector3(0f, 4.65f, 2.3f), new Vector3(.61f, .54f, 1.02f),
-                shadowsGreen, false, PrimitiveType.Sphere);
-            var tail = ShadowsPart(shadowsSauropod, "Tail", new Vector3(0f, 1.85f, -2.95f),
-                new Vector3(.4f, .42f, 3.85f), shadowsGreen, false, PrimitiveType.Sphere);
-            tail.localRotation = Quaternion.Euler(-8f, 0f, 0f);
-            shadowsSauropodLegs = new Transform[4];
-            for (int i = 0; i < 4; i++)
-                shadowsSauropodLegs[i] = ShadowsPart(shadowsSauropod, "Leg",
-                    new Vector3(i % 2 == 0 ? -.57f : .57f, 1.02f, i < 2 ? -1.02f : 1.05f),
-                    new Vector3(.4f, 1.04f, .43f), shadowsGreen, false, PrimitiveType.Capsule);
-        }
 
-        void TickShadowsSanctuary()
+        Transform CreateShadowsOrbitalEarth(Transform parent, Vector3 position, float diameter)
         {
-            if (!shadowsSauropod || (shadowsSauropod.position - player.transform.position).sqrMagnitude > 55f * 55f)
-                return;
-            float walk = Time.time * .18f;
-            shadowsSauropod.localPosition = new Vector3(-12f + Mathf.Cos(walk) * 2.25f, .51f,
-                2.4f + Mathf.Sin(walk) * 4.8f);
-            shadowsSauropod.localRotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(walk), 0f, Mathf.Cos(walk) * 2f));
-            for (int i = 0; i < shadowsSauropodLegs.Length; i++)
-                shadowsSauropodLegs[i].localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 2.6f + i * Mathf.PI * .5f) * 12f, 0f, 0f);
+            shadowsAssets ??= Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+            var shader = Resources.Load<Shader>("ShadowsEarthOrbital");
+            if (!shadowsAssets || !shadowsAssets.EarthMap || !shader)
+                return FreeCelestial(parent, "Earth", position, diameter, new Color(.22f, .52f, .76f), true, false);
+
+            const int columns = 128, rows = 64;
+            var vertices = new Vector3[(columns + 1) * (rows + 1)];
+            var uv = new Vector2[vertices.Length];
+            var indices = new int[columns * rows * 6];
+            for (int y = 0; y <= rows; y++)
+            for (int x = 0; x <= columns; x++)
+            {
+                float u = (float)x / columns, v = (float)y / rows;
+                float longitude = u * Mathf.PI * 2f, latitude = (v - .5f) * Mathf.PI;
+                float ring = Mathf.Cos(latitude);
+                int i = y * (columns + 1) + x;
+                vertices[i] = new Vector3(Mathf.Cos(longitude) * ring, Mathf.Sin(latitude), Mathf.Sin(longitude) * ring);
+                uv[i] = new Vector2(u, v);
+            }
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < columns; x++)
+            {
+                int a = y * (columns + 1) + x, b = a + columns + 1, i = (y * columns + x) * 6;
+                indices[i] = a; indices[i + 1] = b; indices[i + 2] = a + 1;
+                indices[i + 3] = a + 1; indices[i + 4] = b; indices[i + 5] = b + 1;
+            }
+            var globe = ShadowsMarker(parent, "Earth", position);
+            globe.localScale = Vector3.one * (diameter * .5f);
+            globe.localRotation = Quaternion.Euler(0f, 138f, -17f);
+            var mesh = new Mesh { name = "Earth orbital globe", vertices = vertices, normals = vertices, uv = uv, triangles = indices };
+            mesh.RecalculateBounds();
+            var material = new Material(shader);
+            material.SetTexture("_BaseMap", shadowsAssets.EarthMap);
+            freeOrbitAssets.Add(mesh);
+            freeOrbitAssets.Add(material);
+            globe.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            globe.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return globe;
         }
 
         void BuildShadowsEarth()
         {
             if (shadowsEarthWorld) return;
-            shadowsEarthWorld = new GameObject("Shadows of Earth - New Eden");
-            shadowsEarthWorld.transform.SetParent(group.transform, false);
+            shadowsAssets ??= Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+            var surface = SidonSurface.Ensure();
+            if (!surface) throw new System.InvalidOperationException("Mission 02 requires Earth's Canopy Landing assets.");
+            shadowsEarthWorld = new GameObject("New Eden · Canopy Landing industrial district");
+            shadowsEarthWorld.transform.SetParent(surface.transform, false);
             shadowsEarthWorld.transform.position = NewEdenOrigin;
             var site = shadowsEarthWorld.transform;
+            var brokenWall = shadowsAssets ? shadowsAssets.BrokenWall : null;
+            var cableRig = shadowsAssets ? shadowsAssets.CableRig : null;
+            var cargoCase = shadowsAssets ? shadowsAssets.CargoCase : null;
             shadowsEarth = ShadowsMarker(site, "New Eden landing checkpoint", new Vector3(0f, .04f, -76f));
-            ShadowsPart(site, "New Eden terrain", new Vector3(0f, -.5f, 0f),
-                new Vector3(176f, 1f, 228f), shadowsStone);
-            ShadowsPart(site, "Service road", new Vector3(0f, .013f, -5f),
-                new Vector3(12f, .025f, 172f), shadowsSteel, false);
+            ShadowsPart(site, "Service road", new Vector3(0f, .043f, -5f),
+                new Vector3(12f, .025f, 172f), shadowsAssets && shadowsAssets.Asphalt ? shadowsAssets.Asphalt : shadowsSteel, false);
+            ShadowsWorldLabel(site, "NEW EDEN  /  EARTH", new Vector3(0f, 4.65f, -56f), 1f);
+            ShadowsWorldLabel(site, "WATER EXCHANGE", new Vector3(0f, 4.2f, -44f), .55f);
             for (int i = 0; i < 5; i++)
+            for (int side = -1; side <= 1; side += 2)
             {
-                float z = -73f + i * 34f;
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float height = 11f + (i * 11 % 19);
-                    var shell = ShadowsPart(site, "Ruined arcology", new Vector3(side * (40f + i * 3f), height * .5f, z),
-                        new Vector3(12f + i * 2f, height, 17f), shadowsSteel);
-                    shell.localRotation = Quaternion.Euler(0f, side * (i * 9f), side * (2f + i));
-                    ShadowsPart(site, "Collapsed facade", new Vector3(side * 25f, 2.8f, z + 6f),
-                        new Vector3(9f, 5.5f, .8f), shadowsStone).localRotation = Quaternion.Euler(13f, side * 22f, 0f);
-                }
+                float z = -68f + i * 31f;
+                Vector3 foot = Ground(site.TransformPoint(new Vector3(side * (27f + 6f * (i % 2)), 0f, z)));
+                BuildShadowsTower(site, site.InverseTransformPoint(foot), 5 + (i * 3 % 5));
             }
 
             var market = ShadowsMarker(site, "Survivor settlement", new Vector3(0f, 0f, -43f));
+            var serviceModule = Resources.Load<GameObject>("WorldAdditions/meridian-emergency-command-post");
             for (int i = 0; i < 4; i++)
             {
                 float side = i % 2 == 0 ? -1f : 1f;
                 float z = (i / 2) * 8f;
-                ShadowsPart(market, "Shelter wall", new Vector3(side * 8.5f, 1.35f, z),
-                    new Vector3(.35f, 2.7f, 8f), shadowsStone);
-                ShadowsPart(market, "Market awning", new Vector3(side * 6.9f, 2.65f, z),
-                    new Vector3(4.5f, .25f, 7.5f), shadowsWarm, false);
+                DressShadowsStructure(market, serviceModule, new Vector3(side * 11.6f, 1.45f, z),
+                    new Vector3(6f, 3f, 7.5f), Quaternion.Euler(0f, side * 90f, 0f), solid: true);
+                if (shadowsAssets)
+                {
+                    var facing = Quaternion.Euler(0f, side * 90f, 0f);
+                    DressShadowsStructure(market, brokenWall,
+                        new Vector3(side * 8.25f, 1.45f, z), new Vector3(7.5f, 2.9f, .6f), facing);
+                    DressShadowsStructure(market, cableRig,
+                        new Vector3(side * 6.1f, 2.42f, z), new Vector3(7f, .65f, .6f), facing);
+                    DressShadowsStructure(market, cargoCase,
+                        new Vector3(side * 7.1f, .45f, z - 2f), new Vector3(1.7f, .9f, 1.3f), facing);
+                }
+
                 ShadowsActor(market, civilianModel, "New Eden survivor", new Vector3(side * 5.7f, 0f, z), Vector3.left * side);
             }
             shadowsFuel = ShadowsPart(market, "Water pump", new Vector3(4.2f, .75f, 7f),
@@ -377,7 +529,8 @@ namespace FarAwayHome.Gameplay
             {
                 float x = i % 2 == 0 ? -7.5f : 8f;
                 float z = -9f + i * 3.65f;
-                ShadowsPart(depot, "Cargo cover", new Vector3(x, .83f, z), new Vector3(4.4f, 1.65f, 2.4f), shadowsStone);
+                DressShadowsStructure(depot, cargoCase, new Vector3(x, .83f, z), new Vector3(4.4f, 1.65f, 2.4f),
+                    Quaternion.identity, solid: true);
             }
             ShadowsPart(depot, "Records divider", new Vector3(6f, 2.5f, 9.5f),
                 new Vector3(.38f, 5f, 15f), shadowsSteel);
@@ -393,7 +546,7 @@ namespace FarAwayHome.Gameplay
                     new Vector3(.11f, 2.8f, .13f), shadowsSteel);
             ShadowsPart(shadowsCell, "Cell keypad", new Vector3(0f, 1.35f, -.13f),
                 new Vector3(.32f, .3f, .15f), shadowsSignal, false);
-            shadowsKai = ShadowsActor(depot, soldierModel, "Kai", new Vector3(-10.9f, 0f, 8.5f), Vector3.back);
+            shadowsKai = SpawnShadowsKai(depot, new Vector3(-10.9f, 0f, 8.5f));
             shadowsData = ShadowsMarker(depot, "Kai's encrypted module", new Vector3(11f, .05f, 12.5f));
             ShadowsPart(shadowsData, "Encrypted data terminal", new Vector3(0f, .62f, 0f),
                 new Vector3(1.7f, 1.25f, .69f), shadowsSignal);
@@ -410,25 +563,201 @@ namespace FarAwayHome.Gameplay
             for (int i = -1; i <= 1; i++) BuildShadowsPad(site, shadowsHangar.localPosition + Vector3.right * (i * 12f));
         }
 
-        void BuildShadowsKronRoom()
+        void BuildShadowsTower(Transform site, Vector3 foot, int floorCount)
         {
-            shadowsKronWorld = new GameObject("Kron's command chamber");
-            shadowsKronWorld.transform.SetParent(group.transform, false);
-            shadowsKronWorld.transform.position = NewEdenOrigin + new Vector3(185f, 84f, 15f);
-            var room = shadowsKronWorld.transform;
-            ShadowsPart(room, "Command deck", new Vector3(0f, -.2f, 0f), new Vector3(14f, .4f, 13f), shadowsSteel);
-            ShadowsPart(room, "Observation port", new Vector3(0f, 2.5f, 5.8f), new Vector3(13.5f, 5f, .4f), shadowsSteel);
-            ShadowsPart(room, "Mars projection", new Vector3(.7f, 1.43f, 1f), new Vector3(1.15f, 1.15f, 1.15f),
-                shadowsWarm, false, PrimitiveType.Sphere);
-            shadowsKron = ShadowsActor(room, commanderModel, "Captain Kron", new Vector3(.6f, 0f, 2.2f), Vector3.back);
-            shadowsLieutenant = ShadowsActor(room, soldierModel, "Lieutenant", new Vector3(-1.7f, 0f, .7f), Vector3.right);
-            var light = new GameObject("Command chamber rim light").AddComponent<Light>();
-            light.transform.SetParent(room, false);
-            light.transform.localPosition = new Vector3(-2.2f, 3.5f, 1.2f);
-            light.type = LightType.Point;
-            light.color = new Color(.28f, .61f, 1f);
-            light.intensity = 4f;
-            light.range = 10f;
+            var tower = ShadowsMarker(site, "Grounded New Eden high-rise", foot);
+            const float width = 15f, floorHeight = 3.25f;
+            float height = floorCount * floorHeight;
+            var concrete = shadowsAssets && shadowsAssets.Concrete ? shadowsAssets.Concrete : shadowsStone;
+            var alloy = shadowsAssets && shadowsAssets.OxideSteel ? shadowsAssets.OxideSteel : shadowsSteel;
+            ShadowsPart(tower, "Concrete foundation", new Vector3(0f, -.7f, 0f), new Vector3(width + 1f, 2f, width + 1f), concrete);
+            ShadowsPart(tower, "Enclosed building core", new Vector3(0f, height * .5f, 0f), new Vector3(width, height, width), concrete);
+            ShadowsPart(tower, "Roof slab", new Vector3(0f, height + .21f, 0f), new Vector3(width + .7f, .43f, width + .7f), alloy);
+            var windows = shadowsAssets ? shadowsAssets.WindowWall : null;
+            for (int face = 0; face < 4; face++)
+            {
+                var orientation = Quaternion.Euler(0f, 90f * face, 0f);
+                var faceRoot = ShadowsMarker(tower, "Exterior elevation", orientation * Vector3.forward * (width * .5f + .2f));
+                faceRoot.localRotation = orientation;
+                for (int level = 0; level < floorCount; level++)
+                    DressShadowsStructure(faceRoot, windows, new Vector3(0f, (level + .5f) * floorHeight, 0f),
+                        new Vector3(width + .05f, floorHeight, .44f), Quaternion.identity);
+            }
+            ShadowsPart(tower, "Roof ventilation unit", new Vector3(-2.8f, height + .9f, 1.6f),
+                new Vector3(4.2f, 1.2f, 3.5f), alloy);
+            StaticBatchingUtility.Combine(tower.gameObject);
         }
+
+        Avatar shadowsVossAvatar;
+
+        Transform SpawnShadowsKai(Transform parent, Vector3 position)
+        {
+            var anchor = SpawnShadowsHuman(parent, "HelixResidents/Gio", "Kai", position, ref shadowsKaiAvatar);
+            StyleShadowsClothing(anchor, "worksuit", new Color(.43f, .72f, .84f), false);
+            AddShadowsUniformMark(anchor, shadowsWarm);
+            return anchor;
+        }
+
+        Transform SpawnShadowsHuman(Transform parent, string resource, string name, Vector3 position, ref Avatar avatar)
+        {
+            var model = Resources.Load<GameObject>(resource);
+            if (!model) return ShadowsActor(parent, soldierModel, name, position, Vector3.back);
+            var anchor = ShadowsMarker(parent, name, position);
+            anchor.localRotation = Quaternion.LookRotation(Vector3.back);
+            var visual = Instantiate(model, anchor, false);
+            var bones = visual.GetComponentsInChildren<Transform>(true);
+            if (!avatar) avatar = HelixResidentDialogue.BuildMakeHumanAvatar(visual, bones);
+            var animator = visual.GetComponent<Animator>();
+            if (!animator) animator = visual.AddComponent<Animator>();
+            animator.avatar = avatar;
+            if (animator.isHuman && animator.avatar.isValid)
+            {
+                ResortHumanMotion.FitStandingRig(animator, visual.transform);
+                var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
+                var motion = anchor.gameObject.AddComponent<PenalColonyActor>();
+                motion.Bind(animator, locomotion ? locomotion.Idle : cast.CivilianIdle,
+                    locomotion ? locomotion.Walk : cast.CivilianWalk, null);
+                anchor.gameObject.AddComponent<ShadowsGroundedVisual>().Bind(visual.transform);
+            }
+
+            var jaw = System.Array.Find(bones, bone => bone.name.Equals("jaw", System.StringComparison.OrdinalIgnoreCase));
+            if (jaw)
+            {
+                var lip = anchor.gameObject.AddComponent<CompanionAudioLipSync>();
+                lip.Jaw = jaw;
+                lip.JawLocalAxis = jaw.InverseTransformDirection(anchor.right);
+                lip.AudioSensitivity = 10f;
+                lip.MinimumAudibleLevel = .008f;
+                lip.MaxJawDegrees = 15f;
+            }
+            return anchor;
+        }
+
+        void StyleShadowsClothing(Transform actor, string piece, Color tint, bool replaceAlbedo)
+        {
+            foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var materials = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (!materials[i] || (!renderer.name.Contains(piece, System.StringComparison.OrdinalIgnoreCase) &&
+                        !materials[i].name.Contains(piece, System.StringComparison.OrdinalIgnoreCase))) continue;
+                    var material = new Material(materials[i]);
+                    if (material.HasProperty("baseColorFactor")) material.SetColor("baseColorFactor", tint);
+                    else if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+                    else if (material.HasProperty("_Color")) material.SetColor("_Color", tint);
+                    if (replaceAlbedo && material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", null);
+                    if (replaceAlbedo && material.HasProperty("_MainTex")) material.SetTexture("_MainTex", null);
+                    shadowsMaterials.Add(material);
+                    materials[i] = material;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = materials;
+            }
+        }
+
+        void AddShadowsUniformMark(Transform actor, Material material)
+        {
+            var animator = actor.GetComponentInChildren<Animator>(true);
+            if (!animator || !animator.isHuman) return;
+            var chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            if (!chest) return;
+            var badge = ShadowsPart(actor, "Uniform communicator", new Vector3(.105f, 1.33f, .14f),
+                new Vector3(.062f, .103f, .018f), material, false);
+            badge.SetParent(chest, true);
+        }
+
+        void UnloadShadowsEarth()
+        {
+            if (shadowsEarthWorld) Destroy(shadowsEarthWorld);
+            shadowsEarthWorld = null;
+        }
+
+        Transform DressShadowsStructure(Transform parent, GameObject model, Vector3 position, Vector3 dimensions, Quaternion facing, bool solid = false)
+        {
+            if (!model) return null;
+            var mount = ShadowsMarker(parent, model.name, position);
+            var detail = Instantiate(model, mount, false);
+            var renderers = detail.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) { Destroy(mount.gameObject); return null; }
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+            {
+                bounds.Encapsulate(renderer.bounds);
+                var finish = shadowsAssets ? shadowsAssets.OxideSteel : null;
+                if (!finish) continue;
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var existing = materials[i];
+                    if (!existing || !existing.shader || !existing.shader.isSupported ||
+                        existing.shader.name == "Standard" || existing.name == "Default-Material")
+                        materials[i] = finish;
+                }
+                renderer.sharedMaterials = materials;
+            }
+            foreach (var collider in detail.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            var size = bounds.size;
+            mount.localScale = new Vector3(dimensions.x / Mathf.Max(size.x, .1f),
+                dimensions.y / Mathf.Max(size.y, .1f), dimensions.z / Mathf.Max(size.z, .1f));
+            detail.transform.localPosition -= mount.InverseTransformDirection(bounds.center - mount.position);
+            mount.localRotation = facing;
+            if (solid) mount.gameObject.AddComponent<BoxCollider>().size = bounds.size;
+            return mount;
+        }
+
+        void ShadowsWorldLabel(Transform parent, string title, Vector3 position, float scale)
+        {
+            var anchor = ShadowsMarker(parent, title, position);
+            var sign = anchor.gameObject.AddComponent<TextMeshPro>();
+            sign.text = title;
+            sign.alignment = TextAlignmentOptions.Center;
+            sign.color = new Color(.64f, .91f, .96f);
+            sign.fontSize = scale * 5f;
+            sign.rectTransform.sizeDelta = new Vector2(22f, 3f);
+        }
+
+        readonly System.Collections.Generic.Dictionary<Material, Material> shadowsUrpMaterials = new();
+
+        void RepairShadowsActorMaterials(GameObject actor)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) return;
+            foreach (var renderer in actor.GetComponentsInChildren<Renderer>(true))
+            {
+                var slots = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    var source = slots[i];
+                    if (!source) continue;
+                    var sourceShader = source.shader;
+                    if (sourceShader && sourceShader.isSupported &&
+                        source.GetTag("RenderPipeline", false).StartsWith("Universal", System.StringComparison.Ordinal)) continue;
+                    if (!shadowsUrpMaterials.TryGetValue(source, out var compatible))
+                    {
+                        compatible = new Material(shader) { name = source.name + " (Mission 02 URP)" };
+                        var albedo = source.HasProperty("_MainTex") ? source.GetTexture("_MainTex") :
+                            source.HasProperty("baseColorTexture") ? source.GetTexture("baseColorTexture") : null;
+                        if (albedo) compatible.SetTexture("_BaseMap", albedo);
+                        compatible.SetColor("_BaseColor", source.HasProperty("_Color")
+                            ? source.GetColor("_Color") : new Color(.22f, .25f, .29f));
+                        var normal = source.HasProperty("_BumpMap") ? source.GetTexture("_BumpMap") : null;
+                        if (normal)
+                        {
+                            compatible.SetTexture("_BumpMap", normal);
+                            compatible.EnableKeyword("_NORMALMAP");
+                        }
+                        shadowsUrpMaterials.Add(source, compatible);
+                        shadowsMaterials.Add(compatible);
+                    }
+                    slots[i] = compatible;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = slots;
+            }
+        }
+
     }
 }

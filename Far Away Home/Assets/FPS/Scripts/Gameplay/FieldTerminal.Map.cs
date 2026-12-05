@@ -192,10 +192,10 @@ namespace FarAwayHome.Gameplay
         {
             if (routePoints != null && Time.unscaledTime < routeRefresh) return;
             routeRefresh = Time.unscaledTime + 1f;
-            if (mappedInvasion && mappedInvasion.UsesShadowsAccessLane(target))
+            if (mappedInvasion && mappedInvasion.TryGetShadowsVossRoute(origin, target, out var vossRoute))
             {
                 routed = true;
-                routePoints = new[] { origin, target };
+                routePoints = vossRoute;
                 return;
             }
             navRoute ??= new NavMeshPath();
@@ -248,7 +248,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateAtlasSelection(Gamepad pad)
         {
-            if (page != Page.Map || globeOpen || pad == null) return;
+            if (page != Page.Map || globeOpen || pad == null || FreeRoamSession.InNewEden) return;
             // Right stick pans in screen space, using the same inverse projection as mouse drag.
             Vector2 pan = pad.rightStick.ReadValue();
             if (pan.sqrMagnitude > .04f)
@@ -290,8 +290,32 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void DrawNewEdenMap()
+        {
+            var chart = new Rect(0f, 0f, 706f, 510f);
+            GUI.BeginGroup(new Rect(20f, 90f, chart.width, chart.height));
+            FillMap(chart, new Color(.047f, .105f, .105f));
+            var origin = MarsInvasion.NewEdenOrigin;
+            Vector2 At(Vector3 point) => chart.center + new Vector2(point.x, -point.z) * 2.25f;
+            DrawRouteLine(At(new Vector3(0f, 0f, -85f)), At(new Vector3(0f, 0f, 76f)), false);
+            Pin(At(new Vector3(0f, 0f, -76f)), "LANDING ZONE", MapInk, false);
+            Pin(At(new Vector3(7f, 0f, -38f)), "WATER EXCHANGE", MapInk, false);
+            Pin(At(new Vector3(0f, 0f, 16f)), "LOGISTICS DEPOT", MapInk, false);
+            Pin(At(new Vector3(0f, 0f, 61f)), "HANGAR", MapInk, false);
+            var activeObjective = MissionTarget(out _, out var objective);
+            if (activeObjective) Pin(At(activeObjective.position - origin), objective, MissionInk, false);
+            Pin(At(NavigationPosition - origin), "YOU", Color.white, false);
+            GUI.Label(new Rect(12f, 8f, 120f, 30f), "N ↑", selected);
+            GUI.EndGroup();
+        }
+
         void DrawAtlas()
         {
+            if (FreeRoamSession.InNewEden)
+            {
+                DrawNewEdenMap();
+                return;
+            }
             var chart = new Rect(0f, 0f, 706f, 510f);
             var viewport = new Rect(20f, 90f, chart.width, chart.height);
             float meters = AtlasWidth / mapZoom;

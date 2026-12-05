@@ -162,6 +162,23 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
     {
         var motions = Resources.Load<HelixResidentMotion>(Folder + "SharedCivilianMotion");
         if (!motions || !motions.Controller) return;
+        ownedAvatar = BuildMakeHumanAvatar(actor, bones);
+        if (!ownedAvatar || !ownedAvatar.isValid || !ownedAvatar.isHuman)
+        {
+            Debug.LogWarning("Could not retarget shared civilian animations to " + name, this);
+            return;
+        }
+
+        animator = actor.GetComponent<Animator>();
+        if (!animator) animator = actor.AddComponent<Animator>();
+        animator.avatar = ownedAvatar;
+        animator.applyRootMotion = false;
+        animator.fireEvents = false;
+        animator.runtimeAnimatorController = motions.Controller;
+    }
+
+    internal static Avatar BuildMakeHumanAvatar(GameObject actor, Transform[] bones)
+    {
         var map = new List<(string Human, string Bone)>
         {
             ("Hips", "root"), ("Spine", "spine05"), ("Chest", "spine03"),
@@ -181,7 +198,7 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
 
         // MakeHuman supplies an A-pose. Build the humanoid reference with straight T-pose arms.
         var originalRotations = bones.Select(bone => bone.localRotation).ToArray();
-        foreach (var arm in arms)
+        foreach (var arm in new[] { FindArm(bones, ".L"), FindArm(bones, ".R") })
         {
             if (!arm.Shoulder || !arm.Elbow || !arm.Wrist) continue;
             float side = Mathf.Sign(actor.transform.InverseTransformPoint(arm.Shoulder.position).x);
@@ -203,20 +220,9 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
             armStretch = .05f, legStretch = .05f, upperArmTwist = .5f, lowerArmTwist = .5f,
             upperLegTwist = .5f, lowerLegTwist = .5f
         };
-        ownedAvatar = AvatarBuilder.BuildHumanAvatar(actor, description);
+        var avatar = AvatarBuilder.BuildHumanAvatar(actor, description);
         for (int i = 0; i < bones.Length; i++) bones[i].localRotation = originalRotations[i];
-        if (!ownedAvatar || !ownedAvatar.isValid || !ownedAvatar.isHuman)
-        {
-            Debug.LogWarning("Could not retarget shared civilian animations to " + name, this);
-            return;
-        }
-
-        animator = actor.GetComponent<Animator>();
-        if (!animator) animator = actor.AddComponent<Animator>();
-        animator.avatar = ownedAvatar;
-        animator.applyRootMotion = false;
-        animator.fireEvents = false;
-        animator.runtimeAnimatorController = motions.Controller;
+        return avatar;
     }
 
     void Update()

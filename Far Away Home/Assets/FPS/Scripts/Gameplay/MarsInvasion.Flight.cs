@@ -315,10 +315,10 @@ namespace FarAwayHome.Gameplay
             FreeCelestial(root,"Phobos",new Vector3(1050,-220,1650),85f,new Color(.43f,.39f,.35f),false,true);
             FreeCelestial(root,"Deimos",new Vector3(-1450,380,1950),48f,new Color(.56f,.51f,.46f),false,true);
         }
-        void FreeCelestial(Transform root,string label,Vector3 position,float diameter,Color tint,bool unlit,bool rocky)
+        Transform FreeCelestial(Transform root,string label,Vector3 position,float diameter,Color tint,bool unlit,bool rocky)
         {
             var shader=Shader.Find(unlit?"Universal Render Pipeline/Unlit":"Universal Render Pipeline/Lit");
-            if(!shader)return;
+            if(!shader)return null;
             var body=GameObject.CreatePrimitive(PrimitiveType.Sphere);body.name=label;
             body.transform.SetParent(root,false);body.transform.localPosition=position;
             body.transform.localScale=Vector3.one*diameter;
@@ -351,6 +351,7 @@ namespace FarAwayHome.Gameplay
                 mesh.vertices=vertices;mesh.RecalculateNormals();mesh.RecalculateBounds();
                 body.GetComponent<MeshFilter>().sharedMesh=mesh;
             }
+            return body.transform;
         }
         void BuildFreeDust()
         {
@@ -774,23 +775,33 @@ namespace FarAwayHome.Gameplay
             orbit = new GameObject("High orbit dogfight");
             orbit.transform.SetParent(group.transform, false);
             orbit.transform.position = new Vector3(battleStart.x, 2850f, battleStart.z);
-            var globeAsset = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
-            if (globeAsset)
+            var orbitBearing = Quaternion.Euler(0f, RunwayYaw, 0f);
+            var planetPosition = orbitBearing * new Vector3(135, -114, 375);
+            if (ShadowsActive)
+                CreateShadowsOrbitalEarth(orbit.transform, planetPosition, 230f);
+            else
             {
-                var planet = Instantiate(globeAsset, orbit.transform, false);
-                planet.transform.localPosition = Quaternion.Euler(0f, RunwayYaw, 0f) * new Vector3(135, -114, 375);
-                planet.transform.localScale = Vector3.one * .23f;
-                planet.transform.localRotation = Quaternion.Euler(13, 135, 17);
+                var globeAsset = Resources.Load<GameObject>("WorldAdditions/invasion-mars");
+                if (globeAsset)
+                {
+                    var planet = Instantiate(globeAsset, orbit.transform, false);
+                    planet.transform.localPosition = planetPosition;
+                    planet.transform.localScale = Vector3.one * .23f;
+                    planet.transform.localRotation = Quaternion.Euler(13, 135, 17);
+                }
             }
             leadJet.SetParent(orbit.transform, true);
             mayJet.SetParent(orbit.transform, true);
             enemyJet.SetParent(orbit.transform, true);
             AddStarField(orbit.transform, 680f);
-            var asteroids = new GameObject("Mission asteroid belt");
-            asteroids.transform.SetParent(orbit.transform, false);
-            asteroids.AddComponent<FreeOrbitAsteroids>().BuildMissionBackdrop(Quaternion.Euler(0f, RunwayYaw, 0f));
+            if (!ShadowsActive)
+            {
+                var asteroids = new GameObject("Mission asteroid belt");
+                asteroids.transform.SetParent(orbit.transform, false);
+                asteroids.AddComponent<FreeOrbitAsteroids>().BuildMissionBackdrop(orbitBearing);
+            }
             SetRenderLayer(orbit.transform, OrbitalLayer);
-            var light = new GameObject("Sunlight above Mars").AddComponent<Light>();
+            var light = new GameObject(ShadowsActive ? "Sunlight above Earth" : "Sunlight above Mars").AddComponent<Light>();
             light.transform.SetParent(orbit.transform, false);
             light.type = LightType.Directional;
             light.intensity = 2.6f;
