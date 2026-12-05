@@ -428,6 +428,11 @@ namespace FarAwayHome.Gameplay
         Transform CreateShadowsOrbitalEarth(Transform parent, Vector3 position, float diameter)
         {
             shadowsAssets ??= Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+            if (shadowsAssets && shadowsAssets.OrbitalEarth)
+            {
+                var earth = InstantiateShadowsOrbitalEarth(shadowsAssets.OrbitalEarth, parent, position, diameter);
+                if (earth) return earth;
+            }
             var shader = Resources.Load<Shader>("ShadowsEarthOrbital");
             if (!shadowsAssets || !shadowsAssets.EarthMap || !shader)
                 return FreeCelestial(parent, "Earth", position, diameter, new Color(.22f, .52f, .76f), true, false);
@@ -464,6 +469,44 @@ namespace FarAwayHome.Gameplay
             freeOrbitAssets.Add(material);
             globe.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             globe.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return globe;
+        }
+
+        Transform InstantiateShadowsOrbitalEarth(GameObject prefab, Transform parent, Vector3 position, float diameter)
+        {
+            var globe = ShadowsMarker(parent, "Earth", position);
+            globe.gameObject.SetActive(false);
+            var visual = Instantiate(prefab, globe, false).transform;
+            var renderers = visual.GetComponentsInChildren<MeshRenderer>(true);
+            if (renderers.Length == 0)
+            {
+                Destroy(globe.gameObject);
+                return null;
+            }
+
+            // Colliders belong to neither the approach cinematic nor the escort backdrop.
+            foreach (var collider in visual.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+            foreach (var body in visual.GetComponentsInChildren<Rigidbody>(true))
+            {
+                body.isKinematic = true;
+                body.detectCollisions = false;
+            }
+
+            globe.gameObject.SetActive(true);
+            var bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            float size = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+            if (size <= .001f)
+            {
+                globe.gameObject.SetActive(false);
+                Destroy(globe.gameObject);
+                return null;
+            }
+
+            visual.localPosition -= globe.InverseTransformPoint(bounds.center);
+            globe.localScale = Vector3.one * (diameter / size);
             return globe;
         }
 
