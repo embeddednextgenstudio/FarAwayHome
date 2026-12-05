@@ -9,17 +9,26 @@ namespace FarAwayHome.Gameplay
     {
         const int ConstrainedVramMb = 6400;
         static bool active;
+        static bool shadowsProfile;
         static int previousMipLimit;
         static RenderPipelineAsset previousPipeline;
         static UniversalRenderPipelineAsset invasionPipeline;
 
         internal static bool Reduced => active;
+        internal static bool ShadowsReduced => active && shadowsProfile;
 
-        internal static void PrepareLaunch()
+        internal static void PrepareLaunch(bool shadows)
         {
             int vram = SystemInfo.graphicsMemorySize;
-            if (vram <= 0 || vram <= ConstrainedVramMb || SystemInfo.systemMemorySize <= 16500)
+            shadowsProfile = shadows;
+            if (shadows || vram <= 0 || vram <= ConstrainedVramMb || SystemInfo.systemMemorySize <= 16500)
                 Apply();
+            if (shadowsProfile && invasionPipeline)
+            {
+                invasionPipeline.renderScale = Mathf.Min(invasionPipeline.renderScale, .65f);
+                invasionPipeline.msaaSampleCount = 1;
+                invasionPipeline.shadowCascadeCount = 1;
+            }
             Application.lowMemory -= OnLowMemory;
             Application.lowMemory += OnLowMemory;
             SceneManager.activeSceneChanged -= OnSceneChanged;
@@ -40,7 +49,7 @@ namespace FarAwayHome.Gameplay
             if (source)
             {
                 invasionPipeline = Object.Instantiate(source);
-                invasionPipeline.name = "Mission 1 reduced GPU memory";
+                invasionPipeline.name = shadowsProfile ? "Mission 2 rendering budget" : "Mission 1 reduced GPU memory";
                 invasionPipeline.hideFlags = HideFlags.HideAndDontSave;
                 invasionPipeline.renderScale = Mathf.Min(source.renderScale, .72f);
                 invasionPipeline.mainLightShadowmapResolution = Mathf.Min(source.mainLightShadowmapResolution, 512);
@@ -48,7 +57,7 @@ namespace FarAwayHome.Gameplay
                 invasionPipeline.additionalLightsShadowmapResolution = Mathf.Min(source.additionalLightsShadowmapResolution, 512);
                 QualitySettings.renderPipeline = invasionPipeline;
             }
-            Debug.Log($"[Mission 1 graphics] Reduced GPU memory profile active ({SystemInfo.graphicsMemorySize} MB reported VRAM).");
+            Debug.Log($"[Mission graphics] Reduced GPU memory profile active ({SystemInfo.graphicsMemorySize} MB reported VRAM).");
         }
 
         static void OnSceneChanged(Scene previous, Scene next)
@@ -61,6 +70,7 @@ namespace FarAwayHome.Gameplay
         {
             Application.lowMemory -= OnLowMemory;
             SceneManager.activeSceneChanged -= OnSceneChanged;
+            shadowsProfile = false;
             if (!active) return;
             active = false;
             QualitySettings.globalTextureMipmapLimit = previousMipLimit;

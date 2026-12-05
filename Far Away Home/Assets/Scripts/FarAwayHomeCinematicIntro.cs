@@ -150,6 +150,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         }
         if (m_ModeSelection && !m_Loading && !m_Prologue)
         {
+            if (keyboard?.digit2Key.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
+            {
+                LaunchShadows(FreeRoamSession.HasShadowsCheckpoint);
+                return;
+            }
             if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
             {
                 m_ModeSelection = false;
@@ -370,6 +375,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         LoadSelectedMode();
     }
 
+    void LaunchShadows(bool resume)
+    {
+        if (m_Loading) return;
+        if (!resume) FreeRoamSession.ResetShadowsCheckpoint();
+        m_Homecoming = true;
+        m_Chapter = FreeRoamSession.MissionChapter.ShadowsOfEarth;
+        LoadSelectedMode();
+    }
+
     void LoadSelectedMode()
     {
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
@@ -547,8 +561,14 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         var europa = new Rect(w * .52f, h * .80f, w * .395f, h * .075f);
         if (MenuButton(europa, "EUROPA DIVE", m_Small, MenuCyan, m_EuropaSelected)) OpenEuropa();
         if (MenuButton(chapters, "MISSION 1 CHAPTERS", m_Small, MenuAmber)) OpenChapterMenu();
-        GUI.Label(new Rect(w * .08f, h * .885f, w * .84f, h * .08f),
-            "← / → Mars modes   ·   ↑ Europa   ·   ↓ Chapters   ·   Enter / A Confirm", m_Small);
+        bool resumeShadows = FreeRoamSession.HasShadowsCheckpoint;
+        var shadows = new Rect(w * .085f, h * .888f, w * (resumeShadows ? .598f : .83f), h * .067f);
+        string shadowsLabel = resumeShadows ? "RESUME MISSION 02 · SHADOWS OF EARTH" : "MISSION 02 · SHADOWS OF EARTH";
+        if (MenuButton(shadows, shadowsLabel, m_Small, MenuAmber)) LaunchShadows(resumeShadows);
+        if (resumeShadows && MenuButton(new Rect(w * .697f, h * .888f, w * .218f, h * .067f),
+            "RESTART 02", m_Small, MenuCyan)) LaunchShadows(false);
+        GUI.Label(new Rect(w * .08f, h * .949f, w * .84f, h * .05f),
+            "← / → Mars modes · ↑ Europa · ↓ Chapters · Enter / A Confirm · 2 / RB Mission 02", m_Small);
     }
 
     void DrawChapterMenu(float w, float h)

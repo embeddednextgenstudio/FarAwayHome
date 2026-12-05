@@ -28,6 +28,12 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (MarsInvasion.OnShadowsEarth) return;
+            UpdateBoundary();
+        }
+
+        void UpdateBoundary()
+        {
             if (Player == null)
             {
                 GameObject tagged = GameObject.FindGameObjectWithTag("Player");

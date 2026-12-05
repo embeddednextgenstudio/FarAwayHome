@@ -25,7 +25,8 @@ namespace FarAwayHome.Gameplay
         UnityEngine.AI.NavMeshPath mayFollowPath;
         Vector3 mayFollowPoint, portalCheckpoint;
 
-        internal bool IsInvasionTransport(FAHHoverbike bike) => invasionBike == bike && phase == Phase.Portals;
+        internal bool IsInvasionTransport(FAHHoverbike bike) => invasionBike == bike && phase == Phase.Portals ||
+            ShadowsActive && shadowsStage == ShadowsStage.Travel && shadowsBike == bike;
 
         void BeginPortalCampaign()
         {

@@ -812,7 +812,7 @@ namespace FarAwayHome.Gameplay
             Cursor.visible = false;
             ResetDogfight();
             SetPhase(Phase.Dogfight);
-            BeginFirstOrbitCloseup();
+            if (!ShadowsActive) BeginFirstOrbitCloseup();
         }
 
         GameObject firstOrbitStage;
@@ -949,6 +949,7 @@ namespace FarAwayHome.Gameplay
             leadJet.gameObject.SetActive(true);
             enemyJet.gameObject.SetActive(true);
             RestartAssaultFlight();
+            ResetShadowsEscort();
             SetFlightCamera(arrivalHeading);
         }
 
@@ -1028,12 +1029,12 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             float t = flightTime;
-            if (!pursuitLinePlayed && t > .85f && Time.unscaledTime >= subtitleUntil)
+            if (!ShadowsActive && !pursuitLinePlayed && t > .85f && Time.unscaledTime >= subtitleUntil)
             {
                 pursuitLinePlayed = true;
                 Speak("norman_give_up", "Commander", "You have no chance. Give up.");
             }
-            else if (!finalThreatPlayed && enemyHull < CommanderHull * .5f && Time.unscaledTime >= subtitleUntil)
+            else if (!ShadowsActive && !finalThreatPlayed && enemyHull < CommanderHull * .5f && Time.unscaledTime >= subtitleUntil)
             {
                 finalThreatPlayed = true;
                 Speak("norman_final", "Commander", "I'll kill you all.");
@@ -1068,8 +1069,10 @@ namespace FarAwayHome.Gameplay
                 focusJet = closest != null ? closest.Ship : null;
             }
             TickAssaultJets(dt);
+            TickShadowsEscort(dt);
             if (urbanSortie) TickStreetBattle();
             TickBolts(dt);
+            if (fighterDestroyed) { ClearBolts(); return; }
 
             if (enemyHull <= 0f && !flightLeaderLost)
             {
@@ -1080,6 +1083,7 @@ namespace FarAwayHome.Gameplay
             if (enemyHull <= 0f && ActiveEscortCount() == 0)
             {
                 ClearBolts();
+                if (ShadowsActive) { AdvanceShadowsAirEscape(); return; }
                 if (urbanSortie) { LeaveCitySortie(); return; }
                 BeginCarrierBoarding();
                 return;
@@ -1208,8 +1212,9 @@ namespace FarAwayHome.Gameplay
                 var bolt = bolts[i];
                 var next = bolt.Position + bolt.Direction * bolt.Speed * dt;
                 bool escortHit = bolt.Friendly && HitFlightEscort(bolt, next);
+                bool kaiHit = HitShadowsKai(bolt, next);
                 bool hit = bolt.Friendly ? escortHit || (enemyHull > 0f && EnemyHullHit(bolt.Position, next)) :
-                    SegmentHits(bolt.Position, next, leadJet.position + Vector3.up, 6.1f);
+                    kaiHit || SegmentHits(bolt.Position, next, leadJet.position + Vector3.up, 6.1f);
                 if (hit)
                 {
                     if (bolt.Friendly && !escortHit)
@@ -1218,7 +1223,7 @@ namespace FarAwayHome.Gameplay
                         if (bolt.Damage > 0f) JetDamageImpact(enemyJet, bolt.Position, next, enemyHull / (urbanSortie ? 310f : CommanderHull));
                         if (bolt.PlayerShot) hitFlashUntil = Time.unscaledTime + .21f;
                     }
-                    else if (!bolt.Friendly && bolt.Damage > 0f && flightTime-rollAt >= .65f)
+                    else if (!bolt.Friendly && !kaiHit && bolt.Damage > 0f && flightTime-rollAt >= .65f)
                     {
                         float absorbed = Mathf.Min(flightShield,bolt.Damage);
                         flightShield -= absorbed; ownHull -= bolt.Damage-absorbed; lastDamage = flightTime;
@@ -1490,10 +1495,13 @@ namespace FarAwayHome.Gameplay
             if (fighterDestroyed)
             {
                 GUI.Box(new Rect(w * .29f, h * .35f, w * .42f, 125f),
-                    "INTERCEPTOR LOST\nR / A  ·  Retry this sortie", caption);
+                    ShadowsEscortActive && shadowsKaiHull <= 0f ? "KAI'S INTERCEPTOR LOST\nR / A · Retry this sortie" :
+                        "INTERCEPTOR LOST\nR / A · Retry this sortie", caption);
                 return true;
             }
-            string theater = urbanSortie ? "GLASS MERIDIAN AIR DEFENSE" : "ORBITAL INTERCEPT";
+            string theater = ShadowsEscortActive
+                ? (urbanSortie ? "NEW EDEN ESCAPE" : "KRON'S ORBITAL PATROL") + $" · KAI HULL {Mathf.CeilToInt(shadowsKaiHull)}%"
+                : urbanSortie ? "GLASS MERIDIAN AIR DEFENSE" : "ORBITAL INTERCEPT";
             GUI.Box(new Rect(w * .26f, 38, w * .48f, 61),
                 $"{theater}\nLeader {Mathf.CeilToInt(Mathf.Max(0f, enemyHull) / (urbanSortie ? 310f : CommanderHull) * 100f)}% · {ActiveEscortCount()} {(urbanSortie ? "strike jets" : "escorts")} remaining", caption);
             GUI.Box(new Rect(22, h - 136, 210, 48), "HULL " + Mathf.CeilToInt(ownHull / FighterHull * 100f) + "%  ·  SHIELD " + Mathf.CeilToInt(flightShield / FlightShieldMax * 100f) + "%", caption);

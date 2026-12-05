@@ -27,6 +27,12 @@ namespace FarAwayHome.Gameplay
 
         internal bool TryGetOpeningCheckpoint(out Vector3 position, out Quaternion rotation)
         {
+            if (ShadowsActive && shadowsCheckpoint != Vector3.zero)
+            {
+                position = shadowsCheckpoint;
+                rotation = shadowsFacing;
+                return true;
+            }
             position = phase == Phase.Portals && portalCheckpoint != Vector3.zero ? portalCheckpoint : battleStart;
             if (phase == Phase.CarrierDeck && carrierDeck) position = CarrierCheckpoint();
             if (phase == Phase.Runway && landingBoardingMarker) position = Ground(landingBoardingMarker.position);

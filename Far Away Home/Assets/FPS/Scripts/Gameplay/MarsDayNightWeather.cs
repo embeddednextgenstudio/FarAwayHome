@@ -264,7 +264,7 @@ namespace FarAwayHome.Gameplay
         float NextClearInterval() { return AverageClearSeconds * Random.Range(.65f,1.35f); }
         void Update()
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying || MarsInvasion.OnShadowsEarth) return;
             if(ShowTerraformingDomes && !domeRoot)BuildTerraformingDomes();
             if(domeRoot && domeRoot.activeSelf!=ShowTerraformingDomes)domeRoot.SetActive(ShowTerraformingDomes);
             float dt = Time.deltaTime;

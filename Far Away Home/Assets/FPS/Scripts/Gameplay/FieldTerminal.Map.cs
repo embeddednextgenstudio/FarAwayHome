@@ -36,6 +36,7 @@ namespace FarAwayHome.Gameplay
         {
             get
             {
+                if (FAHHoverbike.PlayerRide) return FAHHoverbike.PlayerRide.transform.position;
                 if (!UsingMountedView) return Player.transform.position;
                 var view = Camera.main;
                 var orbit = view.GetComponent<MarsRoverOrbitCamera>();
@@ -54,9 +55,10 @@ namespace FarAwayHome.Gameplay
             if (!ownsPause && Time.timeScale <= 0f) return;
             var keyboard = Keyboard.current;
             var pad = Gamepad.current;
-            if (keyboard?.mKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true)
+            if (keyboard?.mKey.wasPressedThisFrame == true || keyboard?.escapeKey.wasPressedThisFrame == true ||
+                pad?.startButton.wasPressedThisFrame == true)
                 SetPage(page == Page.Map ? Page.Closed : Page.Map);
-            else if (page == Page.Map && (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true))
+            else if (page == Page.Map && pad?.buttonEast.wasPressedThisFrame == true)
                 SetPage(Page.Closed);
             UpdateAtlasSelection(pad);
         }
@@ -89,7 +91,7 @@ namespace FarAwayHome.Gameplay
             var invasion = mappedInvasion;
             if (invasion && invasion.CurrentObjective(out var anchor, out objective))
             {
-                title = "Mission 01 · Invasion";
+                title = invasion.UsesShadowsWaypoint ? "Mission 02 · Shadows of Earth" : "Mission 01 · Invasion";
                 return anchor;
             }
             if (Time.unscaledTime >= nextMissionSearch)
@@ -190,6 +192,12 @@ namespace FarAwayHome.Gameplay
         {
             if (routePoints != null && Time.unscaledTime < routeRefresh) return;
             routeRefresh = Time.unscaledTime + 1f;
+            if (mappedInvasion && mappedInvasion.UsesShadowsAccessLane(target))
+            {
+                routed = true;
+                routePoints = new[] { origin, target };
+                return;
+            }
             navRoute ??= new NavMeshPath();
             routed = NavMesh.SamplePosition(origin, out var from, 7f, NavMesh.AllAreas) &&
                 NavMesh.SamplePosition(target, out var to, 7f, NavMesh.AllAreas) &&
@@ -213,7 +221,7 @@ namespace FarAwayHome.Gameplay
 
         void DrawNavigation()
         {
-            if (!RouteTarget(out var target, out var label)) return;
+            if (!RouteTarget(out var target, out var label) || (mappedInvasion && mappedInvasion.UsesShadowsWaypoint)) return;
             var view = Camera.main;
             if (!view) return;
             var origin = NavigationPosition;

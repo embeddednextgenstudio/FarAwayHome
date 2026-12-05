@@ -93,7 +93,8 @@ namespace FarAwayHome.Gameplay
         void Initialize()
         {
             if (m_Initialized) return;
-            TextureWidth = InvasionGraphicsBudget.Reduced ? 256 : Mathf.Clamp(TextureWidth, 256, 384);
+            TextureWidth = InvasionGraphicsBudget.ShadowsReduced ? 192 :
+                InvasionGraphicsBudget.Reduced ? 256 : Mathf.Clamp(TextureWidth, 256, 384);
             TextureHeight = TextureWidth * 9 / 16;
             m_Texture = new RenderTexture(TextureWidth, TextureHeight, 16, RenderTextureFormat.ARGB32)
             {
@@ -180,7 +181,9 @@ namespace FarAwayHome.Gameplay
                 m_NextCapture = 0;
                 return;
             }
-            if (m_Camera.enabled) m_NextCapture = now + (InvasionGraphicsBudget.Reduced ? .14 : CaptureInterval);
+            if (m_Camera.enabled)
+                m_NextCapture = now + (InvasionGraphicsBudget.ShadowsReduced ? .33 :
+                    InvasionGraphicsBudget.Reduced ? .14 : CaptureInterval);
             m_Camera.fieldOfView = IsOrbitalComms ? 35f : SelfieFieldOfView;
             m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
             m_Camera.clearFlags = IsOrbitalComms ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;

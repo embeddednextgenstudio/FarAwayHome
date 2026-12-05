@@ -68,6 +68,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (ShipNavigationOpen) { TickStarMap(); return; }
+            if (UsingMountedView) return;
             if(unifiedInput && unifiedInput.IsRebinding)
             {
                 if(Gamepad.current?.buttonEast.wasPressedThisFrame==true) unifiedInput.CancelBindingOverride();

@@ -57,7 +57,7 @@ namespace FarAwayHome.Gameplay
 
             float x = Mathf.Clamp(point.x, .08f, .92f) * Screen.width;
             float y = (1f - Mathf.Clamp(point.y, .14f, .83f)) * Screen.height;
-            float meters = Vector3.Distance(InvasionGroundPosition, marker.position);
+            float meters = Vector3.Distance(ShadowsActive ? ShadowsGroundPoint : InvasionGroundPosition, marker.position);
             objectiveMarkerStyle ??= new GUIStyle(GUI.skin.box)
             {
                 alignment = TextAnchor.MiddleCenter, fontSize = 22, fontStyle = FontStyle.Bold,

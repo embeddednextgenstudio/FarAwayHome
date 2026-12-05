@@ -62,7 +62,7 @@ namespace FarAwayHome.Gameplay
                 enemyJet.localPosition = new Vector3(51f, 82f, -31f);
             }
 
-            int count = urbanSortie ? 4 : 6;
+            int count = ShadowsActive ? (urbanSortie ? 3 : 4) : urbanSortie ? 4 : 6;
             for (int i = 0; i < count; i++)
             {
                 var ship = Fighter(earthFighterPrefab, orbit.transform, $"Earth {(urbanSortie ? "strike jet" : "fleet escort")} {i + 1}");
@@ -145,12 +145,14 @@ namespace FarAwayHome.Gameplay
                     ship.localRotation = Quaternion.RotateTowards(ship.localRotation, banking, 105f * dt);
                     ship.localPosition += ship.localRotation * Vector3.forward * (urbanSortie ? 26f : 31f) * dt;
                 }
-                var target = leadJet.position - ship.position;
+                var quarry = ShadowsEscortActive && shadowsKaiJet && plane.Offset > 1f && plane.Offset < 4f
+                    ? shadowsKaiJet : leadJet;
+                var target = quarry.position - ship.position;
                 if (flightTime < plane.ShotAt || target.sqrMagnitude > 110f * 110f) continue;
                 plane.ShotAt = flightTime + 2.8f + plane.Offset * .19f;
                 FireBolt(ship.position + ship.forward * 4f, target.normalized, false, 114f, 6f);
             }
-            if (!urbanSortie || flightTime < nextCityStrike || ActiveEscortCount() == 0) return;
+            if (ShadowsActive || !urbanSortie || flightTime < nextCityStrike || ActiveEscortCount() == 0) return;
             nextCityStrike = flightTime + 5.5f;
             var strafe = airSquad.Find(plane => plane.Hull > 0f && plane.Ship);
             Vector3 targetGround = ChooseStrikePoint(strikeIndex++);

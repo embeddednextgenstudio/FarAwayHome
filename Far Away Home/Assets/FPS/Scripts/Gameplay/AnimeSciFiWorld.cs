@@ -37,6 +37,7 @@ namespace FarAwayHome.Gameplay
         static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name is not ("Main_Scene" or "MainScene" or "IntroMenu")) return;
+            if (scene.name == "Main_Scene" && FreeRoamSession.ShadowsLaunchRequested) return;
             var shader = Resources.Load<Shader>(ResourceName);
             if (!shader || !shader.isSupported) return;
             var root = new GameObject("Anime sci-fi world materials");

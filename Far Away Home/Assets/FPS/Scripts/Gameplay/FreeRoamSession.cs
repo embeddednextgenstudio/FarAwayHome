@@ -58,15 +58,30 @@ namespace FarAwayHome.Gameplay
         NeonMoonBedroom playerBedroom;
         Health health;
         bool ready, resetting, confirmReset, saveReadOnly, homecomingRun;
-        public enum MissionChapter { FullMission, StreetBattle, BreachGates, Airstrip, Orbit, Carrier, Recovery, Epilogue }
+        public enum MissionChapter { FullMission, StreetBattle, BreachGates, Airstrip, Orbit, Carrier, Recovery, Epilogue, ShadowsOfEarth }
 
         static bool homecomingRequested, reopenChapters;
         static MissionChapter chapterRequested;
         internal static bool InvasionLaunchRequested => homecomingRequested;
+        internal static bool ShadowsLaunchRequested => homecomingRequested && chapterRequested == MissionChapter.ShadowsOfEarth;
+        public static bool HasShadowsCheckpoint => PlayerPrefs.HasKey(MarsInvasion.ShadowsCheckpointKey);
+
+        public static void ResetShadowsCheckpoint()
+        {
+            PlayerPrefs.DeleteKey(MarsInvasion.ShadowsCheckpointKey);
+            PlayerPrefs.DeleteKey(MarsInvasion.ShadowsEvidenceKey);
+            PlayerPrefs.Save();
+        }
+
+        internal static void ReturnToMissionMenu()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadSceneAsync("IntroMenu");
+        }
 
         public static void RequestHomecoming(bool selected, MissionChapter chapter = MissionChapter.FullMission)
         {
-            if (selected) InvasionGraphicsBudget.PrepareLaunch();
+            if (selected) InvasionGraphicsBudget.PrepareLaunch(chapter == MissionChapter.ShadowsOfEarth);
             homecomingRequested = selected;
             chapterRequested = selected ? chapter : MissionChapter.FullMission;
         }
@@ -100,6 +115,7 @@ namespace FarAwayHome.Gameplay
         void Start()
         {
             if (!Player || !ClinicBed) return;
+            bool shadowsRun = gameObject.scene.name == "Main_Scene" && !Campaign && ShadowsLaunchRequested;
             var armory = CityWeaponCatalog.Current;
             if (armory) WeaponCatalog = new List<WeaponEntry>(armory.Weapons).ToArray();
             if (TryGetComponent<FreeRoamEconomy>(out var economy))
@@ -109,7 +125,7 @@ namespace FarAwayHome.Gameplay
             if (gameObject.scene.name == "Main_Scene")
             {
                 VehicleTeamTravel.ParkSoloFleet();
-                AtlantisApartment.InstallExistingHomes(this);
+                if (!shadowsRun) AtlantisApartment.InstallExistingHomes(this);
             }
             foreach (var pickup in FindObjectsByType<Pickup>(FindObjectsInactive.Include))
                 if (pickup.gameObject.scene == gameObject.scene) pickups[SceneKey(pickup.transform)] = pickup;
@@ -122,7 +138,7 @@ namespace FarAwayHome.Gameplay
                 homecomingRun = homecomingRequested && !Campaign;
                 if (homecomingRun) chapter = chapterRequested;
                 RequestHomecoming(false);
-                InstallCombatPickups();
+                if (!shadowsRun) InstallCombatPickups();
             }
 
             if (homecomingRun)
@@ -145,11 +161,14 @@ namespace FarAwayHome.Gameplay
             }
             if (gameObject.scene.name == "Main_Scene")
             {
-                CitySecurityPatrol.Install(this);
-                CityDistrictAmenities.Install(this);
+                if (!shadowsRun)
+                {
+                    CitySecurityPatrol.Install(this);
+                    CityDistrictAmenities.Install(this);
+                    playerBedroom = NeonMoonBedroom.Install(this);
+                }
                 SquadEquipment.Install(this,Player);
                 MarsScore.Install(this);
-                playerBedroom = NeonMoonBedroom.Install(this);
             }
             ready = true;
             nextSave = Time.unscaledTime + 8f;

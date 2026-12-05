@@ -150,7 +150,7 @@ namespace FarAwayHome.Gameplay
             vehicleInput?.SetMountedControl(this,GameplayControlContext.Hovercraft);
             mountedInvasion = FindAnyObjectByType<MarsInvasion>();
             m_PlayerControllerEnabled = driver.enabled;
-            bool hasPassengerSeat = !SoloVariant && PassengerSeat.Seat && PassengerSeat.Seat != DriverSeat.Seat &&
+            bool hasPassengerSeat = !SoloVariant && (!mountedInvasion || !mountedInvasion.UsesShadowsHovercraft(this)) && PassengerSeat.Seat && PassengerSeat.Seat != DriverSeat.Seat &&
                 (PassengerSeat.Seat.position - DriverSeat.Seat.position).sqrMagnitude >= .65f * .65f;
             var invited = mountedInvasion && hasPassengerSeat ? mountedInvasion.PickupAlly : null;
             Vector3 boardingPoint = IsMissionBoarding ? transform.position : driver.transform.position;

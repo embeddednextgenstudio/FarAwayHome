@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion : MonoBehaviour
     {
-        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Boarding, CarrierDeck, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol, RecorderAnalysis }
+        enum Phase { Waiting, OpeningFailed, Cutscene, Battle, Portals, Disarm, Brawl, HoverIntro, HoverPursuit, Runway, Launching, Ascent, Dogfight, Boarding, CarrierDeck, Victory, OrbitCruise, Landing, Debrief, Recovery, RecorderReveal, Patrol, RecorderAnalysis, Shadows }
         internal const string Prologue =
             "When a nuclear strike hit New York, millions lost their homes. Some left Earth for Mars, hoping to start over.\n\n" +
             "They built cities under a red sky. For a time, the colonies believed the war was behind them.\n\n" +
@@ -26,10 +26,11 @@ namespace FarAwayHome.Gameplay
             ("Redstone", new Vector3(192, -12.31f, -93))
         };
         internal static bool CapturesInput { get; private set; }
+        internal static bool OnShadowsEarth => streetDirector && streetDirector.shadowsEarthActive;
         internal static Camera EnvironmentCamera => streetDirector && streetDirector.isActiveAndEnabled
             ? streetDirector.cinema : null;
         internal static bool SuppressSurfaceWeather => streetDirector && streetDirector.isActiveAndEnabled &&
-            (streetDirector.orbitalView || streetDirector.freeInSpace ||
+            (streetDirector.orbitalView || streetDirector.freeInSpace || streetDirector.shadowsEarthActive ||
              streetDirector.phase is Phase.Ascent or Phase.Boarding or Phase.CarrierDeck or Phase.Victory or Phase.OrbitCruise);
         internal static bool PreventsRest(Vector3 position) =>
             StreetBattleAt(position) || (streetDirector && streetDirector.phase == Phase.CarrierDeck &&
@@ -113,7 +114,7 @@ namespace FarAwayHome.Gameplay
             director.soldierModel = cast.Guard;
             director.civilianModel = Resources.Load<GameObject>("WorldAdditions/invasion-civilian");
             director.cast = cast;
-            director.LoadEnemyAudio();
+            if (chapter != FreeRoamSession.MissionChapter.ShadowsOfEarth) director.LoadEnemyAudio();
             director.groundGunfire = director.gameObject.AddComponent<InvasionGunfire>();
             director.groundGunfire.Player = session.Player.GetComponent<PlayerWeaponsManager>();
             director.mission = mission;
@@ -130,6 +131,7 @@ namespace FarAwayHome.Gameplay
         {
             point = null;
             label = null;
+            if (phase == Phase.Shadows) return ShadowsObjective(out point, out label);
             if (phase == Phase.Battle)
             {
                 if (rooftopStarted) return RooftopObjective(out point, out label);
@@ -241,9 +243,11 @@ namespace FarAwayHome.Gameplay
         {
             if (!player) return;
             if (chapter != FreeRoamSession.MissionChapter.FullMission &&
-                (Keyboard.current?.f7Key.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true))
+                (Keyboard.current?.f7Key.wasPressedThisFrame == true ||
+                 !ShadowsActive && Gamepad.current?.startButton.wasPressedThisFrame == true))
             {
-                FreeRoamSession.ReturnToChapterMenu();
+                if (ShadowsActive) FreeRoamSession.ReturnToMissionMenu();
+                else FreeRoamSession.ReturnToChapterMenu();
                 return;
             }
             if (freeJet) { TickFreeJet(); return; }
@@ -253,6 +257,10 @@ namespace FarAwayHome.Gameplay
                         Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
             switch (phase)
             {
+                case Phase.Shadows:
+                    TickShadowsSanctuary();
+                    TickShadowsOfEarth();
+                    break;
                 case Phase.Waiting:
                     if (elapsed > .3f) StartOpeningOnce();
                     break;
@@ -294,7 +302,15 @@ namespace FarAwayHome.Gameplay
                 case Phase.RecorderAnalysis: TickRecorderAnalysis(); break;
                 case Phase.Recovery: TickMeridianRecovery(); break;
                 case Phase.RecorderReveal: TickRecorderReveal(elapsed, skip); break;
-                case Phase.Patrol: TickPatrol(); break;
+                case Phase.Patrol:
+                    if (chapter == FreeRoamSession.MissionChapter.FullMission && mission && mission.Finished &&
+                        (Keyboard.current?.f8Key.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true))
+                    {
+                        FreeRoamSession.RequestHomecoming(true, FreeRoamSession.MissionChapter.ShadowsOfEarth);
+                        UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Main_Scene");
+                    }
+                    else TickPatrol();
+                    break;
             }
         }
 
@@ -304,7 +320,8 @@ namespace FarAwayHome.Gameplay
         {
             try
             {
-                if (chapter == FreeRoamSession.MissionChapter.FullMission) BeginOpening();
+                if (ShadowsActive) BeginShadowsOfEarth();
+                else if (chapter == FreeRoamSession.MissionChapter.FullMission) BeginOpening();
                 else BeginSelectedChapter();
             }
             catch (Exception error)
@@ -1263,6 +1280,7 @@ namespace FarAwayHome.Gameplay
             ReleaseRaidVisors();
             ReleaseIncidentMaterials();
             ReleaseCityRecovery();
+            ReleaseShadows();
             ReleasePortalCampaign();
             if (maxCarrierGun) Destroy(maxCarrierGun.gameObject);
             foreach (var material in carrierSurfaces) if (material) Destroy(material);
@@ -1273,8 +1291,11 @@ namespace FarAwayHome.Gameplay
             if (homeFade > 0f) { DrawHomeFade(); return; }
             if (chapter != FreeRoamSession.MissionChapter.FullMission)
                 GUI.Box(new Rect((Screen.width - 250f) * .5f, Screen.height - 30f, 250f, 25f),
-                    "F7 / Menu · Return to chapters");
+                    ShadowsActive ? "F7 · Return to title" : "F7 / Menu · Return to chapters");
             if (freeJet) { DrawFreeJet(); return; }
+            if (phase == Phase.Shadows) { DrawShadowsMission(); return; }
+            if (phase == Phase.Patrol && chapter == FreeRoamSession.MissionChapter.FullMission && mission && mission.Finished)
+                ReadableGameText.DrawNotice("F8 / Menu · Continue to Mission 02", .155f);
             if (squadArrivalRoot)
             {
                 DrawVoiceCaption();

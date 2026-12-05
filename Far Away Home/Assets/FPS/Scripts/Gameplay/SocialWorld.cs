@@ -40,7 +40,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         static void Loaded(Scene scene,LoadSceneMode mode)
         {
-            if(scene.name!="Main_Scene"||FindAnyObjectByType<SocialWorld>())return;
+            if(scene.name!="Main_Scene"|| FreeRoamSession.ShadowsLaunchRequested || FindAnyObjectByType<SocialWorld>())return;
             var prefab=Resources.Load<GameObject>("SocialResidents");
             if(prefab)Instantiate(prefab).name="Glass Meridian · named residents";
         }
