@@ -5,14 +5,15 @@ using UnityEngine.Rendering;
 
 namespace FarAwayHome.Gameplay
 {
-    internal sealed class LakeFishing : MonoBehaviour
+    internal sealed partial class LakeFishing : MonoBehaviour
     {
         const float Range = 2.2f;
         const float CastSeconds = .65f;
-        const float BiteSeconds = 1.8f;
+        const float BiteSeconds = 2.4f;
         const float ReelSeconds = 1.05f;
 
-        enum Phase { Ready, Casting, Waiting, Bite, Reeling }
+        enum Phase { Ready, Casting, Waiting, Bite, Reeling, Catch }
+        static LakeFishing spot;
 
         LakeWaves lake;
         FreeRoamSession session;
@@ -27,7 +28,18 @@ namespace FarAwayHome.Gameplay
         float started, deadline, nextBind, noticeUntil;
         string notice;
 
-        internal void Configure(LakeWaves waves) => lake = waves;
+        internal void Configure(LakeWaves waves, GameObject[] fish, AnimationClip[] swim)
+        {
+            lake = waves;
+            fishModels = fish;
+            fishAnimations = swim;
+            spot = this;
+        }
+
+        internal static bool ReservesInteraction(LakeWaves waves, Vector3 position) =>
+            spot && spot.isActiveAndEnabled && spot.lake == waves && spot.CanFish() &&
+            (spot.phase != Phase.Ready || spot.player.IsGrounded) &&
+            (position - spot.transform.position).sqrMagnitude <= Range * Range;
 
         void Update()
         {
@@ -53,8 +65,7 @@ namespace FarAwayHome.Gameplay
                         Advance(Phase.Waiting, Random.Range(2.6f, 6f));
                         break;
                     case Phase.Waiting:
-                        Advance(Phase.Bite, BiteSeconds);
-                        InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
+                        SignalBite();
                         break;
                     case Phase.Bite:
                         Finish("The fish got away.");
@@ -63,9 +74,12 @@ namespace FarAwayHome.Gameplay
                         if (economy.TryKeepLakeCatch())
                         {
                             InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
-                            Finish("Caught a Lake Helix fish · Added to inventory");
+                            Advance(Phase.Catch, 2.25f);
                         }
                         else Finish("The fish slipped free.");
+                        return;
+                    case Phase.Catch:
+                        ResetCast();
                         return;
                 }
             }
@@ -81,20 +95,23 @@ namespace FarAwayHome.Gameplay
             player = session.Player;
             if (!player || !player.TryGetComponent(out input)) return;
             input.RegisterContextInteraction(this, transform, "Fish at Lake Helix", Range, 25,
-                () => CanFish() && phase != Phase.Reeling, Use, requiresFocus: false);
+                () => CanFish() && (phase != Phase.Ready || player.IsGrounded) &&
+                    phase is not (Phase.Reeling or Phase.Catch), Use, requiresFocus: false);
         }
 
         bool CanFish() => lake && session && session.CanManageSaves && economy && player &&
-            player.isActiveAndEnabled && player.IsGrounded && !player.IsSwimming && !player.PickupSeat &&
+            player.isActiveAndEnabled && !player.IsSwimming && !player.PickupSeat &&
             Time.timeScale > 0f && !FieldTerminal.CapturesInput && !PhotoMode.CapturesInput &&
-            !DialogueCloseUp.IsActive && !LeisureVenue.IsActive && !PlayerCompanionActivities.IsActive &&
+            !DialogueCloseUp.IsActive && !LeisureVenue.IsActive && !LakeRaceIntroduction.IsActive &&
+            !PlayerCompanionActivities.IsActive &&
             !MarsInvasion.CapturesInput && !MarsInvasion.PreventsRest(transform.position);
 
         bool InRange() => (player.transform.position - transform.position).sqrMagnitude <= Range * Range;
 
         void Use()
         {
-            if (!CanFish() || !InRange()) return;
+            if (!CanFish() || !InRange() || (phase == Phase.Ready && !player.IsGrounded)) return;
+            if (phase == Phase.Waiting && Time.time >= deadline) SignalBite();
             switch (phase)
             {
                 case Phase.Ready:
@@ -104,6 +121,7 @@ namespace FarAwayHome.Gameplay
                         + transform.right * Random.Range(-1.3f, 1.3f), .89f);
                     rod.enabled = line.enabled = true;
                     bobber.gameObject.SetActive(true);
+                    hook.gameObject.SetActive(true);
                     Advance(Phase.Casting, CastSeconds);
                     DrawTackle();
                     break;
@@ -111,10 +129,20 @@ namespace FarAwayHome.Gameplay
                     Finish("Too early. Wait for the float to dip.");
                     break;
                 case Phase.Bite:
-                    if (Time.time < deadline) Advance(Phase.Reeling, ReelSeconds);
+                    if (Time.time < deadline)
+                    {
+                        PrepareCatchVisual();
+                        Advance(Phase.Reeling, ReelSeconds);
+                    }
                     else Finish("The fish got away.");
                     break;
             }
+        }
+
+        void SignalBite()
+        {
+            Advance(Phase.Bite, BiteSeconds);
+            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
         }
 
         void Advance(Phase next, float seconds)
@@ -137,6 +165,8 @@ namespace FarAwayHome.Gameplay
             if (rod) rod.enabled = false;
             if (line) line.enabled = false;
             if (bobber) bobber.gameObject.SetActive(false);
+            if (hook) hook.gameObject.SetActive(false);
+            ClearCatchVisual();
         }
 
         bool EnsureTackle()
@@ -160,7 +190,8 @@ namespace FarAwayHome.Gameplay
             model.GetComponent<MeshRenderer>().sharedMaterial = floatMaterial;
             bobber = model.transform;
             bobber.SetParent(transform, false);
-            bobber.localScale = new Vector3(.14f, .24f, .14f);
+            bobber.localScale = new Vector3(.095f, .20f, .095f);
+            BuildHook();
             return true;
         }
 
@@ -185,7 +216,7 @@ namespace FarAwayHome.Gameplay
             Vector3 grip = transform.TransformPoint(new Vector3(.36f, .91f, .25f));
             Vector3 tip = grip + transform.forward * 1.62f + Vector3.up * .74f;
             float elapsed = Time.time - started;
-            bool hooked = phase is Phase.Bite or Phase.Reeling;
+            bool hooked = phase is Phase.Bite or Phase.Reeling or Phase.Catch;
             if (hooked) tip.y -= .21f + .08f * Mathf.Sin(elapsed * 17f);
             rod.SetPosition(0, grip);
             rod.SetPosition(1, Vector3.Lerp(grip, tip, .60f) + Vector3.up * .10f);
@@ -203,12 +234,17 @@ namespace FarAwayHome.Gameplay
             {
                 target.y -= .14f + .09f * Mathf.Sin(elapsed * 19f);
             }
-            else if (phase == Phase.Reeling)
+            else if (phase is Phase.Reeling or Phase.Catch)
             {
-                target = Vector3.Lerp(water, grip, Mathf.SmoothStep(0f, 1f, elapsed / ReelSeconds));
+                Vector3 landing = grip + transform.forward * .76f + Vector3.up * .15f;
+                float progress = phase == Phase.Catch ? 1f : Mathf.SmoothStep(0f, 1f, elapsed / ReelSeconds);
+                target = Vector3.Lerp(water, landing, progress);
             }
 
             bobber.position = target;
+            hook.SetPositionAndRotation(target - Vector3.up * .16f,
+                transform.rotation * Quaternion.Euler(0f, 17f * Mathf.Sin(Time.time * 4f), 0f));
+            PoseCatchVisual(elapsed);
             line.SetPosition(0, tip);
             line.SetPosition(1, Vector3.Lerp(tip, target, .54f) - Vector3.up * (hooked ? .035f : .23f));
             line.SetPosition(2, target);
@@ -224,6 +260,7 @@ namespace FarAwayHome.Gameplay
         {
             if (material) Destroy(material);
             if (floatMaterial) Destroy(floatMaterial);
+            ReleaseTackle();
         }
 
         void OnGUI()
@@ -236,6 +273,7 @@ namespace FarAwayHome.Gameplay
                 Phase.Waiting => "Watch the float. Wait for a bite.",
                 Phase.Bite => $"{key} · Hook the fish!",
                 Phase.Reeling => "Reeling in…",
+                Phase.Catch => "Caught a Lake Helix fish · Added to inventory",
                 _ when Time.unscaledTime < noticeUntil => notice,
                 _ when input.OwnsContextInteraction(this) => $"{key} · Cast line",
                 _ => null

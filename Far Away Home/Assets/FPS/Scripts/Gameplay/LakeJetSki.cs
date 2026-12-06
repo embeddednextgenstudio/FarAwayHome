@@ -41,6 +41,8 @@ namespace FarAwayHome.Gameplay
         bool m_Braking, m_PlayerControllerEnabled;
         int m_LastExitFrame = -1;
         GUIStyle m_PromptStyle;
+        PlayerInputHandler boardingInput;
+        float nextBoardingBind;
 
         public bool IsDriving => m_Player != null;
         public float CurrentSpeed => m_Speed;
@@ -70,7 +72,11 @@ namespace FarAwayHome.Gameplay
                             (pad != null && pad.buttonSouth.wasPressedThisFrame);
             if (!IsDriving)
             {
-                if (interact && TryGetDriver(out var driver)) Enter(driver);
+                if (!boardingInput && Time.unscaledTime >= nextBoardingBind)
+                {
+                    nextBoardingBind = Time.unscaledTime + .5f;
+                    BindBoarding();
+                }
                 return;
             }
             if((keyboard?.rKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true)&&Course){if(Course.Racing||Course.CountingDown)Course.CancelRace();else Course.StartRace();}
@@ -97,15 +103,29 @@ namespace FarAwayHome.Gameplay
 
         static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
 
+        void BindBoarding()
+        {
+            var player = FindAnyObjectByType<PlayerCharacterController>();
+            if (!player || player.gameObject.scene != gameObject.scene ||
+                !player.TryGetComponent(out boardingInput)) return;
+            boardingInput.RegisterContextInteraction(this, transform, "Ride jet ski", EnterDistance, 19,
+                () => TryGetDriver(out _), () =>
+                {
+                    if (TryGetDriver(out var driver)) Enter(driver);
+                }, requiresFocus: false);
+        }
+
         bool TryGetDriver(out CharacterController driver)
         {
             driver = null;
-            if (PhotoMode.CapturesInput || Time.frameCount == m_LastExitFrame) return false;
+            if (IsDriving || AIRacer || CinematicControl || LakeRaceIntroduction.IsActive ||
+                PhotoMode.CapturesInput || Time.frameCount == m_LastExitFrame) return false;
             var camera = Camera.main;
             if (!camera || (camera.transform.position - transform.position).sqrMagnitude > EnterDistance * EnterDistance) return false;
             driver = camera.GetComponentInParent<CharacterController>();
             return driver && driver.TryGetComponent<PlayerInputHandler>(out var input) &&
-                input.CanProcessInput() && !input.ActivityCapturesInput;
+                input.CanProcessInput() && !input.ActivityCapturesInput &&
+                !LakeFishing.ReservesInteraction(Lake, driver.transform.position);
         }
 
         public void Enter(CharacterController driver)
@@ -189,12 +209,12 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (LakeRaceIntroduction.IsActive || AIRacer || PhotoMode.IsActive || (!IsDriving && !TryGetDriver(out _))) return;
+            if (LakeRaceIntroduction.IsActive || AIRacer || PhotoMode.IsActive || (!IsDriving && (!boardingInput || !boardingInput.OwnsContextInteraction(this)))) return;
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             float uiScale=Mathf.Clamp(Screen.height/900f,.7f,1.8f);m_PromptStyle.fontSize=Mathf.RoundToInt(20*uiScale);
             string hint = IsDriving
                 ? "R / X · Race or cancel    Space / B · Brake    E / A · Return to dock"
-                : "E / A · Ride jet ski";
+                : $"{boardingInput.BindingName(UnifiedControl.Interact, boardingInput.UsesGamepad)} · Ride jet ski";
             GUI.Box(new Rect((Screen.width - 760f*uiScale) * .5f, Screen.height - 74f*uiScale, 760f*uiScale, 40f*uiScale), hint, m_PromptStyle);
         }
     }

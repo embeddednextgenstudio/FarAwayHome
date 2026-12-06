@@ -754,7 +754,7 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      fishingSpot = Point("Lake Helix fishing spot", transform.InverseTransformPoint(position));
      Vector3 towardsWater = Vector3.ProjectOnPlane(lake.transform.position - position, Vector3.up);
      fishingSpot.rotation = Quaternion.LookRotation(towardsWater);
-     fishingSpot.gameObject.AddComponent<LakeFishing>().Configure(lake);
+     fishingSpot.gameObject.AddComponent<LakeFishing>().Configure(lake, Fish, FishSwim);
  }
 
  void SpawnSocialResidents()
