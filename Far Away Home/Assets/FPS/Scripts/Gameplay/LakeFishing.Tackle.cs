@@ -101,7 +101,7 @@ namespace FarAwayHome.Gameplay
         Vector3 PoseRodDisplay(Vector3 grip, Vector3 fallbackTip, float elapsed)
         {
             rodDisplay.SetPositionAndRotation(grip, Quaternion.LookRotation(fallbackTip - grip));
-            bool reeling = phase is Phase.Reeling or Phase.Catch;
+            bool reeling = phase is Phase.Reeling or Phase.Landing or Phase.Catch;
             var clip = importedTake ? importedTake : reeling && reelClip ? reelClip : castClip;
             if (clip && rodAnimator) SampleRod(clip, elapsed);
             if (rodGrip) rodDisplay.position += grip - rodGrip.position;
@@ -129,7 +129,8 @@ namespace FarAwayHome.Gameplay
                 progress = phase switch
                 {
                     Phase.Casting => Mathf.Lerp(0f, CastEndOfTake, elapsed / CastSeconds),
-                    Phase.Reeling => Mathf.Lerp(CastEndOfTake, 1f, elapsed / ReelSeconds),
+                    Phase.Reeling => Mathf.Lerp(CastEndOfTake, .92f, reelProgress),
+                    Phase.Landing => Mathf.Lerp(.92f, 1f, elapsed / ReelSeconds),
                     Phase.Catch => 1f,
                     _ => CastEndOfTake
                 };
@@ -139,7 +140,8 @@ namespace FarAwayHome.Gameplay
                 progress = phase switch
                 {
                     Phase.Casting => elapsed / CastSeconds,
-                    Phase.Reeling when reelClip => elapsed / ReelSeconds,
+                    Phase.Reeling when reelClip => reelProgress,
+                    Phase.Landing when reelClip => 1f,
                     _ => 1f
                 };
             }
@@ -225,7 +227,9 @@ namespace FarAwayHome.Gameplay
         {
             ClearCatchVisual();
             if (fishModels == null || fishModels.Length == 0) return;
-            int index = Random.Range(0, fishModels.Length);
+            int index = species % fishModels.Length;
+            if (!fishModels[index]) index = System.Array.FindIndex(fishModels, model => model);
+            if (index < 0) return;
             var prefab = fishModels[index];
             if (!prefab) return;
 
@@ -250,7 +254,7 @@ namespace FarAwayHome.Gameplay
             if (size > .001f)
             {
                 model.transform.position += catchVisual.position - bounds.center;
-                catchVisual.localScale = Vector3.one * (.43f / size);
+                catchVisual.localScale = Vector3.one * (Mathf.Clamp(.38f + weight * .09f, .43f, 1.05f) / size);
             }
 
             if (fishAnimations == null || index >= fishAnimations.Length || !fishAnimations[index]) return;

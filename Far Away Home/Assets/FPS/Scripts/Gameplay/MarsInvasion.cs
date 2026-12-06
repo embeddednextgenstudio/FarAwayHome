@@ -30,8 +30,8 @@ namespace FarAwayHome.Gameplay
         internal static bool ShadowsOutsideMeridian => streetDirector && streetDirector.ShadowsActive &&
             (streetDirector.phase == Phase.Shadows || streetDirector.phase == Phase.Dogfight) &&
             streetDirector.shadowsStage != ShadowsStage.Rooftop;
-        internal static Camera EnvironmentCamera => streetDirector && streetDirector.isActiveAndEnabled
-            ? streetDirector.cinema : null;
+        internal static Camera EnvironmentCamera => streetDirector && streetDirector.isActiveAndEnabled &&
+            streetDirector.cinema && streetDirector.cinema.enabled ? streetDirector.cinema : null;
         internal static bool SuppressSurfaceWeather => streetDirector && streetDirector.isActiveAndEnabled &&
             (streetDirector.orbitalView || streetDirector.freeInSpace || streetDirector.shadowsEarthActive || streetDirector.InsideShadowsVossBase() ||
              streetDirector.phase is Phase.Ascent or Phase.Boarding or Phase.CarrierDeck or Phase.Victory or Phase.OrbitCruise);
@@ -1258,6 +1258,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            ReleaseLunarSite();
             StopCityAssault();
             StopSurfaceCombatAudio();
             EndFirstOrbitCloseup();

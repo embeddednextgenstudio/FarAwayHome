@@ -167,6 +167,12 @@ namespace Unity.FPS.Gameplay
                 (Keyboard.current?.vKey.wasPressedThisFrame == true || IsWeaponBashChordDown);
         }
 
+        internal void RequireFireRelease()
+        {
+            m_FireNeedsRelease = true;
+            m_FireInputWasHeld = false;
+        }
+
         public bool GetFireInputDown()
         {
             return CanProcessGameplayInput() && !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup &&

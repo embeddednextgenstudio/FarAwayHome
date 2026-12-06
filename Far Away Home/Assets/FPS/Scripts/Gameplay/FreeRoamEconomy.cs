@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
             public int startingBalanceVersion;
             public float hunger=100f, solar=2f;
             public FoodState food;
+            public HelixFishingState helixFishing;
             public System.Collections.Generic.List<AllyWallet> allyCredits = new();
             public System.Collections.Generic.List<string> keepWaterClothes = new();
             public bool ownPlayerJacket, ownAllyClothes;

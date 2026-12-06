@@ -45,6 +45,14 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            var economy = FreeRoamEconomy.Instance;
+            bool fieldJacket = economy && economy.Data.playerOutfit == 1;
+            if (fieldJacket)
+            {
+                if (fitted != null) SetSuitVisible(false);
+                return;
+            }
+
             if (fitted == null)
             {
                 if (Time.unscaledTime < retryAt) return;
@@ -53,8 +61,15 @@ namespace FarAwayHome.Gameplay
             }
 
             UpdateJoints();
-            foreach (Renderer renderer in original)
-                if (renderer) renderer.forceRenderingOff = true;
+            SetSuitVisible(true);
+        }
+
+        void SetSuitVisible(bool visible)
+        {
+            foreach (var renderer in fitted)
+                if (renderer) renderer.enabled = visible;
+            foreach (var renderer in original)
+                if (renderer) renderer.forceRenderingOff = visible;
         }
 
         bool TryFit()
@@ -239,6 +254,8 @@ namespace FarAwayHome.Gameplay
     {
         PlayerWeaponsManager weapons;
         Material shell, glove;
+        static readonly Color SuitSleeveColor = new(.78f, .73f, .64f);
+        static readonly Color JacketSleeveColor = new(.18f, .40f, .43f);
 
         internal static void Attach(PlayerWeaponsManager manager)
         {
@@ -250,7 +267,7 @@ namespace FarAwayHome.Gameplay
             root.transform.SetParent(manager.WeaponParentSocket, false);
             var sleeves = root.AddComponent<FAHFirstPersonSpacesuit>();
             sleeves.weapons = manager;
-            sleeves.shell = new Material(shader) { color = new Color(.78f, .73f, .64f) };
+            sleeves.shell = new Material(shader) { color = SuitSleeveColor };
             sleeves.glove = new Material(shader) { color = new Color(.095f, .105f, .115f) };
             int layer = Mathf.RoundToInt(Mathf.Log(manager.FpsWeaponLayer.value, 2));
             if (layer is < 0 or > 31) layer = manager.WeaponParentSocket.gameObject.layer;
@@ -291,6 +308,8 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            var economy = FreeRoamEconomy.Instance;
+            shell.color = economy && economy.Data.playerOutfit == 1 ? JacketSleeveColor : SuitSleeveColor;
             bool visible = weapons && weapons.WeaponCamera && weapons.WeaponCamera.isActiveAndEnabled &&
                 weapons.GetActiveWeapon();
             foreach (Transform part in transform)

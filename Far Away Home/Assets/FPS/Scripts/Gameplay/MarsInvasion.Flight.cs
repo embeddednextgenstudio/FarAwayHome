@@ -46,7 +46,8 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform freeJet;
-        internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet;
+        internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet &&
+            streetDirector.lunarPhase != LunarPhase.OnFoot;
         GameObject freeOrbit, freeDust;
         FreeOrbitAsteroids freeAsteroids;
         Transform miningStation, dockTarget;
@@ -158,7 +159,51 @@ namespace FarAwayHome.Gameplay
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
-            if(freeInSpace&&freeOrbit){var nav=freeOrbit.GetComponent<PlanetaryNavigation>();if(nav&&nav.Tick(freeJet,keys,pad,Time.deltaTime)){BeginFreeTransition(-1);return;}}
+            if (lunarPhase != LunarPhase.None) { TickLunarFlight(keys, pad); return; }
+            if (freeInSpace && freeOrbit && freeOrbit.TryGetComponent<PlanetaryNavigation>(out var nav))
+            {
+                bool requestedDirect = false;
+                var nearbySurface = nav.NearbySurface(freeJet.position);
+                if (Time.timeScale > 0f && !PhotoMode.IsActive)
+                {
+                    bool enter = keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true;
+                    bool reenter = keys?.rKey.wasPressedThisFrame == true;
+                    if (nearbySurface != PlanetaryNavigation.Arrival.None &&
+                        (enter || reenter || pad?.buttonWest.wasPressedThisFrame == true))
+                    {
+                        nav.RequestSurfaceLanding(nearbySurface, true);
+                        requestedDirect = true;
+                    }
+                    else if (reenter && nav.SelectedArrival is PlanetaryNavigation.Arrival.Earth or PlanetaryNavigation.Arrival.Moon)
+                    {
+                        nav.RequestSurfaceLanding(nav.SelectedArrival, false);
+                        requestedDirect = true;
+                    }
+                }
+                var arrival = nav.Tick(freeJet, keys, pad, Time.deltaTime, ReadyLanding);
+                if (arrival is PlanetaryNavigation.Arrival.Moon or PlanetaryNavigation.Arrival.Earth)
+                {
+                    StartLunarApproach();
+                    return;
+                }
+                if (arrival == PlanetaryNavigation.Arrival.Mars) { BeginFreeTransition(-1); return; }
+                var preparing = nav.PreparingSurface;
+                if (landingBody != preparing) ReleaseLunarSite();
+                if (preparing != PlanetaryNavigation.Arrival.None)
+                {
+                    PrepareLunarSite(preparing);
+                    if (Time.timeScale > 0f && !PhotoMode.IsActive &&
+                        (landingBuildError || !lunarReady && Time.unscaledTime - landingBuildStartedAt > 35f))
+                    {
+                        nav.ReportLandingUnavailable($"{preparing} landing area could not load · Press E / A to retry nearby");
+                        ReleaseLunarSite();
+                        return;
+                    }
+                }
+                // A cleared approach holds position until the destination is ready. Holding or
+                // tapping the entry control again does not undo the clearance.
+                if (requestedDirect || nav.LandingRequestPending) return;
+            }
             if(freeInSpace&&miningStation)SonyaRescue.Approach(Vector3.Distance(freeJet.position,miningStation.position),freeJet.position);
             Transform nearby=freeStation;
             if(miningStation&&(!nearby||Vector3.Distance(freeJet.position,miningStation.position)<Vector3.Distance(freeJet.position,nearby.position)))nearby=miningStation;
@@ -206,6 +251,14 @@ namespace FarAwayHome.Gameplay
                 Vector3 marsCenter=freeOrbit.transform.position+new Vector3(0,-650,1150);
                 Vector3 radial=next-marsCenter;
                 if(radial.sqrMagnitude<565f*565f)next=marsCenter+(radial.sqrMagnitude>.01f?radial.normalized:Vector3.up)*565f;
+                Vector3 moonCenter = freeOrbit.transform.TransformPoint(PlanetaryNavigation.MoonOffset);
+                Vector3 lunarRadial = next - moonCenter;
+                if (lunarRadial.sqrMagnitude < 200f * 200f)
+                    next = moonCenter + (lunarRadial.sqrMagnitude > .01f ? lunarRadial.normalized : Vector3.up) * 200f;
+                Vector3 earthCenter = freeOrbit.transform.TransformPoint(PlanetaryNavigation.EarthOffset);
+                Vector3 earthRadial = next - earthCenter;
+                if (earthRadial.sqrMagnitude < 100f * 100f)
+                    next = earthCenter + (earthRadial.sqrMagnitude > .01f ? earthRadial.normalized : Vector3.up) * 100f;
             }
             if(freeInSpace&&freeAsteroids)next=freeAsteroids.AvoidCollision(freeJet.position,next);
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
@@ -248,6 +301,7 @@ namespace FarAwayHome.Gameplay
         }
         void BeginFreeTransition(int direction)
         {
+            ReleaseLunarSite();
             freeTransition=direction;freeTransitionAt=Time.unscaledTime;
             freeTransitionOrigin=freeJet.position;freeTransitionSwitched=false;
             freeTransitionFov=cinema.fieldOfView;
@@ -296,6 +350,7 @@ namespace FarAwayHome.Gameplay
         static readonly Vector3 FreeSunDirection=new Vector3(-.8f,.28f,.55f).normalized;
         void ClearFreeOrbit()
         {
+            ReleaseLunarSite();
             if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;
             foreach(var asset in freeOrbitAssets)if(asset)Destroy(asset);
             freeOrbitAssets.Clear();
@@ -307,13 +362,15 @@ namespace FarAwayHome.Gameplay
             FreeCelestial(root,"Sol",FreeSunDirection*1500f,34f,new Color(1f,.79f,.42f),true,false);
             FreeCelestial(root,"Mercury",new Vector3(-.72f,.22f,.68f).normalized*1450f,1.8f,new Color(.56f,.51f,.46f),true,false);
             FreeCelestial(root,"Venus",new Vector3(-.95f,.12f,.25f).normalized*1400f,3.8f,new Color(.91f,.76f,.51f),true,false);
-            FreeCelestial(root,"Earth",new Vector3(-.35f,.08f,.94f).normalized*6500f,3.2f,new Color(.25f,.53f,.78f),true,false);
+            CreateFreeOrbitEarth(root);
             FreeCelestial(root,"Jupiter",new Vector3(.84f,.07f,-.54f).normalized*1500f,10f,new Color(.81f,.66f,.49f),true,false);
             FreeCelestial(root,"Saturn",new Vector3(.48f,-.04f,.88f).normalized*1550f,7f,new Color(.84f,.74f,.52f),true,false);
             FreeCelestial(root,"Uranus",new Vector3(.2f,.13f,-.98f).normalized*1600f,3f,new Color(.49f,.81f,.85f),true,false);
             FreeCelestial(root,"Neptune",new Vector3(-.42f,-.09f,-.9f).normalized*1650f,2.8f,new Color(.25f,.39f,.8f),true,false);
             FreeCelestial(root,"Phobos",new Vector3(1050,-220,1650),85f,new Color(.43f,.39f,.35f),false,true);
             FreeCelestial(root,"Deimos",new Vector3(-1450,380,1950),48f,new Color(.56f,.51f,.46f),false,true);
+            FreeCelestial(root, PlanetaryNavigation.MoonName, PlanetaryNavigation.MoonOffset, 365f,
+                new Color(.70f, .73f, .77f), false, false);
         }
         Transform FreeCelestial(Transform root,string label,Vector3 position,float diameter,Color tint,bool unlit,bool rocky)
         {
@@ -383,8 +440,11 @@ namespace FarAwayHome.Gameplay
             }
             freeFlightBounds=bounds;
             freeBoundaryReady=true;
-            var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader)return;
             freeDust=new GameObject("Free flight distant Martian dust banks");
+            var terrainMaterial = outer ? outer.sharedMaterial : renderer ? renderer.sharedMaterial : null;
+            BuildFreeTerrainSkirt(bounds, terrainMaterial);
+            BuildFreeTerrainInfill(bounds, terrainMaterial);
+            var shader=Shader.Find("Universal Render Pipeline/Particles/Unlit");if(!shader)return;
             var tex=new Texture2D(64,64,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
             freeDustAssets.Add(tex);
             var pixels=new Color[4096];
@@ -399,7 +459,7 @@ namespace FarAwayHome.Gameplay
             mat.SetFloat("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
             mat.SetFloat("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            BuildFreeTerrainSkirt(bounds,outer?outer.sharedMaterial:renderer?renderer.sharedMaterial:null);
+            
             // The storm follows the actual flight limit, not the distant decorative skirt.
             Bounds storm=freeFlightBounds;
             float ground=bounds.min.y;
@@ -466,6 +526,49 @@ namespace FarAwayHome.Gameplay
             skirt.AddComponent<MeshFilter>().sharedMesh=mesh;
             var mr=skirt.AddComponent<MeshRenderer>();mr.sharedMaterial=source;mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
+        void BuildFreeTerrainInfill(Bounds bounds, Material material)
+        {
+            if (!material) return;
+            // Keep the visual fill below the authored roads, terrain meshes, and lake.
+            const int columns = 48, rows = 32;
+            var vertices = new Vector3[(columns + 1) * (rows + 1)];
+            var uv = new Vector2[vertices.Length];
+            var indices = new int[columns * rows * 6];
+            float ground = bounds.min.y - 12f;
+            for (int z = 0; z <= rows; z++)
+            for (int x = 0; x <= columns; x++)
+            {
+                float px = Mathf.Lerp(bounds.min.x, bounds.max.x, x / (float)columns);
+                float pz = Mathf.Lerp(bounds.min.z, bounds.max.z, z / (float)rows);
+                float edge = Mathf.Min(Mathf.Min(x, columns - x), Mathf.Min(z, rows - z));
+                float fade = Mathf.SmoothStep(0f, 1f, edge / 4f);
+                float relief = (Mathf.PerlinNoise(px * .009f, pz * .012f) - .5f) * 4f;
+                int index = z * (columns + 1) + x;
+                vertices[index] = new Vector3(px, ground + (5f + relief) * fade, pz);
+                uv[index] = new Vector2((px - bounds.center.x) / 110f, (pz - bounds.center.z) / 110f);
+                if (x >= columns || z >= rows) continue;
+                int upper = index + columns + 1;
+                int triangle = (z * columns + x) * 6;
+                indices[triangle] = index;
+                indices[triangle + 1] = upper;
+                indices[triangle + 2] = index + 1;
+                indices[triangle + 3] = index + 1;
+                indices[triangle + 4] = upper;
+                indices[triangle + 5] = upper + 1;
+            }
+
+            var mesh = new Mesh { name = "Mars aerial regolith infill", vertices = vertices, uv = uv, triangles = indices };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            freeDustAssets.Add(mesh);
+            var fill = new GameObject("Mars aerial regolith infill");
+            fill.transform.SetParent(freeDust.transform, false);
+            fill.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var surface = fill.AddComponent<MeshRenderer>();
+            surface.sharedMaterial = material;
+            surface.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         Transform freeStation;
         float freeDockAt=-1f;
         Vector3 freeDockStart;
@@ -607,7 +710,9 @@ namespace FarAwayHome.Gameplay
             if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
             if(freeTransition!=0){DrawFreeTransition();return;}
-            if(freeInSpace&&freeOrbit){var nav=freeOrbit.GetComponent<PlanetaryNavigation>();if(nav)nav.Draw(freeJet);}
+            if (lunarPhase != LunarPhase.None) { DrawLunarFlight(); return; }
+            if (freeInSpace && freeOrbit && freeOrbit.TryGetComponent<PlanetaryNavigation>(out var nav))
+                nav.Draw(freeJet, cinema, ReadyLanding);
             if(freeInSpace&&freeAsteroids&&cinema)OrbitalVisualV2.DrawHUD(freeJet,freeJetSpeed,freeAsteroids.Shields,freeStation,miningStation);
             if(freeInSpace&&miningStation&&cinema){
                 Vector3 delta=miningStation.position-freeJet.position;
@@ -648,7 +753,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
-                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A / X: dock · R: return to Mars" : "Explore orbit · R / X: re-enter Mars") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
+                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A / X: dock · R: return to Mars" : "J / D-pad Down: Earth · N / D-pad Right: destinations · L / D-pad Up: arm · R: re-entry") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
         }
 
         void PreparePursuit()

@@ -483,11 +483,11 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
  [Tooltip("Fishing rod prefab with its grip at the origin, pointing along +Z. Add a RodTip transform to attach the fishing line.")]
  public GameObject FishingRodPrefab;
  public AnimationClip FishingRodCast, FishingRodReel;
- LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building,fishingSpot;
+ LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building,fishingSpot,deepFishingSpot,towBoatDock;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Register(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
  static void Loaded(Scene scene,LoadSceneMode mode){if(scene.name!="Main_Scene"|| FreeRoamSession.ShadowsLaunchRequested || FindAnyObjectByType<LakeResortWorld>())return;var prefab=Resources.Load<LakeResortWorld>("LakeHelixResort");if(prefab)Instantiate(prefab);}
- void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();BuildFishingSpot();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>()); AddBeachCampfire(shore.GetComponent<MeshCollider>());} SpawnSocialResidents();}
- void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});if(skateparkArrival)entries.Add(new FieldTerminal.Location{Name="Helix Skatepark",Point=skateparkArrival});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});if(fishingSpot)entries.Add(new FieldTerminal.Location{Name="Fishing · Lake Helix boardwalk",Point=fishingSpot});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
+ void Start(){lake=FindAnyObjectByType<LakeWaves>();if(!lake){Destroy(gameObject);return;}transform.SetParent(lake.transform,false);name="Lake Helix · Beach Resort & Sports Center";Build();BuildFishingSpot();BuildTowBoat();StartCoroutine(DressResortTower());RegisterLocations();Point("Dolphin overlook",new Vector3(-130,.65f,-18)).gameObject.AddComponent<HelixDolphinStory>();var shore=transform.Find("Sloping sand beach");if(shore){HelixShoreAnimals.Install(transform,lake,shore.GetComponent<MeshCollider>()); AddBeachVisitors(shore.GetComponent<MeshCollider>()); AddBeachCampfire(shore.GetComponent<MeshCollider>());} SpawnSocialResidents();}
+ void RegisterLocations(){var phone=FindAnyObjectByType<FieldTerminal>();if(!phone)return;var entries=new List<FieldTerminal.Location>(phone.Locations??System.Array.Empty<FieldTerminal.Location>());entries.Add(new FieldTerminal.Location{Name="Helix Beach Resort",Point=Point("Beach arrival",new Vector3(-130,.65f,-18))});entries.Add(new FieldTerminal.Location{Name="Helix Sports Center",Point=Point("Sports arrival",new Vector3(-114,.7f,-47.5f))});if(skateparkArrival)entries.Add(new FieldTerminal.Location{Name="Helix Skatepark",Point=skateparkArrival});entries.Add(new FieldTerminal.Location{Name="Jet ski · Lake Helix dock",Point=Point("Jet ski arrival",new Vector3(-123,.65f,-4))});if(fishingSpot)entries.Add(new FieldTerminal.Location{Name="Fishing · Lake Helix boardwalk",Point=fishingSpot});if(deepFishingSpot)entries.Add(new FieldTerminal.Location{Name="Fishing · Lake Helix deep water",Point=deepFishingSpot});if(towBoatDock)entries.Add(new FieldTerminal.Location{Name="Helix Rescue · Lake Helix",Point=towBoatDock});Transform nightclub=null;foreach(var candidate in FindObjectsByType<Transform>()){string n=candidate.name.ToLowerInvariant();if((n=="red shift"||n=="ion veil")&&!n.Contains("laser")&&!n.Contains("beacon")&&!n.Contains("crowd")){nightclub=candidate;break;}}if(nightclub)entries.Add(new FieldTerminal.Location{Name="Glass Meridian Nightclub",Point=nightclub});phone.Locations=entries.ToArray();}
  Material Mat(string n,Color c,float smooth=.3f,float metallic=0){var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=n};m.SetColor("_BaseColor",c);m.SetFloat("_Smoothness",smooth);m.SetFloat("_Metallic",metallic);owned.Add(m);return m;}
  GameObject Box(string n,Vector3 p,Vector3 size,Material m,Transform parent=null,bool solid=true){var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=n;g.transform.SetParent(parent?parent:transform,false);g.transform.localPosition=p;g.transform.localScale=size;g.GetComponent<Renderer>().sharedMaterial=m;if(!solid)Destroy(g.GetComponent<Collider>());return g;}
  Transform Point(string n,Vector3 p,Transform parent=null){var t=new GameObject(n).transform;t.SetParent(parent?parent:transform,false);t.localPosition=p;return t;}
@@ -757,9 +757,141 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      fishingSpot = Point("Lake Helix fishing spot", transform.InverseTransformPoint(position));
      Vector3 towardsWater = Vector3.ProjectOnPlane(lake.transform.position - position, Vector3.up);
      fishingSpot.rotation = Quaternion.LookRotation(towardsWater);
-     var fishing = fishingSpot.gameObject.AddComponent<LakeFishing>();
-     fishing.Configure(lake, Fish, FishSwim);
+     SetupFishing(fishingSpot, 0);
+     Vector3 alternate = pier.TransformPoint(deck.center + Vector3.Scale(deck.size, new Vector3(.44f, .5f, -.46f)));
+     alternate.y += .045f;
+     if ((alternate - position).sqrMagnitude >= 4.45f * 4.45f)
+     {
+         deepFishingSpot = Point("Lake Helix deep-water fishing spot", transform.InverseTransformPoint(alternate));
+         deepFishingSpot.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(lake.transform.position - alternate, Vector3.up));
+         SetupFishing(deepFishingSpot, 1);
+     }
+ }
+
+ void SetupFishing(Transform point, int zone)
+ {
+     var fishing = point.gameObject.AddComponent<LakeFishing>();
+     fishing.Configure(lake, Fish, FishSwim, zone);
      fishing.ConfigureRod(FishingRodPrefab, FishingRodCast, FishingRodReel);
+ }
+
+ void BuildTowBoat()
+ {
+     var hull = Resources.Load<GameObject>("LakeHelixBoat/Tow Boat");
+     var albedo = Resources.Load<Texture2D>("LakeHelixBoat/HullAlbedo");
+     var shader = Shader.Find("Universal Render Pipeline/Lit");
+     var pier = lake.transform.Find("Connected lake boardwalk");
+     if (!hull || !albedo || !shader || !PlayerAvatar || !pier || !pier.TryGetComponent<BoxCollider>(out var deck))
+         return;
+
+     Vector3 pierCenter = pier.TransformPoint(deck.center);
+     Vector3 outward = Vector3.ProjectOnPlane(pier.right, Vector3.up).normalized;
+     float side = Vector3.Dot(lake.transform.position - pierCenter, outward) >= 0f ? 1f : -1f;
+     outward *= side;
+     Vector3 edge = pier.TransformPoint(deck.center + Vector3.Scale(deck.size, new Vector3(side * .5f, .5f, 0f)));
+     Vector3 dock = edge - outward * .95f + Vector3.up * .06f;
+     towBoatDock = Point("Tow Boat boarding", transform.InverseTransformPoint(dock));
+     Vector3 alongPier = Vector3.ProjectOnPlane(pier.forward, Vector3.up).normalized;
+     Vector3 mooring = lake.ClampToWater(edge + outward * 5.8f, .98f);
+     mooring.y = lake.HeightAt(mooring);
+     var root = new GameObject("Helix Rescue · Lake Helix");
+     root.SetActive(false);
+     root.transform.SetParent(transform, false);
+     root.transform.SetPositionAndRotation(mooring, Quaternion.LookRotation(alongPier));
+     var model = Instantiate(hull, root.transform, false);
+     var finish = new Material(shader) { name = "Tow Boat hull" };
+     owned.Add(finish);
+     var decalShader = Resources.Load<Shader>("LakeHelixBoat/HelixOutboardDecals");
+     if (!decalShader || !decalShader.isSupported)
+     {
+         finish.SetColor("_BaseColor", new Color(.40f, .43f, .46f));
+     }
+     else
+     {
+         var decalMaterial = new Material(decalShader);
+         var brandedHull = new RenderTexture(albedo.width, albedo.height, 0,
+             RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
+         {
+             name = "Helix Rescue hull livery",
+             useMipMap = true,
+             autoGenerateMips = false,
+             filterMode = FilterMode.Trilinear,
+             wrapMode = TextureWrapMode.Clamp
+         };
+         owned.Add(brandedHull);
+         Graphics.Blit(albedo, brandedHull, decalMaterial);
+         brandedHull.GenerateMips();
+         Destroy(decalMaterial);
+         finish.SetTexture("_BaseMap", brandedHull);
+     }
+     finish.SetFloat("_Smoothness", .44f);
+     var normal = Resources.Load<Texture2D>("LakeHelixBoat/HullNormal");
+     if (normal)
+     {
+         finish.SetTexture("_BumpMap", normal);
+         finish.EnableKeyword("_NORMALMAP");
+     }
+     foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+     {
+         var materials = renderer.sharedMaterials;
+         for (int i = 0; i < materials.Length; i++) materials[i] = finish;
+         renderer.sharedMaterials = materials;
+     }
+     foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+
+     var body = root.AddComponent<Rigidbody>();
+     body.isKinematic = true;
+     body.useGravity = false;
+     var collision = root.AddComponent<BoxCollider>();
+     collision.center = new Vector3(0f, .38f, -.45f);
+     collision.size = new Vector3(3.2f, 1.65f, 8.9f);
+     var seat = Point("Tow Boat helm", new Vector3(.40f, .52f, -.35f), root.transform);
+     var camera = Point("Tow Boat chase camera", Vector3.zero, root.transform).gameObject;
+     var chase = camera.AddComponent<Camera>();
+     chase.enabled = false;
+     camera.AddComponent<AudioListener>().enabled = false;
+     var orbit = camera.AddComponent<MarsRoverOrbitCamera>();
+     orbit.enabled = false;
+     orbit.Target = root.transform;
+     orbit.Distance = 9f;
+     orbit.Height = 3.4f;
+     orbit.FollowVehicleHeading = true;
+     var boat = root.AddComponent<LakeJetSki>();
+     boat.Lake = lake;
+     boat.ChaseCamera = chase;
+     boat.TopSpeed = 8.5f;
+     boat.EnterDistance = 2.4f;
+     boat.MountedPlayerAvatar = PlayerAvatar;
+     boat.DriverSeat = new VehicleSeatPose
+     {
+         Seat = seat, SteeringWheel = true,
+         LeftHand = new Vector3(-.26f,.31f,.42f), RightHand = new Vector3(.27f,.31f,.42f),
+         LeftFoot = new Vector3(-.19f,-.51f,.31f), RightFoot = new Vector3(.20f,-.51f,.31f)
+     };
+     var stern = Point("Tow Boat fishing station", new Vector3(.3f, .60f, -3.1f), root.transform);
+     stern.localRotation = Quaternion.Euler(0f, 180f, 0f);
+     var fishing = stern.gameObject.AddComponent<LakeFishing>();
+     fishing.ConfigureBoat(boat);
+     fishing.Configure(lake, Fish, FishSwim, 2);
+     fishing.ConfigureRod(FishingRodPrefab, FishingRodCast, FishingRodReel);
+     boat.ConfigureBoat(towBoatDock, fishing, collision, deck);
+
+     if (lake.Craft != null)
+     {
+         foreach (var craft in lake.Craft)
+         {
+             if (!craft || !craft.Engine || !craft.Engine.clip) continue;
+             boat.Engine = root.AddComponent<AudioSource>();
+             boat.Engine.clip = craft.Engine.clip;
+             boat.Engine.loop = true;
+             boat.Engine.playOnAwake = false;
+             boat.Engine.spatialBlend = 1f;
+             boat.Engine.volume = 0f;
+             break;
+         }
+     }
+     root.SetActive(true);
+     if (boat.Engine) boat.Engine.Play();
  }
 
  void SpawnSocialResidents()
@@ -1082,6 +1214,12 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      AdoptBeachVisitor("Diana", pool, beach, 2);
      AdoptBeachVisitor("Lolian", pool, beach, 3);
      AdoptBeachVisitor("Frank", pool, beach, 4, female: false);
+     var swimwear = Resources.Load<BeachSwimwear>("Beach Swimwear");
+     if (swimwear && swimwear.Visitor)
+     {
+         var guest = Point("Serah beach NPC", new Vector3(-126f, .45f, -72f));
+         guest.gameObject.AddComponent<ResortBeachVisitor>().Setup(swimwear.Visitor, pool, beach, 5, swimwear: swimwear);
+     }
  }
  void AdoptBeachVisitor(string characterName, CommunalPool pool, MeshCollider beach, int slot, bool female = true)
  {
@@ -1150,6 +1288,7 @@ internal sealed class ResortPatronHours : MonoBehaviour
 internal sealed class ResortBeachVisitor : MonoBehaviour
 {
     GameObject model, visual;
+    BeachSwimwear beachWardrobe;
     CommunalPool pool;
     MeshCollider beach;
     MarsDayNightWeather clock;
@@ -1162,11 +1301,12 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
     int phase, index;
     bool visible, adoptSceneModel, evacuating, dialogueFemale;
 
-    internal void Setup(GameObject prefab, CommunalPool venue, MeshCollider sand, int slot, bool adopt = false, bool female = true)
+    internal void Setup(GameObject prefab, CommunalPool venue, MeshCollider sand, int slot, bool adopt = false, bool female = true, BeachSwimwear swimwear = null)
     {
         model = prefab;
         adoptSceneModel = adopt;
         dialogueFemale = female;
+        beachWardrobe = swimwear;
         pool = venue;
         beach = sand;
         index = slot;
@@ -1363,6 +1503,7 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
         }
         else visual = Instantiate(model, transform, false);
         ResortHumanMotion.PrepareVisual(visual);
+        if (beachWardrobe) beachWardrobe.Apply(visual);
         var capsule = gameObject.AddComponent<CapsuleCollider>();
         capsule.isTrigger = true;
         capsule.height = 1.75f;

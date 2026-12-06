@@ -5,6 +5,31 @@ using UnityEngine;
 
 namespace FarAwayHome.Gameplay
 {
+    internal enum FishingDisposition { Keep, Sell, Release }
+
+    [Serializable]
+    public sealed class HelixFishingState
+    {
+        [Serializable]
+        public sealed class Record { public string id; public int caught; public float bestKg; }
+        public List<Record> records = new();
+        public int total, released, derbyCatches, derbyDay = -1;
+        internal Record Find(string id) => records?.Find(record => record != null && record.id == id);
+    }
+
+    internal static class HelixCatch
+    {
+        internal const int DerbyTarget = 5, DerbyReward = 140;
+        internal static readonly (string Id, string Name, float MinKg, float MaxKg, float Strength, float RunSpeed, int Rate)[] Species =
+        {
+            ("glassfin", "Glassfin", .25f, .8f, .75f, 2.8f, 13),
+            ("rustback", "Rustback perch", .5f, 1.65f, .95f, 2.45f, 18),
+            ("basalt", "Basalt trout", 1.1f, 3.65f, 1.15f, 2.2f, 24),
+            ("aurora", "Aurora sturgeon", 3.4f, 7.8f, 1.34f, 1.85f, 32)
+        };
+        internal static int SaleValue(int species, float kg) => Mathf.RoundToInt(8f + kg * Species[species].Rate);
+    }
+
     public sealed partial class FreeRoamEconomy
     {
         internal const double DayHours = 24d;
@@ -41,10 +66,45 @@ namespace FarAwayHome.Gameplay
 
         internal static float Nourishment(string id) => id == Fruit || id == Greens ? 30f : id == LakeFish ? 36f : id == Stew ? 85f : 65f;
 
-        internal bool TryKeepLakeCatch()
+        internal HelixFishingState HelixFishing => Data.helixFishing ??= new HelixFishingState();
+
+        internal bool RecordHelixCatch(int species, float kg, FishingDisposition disposition, out int credits, out bool prize)
         {
-            if (!TryGetComponent<FreeRoamSession>(out var session) || !session.CanManageSaves) return false;
-            (Data.inventory ??= new()).Add(new FieldTerminal.InventoryItem { Item = LakeFish });
+            credits = 0;
+            prize = false;
+            if (!TryGetComponent<FreeRoamSession>(out var session) || !session.CanManageSaves ||
+                (uint)species >= HelixCatch.Species.Length || !float.IsFinite(kg) || kg <= 0f) return false;
+
+            var stats = HelixFishing;
+            var id = HelixCatch.Species[species].Id;
+            var entry = stats.Find(id);
+            if (entry == null)
+            {
+                entry = new HelixFishingState.Record { id = id };
+                (stats.records ??= new()).Add(entry);
+            }
+            entry.caught++;
+            entry.bestKg = Mathf.Max(entry.bestKg, kg);
+            stats.total++;
+            if (disposition == FishingDisposition.Keep)
+                (Data.inventory ??= new()).Add(new FieldTerminal.InventoryItem { Item = LakeFish });
+            else if (disposition == FishingDisposition.Sell)
+                credits = HelixCatch.SaleValue(species, kg);
+            else stats.released++;
+
+            int day = HarvestDay;
+            if (stats.derbyDay != day)
+            {
+                stats.derbyDay = day;
+                stats.derbyCatches = 0;
+            }
+            stats.derbyCatches++;
+            if (stats.derbyCatches == HelixCatch.DerbyTarget)
+            {
+                prize = true;
+                credits += HelixCatch.DerbyReward;
+            }
+            Data.credits += credits;
             Commit();
             return true;
         }

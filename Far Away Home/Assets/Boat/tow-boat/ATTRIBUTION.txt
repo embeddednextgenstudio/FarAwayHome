@@ -1,0 +1,6 @@
+Tow Boat by BoatUS Foundation
+Original model: https://skfb.ly/6WR98
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Adapted for Far Away Home with a URP hull material, watercraft controls, a chase camera, and a fishing station. The source archive is retained.The in-game Helix Rescue livery replaces the original outboard branding.

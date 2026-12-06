@@ -78,6 +78,7 @@ namespace Unity.FPS.Gameplay
             internal float Range;
             internal int Priority;
             internal bool RequiresFocus;
+            internal bool UseOnPress;
             public string Label { get; internal set; }
         }
 
@@ -174,13 +175,13 @@ namespace Unity.FPS.Gameplay
         public void CancelBindingOverride() => rebind?.Cancel();
 
         public void RegisterContextInteraction(Component owner,Transform anchor,string label,float range,int priority,
-            Func<bool> available,Action use,bool requiresFocus = true)
+            Func<bool> available,Action use,bool requiresFocus = true,bool useOnPress = false)
         {
             if(!owner || !anchor || use==null) return;
             focusFrame = -1;
             interactions.RemoveAll(entry=>entry.Owner==owner && entry.Label==label);
             interactions.Add(new ContextInteraction{Owner=owner,Anchor=anchor,Label=label,Range=range,
-                Priority=priority,Available=available,Use=use,RequiresFocus=requiresFocus});
+                Priority=priority,Available=available,Use=use,RequiresFocus=requiresFocus,UseOnPress=useOnPress});
         }
 
         public bool OwnsContextInteraction(Component owner)
@@ -245,6 +246,13 @@ namespace Unity.FPS.Gameplay
                 FindContextInteractions();
                 if(choices.Count==0) return;
                 pressedInteraction=choices[0];
+                if (pressedInteraction.UseOnPress)
+                {
+                    var immediate = pressedInteraction;
+                    pressedInteraction = null;
+                    SelectContextInteraction(immediate);
+                    return;
+                }
                 pressedAt=Time.unscaledTime;
                 interactionHolding=false;
             }

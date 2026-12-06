@@ -1,6 +1,10 @@
 Shader "FarAwayHome/Mission2/EarthOrbital"
 {
-    Properties { _BaseMap ("Earth map", 2D) = "white" {} }
+    Properties
+    {
+        _BaseMap ("Earth map", 2D) = "white" {}
+        _UseColorMap ("Map contains color", Float) = 0
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
@@ -12,6 +16,9 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            CBUFFER_START(UnityPerMaterial)
+                float _UseColorMap;
+            CBUFFER_END
             struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; float2 uv : TEXCOORD2; };
             Varyings Vert(Attributes v)
@@ -37,6 +44,7 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
                 half3 ocean = lerp(half3(.022,.088,.24), half3(.062,.21,.38), saturate(height * 8));
                 half3 terrain = lerp(half3(.096,.23,.115), half3(.48,.35,.195), smoothstep(.06,.47,height));
                 half3 surface = lerp(lerp(ocean, terrain, land), half3(.82,.93,1), ice);
+                if (_UseColorMap > .5) surface = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
                 float3 n = normalize(i.normalWS);
                 float3 view = normalize(GetCameraPositionWS() - i.positionWS);
                 half lit = smoothstep(-.23,.57,dot(n,normalize(float3(-.72,.44,-.86))));

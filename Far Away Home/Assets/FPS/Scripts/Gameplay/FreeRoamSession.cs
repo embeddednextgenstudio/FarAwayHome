@@ -486,6 +486,11 @@ namespace FarAwayHome.Gameplay
                 snapshot.position = pickup.PlayerExitPoint();
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;
             if (snapshot.recovery) snapshot.equipped = Player.WeaponBeforeDefeat;
+            if (MarsInvasion.TryEarthSaveAnchor(out var earthReturn, out var earthFacing))
+            {
+                snapshot.position = earthReturn;
+                snapshot.rotation = earthFacing;
+            }
             foreach (var item in vehicles)
             {
                 if (!item.Value) continue;

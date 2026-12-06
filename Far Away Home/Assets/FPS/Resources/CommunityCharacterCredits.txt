@@ -198,3 +198,5 @@ https://sketchfab.com/rt699448
 Creative Commons Attribution 4.0
 https://creativecommons.org/licenses/by/4.0/
 Adaptations: Decimated, grounded and converted to an unrigged display model with URP materials.
+
+Bikini fabric: Bikini by Daniel Pachon — https://skfb.ly/oMR7o — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. The fabric texture was adapted to fitted beach NPC clothing in Far Away Home.

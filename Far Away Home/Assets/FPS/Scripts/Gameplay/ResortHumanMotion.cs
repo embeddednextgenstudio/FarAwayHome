@@ -82,6 +82,7 @@ namespace FarAwayHome.Gameplay
             ImportedFPSLibrary.RemoveAuthoringCameras(visual);
             foreach(var behaviour in visual.GetComponentsInChildren<MonoBehaviour>(true))
             {
+                if (!behaviour) continue;
                 string ns=behaviour.GetType().Namespace??"";
                 if(!ns.StartsWith("UMA")&&!(behaviour is ResortHumanMotion) && !(behaviour is HeroCelLighting))behaviour.enabled=false;
             }

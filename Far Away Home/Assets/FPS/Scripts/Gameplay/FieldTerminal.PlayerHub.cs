@@ -7,8 +7,8 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FieldTerminal
     {
-        static readonly string[] HubItems={"Weapon Shop", "Equipment & wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day"};
+        static readonly string[] HubItems={"Weapon Shop", "Wardrobe", "Map & missions", "Messages", "Trails",
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment"};
         static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
         static readonly float[] TimeHours = { 6f, 12f, 18f, 0f };
         public static event System.Action OpenOptionsRequested;
@@ -52,11 +52,11 @@ namespace FarAwayHome.Gameplay
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
                 return true;
             }
-            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay)) return false;
+            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe)) return false;
             if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
             {
                 hubSelection=0;
-                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay ? Page.Hub : Page.Closed);
+                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe ? Page.Hub : Page.Closed);
                 return true;
             }
             if(page==Page.ControlSettings && (pad?.leftShoulder.wasPressedThisFrame==true ||
@@ -65,6 +65,11 @@ namespace FarAwayHome.Gameplay
             {
                 if(pad?.dpad.left.wasPressedThisFrame==true) unifiedInput.HoldDuration-=.05f;
                 if(pad?.dpad.right.wasPressedThisFrame==true) unifiedInput.HoldDuration+=.05f;
+            }
+            if (page == Page.Wardrobe)
+            {
+                UpdateWardrobeSelection(key, pad);
+                return true;
             }
             if (page == Page.WeaponShop)
             {
@@ -142,7 +147,8 @@ namespace FarAwayHome.Gameplay
             }
             switch(index - 1)
             {
-                case 0: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
+                case 0: wardrobeSelection = 0; wardrobeNotice = null; SetPage(Page.Wardrobe); break;
+                case 15: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
                 case 1: SetPage(Page.Map); break;
                 case 2: SetPage(Page.Phone); break;
                 case 3: SetPage(Page.Trails); break;
@@ -173,6 +179,88 @@ namespace FarAwayHome.Gameplay
                     if (!returnToHubAfterDesigner) SetPage(Page.Hub);
                     break;
             }
+        }
+
+        int wardrobeSelection;
+        string wardrobeNotice;
+        static readonly string[] WardrobeChoices = { "Standard EVA suit", "Field jacket", "Uniform", "Casual outfit" };
+
+        CompanionBedSleep WardrobeAlly()
+        {
+            var ally = CompanionBedSleep.CommandOwner;
+            if (ally && !ally.IsSeparated) return ally;
+            ally = NearbyAlly();
+            if (ally && !ally.IsSeparated) return ally;
+            ally = CompanionComputer ? CompanionComputer.DefaultCompanion : null;
+            return ally && ally.isActiveAndEnabled && !ally.IsSeparated ? ally : null;
+        }
+
+        void UpdateWardrobeSelection(Keyboard key, Gamepad pad)
+        {
+            if (key?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
+                wardrobeSelection %= 2;
+            if (key?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
+                wardrobeSelection = 2 + wardrobeSelection % 2;
+            if (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true)
+                wardrobeSelection = wardrobeSelection / 2 * 2;
+            if (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
+                wardrobeSelection = wardrobeSelection / 2 * 2 + 1;
+            if (key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                EquipWardrobeChoice(wardrobeSelection);
+        }
+
+        void EquipWardrobeChoice(int choice)
+        {
+            wardrobeSelection = choice;
+            var economy = FreeRoamEconomy.Instance;
+            if (!economy || !Player || MarsInvasion.PreventsRest(Player.transform.position))
+            {
+                wardrobeNotice = "Outfit changes are unavailable here.";
+                return;
+            }
+
+            var ally = WardrobeAlly();
+            if (choice == 1 && !economy.Data.ownPlayerJacket || choice == 3 && !economy.Data.ownAllyClothes)
+            {
+                wardrobeNotice = "Available at wardrobe shops.";
+                return;
+            }
+
+            if (choice < 2)
+                economy.Data.playerOutfit = choice;
+            else
+            {
+                if (!ally || !ally.ApplyPurchasedOutfit(choice - 2))
+                {
+                    wardrobeNotice = "The ally cannot equip this outfit right now.";
+                    return;
+                }
+                economy.Data.allyOutfit = choice - 2;
+            }
+
+            FindAnyObjectByType<FreeRoamSession>()?.SaveNow();
+            wardrobeNotice = WardrobeChoices[choice] + " equipped.";
+        }
+
+        void DrawWardrobe()
+        {
+            var economy = FreeRoamEconomy.Instance;
+            var ally = WardrobeAlly();
+            GUI.Label(new Rect(34, 111, 440, 46), "Maximus", title);
+            GUI.Label(new Rect(502, 111, 440, 46), ally ? ally.CompanionName : "Ally unavailable", title);
+            for (int i = 0; i < WardrobeChoices.Length; i++)
+            {
+                bool allyChoice = i >= 2;
+                bool locked = i == 1 && (!economy || !economy.Data.ownPlayerJacket) ||
+                              i == 3 && (!economy || !economy.Data.ownAllyClothes);
+                bool equipped = economy && (allyChoice ? ally && economy.Data.allyOutfit == i - 2 : economy.Data.playerOutfit == i);
+                string status = locked ? " · Shop" : equipped ? " · Equipped" : "";
+                var tile = new Rect(34 + i / 2 * 468, 174 + i % 2 * 64, 447, 53);
+                if (GUI.Button(tile, WardrobeChoices[i] + status, i == wardrobeSelection ? selected : button))
+                    EquipWardrobeChoice(i);
+            }
+            GUI.Label(new Rect(34, 323, 920, 48), wardrobeNotice ??
+                "Arrows / D-pad · Select     Enter / A · Equip     Esc / B · Back", body);
         }
 
         int saveSelection, pendingLoad = -1;
@@ -277,7 +365,7 @@ namespace FarAwayHome.Gameplay
             {
                 for (int i = 0; i < HubItems.Length; i++)
                 {
-                    var tile = new Rect(34f + i % 2 * 468f, 100f + i / 2 * 59f, 447f, 52f);
+                    var tile = new Rect(34f + i % 2 * 468f, 94f + i / 2 * 53f, 447f, 47f);
                     if (GUI.Button(tile, HubItems[i], i == hubSelection ? hubSelected : hubButton))
                     {
                         ActivateHubItem(i);

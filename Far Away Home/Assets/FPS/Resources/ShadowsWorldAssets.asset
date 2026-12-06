@@ -21,4 +21,6 @@ MonoBehaviour:
   OxideSteel: {fileID: 2100000, guid: baaeaeedcd6247045bd4cfb343881e43, type: 2}
   MarsMech: {fileID: 100046, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
   EarthTree: {fileID: 100000, guid: 403ffafce8266a14397910cd8b678d08, type: 3}
+  FreeEarthModel: {fileID: 135778, guid: 2f6c5d6ec779606459f39a8773a9fb35, type: 3}
+  FreeEarthAlbedo: {fileID: 2800000, guid: 19dcdc22008309643a435bfa15affdb9, type: 3}
   EarthMap: {fileID: 2800000, guid: 30e04fae85b254e4a8094261f79b68b1, type: 3}

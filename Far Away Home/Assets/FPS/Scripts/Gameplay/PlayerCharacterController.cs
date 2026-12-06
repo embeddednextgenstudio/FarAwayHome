@@ -326,7 +326,7 @@ namespace Unity.FPS.Gameplay
 
         void Update()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.CapturesInput) return;
+            if (FarAwayHome.Gameplay.PhotoMode.CapturesInput || FarAwayHome.Gameplay.MarsInvasion.PlayerInEarthCockpit) return;
 
             if (PickupSeat)
             {
@@ -396,6 +396,15 @@ namespace Unity.FPS.Gameplay
             UpdateCharacterHeight(false);
 
             HandleCharacterMovement();
+        }
+
+        internal void ResetEarthGrounding()
+        {
+            CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
+            IsGrounded = true;
+            m_GroundNormal = Vector3.up;
+            m_CameraVerticalAngle = 0f;
+            if (PlayerCamera) PlayerCamera.transform.localRotation = Quaternion.identity;
         }
 
         internal int WeaponBeforeDefeat { get; private set; } = -1;
