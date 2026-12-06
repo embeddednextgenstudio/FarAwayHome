@@ -480,6 +480,9 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
 
 public sealed partial class LakeResortWorld:MonoBehaviour {
  public GameObject[] Fish;public GameObject Dolphin,PlayerAvatar,FemalePatron;public AnimationClip[] FishSwim;public AnimationClip DolphinSwim;public Material WallMaterial,FloorMaterial;
+ [Tooltip("Fishing rod prefab with its grip at the origin, pointing along +Z. Add a RodTip transform to attach the fishing line.")]
+ public GameObject FishingRodPrefab;
+ public AnimationClip FishingRodCast, FishingRodReel;
  LakeWaves lake;readonly List<Object> owned=new();readonly List<NavMeshDataInstance> navigation=new();readonly List<NavMeshLinkInstance> links=new();Material sand,stone,metal,wood,fabric,cyan;Transform building,fishingSpot;
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Register(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
  static void Loaded(Scene scene,LoadSceneMode mode){if(scene.name!="Main_Scene"|| FreeRoamSession.ShadowsLaunchRequested || FindAnyObjectByType<LakeResortWorld>())return;var prefab=Resources.Load<LakeResortWorld>("LakeHelixResort");if(prefab)Instantiate(prefab);}
@@ -754,7 +757,9 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      fishingSpot = Point("Lake Helix fishing spot", transform.InverseTransformPoint(position));
      Vector3 towardsWater = Vector3.ProjectOnPlane(lake.transform.position - position, Vector3.up);
      fishingSpot.rotation = Quaternion.LookRotation(towardsWater);
-     fishingSpot.gameObject.AddComponent<LakeFishing>().Configure(lake, Fish, FishSwim);
+     var fishing = fishingSpot.gameObject.AddComponent<LakeFishing>();
+     fishing.Configure(lake, Fish, FishSwim);
+     fishing.ConfigureRod(FishingRodPrefab, FishingRodCast, FishingRodReel);
  }
 
  void SpawnSocialResidents()

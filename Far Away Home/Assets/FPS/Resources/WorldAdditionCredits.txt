@@ -39,3 +39,4 @@ Invasion asset adaptations include Unity import, texture and material conversion
 COL Neurokron Master [CONCEPTUAL SKETCH] | Eryxian | https://skfb.ly/pHNHM | CC BY-SA 4.0. Adapted visual assets remain CC BY-SA 4.0.
 Spacefighter Cockpit (Wasp Interdictor) | Comrade1280 | https://skfb.ly/NsXn | CC BY 4.0
 Inside Galaxy Skybox HDRI 360 panorama | Aliaksandr.melas | https://skfb.ly/oKvV8 | CC BY 4.0
+Fishing Rod, Rigged and Animated | Ergin ERYILDIR | https://skfb.ly/oHVzO | Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Integration adapts placement and animation timing for Lake Helix.
