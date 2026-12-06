@@ -159,6 +159,7 @@ namespace FarAwayHome.Gameplay
                         if (waypoint.gameObject.scene == gameObject.scene) waypoint.enabled = false;
                     MainHubGuard.Populate(this);
                     MarsInvasion.Install(this);
+                    NightlifeCarEncounter.Install(this);
                 }
             }
             if (gameObject.scene.name == "Main_Scene")
