@@ -123,11 +123,6 @@ namespace FarAwayHome.Gameplay
         bool carTransition;
         void Update()
         {
-            if (NightlifeCarEncounter.HoldsCar(this))
-            {
-                HoldForNightlifeGuest();
-                return;
-            }
             if(carTransition){throttle=steer=0; brake=true;return;}
             if (Time.timeScale <= 0f || PhotoMode.CapturesInput || PlayerCompanionActivities.IsActive) return;
             UpdateEngineAudio();
@@ -139,11 +134,6 @@ namespace FarAwayHome.Gameplay
             if (!IsDriving) return;
             if (vehicleInput?.Pressed(UnifiedControl.Companion)==true || VehicleTeamTravel.CommandPressed)
             {
-                if (CanInviteNightlifeGuest && NightlifeCarEncounter.TryOffer(this, true, out _))
-                {
-                    HoldForNightlifeGuest();
-                    return;
-                }
                 if (crew.AllyDriving) requestedTakeover=true;
                 else if (body.linearVelocity.magnitude < 2.5f && !crew.SwapSeats()) ToggleEscort();
             }
@@ -164,15 +154,6 @@ namespace FarAwayHome.Gameplay
             }
             if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) StartCoroutine(AnimateCarExit());
         }
-        bool CanInviteNightlifeGuest => IsDriving && !carTransition && !SoloVariant && PassengerSeat.Seat &&
-            !crew.AllyDriving && !crew.Passenger && !escort && body.linearVelocity.sqrMagnitude < .64f;
-
-        void HoldForNightlifeGuest()
-        {
-            throttle = steer = 0f;
-            brake = handbrake = true;
-        }
-
         void OnCollisionEnter(Collision collision)
         {
             CarInteractionMotion.HitPedestrian(collision.collider,collision.relativeVelocity.magnitude);
@@ -310,7 +291,6 @@ namespace FarAwayHome.Gameplay
         }
         internal void Exit()
         {
-            NightlifeCarEncounter.Cancel(this);
             StopAllCoroutines();carTransition=false;
             vehicleInput?.ClearMountedControl(this);
             if (escort) escort.StopEscort();
@@ -374,8 +354,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (FieldTerminal.CapturesInput || PhotoMode.IsActive || !vehicleInput ||
-                NightlifeCarEncounter.HoldsCar(this)) return;
+            if (FieldTerminal.CapturesInput || PhotoMode.IsActive || !vehicleInput) return;
             string use = vehicleInput.BindingName(UnifiedControl.Interact, vehicleInput.UsesGamepad);
             if (!IsDriving)
             {
@@ -385,9 +364,7 @@ namespace FarAwayHome.Gameplay
             }
             string crewCommand = vehicleInput.BindingName(UnifiedControl.Companion, vehicleInput.UsesGamepad);
             GUI.Box(new Rect((Screen.width-240)*.5f,Screen.height-74,240,28),$"{use}  -  Exit when stopped");
-            string hint = CanInviteNightlifeGuest && NightlifeCarEncounter.TryOffer(this, false, out var guest)
-                ? $"{crewCommand} · Invite {guest}"
-                : crew.AllyDriving ? $"Ally driving · follows map waypoint · {crewCommand} request the wheel" :
+            string hint = crew.AllyDriving ? $"Ally driving · follows map waypoint · {crewCommand} request the wheel" :
                 crew.PassengerCompanion ? $"{crewCommand} · Swap driver when stopped" :
                 escort ? $"Ally escort active · {crewCommand} to park escort" : $"{crewCommand} · Ask nearby ally to take a spare solo car";
             GUI.Box(new Rect((Screen.width-510)*.5f,Screen.height-109,510,27),hint);
