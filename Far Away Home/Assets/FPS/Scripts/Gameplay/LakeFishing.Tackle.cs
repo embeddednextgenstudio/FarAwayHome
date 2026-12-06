@@ -16,9 +16,14 @@ namespace FarAwayHome.Gameplay
         Material hookMaterial;
         PlayableGraph swimGraph;
 
+        const string RodResource = "LakeHelixRod/rod06";
+        const string MaterialResource = "LakeHelixRod/Rod";
+        // The imported take bends down to frame 36, then lifts back to the starting pose at 76.
+        const float CastEndOfTake = 35f / 75f;
+
         GameObject rodPrefab;
-        AnimationClip castClip, reelClip, rodClip;
-        Transform rodDisplay, rodTip;
+        AnimationClip castClip, reelClip, rodClip, importedTake;
+        Transform rodDisplay, rodTip, rodGrip;
         Animator rodAnimator;
         PlayableGraph rodGraph;
         AnimationClipPlayable rodMotion;
@@ -32,6 +37,8 @@ namespace FarAwayHome.Gameplay
 
         void BuildRodDisplay()
         {
+            bool useImportedRod = !rodPrefab;
+            if (useImportedRod) rodPrefab = Resources.Load<GameObject>(RodResource);
             if (!rodPrefab) return;
 
             rodDisplay = new GameObject("Authored fishing rod").transform;
@@ -39,27 +46,70 @@ namespace FarAwayHome.Gameplay
             rodDisplay.gameObject.SetActive(false);
             var model = Instantiate(rodPrefab, rodDisplay, false);
             foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-            foreach (var point in model.GetComponentsInChildren<Transform>(true))
-            {
-                if (point.name != "RodTip") continue;
-                rodTip = point;
-                break;
-            }
+            if (useImportedRod) FitImportedRod(model);
+            else
+                foreach (var point in model.GetComponentsInChildren<Transform>(true))
+                {
+                    if (point.name != "RodTip") continue;
+                    rodTip = point;
+                    break;
+                }
 
             rodAnimator = model.GetComponentInChildren<Animator>(true);
-            if (!rodAnimator && (castClip || reelClip)) rodAnimator = model.AddComponent<Animator>();
+            if (!rodAnimator && (castClip || reelClip || importedTake)) rodAnimator = model.AddComponent<Animator>();
             if (!rodAnimator) return;
             rodAnimator.applyRootMotion = false;
             rodAnimator.fireEvents = false;
             rodAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
+        void FitImportedRod(GameObject model)
+        {
+            foreach (var point in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (point.name == "Bone001") rodGrip = point;
+                else if (point.name == "Bone010") rodTip = point;
+            }
+            if (rodGrip && rodTip)
+            {
+                Vector3 axis = rodDisplay.InverseTransformVector(rodTip.position - rodGrip.position);
+                axis = Vector3.ProjectOnPlane(axis, Vector3.up);
+                if (axis.sqrMagnitude > .0001f)
+                {
+                    var modelRoot = model.transform;
+                    modelRoot.localRotation = Quaternion.FromToRotation(axis, Vector3.forward) * modelRoot.localRotation;
+                    modelRoot.localScale *= 1.72f / axis.magnitude;
+                }
+            }
+
+            var finish = Resources.Load<Material>(MaterialResource);
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                // The lake simulation draws the live line; the FBX includes a line baked to its demo motion.
+                if (renderer.name is "Thread" or "Object002") renderer.enabled = false;
+                else if (finish) renderer.sharedMaterial = finish;
+            }
+
+            foreach (var clip in Resources.LoadAll<AnimationClip>(RodResource))
+            {
+                if (clip.name.StartsWith("__preview__", System.StringComparison.Ordinal)) continue;
+                importedTake = clip;
+                break;
+            }
+        }
+
         Vector3 PoseRodDisplay(Vector3 grip, Vector3 fallbackTip, float elapsed)
         {
             rodDisplay.SetPositionAndRotation(grip, Quaternion.LookRotation(fallbackTip - grip));
             bool reeling = phase is Phase.Reeling or Phase.Catch;
-            var clip = reeling && reelClip ? reelClip : castClip;
-            if (!clip || !rodAnimator) return rodTip ? rodTip.position : fallbackTip;
+            var clip = importedTake ? importedTake : reeling && reelClip ? reelClip : castClip;
+            if (clip && rodAnimator) SampleRod(clip, elapsed);
+            if (rodGrip) rodDisplay.position += grip - rodGrip.position;
+            return rodTip ? rodTip.position : fallbackTip;
+        }
+
+        void SampleRod(AnimationClip clip, float elapsed)
+        {
 
             if (!rodGraph.IsValid() || clip != rodClip)
             {
@@ -73,15 +123,29 @@ namespace FarAwayHome.Gameplay
                 rodGraph.Play();
             }
 
-            float progress = phase switch
+            float progress;
+            if (importedTake)
             {
-                Phase.Casting => elapsed / CastSeconds,
-                Phase.Reeling when reelClip => elapsed / ReelSeconds,
-                _ => 1f
-            };
+                progress = phase switch
+                {
+                    Phase.Casting => Mathf.Lerp(0f, CastEndOfTake, elapsed / CastSeconds),
+                    Phase.Reeling => Mathf.Lerp(CastEndOfTake, 1f, elapsed / ReelSeconds),
+                    Phase.Catch => 1f,
+                    _ => CastEndOfTake
+                };
+            }
+            else
+            {
+                progress = phase switch
+                {
+                    Phase.Casting => elapsed / CastSeconds,
+                    Phase.Reeling when reelClip => elapsed / ReelSeconds,
+                    _ => 1f
+                };
+            }
+
             rodMotion.SetTime(Mathf.Lerp(0f, Mathf.Max(0f, clip.length - .001f), Mathf.Clamp01(progress)));
             rodGraph.Evaluate(0f);
-            return rodTip ? rodTip.position : fallbackTip;
         }
 
         void BuildHook()
