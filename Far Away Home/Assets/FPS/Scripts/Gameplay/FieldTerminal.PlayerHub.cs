@@ -8,7 +8,9 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         static readonly string[] HubItems={"Weapon Shop", "Equipment & wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis"};
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day"};
+        static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
+        static readonly float[] TimeHours = { 6f, 12f, 18f, 0f };
         public static event System.Action OpenOptionsRequested;
         static readonly string[] ControlNames={"Use / interact","Destination confirmation","Equipped gadget",
             "Companion command","Player menu"};
@@ -50,11 +52,11 @@ namespace FarAwayHome.Gameplay
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
                 return true;
             }
-            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop)) return false;
+            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay)) return false;
             if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
             {
                 hubSelection=0;
-                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop ? Page.Hub : Page.Closed);
+                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay ? Page.Hub : Page.Closed);
                 return true;
             }
             if(page==Page.ControlSettings && (pad?.leftShoulder.wasPressedThisFrame==true ||
@@ -85,7 +87,8 @@ namespace FarAwayHome.Gameplay
                     SaveAction(saveSelection, saveLoading || saveSelection == 6);
                 return true;
             }
-            int count=page==Page.Hub ? HubItems.Length : page==Page.ContextChoices ? hubChoices.Count : ControlNames.Length;
+            int count=page==Page.Hub ? HubItems.Length : page==Page.ContextChoices ? hubChoices.Count :
+                page==Page.TimeOfDay ? TimeNames.Length : ControlNames.Length;
             if(count==0) return true;
             int vertical = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
                 (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? 1 : 0);
@@ -112,6 +115,17 @@ namespace FarAwayHome.Gameplay
                 SetPage(Page.Closed);
                 hubChoices.Clear();
                 if(unifiedInput) unifiedInput.SelectContextInteraction(choice);
+                return;
+            }
+            if (page == Page.TimeOfDay)
+            {
+                var weather = LocalMarsClock();
+                if (weather)
+                {
+                    hubSelection = index;
+                    weather.SetTimeOfDay(TimeHours[index]);
+                    InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+                }
                 return;
             }
             if(page==Page.ControlSettings)
@@ -143,6 +157,7 @@ namespace FarAwayHome.Gameplay
                 case 7: hubSelection=0; bindController=unifiedInput && unifiedInput.UsesGamepad; SetPage(Page.ControlSettings); break;
                 case 8: SetPage(Page.Closed); OpenOptionsRequested?.Invoke(); break;
                 case 9: SetPage(Page.Closed); PhotoMode.OpenFromMenu(Player); break;
+                case 14: hubSelection = 0; SetPage(Page.TimeOfDay); break;
                 case 13: SetPage(Page.Closed); GenesisLabMission.Launch(Player); break;
                 case 12: SetPage(Page.Closed); MarsInvasion.CallFreeRoamFighter(); break;
                 case 11: saveSelection = 0; saveLoading = false; saveNotice = null; pendingLoad = -1; SetPage(Page.SaveLoad); break;
@@ -198,10 +213,44 @@ namespace FarAwayHome.Gameplay
             if (GUI.Button(new Rect(32,605,190,32), "Back", button)) SetPage(Page.Hub);
         }
 
+        MarsDayNightWeather LocalMarsClock()
+        {
+            if (!Player || FreeRoamSession.InNewEden) return null;
+            var position = Player.transform.position;
+            if (OrbitalStationHub.Contains(position) || SidonSurface.Contains(position)) return null;
+            var weather = FindAnyObjectByType<MarsDayNightWeather>();
+            return weather && weather.isActiveAndEnabled && weather.gameObject.scene == Player.gameObject.scene ? weather : null;
+        }
+
+        void DrawTimeOfDay()
+        {
+            var weather = LocalMarsClock();
+            int minutes = weather ? Mathf.FloorToInt(Mathf.Repeat(weather.TimeOfDay, 24f) * 60f) : 0;
+            GUI.Label(new Rect(32, 96, 680, 42), weather
+                ? $"Local Mars time {minutes / 60:00}:{minutes % 60:00}"
+                : "Time of day is available on Mars.", body);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && weather;
+            for (int i = 0; i < TimeNames.Length; i++)
+            {
+                if (GUI.Button(new Rect(34, 156 + i * 58, 430, 48),
+                    $"{TimeNames[i]}  ·  {TimeHours[i]:00}:00", i == hubSelection ? hubSelected : hubButton))
+                    ActivateHubItem(i);
+            }
+            GUI.enabled = enabled;
+            if (GUI.Button(new Rect(34, 415, 240, 38), "Back to Player Menu", button))
+                SetPage(Page.Hub);
+        }
+
         void DrawPlayerHub()
         {
             hubButton ??= new GUIStyle(button) { fontSize = 28, fontStyle = FontStyle.Bold };
             hubSelected ??= new GUIStyle(selected) { fontSize = 28 };
+            if (page == Page.TimeOfDay)
+            {
+                DrawTimeOfDay();
+                return;
+            }
             if(page==Page.ControlSettings)
             {
                 if(GUI.Button(new Rect(32,91,245,40),"Keyboard",bindController?button:selected)) bindController=false;

@@ -139,7 +139,8 @@ namespace FarAwayHome.Gameplay
             Collision("Window limit", new Vector3(0, .05f, -5.1f), new Vector3(12f, 6.2f, .16f));
             Collision("Side wall", new Vector3(0, .05f, 5.1f), new Vector3(12f, 6.2f, .16f));
             Collision("Headboard wall", new Vector3(6.02f, .05f, 0f), new Vector3(.16f, 6.2f, 10.2f));
-            Collision("Bed", new Vector3(1.3f, -2.32f, 0f), new Vector3(8.8f, 1.3f, 6.15f));
+            var mattress = Collision("Bed", new Vector3(1.3f, -2.32f, 0f), new Vector3(8.8f, 1.3f, 6.15f));
+            mattress.gameObject.tag = "bed";
             Collision("Left end table", new Vector3(5.36f, -2.29f, -4.28f), new Vector3(1.25f, 1.25f, 1.2f));
             Collision("Right end table", new Vector3(5.36f, -2.29f, 4.28f), new Vector3(1.25f, 1.25f, 1.2f));
             var rear = new GameObject("Suite entrance wall");
@@ -260,12 +261,14 @@ namespace FarAwayHome.Gameplay
             return material;
         }
 
-        void Collision(string label, Vector3 localCenter, Vector3 size)
+        BoxCollider Collision(string label, Vector3 localCenter, Vector3 size)
         {
             var chunk = new GameObject(label);
             chunk.transform.SetParent(suite, false);
             chunk.transform.localPosition = localCenter;
-            chunk.AddComponent<BoxCollider>().size = size;
+            var collider = chunk.AddComponent<BoxCollider>();
+            collider.size = size;
+            return collider;
         }
 
         void BoxVisual(string label, Vector3 center, Vector3 scale, Material material)
