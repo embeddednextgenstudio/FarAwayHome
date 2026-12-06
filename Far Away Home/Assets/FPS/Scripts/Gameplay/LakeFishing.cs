@@ -119,7 +119,9 @@ namespace FarAwayHome.Gameplay
                     notice = null;
                     castPoint = lake.ClampToWater(transform.position + transform.forward * Random.Range(9f, 12f)
                         + transform.right * Random.Range(-1.3f, 1.3f), .89f);
-                    rod.enabled = line.enabled = true;
+                    rod.enabled = !rodDisplay;
+                    if (rodDisplay) rodDisplay.gameObject.SetActive(true);
+                    line.enabled = true;
                     bobber.gameObject.SetActive(true);
                     hook.gameObject.SetActive(true);
                     Advance(Phase.Casting, CastSeconds);
@@ -163,6 +165,7 @@ namespace FarAwayHome.Gameplay
         {
             phase = Phase.Ready;
             if (rod) rod.enabled = false;
+            if (rodDisplay) rodDisplay.gameObject.SetActive(false);
             if (line) line.enabled = false;
             if (bobber) bobber.gameObject.SetActive(false);
             if (hook) hook.gameObject.SetActive(false);
@@ -192,6 +195,7 @@ namespace FarAwayHome.Gameplay
             bobber.SetParent(transform, false);
             bobber.localScale = new Vector3(.095f, .20f, .095f);
             BuildHook();
+            BuildRodDisplay();
             return true;
         }
 
@@ -218,9 +222,13 @@ namespace FarAwayHome.Gameplay
             float elapsed = Time.time - started;
             bool hooked = phase is Phase.Bite or Phase.Reeling or Phase.Catch;
             if (hooked) tip.y -= .21f + .08f * Mathf.Sin(elapsed * 17f);
-            rod.SetPosition(0, grip);
-            rod.SetPosition(1, Vector3.Lerp(grip, tip, .60f) + Vector3.up * .10f);
-            rod.SetPosition(2, tip);
+            if (rodDisplay) tip = PoseRodDisplay(grip, tip, elapsed);
+            else
+            {
+                rod.SetPosition(0, grip);
+                rod.SetPosition(1, Vector3.Lerp(grip, tip, .60f) + Vector3.up * .10f);
+                rod.SetPosition(2, tip);
+            }
 
             Vector3 water = castPoint;
             water.y = lake.HeightAt(water) + .09f;
