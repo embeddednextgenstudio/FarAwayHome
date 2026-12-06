@@ -13,7 +13,7 @@ namespace FarAwayHome.Gameplay
         const float FallbackHoursPerSecond = .02f;
         internal const string Milk = "baby-milk";
         internal const string Fruit = "garden-fruit", Greens = "garden-greens", Salad = "fresh-salad",
-            FruitBowl = "fruit-bowl", Stew = "vegetable-stew";
+            FruitBowl = "fruit-bowl", Stew = "vegetable-stew", LakeFish = "lake-helix-fish";
 
         [Serializable] public sealed class FoodState
         {
@@ -28,17 +28,26 @@ namespace FarAwayHome.Gameplay
         internal FoodState Food => Data.food ??= new FoodState();
         internal int HarvestDay => (int)(Food.hours / DayHours);
         internal bool CanHarvest => Food.lastHarvestDay < HarvestDay;
-        internal static bool IsKitchenFood(string id) => id == Fruit || id == Greens || IsPrepared(id);
+        internal static bool IsKitchenFood(string id) => id == Fruit || id == Greens || id == LakeFish || IsPrepared(id);
         internal static bool CanGiftFood(string id) => IsKitchenFood(id) || id == "ration";
         internal static bool IsPrepared(string id) => id == Salad || id == FruitBowl || id == Stew;
 
         internal static string FoodName(string id) => id switch
         {
             Fruit => "Garden fruit", Greens => "Fresh greens", Salad => "Garden salad",
-            FruitBowl => "Fruit bowl", Stew => "Vegetable stew", Milk => "Baby milk", _ => "Food"
+            FruitBowl => "Fruit bowl", Stew => "Vegetable stew", Milk => "Baby milk",
+            LakeFish => "Lake Helix fish", _ => "Food"
         };
 
-        internal static float Nourishment(string id) => id == Fruit || id == Greens ? 30f : id == Stew ? 85f : 65f;
+        internal static float Nourishment(string id) => id == Fruit || id == Greens ? 30f : id == LakeFish ? 36f : id == Stew ? 85f : 65f;
+
+        internal bool TryKeepLakeCatch()
+        {
+            if (!TryGetComponent<FreeRoamSession>(out var session) || !session.CanManageSaves) return false;
+            (Data.inventory ??= new()).Add(new FieldTerminal.InventoryItem { Item = LakeFish });
+            Commit();
+            return true;
+        }
 
         void UpdateHouseholdFood()
         {
