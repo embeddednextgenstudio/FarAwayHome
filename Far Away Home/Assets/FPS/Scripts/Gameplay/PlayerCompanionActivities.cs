@@ -13,13 +13,17 @@ namespace FarAwayHome.Gameplay
     {
         public GameObject Avatar;
         public AnimationClip SeatedClip, SleepClip;
-        enum Activity { None, Dance, Sit, Sleep }
+        enum Activity { None, Dance, Sit, Sleep, SoloSleep }
 
         internal static bool IsActive { get; private set; }
         readonly List<AnimatorClipInfo> clips = new();
         readonly RaycastHit[] cameraHits = new RaycastHit[12];
         float nextPrompt;
         string prompt;
+        Transform bedInteraction;
+        bool bedNearby;
+        Vector3 bedHeadDirection;
+        bool Sleeping => current is Activity.Sleep or Activity.SoloSleep;
         PlayerCharacterController player;
         PlayerInputHandler input;
         PlayerWeaponsManager playerWeapons;
@@ -55,6 +59,13 @@ namespace FarAwayHome.Gameplay
             playerHealth = GetComponent<Health>();
             if (playerHealth) playerHealth.OnDamaged += OnPlayerDamaged;
             view = player.PlayerCamera;
+            if (input)
+            {
+                bedInteraction = new GameObject("Player sleep interaction").transform;
+                bedInteraction.SetParent(transform, false);
+                input.RegisterContextInteraction(this, bedInteraction, "Sleep", 2.2f, 20,
+                    () => bedNearby && CanStartSoloSleep(), StartSoloSleep, requiresFocus: false);
+            }
         }
 
         void Update()
@@ -68,15 +79,16 @@ namespace FarAwayHome.Gameplay
             if (!CanUseLeisure)
             {
                 prompt = null;
+                bedNearby = false;
                 if (current != Activity.None) Stop();
                 return;
             }
             if (current != Activity.None)
             {
                 if (player.IsDead || dance || sit || sleep ||
-                    (pad != null && pad.buttonEast.wasPressedThisFrame) || !ally ||
+                    (pad != null && pad.buttonEast.wasPressedThisFrame) || (current != Activity.SoloSleep && !ally) ||
                     (current == Activity.Dance && !IsDancing(allyAnimator))) { Stop(); return; }
-                if (current != Activity.Dance) player.RecoverFromCompanionRest(Time.deltaTime, current == Activity.Sleep);
+                if (current != Activity.Dance) player.RecoverFromCompanionRest(Time.deltaTime, Sleeping);
                 return;
             }
             if (Time.unscaledTime >= nextPrompt)
@@ -85,10 +97,79 @@ namespace FarAwayHome.Gameplay
                 var nearby = FindNearbyAlly();
                 prompt = nearby ? (IsDancing(nearby.GetComponent<Animator>()) ? "J · Dance together    " : "") +
                     "K · Sit and rest" + (nearby.IsInHomeBed ? "    U · Sleep beside ally" : "") : null;
+                bedNearby = false;
+                if (CanStartSoloSleep() && TryFindSoloBed(out _, out _, out var interactionPoint))
+                {
+                    bedNearby = true;
+                    bedInteraction.position = interactionPoint;
+                }
             }
             if ((!dance && !sit && !sleep) || !input || !input.CanProcessInput() || player.IsDead ||
                 DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive) return;
-            StartActivity(dance ? Activity.Dance : sit ? Activity.Sit : Activity.Sleep);
+            if (sleep && !dance && !sit && !(FindNearbyAlly() is { IsInHomeBed: true }))
+                StartSoloSleep();
+            else StartActivity(dance ? Activity.Dance : sit ? Activity.Sit : Activity.Sleep);
+        }
+
+        bool CanStartSoloSleep() => current == Activity.None && CanUseLeisure && bedInteraction && Avatar && SleepClip &&
+            player.isActiveAndEnabled && player.IsGrounded && !player.PickupSeat && !player.IsSwimming &&
+            view && view.isActiveAndEnabled && !FieldTerminal.CapturesInput && !PhotoMode.CapturesInput &&
+            !DialogueCloseUp.IsActive && !CompanionBedSleep.IsRomanceActive && !RoseyKissCutscene.IsActive &&
+            !LakeRaceIntroduction.IsActive && !LeisureVenue.IsActive && !HomeArcade.IsActive;
+
+        void StartSoloSleep()
+        {
+            if (!CanStartSoloSleep() || !TryFindSoloBed(out anchor, out bedHeadDirection, out _)) return;
+            ally = null;
+            allyAnimator = null;
+            floorSit = false;
+            facing = Quaternion.LookRotation(bedHeadDirection);
+            BeginActivity(Activity.SoloSleep);
+        }
+
+        bool TryFindSoloBed(out Vector3 sleepAnchor, out Vector3 headDirection, out Vector3 interactionPoint)
+        {
+            Vector3 position = transform.position;
+            Vector3 approach = default, target = default, direction = default;
+            float best = 2.05f * 2.05f;
+            foreach (var bed in GameObject.FindGameObjectsWithTag("bed"))
+            {
+                if (bed.scene != gameObject.scene) continue;
+                Consider(bed.transform, bed.GetComponentInChildren<BoxCollider>(), bed.transform.Find("SleepPoint"));
+            }
+            foreach (var resident in CompanionBedSleep.ActiveResidents)
+            {
+                if (!resident || resident.gameObject.scene != gameObject.scene || resident.IsInHomeBed) continue;
+                var mattress = resident.ActivityMattress;
+                if (mattress && mattress.gameObject.activeInHierarchy)
+                    Consider(mattress.transform, mattress, null);
+            }
+
+            sleepAnchor = target;
+            headDirection = direction;
+            interactionPoint = approach;
+            return direction.sqrMagnitude > .001f;
+
+            void Consider(Transform bed, BoxCollider mattress, Transform point)
+            {
+                Vector3 contact = mattress ? mattress.ClosestPoint(position) : point ? point.position : bed.position;
+                float distance = (contact - position).sqrMagnitude;
+                if (distance >= best) return;
+                Vector3 center = point ? point.position : mattress
+                    ? mattress.transform.TransformPoint(mattress.center + Vector3.up * (mattress.size.y * .5f))
+                    : bed.position;
+                foreach (var resident in CompanionBedSleep.ActiveResidents)
+                    if (resident && resident.IsInHomeBed &&
+                        (resident.ActivityMattress == mattress && mattress ||
+                            (resident.transform.position - center).sqrMagnitude < 1.7f * 1.7f)) return;
+                Vector3 forward = point ? point.forward : mattress && mattress.size.x > mattress.size.z ? bed.right : bed.forward;
+                forward = Vector3.ProjectOnPlane(forward, Vector3.up);
+                if (forward.sqrMagnitude <= .001f) return;
+                best = distance;
+                approach = contact;
+                target = center + Vector3.up * .20f;
+                direction = forward;
+            }
         }
 
         CompanionBedSleep FindNearbyAlly()
@@ -159,6 +240,11 @@ namespace FarAwayHome.Gameplay
                 anchor = MountedVehicleCrew.Ground(ally.transform, anchor, transform);
             }
 
+            BeginActivity(activity);
+        }
+
+        void BeginActivity(Activity activity)
+        {
             current = activity;
             IsActive = true;
             enteredAt = Time.unscaledTime;
@@ -190,7 +276,7 @@ namespace FarAwayHome.Gameplay
             if (animator && animator.isHuman && animator.avatar && animator.avatar.isValid)
             {
                 animator.applyRootMotion = false;
-                var clip = current == Activity.Sleep ? SleepClip : SeatedClip;
+                var clip = Sleeping ? SleepClip : SeatedClip;
                 float cycle = 0f;
                 if (current == Activity.Dance)
                 {
@@ -205,7 +291,7 @@ namespace FarAwayHome.Gameplay
                         motion.SetTime(Mathf.Repeat(cycle,1f) * clip.length);
                     if (hips && current != Activity.Dance)
                     {
-                        if (current == Activity.Sleep) AlignSleepDirection();
+                        if (Sleeping) AlignSleepDirection();
                         visual.transform.position += anchor - hips.position;
                         if (floorSit)
                         {
@@ -219,7 +305,7 @@ namespace FarAwayHome.Gameplay
             else if (Time.unscaledTime - enteredAt > 7f) { Stop(); return; }
 
             Vector3 focus = anchor + Vector3.up * (current == Activity.Dance ? .98f :
-                current == Activity.Sleep ? .32f : .40f);
+                Sleeping ? .32f : .40f);
             Vector3 position = FindActivityCamera(focus);
             view.transform.SetPositionAndRotation(position,Quaternion.LookRotation(focus-position));
         }
@@ -256,13 +342,19 @@ namespace FarAwayHome.Gameplay
 
         void AlignSleepDirection()
         {
-            var allyHead = allyAnimator.GetBoneTransform(HumanBodyBones.Head);
-            var allyHips = allyAnimator.GetBoneTransform(HumanBodyBones.Hips);
-            if (!head || !allyHead || !allyHips) return;
-            Vector3 mine = Vector3.ProjectOnPlane(head.position - hips.position,Vector3.up);
-            Vector3 theirs = Vector3.ProjectOnPlane(allyHead.position - allyHips.position,Vector3.up);
-            if (mine.sqrMagnitude < .06f || theirs.sqrMagnitude < .06f) return;
-            facing = Quaternion.AngleAxis(Vector3.SignedAngle(mine,theirs,Vector3.up),Vector3.up) * visual.transform.rotation;
+            if (!head || !hips) return;
+            Vector3 direction = bedHeadDirection;
+            if (current == Activity.Sleep)
+            {
+                if (!allyAnimator || !allyAnimator.isHuman) return;
+                var allyHead = allyAnimator.GetBoneTransform(HumanBodyBones.Head);
+                var allyHips = allyAnimator.GetBoneTransform(HumanBodyBones.Hips);
+                if (!allyHead || !allyHips) return;
+                direction = Vector3.ProjectOnPlane(allyHead.position - allyHips.position, Vector3.up);
+            }
+            Vector3 mine = Vector3.ProjectOnPlane(head.position - hips.position, Vector3.up);
+            if (mine.sqrMagnitude < .06f || direction.sqrMagnitude < .06f) return;
+            facing = Quaternion.AngleAxis(Vector3.SignedAngle(mine, direction, Vector3.up), Vector3.up) * visual.transform.rotation;
             visual.transform.rotation = facing;
         }
 
@@ -331,11 +423,17 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) || PhotoMode.IsActive || DialogueCloseUp.IsActive || HomePoolGame.IsAnyActive || !view || !view.isActiveAndEnabled) return;
-            if (current == Activity.None && !string.IsNullOrEmpty(prompt))
+            if (current == Activity.None && bedNearby && CanStartSoloSleep() && input.OwnsContextInteraction(this))
+            {
+                string key = input.BindingName(UnifiedControl.Interact, input.UsesGamepad);
+                GUI.Box(new Rect((Screen.width - 320f) * .5f, Screen.height - 88f, 320f, 30f),
+                    input.UsesGamepad ? $"{key} · Sleep" : $"{key} / U · Sleep");
+            }
+            else if (current == Activity.None && !string.IsNullOrEmpty(prompt) && !FieldTerminal.CapturesInput)
                 GUI.Box(new Rect((Screen.width-630f)*.5f, Screen.height-88f,630f,30f), prompt);
             else if (current != Activity.None)
                 GUI.Box(new Rect((Screen.width-350f)*.5f, Screen.height-88f,350f,30f),
-                    "J / K / U or Xbox B · Finish");
+                    Sleeping ? "U / Xbox B · Wake up" : "J / K / U or Xbox B · Finish");
         }
     }
 }

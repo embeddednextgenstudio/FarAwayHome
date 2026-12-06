@@ -262,6 +262,13 @@ namespace FarAwayHome.Gameplay
             stored = false;
         }
         float NextClearInterval() { return AverageClearSeconds * Random.Range(.65f,1.35f); }
+        internal void SetTimeOfDay(float hour)
+        {
+            if (!isActiveAndEnabled || MarsInvasion.OnShadowsEarth) return;
+            TimeOfDay = Mathf.Repeat(hour, 24f);
+            UpdateLighting();
+        }
+
         void Update()
         {
             if (!Application.isPlaying || MarsInvasion.OnShadowsEarth) return;
