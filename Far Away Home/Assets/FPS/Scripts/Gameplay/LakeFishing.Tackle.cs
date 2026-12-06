@@ -16,6 +16,74 @@ namespace FarAwayHome.Gameplay
         Material hookMaterial;
         PlayableGraph swimGraph;
 
+        GameObject rodPrefab;
+        AnimationClip castClip, reelClip, rodClip;
+        Transform rodDisplay, rodTip;
+        Animator rodAnimator;
+        PlayableGraph rodGraph;
+        AnimationClipPlayable rodMotion;
+
+        internal void ConfigureRod(GameObject prefab, AnimationClip cast, AnimationClip reel)
+        {
+            rodPrefab = prefab;
+            castClip = cast;
+            reelClip = reel;
+        }
+
+        void BuildRodDisplay()
+        {
+            if (!rodPrefab) return;
+
+            rodDisplay = new GameObject("Authored fishing rod").transform;
+            rodDisplay.SetParent(transform, false);
+            rodDisplay.gameObject.SetActive(false);
+            var model = Instantiate(rodPrefab, rodDisplay, false);
+            foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            foreach (var point in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (point.name != "RodTip") continue;
+                rodTip = point;
+                break;
+            }
+
+            rodAnimator = model.GetComponentInChildren<Animator>(true);
+            if (!rodAnimator && (castClip || reelClip)) rodAnimator = model.AddComponent<Animator>();
+            if (!rodAnimator) return;
+            rodAnimator.applyRootMotion = false;
+            rodAnimator.fireEvents = false;
+            rodAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+
+        Vector3 PoseRodDisplay(Vector3 grip, Vector3 fallbackTip, float elapsed)
+        {
+            rodDisplay.SetPositionAndRotation(grip, Quaternion.LookRotation(fallbackTip - grip));
+            bool reeling = phase is Phase.Reeling or Phase.Catch;
+            var clip = reeling && reelClip ? reelClip : castClip;
+            if (!clip || !rodAnimator) return rodTip ? rodTip.position : fallbackTip;
+
+            if (!rodGraph.IsValid() || clip != rodClip)
+            {
+                if (rodGraph.IsValid()) rodGraph.Destroy();
+                rodClip = clip;
+                rodGraph = PlayableGraph.Create("Fishing rod animation");
+                rodGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                rodMotion = AnimationClipPlayable.Create(rodGraph, clip);
+                rodMotion.SetSpeed(0);
+                AnimationPlayableOutput.Create(rodGraph, "Rod", rodAnimator).SetSourcePlayable(rodMotion);
+                rodGraph.Play();
+            }
+
+            float progress = phase switch
+            {
+                Phase.Casting => elapsed / CastSeconds,
+                Phase.Reeling when reelClip => elapsed / ReelSeconds,
+                _ => 1f
+            };
+            rodMotion.SetTime(Mathf.Lerp(0f, Mathf.Max(0f, clip.length - .001f), Mathf.Clamp01(progress)));
+            rodGraph.Evaluate(0f);
+            return rodTip ? rodTip.position : fallbackTip;
+        }
+
         void BuildHook()
         {
             var handle = new GameObject("Steel fishing hook");
@@ -154,6 +222,7 @@ namespace FarAwayHome.Gameplay
         void ReleaseTackle()
         {
             ClearCatchVisual();
+            if (rodGraph.IsValid()) rodGraph.Destroy();
             if (hookMesh) Destroy(hookMesh);
             if (hookMaterial) Destroy(hookMaterial);
         }
