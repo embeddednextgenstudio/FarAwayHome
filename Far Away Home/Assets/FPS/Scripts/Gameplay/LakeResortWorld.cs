@@ -49,9 +49,9 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
     SkinnedMeshRenderer[] soleMeshes;
     Mesh soleSample;
     readonly List<Vector3> soleVertices = new();
-    readonly (Transform Shoulder, Transform Elbow, Transform Wrist)[] arms =
-        new (Transform, Transform, Transform)[2];
-    float waitUntil;
+    float waitUntil, walkSpeed;
+    readonly RaycastHit[] surfaceHits = new RaycastHit[16];
+    const float CruiseWalkSpeed = 1.08f;
     Avatar ownedAvatar;
     Animator animator;
     static readonly int Walking = Animator.StringToHash("IsWalking");
@@ -83,8 +83,6 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
              skin.sharedMesh.name.IndexOf("shoe", System.StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
         if (resident.soleMeshes.Length == 0) resident.soleMeshes = skins;
         resident.soleSample = new Mesh { name = name + " shoe pose sample" };
-        resident.arms[0] = FindArm(bones, ".L");
-        resident.arms[1] = FindArm(bones, ".R");
         resident.line = line;
         resident.SetupRoute(resort);
         resident.BindMixamo(actor, bones);
@@ -139,22 +137,13 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
             foreach (var vertex in soleVertices)
                 lowest = Mathf.Min(lowest, transform.InverseTransformPoint(renderer.transform.TransformPoint(vertex)).y);
         }
-        // The animation can change hip height, so correct the visual after the pose is applied.
-        if (!float.IsInfinity(lowest)) rigOffset.localPosition -= Vector3.up * lowest;
+        if (!float.IsInfinity(lowest))
+            rigOffset.localPosition -= Vector3.up * lowest;
     }
 
     void LateUpdate()
     {
         if (Time.deltaTime <= 0f) return;
-        foreach (var arm in arms)
-        {
-            if (!arm.Shoulder || !arm.Elbow || !arm.Wrist) continue;
-            Vector3 fromShoulder = transform.InverseTransformVector(arm.Wrist.position - arm.Shoulder.position);
-            if (fromShoulder.z >= -.14f || fromShoulder.y >= -.10f) continue;
-            float side = Mathf.Sign(transform.InverseTransformPoint(arm.Shoulder.position).x);
-            AimBone(arm.Shoulder, arm.Elbow, transform.TransformDirection(new Vector3(side * .17f, -1f, 0f)));
-            AimBone(arm.Elbow, arm.Wrist, transform.TransformDirection(new Vector3(side * .02f, -1f, .20f)));
-        }
         GroundShoes();
     }
 
@@ -162,7 +151,7 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
     {
         var motions = Resources.Load<HelixResidentMotion>(Folder + "SharedCivilianMotion");
         if (!motions || !motions.Controller) return;
-        ownedAvatar = BuildMakeHumanAvatar(actor, bones);
+        ownedAvatar = BuildMakeHumanAvatar(actor, bones, normalizeLegStance: true);
         if (!ownedAvatar || !ownedAvatar.isValid || !ownedAvatar.isHuman)
         {
             Debug.LogWarning("Could not retarget shared civilian animations to " + name, this);
@@ -177,7 +166,7 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
         animator.runtimeAnimatorController = motions.Controller;
     }
 
-    internal static Avatar BuildMakeHumanAvatar(GameObject actor, Transform[] bones)
+    internal static Avatar BuildMakeHumanAvatar(GameObject actor, Transform[] bones, bool normalizeLegStance = false)
     {
         var map = new List<(string Human, string Bone)>
         {
@@ -205,6 +194,28 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
             Vector3 lateral = actor.transform.right * side;
             AimBone(arm.Shoulder, arm.Elbow, lateral);
             AimBone(arm.Elbow, arm.Wrist, lateral);
+        }
+
+        if (normalizeLegStance)
+        {
+            foreach (string side in new[] { ".L", ".R" })
+            {
+                var thigh = FindBone(bones, "upperleg01" + side);
+                var shin = FindBone(bones, "lowerleg01" + side);
+                var foot = FindBone(bones, "foot" + side);
+                var toe = FindBone(bones, "toe1-1" + side);
+                var soleRotation = foot ? foot.rotation : Quaternion.identity;
+                AimBone(thigh, shin, -actor.transform.up);
+                AimBone(shin, foot, -actor.transform.up);
+                if (foot && toe)
+                {
+                    foot.rotation = soleRotation;
+                    Vector3 toeDirection = toe.position - foot.position;
+                    Vector3 aligned = actor.transform.forward * Vector3.ProjectOnPlane(toeDirection, actor.transform.up).magnitude +
+                        Vector3.Project(toeDirection, actor.transform.up);
+                    AimBone(foot, toe, aligned);
+                }
+            }
         }
 
         var description = new HumanDescription
@@ -240,10 +251,12 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
         if (current == this)
         {
             Turn(conversationFacing);
-            if (animator) animator.SetBool(Walking, false);
+            walkSpeed = 0f;
+            if (animator) { animator.SetBool(Walking, false); animator.speed = 1f; }
             return;
         }
         TickRoute();
+        GroundRoot();
     }
 
     void SetupRoute(Transform resort)
@@ -292,6 +305,13 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
         {
             Vector3 offset = stop.Position - transform.localPosition;
             offset.y = 0f;
+            if (stop.Venue == Venue.Transit && offset.sqrMagnitude < .24f)
+            {
+                nextStop = (nextStop + 1) % route.Length;
+                stop = route[nextStop];
+                offset = stop.Position - transform.localPosition;
+                offset.y = 0f;
+            }
             if (offset.sqrMagnitude <= .035f)
             {
                 if (stop.Venue == Venue.Transit) nextStop = (nextStop + 1) % route.Length;
@@ -306,30 +326,46 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
             {
                 Quaternion direction = Quaternion.LookRotation(offset);
                 Turn(direction);
-                walking = Quaternion.Angle(transform.localRotation, direction) < 22f;
+                float angle = Quaternion.Angle(transform.localRotation, direction);
+                float desired = CruiseWalkSpeed * (1f - Mathf.InverseLerp(30f, 110f, angle));
+                walkSpeed = Mathf.MoveTowards(walkSpeed, desired, Time.deltaTime * (desired > walkSpeed ? 2.4f : 5f));
+                walking = walkSpeed > .08f;
                 if (walking)
                 {
                     Vector3 flatTarget = new(stop.Position.x, transform.localPosition.y, stop.Position.z);
-                    var next = Vector3.MoveTowards(transform.localPosition, flatTarget, 1.05f * Time.deltaTime);
-                    next.y = WalkSurface(next, stop.Position.y);
+                    var next = Vector3.MoveTowards(transform.localPosition, flatTarget, walkSpeed * Time.deltaTime);
                     transform.localPosition = next;
                 }
             }
         }
-        if (animator) animator.SetBool(Walking, walking);
+        if (!walking) walkSpeed = 0f;
+        if (animator)
+        {
+            animator.SetBool(Walking, walking);
+            animator.speed = walking ? Mathf.Clamp(walkSpeed / CruiseWalkSpeed, .25f, 1.05f) : 1f;
+        }
     }
 
-    float WalkSurface(Vector3 next, float expected)
+    void GroundRoot()
     {
         var parent = transform.parent;
-        Vector3 origin = parent.TransformPoint(new Vector3(next.x, expected + .48f, next.z));
-        if (Physics.Raycast(origin, Vector3.down, out var hit, .9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-            hit.normal.y > .7f && !hit.rigidbody)
+        Vector3 position = transform.localPosition;
+        Vector3 origin = parent.TransformPoint(position + Vector3.up * .32f);
+        int count = Physics.RaycastNonAlloc(origin, -parent.up, surfaceHits, 3f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float highest = float.NegativeInfinity;
+        for (int i = 0; i < count; i++)
         {
+            var hit = surfaceHits[i];
+            if (hit.rigidbody || Vector3.Dot(hit.normal, parent.up) < .68f) continue;
+            var size = hit.collider.bounds.size;
+            if (!(hit.collider is TerrainCollider) && (size.x < 2f || size.z < 2f)) continue;
             float floor = parent.InverseTransformPoint(hit.point).y;
-            if (Mathf.Abs(floor - expected) < .31f) return floor;
+            if (floor <= position.y + .28f) highest = Mathf.Max(highest, floor);
         }
-        return expected;
+        if (float.IsNegativeInfinity(highest)) return;
+        position.y = highest + .012f;
+        transform.localPosition = position;
     }
 
     bool TryGreet(Venue venue)
@@ -389,7 +425,7 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
     }
 
     void Turn(Quaternion facing) =>
-        transform.localRotation = Quaternion.RotateTowards(transform.localRotation, facing, 150f * Time.deltaTime);
+        transform.localRotation = Quaternion.RotateTowards(transform.localRotation, facing, 90f * Time.deltaTime);
 
     void Speak()
     {
@@ -714,8 +750,27 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
  void Beach(){int nx=52,nz=36;var v=new List<Vector3>();var uv=new List<Vector2>();var tris=new List<int>();for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){float px=-143+x*1.4f,pz=-59+z*1.4f;float r=new Vector2(px/lake.Radius.x,pz/lake.Radius.y).magnitude;float h=Mathf.Lerp(-4.2f,.36f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,1,r)));if(r>1)h+=Mathf.Sin(px*.07f)*Mathf.Sin(pz*.05f)*.13f;v.Add(new Vector3(px,h+.045f,pz));uv.Add(new Vector2(px/3,pz/3));if(x<nx&&z<nz){int a=z*(nx+1)+x;tris.AddRange(new[]{a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2});}}
  var mesh=new Mesh{name="Helix sloping sand beach"};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);var g=Point("Sloping sand beach",Vector3.zero).gameObject;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=sand;g.AddComponent<MeshCollider>().sharedMesh=mesh;
  // Broad, shallow ramp into existing swimmable water; no water-blocking collider.
- for(int i=0;i<4;i++){float z=-18-i*7;Box("Lounge sun deck",new Vector3(-119,.52f,z),new Vector3(11,.22f,5.6f),wood);for(int side=0;side<2;side++){var p=new Vector3(-121+side*4,.78f,z);Box("Recliner cushion",p,new Vector3(1.4f,.22f,2.3f),fabric);var back=Box("Recliner back",p+new Vector3(0,.4f,.9f),new Vector3(1.4f,.85f,.2f),fabric);back.transform.localRotation=Quaternion.Euler(-18,0,0);}Box("Shade canopy",new Vector3(-119,3.1f,z),new Vector3(11,.14f,5.6f),fabric);for(int s=-1;s<=1;s+=2)Box("Canopy column",new Vector3(-119+s*5,1.8f,z+2.4f),new Vector3(.13f,2.6f,.13f),metal);
- Station("Relax by the lake",new Vector3(-121,1.1f,z),LakeResortExercise.Use.Relax,new Vector3(4,0,0));}
+ for (int i = 0; i < 4; i++)
+ {
+     float z = -18f - i * 7f;
+     const float deckTop = .63f;
+     Box("Lounge sun deck", new Vector3(-119f, deckTop - .11f, z), new Vector3(11f, .22f, 5.6f), wood);
+     for (int side = 0; side < 2; side++)
+     {
+         float x = -121f + side * 4f;
+         var rest = new Vector3(x, deckTop + .21f, z);
+         Box("Recliner base", rest - Vector3.up * .13f, new Vector3(1.36f, .16f, 2.16f), metal);
+         Box("Recliner cushion", rest, new Vector3(1.4f, .13f, 2.12f), fabric);
+         var back = Box("Recliner back", rest + new Vector3(0f, .36f, .84f),
+             new Vector3(1.4f, .84f, .14f), fabric);
+         back.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+     }
+     Box("Shade canopy", new Vector3(-119f, 3.1f, z), new Vector3(11f, .14f, 5.6f), fabric);
+     for (int side = -1; side <= 1; side += 2)
+         Box("Canopy column", new Vector3(-119f + side * 5f, (deckTop + 3.04f) * .5f, z + 2.4f),
+             new Vector3(.13f, 3.04f - deckTop, .13f), metal);
+     Station("Relax by the lake", new Vector3(-121f, 1.05f, z), LakeResortExercise.Use.Relax, new Vector3(4f, 0f, 0f));
+ }
  Label("HELIX SHORES · BEACH RESORT",new Vector3(-127,3.9f,-12),1.4f);Label("SWIMMING BEACH  →",new Vector3(-113,1.8f,-44),.85f);
  var pool=lake.GetComponent<CommunalPool>();if(pool){var panel=Box("Resort swim invitations",new Vector3(-111,1,-44),new Vector3(.8f,1,.35f),metal);var localPool=panel.AddComponent<ResortSwimPanel>();localPool.Pool=pool;Label("E / X · SWIM TOGETHER",new Vector3(-111,2,-44.2f),.65f);}}
  void Promenade()
@@ -1551,11 +1606,12 @@ internal sealed class ResortBeachVisitor : MonoBehaviour
 }
 
 public sealed class ResortMirror:MonoBehaviour {
+ public float ViewDistance = 25f;
  Camera reflection;RenderTexture target;Material material;Renderer surface;float next;
  void Start(){surface=GetComponent<Renderer>();material=new Material(Shader.Find("Far Away Home/Planar Mirror") ??
      Shader.Find("Universal Render Pipeline/Unlit"));target=new RenderTexture(512,256,16){name="Shared fitness mirror"};target.Create();var old=RenderTexture.active;RenderTexture.active=target;GL.Clear(true,true,new Color(.08f,.11f,.13f));RenderTexture.active=old;material.SetTexture("_BaseMap",target);surface.sharedMaterial=material;reflection=new GameObject("Nearby fitness reflection").AddComponent<Camera>();reflection.enabled=false;reflection.targetTexture=target;reflection.allowHDR=false;reflection.allowMSAA=false;var data=reflection.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;data.requiresColorTexture=false;data.requiresDepthTexture=false;}
  void LateUpdate(){if(Time.unscaledTime<next||!Camera.main)return;next=Time.unscaledTime+.2f;Refresh(Camera.main);}
- public void Refresh(Camera source){if(!source||!reflection)return;if((source.transform.position-transform.position).sqrMagnitude>25*25)return;Vector3 normal=transform.forward;Vector3 pos=transform.position;
+ public void Refresh(Camera source){if(!source||!reflection)return;if((source.transform.position-transform.position).sqrMagnitude>ViewDistance*ViewDistance)return;Vector3 normal=transform.forward;Vector3 pos=transform.position;
  if(Vector3.Dot(source.transform.position-pos,normal)<0f)normal=-normal;
  Vector3 Reflect(Vector3 v)=>v-2*Vector3.Dot(v,normal)*normal;reflection.transform.SetPositionAndRotation(pos+Reflect(source.transform.position-pos),Quaternion.LookRotation(Reflect(source.transform.forward),Reflect(source.transform.up)));reflection.fieldOfView=source.fieldOfView;reflection.aspect=source.aspect;reflection.nearClipPlane=.1f;reflection.farClipPlane=70;reflection.cullingMask=source.cullingMask;Vector3 cp=reflection.worldToCameraMatrix.MultiplyPoint(pos+normal*.035f);Vector3 cn=reflection.worldToCameraMatrix.MultiplyVector(normal);reflection.ResetProjectionMatrix();reflection.projectionMatrix=reflection.CalculateObliqueMatrix(new Vector4(cn.x,cn.y,cn.z,-Vector3.Dot(cp,cn)));surface.enabled=false;try{RenderPipeline.SubmitRenderRequest(reflection,new UniversalRenderPipeline.SingleCameraRequest{destination=target});}finally{surface.enabled=true;}}
  void OnDestroy(){if(reflection)Destroy(reflection.gameObject);if(target){target.Release();Destroy(target);}if(material)Destroy(material);}

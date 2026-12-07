@@ -8,6 +8,7 @@ namespace FarAwayHome.Gameplay
   readonly List<Rock> rocks=new();
   readonly List<Mesh> meshes=new();
   Material stone,beam;
+  AudioSource cannonAudio;
   readonly List<Material> rockMaterials=new();
   readonly List<Mesh> shapes=new();
   int destroyed;
@@ -106,6 +107,20 @@ namespace FarAwayHome.Gameplay
   public void Fire(Vector3 origin,Vector3 direction)
   {
    if(!beam||Time.unscaledTime<nextShot)return;nextShot=Time.unscaledTime+.18f;
+   if (!cannonAudio)
+   {
+    cannonAudio = SciFiSoundBank.Emitter(gameObject, 1f, 35f);
+    cannonAudio.spatialBlend = 0f;
+    cannonAudio.outputAudioMixerGroup = FAHRealisticSound.OutputGroup;
+    cannonAudio.clip = SciFiSoundBank.Get(SciFiSoundBank.Cue.Cannon, FAHRealisticSound.Clip("laser"));
+   }
+   if (cannonAudio.clip)
+   {
+    cannonAudio.Stop();
+    cannonAudio.pitch = Random.Range(.94f, 1.06f);
+    cannonAudio.volume = .46f;
+    cannonAudio.Play();
+   }
    Rock hit=null;float best=220;
    foreach(var r in rocks){if(!r.body)continue;Vector3 d=r.body.position-origin;float t=Vector3.Dot(d,direction);if(t>0&&t<best&&(d-direction*t).sqrMagnitude<r.radius*r.radius){hit=r;best=t;}}
    var line=new GameObject("Fighter laser").AddComponent<LineRenderer>();line.transform.SetParent(transform,false);line.gameObject.layer=gameObject.layer;line.sharedMaterial=beam;line.startWidth=.25f;line.endWidth=.08f;line.positionCount=2;line.SetPosition(0,origin);line.SetPosition(1,origin+direction*best);Destroy(line.gameObject,.09f);

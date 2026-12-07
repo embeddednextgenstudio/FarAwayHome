@@ -11,7 +11,6 @@ namespace FarAwayHome.Gameplay
         const float Clearance = 1.25f;
         const float StopTime = 12f;
         const int RouteMask = Physics.DefaultRaycastLayers;
-        static readonly Quaternion HovercraftVisualRotation = Quaternion.Euler(0f, 180f, 0f);
 
         readonly MountedVehicleCrew crew = new();
         readonly RaycastHit[] hits = new RaycastHit[16];
@@ -38,11 +37,11 @@ namespace FarAwayHome.Gameplay
 
             SpawnPlayerCraft(scene);
             var bike = Resources.Load<GameObject>("WorldAdditions/xr7-shuttle-visual");
-            var craft = Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
+            var craft = InvasionTransportAsset.LoadTandem();
             Spawn(scene, donor, bike, "XR-7 · Helix local", new Vector2(89, -138), new Vector2(112, -129), 23f, 11f, 3f, false);
-            Spawn(scene, donor, craft, "Hovercraft · Helix local", new Vector2(112, -175), new Vector2(135, -151), 29f, 14f, 11f, true);
+            Spawn(scene, donor, craft ? craft.gameObject : null, "Hovercraft · Helix local", new Vector2(112, -175), new Vector2(135, -151), 29f, 14f, 11f, true);
             Spawn(scene, donor, bike, "XR-7 · Helix to Aurora", new Vector2(89, -153), new Vector2(-37, -175), 27f, 17f, 7f, false);
-            Spawn(scene, donor, craft, "Hovercraft · Aurora to Helix", new Vector2(-57, -218), new Vector2(123, -175), 33f, 23f, 15f, true);
+            Spawn(scene, donor, craft ? craft.gameObject : null, "Hovercraft · Aurora to Helix", new Vector2(-57, -218), new Vector2(123, -175), 33f, 23f, 15f, true);
         }
 
         static void SpawnPlayerCraft(Scene scene)
@@ -107,22 +106,22 @@ namespace FarAwayHome.Gameplay
             shuttle.body.useGravity = false;
             shuttle.body.interpolation = RigidbodyInterpolation.Interpolate;
 
-            var visual = Instantiate(prefab, root.transform, false);
-            if (hovercraft) visual.transform.localRotation = HovercraftVisualRotation;
-            if (!hovercraft)
+            var seatSource = donor;
+            Transform seatParent = root.transform;
+            if (hovercraft)
             {
+                seatSource = prefab.GetComponent<FAHHoverbike>();
+                seatParent = InvasionTransportAsset.BuildTandemShell(seatSource, root.transform, "City tandem hull");
+            }
+            else
+            {
+                Instantiate(prefab, root.transform, false);
                 var hull = root.AddComponent<BoxCollider>();
                 hull.center = new Vector3(0f, -.1f, 0f);
                 hull.size = new Vector3(1.2f, .48f, 2.2f);
             }
 
-            var pose = donor.DriverSeat;
-            var seat = new GameObject("NPC pilot seat").transform;
-            seat.SetParent(root.transform, false);
-            seat.localPosition = hovercraft ? new Vector3(-.26f, .91f, .12f) :
-                donor.transform.InverseTransformPoint(pose.Seat.position);
-            seat.localRotation = Quaternion.Inverse(donor.transform.rotation) * pose.Seat.rotation;
-            pose.Seat = seat;
+            var pose = InvasionTransportAsset.CopySeat(seatSource, seatSource.DriverSeat, seatParent);
             shuttle.crew.Board(donor.MountedPlayerAvatar, pose, default, points[0], playerDriver:false);
             if (shuttle.crew.Driver) shuttle.crew.Driver.name = "City shuttle pilot";
         }

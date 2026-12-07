@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         bool aboardShip, airlockEntryQueued;
         internal static bool HideMarsTravelHud => streetDirector && streetDirector.freeInSpace;
         CarrierFitness carrierFitness;
+        CarrierLeisure carrierLeisure;
         float shipPreviousFarClip;
         int shipPreviousCullingMask;
         CameraClearFlags shipPreviousClearFlags;
@@ -207,6 +208,10 @@ namespace FarAwayHome.Gameplay
                     carrierFitness = fitnessRoom.gameObject.AddComponent<CarrierFitness>();
                     carrierFitness.Install(player);
                 }
+                carrierLeisure = root.AddComponent<CarrierLeisure>();
+                carrierLeisure.Install(root.transform, player);
+                if (TryGetIndependentMaxime(out var independent))
+                    carrierLeisure.StartLeisure(independent);
                 var engineering = root.transform.Find("Engineering Lab");
                 if (engineering) engineering.gameObject.AddComponent<CarrierHangarService>().InstallEngineering();
                 int aboard = carrierCrew.Count + 1;
@@ -298,6 +303,8 @@ namespace FarAwayHome.Gameplay
 
         void UnloadShipInterior()
         {
+            if (carrierLeisure) carrierLeisure.Release(stow: true);
+            carrierLeisure = null;
             if (shipInteriorScene.IsValid() && shipInteriorScene.isLoaded)
                 SceneManager.UnloadSceneAsync(shipInteriorScene);
             shipInteriorScene = default;
@@ -307,8 +314,9 @@ namespace FarAwayHome.Gameplay
         bool DrawShipInterior()
         {
             if (!aboardShip && !shuttleOnDeck && shipInteriorLoad == null && !shuttleDocking && !shuttleLaunching) return false;
-            string message = shuttleDocking ? "CARRIER FLIGHT DECK   ·   AUTOMATIC APPROACH" :
-                shuttleLaunching ? "CARRIER FLIGHT DECK   ·   SHUTTLE DEPARTING" : "Loading ship interior…";
+            if (CarrierSuiteAccess.CapturesInput) return true;
+            string message = shuttleDocking || shuttleLaunching
+                ? $"CARRIER FLIGHT DECK   ·   {CarrierFlightStatus()}" : "Loading ship interior…";
             if (aboardShip)
             {
                 if (AtShipStation(shuttleBoarding)) message = "SHUTTLE BAY   ·   E / A / X to return to hangar";
@@ -321,12 +329,21 @@ namespace FarAwayHome.Gameplay
                     ? airlockEntryQueued ? "AIRLOCK   ·   Opening hatch…" : "AIRLOCK   ·   E / A / X to enter carrier"
                     : NearParkedShuttle() ? "SHUTTLE   ·   I / Y to launch into space"
                     : "HANGAR   ·   Follow the starboard lights to the carrier airlock";
+            float fade = CarrierCutFade();
+            if (fade > 0f)
+            {
+                Color previous = GUI.color;
+                GUI.color = new Color(0f, 0f, 0f, fade);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = previous;
+            }
             ReadableGameText.DrawNotice(message, .90f);
             return true;
         }
 
         void ReleaseSpaceFlightScene()
         {
+            ReleaseCarrierHangar();
             if (spaceFlightScene.IsValid() && spaceFlightScene.isLoaded)
                 SceneManager.UnloadSceneAsync(spaceFlightScene);
             spaceFlightScene = default;

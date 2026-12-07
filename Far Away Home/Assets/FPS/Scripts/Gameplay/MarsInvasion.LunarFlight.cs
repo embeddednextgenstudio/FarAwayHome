@@ -310,6 +310,7 @@ namespace FarAwayHome.Gameplay
                     }
                     lunarApproachStart = LunarSite + new Vector3(0f, LandingOnEarth ? 240f : 132f, -510f);
                     freeJet.SetPositionAndRotation(lunarApproachStart, Quaternion.Euler(11f, 0f, 0f));
+                    SetFreeFlightAudio(SciFiSoundBank.Get(SciFiSoundBank.Cue.Landing), .30f, spatialBlend: .55f);
                     lunarPhase = LunarPhase.FinalApproach;
                     lunarElapsed = 0f;
                     SetLunarCamera();
@@ -325,6 +326,7 @@ namespace FarAwayHome.Gameplay
                     SetLunarCamera();
                     if (t >= 1f)
                     {
+                        SetFreeFlightAudio(null);
                         lunarPhase = LunarPhase.Landed;
                         lunarElapsed = 0f;
                         if (LandingOnEarth) EnableEarthJetCollision();
@@ -479,6 +481,7 @@ namespace FarAwayHome.Gameplay
         void StartLunarLaunch()
         {
             if (earthJetCollision) earthJetCollision.enabled = false;
+            SetFreeFlightAudio(SciFiSoundBank.Get(SciFiSoundBank.Cue.Launch), .32f, spatialBlend: .55f);
             lunarLaunchStart = freeJet.position;
             lunarPhase = LunarPhase.Launch;
             lunarElapsed = 0f;
@@ -488,6 +491,7 @@ namespace FarAwayHome.Gameplay
         void ReturnToLunarOrbit(bool outbound)
         {
             freeOrbit.SetActive(true);
+            UseOrbitFlightAudio();
             cinema.backgroundColor = landingOrbitSky;
             cinema.clearFlags = landingOrbitClear;
 

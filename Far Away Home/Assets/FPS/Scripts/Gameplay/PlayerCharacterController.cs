@@ -10,6 +10,9 @@ namespace Unity.FPS.Gameplay
         [Header("References")] [Tooltip("Reference to the main camera used for the player")]
         public Camera PlayerCamera;
 
+        [Tooltip("Force the player's EVA suit while this scene or mission requires it.")]
+        public bool RequiresSpacesuit;
+
         [Tooltip("Audio source for footsteps, jump, etc...")]
         public AudioSource AudioSource;
 

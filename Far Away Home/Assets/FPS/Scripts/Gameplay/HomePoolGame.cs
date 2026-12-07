@@ -8,7 +8,53 @@ public sealed class HomePoolGame:MonoBehaviour {
  public static HomePoolGame Active{get;private set;}public static bool IsAnyActive=>Active;public bool IsPlaying=>Active==this;public bool Rolling{get;private set;}public bool AllyTurn{get;private set;}public bool BallInHand{get;private set;}public string Status{get;private set;}public int FirstContact{get;private set;}public int Shots{get;private set;}
  public float Aim,Power=.65f;public readonly bool[] Pocketed=new bool[16];
  readonly List<int> sunk=new();readonly MountedVehicleCrew crew=new();PlayerCharacterController player;Camera view;GameObject weapon,hud;bool hudEnabled;bool weaponEnabled,playerEnabled;Vector3 cameraPos;Quaternion cameraRot;float cameraFov;VehicleSeatPose playerPose,allyPose;LineRenderer guide;GUIStyle style;float shotAt,quietSince,nextAI,lastSound,strokeAt=-9;bool scratch,rail,winner,overhead=true,isBreak,eightEligible;int playerGroup=-1;string opponent="Practice";const float Radius=.028575f,Surface=.80f;Vector3 startPlayer;Quaternion startFacing;
- void Start(){Rerack();}
+ AudioClip cueStrike, cushionImpact, fallbackImpact, fallbackPocket;
+
+ void Start()
+ {
+     cueStrike = ImpactClip("Cue strike", 1130f, 92f, .32f);
+     cushionImpact = ImpactClip("Cushion rebound", 260f, 82f, .16f);
+     if (!HasSamples(ImpactSound)) fallbackImpact = ImpactClip("Pool ball contact", 1820f, 96f, .24f);
+     if (!HasSamples(PocketSound)) fallbackPocket = ImpactClip("Pocket drop", 155f, 33f, .36f);
+
+     if (!TableAudio)
+     {
+         TableAudio = gameObject.AddComponent<AudioSource>();
+         TableAudio.playOnAwake = false;
+         TableAudio.spatialBlend = 1f;
+         TableAudio.minDistance = 3f;
+         TableAudio.maxDistance = 18f;
+     }
+     TableAudio.dopplerLevel = 0f;
+     Rerack();
+ }
+
+ static bool HasSamples(AudioClip clip)
+ {
+     if (!clip || clip.samples == 0) return false;
+     var samples = new float[Mathf.Min(1024, clip.samples) * clip.channels];
+     if (!clip.GetData(samples, 0)) return false;
+     foreach (float sample in samples)
+         if (Mathf.Abs(sample) > .001f) return true;
+     return false;
+ }
+
+ static AudioClip ImpactClip(string label, float frequency, float decay, float texture)
+ {
+     const int rate = 24000;
+     var samples = new float[rate / 6];
+     var noise = new System.Random(37);
+     for (int i = 0; i < samples.Length; i++)
+     {
+         float time = i / (float)rate;
+         float ring = Mathf.Sin(2f * Mathf.PI * frequency * time) * .59f;
+         float transient = ((float)noise.NextDouble() * 2f - 1f) * texture * Mathf.Exp(-time * 150f);
+         samples[i] = (ring + transient) * Mathf.Exp(-time * decay) * Mathf.Min(1f, i / 8f);
+     }
+     var clip = AudioClip.Create(label, samples.Length, 1, rate, false);
+     clip.SetData(samples, 0);
+     return clip;
+ }
  void Update(){if(!player)player=FindAnyObjectByType<PlayerCharacterController>();var k=Keyboard.current;var g=Gamepad.current;if(!IsPlaying){if(Active||!player||PhotoMode.IsActive||DialogueCloseUp.IsActive)return;var cam=player.PlayerCamera;if(!cam||!cam.isActiveAndEnabled)return;if((cam.transform.position-transform.position).sqrMagnitude<16&&(k?.eKey.wasPressedThisFrame==true||g?.buttonWest.wasPressedThisFrame==true))Begin();return;}
   if(!player||player.IsDead||k?.escapeKey.wasPressedThisFrame==true||g?.buttonEast.wasPressedThisFrame==true){End();return;}if(PhotoMode.CapturesInput||Time.timeScale<=0)return;
   if(k?.cKey.wasPressedThisFrame==true||g?.rightShoulder.wasPressedThisFrame==true)overhead=!overhead;
@@ -22,7 +68,7 @@ public sealed class HomePoolGame:MonoBehaviour {
   playerPose=Pose(PlayerSpot);allyPose=Pose(AllySpot);crew.Board(PlayerAvatar,playerPose,allyPose,player.transform.position,15);opponent=crew.Passenger?crew.Passenger.GetComponent<CompanionBedSleep>()?.CompanionName??crew.Passenger.name:"Practice";Rerack();return true;}
  VehicleSeatPose Pose(Transform seat)=>new VehicleSeatPose{Seat=seat,LeftHand=new Vector3(-.02f,-.08f,.72f),RightHand=new Vector3(.12f,-.04f,.05f),LeftFoot=new Vector3(-.18f,-.95f,0),RightFoot=new Vector3(.20f,-.95f,-.25f),Lean=48};
  public void End(){if(!IsPlaying)return;Active=null;Rolling=false;StopAllCoroutines();PhotoMode.EndMounted(view);foreach(var ball in Balls)if(ball){StopBody(ball);}crew.Exit(transform,transform.TransformPoint(new Vector3(-2.1f,.04f,0)));if(view){view.transform.SetLocalPositionAndRotation(cameraPos,cameraRot);view.fieldOfView=cameraFov;}if(weapon)weapon.SetActive(weaponEnabled);if(hud)hud.SetActive(hudEnabled);if(player){player.enabled=playerEnabled;player.CharacterVelocity=Vector3.zero;}if(guide)guide.enabled=false;if(Cue)Cue.gameObject.SetActive(false);}
- void OnDisable(){End();}void OnDestroy(){if(guide)Destroy(guide.gameObject);}
+ void OnDisable(){End();}void OnDestroy(){if(guide)Destroy(guide.gameObject);Destroy(cueStrike);Destroy(cushionImpact);Destroy(fallbackImpact);Destroy(fallbackPocket);}
  public void Rerack(){Rolling=AllyTurn=BallInHand=winner=false;Shots=0;playerGroup=-1;Status="Eight-ball · Open table · Your break";Aim=0;Power=.78f;if(Balls==null||Balls.Length!=16)return;for(int i=0;i<16;i++){Pocketed[i]=false;Balls[i].gameObject.SetActive(true);StopBody(Balls[i]);}
   SetBall(0,new Vector2(-.635f,0));int[] rack={1,9,2,10,8,3,4,11,12,5,13,6,14,7,15};int n=0;for(int row=0;row<5;row++)for(int i=0;i<=row;i++)SetBall(rack[n++],new Vector2(.45f+row*.0506f,(i-row*.5f)*.0585f));if(Cue)Cue.gameObject.SetActive(IsPlaying);}
  void StopBody(Rigidbody b){if(!b.isKinematic){b.linearVelocity=Vector3.zero;b.angularVelocity=Vector3.zero;}b.collisionDetectionMode=CollisionDetectionMode.Discrete;b.isKinematic=true;}
@@ -30,9 +76,9 @@ public sealed class HomePoolGame:MonoBehaviour {
  bool ClearSpot(Vector2 p){for(int i=1;i<16;i++)if(!Pocketed[i]){var q=transform.InverseTransformPoint(Balls[i].position);if((new Vector2(q.x,q.z)-p).sqrMagnitude<.0041f)return false;}return true;}
  void PlaceCue(Vector2 p){Balls[0].gameObject.SetActive(true);Pocketed[0]=false;Balls[0].isKinematic=true;SetBall(0,p);}
  public bool TakeShot(float angle,float power){if(!IsPlaying||Rolling||winner||BallInHand)return false;Aim=angle;Power=Mathf.Clamp01(power);FirstContact=-1;scratch=rail=false;sunk.Clear();int groupBefore=playerGroup<0?-1:AllyTurn?1-playerGroup:playerGroup;eightEligible=groupBefore>=0&&Cleared(groupBefore);isBreak=Shots++==0;Rolling=true;shotAt=Time.time;quietSince=-1;strokeAt=Time.time;for(int i=0;i<16;i++)if(!Pocketed[i]){Balls[i].isKinematic=false;Balls[i].collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;Balls[i].WakeUp();}var direction=transform.TransformDirection(new Vector3(Mathf.Cos(Aim),0,Mathf.Sin(Aim)));var speed=Mathf.Lerp(.65f,4.8f,Power);StartCoroutine(LaunchAfterStroke(direction,speed));return true;}
- System.Collections.IEnumerator LaunchAfterStroke(Vector3 direction,float speed){yield return new WaitForSeconds(.16f);if(!IsPlaying||!Rolling)yield break;Balls[0].linearVelocity=direction*speed;Balls[0].angularVelocity=Vector3.Cross(Vector3.up,direction)*speed/Radius;Play(ImpactSound,.7f);}
- public void Contact(int a,int b,float speed){if(!Rolling)return;if(a==0&&b>0&&FirstContact<0)FirstContact=b;if(b==0&&a>0&&FirstContact<0)FirstContact=a;if(b==-1&&FirstContact>=0)rail=true;if(speed>.13f&&Time.time-lastSound>.02f){lastSound=Time.time;Play(ImpactSound,Mathf.Clamp(speed*.23f,.1f,.8f));}}
- public void Pocket(int id){if(!Rolling||id<0||id>15||Pocketed[id])return;Pocketed[id]=true;sunk.Add(id);if(id==0)scratch=true;Balls[id].linearVelocity=Balls[id].angularVelocity=Vector3.zero;Balls[id].isKinematic=true;Balls[id].gameObject.SetActive(false);Play(PocketSound,.65f);}
+ System.Collections.IEnumerator LaunchAfterStroke(Vector3 direction,float speed){yield return new WaitForSeconds(.16f);if(!IsPlaying||!Rolling)yield break;Balls[0].linearVelocity=direction*speed;Balls[0].angularVelocity=Vector3.Cross(Vector3.up,direction)*speed/Radius;Play(cueStrike,Mathf.Lerp(.48f,.9f,Power));}
+ public void Contact(int a,int b,float speed){if(!Rolling)return;if(a==0&&b>0&&FirstContact<0)FirstContact=b;if(b==0&&a>0&&FirstContact<0)FirstContact=a;if(b==-1&&FirstContact>=0)rail=true;if(b>=-1&&speed>.10f&&Time.time-lastSound>.016f){lastSound=Time.time;Play(b==-1?cushionImpact:fallbackImpact?fallbackImpact:ImpactSound,Mathf.Clamp(speed*.32f,.14f,.9f));}}
+ public void Pocket(int id){if(!Rolling||id<0||id>15||Pocketed[id])return;Pocketed[id]=true;sunk.Add(id);if(id==0)scratch=true;Balls[id].linearVelocity=Balls[id].angularVelocity=Vector3.zero;Balls[id].isKinematic=true;Balls[id].gameObject.SetActive(false);Play(fallbackPocket?fallbackPocket:PocketSound,.72f);}
  void Play(AudioClip clip,float volume){if(TableAudio&&clip)TableAudio.PlayOneShot(clip,volume);}
  void FixedUpdate(){if(!IsPlaying||!Rolling)return;for(int i=0;i<16;i++){if(Pocketed[i])continue;var b=Balls[i];var vel=b.linearVelocity;var horizontal=new Vector3(vel.x,0,vel.z);float next=Mathf.Max(0,horizontal.magnitude-.11f*Time.fixedDeltaTime);if(horizontal.sqrMagnitude>.0001f)b.linearVelocity=horizontal.normalized*next+Vector3.up*vel.y;if(next<.025f&&Mathf.Abs(vel.y)<.08f){b.linearVelocity=Vector3.zero;b.angularVelocity=Vector3.zero;b.Sleep();}if(transform.InverseTransformPoint(b.position).y<.2f)Pocket(i);}}
  void CheckSettled(){bool moving=false;for(int i=0;i<16;i++)if(!Pocketed[i]&&Balls[i].linearVelocity.sqrMagnitude>.0012f)moving=true;if(moving&&Time.time-shotAt<22){quietSince=-1;return;}if(quietSince<0){quietSince=Time.time;return;}if(Time.time-quietSince<.45f)return;ResolveShot();}

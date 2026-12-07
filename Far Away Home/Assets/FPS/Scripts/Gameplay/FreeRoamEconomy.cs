@@ -8,6 +8,7 @@ namespace FarAwayHome.Gameplay
     {
         public const int StartingCredits = 10000;
         const int StartingBalanceVersion = 1;
+        internal const int StandardKit = 0, FieldJacket = 1, EvaSuit = 2;
 
         [Serializable] public sealed class AllyWallet { public string id; public int credits; }
         [Serializable] public sealed class State
@@ -19,7 +20,7 @@ namespace FarAwayHome.Gameplay
             public HelixFishingState helixFishing;
             public System.Collections.Generic.List<AllyWallet> allyCredits = new();
             public System.Collections.Generic.List<string> keepWaterClothes = new();
-            public bool ownPlayerJacket, ownAllyClothes;
+            public bool ownPlayerJacket, ownAllyClothes, maximeStaysOnCarrier;
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
         }
@@ -87,7 +88,7 @@ namespace FarAwayHome.Gameplay
                 Data.credits-=38;
                 Data.ownPlayerJacket=true;
             }
-            Data.playerOutfit=1-Data.playerOutfit;
+            Data.playerOutfit = Data.playerOutfit == FieldJacket ? StandardKit : FieldJacket;
             Commit();
             return true;
         }

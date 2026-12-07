@@ -1,4 +1,5 @@
 using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -95,7 +96,8 @@ namespace FarAwayHome.Gameplay
                 m_PlayerDriver = playerDriver;
                 m_Driver.name = playerDriver ? "Mounted player" : "Mounted NPC";
                 HeroCelLighting.Attach(m_Driver);
-                if (playerDriver) FAHPlayerSpacesuit.Attach(m_Driver);
+                if (playerDriver)
+                    FAHPlayerSpacesuit.Attach(m_Driver, Object.FindAnyObjectByType<PlayerCharacterController>());
                 m_DriverSeat = driverSeat;
                 m_DriverPosed = false;
                 m_DriverAnimator = m_Driver.GetComponentInChildren<Animator>();

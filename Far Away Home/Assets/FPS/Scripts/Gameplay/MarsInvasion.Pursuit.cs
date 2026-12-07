@@ -16,8 +16,7 @@ namespace FarAwayHome.Gameplay
         void BeginHoverPursuit()
         {
             var craftPrefab = InvasionTransportAsset.LoadTandem();
-            var enemyPrefab = Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
-            if (!craftPrefab || !enemyPrefab || !escapeCommander || !FindPursuitRoad())
+            if (!craftPrefab || !escapeCommander || !FindPursuitRoad())
             {
                 Announce("The commander reached the airstrip. Follow Maxime to the interceptors.");
                 PreparePursuit();
@@ -32,15 +31,9 @@ namespace FarAwayHome.Gameplay
             pursuitCraft.EnterDistance = 4.5f;
             pursuitEnemy = new GameObject("Commander hovercraft").transform;
             pursuitEnemy.SetParent(group.transform);
-            var visual = Instantiate(enemyPrefab, pursuitEnemy, false);
-            visual.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            foreach (var collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-            foreach (var body in visual.GetComponentsInChildren<Rigidbody>(true))
-            {
-                body.isKinematic = true;
-                body.useGravity = false;
-                body.detectCollisions = false;
-            }
+            var shell = InvasionTransportAsset.BuildTandemShell(craftPrefab, pursuitEnemy, "Commander tandem hull");
+            AddHovercraftRider(InvasionTransportAsset.CopySeat(craftPrefab, craftPrefab.PassengerSeat, shell),
+                "Commander hovercraft gunner");
             pursuitMarker = new GameObject("Pursuit route marker").transform;
             pursuitMarker.SetParent(group.transform, false);
 
@@ -53,15 +46,9 @@ namespace FarAwayHome.Gameplay
             var commanderAnimator = escapeCommander.GetComponentInChildren<Animator>();
             if (commanderAnimator && commanderAnimator.isHuman)
             {
-                var seat = new GameObject("Commander rider seat").transform;
-                seat.SetParent(pursuitEnemy, false);
-                seat.localPosition = new Vector3(0, .82f, -.12f);
-                new MountedVehicleCrew().ApplyPose(commanderAnimator, escapeCommander, new VehicleSeatPose
-                {
-                    Seat = seat, Lean = 17f, LeftHand = new(-.30f,-.04f,.43f),
-                    RightHand = new(.29f,-.04f,.43f), LeftFoot = new(-.34f,-.64f,.12f), RightFoot = new(.34f,-.64f,.12f)
-                });
-                escapeCommander.SetParent(seat, true);
+                var seat = InvasionTransportAsset.CopySeat(craftPrefab, craftPrefab.DriverSeat, shell);
+                if (seat.Seat) escapeCommander.gameObject.AddComponent<EnemyHovercraftSeat>().Bind(seat);
+                else escapeCommander.gameObject.SetActive(false);
             }
             else escapeCommander.gameObject.SetActive(false);
             TakeCamera();
@@ -228,6 +215,11 @@ namespace FarAwayHome.Gameplay
             }
             if (escapeCommander && pursuitEnemy && escapeCommander.IsChildOf(pursuitEnemy))
             {
+                if (escapeCommander.TryGetComponent<EnemyHovercraftSeat>(out var rider))
+                {
+                    rider.enabled = false;
+                    Destroy(rider);
+                }
                 escapeCommander.SetParent(group ? group.transform : transform, true);
                 escapeCommander.gameObject.SetActive(false);
             }

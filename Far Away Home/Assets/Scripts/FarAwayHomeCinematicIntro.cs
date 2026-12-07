@@ -26,18 +26,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     [Header("Optional recorded flythrough behind title and Press Start")]
     public VideoClip FlythroughVideo;
-    [Header("Opening story (after the studio logos)")]
-    public VideoClip OpeningStoryVideo;
-    [Tooltip("Optional MP4 filename (without extension) in StreamingAssets/Intro story; overrides the older intro video when present.")]
-    public string NuclearCutsceneFileName = "15-second_fictional_AAA_game_cinematic__continuous_first-person_";
-    VideoPlayer m_StoryVideo;
-    bool m_StoryCinematic, m_StoryHandled, m_StoryPrepared;
     float LogoEnd => m_UseStudioVideo ? StudioIntroSeconds : FirstLogoSeconds + SecondLogoSeconds;
     VideoPlayer m_StudioVideo;
     bool m_UseStudioVideo;
     bool m_StudioPrepared;
+    bool m_StudioFinished;
     float m_StudioPrepareDeadline;
-    float m_StoryPrepareDeadline;
     VideoPlayer m_Video;
     AudioSource m_TitleMusic;
     bool m_UseTitleLoop;
@@ -65,12 +59,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     };
     bool m_Loading;
     bool m_Homecoming;
-    bool m_Prologue;
-    float m_PrologueAt;
-    int m_PrologueCharacters;
-    GUIStyle m_OpeningCopy;
-    float m_PrologueRevealSeconds;
-
     void Awake()
     {
         // Hidden template menus still receive keyboard and controller Submit events.
@@ -96,13 +84,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (!returningToChapters) BeginStudioIntro();
         if (returningToChapters)
         {
-            m_StoryHandled = m_Menu = m_ModeSelection = m_ChapterMenu = true;
+            m_StudioFinished = m_Menu = m_ModeSelection = m_ChapterMenu = true;
             m_Elapsed = LogoEnd + TitleRevealSeconds;
-        }
-        if (!OpeningStoryVideo)
-        {
-            var opening = Resources.Load<OpeningStoryVideoAsset>("IntroMenu/OpeningStory");
-            if (opening) OpeningStoryVideo = opening.Clip;
         }
         m_EndlessFloor = Resources.Load<Texture2D>("IntroMenu/EndlessFloor");
         string titlePath = Path.Combine(Application.streamingAssetsPath, "Branding", "FarAwayHomeTitle.mp4");
@@ -129,7 +112,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             }
         }
 
-        var music = Resources.Load<AudioClip>("TitleAtmosphere");
+        var music = Resources.Load<AudioClip>("TitleIntoTheAbyss");
         if (music)
         {
             m_TitleMusic = gameObject.AddComponent<AudioSource>();
@@ -156,7 +139,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void UpdateTitleMedia()
     {
-        if (!m_StoryHandled || m_Prologue || m_Loading) return;
+        if (!m_StudioFinished || m_Loading) return;
         if (m_UseTitleLoop && !m_TitleLoopStarted)
         {
             m_TitleLoopStarted = true;
@@ -190,45 +173,22 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             m_StudioVideo.errorReceived -= OnStudioError;
             m_StudioVideo.Stop();
         }
-        if (m_StoryVideo != null)
-        {
-            m_StoryVideo.prepareCompleted -= OnStoryPrepared;
-            m_StoryVideo.loopPointReached -= OnStoryEnded;
-            m_StoryVideo.errorReceived -= OnStoryError;
-        }
         if (m_White != null) Destroy(m_White);
         if (m_MenuShade != null) Destroy(m_MenuShade);
     }
 
     void Update()
     {
-        if (m_UseStudioVideo && !m_StudioPrepared && !m_StoryHandled)
+        if (m_UseStudioVideo && !m_StudioPrepared && !m_StudioFinished)
         {
             if (Time.realtimeSinceStartup > m_StudioPrepareDeadline) FailStudioIntro("video preparation timed out");
             else return; // Give the decoder time to prepare; never cut off the first frames.
         }
-        if (m_StoryCinematic)
-        {
-            var keys = Keyboard.current;
-            var controller = Gamepad.current;
-            bool skip = AllowSkip && (keys?.escapeKey.wasPressedThisFrame == true ||
-                keys?.enterKey.wasPressedThisFrame == true || controller?.startButton.wasPressedThisFrame == true ||
-                controller?.buttonSouth.wasPressedThisFrame == true);
-            bool stalled = !m_StoryVideo || (!m_StoryPrepared &&
-                Time.realtimeSinceStartup > m_StoryPrepareDeadline);
-            if (skip || stalled) CompleteStoryVideo();
-            return;
-        }
         m_Elapsed += Time.unscaledDeltaTime;
-        if (!m_StoryHandled && m_Elapsed >= LogoEnd)
+        if (!m_StudioFinished && m_Elapsed >= LogoEnd)
         {
             if (m_StudioVideo) m_StudioVideo.Stop();
-            m_StoryHandled = true;
-            if (OpeningStoryVideo || HasNuclearCutscene())
-            {
-                BeginStoryVideo();
-                return;
-            }
+            m_StudioFinished = true;
         }
         UpdateTitleMedia();
         float introEnd = LogoEnd + TitleRevealSeconds;
@@ -240,7 +200,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             UpdateChapterMenu(keyboard, pad);
             return;
         }
-        if (m_ModeSelection && !m_Loading && !m_Prologue)
+        if (m_ModeSelection && !m_Loading)
         {
             if (keyboard?.digit2Key.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
             {
@@ -270,25 +230,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         bool confirm = (keyboard != null && (keyboard.enterKey.wasPressedThisFrame ||
             keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) ||
             (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
-        if (m_Prologue)
-        {
-            float progress = Mathf.Clamp01((Time.unscaledTime - m_PrologueAt) / m_PrologueRevealSeconds);
-            int shown = Mathf.FloorToInt(progress * HomecomingPrologue.Length);
-            if (shown > m_PrologueCharacters)
-            {
-                m_PrologueCharacters = shown;
-                InterfaceAudio.TypeTick(.13f);
-            }
-            if (confirm && Time.unscaledTime > m_PrologueAt + .4f) AdvancePrologue();
-            return;
-        }
         if (!confirm) return;
         if (!m_Menu)
         {
             if (AllowSkip)
             {
-                if (!m_StoryHandled && (OpeningStoryVideo || HasNuclearCutscene())) m_Elapsed = LogoEnd;
-                else { m_Elapsed = introEnd; m_Menu = true; }
+                m_Elapsed = introEnd; m_Menu = true;
             }
         }
         else if (m_ModeSelection)
@@ -353,14 +300,14 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void StartGame()
     {
-        if (m_Loading || m_StoryCinematic) return;
+        if (m_Loading) return;
         if (!Application.CanStreamedLevelBeLoaded(StartScene))
         {
             Debug.LogError("Far Away Home intro: scene '" + StartScene + "' is not in Build Settings.");
             return;
         }
 
-        BeginSelectedMode();
+        LoadSelectedMode();
     }
 
     string StudioIntroPath()
@@ -425,113 +372,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         }
     }
 
-    string NuclearCutscenePath()
-    {
-        if (string.IsNullOrWhiteSpace(NuclearCutsceneFileName)) return null;
-        // A filename only: do not allow directory traversal or alternate paths.
-        string name = Path.GetFileNameWithoutExtension(NuclearCutsceneFileName.Trim());
-        if (string.IsNullOrEmpty(name) || name == "." || name == "..") return null;
-        return Path.Combine(Application.streamingAssetsPath, "Intro story", name + ".mp4");
-    }
-
-    bool HasNuclearCutscene()
-    {
-        string path = NuclearCutscenePath();
-        // Android StreamingAssets may be inside the package and not visible to File.Exists.
-        return !string.IsNullOrEmpty(path) &&
-            (path.Contains("://") || File.Exists(path));
-    }
-
-    void BeginStoryVideo()
-    {
-        m_StoryCinematic = true;
-        m_StoryPrepared = false;
-        if (m_Video != null) m_Video.Pause();
-
-        m_StoryVideo = gameObject.AddComponent<VideoPlayer>();
-        m_StoryVideo.playOnAwake = false;
-        m_StoryVideo.isLooping = false;
-        bool useNewCutscene = HasNuclearCutscene();
-        m_StoryVideo.source = useNewCutscene ? VideoSource.Url : VideoSource.VideoClip;
-        if (useNewCutscene) m_StoryVideo.url = NuclearCutscenePath();
-        else m_StoryVideo.clip = OpeningStoryVideo;
-        m_StoryVideo.renderMode = VideoRenderMode.APIOnly;
-        m_StoryVideo.audioOutputMode = VideoAudioOutputMode.Direct;
-        m_StoryVideo.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
-        m_StoryVideo.waitForFirstFrame = true;
-        if (useNewCutscene || (OpeningStoryVideo && OpeningStoryVideo.audioTrackCount > 0))
-        {
-            m_StoryVideo.controlledAudioTrackCount = 1;
-            m_StoryVideo.EnableAudioTrack(0, true);
-            m_StoryVideo.SetDirectAudioVolume(0, 1f);
-        }
-        m_StoryVideo.prepareCompleted += OnStoryPrepared;
-        m_StoryVideo.loopPointReached += OnStoryEnded;
-        m_StoryVideo.errorReceived += OnStoryError;
-        m_StoryPrepareDeadline = Time.realtimeSinceStartup + 20f;
-        m_StoryVideo.Prepare();
-    }
-
-    void OnStoryPrepared(VideoPlayer player)
-    {
-        if (!m_StoryCinematic) return;
-        m_StoryPrepared = true;
-        player.Play();
-    }
-
-    void OnStoryEnded(VideoPlayer player) { CompleteStoryVideo(); }
-
-    void OnStoryError(VideoPlayer player, string error)
-    {
-        Debug.LogWarning("Far Away Home story intro video failed: " + error, this);
-        CompleteStoryVideo();
-    }
-
-    void CompleteStoryVideo()
-    {
-        if (!m_StoryCinematic) return;
-        m_StoryCinematic = false;
-        m_StoryPrepared = false;
-        if (m_StoryVideo != null)
-        {
-            m_StoryVideo.prepareCompleted -= OnStoryPrepared;
-            m_StoryVideo.loopPointReached -= OnStoryEnded;
-            m_StoryVideo.errorReceived -= OnStoryError;
-            m_StoryVideo.Stop();
-            Destroy(m_StoryVideo);
-            m_StoryVideo = null;
-        }
-        m_Elapsed = LogoEnd;
-        if (!m_UseTitleLoop && m_Video) m_Video.Play();
-    }
-
-    void BeginSelectedMode()
-    {
-        if (m_Homecoming && m_Chapter == FreeRoamSession.MissionChapter.FullMission)
-        {
-            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
-            m_Prologue = true;
-            m_PrologueAt = Time.unscaledTime;
-            if (m_Video) m_Video.Pause();
-            if (m_TitleMusic) m_TitleMusic.Stop();
-            m_PrologueCharacters = 0;
-            m_PrologueRevealSeconds = HomecomingPrologue.Length / 38f;
-            return;
-        }
-        LoadSelectedMode();
-    }
-
-    void AdvancePrologue()
-    {
-        if (m_PrologueCharacters < HomecomingPrologue.Length)
-        {
-            m_PrologueCharacters = HomecomingPrologue.Length;
-            InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
-            return;
-        }
-        LoadSelectedMode();
-    }
-
     void LaunchShadows(bool resume)
     {
         if (m_Loading) return;
@@ -544,7 +384,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void LoadSelectedMode()
     {
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
-        m_Prologue = false;
         PenalColonyCampaign.Selected = false;
         Time.timeScale = 1f;
         FreeRoamSession.RequestHomecoming(m_Homecoming, m_Chapter);
@@ -624,23 +463,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         EnsureStyles();
         float w = Screen.width, h = Screen.height;
-        if (m_StoryCinematic)
-        {
-            int oldDepth = GUI.depth;
-            GUI.depth = -10000;
-            Fill(new Rect(0, 0, w, h), Color.black);
-            if (m_StoryVideo != null && m_StoryVideo.isPrepared && m_StoryVideo.texture != null)
-                GUI.DrawTexture(new Rect(0, 0, w, h), m_StoryVideo.texture, ScaleMode.ScaleToFit);
-            if (AllowSkip && GUI.Button(new Rect(w - 160, 16, 144, 40), "Skip cinematic"))
-                CompleteStoryVideo();
-            GUI.depth = oldDepth;
-            return;
-        }
-        if (m_Prologue)
-        {
-            if (HomecomingPrologue.Draw(ref m_OpeningCopy, m_PrologueCharacters)) AdvancePrologue();
-            return;
-        }
         Fill(new Rect(0, 0, w, h), new Color(.006f, .018f, .044f));
         float logoEnd = FirstLogoSeconds + SecondLogoSeconds;
         if (m_EndlessFloor && m_Elapsed >= logoEnd)
@@ -653,7 +475,6 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             Fill(new Rect(0, 0, w, h), new Color(0f, .015f, .04f, .44f));
         }
         // The studio movie takes the place of BOTH static splash logos.
-        // Keep the story cinematic, title reveal, and mode-selection flow unchanged.
         if (m_UseStudioVideo && m_Elapsed < LogoEnd)
         {
             Fill(new Rect(0, 0, w, h), Color.black);

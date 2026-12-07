@@ -109,6 +109,21 @@ namespace FarAwayHome.Gameplay
             RequestBuild();
         }
 
+        internal System.Action BeginSuiteBaseLayer()
+        {
+            const int baseLayer = 3;
+            const int sleepwear = 2;
+            if (m_Design == null || m_Settings == null) return null;
+            bool HasOutfit(int index) => m_Settings.Outfits != null && m_Settings.Outfits.Length > index &&
+                m_Settings.Outfits[index] != null && m_Settings.Outfits[index].Top && m_Settings.Outfits[index].Bottom;
+            int choice = HasOutfit(baseLayer) ? baseLayer : HasOutfit(sleepwear) ? sleepwear : -1;
+            if (choice < 0) return null;
+            int previous = CurrentOutfit;
+            bool shoes = Shoes;
+            SetOutfit(choice, false);
+            return () => { if (this) SetOutfit(previous, shoes); };
+        }
+
         internal System.Action BeginWaterOutfit()
         {
             if (m_Design==null||m_Settings==null||m_Settings.Outfits==null)return null;

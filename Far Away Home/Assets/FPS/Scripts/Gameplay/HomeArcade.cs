@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
         public Transform CameraPoint, LookPoint, Joystick;
         public VehicleSeatPose ControlsPose;
         public static bool IsActive { get; private set; }
+        internal bool CompanionPlaying { get; set; }
         const int Width=192, Height=112;
         struct Entity { public Vector2 position; public float speed; }
         readonly List<Entity> shots=new(), enemies=new();
@@ -69,6 +70,23 @@ namespace FarAwayHome.Gameplay
             var pad=Gamepad.current;
             if(!active)
             {
+                if (CompanionPlaying && texture)
+                {
+                    if (Time.timeScale <= 0f || PhotoMode.CapturesInput) return;
+                    steer = Mathf.Sin(Time.time * 1.7f);
+                    if (RacingCabinet)
+                    {
+                        if (RaceFinished) ResetRound();
+                        TickRace(Mathf.Min(.05f, Time.deltaTime), true, false);
+                    }
+                    else
+                    {
+                        if (lives <= 0) ResetRound();
+                        Tick(Mathf.Min(.05f, Time.deltaTime), true);
+                    }
+                    if (Time.time >= nextDraw) { nextDraw = Time.time + .033f; Draw(); }
+                    return;
+                }
                 if(!Nearby||IsActive||PhotoMode.CapturesInput||LeisureVenue.IsActive||PlayerCompanionActivities.IsActive||
                     !Player.GetComponent<PlayerInputHandler>().CanProcessInput())return;
                 if((k!=null&&k.eKey.wasPressedThisFrame)||(pad!=null&&pad.buttonWest.wasPressedThisFrame))Begin();
@@ -237,7 +255,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if(PhotoMode.IsActive)return;
-            if(!active&&!Nearby)return;
+            if (CompanionPlaying || (!active && !Nearby)) return;
             string text=RacingCabinet ? RaceCaption() : !active?"E / X · Stellar Run arcade":lives<=0?$"Game over · Score {score} · Enter / Start to replay":
                 $"Stellar Run · Score {score}     A/D or stick · Move     Space / A · Fire    Z / RB · Zoom    ESC / B · Leave";
             caption??=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,wordWrap=true};

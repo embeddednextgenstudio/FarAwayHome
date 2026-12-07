@@ -355,7 +355,7 @@ namespace FarAwayHome.Gameplay
             foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
             {
                 if (!ally.isActiveAndEnabled || !ally.TryGetComponent<CompanionBedSleep>(out var activity) ||
-                    !IsMaxime(ally, activity) || activity.IsSeparated || activity.VehicleSeated ||
+                    !IsMaxime(ally, activity) || activity.IsSeparated || activity.VehicleSeated || MarsInvasion.IsCarrierResident(activity) ||
                     !ally.TryGetComponent<Health>(out var hp) || hp.CurrentHealth <= 0f) continue;
                 float squared = (ally.transform.position - departure).sqrMagnitude;
                 if (squared >= distance) continue;
@@ -627,6 +627,7 @@ namespace FarAwayHome.Gameplay
             if (armory && saved.economy?.inventory != null)
                 saved.economy.inventory.RemoveAll(item => item == null || armory.IsRetired(item.Item));
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) economy.Restore(saved.economy);
+            MarsInvasion.RestoreCarrierResidence();
             foreach(var item in saved.vehicles)
                 if(vehicles.TryGetValue(item.id,out var vehicle))
                 {

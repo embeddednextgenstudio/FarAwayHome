@@ -37,6 +37,9 @@ namespace FarAwayHome.Gameplay
         bool orbitalView, podsLanded;
 
         AudioClip shipEngine, carrierEngine, shipCannon, shipExplosion;
+        Transform openingInvader, openingInvaderCockpit;
+        LineRenderer[] orbitalEntryStreaks;
+        Material orbitalEntryMaterial;
 
         void LoadEnemyAudio()
         {
@@ -158,6 +161,19 @@ namespace FarAwayHome.Gameplay
                 pod.localPosition = new Vector3((i - 1) * 2.3f, -3.65f, -2f + i);
                 pod.localRotation = Quaternion.Euler(34, 0, 12);
             }
+            var invader = Resources.Load<GameObject>("WorldAdditions/invasion-earth-gunship");
+            if (invader)
+            {
+                openingInvader = Fighter(invader, orbit.transform, "Invasion escort");
+                var cockpit = Resources.Load<GameObject>("WorldAdditions/invasion-wasp-cockpit");
+                if (cockpit)
+                {
+                    openingInvaderCockpit = Instantiate(cockpit, openingInvader, false).transform;
+                    openingInvaderCockpit.localPosition = new Vector3(0f, 1.19f, .48f);
+                    openingInvaderCockpit.gameObject.SetActive(false);
+                }
+            }
+            BuildOrbitalEntryStreaks();
             AddStarField(orbit.transform, 185f);
             foreach (var child in orbit.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = OrbitalLayer;
             var key = new GameObject("Orbital lighting").AddComponent<Light>();
@@ -309,6 +325,49 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void BuildOrbitalEntryStreaks()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!shader) return;
+            orbitalEntryMaterial = new Material(shader);
+            orbitalEntryMaterial.SetFloat("_Surface", 1f);
+            orbitalEntryMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            orbitalEntryMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            orbitalEntryMaterial.SetFloat("_ZWrite", 0f);
+            orbitalEntryMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            orbitalEntryStreaks = new LineRenderer[7];
+            for (int i = 0; i < orbitalEntryStreaks.Length; i++)
+            {
+                var streak = new GameObject("Atmospheric entry streak").AddComponent<LineRenderer>();
+                streak.transform.SetParent(orbit.transform, false);
+                streak.sharedMaterial = orbitalEntryMaterial;
+                streak.useWorldSpace = false;
+                streak.startWidth = .16f;
+                streak.endWidth = .015f;
+                streak.startColor = new Color(1f, .66f, .34f, .93f);
+                streak.endColor = new Color(1f, .22f, .07f, 0f);
+                streak.positionCount = 2;
+                streak.enabled = false;
+                orbitalEntryStreaks[i] = streak;
+            }
+        }
+
+        void TickOrbitalEntryStreaks(float time)
+        {
+            if (orbitalEntryStreaks == null) return;
+            for (int i = 0; i < orbitalEntryStreaks.Length; i++)
+            {
+                var streak = orbitalEntryStreaks[i];
+                float progress = Mathf.InverseLerp(2.65f + i * .12f, 5f, time);
+                streak.enabled = progress > 0f;
+                var origin = new Vector3(-21f + i * 7.6f, 12f + i % 3 * 3f, 48f + i * 4f);
+                var motion = new Vector3(6f + i * .75f, -23f, 36f);
+                Vector3 head = origin + motion * progress;
+                streak.SetPosition(0, head);
+                streak.SetPosition(1, head - motion * Mathf.Lerp(.05f, .45f, progress));
+            }
+        }
+
         void ShowOrbit(float time)
         {
             if (!orbitalView || !cinema) return;
@@ -321,7 +380,29 @@ namespace FarAwayHome.Gameplay
                 float drop = Mathf.Max(0, time - 2.2f - i * .28f);
                 p.localPosition = new Vector3((i - 1) * (2.3f + drop), -3.65f - 2f * drop, -2 + i + 9f * drop);
             }
-            var offset = new Vector3(-3f, 2.8f, 0f);
+            if (openingInvader)
+            {
+                openingInvader.localPosition = Vector3.Lerp(new Vector3(-9f, 2.3f, 10f),
+                    new Vector3(8f, -2f, 42f), t);
+                openingInvader.localRotation = Quaternion.Euler(8f, 12f, -7f + 12f * t);
+            }
+            TickOrbitalEntryStreaks(time);
+            bool cockpitShot = openingInvaderCockpit && time >= 1.55f && time < 3.05f;
+            if (openingInvaderCockpit)
+            {
+                openingInvaderCockpit.gameObject.SetActive(cockpitShot);
+                foreach (var renderer in openingInvader.GetComponentsInChildren<Renderer>(true))
+                    if (!renderer.transform.IsChildOf(openingInvaderCockpit))
+                        renderer.forceRenderingOff = cockpitShot;
+            }
+            if (cockpitShot)
+            {
+                cinema.fieldOfView = 64f;
+                Vector3 eye = openingInvader.TransformPoint(new Vector3(.26f, 1.63f, .32f));
+                cinema.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(globe.transform.position - eye, openingInvader.up));
+                return;
+            }
+            var offset = time >= 3.05f ? new Vector3(-11f, 4.9f, -6f) : new Vector3(-3f, 2.8f, 0f);
             if (storyboardPresentation)
             {
                 float push = Mathf.SmoothStep(0f, 1f, t);
@@ -347,6 +428,10 @@ namespace FarAwayHome.Gameplay
                 RestoreStreetSky();
             }
             if (orbit) Destroy(orbit);
+            openingInvader = openingInvaderCockpit = null;
+            orbitalEntryStreaks = null;
+            if (orbitalEntryMaterial) Destroy(orbitalEntryMaterial);
+            orbitalEntryMaterial = null;
             if (openingStars) { Destroy(openingStars); openingStars = null; }
             if (fightStars) { Destroy(fightStars); fightStars = null; }
         }

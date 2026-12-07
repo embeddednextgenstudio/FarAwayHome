@@ -50,8 +50,6 @@ namespace FarAwayHome.Gameplay
             if(lake)
             {
                 var p=lake.transform.position;
-                Add("Helix resort loungers and changing cabin", "lets-go-to-the-beach-beach-themed-diorama",
-                    Ground(p + new Vector3(-115, 0f, -25), p.y), Quaternion.identity);
                 Add("Helix phoenix","phoenix-bird",p+new Vector3(-135,9,25),Quaternion.identity);
                 Add("Helix cliff","peak-cliff-mountain-rock",p+new Vector3(-185,-.2f,75),Quaternion.Euler(0,15,0));
             }

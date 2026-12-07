@@ -28,6 +28,8 @@ namespace FarAwayHome.Gameplay
         Vector3 arrivalWall, arrivalAway, arrivalSide;
         int arrivalCue, arrivalKills, nextCombatBark;
         float arrivalStarted, arrivalNextCue, nextCivilianPlea, nextBarkAt;
+        const float MaximumSquadArrivalSeconds = 31f;
+        const float MaximumSquadLineSeconds = 4.5f;
 
         bool TryBeginSquadArrival()
         {
@@ -78,6 +80,7 @@ namespace FarAwayHome.Gameplay
                 arrivalSquad[i] = soldier;
             }
             TakeCamera();
+            arrivalCue = arrivalKills = 0;
             arrivalStarted = Time.unscaledTime;
             arrivalNextCue = arrivalStarted + .8f;
             StopStoryDialogue();
@@ -132,7 +135,9 @@ namespace FarAwayHome.Gameplay
         void TickSquadArrival()
         {
             float elapsed = Time.unscaledTime - arrivalStarted;
-            if (!cinema || player.IsDead || (elapsed > 1.1f && (Keyboard.current?.enterKey.wasPressedThisFrame == true ||
+            if (!cinema || player.IsDead || elapsed >= MaximumSquadArrivalSeconds ||
+                arrivalSquad == null || arrivalCivilians == null || !arrivalSquad[0]?.Body ||
+                (elapsed > 1.1f && (Keyboard.current?.enterKey.wasPressedThisFrame == true ||
                 Gamepad.current?.buttonSouth.wasPressedThisFrame == true)))
             {
                 FinishSquadArrival();
@@ -142,6 +147,7 @@ namespace FarAwayHome.Gameplay
             float march = Mathf.Clamp01(elapsed / 3.2f);
             for (int i = 0; i < arrivalSquad.Length && march < 1f; i++)
             {
+                if (!arrivalSquad[i]?.Body) continue;
                 arrivalSquad[i].Body.transform.position = ArrivalSquadPoint(i, march);
                 arrivalSquad[i].Motion?.Step(InvasionCombatMotion.Pose.Walk);
             }
@@ -156,6 +162,15 @@ namespace FarAwayHome.Gameplay
                 Vector3 focus = arrivalWall + arrivalAway * 1.8f + Vector3.up * 1.45f;
                 FrameSquadArrival(focus, focus + arrivalAway * 4.1f + arrivalSide * 2.5f, 48f);
             }
+            else if (arrivalKills < arrivalCivilians.Length && arrivalCivilians[arrivalKills] &&
+                Time.unscaledTime >= arrivalNextCue - .32f)
+            {
+                var witness = arrivalCivilians[arrivalKills];
+                Vector3 focus = witness.position + Vector3.up * 1.3f;
+                float side = arrivalKills % 2 == 0 ? 1f : -1f;
+                Vector3 eye = focus + arrivalAway * (side > 0f ? 3f : 1.9f) + arrivalSide * side * 2.6f;
+                FrameSquadArrival(focus + arrivalAway * .4f, eye, side > 0f ? 46f : 56f);
+            }
             else
             {
                 Vector3 focus = arrivalWall + arrivalAway * 1.35f + Vector3.up * 1.15f;
@@ -169,11 +184,11 @@ namespace FarAwayHome.Gameplay
                 {
                     1 => arrivalCivilians[0],
                     3 => arrivalCivilians[1],
-                    2 => arrivalSquad[1].Body.transform,
+                    2 => arrivalSquad[1]?.Body ? arrivalSquad[1].Body.transform : null,
                     _ => arrivalSquad[0].Body.transform
                 };
                 SpeakSquadCue(arrivalCue++, actor);
-                arrivalNextCue = Mathf.Max(Time.unscaledTime + .45f, subtitleUntil + .12f);
+                ScheduleSquadCue();
                 return;
             }
 
@@ -181,16 +196,22 @@ namespace FarAwayHome.Gameplay
             {
                 int index = arrivalKills++;
                 ExecuteArrivalCivilian(index, true);
-                arrivalNextCue = Time.unscaledTime + .52f;
+                arrivalNextCue = Time.unscaledTime + .82f;
                 return;
             }
             if (arrivalCue == 5)
             {
                 SpeakSquadCue(arrivalCue++, arrivalSquad[0].Body.transform);
-                arrivalNextCue = subtitleUntil + .3f;
+                ScheduleSquadCue();
                 return;
             }
             FinishSquadArrival();
+        }
+
+        void ScheduleSquadCue()
+        {
+            float now = Time.unscaledTime;
+            arrivalNextCue = Mathf.Clamp(subtitleUntil + .15f, now + .45f, now + MaximumSquadLineSeconds);
         }
 
         void FrameSquadArrival(Vector3 focus, Vector3 perch, float fieldOfView)
@@ -206,9 +227,10 @@ namespace FarAwayHome.Gameplay
         void ExecuteArrivalCivilian(int index, bool showImpact)
         {
             var victim = arrivalCivilians[index];
-            if (!victim || !streetResidents.TryGetValue(victim, out var resident) || resident.Lost) return;
-            var soldier = arrivalSquad[index];
-            if (showImpact)
+            if (!victim || !streetResidents.TryGetValue(victim, out var resident) ||
+                resident.Lost || !resident.Health) return;
+            var soldier = arrivalSquad != null && index < arrivalSquad.Length ? arrivalSquad[index] : null;
+            if (showImpact && soldier?.Body)
             {
                 var head = StreetTargetPoint(victim, HumanHitRegion.Head);
                 Face(soldier.Body.transform, head);
@@ -222,14 +244,25 @@ namespace FarAwayHome.Gameplay
 
         void FinishSquadArrival()
         {
-            for (int i = arrivalKills; i < arrivalCivilians.Length; i++)
-                ExecuteArrivalCivilian(i, false);
-            StopStoryDialogue();
-            subtitleUntil = 0f;
-            ReleaseCamera();
-            squadArrivalRoot.gameObject.SetActive(false);
-            Destroy(squadArrivalRoot.gameObject);
+            var root = squadArrivalRoot;
             squadArrivalRoot = null;
+            try
+            {
+                if (arrivalCivilians != null)
+                    for (int i = arrivalKills; i < arrivalCivilians.Length; i++)
+                        ExecuteArrivalCivilian(i, false);
+            }
+            finally
+            {
+                StopStoryDialogue();
+                subtitleUntil = 0f;
+                ReleaseCamera();
+                if (root)
+                {
+                    root.gameObject.SetActive(false);
+                    Destroy(root.gameObject);
+                }
+            }
             nextBarkAt = Time.unscaledTime + 11f;
             foreach (var attacker in attackers)
                 attacker.NextShot = Mathf.Max(attacker.NextShot, Time.time + 1.2f);

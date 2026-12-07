@@ -49,6 +49,7 @@ namespace FarAwayHome.Gameplay
         internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet &&
             streetDirector.lunarPhase != LunarPhase.OnFoot;
         GameObject freeOrbit, freeDust;
+        AudioSource freeFlightAudio;
         FreeOrbitAsteroids freeAsteroids;
         Transform miningStation, dockTarget;
         bool miningDeparture;
@@ -186,7 +187,7 @@ namespace FarAwayHome.Gameplay
             foreach(var rb in freeJet.GetComponentsInChildren<Rigidbody>()){rb.isKinematic=true;rb.useGravity=false;}
             freeJetYaw=player.transform.eulerAngles.y;freeJetPitch=0;freeJetSpeed=0;freeJetStart=Time.unscaledTime;
             freeJet.SetPositionAndRotation(freeJetOrigin+Vector3.up*75f,Quaternion.Euler(0,freeJetYaw,0));
-            AddShipEngine(freeJet,shipEngine,.14f,.55f);
+            SetFreeFlightAudio(shipEngine, .14f, true, .55f);
             TakeCamera();
             cinema.farClipPlane=Mathf.Max(cinema.farClipPlane,4200f);
             freeSurfaceMask=cinema.cullingMask;freeSurfaceClear=cinema.clearFlags;
@@ -204,7 +205,7 @@ namespace FarAwayHome.Gameplay
                 freeJetYaw=freeJet.eulerAngles.y;freeJetPitch=freeJet.eulerAngles.x;
                 if(freeJetPitch>180f)freeJetPitch-=360f;
                 freeDepartureStart=freeJet.position;freeDepartureAt=Time.unscaledTime;
-                FAHRealisticSound.Play("jet",freeJet.position,.5f,false);
+                SetFreeFlightAudio(SciFiSoundBank.Get(SciFiSoundBank.Cue.Launch), .32f);
                 Debug.Log("[Airlock] Fighter launched; orbital departure cinematic started.");
             }
             else if (launchFromPad) StartMarsPadLaunch();
@@ -218,7 +219,7 @@ namespace FarAwayHome.Gameplay
             freeJet.position=freeDepartureStart+freeJet.forward*(120f*Mathf.SmoothStep(0,1,t));
             Vector3 offset=Vector3.Lerp(freeJet.right*22f+Vector3.up*8f-freeJet.forward*8f,-freeJet.forward*16f+Vector3.up*6.3f,t);
             cinema.transform.SetPositionAndRotation(freeJet.position+offset,Quaternion.LookRotation(freeJet.forward*20f-offset));
-            if(t>=1){freeDepartureAt=-1;freeJetSpeed=55;freeJetStart=Time.unscaledTime;}
+            if(t>=1){UseOrbitFlightAudio();freeDepartureAt=-1;freeJetSpeed=55;freeJetStart=Time.unscaledTime;}
         }
         void TickFreeJet()
         {
@@ -375,6 +376,23 @@ namespace FarAwayHome.Gameplay
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
             if(t>=1f){freeTurning=false;freeJetSpeed=35f;}
         }
+        void SetFreeFlightAudio(AudioClip clip, float volume = 0f, bool loop = false, float spatialBlend = 0f)
+        {
+            if (freeFlightAudio) freeFlightAudio.Stop();
+            if (!clip || !freeJet) return;
+            if (!freeFlightAudio)
+                freeFlightAudio = SciFiSoundBank.Emitter(freeJet.gameObject, 12f, 115f);
+            freeFlightAudio.clip = clip;
+            freeFlightAudio.loop = loop;
+            freeFlightAudio.spatialBlend = spatialBlend;
+            freeFlightAudio.outputAudioMixerGroup = FAHRealisticSound.OutputGroup;
+            freeFlightAudio.volume = volume;
+            freeFlightAudio.Play();
+        }
+
+        void UseOrbitFlightAudio() =>
+            SetFreeFlightAudio(SciFiSoundBank.Get(SciFiSoundBank.Cue.ShipHum), .10f, true);
+
         void BeginFreeTransition(int direction)
         {
             ReleaseLunarSite();
@@ -386,6 +404,8 @@ namespace FarAwayHome.Gameplay
         {
             float t=Mathf.Clamp01((Time.unscaledTime-freeTransitionAt)/8f);
             bool ascent=freeTransition>0;
+            if(ascent && !freeTransitionSwitched && freeFlightAudio)
+                freeFlightAudio.volume = .14f * (1f - Mathf.InverseLerp(.30f, .5f, t));
             if(t>=.5f&&!freeTransitionSwitched){
                 freeTransitionSwitched=true;
                 if(ascent)EnterFreeJetOrbit(freeJet.position);
@@ -655,6 +675,7 @@ namespace FarAwayHome.Gameplay
         void EnterFreeJetOrbit(Vector3 entry)
         {
             freeEntry=entry;freeInSpace=true;
+            UseOrbitFlightAudio();
             StopSurfaceCombatAudio();
             spaceFlightScene=UnityEngine.SceneManagement.SceneManager.CreateScene("Space Flight");
             freeOrbit=new GameObject("Free roam Mars orbit");
@@ -735,11 +756,13 @@ namespace FarAwayHome.Gameplay
             freeJetPitch=0;
             cinema.cullingMask=1<<OrbitalLayer;cinema.clearFlags=CameraClearFlags.SolidColor;
             cinema.backgroundColor=new Color(.004f,.007f,.018f);cinema.farClipPlane=10000f;
+            EnsureTravelCarrier();
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
         void ReturnFreeJetToMars()
         {
             freeInSpace=false;
+            SetFreeFlightAudio(shipEngine, .14f, true, .55f);
             var exhaust=freeJet.GetComponent<FreeJetThrusters>();if(exhaust)Destroy(exhaust);
             ClearFreeOrbit();
             if(freeDust)freeDust.SetActive(true);
@@ -760,6 +783,8 @@ namespace FarAwayHome.Gameplay
             ClearFreeOrbit();freeInSpace=false;
             if(freeDust)Destroy(freeDust);freeDust=null;
             foreach(var asset in freeDustAssets)if(asset)Destroy(asset);freeDustAssets.Clear();
+            SetFreeFlightAudio(null);
+            freeFlightAudio = null;
             if(freeJet)Destroy(freeJet.gameObject);
             freeJet=null;
             ReleaseCamera();
@@ -1377,7 +1402,8 @@ namespace FarAwayHome.Gameplay
 
         void FireBolt(Vector3 position, Vector3 direction, bool friendly, float speed, float damage, bool playerShot = false)
         {
-            PlayEnemySound(shipCannon, position, playerShot ? .23f : .14f, friendly ? 1.15f : .84f, playerShot ? .15f : 1f);
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Cannon, shipCannon), position,
+                playerShot ? .44f : .14f, friendly ? 1.15f : .84f, playerShot ? 0f : 1f);
             var pulse = new GameObject(friendly ? "Interceptor cannon pulse" : "Earth fighter cannon pulse");
             pulse.layer = urbanSortie ? 0 : OrbitalLayer;
             pulse.transform.SetParent(orbit.transform, false);

@@ -158,39 +158,34 @@ namespace FarAwayHome.Gameplay
 
         void TryHoverBody()
         {
-            var prefab=Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
-            if(!prefab)return;
-            var sources=prefab.GetComponentsInChildren<MeshFilter>(true);
-            var originals=GetComponentsInChildren<MeshRenderer>(true);
-            var shell=new GameObject("Traffic hovercar chassis").transform;
-            shell.SetParent(transform,false);
-            var bounds=new Bounds();
-            bool found=false;
-            foreach(var source in sources)
+            var prefab = InvasionTransportAsset.LoadTandem();
+            if (!prefab) return;
+            var originals = GetComponentsInChildren<MeshRenderer>(true);
+            var shell = InvasionTransportAsset.BuildTandemShell(prefab, transform, "Traffic tandem chassis");
+            var bounds = new Bounds();
+            bool found = false;
+            foreach (var style in shell.GetComponentsInChildren<MeshRenderer>())
             {
-                if(!source.sharedMesh || !source.TryGetComponent<MeshRenderer>(out var rendering) || !rendering.enabled)continue;
-                var piece=new GameObject(source.name).transform;
-                piece.SetParent(shell,false);
-                piece.localPosition=prefab.transform.InverseTransformPoint(source.transform.position);
-                piece.localRotation=Quaternion.Inverse(prefab.transform.rotation)*source.transform.rotation;
-                piece.localScale=source.transform.lossyScale;
-                piece.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
-                var style=piece.gameObject.AddComponent<MeshRenderer>();
-                style.sharedMaterials=rendering.sharedMaterials;
-                if(found)bounds.Encapsulate(style.bounds);else{bounds=style.bounds;found=true;}
+                if (found) bounds.Encapsulate(style.bounds);
+                else { bounds = style.bounds; found = true; }
             }
             if(!found || Mathf.Max(bounds.size.x,bounds.size.z)<.01f){Destroy(shell.gameObject);return;}
             float scale=4.35f/Mathf.Max(bounds.size.x,bounds.size.z);
             Vector3 center=transform.InverseTransformPoint(bounds.center);
-            shell.localRotation=Quaternion.Euler(0f,180f,0f);
             shell.localScale=Vector3.one*scale;
             shell.localPosition=Vector3.up*.16f-shell.localRotation*(center*scale);
             roadClearance = Mathf.Max(.08f, bounds.extents.y * scale + .08f);
             foreach(var original in originals)original.enabled=false;
-            // Imported hover chassis is a single-seat vehicle, not the donor sports car.
-            if(passengerSeat)passengerSeat.gameObject.SetActive(false);
-            passengerSeat=null;
-            if(seat){seat.position=transform.TransformPoint(new Vector3(0f,.45f,0f));seat.rotation=transform.rotation;}
+            SetTandemSeat(seat, prefab.DriverSeat.Seat);
+            SetTandemSeat(passengerSeat, prefab.PassengerSeat.Seat);
+
+            void SetTandemSeat(Transform destination, Transform source)
+            {
+                if (!destination || !source) return;
+                Vector3 local = prefab.transform.InverseTransformPoint(source.position);
+                destination.SetPositionAndRotation(shell.TransformPoint(local),
+                    shell.rotation * Quaternion.Inverse(prefab.transform.rotation) * source.rotation);
+            }
             if(steeringWheel)steeringWheel=null;
         }
 

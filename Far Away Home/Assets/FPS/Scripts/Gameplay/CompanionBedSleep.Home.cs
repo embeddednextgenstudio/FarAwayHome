@@ -79,6 +79,62 @@ namespace FarAwayHome.Gameplay
         }
         Material m_ShopOriginalTop, m_ShopOriginalPants;
 
+        internal System.Action BeginSuiteBaseLayer()
+        {
+            if (m_UmaWardrobe) return m_UmaWardrobe.BeginSuiteBaseLayer();
+            if (!HomeTop || !HomePants) return null;
+            bool separate = HomeTop != HomePants;
+            bool useLowerBody = separate && BaseLayerLowerBody;
+            bool useBaseLayer = BaseLayerTop && (!separate || useLowerBody || BaseLayerPants);
+            var topMaterial = useBaseLayer ? BaseLayerTop : SleepwearTop;
+            var pantsMaterial = useBaseLayer ? BaseLayerPants : SleepwearPants;
+            if (!topMaterial || (separate && !(useBaseLayer && useLowerBody) && !pantsMaterial)) return null;
+
+            var top = HomeTop;
+            var pants = HomePants;
+            var lowerBody = BaseLayerLowerBody;
+            var oldTop = top.sharedMaterial;
+            var oldPants = pants.sharedMaterial;
+            bool oldPantsVisible = pants.enabled;
+            bool lowerWasVisible = lowerBody && lowerBody.enabled;
+            var footwear = new System.Collections.Generic.List<(Renderer renderer, bool visible)>();
+            if (HomeBoots != null)
+                foreach (var boot in HomeBoots)
+                    if (boot) { footwear.Add((boot, boot.enabled)); boot.enabled = false; }
+            if (HomeSocks != null)
+                foreach (var sock in HomeSocks)
+                    if (sock) { footwear.Add((sock, sock.enabled)); sock.enabled = false; }
+
+            top.sharedMaterial = topMaterial;
+            if (separate)
+            {
+                if (useBaseLayer && useLowerBody)
+                {
+                    pants.enabled = false;
+                    lowerBody.enabled = true;
+                }
+                else
+                {
+                    pants.sharedMaterial = pantsMaterial;
+                    pants.enabled = true;
+                    if (lowerBody) lowerBody.enabled = false;
+                }
+            }
+
+            return () =>
+            {
+                if (top) top.sharedMaterial = oldTop;
+                if (pants && separate)
+                {
+                    pants.sharedMaterial = oldPants;
+                    pants.enabled = oldPantsVisible;
+                }
+                if (lowerBody) lowerBody.enabled = lowerWasVisible;
+                foreach (var item in footwear)
+                    if (item.renderer) item.renderer.enabled = item.visible;
+            };
+        }
+
         internal System.Action BeginWaterOutfit()
         {
             if(m_UmaWardrobe)return m_UmaWardrobe.BeginWaterOutfit();
@@ -143,7 +199,7 @@ namespace FarAwayHome.Gameplay
 
         string ActivityLabel(string[] labels, int index)
         {
-            if (index == DismissCommandIndex) return "Dismiss ally · free active slot";
+            if (index == DismissCommandIndex) return DismissAllyLabel;
             if (index >= ActivityCommandCount) return "Switch to " + AlternateCompanion.CompanionName;
             index = DisplayedCommandIndex(index);
             if (m_AtHome && index == 14 && CanReachFromBehind()) return "Touch shoulder from behind";
@@ -221,7 +277,7 @@ namespace FarAwayHome.Gameplay
                 previous.PauseForAlternate();
             s_CommandOwner = this;
 
-            if (m_Companion != null) m_Companion.enabled = !UsesStaticModel;
+            if (m_Companion != null) m_Companion.enabled = !UsesStaticModel && !MarsInvasion.IsCarrierResident(this);
             if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                 m_Agent.isStopped = false;
         }

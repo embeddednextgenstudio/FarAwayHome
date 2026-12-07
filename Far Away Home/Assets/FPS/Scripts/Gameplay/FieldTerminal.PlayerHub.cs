@@ -185,7 +185,7 @@ namespace FarAwayHome.Gameplay
 
         int wardrobeSelection;
         string wardrobeNotice;
-        static readonly string[] WardrobeChoices = { "Standard EVA suit", "Field jacket", "Uniform", "Casual outfit" };
+        static readonly string[] WardrobeChoices = { "Standard kit", "Field jacket", "EVA spacesuit", "Uniform", "Casual outfit" };
 
         CompanionBedSleep WardrobeAlly()
         {
@@ -199,14 +199,17 @@ namespace FarAwayHome.Gameplay
 
         void UpdateWardrobeSelection(Keyboard key, Gamepad pad)
         {
+            const int allyStart = 3;
             if (key?.leftArrowKey.wasPressedThisFrame == true || pad?.dpad.left.wasPressedThisFrame == true)
-                wardrobeSelection %= 2;
+                wardrobeSelection = wardrobeSelection < allyStart ? wardrobeSelection : wardrobeSelection - allyStart;
             if (key?.rightArrowKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true)
-                wardrobeSelection = 2 + wardrobeSelection % 2;
+                wardrobeSelection = wardrobeSelection >= allyStart ? wardrobeSelection : allyStart + Mathf.Min(wardrobeSelection, 1);
+            int top = wardrobeSelection < allyStart ? 0 : allyStart;
+            int bottom = wardrobeSelection < allyStart ? allyStart - 1 : WardrobeChoices.Length - 1;
             if (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true)
-                wardrobeSelection = wardrobeSelection / 2 * 2;
+                wardrobeSelection = Mathf.Max(top, wardrobeSelection - 1);
             if (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
-                wardrobeSelection = wardrobeSelection / 2 * 2 + 1;
+                wardrobeSelection = Mathf.Min(bottom, wardrobeSelection + 1);
             if (key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
                 EquipWardrobeChoice(wardrobeSelection);
         }
@@ -222,22 +225,22 @@ namespace FarAwayHome.Gameplay
             }
 
             var ally = WardrobeAlly();
-            if (choice == 1 && !economy.Data.ownPlayerJacket || choice == 3 && !economy.Data.ownAllyClothes)
+            if (choice == 1 && !economy.Data.ownPlayerJacket || choice == 4 && !economy.Data.ownAllyClothes)
             {
                 wardrobeNotice = "Available at wardrobe shops.";
                 return;
             }
 
-            if (choice < 2)
+            if (choice < 3)
                 economy.Data.playerOutfit = choice;
             else
             {
-                if (!ally || !ally.ApplyPurchasedOutfit(choice - 2))
+                if (!ally || !ally.ApplyPurchasedOutfit(choice - 3))
                 {
                     wardrobeNotice = "The ally cannot equip this outfit right now.";
                     return;
                 }
-                economy.Data.allyOutfit = choice - 2;
+                economy.Data.allyOutfit = choice - 3;
             }
 
             FindAnyObjectByType<FreeRoamSession>()?.SaveNow();
@@ -252,16 +255,17 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(502, 111, 440, 46), ally ? ally.CompanionName : "Ally unavailable", title);
             for (int i = 0; i < WardrobeChoices.Length; i++)
             {
-                bool allyChoice = i >= 2;
+                bool allyChoice = i >= 3;
                 bool locked = i == 1 && (!economy || !economy.Data.ownPlayerJacket) ||
-                              i == 3 && (!economy || !economy.Data.ownAllyClothes);
-                bool equipped = economy && (allyChoice ? ally && economy.Data.allyOutfit == i - 2 : economy.Data.playerOutfit == i);
+                              i == 4 && (!economy || !economy.Data.ownAllyClothes);
+                bool equipped = economy && (allyChoice ? ally && economy.Data.allyOutfit == i - 3 : economy.Data.playerOutfit == i);
                 string status = locked ? " · Shop" : equipped ? " · Equipped" : "";
-                var tile = new Rect(34 + i / 2 * 468, 174 + i % 2 * 64, 447, 53);
+                var tile = new Rect(allyChoice ? 502 : 34, 174 + (allyChoice ? i - 3 : i) * 64, 447, 53);
                 if (GUI.Button(tile, WardrobeChoices[i] + status, i == wardrobeSelection ? selected : button))
                     EquipWardrobeChoice(i);
             }
-            GUI.Label(new Rect(34, 323, 920, 48), wardrobeNotice ??
+            string notice = Player && Player.RequiresSpacesuit ? "EVA suit required for this scene. Outfit selection applies afterward." : wardrobeNotice;
+            GUI.Label(new Rect(34, 373, 920, 48), notice ??
                 "Arrows / D-pad · Select     Enter / A · Equip     Esc / B · Back", body);
         }
 

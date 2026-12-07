@@ -149,11 +149,11 @@ namespace FarAwayHome.Gameplay
 
             var jet = Resources.Load<GameObject>("WorldAdditions/invasion-earth-gunship");
             if (!jet) jet = Resources.Load<GameObject>("WorldAdditions/invasion-earth-fighter");
-            var hovercraft = Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
+            var hovercraft = InvasionTransportAsset.LoadTandem();
             if (jet)
                 for (int i = 0; i < 4; i++) AddStreetVehicle(jet, true, i * .25f);
             if (hovercraft)
-                for (int i = 0; i < 3; i++) AddStreetVehicle(hovercraft, false, i * .333f);
+                for (int i = 0; i < 3; i++) AddStreetVehicle(hovercraft.gameObject, false, i * .333f);
 
             for (int i = 0; i < skylineImpacts.Length; i++)
             {
@@ -172,16 +172,24 @@ namespace FarAwayHome.Gameplay
         {
             var root = new GameObject(aircraft ? "Earth strike jet" : "Earth attack hovercraft");
             root.transform.SetParent(cityAssaultRoot, false);
-            var visual = Instantiate(prefab, root.transform, false);
-            if (!aircraft) visual.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            foreach (var collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-            foreach (var body in visual.GetComponentsInChildren<Rigidbody>(true))
+            if (aircraft)
             {
-                body.isKinematic = true;
-                body.useGravity = false;
-                body.detectCollisions = false;
+                var visual = Instantiate(prefab, root.transform, false);
+                foreach (var collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+                foreach (var body in visual.GetComponentsInChildren<Rigidbody>(true))
+                {
+                    body.isKinematic = true;
+                    body.useGravity = false;
+                    body.detectCollisions = false;
+                }
             }
-            if (!aircraft) AddHovercraftRider(root.transform);
+            else
+            {
+                var tandem = prefab.GetComponent<FAHHoverbike>();
+                var shell = InvasionTransportAsset.BuildTandemShell(tandem, root.transform, "Earth tandem hovercraft hull");
+                AddHovercraftRider(InvasionTransportAsset.CopySeat(tandem, tandem.DriverSeat, shell), "Earth hovercraft pilot");
+                AddHovercraftRider(InvasionTransportAsset.CopySeat(tandem, tandem.PassengerSeat, shell), "Earth hovercraft gunner");
+            }
             var hitbox = root.AddComponent<BoxCollider>();
             hitbox.center = Vector3.up * .5f;
             hitbox.size = aircraft ? new Vector3(7f, 3f, 7f) : new Vector3(3.2f, 2.2f, 5f);
@@ -208,12 +216,11 @@ namespace FarAwayHome.Gameplay
             if (rooftopWave) FlyStreetJet(vehicle, Time.time - assaultStarted);
         }
 
-        void AddHovercraftRider(Transform craft)
+        void AddHovercraftRider(VehicleSeatPose pose, string label)
         {
-            if (!soldierModel) return;
-            var rider = Instantiate(soldierModel, craft, false);
-            rider.name = "Earth hovercraft gunner";
-            rider.transform.localPosition = new Vector3(0f, .75f, -.55f);
+            if (!soldierModel || !pose.Seat) return;
+            var rider = Instantiate(soldierModel, pose.Seat, false);
+            rider.name = label;
             PenalColonyCampaign.UseUrpArmor(rider, infantryArmor);
             foreach (var collider in rider.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (var body in rider.GetComponentsInChildren<Rigidbody>(true))
@@ -222,17 +229,7 @@ namespace FarAwayHome.Gameplay
                 body.useGravity = false;
                 body.detectCollisions = false;
             }
-            var rig = rider.GetComponentInChildren<Animator>(true);
-            if (!rig || !rig.isHuman) return;
-            var seat = new GameObject("Earth hovercraft gunner seat").transform;
-            seat.SetParent(craft, false);
-            seat.localPosition = rider.transform.localPosition;
-            new MountedVehicleCrew().ApplyPose(rig, rider.transform, new VehicleSeatPose
-            {
-                Seat = seat, Lean = 13f, LeftHand = new(-.30f, -.04f, .43f),
-                RightHand = new(.29f, -.04f, .43f), LeftFoot = new(-.34f, -.64f, .12f),
-                RightFoot = new(.34f, -.64f, .12f)
-            });
+            rider.AddComponent<EnemyHovercraftSeat>().Bind(pose);
         }
 
         void TickCityAssault()

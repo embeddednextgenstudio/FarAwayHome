@@ -520,6 +520,32 @@ namespace FarAwayHome.Gameplay
             CapturesInput = false;
         }
 
+        bool FrameFleeingResidents(float time, bool moveResidents)
+        {
+            if (!cinema || time < 4.15f || time >= 6.65f || men == null || men.Length == 0) return false;
+            var subject = men[0];
+            if (!subject || !subject.activeInHierarchy) return false;
+            if (moveResidents)
+                foreach (var civilian in men)
+                {
+                    if (!civilian || !civilian.activeInHierarchy) continue;
+                    Vector3 stride = civilian.transform.position + Vector3.left * (2.2f * Time.deltaTime);
+                    if (TryAssaultGround(stride, out var foot) &&
+                        !Physics.Linecast(civilian.transform.position + Vector3.up,
+                            foot + Vector3.up, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        civilian.transform.SetPositionAndRotation(foot, Quaternion.LookRotation(Vector3.left));
+                    civilian.GetComponent<PenalColonyActor>()?.SetLocomotion(2.2f);
+                }
+            Vector3 eye = subject.transform.position + Vector3.up * 1.55f;
+            Vector3 forward = Vector3.left;
+            Vector3 side = Vector3.Cross(Vector3.up, forward);
+            if (time < 5.55f)
+                FrameSquadArrival(eye + forward * .9f, eye - forward * 2.5f + side * .7f, 63f);
+            else
+                FrameSquadArrival(eye, eye + forward * 1.85f - side * 1.15f + Vector3.up * .15f, 49f);
+            return true;
+        }
+
         void StageCutscene(float time)
         {
             if (time < NewYorkSeconds)
@@ -539,6 +565,7 @@ namespace FarAwayHome.Gameplay
             {
                 LandPods(false, time);
                 DeployAttackers();
+                if (FrameFleeingResidents(time, moveResidents: true)) return;
                 float pan = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 9f, time));
                 Vector3 eye = assaultOverlook + Vector3.up * Mathf.Lerp(4.5f, 1.65f, pan)
                     - assaultHeading * Vector3.forward * Mathf.Lerp(5f, 0f, pan);
@@ -579,6 +606,7 @@ namespace FarAwayHome.Gameplay
             }
             TickMayFootwork();
             if (!cinema) return;
+            if (FrameFleeingResidents(time, moveResidents: false)) return;
             var focus = time < 4f ? raidCenter + new Vector3(4f, 2.4f, 0f) :
                 time < 7f ? raidCenter + Vector3.up : may.position + Vector3.up * 1.25f;
             var offset = time < 4f ? new Vector3(-13, 4.5f, -3) :
@@ -783,8 +811,16 @@ namespace FarAwayHome.Gameplay
         {
             if (squadArrivalRoot)
             {
-                TickCityAssault();
-                TickSquadArrival();
+                try
+                {
+                    TickSquadArrival();
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                    if (squadArrivalRoot) FinishSquadArrival();
+                }
+                if (squadArrivalRoot) TickCityAssault();
                 return;
             }
             if (player.IsDead) { playerWasDown = true; return; }

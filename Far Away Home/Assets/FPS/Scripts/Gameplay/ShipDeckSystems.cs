@@ -45,6 +45,8 @@ namespace FarAwayHome.Gameplay
                 else if (frame.name == "Airlock outer") airlockOuter = doors[i];
             }
             planetaryChart = transform.Find("Operations Hub/Planetary Chart");
+            if (planetaryChart)
+                foreach (var collider in planetaryChart.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             var gauge = transform.Find("Boarding Airlock/Pressure readout");
             if (gauge) pressureDisplay = gauge.GetComponent<TMPro.TextMeshPro>();
             pressurizedSide = airlockOuter;

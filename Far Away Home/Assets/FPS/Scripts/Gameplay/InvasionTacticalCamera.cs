@@ -224,7 +224,7 @@ namespace FarAwayHome.Gameplay
                 foreach (var animator in model.GetComponentsInChildren<Animator>(true)) animator.applyRootMotion = false;
                 foreach (var listener in model.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
                 foreach (var camera in model.GetComponentsInChildren<Camera>(true)) camera.enabled = false;
-                FAHPlayerSpacesuit.Attach(display);
+                FAHPlayerSpacesuit.Attach(display, player);
                 avatar = display;
             }
             avatar.transform.SetPositionAndRotation(Feet, player.transform.rotation);

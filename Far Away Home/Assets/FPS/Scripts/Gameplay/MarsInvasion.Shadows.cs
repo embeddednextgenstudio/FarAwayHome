@@ -446,13 +446,9 @@ namespace FarAwayHome.Gameplay
                 shadowsBike.TopSpeed = Mathf.Max(shadowsBike.TopSpeed, 22f);
                 shadowsBike.ConfigureInvasionBoarding(this, player.GetComponent<PlayerInputHandler>());
             }
-            var hover = Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
-            if (hover)
+            if (prefab)
             {
-                shadowsWingBike = Fighter(hover, shadowsMarsWorld.transform, "Maxime's hovercraft");
-                foreach (var shape in shadowsWingBike.GetComponentsInChildren<Collider>(true)) shape.enabled = false;
-                foreach (var body in shadowsWingBike.GetComponentsInChildren<Rigidbody>(true))
-                { body.isKinematic = true; body.detectCollisions = false; }
+                shadowsWingBike = InvasionTransportAsset.BuildTandemShell(prefab, shadowsMarsWorld.transform, "Maxime's hovercraft");
                 shadowsWingBike.SetPositionAndRotation(may.position + heading * new Vector3(3.2f, 1f, 1.8f), heading);
             }
             SetShadowsStage(ShadowsStage.Travel, shadowsBike ? shadowsBike.transform : shadowsOutpost,

@@ -15,9 +15,6 @@ namespace FarAwayHome.Gameplay
             CheckStructure(freeStation, from, to, ref allowed);
             CheckStructure(miningStation, from, to, ref allowed);
             CheckStructure(carrierHullGuard, from, to, ref allowed);
-            if (carrierShuttleDeck)
-                CheckSweptBounds(carrierShuttleDeck, new Bounds(new Vector3(0f, 10.5f, 0f),
-                    new Vector3(58f, 26f, 95f)), from, to, ref allowed);
 
             if (allowed >= 1f) return to;
             if (Time.unscaledTime >= flightObstructionUntil)

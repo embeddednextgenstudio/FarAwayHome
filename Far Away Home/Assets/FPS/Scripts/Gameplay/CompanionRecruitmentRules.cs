@@ -13,7 +13,7 @@ namespace FarAwayHome.Gameplay
             {
                 int count=0;
                 foreach(var ally in CompanionBedSleep.ActiveResidents)
-                    if(ally && ally.isActiveAndEnabled && !ally.IsSeparated)
+                    if(ally && ally.isActiveAndEnabled && !ally.IsSeparated && !MarsInvasion.IsCarrierResident(ally))
                         count++;
                 return count;
             }

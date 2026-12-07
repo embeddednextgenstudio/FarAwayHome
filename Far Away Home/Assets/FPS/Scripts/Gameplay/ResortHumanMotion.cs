@@ -14,6 +14,7 @@ namespace FarAwayHome.Gameplay
         ActivityClipPlayback clipPlayback;
         float clipTime;
         Transform barbell;
+        readonly System.Collections.Generic.List<GameObject> handheldWeights = new();
         Transform leftHand, rightHand;
         public float Phase;
         Animator animator;
@@ -94,6 +95,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!hand) return;
             var grip = new GameObject("Handheld dumbbell").transform;
+            handheldWeights.Add(grip.gameObject);
             grip.SetParent(hand, false);
             grip.localPosition = new Vector3(0f, .055f, .035f);
             var scale = hand.lossyScale;
@@ -239,6 +241,7 @@ namespace FarAwayHome.Gameplay
 
         public void Restore()
         {
+            ClearHandWeights();
             if(!ready)return;
             clipPlayback?.Dispose();
             clipPlayback = null;
@@ -247,8 +250,20 @@ namespace FarAwayHome.Gameplay
             if(animator)animator.enabled=wasEnabled;
             handler.Dispose();handler=null;ready=false;
         }
+        void ClearHandWeights()
+        {
+            foreach (var weight in handheldWeights)
+                if (weight)
+                {
+                    weight.SetActive(false);
+                    Destroy(weight);
+                }
+            handheldWeights.Clear();
+        }
+
         void OnDestroy()
         {
+            ClearHandWeights();
             clipPlayback?.Dispose();
             if (barbell) Destroy(barbell.gameObject);
             // The skeleton may already be destroyed. Only release the handler on teardown.

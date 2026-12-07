@@ -14,6 +14,8 @@ namespace FarAwayHome.Gameplay
             crew = aboard;
             labels = System.Array.FindAll(GetComponentsInChildren<TextMesh>(), label => label.name == "Live status");
             hologram = transform.Find("Hall desk hologram");
+            if (hologram)
+                foreach (var collider in hologram.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
         }
 
         void Update()

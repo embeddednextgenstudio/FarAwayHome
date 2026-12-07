@@ -203,7 +203,7 @@ namespace FarAwayHome.Gameplay
             if (m_Listener) m_Listener.enabled = true;
         }
 
-        public void SeatAI(){if(aiSeated)return;m_Crew.Board(null,default,DriverSeat,Course.Dock.position,80,InvitedRider?InvitedRider.GetComponent<MainHubFemaleSoldierCompanion>():null);if(!m_Crew.Passenger&&FallbackRider)m_Crew.Board(FallbackRider,DriverSeat,default,Course.Dock.position);aiSeated=true;}
+        public void SeatAI(){if(aiSeated)return;m_Crew.Board(null,default,DriverSeat,Course.Dock.position,80,InvitedRider?InvitedRider.GetComponent<MainHubFemaleSoldierCompanion>():null);if(!m_Crew.Passenger&&FallbackRider)m_Crew.Board(FallbackRider,DriverSeat,default,Course.Dock.position,playerDriver:false);aiSeated=true;}
         public void ResetRacer(Vector3 point,Quaternion rotation){m_Speed=m_Throttle=m_Steer=0;NextGate=1;Laps=0;FinishedAt=-1;m_Body.position=point;m_Body.rotation=rotation;transform.SetPositionAndRotation(point,rotation);}
         public void ReleaseAI(){m_Crew.Exit(transform,Course.Dock.position);ClearWaterWardrobe();aiSeated=false;}
         void FixedUpdate(){if(!Lake || CinematicControl)return;float dt=Time.fixedDeltaTime;

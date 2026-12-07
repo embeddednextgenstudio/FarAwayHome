@@ -164,8 +164,10 @@ namespace FAH.Racing
     notice="This track is unavailable. Select the other track or return to the city.";
     return;
    }
-   var visual=hovercraftVisual?hovercraftVisual:Resources.Load<GameObject>("WorldAdditions/free-cyberpunk-hovercar");
-   if(!SafeVisual(visual)){notice="The racing hovercraft could not be loaded.";return;}
+   var visual = hovercraftVisual;
+   var tandem = visual ? null : InvasionTransportAsset.LoadTandem();
+   if ((visual && !SafeVisual(visual)) || (!visual && !tandem))
+   {notice="The racing hovercraft could not be loaded.";return;}
    if(pilotVisuals!=null)foreach(var p in pilotVisuals)if(p && !SafeVisual(p)){notice="Pilot models must be visual-only.";return;}
    // Free registration until the ticket economy is ready.
    cockpit=false;notice="";
@@ -176,8 +178,12 @@ namespace FAH.Racing
    for(int i=0;i<4;i++)
    {
     var root=new GameObject(names[i]);root.transform.SetParent(vehicles.transform);
-    var model=Instantiate(visual,root.transform,false);model.transform.localRotation=Quaternion.Euler(0,180,0);
-    foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
+    if (visual)
+    {
+     var model=Instantiate(visual,root.transform,false);model.transform.localRotation=Quaternion.Euler(0,180,0);
+     foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
+    }
+    else InvasionTransportAsset.BuildTandemShell(tandem, root.transform, "Racing tandem hull");
     if(pilotVisuals!=null && i<pilotVisuals.Length && pilotVisuals[i])
     {var p=Instantiate(pilotVisuals[i],root.transform,false);p.transform.localPosition=Vector3.up*.9f;foreach(var col in p.GetComponentsInChildren<Collider>(true))col.enabled=false;}
     var r=new Racer{craft=root.transform,name=names[i],lane=(i-1.5f)*4};racers.Add(r);Place(r);
