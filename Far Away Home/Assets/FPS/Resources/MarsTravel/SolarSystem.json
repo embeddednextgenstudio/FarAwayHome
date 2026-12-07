@@ -29,6 +29,20 @@
       "status": "Available"
     },
     {
+      "id": "moon",
+      "name": "Moon",
+      "parent": "earth",
+      "kind": "Moon",
+      "orbit": 1.1,
+      "size": 0.26,
+      "speed": 0.42,
+      "phase": 128,
+      "color": "#a8aebd",
+      "description": "Earth's Moon and its crater landing area.",
+      "environment": "Airless lunar terrain.",
+      "status": "Available"
+    },
+    {
       "id": "mars",
       "name": "Mars",
       "parent": "sol",
@@ -72,6 +86,34 @@
     }
   ],
   "sites": [
+    {
+      "id": "lunar-crater",
+      "body": "moon",
+      "name": "Lunar Crater Outpost",
+      "description": "Take the interceptor to the Moon's crater landing area.",
+      "scene": "Lunar surface"
+    },
+    {
+      "id": "khepri-outpost",
+      "body": "mars",
+      "name": "Khepri Mining Outpost",
+      "description": "Travel to the orbital mining station.",
+      "scene": "Main_Scene"
+    },
+    {
+      "id": "meridian-landing",
+      "body": "earth",
+      "name": "Meridian Landing District",
+      "description": "Land the interceptor at Earth's city spaceport.",
+      "scene": "Earth"
+    },
+    {
+      "id": "crew-carrier",
+      "body": "mars",
+      "name": "Crew Carrier",
+      "description": "Dock in the carrier hangar and enter through the airlock.",
+      "scene": "ShipInterior"
+    },
     {
       "id": "helix",
       "body": "mars",

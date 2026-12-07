@@ -140,6 +140,10 @@ namespace FarAwayHome.Gameplay
   Material Glow(Material source,Color c){var m=new Material(source);m.color=c;m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*2);return m;}
   GameObject Part(string n,Vector3 p,Vector3 size,Material m,bool solid=true){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=n;o.transform.SetParent(transform,false);o.transform.localPosition=p;o.transform.localScale=size;o.GetComponent<Renderer>().sharedMaterial=m;o.GetComponent<Collider>().enabled=solid;return o;}
   TextMeshPro Sign(Vector3 p,float yaw){var t=new GameObject("Airlock status").AddComponent<TextMeshPro>();t.transform.SetParent(transform,false);t.transform.localPosition=p;t.transform.localRotation=Quaternion.Euler(0,yaw,0);t.rectTransform.sizeDelta=new Vector2(4,.65f);t.fontSize=2;t.alignment=TextAlignmentOptions.Center;return t;}
+  internal static string PressureReadout(float elapsed) => elapsed >= 0f
+      ? "PRESSURE CYCLE\n" + Mathf.Clamp01(elapsed / 6f).ToString("P0")
+      : "AIRLOCK 01\nSYSTEM READY";
+
   void Apply()
   {
    for(int i=0;i<2;i++){var p=doors[i].localPosition;p.y=1.65f+lift[i]*3.5f;doors[i].localPosition=p;signs[i].text=cycle>=0?"SEALED / CYCLING":open==i?"ACCESS OPEN":"PRESSURE LOCKED";signs[i].color=open==i&&cycle<0?Color.green:Color.red;}

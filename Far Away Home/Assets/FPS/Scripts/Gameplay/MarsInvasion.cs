@@ -254,6 +254,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (freeJet) { TickFreeJet(); return; }
+            if (TickMarsLaunchBoarding()) return;
             UpdateMissionView();
             float elapsed = Time.unscaledTime - since;
             bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true ||
@@ -1258,7 +1259,8 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
-            ReleaseLunarSite();
+            if (freeJet) EndFreeJet();
+            else ClearFreeOrbit();
             StopCityAssault();
             StopSurfaceCombatAudio();
             EndFirstOrbitCloseup();
@@ -1296,6 +1298,8 @@ namespace FarAwayHome.Gameplay
                 GUI.Box(new Rect((Screen.width - 250f) * .5f, Screen.height - 30f, 250f, 25f),
                     ShadowsActive ? "F7 · Return to title" : "F7 / Menu · Return to chapters");
             if (freeJet) { DrawFreeJet(); return; }
+            if (!PhotoMode.IsActive && !FieldTerminal.CapturesInput && AtMarsLaunchPad())
+                ReadableGameText.DrawNotice("SPACEPORT 2 · I / Y to launch", .83f);
             if (phase == Phase.Shadows) { DrawShadowsMission(); return; }
             if (phase == Phase.Patrol && chapter == FreeRoamSession.MissionChapter.FullMission && mission && mission.Finished)
                 ReadableGameText.DrawNotice("F8 / Menu · Continue to Mission 02", .155f);

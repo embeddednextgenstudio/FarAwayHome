@@ -254,6 +254,21 @@ namespace FarAwayHome.Gameplay
                 ResetWeaponGrip();
         }
 
+        internal void ArriveWithPlayer(Vector3 position, Quaternion rotation)
+        {
+            var agent = m_Agent ? m_Agent : GetComponent<NavMeshAgent>();
+            if (agent && agent.enabled)
+            {
+                if (agent.isOnNavMesh) agent.ResetPath();
+                agent.enabled = false;
+            }
+            transform.SetPositionAndRotation(position, rotation);
+            m_LastPosition = position;
+            m_UsingFallbackMovement = false;
+            m_NextPathTime = 0f;
+            m_NextNavmeshAttachAttempt = 0f;
+        }
+
         internal void ResetWeaponGrip()
         {
             if (m_CompanionWeapon)
@@ -848,7 +863,11 @@ namespace FarAwayHome.Gameplay
         void PlayRandom(AudioClip[] clips)
         {
             if (clips == null || clips.Length == 0 || m_Voice == null || m_Voice.isPlaying) return;
-            AudioClip clip = clips[Random.Range(0, clips.Length)];
+            AudioClip clip = null;
+            int eligible = 0;
+            foreach (var candidate in clips)
+                if (candidate && !MaximeVoice.IsBlockedCallout(candidate.name) && Random.Range(0, ++eligible) == 0)
+                    clip = candidate;
             if (clip != null)
             {
                 m_Voice.volume = VoiceVolume;

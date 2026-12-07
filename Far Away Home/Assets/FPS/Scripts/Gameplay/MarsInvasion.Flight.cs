@@ -74,9 +74,76 @@ namespace FarAwayHome.Gameplay
         internal static void CallFreeRoamFighter()
         {
             var director=FindAnyObjectByType<MarsInvasion>();
-            if(!director||!director.TryCallFreeJet())
+            if(!director || (!director.TryRecallEarthJet() && !director.TryCallFreeJet()))
                 FindAnyObjectByType<FreeRoamSession>()?.Notify("Fighter unavailable. Return to open ground in free roam.");
         }
+        internal static void EndWalkableFlightForFastTravel(PlayerCharacterController actor)
+        {
+            var director = FindAnyObjectByType<MarsInvasion>();
+            if (director && director.player == actor && (director.aboardShip || director.shuttleOnDeck ||
+                director.LandingOnEarth && director.lunarPhase == LunarPhase.OnFoot))
+                director.EndFreeJet(true);
+        }
+
+        internal static bool IsTravelCarrierWalker(PlayerCharacterController actor) =>
+            streetDirector && streetDirector.player == actor && (streetDirector.aboardShip || streetDirector.shuttleOnDeck);
+
+        internal const string EarthDistrictSite = "meridian-landing";
+        internal const string MoonSite = "lunar-crater";
+        internal const string CarrierSite = "crew-carrier";
+
+        internal static string FastFlightBlock(PlayerCharacterController actor, string site)
+        {
+            var director = streetDirector;
+            if (!director || director.player != actor) return "The flight controller is unavailable.";
+            if ((director.aboardShip || director.shuttleOnDeck) && site == CarrierSite) return "You are already aboard the carrier.";
+            if (director.LandingOnEarth && director.lunarPhase == LunarPhase.OnFoot)
+                return site == EarthDistrictSite ? "You are already in the Earth landing district." : null;
+            if ((director.aboardShip || director.shuttleOnDeck) && director.freeOrbit) return null;
+            Vector3 position = actor.transform.position;
+            if (!OrbitalStationHub.Contains(position) && (SidonSurface.Contains(position) || position.y > 180f ||
+                actor.IsSwimming || Physics.Raycast(position + Vector3.up * 2f, Vector3.up, 100f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)))
+                return "Reach a spaceport or open ground before departing.";
+            return null;
+        }
+
+        internal static bool FastFlight(PlayerCharacterController actor, string site)
+        {
+            if (FastFlightBlock(actor, site) != null) return false;
+            var director = streetDirector;
+            if (director.LandingOnEarth && director.lunarPhase == LunarPhase.OnFoot)
+            {
+                director.SetEarthWalk(false);
+                if (director.lunarPhase != LunarPhase.Landed) return false;
+                if (director.earthJetCollision) director.earthJetCollision.enabled = false;
+                director.ReturnToLunarOrbit(true);
+            }
+            else if ((director.aboardShip || director.shuttleOnDeck))
+            {
+                director.LeaveShipInterior();
+                if (director.parkedShuttleCollider) director.parkedShuttleCollider.enabled = false;
+            }
+            else if (!director.TryCallFreeJet(OrbitalStationHub.Contains(actor.transform.position))) return false;
+
+            director.padLaunchStarted = -1f;
+            director.freeDepartureAt = -1f;
+            if (!director.freeInSpace)
+                director.EnterFreeJetOrbit(director.freeJetOrigin + Vector3.up * (FreeSpaceAltitude + 100f));
+            if (site == CarrierSite) return director.BeginCarrierDocking();
+
+            var nav = director.freeOrbit.GetComponent<PlanetaryNavigation>();
+            var body = site == MoonSite ? PlanetaryNavigation.Arrival.Moon : PlanetaryNavigation.Arrival.Earth;
+            Vector3 planet = nav.SurfaceCenter(body);
+            Vector3 outward = (director.freeOrbit.transform.position - planet).normalized;
+            director.freeJet.SetPositionAndRotation(planet + outward * 560f, Quaternion.LookRotation(-outward));
+            director.freeJetYaw = director.freeJet.eulerAngles.y;
+            director.freeJetPitch = Mathf.DeltaAngle(0f, director.freeJet.eulerAngles.x);
+            director.SetLunarCamera();
+            nav.RequestSurfaceLanding(body, true);
+            return true;
+        }
+
         static bool orbitalReturnSaved;
         static Vector3 orbitalReturnOrigin, orbitalReturnEntry;
         static Quaternion orbitalReturnFacing;
@@ -102,6 +169,7 @@ namespace FarAwayHome.Gameplay
             var asset = PlayerJet.LoadPrefab();
             if(!asset){if(departing)Debug.LogWarning("[Airlock] Fighter prefab missing.");return false;}
             if(departing&&!Resources.Load<GameObject>("WorldAdditions/free-orbit-station")){Debug.LogWarning("[Airlock] Station prefab missing.");return false;}
+            bool launchFromPad = !departing && AtMarsLaunchPad();
             if(!departing){freeJetOrigin=player.transform.position;freeJetFacing=player.transform.rotation;orbitalReturnSaved=false;}
             else if(orbitalReturnSaved){freeJetOrigin=orbitalReturnOrigin;freeJetFacing=orbitalReturnFacing;freeEntry=orbitalReturnEntry;}
             else {
@@ -138,7 +206,9 @@ namespace FarAwayHome.Gameplay
                 freeDepartureStart=freeJet.position;freeDepartureAt=Time.unscaledTime;
                 FAHRealisticSound.Play("jet",freeJet.position,.5f,false);
                 Debug.Log("[Airlock] Fighter launched; orbital departure cinematic started.");
-            }else TickFreeJet();
+            }
+            else if (launchFromPad) StartMarsPadLaunch();
+            else TickFreeJet();
             return true;
         }
         float freeDepartureAt=-1f;
@@ -154,11 +224,13 @@ namespace FarAwayHome.Gameplay
         {
             if(!freeJet||!cinema)return;
             if(player.IsDead){EndFreeJet();return;}
+            if(padLaunchStarted>=0f){TickMarsPadLaunch();return;}
             if(freeDepartureAt>=0f){TickFreeDeparture();return;}
             if(freeDockAt>=0f){TickFreeDock();return;}
             if(freeTransition!=0){TickFreeTransition();return;}
             if(freeTurning){TickFreeBoundaryTurn();return;}
             var keys=Keyboard.current;var pad=Gamepad.current;
+            if (TickShipInterior(keys, pad)) return;
             if (lunarPhase != LunarPhase.None) { TickLunarFlight(keys, pad); return; }
             if (freeInSpace && freeOrbit && freeOrbit.TryGetComponent<PlanetaryNavigation>(out var nav))
             {
@@ -166,17 +238,18 @@ namespace FarAwayHome.Gameplay
                 var nearbySurface = nav.NearbySurface(freeJet.position);
                 if (Time.timeScale > 0f && !PhotoMode.IsActive)
                 {
-                    bool enter = keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true;
-                    bool reenter = keys?.rKey.wasPressedThisFrame == true;
-                    if (nearbySurface != PlanetaryNavigation.Arrival.None &&
-                        (enter || reenter || pad?.buttonWest.wasPressedThisFrame == true))
+                    bool interact = keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true ||
+                        pad?.buttonWest.wasPressedThisFrame == true;
+                    if (interact && nearbySurface != PlanetaryNavigation.Arrival.None)
                     {
                         nav.RequestSurfaceLanding(nearbySurface, true);
                         requestedDirect = true;
                     }
-                    else if (reenter && nav.SelectedArrival is PlanetaryNavigation.Arrival.Earth or PlanetaryNavigation.Arrival.Moon)
+                    else if (keys?.rKey.wasPressedThisFrame == true && !nav.LandingRequestPending)
                     {
-                        nav.RequestSurfaceLanding(nav.SelectedArrival, false);
+                        var selected = nav.SelectedArrival;
+                        if (selected == PlanetaryNavigation.Arrival.None) selected = PlanetaryNavigation.Arrival.Mars;
+                        nav.RequestSurfaceLanding(selected, selected == nearbySurface);
                         requestedDirect = true;
                     }
                 }
@@ -216,9 +289,11 @@ namespace FarAwayHome.Gameplay
                 }else FindAnyObjectByType<FreeRoamSession>()?.Notify("Docking unavailable.");
                 return;
             }
-            if(Time.unscaledTime-freeJetStart>.5f&&((!freeInSpace&&keys?.eKey.wasPressedThisFrame==true)||(freeInSpace&&keys?.rKey.wasPressedThisFrame==true)||pad?.buttonWest.wasPressedThisFrame==true||player.IsDead)){
-                if(freeInSpace&&!player.IsDead){Debug.Log("[Orbital flight] Explicit Mars return command accepted.");BeginFreeTransition(-1);return;}
-                EndFreeJet();return;
+            if (!freeInSpace && Time.unscaledTime - freeJetStart > .5f &&
+                (keys?.eKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true))
+            {
+                EndFreeJet();
+                return;
             }
             if(Time.timeScale<=0f||PhotoMode.IsActive)return;
             float dt=Mathf.Min(.05f,Time.deltaTime);
@@ -261,6 +336,7 @@ namespace FarAwayHome.Gameplay
                     next = earthCenter + (earthRadial.sqrMagnitude > .01f ? earthRadial.normalized : Vector3.up) * 100f;
             }
             if(freeInSpace&&freeAsteroids)next=freeAsteroids.AvoidCollision(freeJet.position,next);
+            if (freeInSpace) next = BlockOrbitalStructures(freeJet.position, next);
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
             if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*5f,heading*Vector3.forward);
             Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
@@ -351,7 +427,10 @@ namespace FarAwayHome.Gameplay
         void ClearFreeOrbit()
         {
             ReleaseLunarSite();
-            if(freeOrbit)Destroy(freeOrbit);freeOrbit=null;
+            if(freeOrbit)freeOrbit.SetActive(false);
+            ReleaseSpaceFlightScene();
+            ResetOrbitalClearance();
+            freeOrbit=null;
             foreach(var asset in freeOrbitAssets)if(asset)Destroy(asset);
             freeOrbitAssets.Clear();
         }
@@ -577,7 +656,9 @@ namespace FarAwayHome.Gameplay
         {
             freeEntry=entry;freeInSpace=true;
             StopSurfaceCombatAudio();
+            spaceFlightScene=UnityEngine.SceneManagement.SceneManager.CreateScene("Space Flight");
             freeOrbit=new GameObject("Free roam Mars orbit");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(freeOrbit,spaceFlightScene);
             freeOrbit.transform.position=new Vector3(entry.x,2850f,entry.z);
             var asset=Resources.Load<GameObject>("WorldAdditions/invasion-mars");
             OrbitalBackdrop.BuildMars(freeOrbit.transform,asset,freeOrbitAssets);
@@ -671,6 +752,8 @@ namespace FarAwayHome.Gameplay
         }
         void EndFreeJet(bool docked=false)
         {
+            LeaveShipInterior();
+            padLaunchStarted = -1f;
             if(docked){orbitalReturnOrigin=freeJetOrigin;orbitalReturnFacing=freeJetFacing;orbitalReturnEntry=freeEntry;orbitalReturnSaved=true;Debug.Log("[Airlock] Mars return coordinates saved: "+orbitalReturnOrigin);}
             // Keep the last successful docking journey available across controller cleanup.
             freeDepartureAt=-1f;freeDockAt=-1f;freeTransition=0;freeTurning=false;freeBoundaryReady=false;
@@ -706,6 +789,12 @@ namespace FarAwayHome.Gameplay
         }
         void DrawFreeJet()
         {
+            if (DrawShipInterior()) return;
+            if (padLaunchStarted >= 0f)
+            {
+                ReadableGameText.DrawNotice("MARS SPACEPORT · AUTOMATIC DEPARTURE", .83f);
+                return;
+            }
             SonyaRescue.DrawRadio();
             if(freeDepartureAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"AIRLOCK CLEAR · AUTOMATIC ORBITAL DEPARTURE");return;}
             if(freeDockAt>=0f){GUI.Box(new Rect(Screen.width*.25f,Screen.height*.8f,Screen.width*.5f,55f),"DOCKING CLEARANCE GRANTED · AUTOMATIC APPROACH");return;}
@@ -752,8 +841,17 @@ namespace FarAwayHome.Gameplay
                     GUI.color=old;
                 }
             }
-            GUI.Box(new Rect(Screen.width*.2f,Screen.height-65f,Screen.width*.6f,45f),
-                freeInSpace ? (freeStation && Vector3.Distance(freeJet.position,freeStation.position)<220f ? "Docking clearance granted · E / A / X: dock · R: return to Mars" : "J / D-pad Down: Earth · N / D-pad Right: destinations · L / D-pad Up: arm · R: re-entry") : "Climb to 650 m: enter space · Shift / LB: boost · Ctrl / LT: brake · E / X: exit flight");
+            bool nearPlanet = freeInSpace && freeOrbit && freeOrbit.TryGetComponent<PlanetaryNavigation>(out var guidance) &&
+                guidance.NearbySurface(freeJet.position) != PlanetaryNavigation.Arrival.None;
+            if (freeInSpace && Time.unscaledTime < flightObstructionUntil)
+                ReadableGameText.DrawNotice("HULL PROXIMITY   ·   Steer clear or request docking", .72f);
+            if (!nearPlanet)
+            {
+                string controls = freeInSpace
+                    ? "I / Y: board carrier   |   J / D-pad Down: Earth   |   N / D-pad Right: destinations   |   L / D-pad Up: arm"
+                    : "Climb to 650 m to enter space   |   Shift / LB: boost   |   Ctrl / LT: brake   |   E / X: exit flight";
+                ReadableGameText.DrawNotice(controls, .92f);
+            }
         }
 
         void PreparePursuit()

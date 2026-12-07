@@ -1,5 +1,11 @@
 Shader "FarAwayHome/Earth/Daylight"
 {
+    Properties
+    {
+        _EarthDaylight("Daylight", Range(0, 1)) = 1
+        _EarthOvercast("Overcast", Range(0, 1)) = 0
+        _EarthSunDirection("Sun direction", Vector) = (-.56, .64, .48, 0)
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Background" "Queue"="Background" }
@@ -12,6 +18,12 @@ Shader "FarAwayHome/Earth/Daylight"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _EarthDaylight;
+                float _EarthOvercast;
+                float4 _EarthSunDirection;
+            CBUFFER_END
 
             struct Attributes { float3 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 ray : TEXCOORD0; };
@@ -48,7 +60,7 @@ Shader "FarAwayHome/Earth/Daylight"
                 half3 zenith = half3(.055, .27, .61);
                 half3 sky = lerp(horizon, zenith, smoothstep(0.0, .85, altitude));
 
-                float2 cloudUV = ray.xz / max(.11, ray.y + .17) * 2.3 + float2(9.7, 17.4);
+                float2 cloudUV = ray.xz / max(.11, ray.y + .17) * 2.3 + float2(9.7, 17.4) + _Time.y * float2(.012, .007);
                 float layers = .58 * Noise(cloudUV) +
                     .26 * Noise(cloudUV * 2.07 + 13.0) + .11 * Noise(cloudUV * 4.12) +
                     .05 * Noise(cloudUV * 8.19);
@@ -56,9 +68,11 @@ Shader "FarAwayHome/Earth/Daylight"
                 half3 white = lerp(half3(.78, .87, .96), half3(1.05, 1.05, 1.04), smoothstep(.53, .78, layers));
                 sky = lerp(sky, white, cloud * .92);
 
-                float sun = saturate(dot(ray, normalize(float3(-.56, .64, .48))));
+                float sun = saturate(dot(ray, normalize(_EarthSunDirection.xyz)));
                 sky += half3(1.0, .88, .66) * (.22 * pow(sun, 16.0) + 2.0 * smoothstep(.9992, .9996, sun));
-                return half4(sky, 1);
+                sky = lerp(sky, half3(.28, .34, .42) * (.8 + cloud * .2), _EarthOvercast * .78);
+                half3 night = lerp(half3(.055, .074, .12), half3(.008, .015, .048), altitude);
+                return half4(lerp(night, sky, _EarthDaylight), 1);
             }
             ENDHLSL
         }

@@ -37,6 +37,12 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Space_Shooter_Arcade_Game.unity
     m_guid: bf917ddd823f95144b9a3d632d2f9159
+  - m_enabled: 1
+    m_path: Assets/Earth.unity
+    m_guid: 9c3f919fe877c6e4faeb83341bb5e88d
+  - m_enabled: 1
+    m_path: Assets/ShipInterior.unity
+    m_guid: 2268eb591cda34040874cd30fee43a43
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

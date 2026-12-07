@@ -124,11 +124,13 @@ namespace FarAwayHome.Gameplay
             }
             if (page == Page.TimeOfDay)
             {
+                var earth = EarthDistrict.ForPlayer(Player);
                 var weather = LocalMarsClock();
-                if (weather)
+                if (earth || weather)
                 {
                     hubSelection = index;
-                    weather.SetTimeOfDay(TimeHours[index]);
+                    if (earth) earth.Hour = TimeHours[index];
+                    else weather.SetTimeOfDay(TimeHours[index]);
                     InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
                 }
                 return;
@@ -313,12 +315,14 @@ namespace FarAwayHome.Gameplay
         void DrawTimeOfDay()
         {
             var weather = LocalMarsClock();
-            int minutes = weather ? Mathf.FloorToInt(Mathf.Repeat(weather.TimeOfDay, 24f) * 60f) : 0;
-            GUI.Label(new Rect(32, 96, 680, 42), weather
-                ? $"Local Mars time {minutes / 60:00}:{minutes % 60:00}"
-                : "Time of day is available on Mars.", body);
+            var earth = EarthDistrict.ForPlayer(Player);
+            float hour = earth ? earth.Hour : weather ? weather.TimeOfDay : 0f;
+            int minutes = Mathf.FloorToInt(Mathf.Repeat(hour, 24f) * 60f);
+            GUI.Label(new Rect(32, 96, 680, 42), earth || weather
+                ? $"Local {(earth ? "Earth" : "Mars")} time {minutes / 60:00}:{minutes % 60:00}"
+                : "Time of day is available on Earth and Mars.", body);
             bool enabled = GUI.enabled;
-            GUI.enabled = enabled && weather;
+            GUI.enabled = enabled && (earth || weather);
             for (int i = 0; i < TimeNames.Length; i++)
             {
                 if (GUI.Button(new Rect(34, 156 + i * 58, 430, 48),

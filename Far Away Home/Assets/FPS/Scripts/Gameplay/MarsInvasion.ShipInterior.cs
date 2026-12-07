@@ -1,0 +1,337 @@
+using Unity.FPS.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace FarAwayHome.Gameplay
+{
+    internal sealed partial class MarsInvasion
+    {
+        const string ShipScenePath = "Assets/ShipInterior.unity";
+        AsyncOperation shipInteriorLoad;
+        Scene shipInteriorScene, spaceFlightScene;
+        Transform shipHelm, shipNavigation, shipOperationsNavigation, shuttleBoarding;
+        Vector3 shipReturnPosition;
+        Quaternion shipReturnRotation;
+        bool aboardShip, airlockEntryQueued;
+        internal static bool HideMarsTravelHud => streetDirector && streetDirector.freeInSpace;
+        CarrierFitness carrierFitness;
+        float shipPreviousFarClip;
+        int shipPreviousCullingMask;
+        CameraClearFlags shipPreviousClearFlags;
+        Color shipPreviousBackground;
+        Renderer marsLaunchPad;
+        float nextLaunchPadSearch, padLaunchStarted = -1f;
+        Vector3 padLaunchOrigin;
+        Quaternion padLaunchFacing;
+
+        bool AtMarsLaunchPad()
+        {
+            if (mission || phase != Phase.Patrol || group || CapturesInput || !player || player.IsDead ||
+                !player.isActiveAndEnabled || player.IsSwimming || player.PickupSeat) return false;
+            if (!marsLaunchPad && Time.unscaledTime >= nextLaunchPadSearch)
+            {
+                nextLaunchPadSearch = Time.unscaledTime + 2f;
+                var pad = GameObject.Find("Spaceport 2");
+                if (pad) pad.TryGetComponent(out marsLaunchPad);
+            }
+            if (!marsLaunchPad) return false;
+            var bounds = marsLaunchPad.bounds;
+            var at = player.transform.position;
+            return Mathf.Abs(at.x - bounds.center.x) <= bounds.extents.x - 2f &&
+                Mathf.Abs(at.z - bounds.center.z) <= bounds.extents.z - 2f &&
+                Mathf.Abs(at.y - bounds.max.y) <= 3f;
+        }
+
+        bool TickMarsLaunchBoarding()
+        {
+            return Time.timeScale > 0f && !PhotoMode.IsActive && !FieldTerminal.CapturesInput &&
+                (Keyboard.current?.iKey.wasPressedThisFrame == true || Gamepad.current?.buttonNorth.wasPressedThisFrame == true) &&
+                AtMarsLaunchPad() && TryCallFreeJet();
+        }
+
+        void StartMarsPadLaunch()
+        {
+            var pad = marsLaunchPad.bounds;
+            padLaunchOrigin = new Vector3(pad.center.x, pad.max.y + 2.8f, pad.center.z);
+            padLaunchFacing = Quaternion.identity;
+            padLaunchStarted = Time.unscaledTime;
+            freeJet.SetPositionAndRotation(padLaunchOrigin, padLaunchFacing);
+            TickMarsPadLaunch();
+        }
+
+        void TickMarsPadLaunch()
+        {
+            if (Time.timeScale <= 0f || PhotoMode.IsActive) return;
+            float t = Mathf.Clamp01((Time.unscaledTime - padLaunchStarted) / 4.5f);
+            var position = padLaunchOrigin + Vector3.up * (130f * t) + Vector3.forward * (155f * t * t);
+            freeJet.SetPositionAndRotation(position, padLaunchFacing * Quaternion.Euler(-22f * t, 0f, 0f));
+            var cameraOffset = new Vector3(15f, 7f, -23f);
+            cinema.transform.SetPositionAndRotation(position + cameraOffset, Quaternion.LookRotation(-cameraOffset));
+            if (freeJet.TryGetComponent<FreeJetThrusters>(out var exhaust)) exhaust.Throttle = .25f + .5f * t;
+            if (t < 1f) return;
+            freeJetYaw = 0f;
+            freeJetPitch = -22f;
+            freeJetSpeed = 55f;
+            freeJetStart = Time.unscaledTime;
+            padLaunchStarted = -1f;
+        }
+
+        bool TickShipInterior(Keyboard keys, Gamepad pad)
+        {
+            bool controlsAvailable = Time.timeScale > 0f && !PhotoMode.IsActive && !FieldTerminal.CapturesInput &&
+                !HomeArcade.IsActive && !HomePoolGame.IsAnyActive;
+            bool toggle = controlsAvailable &&
+                (keys?.iKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true);
+            if (shipInteriorLoad != null || TickCarrierShuttle()) return true;
+            if (shuttleOnDeck)
+            {
+                if (player.transform.position.y < hangarArrival.position.y - 5f)
+                    GetComponent<FreeRoamSession>()?.TravelOnMars(hangarArrival.position, carrierShuttleDeck.rotation);
+                bool interact = controlsAvailable && (keys?.eKey.wasPressedThisFrame == true ||
+                    pad?.buttonSouth.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true);
+                bool nearAirlock = NearHangarAirlock();
+                if (interact && nearAirlock) airlockEntryQueued = true;
+                if (!nearAirlock) airlockEntryQueued = false;
+                TickHangarAirlock(nearAirlock);
+                if (airlockEntryQueued && hatchOpening >= .96f)
+                {
+                    airlockEntryQueued = false;
+                    OpenShipInterior();
+                }
+                else if (toggle && !nearAirlock && NearParkedShuttle())
+                {
+                    LeaveShipInterior();
+                    BeginCarrierUndocking();
+                }
+                return true;
+            }
+            if (aboardShip)
+            {
+                if (player.transform.position.y < shipHelm.position.y - 6f)
+                    GetComponent<FreeRoamSession>()?.TravelOnMars(shipHelm.position, shipHelm.rotation);
+                bool goToHangar = controlsAvailable && (keys?.eKey.wasPressedThisFrame == true ||
+                    pad?.buttonSouth.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true);
+                if (goToHangar && AtShipStation(shuttleBoarding))
+                    ReturnToHangar();
+                else if (toggle && AtShipStation(shipHelm))
+                {
+                    LeaveShipInterior();
+                    BeginCarrierUndocking();
+                }
+                else if (controlsAvailable && (AtShipStation(shipNavigation) || AtShipStation(shipOperationsNavigation)) &&
+                    (keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true) &&
+                    freeOrbit.TryGetComponent<PlanetaryNavigation>(out var nav))
+                {
+                    nav.RequestSurfaceLanding(PlanetaryNavigation.Arrival.Earth, false);
+                    GetComponent<FreeRoamSession>()?.Notify("Earth approach armed. Return to the helm to resume flight.");
+                }
+                return true;
+            }
+            if (!toggle || !freeInSpace || !freeOrbit || lunarPhase != LunarPhase.None) return false;
+            if (freeOrbit.TryGetComponent<PlanetaryNavigation>(out var guidance) &&
+                guidance.NearbySurface(freeJet.position) != PlanetaryNavigation.Arrival.None) return false;
+            return BeginCarrierDocking();
+        }
+
+        bool NearHangarAirlock()
+        {
+            if (!hangarAirlock) return false;
+            var at = hangarAirlock.InverseTransformPoint(player.transform.position);
+            return Mathf.Abs(at.x) <= 3.6f && Mathf.Abs(at.z) <= 4.7f && Mathf.Abs(at.y) <= 2f;
+        }
+
+        bool NearParkedShuttle()
+        {
+            if (AtShipStation(hangarArrival)) return true;
+            if (!parkedShuttleCollider || !parkedShuttleCollider.enabled) return false;
+            var at = player.transform.position;
+            return (parkedShuttleCollider.ClosestPoint(at) - at).sqrMagnitude <= 25f;
+        }
+
+        bool AtShipStation(Transform station) => station &&
+            (player.transform.position - station.position).sqrMagnitude <= 6.25f;
+
+        void OpenShipInterior()
+        {
+            var session = GetComponent<FreeRoamSession>();
+            if (!session || SceneUtility.GetBuildIndexByScenePath(ShipScenePath) < 0 ||
+                SceneManager.GetSceneByPath(ShipScenePath).isLoaded)
+            {
+                session?.Notify("Ship interior unavailable.");
+                return;
+            }
+
+            var jet = freeJet;
+            var load = SceneManager.LoadSceneAsync(ShipScenePath, LoadSceneMode.Additive);
+            if (load == null) return;
+            shipInteriorLoad = load;
+            load.completed += _ =>
+            {
+                shipInteriorLoad = null;
+                var interior = SceneManager.GetSceneByPath(ShipScenePath);
+                if (!interior.IsValid() || !interior.isLoaded) return;
+                if (!this || !isActiveAndEnabled || !jet || jet != freeJet || !player || player.IsDead || !session)
+                {
+                    SceneManager.UnloadSceneAsync(interior);
+                    return;
+                }
+
+                var root = System.Array.Find(interior.GetRootGameObjects(), item => item.name == "Ship Interior");
+                shipHelm = root ? root.transform.Find("Helm") : null;
+                shipNavigation = root ? root.transform.Find("Navigation") : null;
+                shipOperationsNavigation = root ? root.transform.Find("Operations Navigation") : null;
+                shuttleBoarding = root ? root.transform.Find("Shuttle Boarding") : null;
+                if (!shipHelm || !shipNavigation || !cinema || !player.PlayerCamera)
+                {
+                    SceneManager.UnloadSceneAsync(interior);
+                    session.Notify("Ship interior is missing the helm or navigation station.");
+                    return;
+                }
+
+                shipInteriorScene = interior;
+                shuttleOnDeck = false;
+                airlockEntryQueued = false;
+                aboardShip = true;
+                PhotoMode.CloseForCinematic();
+                BringCarrierCrew(root.transform, shipReturnPosition);
+                var chamber = root.transform.Find("Boarding Airlock/Inbound arrival");
+                var entry = chamber ? chamber : shuttleBoarding ? shuttleBoarding : shipHelm;
+                session.TravelOnMars(entry.position, entry.rotation);
+                player.ResetEarthGrounding();
+                var recreation = root.transform.Find("Recreation");
+                if (recreation) recreation.gameObject.AddComponent<CarrierRecreation>().Install(player);
+                var fitnessRoom = root.transform.Find("Fitness");
+                if (fitnessRoom)
+                {
+                    carrierFitness = fitnessRoom.gameObject.AddComponent<CarrierFitness>();
+                    carrierFitness.Install(player);
+                }
+                var engineering = root.transform.Find("Engineering Lab");
+                if (engineering) engineering.gameObject.AddComponent<CarrierHangarService>().InstallEngineering();
+                int aboard = carrierCrew.Count + 1;
+                foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+                    if (ally && MaximeVoice.IsMaxime(ally) && (ally.transform.position - entry.position).sqrMagnitude < 64f)
+                    {
+                        aboard++;
+                        break;
+                    }
+                root.AddComponent<CarrierTelemetry>().Install(aboard);
+                var operations = root.transform.Find("Operations Hub");
+                var hum = SciFiSoundBank.Get(SciFiSoundBank.Cue.ShipHum);
+                if (operations && hum)
+                {
+                    var ambience = SciFiSoundBank.Emitter(operations.gameObject, 4f, 35f);
+                    ambience.clip = hum;
+                    ambience.loop = true;
+                    ambience.volume = .19f;
+                    ambience.Play();
+                }
+                if (travelCarrier && freeOrbit)
+                    root.AddComponent<CarrierViewport>().Connect(player.PlayerCamera, travelCarrier, freeOrbit.transform, OrbitalLayer);
+            };
+        }
+
+        void SetShipWalkView(bool walking)
+        {
+            if (cinema)
+            {
+                cinema.enabled = !walking;
+                if (cinema.TryGetComponent<AudioListener>(out var listener)) listener.enabled = !walking;
+            }
+            if (player && player.PlayerCamera)
+            {
+                var view = player.PlayerCamera;
+                if (walking)
+                {
+                    shipPreviousFarClip = view.farClipPlane;
+                    shipPreviousCullingMask = view.cullingMask;
+                    view.cullingMask |= 1 << OrbitalLayer;
+                    shipPreviousClearFlags = view.clearFlags;
+                    shipPreviousBackground = view.backgroundColor;
+                    view.farClipPlane = Mathf.Max(400f, shipPreviousFarClip);
+                    view.clearFlags = CameraClearFlags.SolidColor;
+                    view.backgroundColor = new Color(.003f, .006f, .015f);
+                }
+                else
+                {
+                    view.farClipPlane = shipPreviousFarClip;
+                    view.cullingMask = shipPreviousCullingMask;
+                    view.clearFlags = shipPreviousClearFlags;
+                    view.backgroundColor = shipPreviousBackground;
+                }
+                view.enabled = walking && playerViewEnabled;
+            }
+            if (playerListener) playerListener.enabled = walking && listenerEnabled;
+            if (screenCanvases != null)
+                foreach (var canvas in screenCanvases) if (canvas) canvas.enabled = walking;
+            if (player && player.TryGetComponent<PlayerInputHandler>(out var input)) input.RequireFireRelease();
+            CapturesInput = !walking;
+        }
+
+        void LeaveShipInterior()
+        {
+            if (!aboardShip && !shuttleOnDeck) return;
+            shuttleOnDeck = false;
+            airlockEntryQueued = false;
+            aboardShip = false;
+            if (carrierFitness) carrierFitness.Release();
+            ReturnCarrierCrew();
+            if (player && !player.IsDead && GetComponent<FreeRoamSession>() is { } session)
+                session.TravelOnMars(shipReturnPosition, shipReturnRotation);
+            SetShipWalkView(false);
+            UnloadShipInterior();
+        }
+
+        void ReturnToHangar()
+        {
+            var session = GetComponent<FreeRoamSession>();
+            if (!session || !hangarAirlock) return;
+            aboardShip = false;
+            shuttleOnDeck = true;
+            if (carrierFitness) carrierFitness.Release();
+            ReturnCarrierCrew();
+            session.TravelOnMars(hangarAirlock.position - carrierShuttleDeck.forward * 1.8f, carrierShuttleDeck.rotation);
+            player.ResetEarthGrounding();
+            UnloadShipInterior();
+        }
+
+        void UnloadShipInterior()
+        {
+            if (shipInteriorScene.IsValid() && shipInteriorScene.isLoaded)
+                SceneManager.UnloadSceneAsync(shipInteriorScene);
+            shipInteriorScene = default;
+            shipHelm = shipNavigation = shipOperationsNavigation = shuttleBoarding = null;
+        }
+
+        bool DrawShipInterior()
+        {
+            if (!aboardShip && !shuttleOnDeck && shipInteriorLoad == null && !shuttleDocking && !shuttleLaunching) return false;
+            string message = shuttleDocking ? "CARRIER FLIGHT DECK   ·   AUTOMATIC APPROACH" :
+                shuttleLaunching ? "CARRIER FLIGHT DECK   ·   SHUTTLE DEPARTING" : "Loading ship interior…";
+            if (aboardShip)
+            {
+                if (AtShipStation(shuttleBoarding)) message = "SHUTTLE BAY   ·   E / A / X to return to hangar";
+                else if (AtShipStation(shipHelm)) message = "HELM   ·   I / Y to launch the shuttle";
+                else if ((AtShipStation(shipNavigation) || AtShipStation(shipOperationsNavigation))) message = "NAVIGATION   ·   E / A to arm Earth approach";
+                else message = "CARRIER   ·   Forward to crew quarters and bridge";
+            }
+            if (shuttleOnDeck && shipInteriorLoad == null)
+                message = NearHangarAirlock()
+                    ? airlockEntryQueued ? "AIRLOCK   ·   Opening hatch…" : "AIRLOCK   ·   E / A / X to enter carrier"
+                    : NearParkedShuttle() ? "SHUTTLE   ·   I / Y to launch into space"
+                    : "HANGAR   ·   Follow the starboard lights to the carrier airlock";
+            ReadableGameText.DrawNotice(message, .90f);
+            return true;
+        }
+
+        void ReleaseSpaceFlightScene()
+        {
+            if (spaceFlightScene.IsValid() && spaceFlightScene.isLoaded)
+                SceneManager.UnloadSceneAsync(spaceFlightScene);
+            spaceFlightScene = default;
+            shuttleDocking = shuttleLaunching = shuttleOnDeck = false;
+            travelCarrier = carrierShuttleDeck = null;
+        }
+    }
+}

@@ -40,7 +40,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void DrawResidentGuidance(float w,float h)
         {
-            if(FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive||HomeFoodStation.CapturesInput)return;
+            if(MarsInvasion.HideMarsTravelHud||FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive||HomeFoodStation.CapturesInput)return;
             GUI.Box(new Rect(20,140,315,34),"");
             int originalResidents = Residents.Count - grown.Count;
             string added = grown.Count > 0 ? $" · {grown.Count} family" : "";

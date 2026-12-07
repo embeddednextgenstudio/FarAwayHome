@@ -12,6 +12,14 @@ namespace FarAwayHome.Gameplay
         };
         readonly float[] rivalDistance = new float[3];
         HomeArcade neighbor;
+        bool carrierCabinet;
+
+        internal void ConfigureCarrierCabinet(bool racing, HomeArcade adjacent)
+        {
+            carrierCabinet = true;
+            RacingCabinet = racing;
+            neighbor = adjacent;
+        }
         float distance, speed, lane, charge, raceTime, nextCollision;
         bool wasBoosting;
         internal bool RacingCabinet { get; private set; }
@@ -28,7 +36,7 @@ namespace FarAwayHome.Gameplay
 
         void Start()
         {
-            if (RacingCabinet || neighbor || !texture) return;
+            if (carrierCabinet || RacingCabinet || neighbor || !texture) return;
             HomeFireside.Install(this);
             var cabinet = Instantiate(gameObject, transform.parent);
             if (!transform.parent && cabinet.scene != gameObject.scene)

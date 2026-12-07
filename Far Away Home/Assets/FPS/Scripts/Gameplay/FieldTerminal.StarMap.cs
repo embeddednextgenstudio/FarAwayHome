@@ -25,7 +25,9 @@ namespace FarAwayHome.Gameplay
         {
             var session = FindAnyObjectByType<FreeRoamSession>();
             if (!session || session.Player != Player) return;
-            string current = SidonSurface.Contains(Player.transform.position) ? "sidon-valley" :
+            string current = EarthDistrict.ForPlayer(Player) ? MarsInvasion.EarthDistrictSite :
+                MarsInvasion.IsTravelCarrierWalker(Player) ? MarsInvasion.CarrierSite :
+                SidonSurface.Contains(Player.transform.position) ? "sidon-valley" :
                 OrbitalStationHub.Contains(Player.transform.position) ? OrbitalStationHub.SiteId :
                 CityStreet.District(Player.transform.position) == 1 ? "meridian" : "helix";
             OpenShipNavigation(this, () => Player && Player.isActiveAndEnabled && !Player.IsDead, current,
@@ -38,11 +40,14 @@ namespace FarAwayHome.Gameplay
                 return "Disembark before travelling.";
             if (MarsInvasion.CapturesInput || MarsInvasion.PreventsRest(Player.transform.position))
                 return "Clear the current battle before travelling.";
+            if ((destination is MarsInvasion.EarthDistrictSite or MarsInvasion.CarrierSite or MarsInvasion.MoonSite) &&
+                DepartEarthByShip?.Invoke(Player.transform) != true)
+                return MarsInvasion.FastFlightBlock(Player, destination);
             if (UsesShipRoute(destination))
                 return SurfaceShipBlock != null
                     ? SurfaceShipBlock(Player.transform, destination)
                     : "Orbital transport is unavailable.";
-            return destination is "helix" or "meridian" or OrbitalStationHub.SiteId
+            return destination is "helix" or "meridian" or OrbitalStationHub.SiteId or "khepri-outpost"
                 ? null : "No public route is available.";
         }
 
@@ -53,8 +58,16 @@ namespace FarAwayHome.Gameplay
         void TravelFromHub(FreeRoamSession session, string site)
         {
             if (!session || DirectTravelBlock(site) != null) return;
+            if ((site is MarsInvasion.EarthDistrictSite or MarsInvasion.CarrierSite or MarsInvasion.MoonSite) &&
+                DepartEarthByShip?.Invoke(Player.transform) != true)
+            {
+                if (!MarsInvasion.FastFlight(Player, site))
+                    session.Notify("Unable to start the flight from this location.");
+                return;
+            }
             if (UsesShipRoute(site))
             {
+                MarsInvasion.EndWalkableFlightForFastTravel(Player);
                 if (StartSurfaceShipRoute?.Invoke(Player.transform, site) != true)
                     session.Notify("The ship could not start this route.");
                 return;
@@ -63,6 +76,11 @@ namespace FarAwayHome.Gameplay
             string name;
             switch (site)
             {
+                case "khepri-outpost":
+                    if (!OrbitalStationHub.Ensure(true)) { session.Notify("The mining station is unavailable."); return; }
+                    arrival = OrbitalStationHub.MiningDock + new Vector3(0f, .25f, 35f);
+                    name = "Khepri Mining Outpost";
+                    break;
                 case OrbitalStationHub.SiteId:
                     if (!OrbitalStationHub.Ensure()) { session.Notify("The orbital station is unavailable."); return; }
                     arrival = OrbitalStationHub.Dock + Vector3.up * .25f;
@@ -81,6 +99,7 @@ namespace FarAwayHome.Gameplay
                     break;
             }
 
+            MarsInvasion.EndWalkableFlightForFastTravel(Player);
             session.TravelOnMars(arrival, Quaternion.Euler(0f, 90f, 0f));
             destination = null;
             trackIncursion = trackMission = false;

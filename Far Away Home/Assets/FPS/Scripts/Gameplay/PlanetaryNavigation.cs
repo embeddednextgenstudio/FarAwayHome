@@ -28,18 +28,22 @@ namespace FarAwayHome.Gameplay
 
         internal Arrival NearbySurface(Vector3 position)
         {
+            float mars = (position - SurfaceCenter(Arrival.Mars)).sqrMagnitude;
             float earth = (position - SurfaceCenter(Arrival.Earth)).sqrMagnitude;
             float moon = (position - SurfaceCenter(Arrival.Moon)).sqrMagnitude;
-            if (Mathf.Min(earth, moon) > 620f * 620f) return Arrival.None;
-            return earth < moon ? Arrival.Earth : Arrival.Moon;
+            float best = float.PositiveInfinity;
+            var result = Arrival.None;
+            if (mars <= 680f * 680f) { best = mars; result = Arrival.Mars; }
+            if (earth <= 620f * 620f && earth < best) { best = earth; result = Arrival.Earth; }
+            if (moon <= 620f * 620f && moon < best) result = Arrival.Moon;
+            return result;
         }
 
         internal void RequestSurfaceLanding(Arrival body, bool nearby)
         {
-            int index = System.Array.IndexOf(Names, body == Arrival.Earth ? "Earth" : MoonName);
-            if (LandingRequestPending && SelectedArrival == body) return;
+            if (body == Arrival.None || (LandingRequestPending && SelectedArrival == body)) return;
             landingNotice = null;
-            target = index;
+            target = System.Array.IndexOf(Names, body.ToString());
             armed = true;
             directLanding = nearby;
             approachTime = 0f;
@@ -57,7 +61,7 @@ namespace FarAwayHome.Gameplay
             ? SelectedArrival : Arrival.None;
         Vector3 MarsCenter => transform.TransformPoint(new Vector3(0, -650, 1150));
         internal Vector3 SurfaceCenter(Arrival body) =>
-            transform.TransformPoint(body == Arrival.Earth ? EarthOffset : MoonOffset);
+            body == Arrival.Mars ? MarsCenter : transform.TransformPoint(body == Arrival.Earth ? EarthOffset : MoonOffset);
 
         Vector3 Position(int index)
         {
@@ -105,7 +109,7 @@ namespace FarAwayHome.Gameplay
 
             if (LandingRequestPending)
             {
-                if (selected != readySurface) return Arrival.None;
+                if (selected != Arrival.Mars && selected != readySurface) return Arrival.None;
                 Disarm();
                 return selected;
             }
@@ -138,12 +142,12 @@ namespace FarAwayHome.Gameplay
                 string prompt = LandingRequestPending
                     ? $"{SelectedArrival} entry accepted · Loading landing area · L / D-pad Up to abort"
                     : Time.unscaledTime < landingNoticeUntil ? landingNotice
-                    : $"E / A · Enter {(nearby == Arrival.Earth ? "Earth atmosphere" : "Moon approach")}";
-                GUI.Box(new Rect(Screen.width * .25f, Screen.height - 108f, Screen.width * .5f, 36f), prompt);
+                    : $"E / A / X · Land on {nearby}";
+                ReadableGameText.DrawNotice(prompt, .83f);
             }
-            if (view && Names[target] is "Earth" or MoonName)
+            if (view && SelectedArrival != Arrival.None)
                 DrawDestinationMarker(view, Position(target), Names[target].ToUpperInvariant());
-            GUI.Box(new Rect(12, 155, 330, 92), $"{Names[target]} · {delta.magnitude:0} m\n" +
+            GUI.Box(new Rect(12, 155, 330, 92), $"WAYPOINT: {Names[target]} · {delta.magnitude:0} m\n" +
                 $"Bearing {bearing:0}° · Elevation {elevation:0}°\n{status}\nJ / D-pad Down · Earth   N / D-pad Right · Next");
         }
         static void DrawDestinationMarker(Camera view, Vector3 position, string label)

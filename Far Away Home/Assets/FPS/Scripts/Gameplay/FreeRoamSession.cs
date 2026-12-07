@@ -334,9 +334,50 @@ namespace FarAwayHome.Gameplay
 
         internal void TravelOnMars(Vector3 arrival, Quaternion rotation)
         {
+            var departure = Player.transform.position;
             MovePlayer(arrival, rotation);
             Player.CharacterVelocity = Vector3.zero;
             Physics.SyncTransforms();
+            BringMaxime(departure);
+        }
+
+        internal static bool IsMaxime(MainHubFemaleSoldierCompanion ally, CompanionBedSleep activity) =>
+            string.Equals(activity.CompanionName, "Maxime", StringComparison.OrdinalIgnoreCase) ||
+            ally.name.StartsWith("MainHub_FemaleSoldier_Companion", StringComparison.OrdinalIgnoreCase);
+
+        void BringMaxime(Vector3 departure)
+        {
+            var arrival = Player.transform.position;
+            if ((arrival - departure).sqrMagnitude < 64f) return;
+
+            MainHubFemaleSoldierCompanion nearest = null;
+            float distance = float.PositiveInfinity;
+            foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+            {
+                if (!ally.isActiveAndEnabled || !ally.TryGetComponent<CompanionBedSleep>(out var activity) ||
+                    !IsMaxime(ally, activity) || activity.IsSeparated || activity.VehicleSeated ||
+                    !ally.TryGetComponent<Health>(out var hp) || hp.CurrentHealth <= 0f) continue;
+                float squared = (ally.transform.position - departure).sqrMagnitude;
+                if (squared >= distance) continue;
+                distance = squared;
+                nearest = ally;
+            }
+            if (!nearest) return;
+
+            var facing = Quaternion.Euler(0f, Player.transform.eulerAngles.y, 0f);
+            var offsets = new[] { new Vector3(1.7f, 0f, -1.6f), new Vector3(-1.7f, 0f, -1.6f),
+                new Vector3(1.7f, 0f, 1.6f), new Vector3(-1.7f, 0f, 1.6f) };
+            foreach (var offset in offsets)
+            {
+                var point = arrival + facing * offset;
+                if (!Physics.Raycast(point + Vector3.up * .9f, Vector3.down, out var floor, 2.4f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || floor.normal.y < .65f) continue;
+                var feet = floor.point + Vector3.up * .04f;
+                if (Physics.CheckCapsule(feet + Vector3.up * .4f, feet + Vector3.up * 1.4f, .32f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                nearest.ArriveWithPlayer(feet, facing);
+                break;
+            }
         }
 
         public void SaveNow() => Save();
@@ -486,10 +527,11 @@ namespace FarAwayHome.Gameplay
                 snapshot.position = pickup.PlayerExitPoint();
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;
             if (snapshot.recovery) snapshot.equipped = Player.WeaponBeforeDefeat;
-            if (MarsInvasion.TryEarthSaveAnchor(out var earthReturn, out var earthFacing))
+            bool savingDuringFlight = MarsInvasion.TryFlightSaveAnchor(out var flightReturn, out var flightFacing);
+            if (savingDuringFlight)
             {
-                snapshot.position = earthReturn;
-                snapshot.rotation = earthFacing;
+                snapshot.position = flightReturn;
+                snapshot.rotation = flightFacing;
             }
             foreach (var item in vehicles)
             {
@@ -525,9 +567,13 @@ namespace FarAwayHome.Gameplay
 
             foreach(var entry in pickups) if(!entry.Value) snapshot.collected.Add(entry.Key);
             foreach(var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
-                if(ally.TryGetComponent<CompanionBedSleep>(out var activity) && (activity.HasCommandFocus || AtlantisApartment.IsVisiting(activity)) &&
+                if(ally.TryGetComponent<CompanionBedSleep>(out var activity) && (activity.HasCommandFocus || AtlantisApartment.IsVisiting(activity) || MarsInvasion.TryCarrierCrewSavePosition(ally, out _)) &&
                     !activity.VehicleSeated && !activity.IsSeparated && ally.TryGetComponent<Health>(out var hp))
-                    snapshot.allies.Add(new AllyState { id=ally.name,position=AtlantisApartment.RegularPosition(activity),
+                    snapshot.allies.Add(new AllyState { id=ally.name,position=MarsInvasion.TryCarrierCrewSavePosition(ally, out var crewPosition) ? crewPosition :
+                        savingDuringFlight && IsMaxime(ally, activity) &&
+                        (ally.transform.position - Player.transform.position).sqrMagnitude < 2500f
+                        ? flightReturn + flightFacing * new Vector3(1.7f, 0f, -1.6f)
+                        : AtlantisApartment.RegularPosition(activity),
                         health=hp.CurrentHealth,stamina=ally.Stamina });
             return snapshot;
         }

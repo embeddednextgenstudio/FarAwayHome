@@ -109,20 +109,13 @@ namespace FarAwayHome.Gameplay
             nextRooftopLine = subtitleUntil + .65f;
         }
 
-        bool combatTauntPlayed, combatReplyPending;
+        bool combatTauntPlayed;
 
         void TickCombatDialogue()
         {
             if (!may || Time.unscaledTime < subtitleUntil) return;
-            if (combatReplyPending)
-            {
-                combatReplyPending = false;
-                Speak("janet_motherfuckers", "Maxime", "You motherfuckers!", true);
-                return;
-            }
             if (combatTauntPlayed) return;
             combatTauntPlayed = true;
-            combatReplyPending = true;
             Speak("norman_eliminate", "Earth command", "Eliminate all resistance forces.");
         }
 

@@ -35,7 +35,10 @@ namespace FarAwayHome.Gameplay {
    if(!clip)clip=Resources.Load<AudioClip>("MaximVoice/"+key);
    return clip?clip:fallback;
   }
+  internal static bool IsBlockedCallout(string label) => !string.IsNullOrEmpty(label) &&
+      label.IndexOf("motherfuck", StringComparison.OrdinalIgnoreCase) >= 0;
   public static AudioClip Resolve(string line,AudioClip fallback){
+   if(IsBlockedCallout(line) || (fallback && IsBlockedCallout(fallback.name))) return null;
    if(string.IsNullOrWhiteSpace(line))return fallback;
    var clip=Resources.Load<AudioClip>("MaximeVoice/"+Key(line));
    return clip?clip:fallback;

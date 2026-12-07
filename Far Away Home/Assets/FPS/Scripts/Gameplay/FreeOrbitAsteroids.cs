@@ -14,6 +14,17 @@ namespace FarAwayHome.Gameplay
   float shield=100, lastCollision=-100;
   Texture2D surface,normal;
   public float Shields=>shield;
+  bool carrierServicingShields;
+  internal bool BeginCarrierShieldService()
+  {
+   carrierServicingShields = shield < 99.5f;
+   return carrierServicingShields;
+  }
+  internal void EndCarrierShieldService(bool repaired)
+  {
+   if(repaired && carrierServicingShields) shield=100f;
+   carrierServicingShields=false;
+  }
   public Vector3 AvoidCollision(Vector3 from,Vector3 to){
    foreach(var rock in rocks){if(!rock.body)continue;Vector3 d=to-rock.body.position;float radius=rock.radius+3;if(d.sqrMagnitude>=radius*radius)continue;
     if(Time.time-lastCollision>1){shield=Mathf.Max(0,shield-18);lastCollision=Time.time;FAHRealisticSound.Play("impact",to,.55f,false);}
@@ -91,7 +102,7 @@ namespace FarAwayHome.Gameplay
    for(int y=0;y<=rings;y++)for(int x=0;x<=sectors;x++){float a=Mathf.PI*y/rings,b=2*Mathf.PI*x/sectors;int i=y*(sectors+1)+x;v[i]=.5f*new Vector3(Mathf.Sin(a)*Mathf.Cos(b),Mathf.Cos(a),Mathf.Sin(a)*Mathf.Sin(b));uv[i]=new Vector2((float)x/sectors,1f-(float)y/rings);if(y<rings&&x<sectors){int j=i+sectors+1;tris[k++]=i;tris[k++]=i+1;tris[k++]=j;tris[k++]=i+1;tris[k++]=j+1;tris[k++]=j;}}
    var m=new Mesh();m.vertices=v;m.uv=uv;m.triangles=tris;return m;
   }
-  void Update(){if(Time.time-lastCollision>5)shield=Mathf.MoveTowards(shield,100,Time.deltaTime*6);foreach(var r in rocks)if(r.body)r.body.Rotate(r.spin*Time.deltaTime);}
+  void Update(){if(!carrierServicingShields&&Time.time-lastCollision>5)shield=Mathf.MoveTowards(shield,100,Time.deltaTime*6);foreach(var r in rocks)if(r.body)r.body.Rotate(r.spin*Time.deltaTime);}
   public void Fire(Vector3 origin,Vector3 direction)
   {
    if(!beam||Time.unscaledTime<nextShot)return;nextShot=Time.unscaledTime+.18f;

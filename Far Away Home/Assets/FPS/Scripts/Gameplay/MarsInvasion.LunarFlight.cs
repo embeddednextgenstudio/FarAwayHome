@@ -35,13 +35,66 @@ namespace FarAwayHome.Gameplay
         bool earthWalkViewChanged;
         BoxCollider earthLandingDeck;
         Vector3 earthDisembarkPoint, earthLastGrounded, resolvedTouchdown;
+        BoxCollider earthJetCollision;
+
+        void EnableEarthJetCollision()
+        {
+            if (!earthJetCollision && TryGetModelBounds(freeJet, out var hull))
+            {
+                var physicalJet = new GameObject("Earth parked jet collision");
+                physicalJet.transform.SetParent(freeJet, false);
+                earthJetCollision = physicalJet.AddComponent<BoxCollider>();
+                earthJetCollision.center = hull.center;
+                earthJetCollision.size = hull.size * .92f;
+            }
+            if (earthJetCollision) earthJetCollision.enabled = true;
+        }
+
+        bool NearEarthJet()
+        {
+            if (!freeJet || !player) return false;
+            Vector3 position = player.transform.position + Vector3.up;
+            Vector3 nearest = earthJetCollision ? earthJetCollision.ClosestPoint(position) : freeJet.position;
+            return (position - nearest).sqrMagnitude <= 25f;
+        }
+
+        bool TryRecallEarthJet()
+        {
+            if (!LandingOnEarth || lunarPhase != LunarPhase.OnFoot || !freeJet || !earthJetCollision ||
+                CapturesInput || !player || player.IsDead || !player.IsGrounded || player.IsSwimming ||
+                player.PickupSeat) return false;
+
+            Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, Vector3.up).normalized;
+            Bounds hull = earthJetCollision.bounds;
+            Vector3 start = player.transform.position + Vector3.up * 1.5f;
+            const int layers = Physics.DefaultRaycastLayers;
+            if (Physics.Raycast(start, Vector3.up, 50f, layers, QueryTriggerInteraction.Ignore)) return false;
+            Vector3 target = start + forward * (Mathf.Max(hull.extents.x, hull.extents.z) + 4f);
+            if (!Physics.Raycast(target + Vector3.up * 5f, Vector3.down, out var ground, 12f, layers,
+                    QueryTriggerInteraction.Ignore) || ground.normal.y < .94f) return false;
+
+            Vector3 shift = ground.point + Vector3.up * .05f - new Vector3(hull.center.x, hull.min.y, hull.center.z);
+            Vector3 center = hull.center + shift;
+            Vector3 clearance = new Vector3(hull.extents.x, hull.extents.y + 2f, hull.extents.z);
+            foreach (var obstacle in Physics.OverlapBox(center + Vector3.up * 2.2f, clearance,
+                         Quaternion.identity, layers, QueryTriggerInteraction.Ignore))
+                if (!obstacle.transform.IsChildOf(freeJet)) return false;
+            if (Physics.BoxCast(center + Vector3.up * (hull.extents.y + 36f),
+                    new Vector3(hull.extents.x, .1f, hull.extents.z), Vector3.down, Quaternion.identity,
+                    34f, layers, QueryTriggerInteraction.Ignore)) return false;
+
+            freeJet.position += shift;
+            earthDisembarkPoint = player.transform.position;
+            GetComponent<FreeRoamSession>()?.Notify("Jet recalled. Approach the hull to board or launch.");
+            return true;
+        }
         bool earthWeaponCameraWasEnabled, earthControlsCaptured;
         internal static bool PlayerInEarthCockpit => streetDirector && streetDirector.earthControlsCaptured;
         Camera earthWeaponCamera;
 
-        internal static bool TryEarthSaveAnchor(out Vector3 position, out Quaternion rotation)
+        internal static bool TryFlightSaveAnchor(out Vector3 position, out Quaternion rotation)
         {
-            if (streetDirector && streetDirector.lunarPhase == LunarPhase.OnFoot)
+            if (streetDirector && (streetDirector.lunarPhase == LunarPhase.OnFoot || streetDirector.aboardShip || streetDirector.shuttleOnDeck))
             {
                 position = streetDirector.freeJetOrigin;
                 rotation = streetDirector.freeJetFacing;
@@ -274,6 +327,7 @@ namespace FarAwayHome.Gameplay
                     {
                         lunarPhase = LunarPhase.Landed;
                         lunarElapsed = 0f;
+                        if (LandingOnEarth) EnableEarthJetCollision();
                         if (freeJet.TryGetComponent<FreeJetThrusters>(out var landedThrusters)) landedThrusters.Throttle = 0f;
                     }
                     return;
@@ -296,9 +350,16 @@ namespace FarAwayHome.Gameplay
                         session.TravelOnMars(earthLastGrounded, player.transform.rotation);
                         player.ResetEarthGrounding();
                     }
-                    if (Vector3.Distance(player.transform.position, earthDisembarkPoint) <= 5f &&
-                        (keys?.fKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true))
-                        SetEarthWalk(false);
+                    if (NearEarthJet())
+                    {
+                        if (keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                        {
+                            SetEarthWalk(false);
+                            if (lunarPhase == LunarPhase.Landed) StartLunarLaunch();
+                        }
+                        else if (keys?.fKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true)
+                            SetEarthWalk(false);
+                    }
                     return;
 
                 case LunarPhase.Launch:
@@ -417,6 +478,7 @@ namespace FarAwayHome.Gameplay
 
         void StartLunarLaunch()
         {
+            if (earthJetCollision) earthJetCollision.enabled = false;
             lunarLaunchStart = freeJet.position;
             lunarPhase = LunarPhase.Launch;
             lunarElapsed = 0f;
@@ -479,8 +541,8 @@ namespace FarAwayHome.Gameplay
                 LunarPhase.Landed => LandingOnEarth
                     ? $"{LandingLabel} · F / X to disembark · E / A to launch"
                     : $"{LandingLabel} · Landed · E / A to launch",
-                LunarPhase.OnFoot => player && Vector3.Distance(player.transform.position, earthDisembarkPoint) <= 5f
-                    ? "JET · F / X to board" : "EARTH · MERIDIAN LANDING DISTRICT · Explore on foot or return to the jet",
+                LunarPhase.OnFoot => NearEarthJet()
+                    ? "JET · F / X to board · E / A to launch" : "EARTH · MERIDIAN LANDING DISTRICT · Explore on foot or return to the jet",
                 _ => $"{LandingLabel} · Climbing back to orbit"
             };
             GUI.Box(new Rect(Screen.width * .20f, Screen.height - 65f, Screen.width * .60f, 45f), message);
@@ -509,8 +571,6 @@ namespace FarAwayHome.Gameplay
             if (lunarRock) Destroy(lunarRock);
             if (lunarMetal) Destroy(lunarMetal);
             if (lunarBeacon) Destroy(lunarBeacon);
-            if (earthSky) Destroy(earthSky);
-            earthSky = null;
             lunarRock = lunarMetal = lunarBeacon = null;
         }
     }
