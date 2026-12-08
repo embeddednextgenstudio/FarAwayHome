@@ -62,6 +62,8 @@ namespace FarAwayHome.Gameplay
         GameObject shadowsMarsWorld, shadowsEarthWorld;
         FAHHoverbike shadowsBike;
         Transform shadowsWingBike;
+        VehicleSeatPose shadowsWingSeat;
+        readonly MountedVehicleCrew shadowsWingCrew = new();
 
         Vector3 shadowsCheckpoint;
         Quaternion shadowsFacing;
@@ -140,6 +142,14 @@ namespace FarAwayHome.Gameplay
 
         internal bool UsesShadowsHovercraft(FAHHoverbike bike) => ShadowsActive && bike == shadowsBike;
 
+        bool CarrierVisitStage => ShadowsActive && phase == Phase.Shadows && shadowsStage == ShadowsStage.EarthTransit;
+        bool CanVisitCarrierAfterBriefing => CarrierVisitStage && !cinema;
+
+        internal static bool CarrierConversationUnlocked =>
+            PlayerPrefs.GetInt(CarrierSuiteConversation.BriefingKey) == 1 ||
+            PlayerPrefs.GetInt(ShadowsCheckpointKey) >= (int)ShadowsStage.NewEden ||
+            PlayerPrefs.GetInt(ShadowsCompleteKey) == 1;
+
         bool ShadowsActive => chapter == FreeRoamSession.MissionChapter.ShadowsOfEarth;
 
         bool ShadowsEscortActive => ShadowsActive && phase == Phase.Dogfight;
@@ -182,6 +192,7 @@ namespace FarAwayHome.Gameplay
             }
             if (shadowsRecoveryPending)
             {
+                ReleaseShadowsWingSeat();
                 shadowsRecoveryPending = false;
                 shadowsAlert = 0f;
                 ClearShadowsPursuit();
@@ -241,6 +252,8 @@ namespace FarAwayHome.Gameplay
                     if (advance)
                     {
                         ReleaseCamera();
+                        PlayerPrefs.SetInt(CarrierSuiteConversation.BriefingKey, 1);
+                        PlayerPrefs.Save();
                         SetShadowsStage(ShadowsStage.EarthTransit, shadowsApron, "Board the interceptor at the outpost hangar");
                     }
                     break;
@@ -261,7 +274,10 @@ namespace FarAwayHome.Gameplay
                     else
                     {
                         TickShadowsCompanion();
+                        bool carrierVisit = keys?.rKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true;
                         if (NearShadows(shadowsApron, 6f) && interact) StartShadowsTransit(false);
+                        else if (NearShadows(shadowsApron, 9f) && carrierVisit)
+                            FastFlight(player, CarrierSite);
                     }
                     break;
                 case ShadowsStage.NewEden:
@@ -312,9 +328,6 @@ namespace FarAwayHome.Gameplay
                         if (advance) CompleteShadowsOfEarth();
                     }
                     else if (interact && NearShadows(shadowsVoss, 4.5f)) BeginShadowsDebriefScene();
-                    break;
-                case ShadowsStage.Complete:
-                    if (interact || skip) FreeRoamSession.ReturnToMissionMenu();
                     break;
             }
         }
@@ -450,6 +463,7 @@ namespace FarAwayHome.Gameplay
             {
                 shadowsWingBike = InvasionTransportAsset.BuildTandemShell(prefab, shadowsMarsWorld.transform, "Maxime's hovercraft");
                 shadowsWingBike.SetPositionAndRotation(may.position + heading * new Vector3(3.2f, 1f, 1.8f), heading);
+                shadowsWingSeat = InvasionTransportAsset.CopySeat(prefab, prefab.DriverSeat, shadowsWingBike);
             }
             SetShadowsStage(ShadowsStage.Travel, shadowsBike ? shadowsBike.transform : shadowsOutpost,
                 shadowsBike ? "Board the hovercraft at the ground-level pickup" : "Reach Voss's research base", 7, 10);
@@ -476,6 +490,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!ShadowsDriving)
             {
+                ReleaseShadowsWingSeat(resumeMotion: true);
                 TickShadowsAirApproach();
                 if (shadowsAllyAirborne && !player.IsGrounded)
                 {
@@ -515,6 +530,11 @@ namespace FarAwayHome.Gameplay
             shadowsObjective = shadowsVossRouteStep == shadowsVossRoute.Length - 1
                 ? "Park outside Voss's base" : "Follow the beacons to Voss's base";
             if (!shadowsWingBike) return;
+            if (!shadowsWingCrew.PassengerCompanion && shadowsWingSeat.Seat && MountedVehicleCrew.CanBoard(mayAI, invited: true))
+            {
+                EndMayCombatMotion();
+                shadowsWingCrew.Board(null, default, shadowsWingSeat, may.position, invitedPassenger: mayAI);
+            }
             Vector3 target = rider.position - rider.forward * 8f + rider.right * 3.5f;
             if (CityStreet.LocalGround(shadowsWingBike, target, .7f, 3f, out var foot)) target.y = foot.y + 1.15f;
             if ((target - shadowsWingBike.position).sqrMagnitude > 55f * 55f)
@@ -528,10 +548,18 @@ namespace FarAwayHome.Gameplay
                 if (!Physics.SphereCast(shadowsWingBike.position, .45f, step.normalized, out _,
                     step.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     shadowsWingBike.position = next;
-                shadowsWingBike.rotation = Quaternion.RotateTowards(shadowsWingBike.rotation,
-                    rider.rotation * Quaternion.Euler(0f, 180f, 0f), 105f * Time.deltaTime);
+                Vector3 travel = Vector3.ProjectOnPlane(delta, Vector3.up);
+                var heading = travel.sqrMagnitude > 1f ? Quaternion.LookRotation(travel) : rider.rotation;
+                shadowsWingBike.rotation = Quaternion.RotateTowards(shadowsWingBike.rotation, heading, 105f * Time.deltaTime);
             }
-            if (may) may.position = shadowsWingBike.position + Vector3.up * .48f;
+            shadowsWingCrew.UpdateSeating();
+        }
+
+        void ReleaseShadowsWingSeat(bool resumeMotion = false)
+        {
+            if (!shadowsWingBike || !shadowsWingCrew.PassengerCompanion) return;
+            shadowsWingCrew.Exit(shadowsWingBike, shadowsWingBike.TransformPoint(new Vector3(1.7f, -.7f, -.35f)));
+            if (resumeMotion) BeginMayCombatMotion();
         }
 
         void TickShadowsAirApproach()
@@ -570,6 +598,7 @@ namespace FarAwayHome.Gameplay
             if (shadowsTravelMarkers) shadowsTravelMarkers.SetActive(false);
             if (shadowsAllyThrusters) shadowsAllyThrusters.gameObject.SetActive(false);
             shadowsAllyAirborne = false;
+            ReleaseShadowsWingSeat();
             if (shadowsWingBike) shadowsWingBike.gameObject.SetActive(false);
             Vector3 foot = viaLandingPad || viaRoad ? Ground(player.transform.position) :
                 Ground(shadowsOutpost.position + Vector3.back * 5f);
@@ -605,7 +634,40 @@ namespace FarAwayHome.Gameplay
             PlayerPrefs.DeleteKey(ShadowsEvidenceKey);
             PlayerPrefs.SetInt(ShadowsCompleteKey, 1);
             PlayerPrefs.Save();
-            SetShadowsStage(ShadowsStage.Complete, null, "Kai rescued · Pirate data recovered · Lunar lead unlocked");
+            SetShadowsStage(ShadowsStage.Complete, null, null);
+            ResumeMarsAfterShadows();
+        }
+
+        void ResumeMarsAfterShadows()
+        {
+            Vector3 arrival = shadowsApron ? shadowsApron.position : player.transform.position;
+            Quaternion facing = Quaternion.LookRotation(Vector3.forward);
+            EndMayCombatMotion();
+            ReleaseShadows();
+            group = null;
+            if (mission)
+            {
+                mission.enabled = false;
+                if (mission.TryGetComponent<HomecomingWaypointHUD>(out var hud)) hud.enabled = false;
+            }
+            mission = null;
+            shadowsEarthActive = false;
+            chapter = FreeRoamSession.MissionChapter.FullMission;
+            MovePlayer(arrival, facing);
+            player.ResetEarthGrounding();
+            if (may)
+            {
+                if (mayAI)
+                {
+                    mayAI.ArriveWithPlayer(arrival + Vector3.left * 2f, facing);
+                    mayAI.enabled = mayAIEnabled;
+                }
+                else may.SetPositionAndRotation(arrival + Vector3.left * 2f, facing);
+            }
+            SetPhase(Phase.Patrol);
+            nextRaid = Time.time + 95f;
+            var session = GetComponent<FreeRoamSession>();
+            if (session) session.ResumeFreeRoamAfterShadows();
         }
 
         bool ShadowsObjective(out Transform point, out string label)
@@ -619,23 +681,19 @@ namespace FarAwayHome.Gameplay
         {
             if (FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
             DrawVoiceCaption();
-            if (HasStoryCaption) return;
+            if (HasStoryCaption || CarrierSuiteConversation.CapturesInput) return;
+            if (CanVisitCarrierAfterBriefing && !freeJet && NearShadows(shadowsApron, 9f))
+                ReadableGameText.DrawNotice("R / D-pad Right · Visit the carrier", .80f);
             if (cinema)
             {
                 if (Time.unscaledTime - shadowsStageStart > .9f)
                     ReadableGameText.DrawNotice("Enter / A · Skip", .15f);
                 return;
             }
-            if (shadowsStage == ShadowsStage.Complete)
-            {
-                ReadableGameText.DrawNotice("MISSION 02 COMPLETE · SHADOWS OF EARTH\n" + shadowsObjective, .44f);
-                ReadableGameText.DrawNotice("E / X · Return to title", .58f);
-                return;
-            }
             bool canInteract = NearShadows(shadowsTarget, shadowsStage == ShadowsStage.Hangar ? 7f : 4.5f) &&
                 shadowsStage is ShadowsStage.Outpost or ShadowsStage.NewEden or ShadowsStage.Infiltration or
                     ShadowsStage.Rescue or ShadowsStage.Hangar or ShadowsStage.Debrief or ShadowsStage.EarthTransit;
-            if (!canInteract) DrawInvasionWaypoint();
+            if (!canInteract) DrawInvasionWaypoint(showLabel: Time.unscaledTime - shadowsStageStart < 5f);
             if (shadowsStage is ShadowsStage.Infiltration or ShadowsStage.Rescue && shadowsAlert > .12f)
                 ReadableGameText.DrawNotice(shadowsAlert >= .99f ? "Pirates alerted" : $"Suspicion {Mathf.CeilToInt(shadowsAlert * 100f)}%", .29f);
             if (Time.unscaledTime < announcementUntil && !string.IsNullOrEmpty(announcement))

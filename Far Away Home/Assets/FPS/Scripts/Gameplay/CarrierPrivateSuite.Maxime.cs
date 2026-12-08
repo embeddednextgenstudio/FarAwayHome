@@ -8,6 +8,7 @@ namespace FarAwayHome.Gameplay
     internal sealed partial class CarrierPrivateSuite
     {
         PlayerCharacterController traveler;
+        CarrierSuiteConversation briefingConversation;
         Transform intercomPoint;
         MainHubFemaleSoldierCompanion guest, knownMaxime, dressedGuest;
         CompanionBedSleep guestProfile;
@@ -15,14 +16,37 @@ namespace FarAwayHome.Gameplay
         GameObject storedWeapon;
         bool weaponWasActive, guestWasEnabled, guestWasCarrierResident;
         float nextFind, nextArrival, nextOutfitAttempt, intercomMessageUntil;
+        const string EntranceLine = "Can't wait to see what you have in store for tonight.";
         string intercomMessage;
+        bool wasHosting, saidEntranceLine;
+        float entranceSubtitleUntil;
+        internal MainHubFemaleSoldierCompanion SuiteGuest => guest;
         internal CarrierLeisure Leisure { get; set; }
         internal bool IsHosting => traveler && traveler.isActiveAndEnabled && !traveler.IsDead &&
             Access && Access.IsInside(traveler.transform.position);
 
+        internal void StagePreviewGuest(MainHubFemaleSoldierCompanion ally)
+        {
+            briefingConversation.PreviewMode = true;
+            guest = knownMaxime = ally;
+            guestWasEnabled = ally.enabled;
+            ally.enabled = false;
+        }
+
+        internal void RestartPreview() => briefingConversation.RestartPreview();
+
         void Update()
         {
-            if (!Access || !traveler) return;
+            if (!Access || !traveler || CarrierSuiteShower.CapturesInput) return;
+            if (briefingConversation && briefingConversation.PreviewMode)
+            {
+                if (guest)
+                {
+                    UpdateSuiteWardrobe();
+                    briefingConversation.TryStart(guest);
+                }
+                return;
+            }
             if (Time.time >= nextFind)
             {
                 nextFind = Time.time + 2.5f;
@@ -34,15 +58,20 @@ namespace FarAwayHome.Gameplay
 
             if (!IsHosting)
             {
+                if (wasHosting) Access.ClearGuestClearance();
+                wasHosting = saidEntranceLine = false;
+                entranceSubtitleUntil = 0f;
                 ReleaseCompany();
                 nextArrival = 0f;
                 return;
             }
 
+            wasHosting = true;
             if (guest && !Available(guest)) ReleaseCompany();
             if (guest && Access.IsInside(guest.transform.position))
             {
                 guest.enabled = false;
+                SpeakEntrance(guest);
                 return;
             }
 
@@ -75,7 +104,7 @@ namespace FarAwayHome.Gameplay
             if (!Access.IsInside(companion.transform.position))
             {
                 if (Leisure) Leisure.PrepareSuiteArrival(companion);
-                if (!Access.RequestMaximeAccess(companion, fromInside: false)) return;
+                if (!Access.RequestMaximeAccess(companion, fromInside: false, requirePortrait: true)) return;
                 Vector3 arrival = transform.TransformPoint(new Vector3(-7.65f, .05f, .90f));
                 Vector3 facePlayer = Vector3.ProjectOnPlane(traveler.transform.position - arrival, transform.up);
                 Quaternion facing = facePlayer.sqrMagnitude > .05f ? Quaternion.LookRotation(facePlayer, transform.up) : transform.rotation;
@@ -83,6 +112,23 @@ namespace FarAwayHome.Gameplay
             }
 
             UpdateSuiteWardrobe();
+            SpeakEntrance(companion);
+        }
+
+        void SpeakEntrance(MainHubFemaleSoldierCompanion companion)
+        {
+            if (briefingConversation && briefingConversation.TryStart(companion))
+            {
+                saidEntranceLine = true;
+                entranceSubtitleUntil = 0f;
+                return;
+            }
+            if (briefingConversation && briefingConversation.Pending) return;
+            if (saidEntranceLine || !Access.HasGuestClearance(companion) || CarrierSuiteAccess.CapturesInput || Time.timeScale <= 0f) return;
+            saidEntranceLine = true;
+            var clip = MaximeVoice.Resolve(EntranceLine, null);
+            companion.PlaySuiteLine(clip);
+            entranceSubtitleUntil = Time.unscaledTime + (clip ? Mathf.Max(clip.length + .25f, 3f) : 4f);
         }
 
         static bool Available(MainHubFemaleSoldierCompanion actor)
@@ -109,7 +155,8 @@ namespace FarAwayHome.Gameplay
 
         void UpdateSuiteWardrobe()
         {
-            var resident = knownMaxime && knownMaxime.gameObject.activeInHierarchy && Available(knownMaxime) &&
+            var resident = knownMaxime && knownMaxime.gameObject.activeInHierarchy &&
+                ((briefingConversation && briefingConversation.PreviewMode) || Available(knownMaxime)) &&
                 Access.IsInside(knownMaxime.transform.position) ? knownMaxime : null;
             if (resident != dressedGuest)
             {
@@ -173,6 +220,8 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (IsHosting && !PhotoMode.IsActive && Time.unscaledTime < entranceSubtitleUntil)
+                ReadableGameText.DrawNotice("MAXIME  ·  " + EntranceLine, .86f);
             if (!CanUseIntercom() || (guest && Access.IsInside(guest.transform.position))) return;
             ReadableGameText.DrawNotice(Time.unscaledTime < intercomMessageUntil
                 ? intercomMessage

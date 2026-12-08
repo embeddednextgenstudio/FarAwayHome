@@ -107,7 +107,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void OnGUI()
         {
-            if(!Player||PhotoMode.IsActive||MarsInvasion.CapturesInput)return;
+            if(!Player||PhotoMode.IsActive||MarsInvasion.CapturesInput||CarrierSuiteShower.CapturesInput)return;
             EnsureStyles();var matrix=GUI.matrix;
             if (!panelOpen && subtitle != null && Time.unscaledTime < subtitleUntil && !FieldTerminal.CapturesInput &&
                 !CompanionDialogue.Current && !MarsInvasion.HasStoryCaption && !PoliceOfficerVoice.HasCaption && !RoseyGameplayVoice.HasCaption)

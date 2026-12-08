@@ -860,6 +860,17 @@ namespace FarAwayHome.Gameplay
             // Intentionally empty until companion footstep audio is assigned.
         }
 
+        internal bool PlaySuiteLine(AudioClip clip)
+        {
+            if (!clip || !m_Voice) return false;
+            m_Voice.Stop();
+            m_Voice.volume = VoiceVolume;
+            m_Voice.PlayOneShot(clip);
+            if (!m_LipSync) m_LipSync = GetComponent<CompanionAudioLipSync>();
+            if (m_LipSync) m_LipSync.NotifyVoiceStarted(m_Voice, clip);
+            return true;
+        }
+
         void PlayRandom(AudioClip[] clips)
         {
             if (clips == null || clips.Length == 0 || m_Voice == null || m_Voice.isPlaying) return;

@@ -164,9 +164,10 @@ namespace FarAwayHome.Gameplay
                 (pad != null && pad.leftStickButton.wasPressedThisFrame))
                 m_CompanionsLookAtCamera = !m_CompanionsLookAtCamera;
 
-            if ((keyboard != null && keyboard.bKey.wasPressedThisFrame) ||
-                (pad != null && pad.dpad.left.wasPressedThisFrame)) ToggleGroup();
+            if (!m_EditCompanion && ((keyboard != null && keyboard.bKey.wasPressedThisFrame) ||
+                (pad != null && pad.dpad.left.wasPressedThisFrame))) ToggleGroup();
             if (m_GroupAnchor) m_GroupPlayer.UpdateSeating();
+            UpdateCompanionPose(keyboard, pad);
             var mouse = Mouse.current;
             MoveCamera(keyboard, mouse, pad);
             if (!m_Capturing && ((mouse != null && mouse.leftButton.wasPressedThisFrame) ||
@@ -222,8 +223,8 @@ namespace FarAwayHome.Gameplay
             Transform view = m_View.transform;
             view.rotation = Quaternion.Euler(m_Pitch, m_Yaw, 0f);
 
-            Vector2 move = pad != null ? pad.leftStick.ReadValue() : Vector2.zero;
-            float rise = pad != null ? pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue() : 0f;
+            Vector2 move = pad != null && !m_EditCompanion ? pad.leftStick.ReadValue() : Vector2.zero;
+            float rise = pad != null && !m_EditCompanion ? pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue() : 0f;
             bool fast = pad != null && pad.leftStickButton.isPressed;
             if (keyboard != null)
             {
@@ -239,7 +240,7 @@ namespace FarAwayHome.Gameplay
 
             float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
             float zoom = Mathf.Approximately(wheel, 0f) ? 0f : Mathf.Sign(wheel);
-            if (pad != null) zoom += (pad.dpad.up.wasPressedThisFrame ? 1f : 0f) - (pad.dpad.down.wasPressedThisFrame ? 1f : 0f);
+            if (pad != null) zoom += (pad.dpad.up.wasPressedThisFrame ? 1f : 0f) - (!m_EditCompanion && pad.dpad.down.wasPressedThisFrame ? 1f : 0f);
             m_View.fieldOfView = Mathf.Clamp(m_View.fieldOfView - 4f * zoom, 20f, 95f);
         }
 
@@ -337,7 +338,7 @@ namespace FarAwayHome.Gameplay
             if (m_HideControls && !showStatus) return;
             m_Text ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = 17 };
             float width = Mathf.Min(930f, Screen.width - 32f);
-            var panel = new Rect((Screen.width - width) * .5f, Screen.height - 121f, width, 105f);
+            var panel = new Rect((Screen.width - width) * .5f, Screen.height - 154f, width, 138f);
             string status = showStatus ? m_Status : "";
             if (m_HideControls)
             {
@@ -345,10 +346,15 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (showStatus) status += "\n";
+            if (m_EditCompanion)
+            {
+                GUI.Box(panel, status + CompanionPoseHelp, m_Text);
+                return;
+            }
             GUI.Box(panel, status +
                 "WASD / left stick · Move    Mouse / right stick · Look    Space, Ctrl / triggers · Elevate\n" +
                 "Wheel / D-pad · Zoom    Click / A · Take photo    G / Y · Album\n" +
-                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nH · Hide controls    Esc / B / R3 · Exit", m_Text);
+                $"B / D-pad Left · Group pose    L / L3 · Companion gaze {(m_CompanionsLookAtCamera ? "on" : "off")}\nP / D-pad Right · Pose companion    H · Hide controls    Esc / B / R3 · Exit", m_Text);
         }
 
         void OnDisable()

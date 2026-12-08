@@ -22,9 +22,9 @@ namespace FarAwayHome.Gameplay {
  GUI.Label(new Rect(24,h*.65f,180,25),"SHIELDS  "+shield.ToString("0")+"%");GUI.Label(new Rect(w-200,h*.65f,180,25),"VELOCITY  "+speed.ToString("0")+" m/s");
  GUI.color=old;Line(new Rect(24,h*.65f+26,140,4),new Color(.1f,.2f,.25f,.8f));Line(new Rect(24,h*.65f+26,140*Mathf.Clamp01(shield/100),4),c);
  Line(new Rect(w*.5f-22,h*.5f,14,1),c);Line(new Rect(w*.5f+8,h*.5f,14,1),c);Line(new Rect(w*.5f,h*.5f-22,1,14),c);Line(new Rect(w*.5f,h*.5f+8,1,14),c);
- var radar=new Rect(w-164,h-185,140,105);Line(radar,new Color(.02f,.08f,.12f,.72f));Line(new Rect(radar.center.x,radar.y,1,radar.height),c*.5f);Line(new Rect(radar.x,radar.center.y,radar.width,1),c*.5f);
+ if(!station&&!mine)return;
+ var radar=new Rect(w-164,h-185,140,105);Line(new Rect(radar.center.x,radar.y,1,radar.height),c*.5f);Line(new Rect(radar.x,radar.center.y,radar.width,1),c*.5f);
  foreach(var target in new[]{station,mine}){if(!target)continue;var p=jet.InverseTransformDirection(target.position-jet.position);var q=Vector2.ClampMagnitude(new Vector2(p.x,p.z)/850f,1);Line(new Rect(radar.center.x+q.x*60-3,radar.center.y-q.y*44-3,6,6),target==mine?new Color(1,.65f,.2f):c);}
- GUI.Label(new Rect(radar.x,radar.y-22,140,22),"ORBITAL RADAR");
  }
  void OnDestroy(){if(data){data.renderPostProcessing=oldPost;data.volumeLayerMask=oldMask;}if(profile)Destroy(profile);foreach(var m in materials)if(m)Destroy(m);}
  }

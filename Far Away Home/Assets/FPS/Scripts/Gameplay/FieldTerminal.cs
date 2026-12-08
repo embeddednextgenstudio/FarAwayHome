@@ -17,7 +17,7 @@ namespace FarAwayHome.Gameplay
         public static bool ClosedThisFrame => closedFrame == Time.frameCount;
         public static FieldTerminal Instance { get; private set; }
         public event Action<string,bool> CallResolved;
-        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails, Hub, Companion, ContextChoices, ControlSettings, SaveLoad, WeaponShop, TimeOfDay, Wardrobe }
+        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails, Hub, Companion, ContextChoices, ControlSettings, SaveLoad, WeaponShop, TimeOfDay, Wardrobe, Progress }
         Page page;
         bool PhoneOpen => page is Page.Phone or Page.Trails;
 
@@ -81,7 +81,7 @@ namespace FarAwayHome.Gameplay
             {
                 if(QueueIncoming(callback,"I will be at your place. Come find me when you are ready."))callback=null;
             }
-            bool blocked=Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||MarsInvasion.CapturesInput||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
+            bool blocked=CarrierSuiteShower.CapturesInput||CarrierSuiteConversation.CapturesInput||CarrierSuiteAccess.CapturesInput||Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||MarsInvasion.CapturesInput||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
                 !Player||!Player.isActiveAndEnabled||Player.IsDead||(!ownsPause && Time.timeScale<=0f);
             if(blocked){if(dictation!=null)CancelVoice();wasVoiceHeld=VoiceHeld;SuspendMessagePortrait();if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
@@ -169,7 +169,7 @@ namespace FarAwayHome.Gameplay
             if (next != Page.Phone) { voiceDraft = false; focusDictatedDraft = false; }
             if(page!=next)FAHRealisticSound.Play(next==Page.Closed?"close":"menu",Vector3.zero,.25f,false);
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
-            if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe)
+            if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress)
             {
                 if (!ownsPause)
                 {
@@ -251,7 +251,7 @@ namespace FarAwayHome.Gameplay
                 Page.Map => FreeRoamSession.InNewEden ? "EARTH · NEW EDEN" : globeOpen ? "MARS · GLOBE" : "MARS · 3D MAP",
                 Page.StarMap => starFromHub ? "PLANETS" : "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.WeaponShop => "WEAPON SHOP", Page.SaveLoad => "SAVE & LOAD", Page.Hub => "FIELD COMMAND", Page.Companion => "COMPANION", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
-                Page.TimeOfDay => "MARS · TIME OF DAY", Page.Wardrobe => "WARDROBE",
+                Page.TimeOfDay => "MARS · TIME OF DAY", Page.Wardrobe => "WARDROBE", Page.Progress => "PROGRESS",
                 _ => "COMMLINK · MESSAGES"
             };
             GUI.Label(new Rect(30f,20f,540f,53f),heading,title);
@@ -261,7 +261,7 @@ namespace FarAwayHome.Gameplay
             else if (page == Page.Inventory && GUI.Button(new Rect(693,26,147,38),"Map",button)) SetPage(Page.Map);
             else if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(693,26,147,38),"Trails · RB",button)) SetPage(Page.Trails);
             else if (page == Page.Trails && GUI.Button(new Rect(693,26,147,38),"Messages · RB",button)) SetPage(Page.Phone);
-            bool backToHub = page is Page.WeaponShop or Page.Inventory or Page.Map or Page.Phone or Page.Trails or Page.ControlSettings or Page.Companion or Page.SaveLoad or Page.TimeOfDay or Page.Wardrobe ||
+            bool backToHub = page is Page.WeaponShop or Page.Inventory or Page.Map or Page.Phone or Page.Trails or Page.ControlSettings or Page.Companion or Page.SaveLoad or Page.TimeOfDay or Page.Wardrobe or Page.Progress ||
                 (page == Page.StarMap && starFromHub);
             if (GUI.Button(new Rect(850f, 26f, 120f, 38f), backToHub ? "Menu" : "Resume", button))
                 SetPage(backToHub ? Page.Hub : Page.Closed);
@@ -274,7 +274,7 @@ namespace FarAwayHome.Gameplay
             else if (page == Page.Companion) DrawCompanionMenu();
             else if (page == Page.Wardrobe) DrawWardrobe();
             else if (page == Page.SaveLoad) DrawSaveLoad();
-            else if (page is Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.TimeOfDay) DrawPlayerHub();
+            else if (page is Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.TimeOfDay or Page.Progress) DrawPlayerHub();
             GUI.matrix=previous;
         }
 

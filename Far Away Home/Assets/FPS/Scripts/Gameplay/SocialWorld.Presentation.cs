@@ -41,17 +41,14 @@ namespace FarAwayHome.Gameplay.Social
         void DrawResidentGuidance(float w,float h)
         {
             if(MarsInvasion.HideMarsTravelHud||FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive||HomeFoodStation.CapturesInput)return;
-            GUI.Box(new Rect(20,140,315,34),"");
-            int originalResidents = Residents.Count - grown.Count;
-            string added = grown.Count > 0 ? $" · {grown.Count} family" : "";
-            GUI.Label(new Rect(29,145,297,27),$"F6 · Neighbors  /  {originalResidents}/10 residents{added}",small);
-            if(originalResidents<10)GUI.Label(new Rect(29,178,360,32),SetupWarnings.Count>0?"Some homes could not load · check directory":"Preparing neighborhood residents…",small);
             var nearest=People.Values.Where(x=>x&&x.Available&&(x.transform.position-Player.transform.position).sqrMagnitude<16)
                 .OrderBy(x=>(x.transform.position-Player.transform.position).sqrMagnitude).FirstOrDefault();
             if(nearest)
             {
-                GUI.Box(new Rect(w*.5f-180,h*.5f+65,360,40),"");
-                GUI.Label(new Rect(w*.5f-170,h*.5f+72,340,30),"G · Talk to "+nearest.DisplayName,body);
+                var matrix = GUI.matrix;
+                GUI.matrix = Matrix4x4.identity;
+                ReadableGameText.DrawNotice("G · Talk to " + nearest.DisplayName, .64f);
+                GUI.matrix = matrix;
             }
             if(string.IsNullOrEmpty(trackedResident)||!People.TryGetValue(trackedResident,out var tracked)||!tracked)return;
             float distance=Vector3.Distance(Player.transform.position,tracked.transform.position);

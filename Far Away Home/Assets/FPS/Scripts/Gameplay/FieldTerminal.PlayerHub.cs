@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         static readonly string[] HubItems={"Weapon Shop", "Wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment"};
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress"};
         static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
         static readonly float[] TimeHours = { 6f, 12f, 18f, 0f };
         public static event System.Action OpenOptionsRequested;
@@ -52,11 +52,11 @@ namespace FarAwayHome.Gameplay
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
                 return true;
             }
-            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe)) return false;
+            if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress)) return false;
             if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
             {
                 hubSelection=0;
-                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe ? Page.Hub : Page.Closed);
+                SetPage(page is Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress ? Page.Hub : Page.Closed);
                 return true;
             }
             if(page==Page.ControlSettings && (pad?.leftShoulder.wasPressedThisFrame==true ||
@@ -93,7 +93,7 @@ namespace FarAwayHome.Gameplay
                 return true;
             }
             int count=page==Page.Hub ? HubItems.Length : page==Page.ContextChoices ? hubChoices.Count :
-                page==Page.TimeOfDay ? TimeNames.Length : ControlNames.Length;
+                page==Page.TimeOfDay ? TimeNames.Length : page==Page.Progress ? 3 : ControlNames.Length;
             if(count==0) return true;
             int vertical = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
                 (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? 1 : 0);
@@ -122,6 +122,7 @@ namespace FarAwayHome.Gameplay
                 if(unifiedInput) unifiedInput.SelectContextInteraction(choice);
                 return;
             }
+            if (page == Page.Progress) { ActivateProgress(index); return; }
             if (page == Page.TimeOfDay)
             {
                 var earth = EarthDistrict.ForPlayer(Player);
@@ -150,6 +151,7 @@ namespace FarAwayHome.Gameplay
             switch(index - 1)
             {
                 case 0: wardrobeSelection = 0; wardrobeNotice = null; SetPage(Page.Wardrobe); break;
+                case 16: hubSelection = 0; SetPage(Page.Progress); break;
                 case 15: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
                 case 1: SetPage(Page.Map); break;
                 case 2: SetPage(Page.Phone); break;
@@ -342,6 +344,7 @@ namespace FarAwayHome.Gameplay
         {
             hubButton ??= new GUIStyle(button) { fontSize = 28, fontStyle = FontStyle.Bold };
             hubSelected ??= new GUIStyle(selected) { fontSize = 28 };
+            if (page == Page.Progress) { DrawProgress(); return; }
             if (page == Page.TimeOfDay)
             {
                 DrawTimeOfDay();

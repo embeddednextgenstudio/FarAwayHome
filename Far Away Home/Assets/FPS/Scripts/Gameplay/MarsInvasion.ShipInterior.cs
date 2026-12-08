@@ -81,7 +81,7 @@ namespace FarAwayHome.Gameplay
         bool TickShipInterior(Keyboard keys, Gamepad pad)
         {
             bool controlsAvailable = Time.timeScale > 0f && !PhotoMode.IsActive && !FieldTerminal.CapturesInput &&
-                !HomeArcade.IsActive && !HomePoolGame.IsAnyActive;
+                !HomeArcade.IsActive && !HomePoolGame.IsAnyActive && !CarrierSuiteConversation.CapturesInput;
             bool toggle = controlsAvailable &&
                 (keys?.iKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true);
             if (shipInteriorLoad != null || TickCarrierShuttle()) return true;
@@ -109,6 +109,15 @@ namespace FarAwayHome.Gameplay
             }
             if (aboardShip)
             {
+                bool returnToVoss = controlsAvailable && CarrierVisitStage && AtShipStation(shipHelm) &&
+                    (keys?.rKey.wasPressedThisFrame == true || pad?.dpad.right.wasPressedThisFrame == true);
+                if (returnToVoss)
+                {
+                    EndFreeJet();
+                    if (!player.IsDead)
+                        PlaceShadowsCompanion(Ground(player.transform.position + player.transform.right * 2f), player.transform.forward);
+                    return true;
+                }
                 if (player.transform.position.y < shipHelm.position.y - 6f)
                     GetComponent<FreeRoamSession>()?.TravelOnMars(shipHelm.position, shipHelm.rotation);
                 bool goToHangar = controlsAvailable && (keys?.eKey.wasPressedThisFrame == true ||
@@ -190,6 +199,7 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
 
+                CarrierSharedShower.Install(root.transform);
                 shipInteriorScene = interior;
                 shuttleOnDeck = false;
                 airlockEntryQueued = false;
@@ -314,13 +324,15 @@ namespace FarAwayHome.Gameplay
         bool DrawShipInterior()
         {
             if (!aboardShip && !shuttleOnDeck && shipInteriorLoad == null && !shuttleDocking && !shuttleLaunching) return false;
-            if (CarrierSuiteAccess.CapturesInput) return true;
+            if (CarrierSuiteAccess.CapturesInput || CarrierSuiteConversation.CapturesInput || CarrierSuiteShower.CapturesInput) return true;
             string message = shuttleDocking || shuttleLaunching
                 ? $"CARRIER FLIGHT DECK   ·   {CarrierFlightStatus()}" : "Loading ship interior…";
             if (aboardShip)
             {
                 if (AtShipStation(shuttleBoarding)) message = "SHUTTLE BAY   ·   E / A / X to return to hangar";
-                else if (AtShipStation(shipHelm)) message = "HELM   ·   I / Y to launch the shuttle";
+                else if (AtShipStation(shipHelm)) message = CarrierVisitStage
+                    ? "HELM   ·   R / D-pad Right to return to the outpost"
+                    : "HELM   ·   I / Y to launch the shuttle";
                 else if ((AtShipStation(shipNavigation) || AtShipStation(shipOperationsNavigation))) message = "NAVIGATION   ·   E / A to arm Earth approach";
                 else message = "CARRIER   ·   Forward to crew quarters and bridge";
             }

@@ -38,7 +38,7 @@ namespace FarAwayHome.Gameplay.Social
             SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;
             Loaded(SceneManager.GetActiveScene(),LoadSceneMode.Single);
         }
-        static void Loaded(Scene scene,LoadSceneMode mode)
+        internal static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if(scene.name!="Main_Scene"|| FreeRoamSession.ShadowsLaunchRequested || FindAnyObjectByType<SocialWorld>())return;
             var prefab=Resources.Load<GameObject>("SocialResidents");

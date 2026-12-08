@@ -32,9 +32,9 @@ namespace FarAwayHome.Gameplay
             streetDirector.shadowsStage != ShadowsStage.Rooftop;
         internal static Camera EnvironmentCamera => streetDirector && streetDirector.isActiveAndEnabled &&
             streetDirector.cinema && streetDirector.cinema.enabled ? streetDirector.cinema : null;
-        internal static bool SuppressSurfaceWeather => streetDirector && streetDirector.isActiveAndEnabled &&
+        internal static bool SuppressSurfaceWeather => CarrierViewport.PreviewActive || (streetDirector && streetDirector.isActiveAndEnabled &&
             (streetDirector.orbitalView || streetDirector.freeInSpace || streetDirector.shadowsEarthActive || streetDirector.InsideShadowsVossBase() ||
-             streetDirector.phase is Phase.Ascent or Phase.Boarding or Phase.CarrierDeck or Phase.Victory or Phase.OrbitCruise);
+             streetDirector.phase is Phase.Ascent or Phase.Boarding or Phase.CarrierDeck or Phase.Victory or Phase.OrbitCruise));
         internal static bool PreventsRest(Vector3 position) =>
             StreetBattleAt(position) || (streetDirector && streetDirector.phase == Phase.CarrierDeck &&
                 streetDirector.reactorHealth && streetDirector.reactorHealth.Invincible);
@@ -306,13 +306,7 @@ namespace FarAwayHome.Gameplay
                 case Phase.Recovery: TickMeridianRecovery(); break;
                 case Phase.RecorderReveal: TickRecorderReveal(elapsed, skip); break;
                 case Phase.Patrol:
-                    if (chapter == FreeRoamSession.MissionChapter.FullMission && mission && mission.Finished &&
-                        (Keyboard.current?.f8Key.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true))
-                    {
-                        FreeRoamSession.RequestHomecoming(true, FreeRoamSession.MissionChapter.ShadowsOfEarth);
-                        UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Main_Scene");
-                    }
-                    else TickPatrol();
+                    TickPatrol();
                     break;
             }
         }
@@ -1337,8 +1331,6 @@ namespace FarAwayHome.Gameplay
             if (!PhotoMode.IsActive && !FieldTerminal.CapturesInput && AtMarsLaunchPad())
                 ReadableGameText.DrawNotice("SPACEPORT 2 · I / Y to launch", .83f);
             if (phase == Phase.Shadows) { DrawShadowsMission(); return; }
-            if (phase == Phase.Patrol && chapter == FreeRoamSession.MissionChapter.FullMission && mission && mission.Finished)
-                ReadableGameText.DrawNotice("F8 / Menu · Continue to Mission 02", .155f);
             if (squadArrivalRoot)
             {
                 DrawVoiceCaption();

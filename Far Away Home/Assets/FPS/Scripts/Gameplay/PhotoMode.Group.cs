@@ -73,7 +73,7 @@ namespace FarAwayHome.Gameplay
                 if (!guest.isActiveAndEnabled || guest.VehicleSeated || guest.IsSeparated ||
                     (guest.transform.position-original).sqrMagnitude>40f*40f ||
                     !guest.TryGetComponent<Unity.FPS.Game.Health>(out var health) || health.CurrentHealth<=0f ||
-                    !guest.TryGetComponent<Animator>(out var animator) || !animator.isHuman || !animator.avatar) continue;
+                    !FindPhotoAnimator(guest, out var animator)) continue;
                 int index=m_GroupGuests.Count;
                 for(int spot=index;spot<places.Length;spot++)
                 {
@@ -131,14 +131,14 @@ namespace FarAwayHome.Gameplay
             return point;
         }
 
-        bool ClearGroupSpot(Vector3 point)
+        bool ClearGroupSpot(Vector3 point, Transform ignored = null)
         {
             int count=Physics.OverlapCapsuleNonAlloc(point+Vector3.up*.34f,point+Vector3.up*1.57f,.27f,
                 m_GroupHits,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             for(int i=0;i<count;i++)
             {
                 Transform hit=m_GroupHits[i].transform;
-                if(hit.IsChildOf(m_Player.transform))continue;
+                if(hit.IsChildOf(m_Player.transform) || (ignored && hit.IsChildOf(ignored)))continue;
                 if(hit.GetComponentInParent<CompanionBedSleep>() is CompanionBedSleep guest && !IsStaged(guest))continue;
                 return false;
             }
@@ -148,6 +148,8 @@ namespace FarAwayHome.Gameplay
         void ClearGroup()
         {
             if (!m_GroupAnchor) return;
+            m_EditCompanion = false;
+            m_PosedCompanion = null;
             foreach(var item in m_GroupGuests)
             {
                 if(!item.Guest)continue;

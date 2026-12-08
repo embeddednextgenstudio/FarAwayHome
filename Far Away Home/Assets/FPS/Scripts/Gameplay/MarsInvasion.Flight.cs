@@ -97,6 +97,7 @@ namespace FarAwayHome.Gameplay
         {
             var director = streetDirector;
             if (!director || director.player != actor) return "The flight controller is unavailable.";
+            if (CarrierSuiteConversation.CapturesInput) return "Finish the conversation before travelling.";
             if ((director.aboardShip || director.shuttleOnDeck) && site == CarrierSite) return "You are already aboard the carrier.";
             if (director.LandingOnEarth && director.lunarPhase == LunarPhase.OnFoot)
                 return site == EarthDistrictSite ? "You are already in the Earth landing district." : null;
@@ -125,7 +126,7 @@ namespace FarAwayHome.Gameplay
                 director.LeaveShipInterior();
                 if (director.parkedShuttleCollider) director.parkedShuttleCollider.enabled = false;
             }
-            else if (!director.TryCallFreeJet(OrbitalStationHub.Contains(actor.transform.position))) return false;
+            else if (!director.TryCallFreeJet(OrbitalStationHub.Contains(actor.transform.position), site == CarrierSite)) return false;
 
             director.padLaunchStarted = -1f;
             director.freeDepartureAt = -1f;
@@ -153,7 +154,7 @@ namespace FarAwayHome.Gameplay
             if(!streetDirector){Debug.LogWarning("[Airlock] Free roam flight controller missing.");return false;}
             return streetDirector.TryCallFreeJet(true);
         }
-        internal bool TryCallFreeJet(bool departing=false)
+        internal bool TryCallFreeJet(bool departing=false, bool carrierDetour=false)
         {
             if(departing)
             {
@@ -162,7 +163,7 @@ namespace FarAwayHome.Gameplay
                 if(!OrbitalStationHub.Contains(player.transform.position)){Debug.LogWarning("[Airlock] Player outside station.");return false;}
                 if(freeJet || CapturesInput){Debug.LogWarning("[Airlock] Another flight or cinematic owns input.");return false;}
             }
-            else if(mission||phase!=Phase.Patrol||group||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
+            else if(((!carrierDetour || !CanVisitCarrierAfterBriefing) && ((mission && !mission.Finished)||phase!=Phase.Patrol||group))||freeJet||CapturesInput||!player||!player.isActiveAndEnabled||
                 player.IsDead||player.IsSwimming||player.PickupSeat||player.transform.position.y>180f||
                 SidonSurface.Contains(player.transform.position)||OrbitalStationHub.Contains(player.transform.position))return false;
             var cc=player.GetComponent<CharacterController>();

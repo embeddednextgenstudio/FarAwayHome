@@ -87,7 +87,7 @@ namespace Unity.FPS.Gameplay
                    !FarAwayHome.Gameplay.FieldTerminal.CapturesInput && !FarAwayHome.Gameplay.FieldTerminal.ClosedThisFrame && !FarAwayHome.Gameplay.HomeCompanionComputer.CapturesInput && !FarAwayHome.Gameplay.PhotoMode.CapturesInput;
         }
 
-        public bool ActivityCapturesInput => FarAwayHome.Gameplay.CarrierSuiteAccess.CapturesInput || FarAwayHome.LivingWorld.FAHLivingWorldInteraction.GuideCapturesInput || FarAwayHome.Gameplay.WorldHackPanel.CapturesInput || FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
+        public bool ActivityCapturesInput => FarAwayHome.Gameplay.CarrierSuiteShower.CapturesInput || FarAwayHome.Gameplay.CarrierSuiteConversation.CapturesInput || FarAwayHome.Gameplay.CarrierSuiteAccess.CapturesInput || FarAwayHome.LivingWorld.FAHLivingWorldInteraction.GuideCapturesInput || FarAwayHome.Gameplay.WorldHackPanel.CapturesInput || FarAwayHome.Gameplay.HomePoolGame.IsAnyActive || FarAwayHome.Gameplay.DialogueCloseUp.IsActive
             || FarAwayHome.Gameplay.AnimeStoryPlayback.IsActive
             || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
             || FarAwayHome.Gameplay.MarsInvasion.CapturesInput

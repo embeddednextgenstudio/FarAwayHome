@@ -362,7 +362,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            if (!companion || !animator) return;
+            if (!companion || !animator || PhotoMode.IsStaged(companion.GetComponent<CompanionBedSleep>())) return;
             if (current == Activity.BridgeSeat && hips && bridgeAnchor)
                 companion.transform.position += bridgeAnchor.position - hips.position;
             else if (current == Activity.Sleep && hips)

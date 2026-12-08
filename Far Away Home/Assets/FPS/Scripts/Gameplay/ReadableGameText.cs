@@ -12,7 +12,7 @@ namespace FarAwayHome.Gameplay
         static GUISkin skin;
 
         public static int SubtitleFontSize(float width, float height) =>
-            Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(height * .039f, width * .038f), 22f, 52f));
+            Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(height * .029f, width * .034f), 18f, 42f));
 
         public static void DrawSubtitle(string text, string speaker = null, float bottom = .86f) =>
             DrawCaption(text, speaker, bottom, true);
@@ -75,9 +75,9 @@ namespace FarAwayHome.Gameplay
             Caption.text = text;
             Speaker.text = speaker;
             bool hasSpeaker = !string.IsNullOrWhiteSpace(speaker);
-            float horizontalPadding = fontSize * .64f;
-            float verticalPadding = fontSize * .28f;
-            float width = Mathf.Min(w * .85f, Mathf.Max(
+            float horizontalPadding = fontSize * .42f;
+            float verticalPadding = fontSize * .16f;
+            float width = Mathf.Min(w * .72f, Mathf.Max(
                 textStyle.CalcSize(Caption).x, hasSpeaker ? speakerStyle.CalcSize(Speaker).x : 0f) + 2 * horizontalPadding);
             float innerWidth = Mathf.Max(1f, width - 2 * horizontalPadding);
             float captionHeight = textStyle.CalcHeight(Caption, innerWidth) + 3f;
@@ -89,8 +89,18 @@ namespace FarAwayHome.Gameplay
             var color = GUI.color;
             int depth = GUI.depth;
             GUI.depth = -50;
-            GUI.color = new Color(.008f, .018f, .030f, .94f);
-            GUI.DrawTexture(new Rect(x, y, width, height), Texture2D.whiteTexture);
+            if (subtitle)
+            {
+                GUI.color = new Color(.008f, .018f, .030f, .42f);
+                GUI.DrawTexture(new Rect(x, y, width, height), Texture2D.whiteTexture);
+            }
+            else
+            {
+                textStyle.normal.textColor = new Color(0f, 0f, 0f, .86f);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(x + horizontalPadding + 1f, y + verticalPadding + 2f, innerWidth, captionHeight), Caption, textStyle);
+                textStyle.normal.textColor = new Color(.98f, .99f, 1f);
+            }
             GUI.color = Color.white;
             if (hasSpeaker)
                 GUI.Label(new Rect(x + horizontalPadding, y + verticalPadding, innerWidth, speakerHeight), Speaker, speakerStyle);

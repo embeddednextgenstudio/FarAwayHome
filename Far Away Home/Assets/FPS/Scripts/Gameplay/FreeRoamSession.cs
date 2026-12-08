@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 namespace FarAwayHome.Gameplay
 {
     [DefaultExecutionOrder(800)]
-    public sealed class FreeRoamSession : MonoBehaviour
+    public sealed partial class FreeRoamSession : MonoBehaviour
     {
         [Serializable] public struct WeaponEntry { public string Id; public WeaponController Prefab; }
         [Serializable] sealed class WeaponState { public string id; public float ammo; public int reserve; }
@@ -105,6 +105,7 @@ namespace FarAwayHome.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ClearLaunchRequest()
         {
+            carrierPreviewRequested = false;
             RequestHomecoming(false);
             reopenChapters = false;
         }
@@ -116,6 +117,13 @@ namespace FarAwayHome.Gameplay
 
         void Start()
         {
+            if (gameObject.scene.name == "Main_Scene" && carrierPreviewRequested)
+            {
+                carrierPreviewRequested = false;
+                saveReadOnly = IsCarrierPreview = true;
+                if (Player) StartCoroutine(LoadCarrierCutscenePreview());
+                return;
+            }
             if (!Player || !ClinicBed) return;
             bool shadowsRun = gameObject.scene.name == "Main_Scene" && !Campaign && ShadowsLaunchRequested;
             var armory = CityWeaponCatalog.Current;

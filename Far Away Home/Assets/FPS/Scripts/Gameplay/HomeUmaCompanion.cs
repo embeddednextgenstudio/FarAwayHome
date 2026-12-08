@@ -43,6 +43,7 @@ namespace FarAwayHome.Gameplay
         bool m_RestorePose;
         bool m_Preview;
         bool m_Shoes = true;
+        bool m_CarrierShower;
         bool m_Generated;
         bool m_Queued;
         bool m_Building;
@@ -122,6 +123,19 @@ namespace FarAwayHome.Gameplay
             bool shoes = Shoes;
             SetOutfit(choice, false);
             return () => { if (this) SetOutfit(previous, shoes); };
+        }
+
+        internal System.Action BeginCarrierShower()
+        {
+            if (m_Design == null || m_CarrierShower) return null;
+            m_CarrierShower = true;
+            RequestBuild();
+            return () =>
+            {
+                if (!this) return;
+                m_CarrierShower = false;
+                RequestBuild();
+            };
         }
 
         internal System.Action BeginWaterOutfit()
@@ -236,9 +250,12 @@ namespace FarAwayHome.Gameplay
             m_Avatar.ClearSlot("Legs");
             m_Avatar.ClearSlot("Feet");
             m_Avatar.ClearSlot("Hair");
-            m_Avatar.SetSlot(CoveredTop(outfit, m_Design.Outfit));
-            m_Avatar.SetSlot(outfit.Bottom);
-            if (m_Shoes) m_Avatar.SetSlot(m_Settings.Shoes);
+            if (!m_CarrierShower)
+            {
+                m_Avatar.SetSlot(CoveredTop(outfit, m_Design.Outfit));
+                m_Avatar.SetSlot(outfit.Bottom);
+                if (m_Shoes) m_Avatar.SetSlot(m_Settings.Shoes);
+            }
             if (!m_Design.Headscarf) m_Avatar.SetSlot(m_Settings.Hair[m_Design.UmaHair]);
             if (!m_ReadSkin)
             {

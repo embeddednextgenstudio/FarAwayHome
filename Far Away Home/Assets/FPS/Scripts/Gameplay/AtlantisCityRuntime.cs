@@ -31,7 +31,7 @@ namespace FarAwayHome.Gameplay
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        internal static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != "Main_Scene" || FreeRoamSession.ShadowsLaunchRequested ||  instance) return;
             var sector = new GameObject("Atlantis sector streamer");

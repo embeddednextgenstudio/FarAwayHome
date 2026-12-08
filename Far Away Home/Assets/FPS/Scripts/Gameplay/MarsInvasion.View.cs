@@ -25,7 +25,7 @@ namespace FarAwayHome.Gameplay
 
         static GUIStyle objectiveMarkerStyle;
 
-        void DrawInvasionWaypoint()
+        void DrawInvasionWaypoint(bool showLabel = true)
         {
             if (!CurrentObjective(out var marker, out var label) || !marker) return;
             Camera view = InvasionTacticalCamera.WorldView;
@@ -64,7 +64,7 @@ namespace FarAwayHome.Gameplay
                 normal = { textColor = new Color(1f, .7f, .31f) }
             };
             GUI.Box(new Rect(x - 31f, y - 19f, 62f, 38f), symbol, objectiveMarkerStyle);
-            ReadableGameText.DrawNotice($"{label} · {meters:0} m", .218f);
+            if (showLabel) ReadableGameText.DrawNotice($"{label} · {meters:0} m", .218f);
         }
 
         void AttachMissionView()

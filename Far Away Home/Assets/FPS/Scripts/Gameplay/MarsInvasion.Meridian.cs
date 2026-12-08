@@ -228,7 +228,9 @@ namespace FarAwayHome.Gameplay
                 mission.StageChanged -= OnMeridianStageChanged;
                 RestoreMayInMeridian();
                 SetPhase(Phase.Patrol);
-                Announce("MISSION 1 COMPLETE · Flight recorder delivered to Rosey");
+                Announce(chapter == FreeRoamSession.MissionChapter.FullMission
+                    ? "Mission 01 complete · Shadows of Earth is available in Progress"
+                    : "Flight recorder delivered to Rosey");
                 nextRaid = Time.time + 95f;
                 if (analystGraph.IsValid()) analystGraph.Destroy();
                 if (roomMaterial) Destroy(roomMaterial);

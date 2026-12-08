@@ -461,11 +461,13 @@ namespace FarAwayHome.Gameplay
 
         void ReleaseShadows()
         {
+            ReleaseShadowsWingSeat();
             RestoreShadowsEarthLighting();
             UnloadShadowsEarth();
             if (shadowsJetpack) shadowsJetpack.ConsumeDuration = shadowsOriginalFlightFuel;
             foreach (var original in shadowsHiddenBaseSources)
                 if (original) original.SetActive(true);
+            shadowsHiddenBaseSources.Clear();
             if (ShadowsActive) ClearFreeOrbit();
             if (shadowsKaiAvatar) Destroy(shadowsKaiAvatar);
             if (shadowsVossAvatar) Destroy(shadowsVossAvatar);

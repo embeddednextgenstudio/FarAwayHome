@@ -12,7 +12,9 @@ namespace FarAwayHome.Gameplay
         internal static bool CapturesInput => activeScan;
         Transform left, right, readerLight;
         PlayerCharacterController player;
-        MainHubFemaleSoldierCompanion maxime;
+        MainHubFemaleSoldierCompanion maxime, portraitGuest, clearedGuest;
+        bool portraitGuestWasEnabled;
+        float companionPortraitRetry;
         Camera view;
         GameObject portrait, hud, weaponView;
         bool hudWasActive, weaponsWereActive;
@@ -51,9 +53,10 @@ namespace FarAwayHome.Gameplay
                 local.y > -.5f && local.y < 4.3f;
         }
 
-        internal bool RequestMaximeAccess(MainHubFemaleSoldierCompanion ally, bool fromInside)
+        internal bool RequestMaximeAccess(MainHubFemaleSoldierCompanion ally, bool fromInside, bool requirePortrait = false)
         {
-            if (opening > .94f && Time.time < openUntil) return true;
+            if (opening > .94f && Time.time < openUntil && (!requirePortrait || clearedGuest == ally)) return true;
+            if (requirePortrait && (Time.unscaledTime < companionPortraitRetry || !player.PlayerCamera)) return false;
             if (maximeScanEnds > 0f || activeScan) return false;
             if (!AtReader(ally.transform.position) || IsInside(ally.transform.position) != fromInside)
             {
@@ -61,7 +64,9 @@ namespace FarAwayHome.Gameplay
                 ally.ArriveWithPlayer(transform.TransformPoint(new Vector3(DoorX + side * 1.20f, .04f, 0f)),
                     Quaternion.LookRotation(-transform.right * side, transform.up));
             }
-            StartMaximeScan(ally);
+            if (requirePortrait && !fromInside && clearedGuest != ally)
+                BeginScan(ally);
+            else StartMaximeScan(ally);
             return false;
         }
 
@@ -135,12 +140,23 @@ namespace FarAwayHome.Gameplay
             return input && input.CanProcessInput() && !input.ActivityCapturesInput;
         }
 
-        void BeginScan()
+        internal bool HasGuestClearance(MainHubFemaleSoldierCompanion guest) => clearedGuest == guest;
+        internal void ClearGuestClearance() => clearedGuest = null;
+
+        void BeginScan(MainHubFemaleSoldierCompanion guest = null)
         {
             view = player.PlayerCamera;
             activeScan = this;
             scanStart = Time.unscaledTime;
-            scanSide = IsInside(player.transform.position) ? -1f : 1f;
+            portraitGuest = guest;
+            scanSide = IsInside(guest ? guest.transform.position : player.transform.position) ? -1f : 1f;
+            if (guest)
+            {
+                portraitGuestWasEnabled = guest.enabled;
+                guest.enabled = false;
+                guest.ArriveWithPlayer(transform.TransformPoint(new Vector3(DoorX + scanSide * 1.43f, .04f, 0f)),
+                    Quaternion.LookRotation(-transform.right * scanSide, transform.up));
+            }
             cameraPosition = view.transform.localPosition;
             cameraRotation = view.transform.localRotation;
             cameraFov = view.fieldOfView;
@@ -153,7 +169,7 @@ namespace FarAwayHome.Gameplay
             weaponView = guns && guns.WeaponCamera ? guns.WeaponCamera.gameObject : null;
             weaponsWereActive = weaponView && weaponView.activeSelf;
             if (weaponsWereActive) weaponView.SetActive(false);
-            SpawnPortrait();
+            if (!guest) SpawnPortrait();
             InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
         }
 
@@ -210,7 +226,8 @@ namespace FarAwayHome.Gameplay
             if (activeScan != this || !view) return;
             float t = Mathf.Clamp01((Time.unscaledTime - scanStart) / ScanDuration);
             Vector3 center = transform.TransformPoint(new Vector3(DoorX + scanSide * 1.43f, 1.64f, 0f));
-            var animator = portrait ? portrait.GetComponentInChildren<Animator>() : null;
+            var subject = portraitGuest ? portraitGuest.gameObject : portrait;
+            var animator = subject ? subject.GetComponentInChildren<Animator>() : null;
             if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
             {
                 var head = animator.GetBoneTransform(HumanBodyBones.Head);
@@ -219,7 +236,7 @@ namespace FarAwayHome.Gameplay
                 if (l && r) center = (l.position + r.position) * .5f;
                 else if (head) center = head.position + transform.up * .075f;
             }
-            if (!portrait)
+            if (!subject)
             {
                 Vector3 target = transform.TransformPoint(new Vector3(DoorX + scanSide * .20f, 1.51f, 2.07f));
                 Vector3 eye = target + transform.right * scanSide * .72f - transform.forward * .50f;
@@ -251,7 +268,26 @@ namespace FarAwayHome.Gameplay
                 portrait.SetActive(false);
                 Destroy(portrait);
             }
-            if (authorized) Authorize();
+            var guest = portraitGuest;
+            portraitGuest = null;
+            if (guest)
+            {
+                guest.enabled = portraitGuestWasEnabled;
+                if (authorized) clearedGuest = guest;
+                else companionPortraitRetry = Time.unscaledTime + 4f;
+            }
+            if (!authorized) return;
+            Authorize();
+            if (guest || scanSide < 0f) return;
+            foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+            {
+                if (!ally.isActiveAndEnabled || IsInside(ally.transform.position) ||
+                    (ally.transform.position - player.transform.position).sqrMagnitude > 36f ||
+                    !ally.TryGetComponent<CompanionBedSleep>(out var profile) || profile.IsSeparated ||
+                    profile.VehicleSeated || !FreeRoamSession.IsMaxime(ally, profile)) continue;
+                BeginScan(ally);
+                break;
+            }
         }
 
         void Authorize()
@@ -290,7 +326,8 @@ namespace FarAwayHome.Gameplay
                 GUI.color = t > .82f ? GrantedColor : new Color(.30f, .86f, 1f, .65f);
                 GUI.DrawTexture(new Rect(width * .36f, height * Mathf.Lerp(.30f, .65f, t), width * .28f, 2f), Texture2D.whiteTexture);
                 GUI.color = before;
-                ReadableGameText.DrawNotice(t > .82f ? "IDENTITY CONFIRMED  ·  MAXIMUS" : "RETINAL SCAN  ·  MAXIMUS", .93f);
+                string subject = portraitGuest ? "MAXIME" : "MAXIMUS";
+                ReadableGameText.DrawNotice((t > .82f ? "IDENTITY CONFIRMED  ·  " : "RETINAL SCAN  ·  ") + subject, .93f);
             }
             else if (CanUseReader() && opening < .02f)
                 ReadableGameText.DrawNotice(maximeScanEnds > 0f ? "RETINAL SCAN  ·  MAXIME" : "E / X  ·  Scan eyes to unlock", .76f);

@@ -37,17 +37,17 @@ namespace FarAwayHome.Gameplay
             return Create(home, new Vector3(-5.35f, 0f, -4.1f), "Companion Shower");
         }
 
-        internal static HomeCompanionShower Create(Transform parent, Vector3 position, string label)
+        internal static HomeCompanionShower Create(Transform parent, Vector3 position, string label, bool showSign = true)
         {
             var stall = new GameObject(label);
             stall.transform.SetParent(parent, false);
             stall.transform.localPosition = position;
             var shower = stall.AddComponent<HomeCompanionShower>();
-            shower.Build();
+            shower.Build(showSign);
             return shower;
         }
 
-        void Build()
+        void Build(bool showSign)
         {
             var wall = new Color(.17f, .23f, .29f);
             var frame = new Color(.32f, .40f, .46f);
@@ -84,16 +84,19 @@ namespace FarAwayHome.Gameplay
             m_Status = Panel("Occupancy indicator", new Vector3(0f, 2.21f, .92f),
                 new Vector3(.47f, .065f, .06f), ReadyColor);
 
-            var sign = new GameObject("Shower sign");
-            sign.transform.SetParent(transform, false);
-            sign.transform.localPosition = new Vector3(0f, 1.96f, .925f);
-            sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            var label = sign.AddComponent<TextMesh>();
-            label.text = "SHOWER";
-            label.anchor = TextAnchor.MiddleCenter;
-            label.characterSize = .09f;
-            label.fontSize = 48;
-            label.color = new Color(.85f, .93f, .97f);
+            if (showSign)
+            {
+                var sign = new GameObject("Shower sign");
+                sign.transform.SetParent(transform, false);
+                sign.transform.localPosition = new Vector3(0f, 1.96f, .925f);
+                sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                var label = sign.AddComponent<TextMesh>();
+                label.text = "SHOWER";
+                label.anchor = TextAnchor.MiddleCenter;
+                label.characterSize = .09f;
+                label.fontSize = 48;
+                label.color = new Color(.85f, .93f, .97f);
+            }
 
             StandingPoint = new GameObject("Standing point").transform;
             StandingPoint.SetParent(transform, false);
@@ -136,7 +139,7 @@ namespace FarAwayHome.Gameplay
             return source;
         }
 
-        static Material TransparentMaterial(Shader shader, string label)
+        internal static Material TransparentMaterial(Shader shader, string label)
         {
             var material = new Material(shader) { name = label, renderQueue = (int)RenderQueue.Transparent };
             ConfigureTransparentMaterial(material);
@@ -336,7 +339,7 @@ namespace FarAwayHome.Gameplay
 
         internal bool DoorOpen => m_DoorOpen;
 
-        internal void RunWater(Animator animator)
+        internal void RunWater(Animator animator, bool playValve = true)
         {
             Tint(m_Status, new Color(1f, .55f, .22f));
             if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
@@ -349,7 +352,7 @@ namespace FarAwayHome.Gameplay
             m_Stream.Play();
             m_BodySplash.Play();
             m_TraySplash.Play();
-            m_Valve.PlayOneShot(m_ValveOpen);
+            if (playValve) m_Valve.PlayOneShot(m_ValveOpen);
             m_Water.Play();
         }
 
@@ -375,7 +378,7 @@ namespace FarAwayHome.Gameplay
             StopWater();
         }
 
-        internal void StopWater()
+        internal void StopWater(bool playValve = true)
         {
             bool waterWasRunning = m_Water.isPlaying;
             m_Chest = null;
@@ -386,7 +389,7 @@ namespace FarAwayHome.Gameplay
             m_BodySplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_TraySplash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             m_Water.Stop();
-            if (waterWasRunning && m_Valve.isActiveAndEnabled) m_Valve.PlayOneShot(m_ValveClose);
+            if (playValve && waterWasRunning && m_Valve.isActiveAndEnabled) m_Valve.PlayOneShot(m_ValveClose);
             Tint(m_Status, ReadyColor);
         }
 
@@ -535,6 +538,18 @@ namespace FarAwayHome.Gameplay
             CloseShowerMenu();
             EndGesture();
             if (m_Shower != null) m_Shower.Release(this);
+            RestoreShowerClothes();
+        }
+
+        internal System.Action BeginCarrierShowerOutfit()
+        {
+            if (m_ShowerEnd >= 0f) return null;
+            PutOnShowerClothes();
+            return RestoreShowerClothes;
+        }
+
+        void RestoreShowerClothes()
+        {
             if (m_UmaWardrobe) m_UmaWardrobe.SetOutfit(m_PreShowerUmaOutfit, m_PreShowerUmaShoes);
             foreach (var entry in m_PreShowerClothes)
             {

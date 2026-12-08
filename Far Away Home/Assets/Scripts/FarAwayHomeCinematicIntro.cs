@@ -45,6 +45,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     float m_Elapsed;
     bool m_Menu;
     bool m_ModeSelection, m_ChapterMenu, m_EuropaSelected;
+    int ProgressEntries => Chapters.Length + 2;
     int m_ChapterIndex;
     FreeRoamSession.MissionChapter m_Chapter;
     static readonly (FreeRoamSession.MissionChapter chapter, string label)[] Chapters =
@@ -276,7 +277,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (keyboard?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true) direction++;
         if (direction != 0)
         {
-            m_ChapterIndex = (m_ChapterIndex + direction + Chapters.Length) % Chapters.Length;
+            m_ChapterIndex = (m_ChapterIndex + direction + ProgressEntries) % ProgressEntries;
             InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
         }
 
@@ -287,6 +288,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void StartChapter(int index)
     {
+        if (index == Chapters.Length) { LaunchShadows(FreeRoamSession.HasShadowsCheckpoint); return; }
+        if (index == Chapters.Length + 1)
+        {
+            if (m_Loading) return;
+            m_Loading = true;
+            InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+            FreeRoamSession.LaunchCarrierCutscenePreview();
+            return;
+        }
         m_Chapter = Chapters[index].chapter;
         m_Homecoming = true;
         StartGame();
@@ -375,6 +385,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void LaunchShadows(bool resume)
     {
         if (m_Loading) return;
+        if (!FreeRoamSession.MissionTwoUnlocked) { OpenChapterMenu(); m_ChapterIndex = Chapters.Length; return; }
         if (!resume) FreeRoamSession.ResetShadowsCheckpoint();
         m_Homecoming = true;
         m_Chapter = FreeRoamSession.MissionChapter.ShadowsOfEarth;
@@ -563,26 +574,31 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         var chapters = new Rect(w * .085f, h * .80f, w * .395f, h * .075f);
         var europa = new Rect(w * .52f, h * .80f, w * .395f, h * .075f);
         if (MenuButton(europa, "EUROPA DIVE", m_Small, MenuCyan, m_EuropaSelected)) OpenEuropa();
-        if (MenuButton(chapters, "MISSION 1 CHAPTERS", m_Small, MenuAmber)) OpenChapterMenu();
+        if (MenuButton(chapters, "PROGRESS", m_Small, MenuAmber)) OpenChapterMenu();
         bool resumeShadows = FreeRoamSession.HasShadowsCheckpoint;
         var shadows = new Rect(w * .085f, h * .888f, w * (resumeShadows ? .598f : .83f), h * .067f);
-        string shadowsLabel = resumeShadows ? "RESUME MISSION 02 · SHADOWS OF EARTH" : "MISSION 02 · SHADOWS OF EARTH";
+        string shadowsLabel = !FreeRoamSession.MissionTwoUnlocked ? "MISSION 02 · COMPLETE INVASION TO UNLOCK" : resumeShadows ? "RESUME MISSION 02 · SHADOWS OF EARTH" : "MISSION 02 · SHADOWS OF EARTH";
         if (MenuButton(shadows, shadowsLabel, m_Small, MenuAmber)) LaunchShadows(resumeShadows);
         if (resumeShadows && MenuButton(new Rect(w * .697f, h * .888f, w * .218f, h * .067f),
             "RESTART 02", m_Small, MenuCyan)) LaunchShadows(false);
         GUI.Label(new Rect(w * .08f, h * .949f, w * .84f, h * .05f),
-            "← / → Mars modes · ↑ Europa · ↓ Chapters · Enter / A Confirm · 2 / RB Mission 02", m_Small);
+            "← / → Mars modes · ↑ Europa · ↓ Progress · Enter / A Confirm · 2 / RB Mission 02", m_Small);
     }
 
     void DrawChapterMenu(float w, float h)
     {
         Fill(new Rect(0f, 0f, w, h), new Color(.008f, .021f, .034f, .93f));
         DrawMenuFrame(new Rect(w * .045f, h * .055f, w * .91f, h * .89f), 1f);
-        GUI.Label(new Rect(w * .1f, h * .055f, w * .8f, h * .135f), "MISSION 1 CHAPTERS", m_Prompt);
-        for (int i = 0; i < Chapters.Length; i++)
+        GUI.Label(new Rect(w * .1f, h * .055f, w * .8f, h * .135f), "PROGRESS", m_Prompt);
+        for (int i = 0; i < ProgressEntries; i++)
         {
-            var row = new Rect(w * .21f, h * (.20f + .085f * i), w * .58f, h * .073f);
-            if (MenuButton(row, Chapters[i].label, m_Small, MenuCyan, i == m_ChapterIndex))
+            var row = new Rect(w * .18f, h * (.17f + .068f * i), w * .64f, h * .059f);
+            string label = i < Chapters.Length ? Chapters[i].label : i == Chapters.Length
+                ? FreeRoamSession.MissionTwoUnlocked
+                    ? (FreeRoamSession.HasShadowsCheckpoint ? "Resume Mission 02 · Shadows of Earth" : "Mission 02 · Shadows of Earth")
+                    : "Mission 02 · Complete Invasion to unlock"
+                : "Dev Preview · Carrier private-room cutscene";
+            if (MenuButton(row, label, m_Small, i < Chapters.Length ? MenuCyan : MenuAmber, i == m_ChapterIndex))
                 StartChapter(i);
         }
         var back = new Rect(w * .33f, h * .82f, w * .34f, h * .064f);

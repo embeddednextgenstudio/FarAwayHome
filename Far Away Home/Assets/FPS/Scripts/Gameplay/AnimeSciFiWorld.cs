@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
             SceneManager.sceneLoaded += Loaded;
         }
 
-        static void Loaded(Scene scene, LoadSceneMode mode)
+        internal static void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name is not ("Main_Scene" or "MainScene" or "IntroMenu")) return;
             if (scene.name == "Main_Scene" && FreeRoamSession.ShadowsLaunchRequested) return;
