@@ -50,7 +50,7 @@ namespace FarAwayHome.Gameplay
             if(world.HasBoundary(id)){reason="I need some space. Please respect my decision.";return false;}
             var relationship=world.Ledger.Relation(id,"player");
             bool establishedContact=PlayerPrefs.GetInt("FarAwayHome.Recruit."+npc.ResidentId,0)==1;
-            if(!establishedContact&&(relationship.familiarity<6||!world.Ledger.CanInvite(id,"player",out reason)))
+            if(!npc.ManagedByCarrier&&!establishedContact&&(relationship.familiarity<6||!world.Ledger.CanInvite(id,"player",out reason)))
             {reason="I'd like to know you better before joining you. Talk to me first (G).";return false;}
             double now=world.Ledger.State.hours;
             foreach(var plan in world.Ledger.State.plans)

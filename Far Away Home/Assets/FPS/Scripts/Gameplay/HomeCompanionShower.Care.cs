@@ -113,7 +113,7 @@ namespace FarAwayHome.Gameplay
             piece.transform.localScale = scale;
             var collider = piece.GetComponent<Collider>();
             collider.enabled = false;
-            Destroy(collider);
+            DestroyGenerated(collider);
             var renderer = piece.GetComponent<Renderer>();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             Tint(renderer, color);

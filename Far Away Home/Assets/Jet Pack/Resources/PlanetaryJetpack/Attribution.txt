@@ -1,0 +1,3 @@
+Jetpack template by Elite Large Cameraman: https://skfb.ly/pqtpw
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Adapted for Far Away Home as a static, recentered FBX with original base-color textures.

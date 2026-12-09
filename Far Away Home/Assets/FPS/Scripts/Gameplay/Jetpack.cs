@@ -62,6 +62,49 @@ namespace Unity.FPS.Gameplay
         bool m_CanUseJetpack;
         bool m_IsThrusting;
         bool m_FuelDepleted;
+        public bool DuringJetDrop { get; private set; }
+        GameObject m_DropModel;
+        Material m_DropShell;
+        Material m_DropThrusters;
+
+        internal void BeginJetDrop()
+        {
+            DuringJetDrop = true;
+            if (!m_DropModel) BuildDropModel();
+            if (m_DropModel) m_DropModel.SetActive(true);
+            m_CanUseJetpack = true;
+            m_FuelDepleted = false;
+            CurrentFillRatio = 1f;
+        }
+
+        internal void EndJetDrop()
+        {
+            DuringJetDrop = false;
+            if (m_DropModel) m_DropModel.SetActive(false);
+        }
+
+        void BuildDropModel()
+        {
+            var prefab = Resources.Load<GameObject>("PlanetaryJetpack/Jetpack");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!prefab || !shader) return;
+
+            m_DropModel = Instantiate(prefab, transform, false);
+            m_DropModel.name = "Planetary descent jetpack";
+            m_DropModel.transform.SetLocalPositionAndRotation(new Vector3(0f, 1.26f, -.34f), Quaternion.identity);
+            m_DropShell = new Material(shader);
+            m_DropShell.mainTexture = Resources.Load<Texture2D>("PlanetaryJetpack/backpack35wg_baseColor");
+            m_DropThrusters = new Material(shader);
+            m_DropThrusters.mainTexture = Resources.Load<Texture2D>("PlanetaryJetpack/WEP_Bazooka_D_baseColor");
+            foreach (var renderer in m_DropModel.GetComponentsInChildren<MeshRenderer>())
+                renderer.sharedMaterial = renderer.name.StartsWith("Thruster") ? m_DropThrusters : m_DropShell;
+        }
+
+        void OnDestroy()
+        {
+            if (m_DropShell) Destroy(m_DropShell);
+            if (m_DropThrusters) Destroy(m_DropThrusters);
+        }
 
         float m_LastTimeOfUse;
         float m_JumpHeldAt = -1f;
@@ -154,7 +197,7 @@ namespace Unity.FPS.Gameplay
 
         void UpdateFuel(float dt)
         {
-            if (!IsJetpackUnlocked) return;
+            if (!IsJetpackUnlocked && !DuringJetDrop) return;
 
             // Fuel exhaustion requires a minimum refill
             // before the engine can restart.
@@ -182,7 +225,7 @@ namespace Unity.FPS.Gameplay
         void UpdateFlight(float dt)
         {
             bool wantsThrust =
-                IsJetpackUnlocked &&
+                (IsJetpackUnlocked || DuringJetDrop) &&
                 m_CanUseJetpack &&
                 m_Input.GetJumpInputHeld() &&
                 !m_FuelDepleted &&
@@ -195,7 +238,7 @@ namespace Unity.FPS.Gameplay
                 CurrentFillRatio = Mathf.Max(
                     0f,
                     CurrentFillRatio -
-                    dt / Mathf.Max(0.01f, ConsumeDuration));
+                    dt / Mathf.Max(0.01f, DuringJetDrop ? Mathf.Max(ConsumeDuration, 15f) : ConsumeDuration));
 
                 if (CurrentFillRatio <= 0f)
                 {
@@ -329,6 +372,7 @@ namespace Unity.FPS.Gameplay
 
         void OnDisable()
         {
+            EndJetDrop();
             m_IsThrusting = false;
             m_Thrust = 0f;
             m_ThrustVelocity = 0f;

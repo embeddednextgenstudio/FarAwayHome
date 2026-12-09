@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion
     {
-        enum LunarPhase { None, OrbitApproach, FinalApproach, Landed, OnFoot, Launch }
+        enum LunarPhase { None, OrbitApproach, FinalApproach, EarthFreeFlight, Landed, OnFoot, Launch }
 
         static readonly Vector3 LunarSite = new(0f, 6000f, -12000f);
         static readonly Vector3 LunarTouchdown = LunarSite + new Vector3(0f, 2.8f, 105f);
@@ -281,6 +281,8 @@ namespace FarAwayHome.Gameplay
         {
             if (Time.timeScale <= 0f || PhotoMode.IsActive) return;
             bool abort = keys?.lKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true;
+            bool drop = keys?.fKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true;
+            bool approach = keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true;
             lunarElapsed += Mathf.Min(.06f, Time.deltaTime);
             switch (lunarPhase)
             {
@@ -318,6 +320,16 @@ namespace FarAwayHome.Gameplay
 
                 case LunarPhase.FinalApproach:
                     if (abort) { StartLunarLaunch(); return; }
+                    if (LandingOnEarth && drop && TryPlanetaryJetDrop(true)) return;
+                    if (LandingOnEarth && approach)
+                    {
+                        lunarPhase = LunarPhase.EarthFreeFlight;
+                        freeJetYaw = freeJet.eulerAngles.y;
+                        freeJetPitch = Mathf.DeltaAngle(0f, freeJet.eulerAngles.x);
+                        freeJetSpeed = 55f;
+                        SetFreeFlightAudio(shipEngine, .14f, true, .55f);
+                        return;
+                    }
                     float t = Mathf.Clamp01(lunarElapsed / LunarLandingSeconds);
                     float distance = 1f - (1f - t) * (1f - t);
                     Vector3 point = Vector3.Lerp(lunarApproachStart, resolvedTouchdown, distance);
@@ -332,6 +344,20 @@ namespace FarAwayHome.Gameplay
                         if (LandingOnEarth) EnableEarthJetCollision();
                         if (freeJet.TryGetComponent<FreeJetThrusters>(out var landedThrusters)) landedThrusters.Throttle = 0f;
                     }
+                    return;
+
+                case LunarPhase.EarthFreeFlight:
+                    if (abort) { StartLunarLaunch(); return; }
+                    if (drop && TryPlanetaryJetDrop(true)) return;
+                    if (approach)
+                    {
+                        lunarApproachStart = freeJet.position;
+                        lunarPhase = LunarPhase.FinalApproach;
+                        lunarElapsed = 0f;
+                        SetFreeFlightAudio(SciFiSoundBank.Get(SciFiSoundBank.Cue.Landing), .30f, spatialBlend: .55f);
+                        return;
+                    }
+                    TickEarthJetSteering(keys, pad);
                     return;
 
                 case LunarPhase.Landed:
@@ -374,7 +400,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        void SetEarthWalk(bool walking)
+        void SetEarthWalk(bool walking, bool moveToDeck = true)
         {
             if (!player || !cinema || !player.PlayerCamera || !GetComponent<FreeRoamSession>()) return;
             if (walking && (!earthLandingDeck || !earthLandingDeck.enabled || !earthLandingDeck.gameObject.activeInHierarchy))
@@ -393,7 +419,7 @@ namespace FarAwayHome.Gameplay
                 view.cullingMask |= 1 << OrbitalLayer;
                 ApplyEarthSky(view);
                 PhotoMode.CloseForCinematic();
-                MovePlayerOntoEarthDeck(GetComponent<FreeRoamSession>());
+                if (moveToDeck) MovePlayerOntoEarthDeck(GetComponent<FreeRoamSession>());
                 ReleaseEarthCockpitControls();
             }
             else
@@ -541,15 +567,17 @@ namespace FarAwayHome.Gameplay
             string message = lunarPhase switch
             {
                 LunarPhase.OrbitApproach => $"{LandingLabel} · Transfer · L / D-pad Up to abort",
+                LunarPhase.FinalApproach when LandingOnEarth =>
+                    "E / A · Take control     F / X · Jetpack exit",
                 LunarPhase.FinalApproach => $"{LandingLabel} · Runway approach · L / D-pad Up to abort",
+                LunarPhase.EarthFreeFlight => "F / X · Jetpack exit     E / A · Runway approach     L / D-pad Up · Orbit",
                 LunarPhase.Landed => LandingOnEarth
                     ? $"{LandingLabel} · F / X to disembark · E / A to launch"
                     : $"{LandingLabel} · Landed · E / A to launch",
-                LunarPhase.OnFoot => NearEarthJet()
-                    ? "JET · F / X to board · E / A to launch" : "EARTH · MERIDIAN LANDING DISTRICT · Explore on foot or return to the jet",
+                LunarPhase.OnFoot => NearEarthJet() ? "F / X · Board jet     E / A · Launch" : null,
                 _ => $"{LandingLabel} · Climbing back to orbit"
             };
-            GUI.Box(new Rect(Screen.width * .20f, Screen.height - 65f, Screen.width * .60f, 45f), message);
+            if (message != null) ReadableGameText.DrawNotice(message, .89f);
         }
 
         void ReleaseLunarSite()

@@ -163,13 +163,14 @@ namespace FarAwayHome.Gameplay
             var nearby=NearbyAlly();
             var companion=nearby?nearby:CompanionBedSleep.CommandOwner;
             bool market=CityDistrictAmenities.NearMarket(Player.transform.position);
+            bool crewShop = CarrierCrewContact.NearClothingPost(Player.transform.position);
             string allyKey=nearby?"ally:"+nearby.name:null;
-            if(inventoryPane==1&&locker==null||inventoryPane==2&&!nearby||inventoryPane==3&&!market&&locker==null)
+            if(inventoryPane==1&&locker==null||inventoryPane==2&&!nearby||inventoryPane==3&&!crewShop&&!market&&locker==null)
                 inventoryPane=0;
             if(GUI.Button(new Rect(27,88,145,38),"Backpack",inventoryPane==0?selected:button))SetInventoryPane(0);
             if(InventoryButton(locker==null,new Rect(179,88,145,38),"Home locker",inventoryPane==1?selected:button))SetInventoryPane(1);
             if(InventoryButton(!nearby,new Rect(331,88,151,38),"Ally inventory",inventoryPane==2?selected:button))SetInventoryPane(2);
-            if(InventoryButton(!market&&locker==null,new Rect(489,88,140,38),"Shop",inventoryPane==3?selected:button))SetInventoryPane(3);
+            if(InventoryButton(!crewShop&&!market&&locker==null,new Rect(489,88,140,38),"Shop",inventoryPane==3?selected:button))SetInventoryPane(3);
 
             if(inventoryPane==3)
             {
@@ -339,7 +340,13 @@ namespace FarAwayHome.Gameplay
         int weaponShopSelection;
         const float WeaponShopRowHeight = 49f, WeaponShopListHeight = 450f;
 
-        void OpenWeaponShop()
+        internal void OpenCarrierClothingShop()
+        {
+            SetPage(Page.Inventory);
+            SetInventoryPane(3);
+        }
+
+        internal void OpenWeaponShop()
         {
             var economy = FreeRoamEconomy.Instance;
             var session = economy ? economy.GetComponent<FreeRoamSession>() : null;

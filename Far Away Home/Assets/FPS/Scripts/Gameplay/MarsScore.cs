@@ -5,7 +5,17 @@ namespace FarAwayHome.Gameplay
 {
     public static class GameMusic
     {
-        public static bool Enabled { get; } = false;
+        const string MusicPreference = "FAH.MusicEnabled";
+
+        public static bool Enabled
+        {
+            get => PlayerPrefs.GetInt(MusicPreference, 0) != 0;
+            set
+            {
+                PlayerPrefs.SetInt(MusicPreference, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
     }
 
     [DisallowMultipleComponent]
@@ -109,7 +119,6 @@ namespace FarAwayHome.Gameplay
 
         internal static void Install(FreeRoamSession session)
         {
-            if (!MusicEnabled) return;
             var library = Resources.Load<GameObject>("WorldAdditions/mars-score-library");
             if (!library || session.TryGetComponent<MarsScore>(out _)) return;
             var score = session.gameObject.AddComponent<MarsScore>();
@@ -135,6 +144,16 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!session || !session.Player || !library) return;
+            if (!MusicEnabled || CarrierViewport.Active)
+            {
+                if (hasCue)
+                {
+                    foreach (var deck in decks)
+                        if (deck) { deck.Stop(); deck.volume = 0f; }
+                    hasCue = false;
+                }
+                return;
+            }
             var cue = DecideCue();
             if (!hasCue || cue != current || !decks[lead]) Switch(cue);
 

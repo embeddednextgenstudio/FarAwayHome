@@ -14,6 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.PenalColonyCast
   Guard: {fileID: 193908, guid: 7aa6f6434be94e44583bd055d3a42eee, type: 3}
   Mara: {fileID: 4196444270388535654, guid: 93c800483a387e14a8d68faaccfe9795, type: 3}
+  CarrierAsuna: {fileID: 8904481353477386477, guid: 798c05ee1e2530b4ebb1d9d7e5a2c6a9, type: 3}
+  CarrierMara: {fileID: 6066346326910379282, guid: 485bd446d60a4ed48a1c21452dc8540e, type: 3}
+  CarrierRosey: {fileID: 8446981193196798413, guid: 9439fd14385ba434699c435abe3f2528, type: 3}
+  CarrierIdle: {fileID: 9100000, guid: f0b3ccce96fa37d48b64327fc29d0568, type: 2}
+  CarrierRoseyTop: {fileID: 4300000, guid: c56875a83711c294fa1fee5ae9958f38, type: 2}
+  CarrierRoseyShorts: {fileID: 4300000, guid: bae7b665295145f4dad828a5346655be, type: 2}
+  CarrierRoseyTopMaterial: {fileID: 2100000, guid: a59b7c3bbf1edf44a87e49ff4799237e, type: 2}
+  CarrierRoseyShortsMaterial: {fileID: 2100000, guid: 73eab27195a29ee40b3ec41769491a0e, type: 2}
+  CarrierRoseyPupils: {fileID: 2100000, guid: 774efa3df37fa4442ae64d89e005932d, type: 2}
+  CarrierRoseyHair: {fileID: 4300000, guid: 0216862ff7f1af34f8fb9c74a3d67b46, type: 2}
+  CarrierRoseyHairMaterial: {fileID: 2100000, guid: bdcf418e7af099d48a55f602e02f41c1, type: 2}
   GuardIdle: {fileID: 7400000, guid: 46b28d6574c1af441a7d58ce17a3c78c, type: 3}
   GuardWalk: {fileID: 7400000, guid: 619360461288c4a40867a79019cdd4b7, type: 3}
   CivilianIdle: {fileID: -3100369314251171874, guid: 12e52e465ed793a4d801955e9f964a82, type: 3}

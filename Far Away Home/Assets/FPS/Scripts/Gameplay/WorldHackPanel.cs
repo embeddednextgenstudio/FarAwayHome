@@ -93,6 +93,7 @@ namespace FarAwayHome.Gameplay
             selectedCommand=0;
             consoleScroll=Vector2.zero;
             previousLock=Cursor.lockState;previousCursor=Cursor.visible;playerEnabled=player.enabled;player.enabled=false;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            InterfaceAudio.Play(InterfaceAudio.Cue.TerminalOpen);
             return true;
         }
         internal bool RecoverWithAlly(CompanionBedSleep ally)
@@ -117,12 +118,13 @@ namespace FarAwayHome.Gameplay
             if (!economy && !dataOnly) return;
             if (economy) economy.UnlockPanel(PersistentId);
             unlocked = true;
-            SciFiSoundBank.PlayAt(this, SciFiSoundBank.Cue.Unlock, .55f, 12f);
+            if (current == this) InterfaceAudio.Play(InterfaceAudio.Cue.TerminalSuccess);
+            else SciFiSoundBank.PlayAt(this, SciFiSoundBank.Cue.Unlock, .55f, 12f);
             OnUnlocked.Invoke();
             if (dataOnly) return;
             status = "Archive recovered. E / X · Take supplies";
             messageUntil = Time.unscaledTime + 6f;
-            Close();
+            Close(false);
         }
 
         void Collect()
@@ -134,13 +136,16 @@ namespace FarAwayHome.Gameplay
             bool witnessed=MainHubGuard.ReportTheft(transform.position);
             status="Collected "+CreditReward+" credits and medical supplies."+(witnessed?" Police witnessed the theft.":"");messageUntil=Time.unscaledTime+5;
         }
-        public void Close()
+        public void Close() => Close(true);
+
+        void Close(bool playSound)
         {
             if(current!=this)return;current=null;closedFrame=Time.frameCount;if(player&&!player.IsDead)player.enabled=playerEnabled;
+            if (playSound) InterfaceAudio.Play(InterfaceAudio.Cue.TerminalClose);
             if(!PhotoMode.CapturesInput&&!FieldTerminal.CapturesInput&&!HomeCompanionComputer.CapturesInput){Cursor.lockState=previousLock;Cursor.visible=previousCursor;}
         }
-        void OnDisable()=>Close();
-        void OnDestroy()=>Close();
+        void OnDisable()=>Close(false);
+        void OnDestroy()=>Close(false);
         void OnGUI()
         {
             if(current==this)

@@ -41,7 +41,7 @@ namespace FarAwayHome.Gameplay
         internal Transform MaximeBerth { get; private set; }
         internal CarrierSuiteAccess Access { get; private set; }
 
-        internal static CarrierPrivateSuite Install(Transform ship, PlayerCharacterController traveler)
+        internal static CarrierPrivateSuite Install(Transform ship, PlayerCharacterController traveler, bool applySaved = true, bool hideHull = true)
         {
             var crew = ship.Find("Crew Beds");
             if (!crew || !crew.Find("Outboard hull")) return null;
@@ -50,11 +50,13 @@ namespace FarAwayHome.Gameplay
             suite.traveler = traveler;
             suite.briefingConversation = suite.gameObject.AddComponent<CarrierSuiteConversation>();
             suite.briefingConversation.Install(suite, traveler);
-            suite.Build(crew.Find("Outboard hull"), traveler);
+            suite.Build(traveler);
+            if (hideHull) crew.Find("Outboard hull").gameObject.SetActive(false);
+            if (applySaved) CarrierSuiteLayout.ApplySaved(suite.transform);
             return suite;
         }
 
-        void Build(Transform hull, PlayerCharacterController traveler)
+        void Build(PlayerCharacterController traveler)
         {
             var bulkhead = Paint("Brushed blue-gray bulkhead", new Color(.22f, .29f, .35f), .59f, .45f);
             var trim = Paint("Graphite anodized trim", new Color(.06f, .09f, .12f), .56f, .52f);
@@ -88,7 +90,6 @@ namespace FarAwayHome.Gameplay
                 new(.64f, .07f, .11f), scanner, false);
             Access = gameObject.AddComponent<CarrierSuiteAccess>();
             Access.Install(traveler, left, right, lens.transform, scanner);
-            hull.gameObject.SetActive(false);
 
             Box("King bed platform", new(-11.15f, .24f, -3.72f), new(2.68f, .46f, 2.58f), trim);
             Box("King mattress", new(-11.15f, .51f, -3.72f), new(2.54f, .19f, 2.44f), cloth);
@@ -118,8 +119,8 @@ namespace FarAwayHome.Gameplay
             {
                 var fixture = Instantiate(toilet.gameObject, transform, false);
                 fixture.name = "En suite vacuum toilet";
-                fixture.transform.SetLocalPositionAndRotation(new(-15.27f, .04f, 2.2f),
-                    Quaternion.Euler(0, 180f, 0) * toilet.localRotation);
+                // Aft corner beside the bathroom partition, with the bowl facing the room.
+                fixture.transform.SetLocalPositionAndRotation(new(-15.93f, .04f, 2.00f), Quaternion.identity);
             }
         }
 
@@ -249,7 +250,7 @@ namespace FarAwayHome.Gameplay
             mirror.AddComponent<ResortMirror>().ViewDistance = 7f;
             var shower = HomeCompanionShower.Create(transform, new Vector3(-15.53f, .01f, 4.27f), "Carrier shower", showSign: false);
             shower.transform.localRotation = Quaternion.Euler(0, 180f, 0);
-            shower.gameObject.AddComponent<CarrierSuiteShower>().Install(this, traveler, shower);
+            if (traveler) shower.gameObject.AddComponent<CarrierSuiteShower>().Install(this, traveler, shower);
             LightAt("Bathroom light", new(-13.2f, 3.48f, 3.8f), new Color(.70f, .85f, 1f), 3.1f, 6f);
         }
 
@@ -323,10 +324,16 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        static void DestroyGenerated(Object value)
+        {
+            if (Application.isPlaying) Destroy(value);
+            else DestroyImmediate(value);
+        }
+
         void OnDestroy()
         {
-            foreach (var swimmer in fish) if (swimmer.Mesh) Destroy(swimmer.Mesh);
-            foreach (var material in materials) Destroy(material);
+            foreach (var swimmer in fish) if (swimmer.Mesh) DestroyGenerated(swimmer.Mesh);
+            foreach (var material in materials) DestroyGenerated(material);
         }
     }
 }

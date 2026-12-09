@@ -1,0 +1,11 @@
+group,sound,variant,file,loop,use,duration_ms,peak_dbfs,true_peak_dbtp,lufs_i,lufs_m_max,tier
+01_Buttons,button_click,1,Sounds/01_Buttons/cleanpaper_button_click_01.wav,0,press and release a button in one sound,58.0,-1.04,-1.0,-22.1,-22.1,-19
+01_Buttons,button_hover,1,Sounds/01_Buttons/cleanpaper_button_hover_01.wav,0,pointer enters a button,60.0,-1.24,-1.0,-24.5,-24.5,-21
+02_Controls,toggle_on,1,Sounds/02_Controls/cleanpaper_toggle_on_01.wav,0,switch turns on (ends on the higher note),104.9,-1.01,-1.0,-19.4,-19.4,-17
+02_Controls,tab_switch,1,Sounds/02_Controls/cleanpaper_tab_switch_01.wav,0,change tab or page section,107.4,-1.65,-1.3,-19.0,-19.0,-19
+03_Navigation,popup_open,1,Sounds/03_Navigation/cleanpaper_popup_open_01.wav,0,dialog or popup opens,301.3,-1.31,-1.3,-15.0,-15.0,-15
+04_Feedback,confirm,1,Sounds/04_Feedback/cleanpaper_confirm_01.wav,0,"accept, save, buy",321.4,-1.12,-1.0,-15.1,-15.1,-15
+04_Feedback,cancel,1,Sounds/04_Feedback/cleanpaper_cancel_01.wav,0,"back out, close without saving",237.6,-1.08,-1.0,-15.2,-15.2,-15
+04_Feedback,error,1,Sounds/04_Feedback/cleanpaper_error_01.wav,0,"not allowed, wrong input",380.5,-1.6,-1.3,-15.0,-15.0,-15
+04_Feedback,notification,1,Sounds/04_Feedback/cleanpaper_notification_01.wav,0,new message or event,430.0,-1.07,-1.0,-15.1,-15.0,-14
+06_Rewards,coin,1,Sounds/06_Rewards/cleanpaper_coin_01.wav,0,pick up one coin,312.4,-1.31,-1.3,-14.0,-14.0,-14

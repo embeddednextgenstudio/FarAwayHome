@@ -185,6 +185,7 @@ namespace Unity.FPS.Gameplay
         Vector3 m_GroundNormal;
         Vector3 m_CharacterVelocity;
         Vector3 m_LatestImpactSpeed;
+        Jetpack dropJetpack;
         float m_LastTimeJumped = 0f;
         float m_CameraVerticalAngle = 0f;
         float m_FootstepDistanceCounter;
@@ -357,6 +358,7 @@ namespace Unity.FPS.Gameplay
             IsSwimming=swimming;
             if(IsSwimming)
             {
+                if (dropJetpack) dropJetpack.EndJetDrop();
                 HasJumpedThisFrame=false;
                 SetCrouchingState(false,false);
                 UpdateCharacterHeight(false);
@@ -368,6 +370,9 @@ namespace Unity.FPS.Gameplay
             bool wasGrounded = IsGrounded;
             GroundCheck();
 
+            bool assistedLanding = dropJetpack && dropJetpack.DuringJetDrop;
+            if (assistedLanding && (IsGrounded || IsDead)) dropJetpack.EndJetDrop();
+
             // landing
             if (IsGrounded && !wasGrounded)
             {
@@ -375,7 +380,7 @@ namespace Unity.FPS.Gameplay
                 float fallSpeed = -Mathf.Min(CharacterVelocity.y, m_LatestImpactSpeed.y);
                 float fallSpeedRatio = (fallSpeed - MinSpeedForFallDamage) /
                                        (MaxSpeedForFallDamage - MinSpeedForFallDamage);
-                if (RecievesFallDamage && fallSpeedRatio > 0f)
+                if (!assistedLanding && RecievesFallDamage && fallSpeedRatio > 0f)
                 {
                     float dmgFromFall = Mathf.Lerp(FallDamageAtMinSpeed, FallDamageAtMaxSpeed, fallSpeedRatio);
                     m_Health.TakeDamage(dmgFromFall, null);
@@ -401,9 +406,19 @@ namespace Unity.FPS.Gameplay
             HandleCharacterMovement();
         }
 
+        internal void BeginJetDrop(Jetpack jetpack, Vector3 velocity)
+        {
+            ResetEarthGrounding();
+            dropJetpack = jetpack;
+            jetpack.BeginJetDrop();
+            IsGrounded = false;
+            CharacterVelocity = velocity;
+        }
+
         internal void ResetEarthGrounding()
         {
             CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
+            if (dropJetpack) dropJetpack.EndJetDrop();
             IsGrounded = true;
             m_GroundNormal = Vector3.up;
             m_CameraVerticalAngle = 0f;
@@ -570,6 +585,11 @@ namespace Unity.FPS.Gameplay
 
                     // apply the gravity to the velocity
                     CharacterVelocity += Vector3.down * GravityDownForce * Time.deltaTime;
+                    if (dropJetpack && dropJetpack.DuringJetDrop)
+                    {
+                        float descent = Mathf.Max(1f, dropJetpack.MaxDescentSpeed);
+                        CharacterVelocity = new Vector3(CharacterVelocity.x, Mathf.Max(-descent, CharacterVelocity.y), CharacterVelocity.z);
+                    }
                 }
             }
 

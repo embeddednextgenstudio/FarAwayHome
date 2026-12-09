@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
             streetDirector.shadowsStage != ShadowsStage.Rooftop;
         internal static Camera EnvironmentCamera => streetDirector && streetDirector.isActiveAndEnabled &&
             streetDirector.cinema && streetDirector.cinema.enabled ? streetDirector.cinema : null;
-        internal static bool SuppressSurfaceWeather => CarrierViewport.PreviewActive || (streetDirector && streetDirector.isActiveAndEnabled &&
+        internal static bool SuppressSurfaceWeather => CarrierViewport.Active || (streetDirector && streetDirector.isActiveAndEnabled &&
             (streetDirector.orbitalView || streetDirector.freeInSpace || streetDirector.shadowsEarthActive || streetDirector.InsideShadowsVossBase() ||
              streetDirector.phase is Phase.Ascent or Phase.Boarding or Phase.CarrierDeck or Phase.Victory or Phase.OrbitCruise));
         internal static bool PreventsRest(Vector3 position) =>

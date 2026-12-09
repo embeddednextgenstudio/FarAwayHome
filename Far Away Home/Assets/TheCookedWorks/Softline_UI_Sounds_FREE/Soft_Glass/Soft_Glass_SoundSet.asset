@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6eb5a5a4180bb71ca02956f23e7118b, type: 3}
+  m_Name: Soft_Glass_SoundSet
+  m_EditorClassIdentifier: 
+  theme: Soft Glass
+  sounds:
+  - name: button_click
+    group: Buttons
+    use: press and release a button in one sound
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: 662881becf2b31349925418379c9ea87, type: 3}
+  - name: button_hover
+    group: Buttons
+    use: pointer enters a button
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: 348341aaf8df82e48a5019459b36dc83, type: 3}
+  - name: toggle_on
+    group: Controls
+    use: switch turns on (ends on the higher note)
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: f63d2bd34bcbbbe45836bf16621fb1f1, type: 3}
+  - name: tab_switch
+    group: Controls
+    use: change tab or page section
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: 79e68c2381ed27b499bb311d47448465, type: 3}
+  - name: popup_open
+    group: Navigation
+    use: dialog or popup opens
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: 76962ffca691c074caa754f56fa6aae2, type: 3}
+  - name: confirm
+    group: Feedback
+    use: accept, save, buy
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: be0e623834f215e49b886b8b4da1b659, type: 3}
+  - name: cancel
+    group: Feedback
+    use: back out, close without saving
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: f4ead439561a6894f94d7f3497e82332, type: 3}
+  - name: error
+    group: Feedback
+    use: not allowed, wrong input
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: 4df87d6fdfa305542a66f0d94c6c4612, type: 3}
+  - name: notification
+    group: Feedback
+    use: new message or event
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: ad5cb098fdcb6574eaf7266301a7296f, type: 3}
+  - name: coin
+    group: Rewards
+    use: pick up one coin
+    loop: 0
+    variants:
+    - {fileID: 8300000, guid: c4d1f699bb1f70d4ca1d77a8d8b24418, type: 3}

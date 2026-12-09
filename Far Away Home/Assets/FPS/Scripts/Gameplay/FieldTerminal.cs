@@ -167,7 +167,7 @@ namespace FarAwayHome.Gameplay
             if (next == Page.Trails) LoadTrails();
             if (dictation != null) CancelVoice();
             if (next != Page.Phone) { voiceDraft = false; focusDictatedDraft = false; }
-            if(page!=next)FAHRealisticSound.Play(next==Page.Closed?"close":"menu",Vector3.zero,.25f,false);
+            bool opening = page == Page.Closed;
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
             if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress)
             {
@@ -180,7 +180,8 @@ namespace FarAwayHome.Gameplay
             }
             else RestoreMapClock();
             if (page == Page.Map) OpenMap();
-            InterfaceAudio.Play(page == Page.Closed ? InterfaceAudio.Cue.Close : InterfaceAudio.Cue.Navigate);
+            InterfaceAudio.Play(opening ? InterfaceAudio.Cue.Open :
+                page == Page.Closed ? InterfaceAudio.Cue.Close : InterfaceAudio.Cue.Navigate);
         }
 
         void RestoreMapClock()

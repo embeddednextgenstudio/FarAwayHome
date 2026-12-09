@@ -393,13 +393,20 @@ namespace FarAwayHome.Gameplay
             Tint(m_Status, ReadyColor);
         }
 
+        static void DestroyGenerated(Object value)
+        {
+            if (!value) return;
+            if (Application.isPlaying) Destroy(value);
+            else DestroyImmediate(value);
+        }
+
         void OnDestroy()
         {
-            if (m_Water != null && m_Water.clip != null) Destroy(m_Water.clip);
-            if (m_ValveOpen != null) Destroy(m_ValveOpen);
-            if (m_ValveClose != null) Destroy(m_ValveClose);
-            if (m_GlassMaterial != null) Destroy(m_GlassMaterial);
-            if (m_DropletMaterial != null) Destroy(m_DropletMaterial);
+            if (m_Water) DestroyGenerated(m_Water.clip);
+            DestroyGenerated(m_ValveOpen);
+            DestroyGenerated(m_ValveClose);
+            DestroyGenerated(m_GlassMaterial);
+            DestroyGenerated(m_DropletMaterial);
         }
     }
 

@@ -5,7 +5,7 @@ namespace FarAwayHome.Gameplay
 {
     public static class InterfaceAudio
     {
-        public enum Cue { Navigate, Confirm, Close }
+        public enum Cue { Navigate, Confirm, Close, Open, TerminalOpen, TerminalClose, TerminalSuccess }
         static AudioSource output;
         static GameObject library;
         static AudioClip typing;
@@ -47,7 +47,13 @@ namespace FarAwayHome.Gameplay
         {
             if (!library) library = Resources.Load<GameObject>("WorldAdditions/interface-audio");
             if (!library) return;
-            string name = cue == Cue.Navigate ? "Snap" : cue == Cue.Confirm ? "Chime" : "End";
+            string name = cue switch
+            {
+                Cue.Navigate => "Snap",
+                Cue.Confirm => "Chime",
+                Cue.Close => "End",
+                _ => cue.ToString()
+            };
             var sound = library.transform.Find(name)?.GetComponent<AudioSource>()?.clip;
             if (!sound) return;
             Output().PlayOneShot(sound, cue == Cue.Navigate ? .35f : .55f);

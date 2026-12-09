@@ -8,7 +8,9 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         static readonly string[] HubItems={"Weapon Shop", "Wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress"};
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress", "Music"};
+        static string HubLabel(int index) => HubItems[index] == "Music"
+            ? (GameMusic.Enabled ? "Music · On" : "Music · Off") : HubItems[index];
         static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
         static readonly float[] TimeHours = { 6f, 12f, 18f, 0f };
         public static event System.Action OpenOptionsRequested;
@@ -152,6 +154,7 @@ namespace FarAwayHome.Gameplay
             {
                 case 0: wardrobeSelection = 0; wardrobeNotice = null; SetPage(Page.Wardrobe); break;
                 case 16: hubSelection = 0; SetPage(Page.Progress); break;
+                case 17: GameMusic.Enabled = !GameMusic.Enabled; InterfaceAudio.Play(InterfaceAudio.Cue.Confirm); break;
                 case 15: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
                 case 1: SetPage(Page.Map); break;
                 case 2: SetPage(Page.Phone); break;
@@ -376,8 +379,8 @@ namespace FarAwayHome.Gameplay
             {
                 for (int i = 0; i < HubItems.Length; i++)
                 {
-                    var tile = new Rect(34f + i % 2 * 468f, 94f + i / 2 * 53f, 447f, 47f);
-                    if (GUI.Button(tile, HubItems[i], i == hubSelection ? hubSelected : hubButton))
+                    var tile = new Rect(34f + i % 2 * 468f, 94f + i / 2 * 48f, 447f, 42f);
+                    if (GUI.Button(tile, HubLabel(i), i == hubSelection ? hubSelected : hubButton))
                     {
                         ActivateHubItem(i);
                         break;
@@ -390,7 +393,7 @@ namespace FarAwayHome.Gameplay
             int count=contextual?hubChoices.Count:HubItems.Length;
             for(int i=0;i<count;i++)
             {
-                string label=contextual?hubChoices[i].Label:HubItems[i];
+                string label=contextual?hubChoices[i].Label:HubLabel(i);
                 if(GUI.Button(new Rect(32,102+i*61,640,50),label,i==hubSelection?hubSelected:hubButton))
                 { ActivateHubItem(i); break; }
             }

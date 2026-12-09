@@ -20,16 +20,25 @@ namespace FarAwayHome.Gameplay
         bool prompt;
         bool recruited;
         bool restoring;
+        internal bool ManagedByCarrier;
+        internal System.Action ReturnedToCarrier;
+
+        internal CompanionBedSleep RestoreCarrierRecruit()
+        {
+            restoring = true;
+            try { return Recruit(); }
+            finally { restoring = false; }
+        }
         void Start()
         {
             // Preserve old save flags, but event roles stay at their venue and
             // excess legacy contacts remain civilians instead of spawning an unlimited squad.
-            if(PlayerPrefs.GetInt("FarAwayHome.Recruit."+ResidentId,0)==1){restoring=true;try{Recruit();}finally{restoring=false;}}
+            if(!ManagedByCarrier && PlayerPrefs.GetInt("FarAwayHome.Recruit."+ResidentId,0)==1){restoring=true;try{Recruit();}finally{restoring=false;}}
         }
 
         void Update()
         {
-            if(!Female||recruited)return;
+            if(ManagedByCarrier||!Female||recruited)return;
             if(Time.timeScale<=0||HomeCompanionComputer.CapturesInput||PhotoMode.CapturesInput||
                 FieldTerminal.CapturesInput||Social.SocialWorld.CapturesInput)
             {
@@ -97,7 +106,7 @@ namespace FarAwayHome.Gameplay
             go.SetActive(true);
             animator.Rebind();animator.Update(0);
             var origin=go.AddComponent<RecruitedCompanionOrigin>();origin.Source=this;
-            if(NavMesh.SamplePosition(go.transform.position,out var point,1f,NavMesh.AllAreas))
+            if(!ManagedByCarrier && NavMesh.SamplePosition(go.transform.position,out var point,1f,NavMesh.AllAreas))
             {
                 go.transform.position=point.position;agent.enabled=true;
             }
@@ -112,10 +121,12 @@ namespace FarAwayHome.Gameplay
             recruited=false;prompt=false;
             PlayerPrefs.SetInt("FarAwayHome.Recruit."+ResidentId,0);PlayerPrefs.Save();
             gameObject.SetActive(true);
+            ReturnedToCarrier?.Invoke();
         }
 
         void OnGUI()
         {
+            if (ManagedByCarrier) return;
             if(response!=null&&Time.unscaledTime<responseUntil&&!PhotoMode.CapturesInput)
                 GUI.Box(new Rect((Screen.width-650)*.5f,Screen.height*.76f,650,56),response);
             if(prompt&&!recruited&&Female)GUI.Box(new Rect((Screen.width-360)*.5f,Screen.height*.68f,360,32),

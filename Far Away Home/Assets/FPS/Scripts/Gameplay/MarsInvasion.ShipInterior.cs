@@ -9,6 +9,7 @@ namespace FarAwayHome.Gameplay
     {
         const string ShipScenePath = "Assets/ShipInterior.unity";
         AsyncOperation shipInteriorLoad;
+        CarrierAmbientMusic carrierMusic;
         Scene shipInteriorScene, spaceFlightScene;
         Transform shipHelm, shipNavigation, shipOperationsNavigation, shuttleBoarding;
         Vector3 shipReturnPosition;
@@ -200,18 +201,20 @@ namespace FarAwayHome.Gameplay
                 }
 
                 CarrierSharedShower.Install(root.transform);
+                CarrierChartHolograms.Install(root.transform);
                 shipInteriorScene = interior;
+                carrierMusic = CarrierAmbientMusic.Install(root.transform, this);
                 shuttleOnDeck = false;
                 airlockEntryQueued = false;
                 aboardShip = true;
                 PhotoMode.CloseForCinematic();
                 BringCarrierCrew(root.transform, shipReturnPosition);
+                CarrierCrewContact.BoardAll(transform, root.transform, player);
                 var chamber = root.transform.Find("Boarding Airlock/Inbound arrival");
                 var entry = chamber ? chamber : shuttleBoarding ? shuttleBoarding : shipHelm;
                 session.TravelOnMars(entry.position, entry.rotation);
                 player.ResetEarthGrounding();
-                var recreation = root.transform.Find("Recreation");
-                if (recreation) recreation.gameObject.AddComponent<CarrierRecreation>().Install(player);
+                CarrierRecreation.InstallOnShip(root.transform, player);
                 var fitnessRoom = root.transform.Find("Fitness");
                 if (fitnessRoom)
                 {
@@ -242,8 +245,7 @@ namespace FarAwayHome.Gameplay
                     ambience.volume = .19f;
                     ambience.Play();
                 }
-                if (travelCarrier && freeOrbit)
-                    root.AddComponent<CarrierViewport>().Connect(player.PlayerCamera, travelCarrier, freeOrbit.transform, OrbitalLayer);
+                root.AddComponent<CarrierViewport>().Connect(player.PlayerCamera);
             };
         }
 
@@ -313,6 +315,9 @@ namespace FarAwayHome.Gameplay
 
         void UnloadShipInterior()
         {
+            if (carrierMusic) carrierMusic.enabled = false;
+            carrierMusic = null;
+            CarrierCrewContact.LeaveAll(transform, shipReturnPosition);
             if (carrierLeisure) carrierLeisure.Release(stow: true);
             carrierLeisure = null;
             if (shipInteriorScene.IsValid() && shipInteriorScene.isLoaded)

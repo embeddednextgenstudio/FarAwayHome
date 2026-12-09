@@ -16,7 +16,14 @@ namespace FarAwayHome.Gameplay
         Transform danceRoom;
         internal Transform DanceFloor { get; private set; }
 
-        internal void Install(PlayerCharacterController traveler)
+        internal static void InstallOnShip(Transform ship, PlayerCharacterController traveler)
+        {
+            var recreation = ship.Find("Recreation");
+            if (recreation && !recreation.TryGetComponent<CarrierRecreation>(out _))
+                recreation.gameObject.AddComponent<CarrierRecreation>().Install(traveler);
+        }
+
+        void Install(PlayerCharacterController traveler)
         {
             player = traveler;
             HomeArcade source = null;

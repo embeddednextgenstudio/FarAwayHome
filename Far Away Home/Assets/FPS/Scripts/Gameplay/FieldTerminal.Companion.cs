@@ -23,7 +23,7 @@ namespace FarAwayHome.Gameplay
         CompanionBedSleep ViewedCompanion => companionIndex >= 0 && companionIndex < visibleCompanions.Count
             ? visibleCompanions[companionIndex] : null;
 
-        void OpenCompanionMenu()
+        internal void OpenCompanionMenu()
         {
             visibleCompanions.Clear();
             var active = CompanionBedSleep.CommandOwner;

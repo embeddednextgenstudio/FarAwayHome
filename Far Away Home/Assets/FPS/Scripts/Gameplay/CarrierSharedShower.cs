@@ -5,6 +5,8 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class CarrierSharedShower : MonoBehaviour
     {
+        static readonly Vector3 OriginalTray = new(3.46f, .033203125f, 4.2703133f);
+        static readonly Vector3 OriginalHead = new(3.46f, 2.3583984f, 5.1609383f);
         Material glass;
 
         internal static void Install(Transform ship)
@@ -22,6 +24,19 @@ namespace FarAwayHome.Gameplay
             var cabin = new GameObject("Shared walk-in shower").AddComponent<CarrierSharedShower>();
             cabin.transform.SetParent(room, false);
             cabin.Build(deck, trim);
+            var position = oldTray.localPosition;
+            var rotation = oldTray.localRotation;
+            var head = room.Find("Shower head");
+            if ((position - OriginalTray).sqrMagnitude < .000001f &&
+                Quaternion.Angle(rotation, Quaternion.identity) < .01f && head)
+            {
+                // Older layouts were edited by moving the visible head in the scene.
+                position += Vector3.ProjectOnPlane(head.localPosition - OriginalHead, Vector3.up);
+            }
+
+            // The authored tray is the placement anchor. Its tiny prefab mesh is replaced
+            // by the walk-in pan and screen, preserving the saved room-space pose.
+            cabin.transform.SetLocalPositionAndRotation(position - rotation * OriginalTray, rotation);
             oldTray.gameObject.SetActive(false);
         }
 

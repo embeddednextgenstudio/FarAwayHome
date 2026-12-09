@@ -291,13 +291,14 @@ namespace FarAwayHome.Gameplay
                 }else FindAnyObjectByType<FreeRoamSession>()?.Notify("Docking unavailable.");
                 return;
             }
+            if (Time.timeScale <= 0f || PhotoMode.IsActive) return;
             if (!freeInSpace && Time.unscaledTime - freeJetStart > .5f &&
-                (keys?.eKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true))
+                (keys?.eKey.wasPressedThisFrame == true || keys?.fKey.wasPressedThisFrame == true ||
+                 pad?.buttonWest.wasPressedThisFrame == true))
             {
-                EndFreeJet();
+                TryPlanetaryJetDrop(false);
                 return;
             }
-            if(Time.timeScale<=0f||PhotoMode.IsActive)return;
             float dt=Mathf.Min(.05f,Time.deltaTime);
             var steer=pad!=null?pad.rightStick.ReadValue():Vector2.zero;
             if(keys!=null){
@@ -774,7 +775,7 @@ namespace FarAwayHome.Gameplay
             freeJet.rotation=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
-        void EndFreeJet(bool docked=false)
+        void EndFreeJet(bool docked=false, bool returnToBoardingPoint=true)
         {
             LeaveShipInterior();
             padLaunchStarted = -1f;
@@ -789,9 +790,9 @@ namespace FarAwayHome.Gameplay
             if(freeJet)Destroy(freeJet.gameObject);
             freeJet=null;
             ReleaseCamera();
-            // Return to the verified boarding position rather than risk landing inside a roof.
+            // Normal cancellation returns to the boarding location.
             var session=GetComponent<FreeRoamSession>();
-            if(!docked&&session&&player&&!player.IsDead){session.TravelOnMars(freeJetOrigin,freeJetFacing);SonyaRescue.Arrive(player.transform.position);}
+            if(returnToBoardingPoint&&!docked&&session&&player&&!player.IsDead){session.TravelOnMars(freeJetOrigin,freeJetFacing);SonyaRescue.Arrive(player.transform.position);}
         }
         void TickFreeDock()
         {
@@ -875,7 +876,7 @@ namespace FarAwayHome.Gameplay
             {
                 string controls = freeInSpace
                     ? "I / Y: board carrier   |   J / D-pad Down: Earth   |   N / D-pad Right: destinations   |   L / D-pad Up: arm"
-                    : "Climb to 650 m to enter space   |   Shift / LB: boost   |   Ctrl / LT: brake   |   E / X: exit flight";
+                    : "Climb to 650 m to enter space   |   Shift / LB: boost   |   Ctrl / LT: brake   |   E / X: jetpack exit";
                 ReadableGameText.DrawNotice(controls, .92f);
             }
         }

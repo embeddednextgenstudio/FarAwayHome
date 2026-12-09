@@ -21,6 +21,8 @@ namespace FarAwayHome.Gameplay
             public System.Collections.Generic.List<AllyWallet> allyCredits = new();
             public System.Collections.Generic.List<string> keepWaterClothes = new();
             public bool ownPlayerJacket, ownAllyClothes, maximeStaysOnCarrier;
+            public string carrierSpouse;
+            public System.Collections.Generic.List<string> carrierRecruits = new();
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
         }

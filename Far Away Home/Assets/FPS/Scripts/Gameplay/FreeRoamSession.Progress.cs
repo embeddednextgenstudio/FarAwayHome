@@ -122,7 +122,11 @@ namespace FarAwayHome.Gameplay
             }
 
             previewSuite = suite;
-            root.gameObject.AddComponent<CarrierViewport>().ConnectPreview(Player.PlayerCamera);
+            CarrierRecreation.InstallOnShip(root, Player);
+            CarrierCrewContact.BoardAll(root, root, Player);
+            CarrierChartHolograms.Install(root);
+            CarrierAmbientMusic.Install(root, null);
+            root.gameObject.AddComponent<CarrierViewport>().Connect(Player.PlayerCamera);
             var room = suite.transform;
             PutPlayerAtPreviewMark(room);
             maxime.gameObject.SetActive(true);
