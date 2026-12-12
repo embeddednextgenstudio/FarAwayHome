@@ -1,4 +1,4 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,7 +21,12 @@ namespace Unity.FPS.UI
         void Awake()
         {
             m_Jetpack = FindAnyObjectByType<Jetpack>();
-            DebugUtility.HandleErrorIfNullFindObject<Jetpack, JetpackCounter>(m_Jetpack, this);
+            if (!m_Jetpack || !MainCanvasGroup || !JetpackFillImage || !FillBarColorChange)
+            {
+                if (MainCanvasGroup) MainCanvasGroup.gameObject.SetActive(false);
+                enabled = false;
+                return;
+            }
 
             FillBarColorChange.Initialize(1f, 0f);
         }

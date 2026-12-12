@@ -13,13 +13,15 @@ namespace FarAwayHome.Gameplay
         {
             var scene = SceneManager.GetActiveScene();
             if (scene.path != InteriorPath) return;
-            foreach (var camera in FindObjectsByType<Camera>())
-                if (camera.isActiveAndEnabled && camera.targetTexture == null && camera.targetDisplay == 0) return;
-
             foreach (var root in scene.GetRootGameObjects())
             {
                 if (root.name != "Ship Interior") continue;
-                CreateCamera(root.transform);
+                if (!ShipInteriorThirdPersonController.TryStartPreview(scene, root.transform))
+                {
+                    foreach (var camera in FindObjectsByType<Camera>())
+                        if (camera.isActiveAndEnabled && camera.targetTexture == null && camera.targetDisplay == 0) return;
+                    CreateCamera(root.transform);
+                }
                 CarrierRecreation.InstallOnShip(root.transform, null);
                 CarrierSharedShower.Install(root.transform);
                 CarrierChartHolograms.Install(root.transform);

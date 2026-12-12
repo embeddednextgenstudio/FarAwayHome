@@ -1,9 +1,0 @@
-{
-  "name": "realistic-nude-female",
-  "label": "Maxime",
-  "models": [
-    "realistic-nude-female\\source\\Realistic Female.fbx"
-  ],
-  "developmentOnly": true,
-  "status": "Original-mesh repair; preserve existing catalog entry and voice profile"
-}

@@ -9,8 +9,12 @@ namespace FarAwayHome.Gameplay
     {
         static readonly string[] HubItems={"Weapon Shop", "Wardrobe", "Map & missions", "Messages", "Trails",
             "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress", "Music"};
-        static string HubLabel(int index) => HubItems[index] == "Music"
-            ? (GameMusic.Enabled ? "Music · On" : "Music · Off") : HubItems[index];
+        internal bool PrisonPreviewMenu { get; set; }
+        static readonly int[] PrisonHubItems = { 2, 8, 9, 10, 16, 17, 18 };
+        int HubItemCount => PrisonPreviewMenu ? PrisonHubItems.Length : HubItems.Length;
+        int HubItemIndex(int index) => PrisonPreviewMenu ? PrisonHubItems[index] : index;
+        string HubLabel(int index) => HubItems[HubItemIndex(index)] == "Music"
+            ? (GameMusic.Enabled ? "Music · On" : "Music · Off") : HubItems[HubItemIndex(index)];
         static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
         static readonly float[] TimeHours = { 6f, 12f, 18f, 0f };
         public static event System.Action OpenOptionsRequested;
@@ -94,7 +98,7 @@ namespace FarAwayHome.Gameplay
                     SaveAction(saveSelection, saveLoading || saveSelection == 6);
                 return true;
             }
-            int count=page==Page.Hub ? HubItems.Length : page==Page.ContextChoices ? hubChoices.Count :
+            int count=page==Page.Hub ? HubItemCount : page==Page.ContextChoices ? hubChoices.Count :
                 page==Page.TimeOfDay ? TimeNames.Length : page==Page.Progress ? 3 : ControlNames.Length;
             if(count==0) return true;
             int vertical = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
@@ -145,6 +149,7 @@ namespace FarAwayHome.Gameplay
                     bindingNotice="Press the new button · Escape / B to cancel";
                 return;
             }
+            if (page == Page.Hub) index = HubItemIndex(index);
             if (index == 0)
             {
                 OpenWeaponShop();
@@ -377,7 +382,7 @@ namespace FarAwayHome.Gameplay
             }
             if (page == Page.Hub)
             {
-                for (int i = 0; i < HubItems.Length; i++)
+                for (int i = 0; i < HubItemCount; i++)
                 {
                     var tile = new Rect(34f + i % 2 * 468f, 94f + i / 2 * 48f, 447f, 42f);
                     if (GUI.Button(tile, HubLabel(i), i == hubSelection ? hubSelected : hubButton))
@@ -390,7 +395,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             bool contextual=page==Page.ContextChoices;
-            int count=contextual?hubChoices.Count:HubItems.Length;
+            int count=contextual?hubChoices.Count:HubItemCount;
             for(int i=0;i<count;i++)
             {
                 string label=contextual?hubChoices[i].Label:HubLabel(i);

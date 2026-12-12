@@ -17,7 +17,9 @@ namespace FarAwayHome.Gameplay
                 FreeRoamSession.MissionTwoUnlocked ? "Start Mission 02 · Shadows of Earth" :
                 "Mission 02 · Complete Invasion to unlock";
 
-            string[] actions = { shadows, preview ? "Return to title from preview" : "Dev Preview · Carrier private-room cutscene", "Back to Player Menu" };
+            string[] actions = PrisonPreviewMenu
+                ? new[] { "Mission 02 · Orbital Prison preview", "Return to title and campaign menu", "Back to Player Menu" }
+                : new[] { shadows, preview ? "Return to title from preview" : "Dev Preview · Carrier private-room cutscene", "Back to Player Menu" };
             for (int i = 0; i < actions.Length; i++)
                 if (GUI.Button(new Rect(35, 151 + i * 75, 920, 60), actions[i], i == hubSelection ? hubSelected : hubButton))
                 {
@@ -30,6 +32,12 @@ namespace FarAwayHome.Gameplay
         void ActivateProgress(int choice)
         {
             if (choice == 2) { SetPage(Page.Hub); return; }
+            if (PrisonPreviewMenu)
+            {
+                SetPage(Page.Closed);
+                if (choice == 1) UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("IntroMenu");
+                return;
+            }
             var session = FindAnyObjectByType<FreeRoamSession>();
             if (!session) return;
             if (choice == 0)
