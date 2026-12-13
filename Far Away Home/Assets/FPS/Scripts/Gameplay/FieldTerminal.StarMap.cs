@@ -25,7 +25,8 @@ namespace FarAwayHome.Gameplay
         {
             var session = FindAnyObjectByType<FreeRoamSession>();
             if (!session || session.Player != Player) return;
-            string current = EarthDistrict.ForPlayer(Player) ? MarsInvasion.EarthDistrictSite :
+            string current = session.PrisonMission && session.PrisonMission.OnRescueCarrier ? MarsInvasion.CarrierSite :
+                EarthDistrict.ForPlayer(Player) ? MarsInvasion.EarthDistrictSite :
                 MarsInvasion.IsTravelCarrierWalker(Player) ? MarsInvasion.CarrierSite :
                 SidonSurface.Contains(Player.transform.position) ? "sidon-valley" :
                 OrbitalStationHub.Contains(Player.transform.position) ? OrbitalStationHub.SiteId :
@@ -38,6 +39,8 @@ namespace FarAwayHome.Gameplay
         {
             if (!Player || !Player.isActiveAndEnabled || Player.IsDead || UsingMountedView || Player.PickupSeat)
                 return "Disembark before travelling.";
+            var prison = OrbitalPrisonWalkthrough.CampaignPrison;
+            if (prison) return prison.OnRescueCarrier ? "Return to Mars from the carrier helm." : "Finish the rescue before departing.";
             if (MarsInvasion.CapturesInput || MarsInvasion.PreventsRest(Player.transform.position))
                 return "Clear the current battle before travelling.";
             if ((destination is MarsInvasion.EarthDistrictSite or MarsInvasion.CarrierSite or MarsInvasion.MoonSite) &&

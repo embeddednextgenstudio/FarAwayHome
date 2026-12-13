@@ -11,10 +11,12 @@ namespace FarAwayHome.Gameplay
             "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress", "Music"};
         internal bool PrisonPreviewMenu { get; set; }
         static readonly int[] PrisonHubItems = { 2, 8, 9, 10, 16, 17, 18 };
+        bool UsesPrisonMusic => PrisonPreviewMenu ||
+            (OrbitalPrisonWalkthrough.CampaignTransportActive && !OrbitalPrisonWalkthrough.CampaignPrison.OnRescueCarrier);
         int HubItemCount => PrisonPreviewMenu ? PrisonHubItems.Length : HubItems.Length;
         int HubItemIndex(int index) => PrisonPreviewMenu ? PrisonHubItems[index] : index;
         string HubLabel(int index) => HubItems[HubItemIndex(index)] == "Music"
-            ? (GameMusic.Enabled ? "Music · On" : "Music · Off") : HubItems[HubItemIndex(index)];
+            ? ((UsesPrisonMusic ? OrbitalPrisonWalkthrough.PrisonMusicEnabled : GameMusic.Enabled) ? "Music · On" : "Music · Off") : HubItems[HubItemIndex(index)];
         static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
         static readonly float[] TimeHours = { 6f, 12f, 18f, 0f };
         public static event System.Action OpenOptionsRequested;
@@ -159,7 +161,11 @@ namespace FarAwayHome.Gameplay
             {
                 case 0: wardrobeSelection = 0; wardrobeNotice = null; SetPage(Page.Wardrobe); break;
                 case 16: hubSelection = 0; SetPage(Page.Progress); break;
-                case 17: GameMusic.Enabled = !GameMusic.Enabled; InterfaceAudio.Play(InterfaceAudio.Cue.Confirm); break;
+                case 17:
+                    if (UsesPrisonMusic) OrbitalPrisonWalkthrough.PrisonMusicEnabled = !OrbitalPrisonWalkthrough.PrisonMusicEnabled;
+                    else GameMusic.Enabled = !GameMusic.Enabled;
+                    InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
+                    break;
                 case 15: inventoryPane = 0; inventoryMessage = null; SetPage(Page.Inventory); break;
                 case 1: SetPage(Page.Map); break;
                 case 2: SetPage(Page.Phone); break;
@@ -177,7 +183,12 @@ namespace FarAwayHome.Gameplay
                 case 9: SetPage(Page.Closed); PhotoMode.OpenFromMenu(Player); break;
                 case 14: hubSelection = 0; SetPage(Page.TimeOfDay); break;
                 case 13: SetPage(Page.Closed); GenesisLabMission.Launch(Player); break;
-                case 12: SetPage(Page.Closed); MarsInvasion.CallFreeRoamFighter(); break;
+                case 12:
+                    SetPage(Page.Closed);
+                    if (OrbitalPrisonWalkthrough.CampaignTransportActive)
+                        FindAnyObjectByType<FreeRoamSession>()?.Notify("Launch from open ground. Use the carrier helm to return to Mars.");
+                    else MarsInvasion.CallFreeRoamFighter();
+                    break;
                 case 11: saveSelection = 0; saveLoading = false; saveNotice = null; pendingLoad = -1; SetPage(Page.SaveLoad); break;
                 case 10:
                     var designer = CompanionComputer ? CompanionComputer : FindAnyObjectByType<HomeCompanionComputer>();
@@ -299,7 +310,9 @@ namespace FarAwayHome.Gameplay
         void DrawSaveLoad()
         {
             var session = FindAnyObjectByType<FreeRoamSession>();
-            GUI.Label(new Rect(32,83,930,35), "Autosave every 8 seconds · Manual slots are separate", body);
+            GUI.Label(new Rect(32,83,930,35), session && session.PrisonMission
+                ? "Mission checkpoints · Prison arrival or carrier bridge"
+                : "Autosave every 8 seconds · Manual slots are separate", body);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && session && session.CanManageSaves;
             for (int i = 0; i < 7; i++)

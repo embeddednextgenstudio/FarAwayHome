@@ -24,12 +24,32 @@ namespace FarAwayHome.Gameplay
         PlayerInputHandler input;
         PlayerWeaponsManager weapons;
         CharacterController motor;
+        GameObject gameplayManager, gameplayHud;
+        const float CampaignPrisonX = 12000f;
+        Vector3 missionOrigin;
+        FreeRoamSession campaignSession;
+        MainHubFemaleSoldierCompanion campaignMaxime;
+        CameraClearFlags oldClearFlags;
+        Color oldBackground;
+        Skybox oldSkybox;
+        Material oldSkyMaterial;
+        bool oldSkyEnabled;
+        CarrierViewport rescueViewport;
+        GameFlowManager campaignFlow;
+        bool oldFreeRoam;
+        readonly System.Collections.Generic.List<AudioSource> windSources = new();
+
+        internal static OrbitalPrisonWalkthrough CampaignPrison { get; private set; }
+        internal bool OnRescueCarrier => extractionComplete;
+        internal static bool CampaignTransportActive => CampaignPrison;
+
+        Vector3 PrisonPoint(Vector3 localPosition) => missionOrigin + localPosition;
         CursorLockMode previousLock;
         bool previousCursor;
 
         void Awake()
         {
-            // Campaign traversal will bring its own player when it loads this level additively.
+            // The additive campaign entry binds the existing player after the scene has loaded.
             var activeScene = SceneManager.GetActiveScene();
             bool canPreview = gameObject.scene == activeScene;
 #if UNITY_EDITOR
@@ -64,15 +84,15 @@ namespace FarAwayHome.Gameplay
             }
 
 
-            var manager = Instantiate(GameManagerPrefab);
-            foreach (var source in manager.GetComponentsInChildren<AudioSource>(true))
+            gameplayManager = Instantiate(GameManagerPrefab);
+            foreach (var source in gameplayManager.GetComponentsInChildren<AudioSource>(true))
             {
                 if (source.resource is not AudioClip ambience || ambience.name != "Wind Ambience") continue;
                 source.playOnAwake = false;
                 source.Stop();
                 source.enabled = false;
             }
-            manager.GetComponent<GameFlowManager>().FreeRoam = true;
+            gameplayManager.GetComponent<GameFlowManager>().FreeRoam = true;
             if (!FindAnyObjectByType<EventSystem>())
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -81,37 +101,141 @@ namespace FarAwayHome.Gameplay
             motor = instance.GetComponent<CharacterController>();
             input = instance.GetComponent<PlayerInputHandler>();
             weapons = instance.GetComponent<PlayerWeaponsManager>();
+            var health = instance.GetComponent<Health>();
+            health.MaxHealth = Mathf.Max(health.MaxHealth, 500f);
+            health.Restore(health.MaxHealth);
+            if (!instance.GetComponent<MainHubPlayerShield>()) instance.AddComponent<MainHubPlayerShield>();
             // The Microgame prefab's original weapon reference is not the campaign loadout.
             weapons.StartingWeapons.Clear();
-            if (Carbine) weapons.StartingWeapons.Add(Carbine);
-            if (Sidearm) weapons.StartingWeapons.Add(Sidearm);
 
-            if (View)
-            {
-                player.PlayerCamera.clearFlags = View.clearFlags;
-                player.PlayerCamera.backgroundColor = View.backgroundColor;
-                if (ReviewLight)
-                {
-                    ReviewLight.transform.SetParent(player.PlayerCamera.transform, false);
-                    ReviewLight.transform.localPosition = Vector3.zero;
-                    ReviewLight.transform.localRotation = Quaternion.identity;
-                }
-                View.gameObject.SetActive(false);
-            }
+
+            BindPrisonView();
             if (!FieldTerminal.Instance)
             {
                 var terminal = instance.AddComponent<FieldTerminal>();
                 terminal.Player = player;
                 terminal.PrisonPreviewMenu = true;
             }
-            Instantiate(HudPrefab);
+            gameplayHud = Instantiate(HudPrefab);
             BuildPrisonEncounters();
+            StartCoroutine(EquipPrisonLoadout());
+        }
+
+        internal bool AttachCampaign(FreeRoamSession session, bool restoreCarrier)
+        {
+            if (player || CampaignPrison || !session || !session.Player) return false;
+            var scene = gameObject.scene;
+            var prison = System.Array.Find(scene.GetRootGameObjects(), item => item.name.StartsWith("Orbital Prison |"));
+            if (!prison || !prison.transform.Find("03 Detention atrium | three levels") ||
+                !prison.transform.Find("04 Isolation and Kai") || !SceneManager.SetActiveScene(scene)) return false;
+
+            campaignSession = session;
+            CampaignPrison = this;
+            campaignFlow = FindAnyObjectByType<GameFlowManager>();
+            if (campaignFlow)
+            {
+                oldFreeRoam = campaignFlow.FreeRoam;
+                campaignFlow.FreeRoam = true;
+            }
+            var origin = new Vector3(CampaignPrisonX, 0, 0);
+            foreach (var root in scene.GetRootGameObjects()) root.transform.position += origin;
+            missionOrigin = origin;
+
+            player = session.Player;
+            motor = player.GetComponent<CharacterController>();
+            weapons = player.GetComponent<PlayerWeaponsManager>();
+            input = player.GetComponent<PlayerInputHandler>();
+            gameplayHud = GameObject.Find("GameHUD");
+            var camera = player.PlayerCamera;
+            oldClearFlags = camera.clearFlags;
+            oldBackground = camera.backgroundColor;
+            oldSkybox = camera.GetComponent<Skybox>();
+            if (oldSkybox)
+            {
+                oldSkyMaterial = oldSkybox.material;
+                oldSkyEnabled = oldSkybox.enabled;
+            }
+            previousLock = Cursor.lockState;
+            previousCursor = Cursor.visible;
+            BindPrisonView();
+            foreach (var source in FindObjectsByType<AudioSource>())
+            {
+                if (source.mute || source.resource is not AudioClip ambience || ambience.name != "Wind Ambience") continue;
+                source.mute = true;
+                windSources.Add(source);
+            }
+            foreach (var companion in FindObjectsByType<MainHubFemaleSoldierCompanion>())
+            {
+                if (!MaximeVoice.IsMaxime(companion) ||
+                    !companion.TryGetComponent<CompanionBedSleep>(out var activity) ||
+                    activity.IsSeparated || activity.VehicleSeated ||
+                    !companion.TryGetComponent<Health>(out var health) || health.CurrentHealth <= 0f) continue;
+                campaignMaxime = companion;
+                break;
+            }
+
+            enabled = true;
+            ResetToDock();
+            Physics.SyncTransforms();
+            BuildPrisonEncounters(startIntro: !restoreCarrier);
+            if (restoreCarrier) StartCoroutine(RestoreRescueCarrier());
+            return true;
+        }
+
+        void BindPrisonView()
+        {
+            if (!View) return;
+            player.PlayerCamera.clearFlags = View.clearFlags;
+            player.PlayerCamera.backgroundColor = View.backgroundColor;
+            View.enabled = false;
+            if (View.TryGetComponent<AudioListener>(out var listener)) listener.enabled = false;
+            if (!ReviewLight) return;
+            ReviewLight.enabled = false;
+            ReviewLight.transform.SetParent(player.PlayerCamera.transform, false);
+            ReviewLight.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            ReviewLight.gameObject.SetActive(true);
+        }
+
+        internal void ReleaseCampaign()
+        {
+            if (CampaignPrison == this) CampaignPrison = null;
+            if (rescueViewport) rescueViewport.enabled = false;
+            if (campaignFlow) campaignFlow.FreeRoam = oldFreeRoam;
+            if (ReviewLight) Destroy(ReviewLight.gameObject);
+            foreach (var source in windSources)
+                if (source) source.mute = false;
+            windSources.Clear();
+            if (campaignMaxime && !campaignMaxime.gameObject.activeSelf) campaignMaxime.gameObject.SetActive(true);
+            if (!player) return;
+            var view = player.PlayerCamera;
+            view.clearFlags = oldClearFlags;
+            view.backgroundColor = oldBackground;
+            if (oldSkybox)
+            {
+                oldSkybox.material = oldSkyMaterial;
+                oldSkybox.enabled = oldSkyEnabled;
+            }
+            else if (view.TryGetComponent<Skybox>(out var sky))
+            {
+                sky.enabled = false;
+                Destroy(sky);
+            }
+            campaignSession = null;
+        }
+
+        System.Collections.IEnumerator EquipPrisonLoadout()
+        {
+            yield return null;
+            if (FreeRoamSession.RestorePreviewWeapons(weapons)) yield break;
+            if (Carbine && !weapons.HasWeapon(Carbine)) weapons.AddWeapon(Carbine);
+            if (Sidearm && !weapons.HasWeapon(Sidearm)) weapons.AddWeapon(Sidearm);
+            weapons.SwitchWeapon(true);
         }
 
         void Update()
         {
             if (!player) return;
-            if (player.IsDead || player.transform.position.y < -12f)
+            if (player.IsDead || player.transform.position.y < transform.position.y - 12f)
             {
                 ResetToDock();
                 return;
@@ -121,10 +245,17 @@ namespace FarAwayHome.Gameplay
             UpdatePrisonSecurity();
             if (player.IsDead) return;
             var keys = Keyboard.current;
-            if (keys == null || !input.CanProcessInput() || input.ActivityCapturesInput) return;
+            if (!input.CanProcessInput() || input.ActivityCapturesInput) return;
+            if (!campaignSession && input.Pressed(UnifiedControl.Gadget) && player.TryGetComponent<MainHubPlayerShield>(out var shield))
+            {
+                var partner = extractionMaxime ? extractionMaxime.GetComponent<MainHubPlayerShield>() : null;
+                if (!shield.DeployForTeam(partner)) PrisonNote("Shield is recharging.");
+            }
+            if (keys == null) return;
+            if (extractionComplete) return;
             if (keys.bKey.wasPressedThisFrame && MainPower) MainPower.SetActive(!MainPower.activeSelf);
             if (keys.nKey.wasPressedThisFrame && ReviewLight) ReviewLight.enabled = !ReviewLight.enabled;
-            if (keys.f6Key.wasPressedThisFrame) ResetToDock();
+            if (!campaignSession && keys.f6Key.wasPressedThisFrame) ResetToDock();
         }
 
         void ResetToDock()
@@ -144,6 +275,7 @@ namespace FarAwayHome.Gameplay
         void OnDestroy()
         {
             DisposePrisonEncounters();
+            if (CampaignPrison == this) ReleaseCampaign();
             if (!player) return;
             Cursor.lockState = previousLock;
             Cursor.visible = previousCursor;

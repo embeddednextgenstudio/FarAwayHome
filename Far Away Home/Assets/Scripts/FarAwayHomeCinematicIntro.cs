@@ -205,7 +205,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         {
             if (keyboard?.digit2Key.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true)
             {
-                LaunchShadows(FreeRoamSession.HasShadowsCheckpoint);
+                LaunchOrbitalPrison();
                 return;
             }
             if (keyboard?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
@@ -288,7 +288,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void StartChapter(int index)
     {
-        if (index == Chapters.Length) { LaunchShadows(FreeRoamSession.HasShadowsCheckpoint); return; }
+        if (index == Chapters.Length) { LaunchOrbitalPrison(); return; }
         if (index == Chapters.Length + 1)
         {
             if (m_Loading) return;
@@ -382,13 +382,13 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         }
     }
 
-    void LaunchShadows(bool resume)
+    void LaunchOrbitalPrison()
     {
         if (m_Loading) return;
         if (!FreeRoamSession.MissionTwoUnlocked) { OpenChapterMenu(); m_ChapterIndex = Chapters.Length; return; }
-        if (!resume) FreeRoamSession.ResetShadowsCheckpoint();
-        m_Homecoming = true;
-        m_Chapter = FreeRoamSession.MissionChapter.ShadowsOfEarth;
+        m_Homecoming = false;
+        m_Chapter = FreeRoamSession.MissionChapter.FullMission;
+        FreeRoamSession.RequestOrbitalPrison();
         LoadSelectedMode();
     }
 
@@ -575,12 +575,10 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         var europa = new Rect(w * .52f, h * .80f, w * .395f, h * .075f);
         if (MenuButton(europa, "EUROPA DIVE", m_Small, MenuCyan, m_EuropaSelected)) OpenEuropa();
         if (MenuButton(chapters, "PROGRESS", m_Small, MenuAmber)) OpenChapterMenu();
-        bool resumeShadows = FreeRoamSession.HasShadowsCheckpoint;
-        var shadows = new Rect(w * .085f, h * .888f, w * (resumeShadows ? .598f : .83f), h * .067f);
-        string shadowsLabel = !FreeRoamSession.MissionTwoUnlocked ? "MISSION 02 · COMPLETE INVASION TO UNLOCK" : resumeShadows ? "RESUME MISSION 02 · SHADOWS OF EARTH" : "MISSION 02 · SHADOWS OF EARTH";
-        if (MenuButton(shadows, shadowsLabel, m_Small, MenuAmber)) LaunchShadows(resumeShadows);
-        if (resumeShadows && MenuButton(new Rect(w * .697f, h * .888f, w * .218f, h * .067f),
-            "RESTART 02", m_Small, MenuCyan)) LaunchShadows(false);
+        var prison = new Rect(w * .085f, h * .888f, w * .83f, h * .067f);
+        string prisonLabel = !FreeRoamSession.MissionTwoUnlocked ? "MISSION 02 · COMPLETE INVASION TO UNLOCK" :
+            FreeRoamSession.MissionTwoComplete ? "REPLAY MISSION 02 · ORBITAL PRISON" : "MISSION 02 · ORBITAL PRISON";
+        if (MenuButton(prison, prisonLabel, m_Small, MenuAmber)) LaunchOrbitalPrison();
         GUI.Label(new Rect(w * .08f, h * .949f, w * .84f, h * .05f),
             "← / → Mars modes · ↑ Europa · ↓ Progress · Enter / A Confirm · 2 / RB Mission 02", m_Small);
     }
@@ -595,7 +593,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             var row = new Rect(w * .18f, h * (.17f + .068f * i), w * .64f, h * .059f);
             string label = i < Chapters.Length ? Chapters[i].label : i == Chapters.Length
                 ? FreeRoamSession.MissionTwoUnlocked
-                    ? (FreeRoamSession.HasShadowsCheckpoint ? "Resume Mission 02 · Shadows of Earth" : "Mission 02 · Shadows of Earth")
+                    ? (FreeRoamSession.MissionTwoComplete ? "Replay Mission 02 · Orbital Prison" : "Mission 02 · Orbital Prison")
                     : "Mission 02 · Complete Invasion to unlock"
                 : "Dev Preview · Carrier private-room cutscene";
             if (MenuButton(row, label, m_Small, i < Chapters.Length ? MenuCyan : MenuAmber, i == m_ChapterIndex))

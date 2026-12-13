@@ -244,7 +244,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!player) return;
+            if (!player || OrbitalPrisonWalkthrough.CampaignTransportActive) return;
             if (chapter != FreeRoamSession.MissionChapter.FullMission &&
                 (Keyboard.current?.f7Key.wasPressedThisFrame == true ||
                  !ShadowsActive && Gamepad.current?.startButton.wasPressedThisFrame == true))
@@ -1323,6 +1323,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if (OrbitalPrisonWalkthrough.CampaignTransportActive) return;
             if (homeFade > 0f) { DrawHomeFade(); return; }
             if (chapter != FreeRoamSession.MissionChapter.FullMission && !ShadowsActive)
                 GUI.Box(new Rect((Screen.width - 250f) * .5f, Screen.height - 30f, 250f, 25f),

@@ -43,6 +43,9 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/ShipInterior.unity
     m_guid: 2268eb591cda34040874cd30fee43a43
+  - m_enabled: 1
+    m_path: Assets/OrbitalPrison/OrbitalPrison.unity
+    m_guid: 7c9fb95451c8b6248be25d4d227e60ad
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

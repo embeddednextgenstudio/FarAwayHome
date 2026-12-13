@@ -46,6 +46,8 @@ namespace FarAwayHome.Gameplay
 
         static void ReplaceSceneScore(Scene scene, LoadSceneMode mode)
         {
+            // Orbital Prison manages its own score and music preference.
+            if (scene.name == "OrbitalPrison") return;
             bool world = scene.name == "Main_Scene";
             bool arcade = scene.name == "Arcade_Level" || scene.name == "Space_Shooter_Arcade_Game";
             if (MusicEnabled && !world && !arcade) return;
@@ -144,7 +146,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!session || !session.Player || !library) return;
-            if (!MusicEnabled || CarrierViewport.Active)
+            if (!MusicEnabled || CarrierViewport.Active || OrbitalPrisonWalkthrough.CampaignTransportActive)
             {
                 if (hasCue)
                 {

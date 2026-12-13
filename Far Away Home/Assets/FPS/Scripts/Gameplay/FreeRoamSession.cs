@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
             public Quaternion rotation;
             public float health, stamina, maxStamina;
             public int equipped = -1;
-            public int campaignCheckpoint;
+            public int campaignCheckpoint, orbitalPrisonCheckpoint;
             public bool jetpack, recovery, scaledAtlantis;
             public FreeRoamEconomy.State economy;
             public List<WeaponState> weapons = new();
@@ -106,6 +106,7 @@ namespace FarAwayHome.Gameplay
         static void ClearLaunchRequest()
         {
             carrierPreviewRequested = false;
+            requestedPrisonCheckpoint = 0;
             RequestHomecoming(false);
             reopenChapters = false;
         }
@@ -182,6 +183,12 @@ namespace FarAwayHome.Gameplay
             }
             ready = true;
             nextSave = Time.unscaledTime + 8f;
+            if (requestedPrisonCheckpoint > 0 && gameObject.scene.name == "Main_Scene" && !homecomingRun && !Campaign)
+            {
+                int prisonCheckpoint = requestedPrisonCheckpoint;
+                requestedPrisonCheckpoint = 0;
+                StartCoroutine(LoadOrbitalPrison(prisonCheckpoint));
+            }
         }
 
         void StartHomecoming(MissionChapter chapter)
@@ -250,7 +257,7 @@ namespace FarAwayHome.Gameplay
 
         void OnPlayerDefeated(PlayerDeathEvent evt)
         {
-            if (!ready || resetting || returnAt >= 0f) return;
+            if (!ready || resetting || returnAt >= 0f || PrisonMission) return;
             returnAt = Time.unscaledTime + 1.4f;
             Notify(OpeningInProgress ? (InNewEden ? "Recovering at the New Eden checkpoint…" : "Recovering at the mission checkpoint…")
                 : "Recovering at the clinic…");
@@ -394,14 +401,55 @@ namespace FarAwayHome.Gameplay
 #endif
 
         // Keep each existing mode/key isolated, including custom campaign keys.
-        string SavePath
+        string SavePath => SavePathFor(SaveKey);
+
+        static string SavePathFor(string key)
         {
-            get
+            using var hash = SHA256.Create();
+            string id = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "");
+            return Path.Combine(Application.persistentDataPath, "Saves", id + ".json");
+        }
+
+        // A standalone scene may borrow the player’s saved arsenal without loading or modifying the world.
+        internal static bool RestorePreviewWeapons(PlayerWeaponsManager manager)
+        {
+            if (!manager || !CityWeaponCatalog.Current) return false;
+            Snapshot saved = null;
+            string path = SavePathFor(DefaultSaveKey);
+            try
             {
-                using var hash = SHA256.Create();
-                string id = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(SaveKey))).Replace("-", "");
-                return Path.Combine(Application.persistentDataPath, "Saves", id + ".json");
+                if (File.Exists(path)) TryDecode(File.ReadAllText(path), out saved);
+                if (saved == null && File.Exists(path + ".bak")) TryDecode(File.ReadAllText(path + ".bak"), out saved);
+                if (saved == null) TryDecode(PlayerPrefs.GetString(DefaultSaveKey, string.Empty), out saved);
             }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                Debug.LogWarning("Preview inventory could not be read: " + ex.Message);
+            }
+
+            var catalog = CityWeaponCatalog.Current.Weapons;
+            if (saved?.weapons == null || catalog == null) return false;
+            var equipped = default(WeaponController);
+            bool restored = false;
+            for (int i = 0; i < saved.weapons.Count; i++)
+            {
+                var item = saved.weapons[i];
+                if (item == null || string.IsNullOrEmpty(item.id)) continue;
+                WeaponController prefab = null;
+                foreach (var entry in catalog)
+                    if (entry.Id == item.id) { prefab = entry.Prefab; break; }
+                if (!prefab) continue;
+                var instance = manager.HasWeapon(prefab);
+                if (!instance && manager.AddWeapon(prefab)) instance = manager.HasWeapon(prefab);
+                if (!instance) continue;
+                instance.RestoreAmmo(item.ammo, item.reserve);
+                if (!equipped || i == saved.equipped) equipped = instance;
+                restored = true;
+            }
+            if (equipped)
+                for (int i = 0; i < 9; i++)
+                    if (manager.GetWeaponAtSlotIndex(i) == equipped) { manager.SwitchToWeaponIndex(i, true); break; }
+            return restored;
         }
 
         bool recoveredBackup;
@@ -452,7 +500,9 @@ namespace FarAwayHome.Gameplay
                 if (!File.Exists(path)) return "Empty";
                 if (!TryDecode(File.ReadAllText(path), out var snapshot)) return "Unreadable";
                 return File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm:ss") +
-                    "  ·  Position " + snapshot.position.ToString("F0");
+                    (snapshot.orbitalPrisonCheckpoint == PrisonCarrierCheckpoint ? "  ·  Carrier bridge" :
+                    snapshot.orbitalPrisonCheckpoint == PrisonArrivalCheckpoint ? "  ·  Orbital Prison arrival" :
+                    "  ·  Position " + snapshot.position.ToString("F0"));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
             { return "Unavailable"; }
@@ -483,6 +533,7 @@ namespace FarAwayHome.Gameplay
                     return "No valid save in this slot.";
                 if (slot != 0) WriteSnapshot(SavePath, JsonUtility.ToJson(snapshot), slot == 6 || recoveredBackup);
                 resetting = true; // Prevent the outgoing scene from overwriting the selected save.
+                requestedPrisonCheckpoint = snapshot.orbitalPrisonCheckpoint;
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(gameObject.scene.name);
                 return "Loading...";
@@ -583,6 +634,16 @@ namespace FarAwayHome.Gameplay
                         ? flightReturn + flightFacing * new Vector3(1.7f, 0f, -1.6f)
                         : AtlantisApartment.RegularPosition(activity),
                         health=hp.CurrentHealth,stamina=ally.Stamina });
+            if (PrisonMission)
+            {
+                snapshot.orbitalPrisonCheckpoint = PrisonMission.OnRescueCarrier ? PrisonCarrierCheckpoint : PrisonArrivalCheckpoint;
+                snapshot.position = prisonReturnPosition;
+                snapshot.rotation = prisonReturnRotation;
+                snapshot.ship = null;
+                // The checkpoint restarts the encounter instead of saving a defeat halfway through it.
+                snapshot.recovery = false;
+                if (Player.IsDead) snapshot.health = health.MaxHealth;
+            }
             return snapshot;
         }
 

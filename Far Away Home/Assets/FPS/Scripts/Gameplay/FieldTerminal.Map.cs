@@ -81,6 +81,11 @@ namespace FarAwayHome.Gameplay
 
         Transform MissionTarget(out string title, out string objective)
         {
+            if (OrbitalPrisonWalkthrough.CampaignPrison is { } prison && prison)
+            {
+                title = "Mission 02 · Orbital Prison";
+                return prison.CurrentPrisonObjective(out objective);
+            }
             title = null;
             objective = null;
             if (!mappedInvasion && Time.unscaledTime >= nextInvasionSearch)
@@ -248,7 +253,8 @@ namespace FarAwayHome.Gameplay
 
         void UpdateAtlasSelection(Gamepad pad)
         {
-            if (page != Page.Map || globeOpen || pad == null || FreeRoamSession.InNewEden) return;
+            if (page != Page.Map || globeOpen || pad == null || FreeRoamSession.InNewEden ||
+                OrbitalPrisonWalkthrough.CampaignTransportActive) return;
             // Right stick pans in screen space, using the same inverse projection as mouse drag.
             Vector2 pan = pad.rightStick.ReadValue();
             if (pan.sqrMagnitude > .04f)
@@ -309,8 +315,41 @@ namespace FarAwayHome.Gameplay
             GUI.EndGroup();
         }
 
+        void DrawOrbitalPrisonMap(OrbitalPrisonWalkthrough prison)
+        {
+            var chart = new Rect(0f, 0f, 706f, 510f);
+            GUI.BeginGroup(new Rect(20f, 90f, chart.width, chart.height));
+            FillMap(chart, new Color(.034f, .059f, .073f));
+            var target = prison.CurrentPrisonObjective(out var objective);
+            if (prison.OnRescueCarrier)
+            {
+                GUI.Label(new Rect(22f, 20f, 650f, 46f), "Carrier bridge", selected);
+                GUI.Label(new Rect(22f, 73f, 650f, 45f), objective, body);
+                GUI.Label(new Rect(22f, 126f, 650f, 45f), "Helm · Return to Mars", body);
+            }
+            else
+            {
+                Vector2 At(Vector3 point) => chart.center + new Vector2(point.x, 12f - point.z) * 4.65f;
+                DrawRouteLine(At(new Vector3(0, 0, -25)), At(new Vector3(0, 0, 48)), false);
+                Pin(At(new Vector3(0, 0, -24)), "Docking bay", MapInk, false);
+                Pin(At(new Vector3(0, 0, 7)), "Intake", MapInk, false);
+                Pin(At(new Vector3(0, 0, 23)), "Detention", MapInk, false);
+                Pin(At(new Vector3(0, 0, 50)), "K-07 isolation", MapInk, false);
+                if (target) Pin(At(target.position - prison.PrisonMapOrigin), objective, MissionInk, false);
+                Pin(At(NavigationPosition - prison.PrisonMapOrigin), "You", Color.white, false);
+                GUI.Label(new Rect(18f, 12f, 620f, 35f), "Orbital Prison", selected);
+            }
+            GUI.EndGroup();
+        }
+
         void DrawAtlas()
         {
+            var prison = OrbitalPrisonWalkthrough.CampaignPrison;
+            if (prison)
+            {
+                DrawOrbitalPrisonMap(prison);
+                return;
+            }
             if (FreeRoamSession.InNewEden)
             {
                 DrawNewEdenMap();

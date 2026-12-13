@@ -11,9 +11,27 @@ namespace FarAwayHome.Gameplay
         internal bool IsCarrierPreview { get; private set; }
         CarrierPrivateSuite previewSuite;
 
-        public static bool MissionTwoComplete => PlayerPrefs.GetInt(MarsInvasion.ShadowsCompleteKey) == 1;
-        public static bool MissionTwoUnlocked => HomecomingMission.RewardsUnlocked || HasShadowsCheckpoint ||
+        const string OrbitalPrisonScene = "Assets/OrbitalPrison/OrbitalPrison.unity";
+        const string OrbitalPrisonCompleteKey = "FAH.Campaign.OrbitalPrison.Complete";
+        const int PrisonArrivalCheckpoint = 1;
+        const int PrisonCarrierCheckpoint = 2;
+        static int requestedPrisonCheckpoint;
+        bool loadingPrison;
+        Vector3 prisonReturnPosition;
+        Quaternion prisonReturnRotation;
+        Scene prisonReturnScene;
+        internal OrbitalPrisonWalkthrough PrisonMission { get; private set; }
+
+        public static bool MissionTwoComplete => PlayerPrefs.GetInt(OrbitalPrisonCompleteKey) == 1;
+        public static bool MissionTwoUnlocked => HomecomingMission.RewardsUnlocked || MissionTwoComplete ||
+            HasShadowsCheckpoint || PlayerPrefs.GetInt(MarsInvasion.ShadowsCompleteKey) == 1 ||
             MarsInvasion.CarrierConversationUnlocked;
+
+        public static void RequestOrbitalPrison() => requestedPrisonCheckpoint = PrisonArrivalCheckpoint;
+
+        internal bool CanLaunchOrbitalPrison => ready && !loadingPrison && !PrisonMission && !OpeningInProgress &&
+            Player && Player.isActiveAndEnabled && !Player.IsDead && !Player.PickupSeat && !Player.IsSwimming &&
+            !GenesisLabMission.Active && !MarsInvasion.CapturesInput && !MarsInvasion.IsTravelCarrierWalker(Player);
 
         public static void LaunchCarrierCutscenePreview()
         {
@@ -24,13 +42,81 @@ namespace FarAwayHome.Gameplay
             SceneManager.LoadSceneAsync("Main_Scene");
         }
 
-        internal static void LaunchMissionTwoFromProgress()
+        internal void LaunchMissionTwoFromProgress()
         {
-            if (!MissionTwoUnlocked) return;
-            PenalColonyCampaign.Selected = false;
-            RequestHomecoming(true, MissionChapter.ShadowsOfEarth);
-            Time.timeScale = 1f;
-            SceneManager.LoadSceneAsync("Main_Scene");
+            if (!MissionTwoUnlocked || !CanLaunchOrbitalPrison)
+            {
+                Notify("Finish the current activity before launching Orbital Prison.");
+                return;
+            }
+            StartCoroutine(LoadOrbitalPrison(PrisonArrivalCheckpoint));
+        }
+
+        IEnumerator LoadOrbitalPrison(int checkpoint)
+        {
+            if (loadingPrison || PrisonMission) yield break;
+            if (SceneUtility.GetBuildIndexByScenePath(OrbitalPrisonScene) < 0)
+            {
+                Notify("Orbital Prison is missing from this build.");
+                yield break;
+            }
+            loadingPrison = true;
+            prisonReturnPosition = Player.transform.position;
+            prisonReturnRotation = Player.transform.rotation;
+            prisonReturnScene = SceneManager.GetActiveScene();
+            // Keep the existing campaign player, input, menus, equipment, and economy alive.
+            PhotoMode.CloseForCinematic();
+            var scene = SceneManager.GetSceneByPath(OrbitalPrisonScene);
+            bool alreadyLoaded = scene.isLoaded;
+            if (!alreadyLoaded)
+            {
+                var load = SceneManager.LoadSceneAsync(OrbitalPrisonScene, LoadSceneMode.Additive);
+                if (load != null) yield return load;
+                scene = SceneManager.GetSceneByPath(OrbitalPrisonScene);
+            }
+            OrbitalPrisonWalkthrough walkthrough = null;
+            if (scene.isLoaded)
+                foreach (var root in scene.GetRootGameObjects())
+                    if (root.TryGetComponent(out walkthrough)) break;
+            if (!Player || Player.IsDead || Player.PickupSeat || !Player.isActiveAndEnabled ||
+                !walkthrough || !walkthrough.AttachCampaign(this, checkpoint == PrisonCarrierCheckpoint))
+            {
+                if (!alreadyLoaded && scene.isLoaded) SceneManager.UnloadSceneAsync(scene);
+                Notify("Could not enter Orbital Prison.");
+                loadingPrison = false;
+                yield break;
+            }
+
+            PrisonMission = walkthrough;
+            if (homecomingRun)
+            {
+                // Invasion has already finished if its Progress menu let this transition begin.
+                homecomingRun = false;
+                saveReadOnly = false;
+            }
+            loadingPrison = false;
+            SaveNow();
+        }
+
+        internal void FinishOrbitalPrison()
+        {
+            PlayerPrefs.SetInt(OrbitalPrisonCompleteKey, 1);
+            PlayerPrefs.Save();
+            SaveNow();
+        }
+
+        internal void ReturnFromPrisonCarrier()
+        {
+            if (!PrisonMission || !PrisonMission.OnRescueCarrier) return;
+            var carrier = PrisonMission.gameObject.scene;
+            var departure = PrisonMission;
+            PrisonMission = null;
+            SceneManager.SetActiveScene(prisonReturnScene.isLoaded ? prisonReturnScene : gameObject.scene);
+            TravelOnMars(prisonReturnPosition, prisonReturnRotation);
+            Player.ResetEarthGrounding();
+            departure.ReleaseCampaign();
+            if (carrier.isLoaded) SceneManager.UnloadSceneAsync(carrier);
+            SaveNow();
         }
 
         internal void ResumeFreeRoamAfterShadows()

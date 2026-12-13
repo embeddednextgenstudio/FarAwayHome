@@ -211,6 +211,8 @@ public sealed class OrbitalPrisonBlockoutBuilder
         walkthrough.HudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FPS/Prefabs/UI/GameHUD.prefab");
         walkthrough.Carbine = AssetDatabase.LoadAssetAtPath<GameObject>(
             "Assets/FPS/Prefabs/Weapons/Weapon_LatticeCarbine.prefab").GetComponent<Unity.FPS.Game.WeaponController>();
+        walkthrough.PrisonScore = AssetDatabase.LoadAssetAtPath<AudioClip>(
+            "Assets/Far Away Home Soundtrack/Far Away Home Tension.mp3");
         walkthrough.PrisonCoverPose = System.Array.Find(
             AssetDatabase.LoadAllAssetsAtPath("Assets/Animations Database/Stand To Cover.fbx"),
             item => item is AnimationClip clip && clip.isHumanMotion) as AnimationClip;

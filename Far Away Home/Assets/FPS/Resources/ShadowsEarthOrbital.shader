@@ -4,6 +4,10 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
     {
         _BaseMap ("Earth map", 2D) = "white" {}
         _UseColorMap ("Map contains color", Float) = 0
+        _Airglow ("Atmospheric rim", Float) = 1
+        _NightFill ("Night fill", Float) = 0.17
+        _DayGain ("Daylight gain", Float) = 1.18
+        _Phase ("Shadow ramp", Vector) = (-0.23, 0.57, 0, 0)
     }
     SubShader
     {
@@ -18,6 +22,10 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
             SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 float _UseColorMap;
+                float _Airglow;
+                float _NightFill;
+                float _DayGain;
+                float4 _Phase;
             CBUFFER_END
             struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; float2 uv : TEXCOORD2; };
@@ -47,9 +55,9 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
                 if (_UseColorMap > .5) surface = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
                 float3 n = normalize(i.normalWS);
                 float3 view = normalize(GetCameraPositionWS() - i.positionWS);
-                half lit = smoothstep(-.23,.57,dot(n,normalize(float3(-.72,.44,-.86))));
+                half lit = smoothstep(_Phase.x, _Phase.y, dot(n, normalize(float3(-.72,.44,-.86))));
                 half rim = pow(1-saturate(dot(n,view)), 3.8) * (.22 + .78 * lit);
-                return half4(surface * (.17 + 1.18 * lit) + rim * half3(.087,.38,.82), 1);
+                return half4(surface * (_NightFill + _DayGain * lit) + rim * _Airglow * half3(.087,.38,.82), 1);
             }
             ENDHLSL
         }

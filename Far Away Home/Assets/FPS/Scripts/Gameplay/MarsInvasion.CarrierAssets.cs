@@ -7,7 +7,22 @@ namespace FarAwayHome.Gameplay
         const string ImportedCarrierAssets = "WorldAdditions/InvasionCarrier/";
         Material importedHull, importedHullDetail;
 
-        Transform MakeCarrierHull(Transform parent, float length)
+        Transform MakeCarrierHull(Transform parent, float length) =>
+            BuildCarrierHull(parent, length, GetCarrierSurface);
+
+        Material GetCarrierSurface(Shader shader, string surface)
+        {
+            if (surface == "Detail")
+            {
+                if (!importedHullDetail) importedHullDetail = CarrierMetal(shader, surface);
+                return importedHullDetail;
+            }
+            if (!importedHull) importedHull = CarrierMetal(shader, surface);
+            return importedHull;
+        }
+
+        internal static Transform BuildCarrierHull(Transform parent, float length,
+            System.Func<Shader, string, Material> getSurface)
         {
             var source = Resources.Load<GameObject>(ImportedCarrierAssets + "Spaceship4");
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -27,14 +42,14 @@ namespace FarAwayHome.Gameplay
             OrientImportedModel(shell, "CarrierStern", "CarrierBow");
             if (TryGetModelBounds(root, out var shellBounds) && shellBounds.size.z > .01f)
                 root.localScale = Vector3.one * (length / shellBounds.size.z);
-            if (!importedHull) importedHull = CarrierMetal(shader, "Hull");
-            if (!importedHullDetail) importedHullDetail = CarrierMetal(shader, "Detail");
+            var hull = getSurface(shader, "Hull");
+            var detail = getSurface(shader, "Detail");
             foreach (var renderer in shell.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var materials = renderer.sharedMaterials;
                 for (int i = 0; i < materials.Length; i++)
                     materials[i] = materials[i] && materials[i].name.ToLowerInvariant().Contains("misc")
-                        ? importedHullDetail : importedHull;
+                        ? detail : hull;
                 renderer.sharedMaterials = materials;
             }
             return root;
@@ -42,8 +57,14 @@ namespace FarAwayHome.Gameplay
 
         Material CarrierMetal(Shader shader, string surface)
         {
-            var material = new Material(shader) { name = "Spaceship 4 " + surface, color = Color.white };
+            var material = CreateCarrierMetal(shader, surface);
             carrierSurfaces.Add(material);
+            return material;
+        }
+
+        internal static Material CreateCarrierMetal(Shader shader, string surface)
+        {
+            var material = new Material(shader) { name = "Spaceship 4 " + surface, color = Color.white };
             material.SetTexture("_BaseMap", Resources.Load<Texture2D>(ImportedCarrierAssets + surface + "Base"));
             var normal = Resources.Load<Texture2D>(ImportedCarrierAssets + surface + "Normal");
             if (normal)
@@ -109,7 +130,7 @@ namespace FarAwayHome.Gameplay
                 visual.localRotation = Quaternion.FromToRotation(forward, Vector3.forward) * visual.localRotation;
         }
 
-        static bool TryGetModelBounds(Transform root, out Bounds bounds)
+        internal static bool TryGetModelBounds(Transform root, out Bounds bounds)
         {
             bool found = false;
             bounds = default;

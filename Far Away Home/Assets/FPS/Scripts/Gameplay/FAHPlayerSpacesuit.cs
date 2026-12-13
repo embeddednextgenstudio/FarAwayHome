@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.FPS.Gameplay;
 using UnityEngine.Rendering;
 using UnityEngine;
@@ -39,6 +40,11 @@ namespace FarAwayHome.Gameplay
         bool suitVisible;
         bool[] originalRenderingState;
         float retryAt;
+        SkinnedMeshRenderer underlayer;
+        bool openHelmet;
+        Color flightFabric, flightTrim;
+        Mesh[] civilianMeshes, faceMeshes;
+        bool[] retainFace;
 
         internal static bool ShouldWear(PlayerCharacterController player) =>
             (player && player.RequiresSpacesuit) ||
@@ -50,9 +56,17 @@ namespace FarAwayHome.Gameplay
                 visual.AddComponent<FAHPlayerSpacesuit>().player = player;
         }
 
+        internal static void AttachOpenHelmet(GameObject visual, Color fabric, Color trim)
+        {
+            var suit = visual.AddComponent<FAHPlayerSpacesuit>();
+            suit.openHelmet = true;
+            suit.flightFabric = fabric;
+            suit.flightTrim = trim;
+        }
+
         void LateUpdate()
         {
-            if (!ShouldWear(player))
+            if (!openHelmet && !ShouldWear(player))
             {
                 if (fitted != null) SetSuitVisible(false);
                 return;
@@ -75,12 +89,16 @@ namespace FarAwayHome.Gameplay
             suitVisible = visible;
             foreach (var renderer in fitted)
                 if (renderer) renderer.enabled = visible;
+            if (underlayer) underlayer.enabled = visible;
             for (int i = 0; i < original.Length; i++)
             {
                 var renderer = original[i];
                 if (!renderer) continue;
                 if (visible) originalRenderingState[i] = renderer.forceRenderingOff;
-                renderer.forceRenderingOff = visible || originalRenderingState[i];
+                bool retain = openHelmet && retainFace[i];
+                renderer.forceRenderingOff = (visible && !retain) || originalRenderingState[i];
+                if (retain && faceMeshes[i] && renderer is SkinnedMeshRenderer skin)
+                    skin.sharedMesh = visible ? faceMeshes[i] : civilianMeshes[i];
             }
         }
 
@@ -117,6 +135,27 @@ namespace FarAwayHome.Gameplay
                            Mathf.Max(.001f, transform.lossyScale.y);
             original = GetComponentsInChildren<SkinnedMeshRenderer>(true);
             originalRenderingState = new bool[original.Length];
+            float collarLimit = 0f;
+            Vector3 shoulderCenter = default;
+            Transform neckBone = null;
+            if (openHelmet)
+            {
+                shoulderCenter = GetShoulderCenter();
+                neckBone = animator.GetBoneTransform(HumanBodyBones.Neck);
+                Vector3 neck = neckBone ? neckBone.position : Vector3.Lerp(shoulderCenter, rig[2].position, .54f);
+                Vector3 seal = Vector3.Lerp(neck, rig[2].position, .45f);
+                float bodyScale = Vector3.Distance(rig[3].position, rig[6].position) / .35f;
+                // Keep the head above the seal without leaving broad patches of the old shoulders.
+                if (!TryPrepareExposedFace(seal - transform.up * (.022f * bodyScale)))
+                {
+                    // A missing face is worse than leaving this actor in their original outfit.
+                    enabled = false;
+                    return false;
+                }
+                Vector3 collar = Vector3.Lerp(shoulderCenter, neck, .47f);
+                collarLimit = Rest[1].y +
+                    transform.InverseTransformVector(collar - OpenSuitChestPosition()).y / height;
+            }
 
             var bindPoses = new Matrix4x4[Joints.Length];
             for (int i = 0; i < suit.Length; i++)
@@ -137,19 +176,34 @@ namespace FarAwayHome.Gameplay
                 var vertices = mesh.vertices;
                 var normals = mesh.normals;
                 var weights = new BoneWeight[vertices.Length];
+                var keep = openHelmet ? new bool[vertices.Length] : null;
                 for (int j = 0; j < vertices.Length; j++)
                 {
                     Vector3 p = toModel.MultiplyPoint3x4(vertices[j]);
                     p = new Vector3(p.x * depthDirection, p.y - sourceBounds.min.y, p.z * depthDirection)
                         / sourceBounds.size.y;
+                    var weight = piece == body ? Weights(p, openHelmet) : Blend(1, 1, 0f);
+                    if (openHelmet)
+                    {
+                        // Cut the helmet in the source pose, then fit the remaining garment to this actor.
+                        keep[j] = p.y < (piece == body ? .829f : .804f);
+                        Vector3 seam = Rest[weight.boneIndex0] * weight.weight0 + Rest[weight.boneIndex1] * weight.weight1;
+                        p.x = Mathf.Lerp(seam.x, p.x, .78f);
+                        p.z = Mathf.Lerp(seam.z, p.z, piece == body ? .83f : .68f);
+                        float collarBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.68f, .823f, p.y));
+                        p.y -= .024f * collarBlend;
+                        if (weight.boneIndex0 == 1 && weight.weight0 >= .99f && p.y > collarLimit)
+                            p.y = collarLimit + (p.y - collarLimit) * .24f;
+                    }
                     vertices[j] = p * height;
-                    weights[j] = piece == body ? Weights(p) : Blend(1, 1, 0f);
+                    weights[j] = weight;
                     if (j < normals.Length)
                     {
                         Vector3 n = toModel.MultiplyVector(normals[j]).normalized;
                         normals[j] = new Vector3(n.x * depthDirection, n.y, n.z * depthDirection);
                     }
                 }
+                if (openHelmet) KeepSuitTriangles(mesh, keep);
                 mesh.vertices = vertices;
                 mesh.normals = normals;
                 mesh.boneWeights = weights;
@@ -170,6 +224,13 @@ namespace FarAwayHome.Gameplay
                     if (!converted.TryGetValue(material, out var replacement))
                     {
                         replacement = new Material(lit) { name = material.name, color = material.color };
+                        if (openHelmet)
+                        {
+                            if (material.name.StartsWith("01") || material.name.StartsWith("02"))
+                                replacement.color = flightFabric;
+                            else if (material.name.StartsWith("03") || material.name.StartsWith("09"))
+                                replacement.color = flightTrim;
+                        }
                         if (material.name.Contains("Visor"))
                         {
                             replacement.SetFloat("_Metallic", .78f);
@@ -182,9 +243,184 @@ namespace FarAwayHome.Gameplay
                 skinned.sharedMaterials = assigned;
                 fitted[i] = skinned;
             }
-            materials = new Material[converted.Count];
-            converted.Values.CopyTo(materials, 0);
+            var fittedMaterials = new List<Material>(converted.Values);
+            if (openHelmet && lit)
+            {
+                var fabric = new Material(lit) { name = "Flight suit pressure fabric",
+                    color = Color.Lerp(flightFabric, new Color(.13f, .16f, .17f), .48f) };
+                fabric.SetFloat("_Smoothness", .14f);
+                underlayer = BuildPressureUnderlayer(shoulderCenter, neckBone, fabric);
+                fittedMaterials.Add(fabric);
+            }
+            materials = fittedMaterials.ToArray();
             return true;
+        }
+
+        SkinnedMeshRenderer BuildPressureUnderlayer(Vector3 shoulders, Transform neckBone, Material material)
+        {
+            // A continuous pressure garment bridges the trimmed helmet opening and the original face.
+            Vector3 up = transform.up;
+            Vector3 forward = transform.forward;
+            float halfShoulders = Vector3.Distance(rig[3].position, rig[6].position) * .5f;
+            float scale = halfShoulders / .175f;
+            Vector3 neck = neckBone ? neckBone.position : Vector3.Lerp(shoulders, rig[2].position, .54f);
+            Vector3 seal = Vector3.Lerp(neck, rig[2].position, .45f);
+            const int around = 24;
+            var rings = new (Vector3 Center, float Width, float Depth, BoneWeight Weight)[]
+            {
+                (shoulders - up * (.33f * scale), .090f, .075f, Blend(0, 0, 0)),
+                (shoulders - up * (.23f * scale) + forward * (.016f * scale), .132f, .105f, Blend(0, 0, 0)),
+                (shoulders - up * (.112f * scale) + forward * (.012f * scale), .151f, .097f, Blend(0, 0, 0)),
+                (shoulders - up * (.047f * scale) + forward * (.006f * scale), .166f, .083f, Blend(0, 1, .10f)),
+                (Vector3.Lerp(shoulders, neck, .47f), .102f, .069f, Blend(0, 1, .40f)),
+                (neck, .070f, .060f, Blend(1, 1, 0)),
+                (seal, .056f, .052f, Blend(1, 2, .40f)),
+                (seal + up * (.017f * scale), .044f, .039f, Blend(1, 2, .55f)),
+            };
+
+            var vertices = new List<Vector3>(rings.Length * around + 2);
+            var triangles = new List<int>((rings.Length - 1) * around * 6 + around * 6);
+            var weights = new List<BoneWeight>(vertices.Capacity);
+            for (int ring = 0; ring < rings.Length; ring++)
+            {
+                var profile = rings[ring];
+                for (int j = 0; j < around; j++)
+                {
+                    float angle = j * (2f * Mathf.PI / around);
+                    Vector3 rim = transform.right * (Mathf.Cos(angle) * profile.Width) +
+                        forward * (Mathf.Sin(angle) * profile.Depth);
+                    vertices.Add(transform.InverseTransformPoint(profile.Center + rim * scale));
+                    weights.Add(profile.Weight);
+                    if (ring == 0) continue;
+                    int bottom = (ring - 1) * around;
+                    int next = (j + 1) % around;
+                    triangles.Add(bottom + j);
+                    triangles.Add(bottom + around + j);
+                    triangles.Add(bottom + next);
+                    triangles.Add(bottom + next);
+                    triangles.Add(bottom + around + j);
+                    triangles.Add(bottom + around + next);
+                }
+            }
+
+            // Close both ends so the garment has no visible interior from close camera angles.
+            int lowerCap = vertices.Count;
+            int upperCap = lowerCap + 1;
+            int topRing = (rings.Length - 1) * around;
+            vertices.Add(transform.InverseTransformPoint(rings[0].Center));
+            vertices.Add(transform.InverseTransformPoint(rings[^1].Center));
+            weights.Add(rings[0].Weight);
+            weights.Add(rings[^1].Weight);
+            for (int j = 0; j < around; j++)
+            {
+                int next = (j + 1) % around;
+                triangles.Add(lowerCap);
+                triangles.Add(j);
+                triangles.Add(next);
+                triangles.Add(upperCap);
+                triangles.Add(topRing + next);
+                triangles.Add(topRing + j);
+            }
+
+            var mesh = new Mesh { name = "Continuous flight underlayer" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            var bones = new[] { rig[1], neckBone ? neckBone : rig[1], rig[2] };
+            var bindPoses = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++)
+                bindPoses[i] = bones[i].worldToLocalMatrix * transform.localToWorldMatrix;
+            mesh.bindposes = bindPoses;
+            mesh.boneWeights = weights.ToArray();
+
+            var part = new GameObject("Flight suit · closed neck and shoulders");
+            part.transform.SetParent(transform, false);
+            var renderer = part.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh = mesh;
+            renderer.sharedMaterial = material;
+            renderer.bones = bones;
+            renderer.localBounds = mesh.bounds;
+            renderer.updateWhenOffscreen = true;
+            return renderer;
+        }
+
+        bool TryPrepareExposedFace(Vector3 facePlane)
+        {
+            civilianMeshes = new Mesh[original.Length];
+            faceMeshes = new Mesh[original.Length];
+            retainFace = new bool[original.Length];
+            Vector3 up = transform.up;
+            var baked = new Mesh();
+            bool faceFound = false, unreadableFace = false;
+            for (int i = 0; i < original.Length; i++)
+            {
+                if (original[i] is not SkinnedMeshRenderer skin || !skin.sharedMesh ||
+                    !skin.enabled || !skin.gameObject.activeInHierarchy || skin.forceRenderingOff)
+                    continue;
+                string meshName = skin.sharedMesh.name;
+                if (meshName.Contains("worksuit", System.StringComparison.OrdinalIgnoreCase) ||
+                    meshName.Contains("casualsuit", System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                skin.BakeMesh(baked);
+                var posed = baked.vertices;
+                if (posed.Length != skin.sharedMesh.vertexCount) continue;
+                var keep = new bool[posed.Length];
+                int above = 0;
+                for (int v = 0; v < posed.Length; v++)
+                {
+                    keep[v] = Vector3.Dot(skin.transform.TransformPoint(posed[v]) - facePlane, up) >= 0f;
+                    if (keep[v]) above++;
+                }
+                if (above == 0) continue;
+                if (above == posed.Length)
+                {
+                    retainFace[i] = true;
+                    faceFound |= meshName.Contains("face", System.StringComparison.OrdinalIgnoreCase) ||
+                        skin.name.Contains("face", System.StringComparison.OrdinalIgnoreCase);
+                    continue;
+                }
+                // Some rigs share one mesh between the face and torso. Keep the head
+                // triangles and blend shapes on the original renderer in that case.
+                if (!skin.sharedMesh.isReadable)
+                {
+                    unreadableFace = true;
+                    continue;
+                }
+                var headOnly = Instantiate(skin.sharedMesh);
+                headOnly.name = "Exposed face · " + skin.sharedMesh.name;
+                if (!KeepSuitTriangles(headOnly, keep))
+                {
+                    Destroy(headOnly);
+                    continue;
+                }
+                retainFace[i] = true;
+                faceFound = true;
+                civilianMeshes[i] = skin.sharedMesh;
+                faceMeshes[i] = headOnly;
+            }
+            Destroy(baked);
+            return faceFound && !unreadableFace;
+        }
+
+        static bool KeepSuitTriangles(Mesh mesh, bool[] keep)
+        {
+            bool any = false;
+            for (int part = 0; part < mesh.subMeshCount; part++)
+            {
+                int[] indices = mesh.GetTriangles(part);
+                var visible = new List<int>(indices.Length);
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    if (!keep[indices[i]] || !keep[indices[i + 1]] || !keep[indices[i + 2]]) continue;
+                    visible.Add(indices[i]);
+                    visible.Add(indices[i + 1]);
+                    visible.Add(indices[i + 2]);
+                }
+                any |= visible.Count > 0;
+                mesh.SetTriangles(visible, part, false);
+            }
+            return any;
         }
 
         static Bounds ModelBounds(MeshFilter part)
@@ -200,10 +436,10 @@ namespace FarAwayHome.Gameplay
             return result;
         }
 
-        static BoneWeight Weights(Vector3 p)
+        static BoneWeight Weights(Vector3 p, bool openHelmet)
         {
             if (p.y > .74f && Mathf.Abs(p.x) < .153f)
-                return Blend(1, 2, Mathf.InverseLerp(.75f, .815f, p.y));
+                return openHelmet ? Blend(1, 1, 0f) : Blend(1, 2, Mathf.InverseLerp(.75f, .815f, p.y));
 
             float side = Mathf.Abs(p.x);
             float sleeve = Mathf.InverseLerp(.123f, .173f, side);
@@ -231,20 +467,31 @@ namespace FarAwayHome.Gameplay
             weight1 = Mathf.Min(weight, 1f - weight)
         };
 
+        Vector3 GetShoulderCenter() => (rig[3].position + rig[6].position) * .5f;
+
+        Vector3 OpenSuitChestPosition()
+        {
+            // Different humanoid avatars map Chest to different spine joints. The
+            // armored breastplate sits at a consistent distance below their shoulders.
+            return Vector3.Lerp(rig[0].position, GetShoulderCenter(), .74f);
+        }
+
         void UpdateJoints()
         {
+            Vector3 hipsToChest = openHelmet ? OpenSuitChestPosition() : rig[1].position;
             for (int i = 0; i < suit.Length; i++)
             {
+                Vector3 joint = i == 1 ? hipsToChest : rig[i].position;
                 int child = DirectionJoint[i];
                 Quaternion rotation = Quaternion.identity;
                 if (child >= 0)
                     rotation = Quaternion.FromToRotation(Rest[child] - Rest[i],
-                        transform.InverseTransformDirection(rig[child].position - rig[i].position));
+                        transform.InverseTransformDirection((child == 1 ? hipsToChest : rig[child].position) - joint));
                 else if (i is 5 or 8)
                     rotation = suit[i - 1].localRotation;
                 else if (i == 2)
                     rotation = suit[1].localRotation;
-                suit[i].SetLocalPositionAndRotation(transform.InverseTransformPoint(rig[i].position), rotation);
+                suit[i].SetLocalPositionAndRotation(transform.InverseTransformPoint(joint), rotation);
             }
         }
 
@@ -258,6 +505,10 @@ namespace FarAwayHome.Gameplay
             if (fitted != null)
                 foreach (var renderer in fitted)
                     if (renderer) Destroy(renderer.sharedMesh);
+            if (underlayer) Destroy(underlayer.sharedMesh);
+            if (faceMeshes != null)
+                foreach (var mesh in faceMeshes)
+                    if (mesh) Destroy(mesh);
             if (materials != null)
                 foreach (var material in materials)
                     if (material) Destroy(material);

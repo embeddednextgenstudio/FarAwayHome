@@ -26,6 +26,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/ShipInterior.unity
     guid: 2268eb591cda34040874cd30fee43a43
+  - enabled: 1
+    path: Assets/OrbitalPrison/OrbitalPrison.unity
+    guid: 7c9fb95451c8b6248be25d4d227e60ad
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 05b4aeda8533b704f9be24b556a43d98, type: 3}
