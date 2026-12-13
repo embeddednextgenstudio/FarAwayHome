@@ -145,7 +145,9 @@ namespace FarAwayHome.Gameplay
             {
                 var joint=animator.GetBoneTransform(id);
                 if (!joint || joint.lossyScale.x <= .0001f) continue;
-                var body=joint.GetComponent<Rigidbody>() ?? joint.gameObject.AddComponent<Rigidbody>();
+                var body=joint.GetComponent<Rigidbody>();
+                if (!body) body=joint.gameObject.AddComponent<Rigidbody>();
+                if (!body) continue;
                 body.mass=id==HumanBodyBones.Hips ? 7f : 2f;
                 body.isKinematic=false;
                 var collider=joint.gameObject.AddComponent<SphereCollider>();

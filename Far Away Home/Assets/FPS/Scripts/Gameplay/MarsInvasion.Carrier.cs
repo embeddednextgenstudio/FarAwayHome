@@ -12,67 +12,194 @@ namespace FarAwayHome.Gameplay
         Transform carrierDeck, carrierHull, carrierBay, reactor, maxCarrierGun;
         Health reactorHealth;
         Vector3 carrierFlightStart, carrierWingStart, preBoardingRaidCenter;
+        Vector3 boardingCameraStart, boardingLeadBerth, boardingWingBerth;
+        Quaternion boardingCameraRotation, boardingLeadHeading, boardingWingHeading;
+        Transform dockingPort, dockingStarboard;
+        float boardingTime, boardingFov;
+        const float DockingDuration = 7.6f;
+        const float DisembarkDuration = 2.4f;
+        const float HangarThreshold = -6f;
+        enum BoardingBeat { Regroup, Docking, Disembark }
+        BoardingBeat boardingBeat;
+        bool carrierDeckReady;
         readonly List<Combatant> boardingTeam = new(4);
         readonly List<Material> carrierSurfaces = new();
         bool reactorDestroyed, maxLoadedRack;
 
         void BeginCarrierBoarding()
         {
-            SetCockpitMode(false);
             var direction = Vector3.ProjectOnPlane(leadJet.forward, Vector3.up).normalized;
             if (direction.sqrMagnitude < .1f) direction = Vector3.forward;
-            carrierFlightStart = leadJet.position;
-            carrierWingStart = mayJet.position;
             var heading = Quaternion.LookRotation(direction);
+            boardingCameraStart = cinema.transform.position;
+            boardingCameraRotation = cinema.transform.rotation;
+            boardingFov = cinema.fieldOfView;
+            CaptureDockingJets();
+            boardingTime = 0f;
+            boardingBeat = BoardingBeat.Regroup;
+            carrierDeckReady = false;
             carrierBay = new GameObject("Earth carrier docking approach").transform;
-            carrierBay.SetParent(orbit.transform);
-            carrierBay.SetPositionAndRotation(leadJet.position + direction * 145f, heading);
+            carrierBay.SetParent(orbit.transform, false);
+            carrierBay.SetPositionAndRotation(leadJet.position + direction * 150f, heading);
+            carrierDeck = new GameObject("Earth carrier boarding deck").transform;
+            carrierDeck.SetParent(carrierBay, false);
+            carrierDeck.localPosition = new Vector3(0f, -3.2f, 18f);
+            boardingLeadBerth = DockingBerth(leadJet, -6.2f);
+            boardingWingBerth = DockingBerth(mayJet, 6.2f);
+            preBoardingRaidCenter = raidCenter;
             const float carrierLength = 136f;
             carrierHull = MakeCarrierHull(carrierBay, carrierLength);
             if (carrierHull)
             {
-                // The jets reach the hangar mouth just aft of the exterior hull.
-                carrierHull.localPosition = new Vector3(0f, -7f, 41f + carrierLength * .5f);
+                var stern = new Vector3(0f, 0f, -carrierLength * .5f);
+                if (TryGetModelBounds(carrierHull, out var bounds))
+                    stern = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z);
+                carrierHull.localPosition = new Vector3(0f, -5f, 42f) - Vector3.Scale(stern, carrierHull.localScale);
                 SetRenderLayer(carrierHull, OrbitalLayer);
+                foreach (var col in carrierHull.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             }
-            var dockingTrim = CarrierPaint("Docking guide lights", new Color(.25f, .78f, 1f), true);
-            var dockingHull = CarrierPaint("Hangar aperture", new Color(.13f, .19f, .27f));
-            var mouth = new GameObject("Carrier hangar mouth").transform;
-            mouth.SetParent(carrierBay, false);
-            mouth.localPosition = new Vector3(0f, 0f, 23f);
-            Plate("Hangar floor", new Vector3(0f, -3.4f, 9f), new Vector3(28f, 2f, 24f), dockingHull, false, mouth);
-            Plate("Hangar overhead", new Vector3(0f, 6.8f, 9f), new Vector3(28f, 2f, 24f), dockingHull, false, mouth);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Plate("Hangar frame", new Vector3(side * 13.5f, 1.6f, 9f), new Vector3(2f, 11.4f, 24f), dockingHull, false, mouth);
-                Plate("Docking guide", new Vector3(side * 12.4f, 1.6f, -.5f), new Vector3(.34f, 8f, .3f), dockingTrim, false, mouth);
-            }
-            SetRenderLayer(mouth, OrbitalLayer);
+            // Both cameras see the playable hangar. The exterior wreck and carrier shell stay on the orbit layer.
+            cinema.cullingMask |= player.PlayerCamera.cullingMask & (1 << 0);
+            StartCoroutine(BuildCarrierDeck());
             SetPhase(Phase.Boarding);
+        }
+
+        void CaptureDockingJets()
+        {
+            carrierFlightStart = leadJet.position;
+            carrierWingStart = mayJet.position;
+            boardingLeadHeading = leadJet.rotation;
+            boardingWingHeading = mayJet.rotation;
+        }
+
+        static Vector3 DockingBerth(Transform ship, float x)
+        {
+            float clearance = TryGetModelBounds(ship, out var bounds)
+                ? -bounds.min.y * ship.lossyScale.y + .10f : .45f;
+            return new Vector3(x, clearance, 7f);
+        }
+
+        void TickCarrierBoarding()
+        {
+            if (Time.timeScale <= 0f || FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
+            float dt = Mathf.Min(.2f, Time.unscaledDeltaTime);
+            boardingTime += dt;
+            switch (boardingBeat)
+            {
+                case BoardingBeat.Regroup: TickBoardingRegroup(dt); break;
+                case BoardingBeat.Docking: TickBoardingApproach(dt); break;
+                case BoardingBeat.Disembark: TickBoardingDisembark(); break;
+            }
+        }
+
+        void TickBoardingRegroup(float dt)
+        {
+            float drift = 26f * (1f - Mathf.Exp(-boardingTime * .85f));
+            leadJet.position = carrierFlightStart + carrierBay.forward * drift;
+            mayJet.position = carrierWingStart + carrierBay.forward * drift;
+            leadJet.rotation = Quaternion.RotateTowards(leadJet.rotation, carrierBay.rotation, 42f * dt);
+            mayJet.rotation = Quaternion.RotateTowards(mayJet.rotation, carrierBay.rotation, 42f * dt);
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(boardingTime / 1.2f));
+            Vector3 chase = leadJet.position + carrierBay.TransformDirection(new Vector3(-9f, 5f, -18f));
+            Vector3 focus = leadJet.position + carrierBay.forward * 10f;
+            var wreck = commanderCrash ? commanderCrash.MovingWreck : null;
+            if (wreck && (wreck.position - leadJet.position).sqrMagnitude < 130f * 130f)
+                focus = Vector3.Lerp(focus, wreck.position, .65f);
+            Vector3 camera = Vector3.Lerp(boardingCameraStart + carrierBay.forward * drift, chase, blend);
+            var look = Quaternion.LookRotation(focus - camera, carrierBay.up);
+            cinema.transform.SetPositionAndRotation(camera, Quaternion.RotateTowards(
+                cinema.transform.rotation, Quaternion.Slerp(boardingCameraRotation, look, blend), 82f * dt));
+            cinema.transform.position += cinema.transform.TransformDirection(FlightShake());
+            if (cockpitView && blend >= .72f) SetCockpitMode(false);
+            cinema.fieldOfView = Mathf.Lerp(boardingFov, 63f, blend);
+            if (boardingTime < 1.2f || FighterDeathSequence.Busy) return;
+
+            CaptureDockingJets();
+            boardingCameraStart = cinema.transform.position;
+            boardingTime = 0f;
+            boardingBeat = BoardingBeat.Docking;
             Speak(null, "Maxime", "The carrier is still powering the gates. Follow me into its hangar. Our boarding team is already inside.", true);
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.DoorOpen), carrierDeck.position, .68f, .84f, .2f);
         }
 
-        void TickCarrierBoarding(float elapsed)
+        void TickBoardingApproach(float dt)
         {
-            float arrival = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 4.4f, elapsed));
-            var heading = carrierBay.rotation;
-            Vector3 port = carrierBay.TransformPoint(new Vector3(0f, 0f, 36f));
-            leadJet.SetPositionAndRotation(Vector3.Lerp(carrierFlightStart, port - carrierBay.right * 5f, arrival), heading);
-            mayJet.SetPositionAndRotation(Vector3.Lerp(carrierWingStart, port + carrierBay.right * 5f, arrival), heading);
-            Vector3 flightCenter = Vector3.Lerp(leadJet.position, mayJet.position, .5f);
-            Vector3 focus = flightCenter + heading * Vector3.forward * Mathf.Lerp(7f, 15f, arrival);
-            SetStreetFlightCamera(focus, heading * Vector3.Lerp(new Vector3(-19f, 10f, -23f),
-                new Vector3(-9f, 6f, -28f), arrival));
-            if (arrival >= 1f) EnterCarrierDeck();
+            float t = Mathf.Clamp01(boardingTime / DockingDuration);
+            FlyToDockingBerth(leadJet, carrierFlightStart, boardingLeadHeading, boardingLeadBerth, t);
+            FlyToDockingBerth(mayJet, carrierWingStart, boardingWingHeading, boardingWingBerth, t);
+            SetDockingDoors(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / .49f)));
+            Vector3 chase = leadJet.position + carrierBay.TransformDirection(Vector3.Lerp(
+                new Vector3(-9f, 5f, -18f), new Vector3(6f, 3.2f, -7.5f), t));
+            Vector3 focus = Vector3.Lerp(leadJet.position, mayJet.position, t * .6f + .2f) + carrierBay.forward * 12f;
+            cinema.transform.SetPositionAndRotation(Vector3.Lerp(boardingCameraStart, chase, Mathf.Clamp01(t * 4f)),
+                Quaternion.RotateTowards(cinema.transform.rotation, Quaternion.LookRotation(focus - chase, carrierBay.up), 92f * dt));
+            cinema.transform.position += cinema.transform.TransformDirection(FlightShake());
+            if (carrierHull && carrierHull.gameObject.activeSelf &&
+                carrierDeck.InverseTransformPoint(cinema.transform.position).z > HangarThreshold + 1f)
+                carrierHull.gameObject.SetActive(false);
+            if (t < 1f || !carrierDeckReady) return;
+
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Landing), leadJet.position, .62f, .92f, .25f);
+            MovePlayer(CarrierCheckpoint(), carrierDeck.rotation);
+            player.ResetEarthGrounding();
+            if (may)
+            {
+                may.SetPositionAndRotation(carrierDeck.TransformPoint(new Vector3(2.4f, .05f, 8.5f)), carrierDeck.rotation);
+                BeginMayCombatMotion();
+            }
+            boardingCameraStart = cinema.transform.position;
+            boardingCameraRotation = cinema.transform.rotation;
+            boardingFov = cinema.fieldOfView;
+            boardingTime = 0f;
+            boardingBeat = BoardingBeat.Disembark;
+            PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.DoorClose), carrierDeck.position, .58f, 1f, .35f);
         }
 
-        void EnterCarrierDeck()
+        void FlyToDockingBerth(Transform jet, Vector3 start, Quaternion rotation, Vector3 berth, float t)
         {
-            preBoardingRaidCenter = raidCenter;
-            carrierDeck = new GameObject("Earth carrier boarding deck").transform;
-            carrierDeck.SetParent(group.transform);
-            carrierDeck.position = new Vector3(battleStart.x + 1800f, 1870f, battleStart.z + 280f);
+            Vector3 from = carrierDeck.InverseTransformPoint(start);
+            float advance = t + t * t * (1f - t);
+            float align = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .69f, t));
+            float landing = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.80f, 1f, t));
+            var local = new Vector3(Mathf.Lerp(from.x, berth.x, align),
+                Mathf.Lerp(Mathf.Lerp(from.y, berth.y + 1.3f, align), berth.y, landing),
+                Mathf.Lerp(from.z, berth.z, advance));
+            jet.SetPositionAndRotation(carrierDeck.TransformPoint(local), Quaternion.Slerp(rotation, carrierDeck.rotation, align));
+        }
+
+        void TickBoardingDisembark()
+        {
+            float t = Mathf.Clamp01(boardingTime / DisembarkDuration);
+            float travel = Mathf.SmoothStep(0f, 1f, t);
+            SetDockingDoors(1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.1f, .8f, t)));
+            if (may)
+            {
+                may.position = carrierDeck.TransformPoint(new Vector3(2.4f, .05f, Mathf.Lerp(8.5f, 15.8f, travel)));
+                if (t < .97f) mayCombatMotion?.Step(InvasionCombatMotion.Pose.Walk);
+            }
+            var view = player.PlayerCamera;
+            cinema.transform.SetPositionAndRotation(Vector3.Lerp(boardingCameraStart, view.transform.position, travel),
+                Quaternion.Slerp(boardingCameraRotation, view.transform.rotation, travel));
+            cinema.fieldOfView = Mathf.Lerp(boardingFov, view.fieldOfView, travel);
+            if (t < 1f) return;
+
             raidCenter = carrierDeck.position;
+            SetRenderLayer(leadJet, 0);
+            SetRenderLayer(mayJet, 0);
+            ReleaseCamera();
+            SetPhase(Phase.CarrierDeck);
+            Speak(null, "Joy", "The reactor is behind the last defense line. Weapons and medkits are in the supply alcoves.", true);
+        }
+
+        void SetDockingDoors(float open)
+        {
+            float halfGap = Mathf.Lerp(5.95f, 18f, open);
+            dockingPort.localPosition = new Vector3(-halfGap, 5f, HangarThreshold);
+            dockingStarboard.localPosition = new Vector3(halfGap, 5f, HangarThreshold);
+        }
+
+        System.Collections.IEnumerator BuildCarrierDeck()
+        {
             var hull = CarrierPaint("Carrier hull", new Color(.19f, .24f, .32f));
             var floor = CarrierPaint("Carrier floor", new Color(.24f, .28f, .35f));
             var blue = CarrierPaint("Flight deck light", new Color(.19f, .75f, 1f), true);
@@ -80,15 +207,37 @@ namespace FarAwayHome.Gameplay
 
             Plate("Flight deck", new Vector3(0f, -.35f, 7f), new Vector3(24f, .7f, 28f), floor);
             Plate("Hangar ceiling", new Vector3(0f, 10f, 7f), new Vector3(24f, .7f, 26f), hull);
-            Plate("Hangar rear bulkhead", new Vector3(0f, 5f, -6f), new Vector3(24f, 10f, .8f), hull);
-            DeckLight("Hangar floodlight", new Vector3(0f, 8.4f, 7f), new Color(.60f, .83f, 1f), 21f, 4.1f);
+            dockingPort = Plate("Hangar pressure door · port", new Vector3(-5.95f, 5f, HangarThreshold), new Vector3(12f, 10f, .55f), hull);
+            dockingStarboard = Plate("Hangar pressure door · starboard", new Vector3(5.95f, 5f, HangarThreshold), new Vector3(12f, 10f, .55f), hull);
+            Plate("Hangar forward lintel", new Vector3(0f, 8.25f, 20f), new Vector3(14f, 3.5f, .8f), hull);
+            var hangarLight = new Color(.68f, .85f, 1f);
+            for (int light = 0; light < 3; light++)
+            {
+                float z = -.5f + light * 8f;
+                Plate("Hangar overhead lamp", new Vector3(0f, 9.54f, z), new Vector3(7.5f, .13f, .24f), blue, false);
+                DeckLight("Hangar floodlight", new Vector3(0f, 7.6f, z), hangarLight, 15f, 6f);
+            }
             for (int side = -1; side <= 1; side += 2)
             {
                 Plate("Hangar wall", new Vector3(side * 12f, 5f, 7f), new Vector3(.8f, 10f, 26f), hull);
                 Plate("Hangar forward bulkhead", new Vector3(side * 9.5f, 5f, 20f), new Vector3(5f, 10f, .8f), hull);
+                Plate("Hangar aperture guide", new Vector3(side * 11.5f, 4.9f, HangarThreshold - .4f),
+                    new Vector3(.22f, 8.8f, .27f), blue, false);
+                for (int light = 0; light < 6; light++)
+                    Plate("Taxiway guide", new Vector3(side * 2.45f, .024f, -5f + light * 3.8f),
+                        new Vector3(.12f, .045f, 1.3f), blue, false);
             }
+            yield return null;
 
             bool importedCorridor = BuildImportedCorridor(floor, hull, blue);
+            if (importedCorridor)
+            {
+                // The corridor's open ribs sit inside a pressure shell, including the join to the hangar.
+                Plate("Corridor pressure roof", new Vector3(0f, 6.7f, 56.5f), new Vector3(14.5f, .35f, 73f), hull, false);
+                for (int side = -1; side <= 1; side += 2)
+                    Plate("Corridor pressure wall", new Vector3(side * 7.05f, 3.25f, 56.5f),
+                        new Vector3(.35f, 6.5f, 73f), hull, false);
+            }
             for (int room = 0; room < 6; room++)
             {
                 float z = 27f + room * 12f;
@@ -123,8 +272,6 @@ namespace FarAwayHome.Gameplay
             reactorHealth.OnDie += DestroyCarrierReactor;
             core.AddComponent<Damageable>();
 
-            ParkJet(new Vector3(-6f, .4f, 8f));
-            ParkJet(new Vector3(6f, .4f, 8f));
             var defenders = new List<Combatant>();
             for (int room = 0; room < 4; room++)
                 for (int unit = 0; unit < 3; unit++)
@@ -135,6 +282,7 @@ namespace FarAwayHome.Gameplay
                     guard.Body.transform.SetParent(carrierDeck, true);
                     guard.RoamGoal = guard.Body.transform.position;
                     defenders.Add(guard);
+                    yield return null;
                 }
             attackers = defenders.ToArray();
             BuildCarrierMech(hull, floor, red, blue);
@@ -164,6 +312,7 @@ namespace FarAwayHome.Gameplay
                 shield.ShieldDuration = 2.9f;
                 ArmBoarder(troop.Body.transform, i % 2 == 0 ? "Farpoint Rail Rifle" : "Kiln Shotgun");
                 boardingTeam.Add(troop);
+                yield return null;
             }
 
             CarrierSupplies(new Vector3(-4.4f, 1f, 25f), "Shotgun", blue);
@@ -177,19 +326,7 @@ namespace FarAwayHome.Gameplay
                 Plate("Medkit cross", new Vector3(0f, 0f, 0f), new Vector3(.72f, .18f, .22f), blue, false, pickup.transform);
             }
             Physics.SyncTransforms();
-            MovePlayer(CarrierCheckpoint(), Quaternion.identity);
-            if (may) may.SetPositionAndRotation(CarrierCheckpoint() + Vector3.right * 2.2f, Quaternion.identity);
-            ReleaseCamera();
-            SetPhase(Phase.CarrierDeck);
-            Speak(null, "Joy", "The reactor is behind the last defense line. Weapons and medkits are in the supply alcoves.", true);
-
-            void ParkJet(Vector3 position)
-            {
-                var ship = Fighter(humanFighterPrefab, carrierDeck, "Docked interceptor");
-                ship.localPosition = position;
-                ship.localScale *= .82f;
-                foreach (var part in ship.GetComponentsInChildren<Collider>(true)) part.enabled = false;
-            }
+            carrierDeckReady = true;
         }
 
         Vector3 CarrierCheckpoint() => carrierDeck.TransformPoint(new Vector3(0f, .08f, 15f));
@@ -279,6 +416,9 @@ namespace FarAwayHome.Gameplay
             cinema.clearFlags = CameraClearFlags.SolidColor;
             cinema.backgroundColor = new Color(.004f, .007f, .018f);
             cinema.farClipPlane = 1000f;
+            SetRenderLayer(leadJet, OrbitalLayer);
+            SetRenderLayer(mayJet, OrbitalLayer);
+            if (carrierHull) carrierHull.gameObject.SetActive(true);
             if (carrierHull) ExplodeFighter(carrierHull, true);
             if (carrierHull) Destroy(carrierHull.gameObject, .5f);
             var departure = Quaternion.LookRotation(-carrierBay.forward);
@@ -337,7 +477,7 @@ namespace FarAwayHome.Gameplay
             return surface;
         }
 
-        void Plate(string label, Vector3 at, Vector3 size, Material paint, bool solid = true, Transform parent = null, bool visible = true)
+        Transform Plate(string label, Vector3 at, Vector3 size, Material paint, bool solid = true, Transform parent = null, bool visible = true)
         {
             var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
             block.name = label;
@@ -348,6 +488,7 @@ namespace FarAwayHome.Gameplay
             if (paint) renderer.sharedMaterial = paint;
             renderer.enabled = visible;
             if (!solid) block.GetComponent<Collider>().enabled = false;
+            return block.transform;
         }
 
         GameObject PickupRoot(string label, Vector3 at)

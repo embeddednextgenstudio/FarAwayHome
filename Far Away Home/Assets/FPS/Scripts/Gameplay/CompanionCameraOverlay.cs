@@ -36,6 +36,7 @@ namespace FarAwayHome.Gameplay
         GUIStyle m_LabelStyle;
         bool m_Initialized, m_ShowFeed, m_FeedUnavailable;
         double m_NextCapture;
+        FlightCommsBackdrop m_Backdrop;
         const double CaptureInterval = 1.0 / 6.0;
         static readonly List<CompanionCameraOverlay> active = new();
         static CompanionCameraOverlay selected;
@@ -162,13 +163,23 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             SelectFeed();
-            m_ShowFeed = !(MarsInvasion.ShadowsOutsideMeridian && MarsInvasion.HasStoryCaption) && !MarsInvasion.CapturesInput && !MarsInvasion.FreeFlightActive && selected == this && (IsOrbitalComms || (ShowCamera && CompanionDialogue.Current)) && !PhotoMode.CapturesInput &&
+            var wingman = MarsInvasion.FlightCommsWingman(transform);
+            if (!wingman && m_Backdrop)
+            {
+                m_Backdrop.enabled = false;
+                Destroy(m_Backdrop);
+                m_Backdrop = null;
+            }
+            m_ShowFeed = !(MarsInvasion.ShadowsOutsideMeridian && MarsInvasion.HasStoryCaption) &&
+                (!MarsInvasion.CapturesInput || IsOrbitalComms) && !MarsInvasion.FreeFlightActive &&
+                selected == this && (IsOrbitalComms || (ShowCamera && CompanionDialogue.Current)) && !PhotoMode.CapturesInput &&
                 !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&
                 !DialogueCloseUp.IsActive && !HomePoolGame.IsAnyActive &&
                 !RoseyKissCutscene.IsActive && !LakeRaceIntroduction.IsActive && !CinemaMovieScreen.IsScreening;
             if (!m_ShowFeed)
             {
                 if (m_Camera) m_Camera.enabled = false;
+                if (m_Backdrop) m_Backdrop.enabled = false;
                 m_NextCapture = 0;
                 return;
             }
@@ -182,8 +193,13 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (m_Camera.enabled)
-                m_NextCapture = now + (InvasionGraphicsBudget.ShadowsReduced ? .33 :
-                    InvasionGraphicsBudget.Reduced ? .14 : CaptureInterval);
+            {
+                if (InvasionGraphicsBudget.ShadowsReduced) m_NextCapture = now + .33;
+                else if (InvasionGraphicsBudget.Reduced) m_NextCapture = now + .14;
+                else if (wingman) m_NextCapture = m_NextCapture > 0
+                    ? System.Math.Max(now, m_NextCapture + 1.0 / 24.0) : now + 1.0 / 24.0;
+                else m_NextCapture = now + CaptureInterval;
+            }
             m_Camera.fieldOfView = IsOrbitalComms ? 35f : SelfieFieldOfView;
             m_Camera.cullingMask = IsOrbitalComms ? (VisibleLayers | (1 << gameObject.layer)) : VisibleLayers;
             m_Camera.clearFlags = IsOrbitalComms ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
@@ -196,11 +212,17 @@ namespace FarAwayHome.Gameplay
             if (Vector3.Dot(position - CommsTarget(), transform.forward) < SelfieDistance * .65f ||
                 (position - desired).sqrMagnitude > .25f) position = desired;
             m_CameraObject.transform.SetPositionAndRotation(position, DesiredRotation(position));
+            if (wingman)
+            {
+                m_Backdrop = FlightCommsBackdrop.Attach(m_Camera, wingman, MarsInvasion.FlightCommsInOrbit, gameObject.layer,
+                    m_Backdrop ? null : MarsInvasion.CommsStreakMaterial);
+                m_Backdrop.enabled = true;
+            }
         }
 
         void OnGUI()
         {
-            if (MarsInvasion.CapturesInput || CarrierSuiteShower.CapturesInput) return;
+            if ((MarsInvasion.CapturesInput && !IsOrbitalComms) || CarrierSuiteShower.CapturesInput) return;
             if ((RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive || CinemaMovieScreen.IsScreening)) return;
             if (Event.current.type != EventType.Repaint || PhotoMode.IsActive) return;
             if (m_Camera == null || !m_ShowFeed || m_Texture == null) return;
@@ -236,6 +258,7 @@ namespace FarAwayHome.Gameplay
 
         void Cleanup()
         {
+            m_Backdrop = null;
             if (m_Camera != null) m_Camera.targetTexture = null;
             if (m_CameraObject != null) Destroy(m_CameraObject);
             if (m_Texture != null) { m_Texture.Release(); Destroy(m_Texture); }

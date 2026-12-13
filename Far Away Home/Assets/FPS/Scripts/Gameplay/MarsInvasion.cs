@@ -193,6 +193,9 @@ namespace FarAwayHome.Gameplay
                     cue = groundWave > 1 ? MarsScore.Cue.Reinforcements : MarsScore.Cue.Combat;
                     return true;
                 case Phase.Boarding:
+                    cue = boardingBeat == BoardingBeat.Regroup && commanderCrash
+                        ? MarsScore.Cue.DogfightFinal : MarsScore.Cue.Transit;
+                    return true;
                 case Phase.Ascent:
                 case Phase.Launching:
                     cue = MarsScore.Cue.Transit;
@@ -231,6 +234,7 @@ namespace FarAwayHome.Gameplay
         {
             CompanionCameraOverlay.SetFlightComms(may, next == Phase.Dogfight || next == Phase.OrbitCruise);
             phase = next;
+            UpdateFlightChaosForPhase(next);
             if (next is Phase.Launching or Phase.Ascent or Phase.Boarding or Phase.CarrierDeck || orbitalView)
                 StopSurfaceCombatAudio();
             storyboardPhaseStarted = Time.unscaledTime;
@@ -259,6 +263,7 @@ namespace FarAwayHome.Gameplay
             float elapsed = Time.unscaledTime - since;
             bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true ||
                         Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
+            if (!PhotoMode.IsActive && !FieldTerminal.CapturesInput) flightChaos.Tick();
             switch (phase)
             {
                 case Phase.Shadows:
@@ -284,7 +289,7 @@ namespace FarAwayHome.Gameplay
                 case Phase.Launching: TickLaunch(elapsed); break;
                 case Phase.Ascent: TickInvasionAscent(elapsed); break;
                 case Phase.Dogfight: TickDogfight(); break;
-                case Phase.Boarding: TickCarrierBoarding(elapsed); break;
+                case Phase.Boarding: TickCarrierBoarding(); break;
                 case Phase.CarrierDeck: TickCarrierDeck(); break;
                 case Phase.Victory:
                     TickOrbitalVictory(elapsed);
@@ -1289,6 +1294,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            ClearFlightCinematics();
             if (freeJet) EndFreeJet();
             else ClearFreeOrbit();
             StopCityAssault();
@@ -1338,10 +1344,9 @@ namespace FarAwayHome.Gameplay
                 ReadableGameText.DrawNotice("Enter / A · Skip cutscene", .16f);
                 return;
             }
-            if (storyboardPresentation && phase is not (Phase.Ascent or Phase.Landing)) DrawStoryboardBeat();
+            if (storyboardPresentation && phase is not (Phase.Ascent or Phase.Landing or Phase.Boarding)) DrawStoryboardBeat();
             else if (phase == Phase.Launching) DrawPhaseCard("INTERCEPT", "Maxime is on your wing", 2.8f);
             else if (phase == Phase.Ascent) DrawPhaseCard("BREAK ORBIT", "Earth’s fleet is retreating", 2.6f);
-            else if (phase == Phase.Boarding) DrawPhaseCard("BOARD THE CARRIER", "Maxime is on your wing", 3.4f);
             else if (phase == Phase.Victory) DrawPhaseCard("CARRIER DOWN", "The fleet is withdrawing", 2.7f);
             else if (phase == Phase.Landing) DrawPhaseCard("MARS APPROACH", "Returning to Glass Meridian", 3.2f);
             if (DrawDogfight())
@@ -1354,8 +1359,14 @@ namespace FarAwayHome.Gameplay
             float w = Screen.width, h = Screen.height;
             if (cinema)
             {
-                GUI.DrawTexture(new Rect(0, 0, w, h * .088f), Texture2D.blackTexture);
-                GUI.DrawTexture(new Rect(0, h * .898f, w, h * .102f), Texture2D.blackTexture);
+                float bars = 1f;
+                if (phase == Phase.Boarding)
+                {
+                    if (boardingBeat == BoardingBeat.Regroup) bars = Mathf.SmoothStep(0f, 1f, boardingTime / 1.2f);
+                    if (boardingBeat == BoardingBeat.Disembark) bars = 1f - Mathf.SmoothStep(0f, 1f, boardingTime / DisembarkDuration);
+                }
+                GUI.DrawTexture(new Rect(0, 0, w, h * .088f * bars), Texture2D.blackTexture);
+                GUI.DrawTexture(new Rect(0, h * (1f - .102f * bars), w, h * .102f * bars), Texture2D.blackTexture);
             }
             float cutsceneTime = Time.unscaledTime - since;
             string line = phase switch

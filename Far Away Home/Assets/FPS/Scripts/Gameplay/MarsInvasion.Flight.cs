@@ -1163,6 +1163,8 @@ namespace FarAwayHome.Gameplay
 
         void ResetDogfight()
         {
+            ClearFlightCinematics();
+            if (phase == Phase.Dogfight) BeginFlightChaos(1f);
             ClearBolts();
             ClearJetDamage(leadJet);
             ClearJetDamage(enemyJet);
@@ -1321,7 +1323,8 @@ namespace FarAwayHome.Gameplay
                 ExplodeFighter(enemyJet, true);
                 enemyJet.gameObject.SetActive(false);
             }
-            if (enemyHull <= 0f && ActiveEscortCount() == 0)
+            bool carrierHandoff = !ShadowsActive && !urbanSortie;
+            if (enemyHull <= 0f && ActiveEscortCount() == 0 && (carrierHandoff || !FighterDeathSequence.Busy))
             {
                 ClearBolts();
                 if (ShadowsActive) { AdvanceShadowsAirEscape(); return; }
@@ -1346,13 +1349,15 @@ namespace FarAwayHome.Gameplay
         {
             if (SelectedView == MissionView.FirstPerson)
             {
-                                var eyePoint = cockpitView && waspCockpit ? waspCockpit.transform.position : leadJet.position + leadJet.up * 2f + leadJet.forward * 4f;
+                var eyePoint = cockpitView && waspCockpit ? waspCockpit.transform.position : leadJet.position + leadJet.up * 2f + leadJet.forward * 4f;
                 cinema.transform.SetPositionAndRotation(eyePoint, leadJet.rotation);
+                cinema.transform.position += cinema.transform.TransformDirection(FlightShake());
                 return;
             }
             var cameraPoint = leadJet.position - (heading * Vector3.forward) * 16f + Vector3.up * 6.3f;
             var view = Quaternion.LookRotation(leadJet.position + heading * Vector3.forward * 42f - cameraPoint);
             cinema.transform.SetPositionAndRotation(cameraPoint, view);
+            cinema.transform.position += cinema.transform.TransformDirection(FlightShake());
         }
 
         void MoveCommander(float dt)
@@ -1469,6 +1474,8 @@ namespace FarAwayHome.Gameplay
                     {
                         float absorbed = Mathf.Min(flightShield,bolt.Damage);
                         flightShield -= absorbed; ownHull -= bolt.Damage-absorbed; lastDamage = flightTime;
+                        FlightCommsBackdrop.Hit(.6f);
+                        AddFlightShake(.35f);
                         if (bolt.Damage > absorbed) JetDamageImpact(leadJet, bolt.Position, next, ownHull / FighterHull);
                     }
                     if (bolt.Damage > 0f) FlightSparks(next, bolt.Friendly);
@@ -1614,6 +1621,7 @@ namespace FarAwayHome.Gameplay
 
         void ExplodeFighter(Transform target, bool boss)
         {
+            if (PlayCinematicDeath(target, boss)) return;
             PlayEnemySound(shipExplosion ? shipExplosion : boss ? commanderDeath : soldierDeath,
                 target.position, .64f, boss ? .84f : 1f, .45f);
             var parent = orbit ? orbit.transform : group.transform;

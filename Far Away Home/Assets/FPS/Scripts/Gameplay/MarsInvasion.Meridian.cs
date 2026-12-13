@@ -36,7 +36,7 @@ namespace FarAwayHome.Gameplay
             position = phase == Phase.Portals && portalCheckpoint != Vector3.zero ? portalCheckpoint : battleStart;
             if (phase == Phase.CarrierDeck && carrierDeck) position = CarrierCheckpoint();
             if (phase == Phase.Runway && landingBoardingMarker) position = Ground(landingBoardingMarker.position);
-            rotation = phase == Phase.CarrierDeck ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+            rotation = phase == Phase.CarrierDeck && carrierDeck ? carrierDeck.rotation : Quaternion.Euler(0f, 90f, 0f);
             return OpeningActive && battleStart != Vector3.zero;
         }
 
