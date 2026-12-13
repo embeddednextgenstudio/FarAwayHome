@@ -23,6 +23,15 @@ namespace FarAwayHome.Gameplay
         float nextGroundSample;
         float groundHeight;
         bool groundValid;
+        internal bool HasFooting => hips && leftSole && rightSole;
+
+        internal bool CalibrateFooting(float meshFloor)
+        {
+            if (!HasFooting) return false;
+            float lowestSole = Mathf.Min(leftSole.position.y, rightSole.position.y);
+            soleClearance = Mathf.Max(0f, lowestSole - meshFloor + .006f);
+            return true;
+        }
 
         void BindFooting(Animator animator)
         {

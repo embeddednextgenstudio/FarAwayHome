@@ -107,16 +107,62 @@ namespace FarAwayHome.Gameplay
 
         internal void ReturnFromPrisonCarrier()
         {
-            if (!PrisonMission || !PrisonMission.OnRescueCarrier) return;
-            var carrier = PrisonMission.gameObject.scene;
-            var departure = PrisonMission;
+            if (!PrisonMission || !PrisonMission.OnRescueCarrier || !PrisonMission.CanLandAtVoss) return;
+            StartCoroutine(LandPrisonRescueOnMars(PrisonMission));
+        }
+
+        IEnumerator LandPrisonRescueOnMars(OrbitalPrisonWalkthrough departure)
+        {
+            var carrier = departure.gameObject.scene;
+            var mars = prisonReturnScene.isLoaded ? prisonReturnScene : gameObject.scene;
+            EnsurePrisonVossBase(mars);
+            var pad = new Vector3(-168.5f, -13.2f, 60f);
+            if (CityStreet.LocalGround(Player.transform, pad, 2f, 4f, out var surface)) pad = surface;
+            yield return departure.PlayVossLanding(pad, mars);
+            if (PrisonMission != departure || !Player) yield break;
             PrisonMission = null;
             SceneManager.SetActiveScene(prisonReturnScene.isLoaded ? prisonReturnScene : gameObject.scene);
-            TravelOnMars(prisonReturnPosition, prisonReturnRotation);
+            Vector3 arrival = pad + Vector3.left * 10f;
+            if (CityStreet.LocalGround(Player.transform, arrival, 2f, 4f, out var ground)) arrival = ground;
+            else arrival = pad;
+            TravelOnMars(arrival, Quaternion.LookRotation(Vector3.forward));
+            departure.DisembarkAtVoss(mars, arrival);
             Player.ResetEarthGrounding();
             departure.ReleaseCampaign();
             if (carrier.isLoaded) SceneManager.UnloadSceneAsync(carrier);
-            SaveNow();
+            FinishOrbitalPrison();
+        }
+
+        static void EnsurePrisonVossBase(Scene mars)
+        {
+            var origin = new Vector3(-179.6f, -11.4f, 93.77f);
+            foreach (var root in mars.GetRootGameObjects())
+            foreach (var item in root.GetComponentsInChildren<Transform>())
+            {
+                if ((item.position - origin).sqrMagnitude > 55f * 55f) continue;
+                if (item.name is "Dr. Voss Research Base" or "Base_Wall_Dr_Voss") return;
+            }
+
+            var prefab = Resources.Load<GameObject>("WorldAdditions/dr-voss-base-mission02");
+            if (!prefab) return;
+            var site = Instantiate(prefab, origin, Quaternion.identity);
+            site.name = "Dr. Voss Research Base";
+            SceneManager.MoveGameObjectToScene(site, mars);
+            var door = site.transform.Find("Pressure door");
+            if (door && !door.TryGetComponent<FAHModularSlidingDoor>(out _))
+            {
+                bool wasActive = door.gameObject.activeSelf;
+                door.gameObject.SetActive(false);
+                var sliding = door.gameObject.AddComponent<FAHModularSlidingDoor>();
+                sliding.leftPanel = door.Find("Left pressure leaf");
+                sliding.rightPanel = door.Find("Right pressure leaf");
+                sliding.slideDistance = 1.48f;
+                sliding.speed = 3.8f;
+                sliding.triggerDistance = 4.1f;
+                sliding.holdTime = 2.2f;
+                door.gameObject.SetActive(wasActive);
+            }
+            Physics.SyncTransforms();
         }
 
         internal void ResumeFreeRoamAfterShadows()

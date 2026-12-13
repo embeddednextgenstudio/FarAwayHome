@@ -174,21 +174,13 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (PhotoMode.IsActive || OrbitalPrisonWalkthrough.CampaignFilmActive) return;
             if (!ShowVisor || ViewCamera == null || !ViewCamera.isActiveAndEnabled || pixel == null) return;
             float w = Screen.width, h = Screen.height;
             Color previous = GUI.color;
-            float opacity = Mathf.Clamp01(VisorOpacity);
-            // Helmet glass edges and highlights, with a subtle face-shaped reflected silhouette.
-            Draw(new Rect(0f, 0f, w, h * .035f), new Color(.035f, .12f, .19f, opacity * .75f));
-            Draw(new Rect(0f, h * .965f, w, h * .035f), new Color(.035f, .12f, .19f, opacity * .75f));
-            Draw(new Rect(0f, 0f, w * .023f, h), new Color(.035f, .12f, .19f, opacity * .7f));
-            Draw(new Rect(w * .977f, 0f, w * .023f, h), new Color(.035f, .12f, .19f, opacity * .7f));
-            Draw(new Rect(w * .06f, h * .10f, w * .005f, h * .26f), new Color(.5f, .85f, 1f, opacity * .23f));
-            Draw(new Rect(w * .91f, h * .11f, w * .004f, h * .18f), new Color(.5f, .85f, 1f, opacity * .23f));
             if (pulse > .01f)
             {
-                float p = Mathf.Clamp01(pulse);
+                float p = Mathf.Clamp01(pulse) * Mathf.Clamp01(VisorOpacity);
                 Draw(new Rect(0f, 0f, w, h), new Color(.34f, .76f, .95f, p * .045f));
                 // Stylized reflected face / helmet silhouette, not a real character reflection.
                 float cx = w * .50f, cy = h * .53f;

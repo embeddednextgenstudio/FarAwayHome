@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
         internal static OrbitalPrisonWalkthrough CampaignPrison { get; private set; }
         internal bool OnRescueCarrier => extractionComplete;
         internal static bool CampaignTransportActive => CampaignPrison;
+        internal static bool CampaignFilmActive => CampaignPrison && CampaignPrison.scanning;
 
         Vector3 PrisonPoint(Vector3 localPosition) => missionOrigin + localPosition;
         CursorLockMode previousLock;

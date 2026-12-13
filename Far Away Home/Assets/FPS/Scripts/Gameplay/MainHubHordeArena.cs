@@ -120,7 +120,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (FarAwayHome.Gameplay.PhotoMode.IsActive) return;
+            if (FarAwayHome.Gameplay.PhotoMode.IsActive || FarAwayHome.Gameplay.OrbitalPrisonWalkthrough.CampaignTransportActive) return;
             if (!m_Started)
                 return;
 

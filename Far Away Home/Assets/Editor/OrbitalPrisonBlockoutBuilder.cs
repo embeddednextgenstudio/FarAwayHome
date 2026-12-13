@@ -157,7 +157,7 @@ public sealed class OrbitalPrisonBlockoutBuilder
         Box(block, "Lower bulkhead east", 7.35f, -2.05f, 36, 9.3f, 3.9f, .36f, hull);
         Box(block, "Rear wall above lower access", 0, 3.7f, 36, 24, 7.8f, .35f, hull);
         Label(block, "D.B. / ISOLATION", new Vector3(0, -1.05f, 35.72f), 0);
-        LightAt("Lower emergency", new Vector3(0, -.9f, 33.65f), new Color(1f, 0.27f, 0.09f), 15, 10, true, shadowed: true);
+        LightAt("Lower emergency", new Vector3(.0439453125f, -.141f, 35.74f), new Color(1f, 0.27f, 0.09f), 15, 10, true, shadowed: true);
 
         var isolation = Group("04 Isolation and Kai", prison);
         Room(isolation, 0, -4, 44, 13, 16, 4.2f);

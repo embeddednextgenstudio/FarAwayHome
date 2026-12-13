@@ -81,7 +81,9 @@ namespace FarAwayHome.Gameplay
             Vector3 cameraSide = -transform.forward * .52f;
             Vector3 between = (maximeMark - maximusMark).normalized;
             ally.ArriveWithPlayer(maximeMark, Quaternion.LookRotation(-between + cameraSide, transform.up));
-            maximus = StageMaximus(prefab, transform, maximusMark, Quaternion.LookRotation(between + cameraSide, transform.up), "Maximus · suite dialogue portrait");
+            maximus = StageMaximus(prefab, transform, maximusMark,
+                Quaternion.LookRotation(between + cameraSide, transform.up), "Maximus · suite dialogue portrait",
+                MaximusDialogueIdle.Attach);
             maximusLip = CaptureLipSync(maximus);
             maximeLip = CaptureLipSync(ally.transform);
 
@@ -308,6 +310,38 @@ namespace FarAwayHome.Gameplay
                 ReadableGameText.DrawSubtitle(cue.Text, cue.Maxime ? "Maxime" : "Maximus", .98f);
             }
             if (Time.unscaledTime > startedAt + 1.2f) ReadableGameText.DrawNotice("Enter / A · Skip", .075f);
+        }
+    }
+
+    internal sealed class MaximusDialogueIdle : MonoBehaviour
+    {
+        AnimatorOverrideController dialogueController;
+
+        internal static void Attach(GameObject actor) => actor.AddComponent<MaximusDialogueIdle>();
+
+        void LateUpdate()
+        {
+            var animator = GetComponentInChildren<Animator>();
+            if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman ||
+                !animator.runtimeAnimatorController) return;
+
+            enabled = false;
+            var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
+            if (!locomotion || !locomotion.Idle || !locomotion.Idle.isHumanMotion) return;
+            var controller = animator.runtimeAnimatorController;
+            foreach (var clip in controller.animationClips)
+            {
+                if (!clip || clip.name != "Chal_Idle") continue;
+                dialogueController = new AnimatorOverrideController(controller) { name = "Maximus dialogue idle" };
+                dialogueController[clip] = locomotion.Idle;
+                animator.runtimeAnimatorController = dialogueController;
+                break;
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (dialogueController) Destroy(dialogueController);
         }
     }
 }
