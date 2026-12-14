@@ -20,6 +20,7 @@ namespace FarAwayHome.Gameplay
         string intercomMessage;
         bool wasHosting, saidEntranceLine;
         float entranceSubtitleUntil;
+        CompanionAudioLipSync entranceLip;
         internal MainHubFemaleSoldierCompanion SuiteGuest => guest;
         internal CarrierLeisure Leisure { get; set; }
         internal bool IsHosting => traveler && traveler.isActiveAndEnabled && !traveler.IsDead &&
@@ -128,6 +129,8 @@ namespace FarAwayHome.Gameplay
             saidEntranceLine = true;
             var clip = MaximeVoice.Resolve(EntranceLine, null);
             companion.PlaySuiteLine(clip);
+            entranceLip = companion.GetComponent<CompanionAudioLipSync>();
+            if (entranceLip) entranceLip.BeginSuiteExpression(SuiteExpression.Pleased, clip ? clip.length : 4f);
             entranceSubtitleUntil = Time.unscaledTime + (clip ? Mathf.Max(clip.length + .25f, 3f) : 4f);
         }
 
@@ -197,6 +200,8 @@ namespace FarAwayHome.Gameplay
 
         void ReleaseCompany()
         {
+            if (entranceLip) entranceLip.EndSuiteExpression();
+            entranceLip = null;
             if (guest)
                 guest.enabled = guestWasEnabled || (guestWasCarrierResident && !MarsInvasion.IsCarrierResident(guestProfile));
             guest = null;

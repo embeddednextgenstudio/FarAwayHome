@@ -51,6 +51,19 @@ namespace FarAwayHome.Gameplay
         float m_VoiceStarted;
         AudioClip m_CurrentClip;
         AudioSource m_StoryVoice;
+        SuiteFace m_SuiteFace;
+
+        internal void BeginSuiteExpression(SuiteExpression expression, float duration)
+        {
+            EndSuiteExpression();
+            m_SuiteFace = new SuiteFace(transform, expression, duration);
+        }
+
+        internal void EndSuiteExpression()
+        {
+            m_SuiteFace?.Restore();
+            m_SuiteFace = null;
+        }
 
         internal void SetStoryVoice(AudioSource source) => m_StoryVoice = source;
 
@@ -245,6 +258,7 @@ namespace FarAwayHome.Gameplay
             }
             m_Amount = Mathf.MoveTowards(m_Amount, voiceActive ? target : m_GumMouth ?? 0f, SmoothingSpeed * Time.unscaledDeltaTime);
             m_LiveMouthAmount = m_Amount;
+            if (m_SuiteFace != null && !m_SuiteFace.Apply(m_Amount)) EndSuiteExpression();
             UpdateFacialLips(m_Amount);
 
             if (MouthRenderer != null && m_ShapeIndex >= 0)
@@ -269,6 +283,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            EndSuiteExpression();
             RestoreFacialLips();
             if (MouthRenderer != null && m_ShapeIndex >= 0)
                 MouthRenderer.SetBlendShapeWeight(m_ShapeIndex, m_OriginalShapeWeight);

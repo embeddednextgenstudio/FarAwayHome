@@ -10,18 +10,18 @@ namespace FarAwayHome.Gameplay
         const string SeenKey = "FAH.Mission02.CarrierSuiteConversation";
         static CarrierSuiteConversation active;
         internal static bool CapturesInput => active;
-        static readonly (bool Maxime, string Text)[] Lines =
+        static readonly (bool Maxime, string Text, SuiteExpression Expression)[] Lines =
         {
-            (false, "Do you like our new room?"),
-            (true, "Yes honey, I like the design."),
-            (false, "Babe, when I look at you all my stress goes away"),
-            (true, "Me too honey, I love you so much"),
-            (false, "Love you too babe"),
-            (false, "Do you trust Dr. Voss? She seems kinda strange."),
-            (true, "I don't trust anybody except you to be honest. I agree, she seems a bit strange. We have to be careful with her."),
-            (false, "What about Kai?"),
-            (true, "I dunno, i don't trust spies. Like I said, i don't trust anybody except you my love."),
-            (false, "Me too babe, I only trust you and no one else."),
+            (false, "Do you like our new room?", SuiteExpression.None),
+            (true, "Yes honey, I like the design.", SuiteExpression.Pleased),
+            (false, "Babe, when I look at you all my stress goes away", SuiteExpression.None),
+            (true, "Me too honey, I love you so much", SuiteExpression.Affectionate),
+            (false, "Love you too babe", SuiteExpression.None),
+            (false, "Do you trust Dr. Voss? She seems kinda strange.", SuiteExpression.None),
+            (true, "I don't trust anybody except you to be honest. I agree, she seems a bit strange. We have to be careful with her.", SuiteExpression.Wary),
+            (false, "What about Kai?", SuiteExpression.None),
+            (true, "I dunno, i don't trust spies. Like I said, i don't trust anybody except you my love.", SuiteExpression.Skeptical),
+            (false, "Me too babe, I only trust you and no one else.", SuiteExpression.None),
         };
 
         CarrierPrivateSuite suite;
@@ -204,6 +204,8 @@ namespace FarAwayHome.Gameplay
             }
             lineStartedAt = now;
             nextLineAt = now + (clip ? Mathf.Max(clip.length + .30f, 1.7f) : Mathf.Clamp(cue.Text.Length / 17f, 2.2f, 8f));
+            if (cue.Maxime && maximeLip)
+                maximeLip.BeginSuiteExpression(cue.Expression, clip ? clip.length : nextLineAt - now);
         }
 
         static Vector3 FacePoint(Transform subject, Vector3 mark, Vector3 up)
@@ -264,7 +266,11 @@ namespace FarAwayHome.Gameplay
 
         void StopLine()
         {
-            if (maximeLip) maximeLip.ClearStoryVoice(dialogue);
+            if (maximeLip)
+            {
+                maximeLip.EndSuiteExpression();
+                maximeLip.ClearStoryVoice(dialogue);
+            }
             if (maximusLip) maximusLip.ClearStoryVoice(dialogue);
             if (dialogue) dialogue.Stop();
         }
