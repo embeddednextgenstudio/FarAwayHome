@@ -58,6 +58,7 @@ namespace Unity.FPS.Gameplay
 
         [Header("Damage")] [Tooltip("Damage of the projectile")]
         public float Damage = 40f;
+        public bool CompressionPulse;
 
         [Tooltip("Area of damage. Keep empty if you don<t want area damage")]
         public DamageArea AreaOfDamage;
@@ -167,6 +168,7 @@ namespace Unity.FPS.Gameplay
                 if (TryFindImpact(aim.position, toMuzzle, toMuzzle.magnitude, owner, out var obstruction))
                 {
                     result = ResolveImpact(owner, origin, obstruction);
+                    if (CompressionPulse) PinprickCompression.DrawShot(origin, obstruction.point);
                     return true;
                 }
 
@@ -179,8 +181,10 @@ namespace Unity.FPS.Gameplay
             }
 
             bool found = TryFindImpact(origin, direction, distance, owner, out var hit);
-            MainHubGuard.CheckPoliceNearMiss(owner, origin, found ? hit.point : origin + direction * distance);
-            result = found ? ResolveImpact(owner, origin, hit) : new ShotResult(origin, origin + direction * distance, null, 0f);
+            Vector3 end = found ? hit.point : origin + direction * distance;
+            MainHubGuard.CheckPoliceNearMiss(owner, origin, end);
+            if (CompressionPulse && player) PinprickCompression.DrawShot(origin, end);
+            result = found ? ResolveImpact(owner, origin, hit) : new ShotResult(origin, end, null, 0f);
             return true;
         }
 
@@ -342,6 +346,12 @@ namespace Unity.FPS.Gameplay
         {
             Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
+            if (CompressionPulse && owner && owner.GetComponent<PlayerCharacterController>() &&
+                (!hitHealth || PinprickCompression.Resolve(hitHealth, owner, collider)))
+            {
+                FAHProceduralCombatFX.EmitSparks(point, normal, PinprickCompression.PulseColor, 9, 3.6f, shortFlash: true);
+                return 0f; // Compression applies damage at detonation, after the target shrinks.
+            }
             float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
             var human = hitHealth ? hitHealth.GetComponent<FarAwayHome.Gameplay.FAHHumanCombatImpact>() : null;
             var region = human ? human.RegionAt(collider, point) : FarAwayHome.Gameplay.HumanHitRegion.Body;

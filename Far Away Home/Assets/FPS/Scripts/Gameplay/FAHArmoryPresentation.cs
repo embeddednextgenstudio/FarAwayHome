@@ -7,13 +7,14 @@ namespace FarAwayHome.Gameplay
 {
     public static class FAHArmoryPresentation
     {
-        enum Frame { Carbine, Sidearm, Scattergun, Rail, Support, Launcher, Torch, Breacher }
+        enum Frame { Carbine, Sidearm, Scattergun, Rail, Support, Launcher, Torch, Breacher, Compression }
         static readonly Dictionary<(Frame, bool), AudioClip> Clips = new();
         internal static readonly Vector3 HandGrip = new(.009f, -.118f, -.175f);
         static Mesh bevel, bore;
-        static Material ceramic, graphite, metal;
+        static Material ceramic, graphite, metal, compressionCore;
         static Frame Select(string name)
         {
+            if (name == PinprickCompression.WeaponName) return Frame.Compression;
             name = (name ?? "").ToLowerInvariant();
             if (name.Contains("cinderbreaker") || name.Contains("thunderforge")) return Frame.Breacher;
             if (name.Contains("flamethrower")) return Frame.Torch;
@@ -57,6 +58,7 @@ namespace FarAwayHome.Gameplay
         }
 
         internal static AudioClip CombatReport(bool earth) => Clip(earth ? Frame.Carbine : Frame.Support, false);
+        internal static AudioClip CompressionBurst => Clip(Frame.Compression, true);
 
         static AudioClip Clip(Frame frame, bool handling)
         {
@@ -84,6 +86,9 @@ namespace FarAwayHome.Gameplay
                     .10f * Mathf.Exp(-t * 26f);
                 float metalHit = (fast * .57f + Mathf.Sin(t * (4200f + 110f * kind)) * .18f) * clack;
                 float sound = handling ? metalHit * .64f + fast * .8f * Mathf.Exp(-t * 120f) : impact + coil + metalHit;
+                if (frame == Frame.Compression && !handling)
+                    sound = Mathf.Sin(2f * Mathf.PI * (470f * t + 42f * (1f - Mathf.Exp(-t * 24f)))) *
+                        .65f * Mathf.Exp(-t * 12f) + fast * .42f * decay;
                 float finalFade = Mathf.Clamp01((samples.Length - 1f - i) / (rate * .027f));
                 samples[i] = (float)Math.Tanh(sound * (handling ? .61f : 1.12f)) * Mathf.Min(1f, i / 5f) * finalFade;
             }
@@ -102,7 +107,9 @@ namespace FarAwayHome.Gameplay
             weapon.WeaponMuzzle.localPosition = aperture;
             weapon.WeaponMuzzle.localRotation = Quaternion.identity;
             weapon.OnShootProcessed += () => FAHProceduralCombatFX.EmitSparks(
-                weapon.WeaponMuzzle.position, weapon.WeaponMuzzle.forward, ShotSparkColor, 3, 3.2f, shortFlash: true);
+                weapon.WeaponMuzzle.position, weapon.WeaponMuzzle.forward,
+                weapon.WeaponName == PinprickCompression.WeaponName ? PinprickCompression.PulseColor : ShotSparkColor,
+                3, 3.2f, shortFlash: true);
         }
 
         internal static bool TryBuild(Transform anchor, string weaponName, out Vector3 aperture)
@@ -133,7 +140,7 @@ namespace FarAwayHome.Gameplay
             float width = frame == Frame.Breacher ? .174f : large ? .114f : .082f;
             float muzzle = frame switch
             {
-                Frame.Sidearm => .365f, Frame.Rail => .675f, Frame.Scattergun => .485f,
+                Frame.Sidearm => .365f, Frame.Compression => .445f, Frame.Rail => .675f, Frame.Scattergun => .485f,
                 Frame.Support => .56f, Frame.Launcher => .475f, Frame.Torch => .46f, Frame.Breacher => .56f,
                 _ => .52f
             };
@@ -157,6 +164,21 @@ namespace FarAwayHome.Gameplay
                         new(.0045f,.038f,.014f), graphite, Quaternion.Euler(-22f,0,0));
             }
 
+            if (frame == Frame.Compression)
+            {
+                Part("Compression emitter", new(0,-.015f,.319f), new(.071f,.071f,.14f), compressionCore, mesh:bore);
+                for (int i = 0; i < 3; i++)
+                {
+                    float diameter = .125f - i * .013f;
+                    Part("Concentric field cage", new(0,-.015f,.325f+i*.049f),
+                        new(diameter,diameter,.026f), metal, mesh:bore);
+                }
+                for (int side = -1; side <= 1; side += 2)
+                    Part("Capacitor status rail", new(side*.047f,.011f,.15f),
+                        new(.012f,.02f,.15f), compressionCore);
+                Part("Projection aperture", new(0,-.015f,.447f), new(.078f,.078f,.023f), graphite, mesh:bore);
+                return new Vector3(0,-.015f,.462f);
+            }
             if (frame == Frame.Rail)
             {
                 Part("Long pulse throat", new(0,-.01f,.428f), new(.047f,.054f,.44f), metal);
@@ -215,6 +237,9 @@ namespace FarAwayHome.Gameplay
             ceramic = Finish("Powdered ceramic", new Color(.36f,.43f,.49f), .11f, .32f);
             graphite = Finish("Graphite composite", new Color(.045f,.061f,.081f), .23f, .29f);
             metal = Finish("Brushed alloy", new Color(.25f,.30f,.34f), .67f, .47f);
+            compressionCore = Finish("Pinprick field core", PinprickCompression.PulseColor, .18f, .74f);
+            compressionCore.EnableKeyword("_EMISSION");
+            compressionCore.SetColor("_EmissionColor", PinprickCompression.PulseColor * .85f);
             Vector2[] perimeter = { new(-.40f,-.5f),new(.40f,-.5f),new(.5f,-.34f),new(.5f,.34f),
                 new(.40f,.5f),new(-.40f,.5f),new(-.5f,.34f),new(-.5f,-.34f) };
             bevel = Surface("Armory bevel", perimeter, new[] { -.5f,-.38f,.38f,.5f }, new[] { .83f,1f,1f,.83f }, false);

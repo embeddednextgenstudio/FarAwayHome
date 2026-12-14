@@ -420,7 +420,9 @@ namespace FarAwayHome.Gameplay
                 SetPage(Page.Inventory);
             }
             GUI.Label(new Rect(34, 562, 920, 52), inventoryMessage ??
-                "Select a weapon to preview it. Enter / A buys the selected weapon.", body);
+                (item.Prefab.WeaponName == PinprickCompression.WeaponName
+                    ? "Shrinks enemies to ant size, then detonates them. Enter / A to buy."
+                    : "Select a weapon to preview it. Enter / A buys the selected weapon."), body);
         }
 
         void PurchaseSelectedWeapon()
