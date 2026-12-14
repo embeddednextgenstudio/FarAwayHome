@@ -86,6 +86,10 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            if ((string.IsNullOrWhiteSpace(CompanionName) ||
+                 string.Equals(CompanionName, "Soldier", System.StringComparison.OrdinalIgnoreCase)) &&
+                MaximeVoice.IsMaxime(this))
+                CompanionName = "Maxime";
             m_Animator = GetComponent<Animator>();
             m_UmaWardrobe = GetComponent<HomeUmaCompanion>();
             m_Agent = GetComponent<NavMeshAgent>();
@@ -150,7 +154,7 @@ namespace FarAwayHome.Gameplay
             EndHomeVisit();
             if (s_CommandOwner == this) s_CommandOwner = null;
         }
-        void OnDestroy() { m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
+        void OnDestroy() { DisposeStoreFit(); m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
 
         internal bool VehicleSeated { get; private set; }
 

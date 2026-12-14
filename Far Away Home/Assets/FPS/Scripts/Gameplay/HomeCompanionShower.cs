@@ -417,6 +417,7 @@ namespace FarAwayHome.Gameplay
         int m_PreShowerUmaOutfit;
         bool m_PreShowerUmaShoes;
         readonly Dictionary<Renderer, (Material[] materials, bool enabled)> m_PreShowerClothes = new();
+        System.Action m_ResumeFittedLingerie;
 
         void StartShower() => StartShowerCycle(60f);
 
@@ -458,6 +459,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            m_ResumeFittedLingerie ??= SuspendFittedLingerie();
             if (HomeTop && SkinToneBaseLayerTop)
             {
                 SaveShowerClothes(HomeTop);
@@ -565,6 +567,9 @@ namespace FarAwayHome.Gameplay
                 entry.Key.enabled = entry.Value.enabled;
             }
             m_PreShowerClothes.Clear();
+            var resume = m_ResumeFittedLingerie;
+            m_ResumeFittedLingerie = null;
+            resume?.Invoke();
         }
     }
 }

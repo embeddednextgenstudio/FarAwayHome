@@ -68,6 +68,11 @@ namespace FarAwayHome.Gameplay
             NormalizeSeparateHair();
         }
 
+        internal void TrackSkinnedMesh(SkinnedMeshRenderer renderer)
+        {
+            if (!skins.Contains(renderer)) skins.Add(renderer);
+        }
+
         void NormalizeSeparateHair()
         {
             var properties = new MaterialPropertyBlock();

@@ -16,6 +16,7 @@ namespace Unity.FPS.Game
         public static System.Func<Health, GameObject, bool> IgnoreDamage;
 
         public float CurrentHealth { get; set; }
+        public GameObject LastDamageSource { get; private set; }
         public bool Invincible { get; set; }
         public bool CanPickup() => CurrentHealth < MaxHealth;
 
@@ -32,6 +33,7 @@ namespace Unity.FPS.Game
         public void Restore(float amount)
         {
             m_IsDead = false;
+            LastDamageSource = null;
             float before = CurrentHealth;
             CurrentHealth = Mathf.Clamp(amount, 0f, MaxHealth);
             if (CurrentHealth > before) OnHealed?.Invoke(CurrentHealth - before);
@@ -64,6 +66,7 @@ namespace Unity.FPS.Game
             float trueDamageAmount = healthBefore - CurrentHealth;
             if (trueDamageAmount > 0f)
             {
+                LastDamageSource = damageSource;
                 OnDamaged?.Invoke(trueDamageAmount, damageSource);
             }
 
@@ -72,6 +75,7 @@ namespace Unity.FPS.Game
 
         public void Kill()
         {
+            LastDamageSource = null;
             CurrentHealth = 0f;
 
             // call OnDamage action

@@ -37,6 +37,7 @@ namespace FarAwayHome.Gameplay
             public int campaignCheckpoint, orbitalPrisonCheckpoint;
             public bool jetpack, recovery, scaledAtlantis;
             public FreeRoamEconomy.State economy;
+            public ShipPosterCollection.State posters;
             public List<WeaponState> weapons = new();
             public List<WorldPosition> vehicles = new();
             public List<AllyState> allies = new();
@@ -585,6 +586,7 @@ namespace FarAwayHome.Gameplay
             if (Player.PickupSeat && Player.PickupSeat.GetComponentInParent<CombatPickupTruck>() is { } pickup)
                 snapshot.position = pickup.PlayerExitPoint();
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;
+            if (Player.TryGetComponent<ShipPosterCollection>(out var posters)) snapshot.posters = posters.Data;
             if (snapshot.recovery) snapshot.equipped = Player.WeaponBeforeDefeat;
             bool savingDuringFlight = MarsInvasion.TryFlightSaveAnchor(out var flightReturn, out var flightFacing);
             if (savingDuringFlight)
@@ -696,6 +698,8 @@ namespace FarAwayHome.Gameplay
             if (armory && saved.economy?.inventory != null)
                 saved.economy.inventory.RemoveAll(item => item == null || armory.IsRetired(item.Item));
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) economy.Restore(saved.economy);
+            if (saved.posters != null || Player.GetComponent<ShipPosterCollection>())
+                ShipPosterCollection.Ensure(Player, this).Restore(saved.posters);
             MarsInvasion.RestoreCarrierResidence();
             foreach(var item in saved.vehicles)
                 if(vehicles.TryGetValue(item.id,out var vehicle))
@@ -747,14 +751,18 @@ namespace FarAwayHome.Gameplay
             foreach(var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
             {
                 var state=saved.allies.Find(item=>item.id==ally.name);
-                if(state==null || !ally.TryGetComponent<Health>(out var hp)) continue;
-                var agent=ally.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                if(agent) agent.enabled=false;
-                ally.transform.position=state.health>0f?RestorePosition(state.position):ClinicBed.TransformPoint(new Vector3(2.1f,0f,1.1f));
-                hp.Restore(state.health>0f?state.health:hp.MaxHealth);
-                ally.RestoreStamina(state.stamina-ally.Stamina);
-                if(economy && economy.Data.ownAllyClothes && ally.TryGetComponent<CompanionBedSleep>(out var activity))
-                    activity.ApplyPurchasedOutfit(economy.Data.allyOutfit);
+                if (state != null && ally.TryGetComponent<Health>(out var hp))
+                {
+                    var agent=ally.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                    if(agent) agent.enabled=false;
+                    ally.transform.position=state.health>0f?RestorePosition(state.position):ClinicBed.TransformPoint(new Vector3(2.1f,0f,1.1f));
+                    hp.Restore(state.health>0f?state.health:hp.MaxHealth);
+                    ally.RestoreStamina(state.stamina-ally.Stamina);
+                    if(economy && economy.Data.ownAllyClothes && ally.TryGetComponent<CompanionBedSleep>(out var activity))
+                        activity.ApplyPurchasedOutfit(economy.Data.allyOutfit);
+                }
+                if (economy && ally.TryGetComponent<CompanionBedSleep>(out var wardrobe))
+                    economy.RestoreStoreAllyOutfit(wardrobe);
             }
         }
 

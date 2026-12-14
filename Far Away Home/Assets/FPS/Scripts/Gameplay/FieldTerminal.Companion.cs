@@ -90,6 +90,7 @@ namespace FarAwayHome.Gameplay
                 if (economy)
                 {
                     economy.Data.allyOutfit = action;
+                    economy.ClearStoreAllyOutfit(ally);
                     FindAnyObjectByType<FreeRoamSession>()?.SaveNow();
                 }
                 companionMenuMessage = $"{ally.CompanionName} equipped {CompanionActions[action].ToLowerInvariant()}.";

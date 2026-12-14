@@ -30,6 +30,8 @@ namespace FarAwayHome.Gameplay
         HomeCompanionGlasses m_Glasses;
         HomeCompanionGlasses m_Headscarf;
         UMATextRecipe[] m_CoveredTops;
+        UMATextRecipe m_OriginalTopUnderlayer, m_OriginalBottomUnderlayer;
+        bool m_StoreUnderlayers;
         readonly List<Material> m_RenderMaterials = new List<Material>();
         Color m_DefaultSkin;
         bool m_ReadSkin;
@@ -56,6 +58,9 @@ namespace FarAwayHome.Gameplay
         public bool Ready => m_HadDesign && !m_Queued && !m_Building && !m_ApplyPresentation && m_Animator.isHuman;
         public bool Shoes => m_Shoes;
         internal int CurrentOutfit => m_Design?.Outfit ?? 0;
+        internal bool CanWearStoreOutfit(int index) => m_Design != null && m_Settings &&
+            index >= 0 && m_Settings.Outfits != null && index < m_Settings.Outfits.Length &&
+            m_Settings.Outfits[index] is { } outfit && outfit.Top && outfit.Bottom;
 
         public void Configure(HomeUmaCompanionSettings settings, RuntimeAnimatorController controller, bool preview)
         {
@@ -246,6 +251,24 @@ namespace FarAwayHome.Gameplay
             }
 
             var outfit = m_Settings.Outfits[m_Design.Outfit];
+            bool lingerie = m_Design.Outfit is CompanionBedSleep.StorePlum or CompanionBedSleep.StoreIvory;
+            if (lingerie && !m_StoreUnderlayers)
+            {
+                m_OriginalTopUnderlayer = m_Avatar.GetWardrobeItem("TopUnderlayer");
+                m_OriginalBottomUnderlayer = m_Avatar.GetWardrobeItem("BottomUnderlayer");
+                m_StoreUnderlayers = true;
+            }
+            if (m_StoreUnderlayers)
+            {
+                m_Avatar.ClearSlot("TopUnderlayer");
+                m_Avatar.ClearSlot("BottomUnderlayer");
+                if (!lingerie)
+                {
+                    if (m_OriginalTopUnderlayer) m_Avatar.SetSlot(m_OriginalTopUnderlayer);
+                    if (m_OriginalBottomUnderlayer) m_Avatar.SetSlot(m_OriginalBottomUnderlayer);
+                    m_StoreUnderlayers = false;
+                }
+            }
             m_Avatar.ClearSlot("Chest");
             m_Avatar.ClearSlot("Legs");
             m_Avatar.ClearSlot("Feet");

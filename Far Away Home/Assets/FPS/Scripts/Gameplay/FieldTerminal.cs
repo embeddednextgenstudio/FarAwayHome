@@ -17,7 +17,7 @@ namespace FarAwayHome.Gameplay
         public static bool ClosedThisFrame => closedFrame == Time.frameCount;
         public static FieldTerminal Instance { get; private set; }
         public event Action<string,bool> CallResolved;
-        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails, Hub, Companion, ContextChoices, ControlSettings, SaveLoad, WeaponShop, TimeOfDay, Wardrobe, Progress }
+        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails, Hub, Companion, ContextChoices, ControlSettings, SaveLoad, WeaponShop, TimeOfDay, Wardrobe, Progress, Browser, Posters }
         Page page;
         bool PhoneOpen => page is Page.Phone or Page.Trails;
 
@@ -92,6 +92,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (SquadEquipment.CapturesInput || HandlePlayerHub()) return;
+            if (page == Page.Browser && UpdateCommerceBrowser()) return;
             if ((Keyboard.current?.mKey.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true)
                 && (page == Page.Closed || page == Page.Map))
             {
@@ -169,7 +170,7 @@ namespace FarAwayHome.Gameplay
             if (next != Page.Phone) { voiceDraft = false; focusDictatedDraft = false; }
             bool opening = page == Page.Closed;
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
-            if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress)
+            if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Browser or Page.Posters)
             {
                 if (!ownsPause)
                 {
@@ -253,6 +254,8 @@ namespace FarAwayHome.Gameplay
                 Page.StarMap => starFromHub ? "PLANETS" : "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.WeaponShop => "WEAPON SHOP", Page.SaveLoad => "SAVE & LOAD", Page.Hub => "FIELD COMMAND", Page.Companion => "COMPANION", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
                 Page.TimeOfDay => "MARS · TIME OF DAY", Page.Wardrobe => "WARDROBE", Page.Progress => "PROGRESS",
+                Page.Browser => counterShopping ? "CUT & WEAVE" : "MERIDIAN BROWSER",
+                Page.Posters => "POSTER COLLECTION",
                 _ => "COMMLINK · MESSAGES"
             };
             GUI.Label(new Rect(30f,20f,540f,53f),heading,title);
@@ -262,7 +265,9 @@ namespace FarAwayHome.Gameplay
             else if (page == Page.Inventory && GUI.Button(new Rect(693,26,147,38),"Map",button)) SetPage(Page.Map);
             else if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(693,26,147,38),"Trails · RB",button)) SetPage(Page.Trails);
             else if (page == Page.Trails && GUI.Button(new Rect(693,26,147,38),"Messages · RB",button)) SetPage(Page.Phone);
-            bool backToHub = page is Page.WeaponShop or Page.Inventory or Page.Map or Page.Phone or Page.Trails or Page.ControlSettings or Page.Companion or Page.SaveLoad or Page.TimeOfDay or Page.Wardrobe or Page.Progress ||
+            if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(526,26,155,38),"Browser",button))
+                OpenCommerceBrowser();
+            bool backToHub = page is Page.WeaponShop or Page.Inventory or Page.Map or Page.Phone or Page.Trails or Page.ControlSettings or Page.Companion or Page.SaveLoad or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Posters ||
                 (page == Page.StarMap && starFromHub);
             if (GUI.Button(new Rect(850f, 26f, 120f, 38f), backToHub ? "Menu" : "Resume", button))
                 SetPage(backToHub ? Page.Hub : Page.Closed);
@@ -274,6 +279,8 @@ namespace FarAwayHome.Gameplay
             else if (page == Page.WeaponShop) DrawWeaponShop();
             else if (page == Page.Companion) DrawCompanionMenu();
             else if (page == Page.Wardrobe) DrawWardrobe();
+            else if (page == Page.Browser) DrawCommerceBrowser();
+            else if (page == Page.Posters) DrawPosters();
             else if (page == Page.SaveLoad) DrawSaveLoad();
             else if (page is Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.TimeOfDay or Page.Progress) DrawPlayerHub();
             GUI.matrix=previous;

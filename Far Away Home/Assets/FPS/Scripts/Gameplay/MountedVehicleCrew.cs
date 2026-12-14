@@ -368,8 +368,8 @@ namespace FarAwayHome.Gameplay
                     else if (material.name.Contains("male_jacket_hive"))
                     {
                         var economy = FreeRoamEconomy.Instance;
-                        properties.SetColor("_Color", economy && economy.Data.playerOutfit == 1
-                            ? new Color(.18f,.40f,.43f) : new Color(.39f,.35f,.32f));
+                        properties.SetColor("_Color", FreeRoamEconomy.PlayerJacketColor(economy && economy.Data.playerOutfit == 1
+                            ? new Color(.18f,.40f,.43f) : new Color(.39f,.35f,.32f)));
                     }
                     else continue;
                     skin.SetPropertyBlock(properties, i);

@@ -214,6 +214,7 @@ namespace FarAwayHome.Gameplay
                 var entry = chamber ? chamber : shuttleBoarding ? shuttleBoarding : shipHelm;
                 session.TravelOnMars(entry.position, entry.rotation);
                 player.ResetEarthGrounding();
+                ShipPosterCollection.Ensure(player, session).Board(root.transform);
                 CarrierRecreation.InstallOnShip(root.transform, player);
                 var fitnessRoom = root.transform.Find("Fitness");
                 if (fitnessRoom)

@@ -77,7 +77,6 @@ namespace FarAwayHome.Gameplay
                 return state.IsName(SleepingStateName) || state.IsName(LyingDownState);
             }
         }
-        Material m_ShopOriginalTop, m_ShopOriginalPants;
 
         internal System.Action BeginSuiteBaseLayer()
         {
@@ -95,6 +94,7 @@ namespace FarAwayHome.Gameplay
             var lowerBody = BaseLayerLowerBody;
             var oldTop = top.sharedMaterial;
             var oldPants = pants.sharedMaterial;
+            var resumeLingerie = SuspendFittedLingerie();
             bool oldPantsVisible = pants.enabled;
             bool lowerWasVisible = lowerBody && lowerBody.enabled;
             var footwear = new System.Collections.Generic.List<(Renderer renderer, bool visible)>();
@@ -132,6 +132,7 @@ namespace FarAwayHome.Gameplay
                 if (lowerBody) lowerBody.enabled = lowerWasVisible;
                 foreach (var item in footwear)
                     if (item.renderer) item.renderer.enabled = item.visible;
+                resumeLingerie?.Invoke();
             };
         }
 
@@ -145,23 +146,13 @@ namespace FarAwayHome.Gameplay
             if(!safeTop||!safePants)return null;
             var top=HomeTop;var pants=HomePants;
             var oldTop=top.sharedMaterial;var oldPants=pants.sharedMaterial;
+            var resumeLingerie = SuspendFittedLingerie();
             top.sharedMaterial=safeTop;pants.sharedMaterial=safePants;
             return ()=>{
                 if(top&&top.sharedMaterial==safeTop)top.sharedMaterial=oldTop;
                 if(pants&&pants.sharedMaterial==safePants)pants.sharedMaterial=oldPants;
+                resumeLingerie?.Invoke();
             };
-        }
-
-        internal bool ApplyPurchasedOutfit(int choice)
-        {
-            if (VehicleSeated || IsSeparated) return false;
-            if (m_UmaWardrobe) { m_UmaWardrobe.SetOutfit(choice); return true; }
-            if (!HomeTop || !HomePants || !CasualTop || !CasualPants) return false;
-            if (!m_ShopOriginalTop) m_ShopOriginalTop = HomeTop.sharedMaterial;
-            if (!m_ShopOriginalPants) m_ShopOriginalPants = HomePants.sharedMaterial;
-            HomeTop.sharedMaterial = choice == 1 ? CasualTop : m_ShopOriginalTop;
-            if (HomePants != HomeTop) HomePants.sharedMaterial = choice == 1 ? CasualPants : m_ShopOriginalPants;
-            return true;
         }
 
         internal bool ActivityMenuOpen => m_MenuOpen;
@@ -756,6 +747,7 @@ namespace FarAwayHome.Gameplay
             if (HomeTop == null || HomePants == null || top == null || (HomePants != HomeTop && pants == null)) return false;
 
             RestoreBaseLayer();
+            RestoreStoreFit();
             if (!m_WearingHomeClothes)
             {
                 m_UniformTop = HomeTop.sharedMaterial;
@@ -791,6 +783,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             RestoreBaseLayer();
+            RestoreStoreFit();
             if (!m_WearingHomeClothes) return;
             if (HomeTop != null) HomeTop.sharedMaterial = m_UniformTop;
             if (HomePants != null && HomePants != HomeTop) HomePants.sharedMaterial = m_UniformPants;

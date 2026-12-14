@@ -79,6 +79,7 @@ namespace FarAwayHome.Gameplay
         WeaponController audibleWeapon;
         readonly RaycastHit[] prisonSightHits = new RaycastHit[16];
         Material bars, warning, safe, ceramic, stains, eyeWhite, eyeDark, posterPaper;
+        readonly List<Transform> prisonPosterPickups = new();
         readonly List<Material> prisonPinUps = new();
         AudioSource prisonAlarm;
         bool prisonAlarmPaused, prisonVoicePaused;
@@ -129,16 +130,44 @@ namespace FarAwayHome.Gameplay
             eyeDark = PrisonMaterial("Eye iris", new Color(.14f, .22f, .28f));
 
 
-            var poster = Resources.Load<Texture2D>("OrbitalPrisonShoreLeave");
-            if (poster)
-                posterPaper = PrisonPosterMaterial("Shore Leave", poster);
-            var pinUps = Resources.LoadAll<Texture2D>("OrbitalPrisonPosters");
-            System.Array.Sort(pinUps, (left, right) => string.CompareOrdinal(left.name, right.name));
-            foreach (var pinUp in pinUps)
-                prisonPinUps.Add(PrisonPosterMaterial(pinUp.name, pinUp));
-            if (prisonPinUps.Count > 0)
-                PrisonShape(prisonObjects, prisonPinUps[0].name, PrimitiveType.Quad,
-                    new Vector3(3.38f, -2.05f, 35.80f), new Vector3(.66f, .99f, 1f), prisonPinUps[0]);
+            var collection = ShipPosterCollection.Ensure(player, campaignSession, standalone: !campaignSession);
+            var alternatePrints = new List<(ShipPosterCollection.Design Design, Material Paper)>();
+            (ShipPosterCollection.Design Design, Material Paper) shoreLeave = default;
+            foreach (var design in ShipPosterCollection.Catalog)
+            {
+                var art = collection.TextureFor(design);
+                if (!art) continue;
+                var paper = PrisonPosterMaterial(design.Title, art);
+                if (design.Id == "shore-leave")
+                {
+                    posterPaper = paper;
+                    shoreLeave = (design, paper);
+                }
+                else
+                {
+                    prisonPinUps.Add(paper);
+                    alternatePrints.Add((design, paper));
+                }
+            }
+            var intakeWall = prison.transform.Find("02 Intake and power control/Starboard hull");
+            if (intakeWall && intakeWall.TryGetComponent<BoxCollider>(out var wall))
+                for (int i = 0; i < alternatePrints.Count; i++)
+                {
+                    var print = alternatePrints[i];
+                    var sheet = PrisonShape(prisonObjects, print.Paper.name, PrimitiveType.Quad,
+                        Vector3.zero, new Vector3(.64f, .96f, 1f), print.Paper);
+                    Vector3 onWall = wall.center + new Vector3(-wall.size.x * .5f - .04f, -.34f, -.8f + i * 1.45f);
+                    sheet.SetPositionAndRotation(intakeWall.TransformPoint(onWall),
+                        Quaternion.LookRotation(intakeWall.right, intakeWall.up));
+                    RegisterPrisonPoster(sheet, collection, print.Design);
+                }
+            if (alternatePrints.Count > 0)
+            {
+                var print = alternatePrints[0];
+                var hallPoster = PrisonShape(prisonObjects, print.Paper.name, PrimitiveType.Quad,
+                    new Vector3(3.38f, -2.05f, 35.80f), new Vector3(.66f, .99f, 1f), print.Paper);
+                RegisterPrisonPoster(hallPoster, collection, print.Design);
+            }
 
             prisonAlarm = prisonObjects.gameObject.AddComponent<AudioSource>();
             prisonAlarm.playOnAwake = false;
@@ -197,14 +226,15 @@ namespace FarAwayHome.Gameplay
                     }, useOnPress: true);
 
                 PrisonToilet(new Vector3(10.02f * sign, y, z - 1.58f), 180f);
-                var cellPoster = i % 4 == 1 ? posterPaper :
-                    i % 4 == 3 && prisonPinUps.Count > 0 ? prisonPinUps[i / 4 % prisonPinUps.Count] : null;
-                if (cellPoster)
+                var cellPoster = i % 4 == 1 ? shoreLeave :
+                    i % 4 == 3 && alternatePrints.Count > 0 ? alternatePrints[i / 4 % alternatePrints.Count] : default;
+                if (cellPoster.Paper)
                 {
-                    var sheet = PrisonShape(prisonObjects, cellPoster.name, PrimitiveType.Quad,
+                    var sheet = PrisonShape(prisonObjects, cellPoster.Paper.name, PrimitiveType.Quad,
                         new Vector3(11.745f * sign, y + 1.65f, z - .35f),
-                        new Vector3(.43f, .65f, 1f), cellPoster);
+                        new Vector3(.43f, .65f, 1f), cellPoster.Paper);
                     sheet.rotation = Quaternion.Euler(0, 90 * sign, 0) * Quaternion.Euler(0, 0, 5f * sign);
+                    RegisterPrisonPoster(sheet, collection, cellPoster.Design);
                 }
                 if (i % 3 == 0)
                     PrisonText(i % 2 == 0 ? "THE BULKHEAD BREATHES" : "///// ///// ///",
@@ -1635,6 +1665,7 @@ namespace FarAwayHome.Gameplay
             CarrierSharedShower.Install(deck);
             CarrierChartHolograms.Install(deck);
             CarrierRecreation.InstallOnShip(deck, player);
+            ShipPosterCollection.Ensure(player, campaignSession, standalone: !campaignSession).Board(deck);
             if (!deck.GetComponentInChildren<CarrierPrivateSuite>(true)) CarrierPrivateSuite.Install(deck, player);
 
             if (terminal && terminal.PrisonPreviewMenu)
@@ -2419,6 +2450,22 @@ namespace FarAwayHome.Gameplay
             return material;
         }
 
+        void RegisterPrisonPoster(Transform sheet, ShipPosterCollection collection, ShipPosterCollection.Design design)
+        {
+            if (!collection || !input || collection.Has(design.Id)) return;
+            var pickup = PrisonObject("Poster pickup", sheet, Vector3.zero);
+            pickup.position = sheet.position - sheet.forward * .16f;
+            prisonPosterPickups.Add(sheet);
+            input.RegisterContextInteraction(sheet, pickup, "Collect " + design.Title + " poster", 3.2f, 57,
+                () => !scanning && !extractionComplete && !collection.Has(design.Id),
+                () =>
+                {
+                    if (!collection.Collect(design.Id)) return;
+                    sheet.gameObject.SetActive(false);
+                    PrisonNote(design.Title + " collected. Find it under Posters in the player menu.");
+                }, useOnPress: true);
+        }
+
         void PrisonNote(string message)
         {
             prisonNotice = message;
@@ -2428,6 +2475,14 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!player) return;
+            if (!scanning && !extractionComplete && input && !PhotoMode.IsActive)
+                foreach (var sheet in prisonPosterPickups)
+                    if (sheet && sheet.gameObject.activeInHierarchy && input.OwnsContextInteraction(sheet))
+                    {
+                        ReadableGameText.DrawNotice(input.BindingName(UnifiedControl.Interact, input.UsesGamepad)
+                            + " · Collect " + sheet.name.Replace(" pin-up", "") + " poster", .76f);
+                        break;
+                    }
             float width = Screen.width, height = Screen.height;
             if (scanning)
             {

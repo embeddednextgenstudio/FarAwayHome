@@ -25,6 +25,10 @@ namespace FarAwayHome.Gameplay
             public System.Collections.Generic.List<string> carrierRecruits = new();
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
             public System.Collections.Generic.List<string> unlockedPanels=new(),lootedCaches=new();
+            public System.Collections.Generic.List<ClothingPurchase> clothing = new();
+            public System.Collections.Generic.List<string> savedClothing = new();
+            public string wornPlayerClothing;
+            public int recoveredClothing, recoveredParts;
         }
 
         public Light[] HomeLights;
@@ -34,8 +38,17 @@ namespace FarAwayHome.Gameplay
         public float OutputKw { get; private set; }
         bool lightsOn=true;
 
-        void Awake()=>Instance=this;
-        void OnDestroy(){if(Instance==this)Instance=null;}
+        void Awake()
+        {
+            Instance = this;
+            EventManager.AddListener<EnemyKillEvent>(RecoverClassicEnemy);
+        }
+
+        void OnDestroy()
+        {
+            EventManager.RemoveListener<EnemyKillEvent>(RecoverClassicEnemy);
+            if (Instance == this) Instance = null;
+        }
 
         void Update()
         {
@@ -91,6 +104,7 @@ namespace FarAwayHome.Gameplay
                 Data.ownPlayerJacket=true;
             }
             Data.playerOutfit = Data.playerOutfit == FieldJacket ? StandardKit : FieldJacket;
+            Data.wornPlayerClothing = null;
             Commit();
             return true;
         }
@@ -102,6 +116,7 @@ namespace FarAwayHome.Gameplay
             if(!ally.ApplyPurchasedOutfit(choice))return false;
             if(!Data.ownAllyClothes){Data.credits-=30;Data.ownAllyClothes=true;}
             Data.allyOutfit=choice;
+            ClearStoreAllyOutfit(ally);
             Commit();
             return true;
         }

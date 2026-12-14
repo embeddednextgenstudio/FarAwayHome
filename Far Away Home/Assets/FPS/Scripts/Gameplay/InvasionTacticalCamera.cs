@@ -26,6 +26,7 @@ namespace FarAwayHome.Gameplay
         Vector3 lastPosition;
         float nextRigProbe;
         int visibleOutfit = -1;
+        string visibleClothing;
         CharacterController capsule;
         Renderer bodyRenderer;
         readonly RaycastHit[] shoulderHits = new RaycastHit[16];
@@ -108,10 +109,12 @@ namespace FarAwayHome.Gameplay
             UpdateHeldGun();
             FramePlayer();
             int outfit = FreeRoamEconomy.Instance ? FreeRoamEconomy.Instance.Data.playerOutfit : 0;
-            if (outfit != visibleOutfit)
+            string clothing = FreeRoamEconomy.Instance ? FreeRoamEconomy.Instance.Data.wornPlayerClothing : null;
+            if (outfit != visibleOutfit || clothing != visibleClothing)
             {
                 MountedVehicleCrew.ConfigurePlayerVisual(avatar);
                 visibleOutfit = outfit;
+                visibleClothing = clothing;
             }
             if (avatarMotion)
                 avatarMotion.SetLocomotion(Vector3.ProjectOnPlane(position - lastPosition, Vector3.up).magnitude /

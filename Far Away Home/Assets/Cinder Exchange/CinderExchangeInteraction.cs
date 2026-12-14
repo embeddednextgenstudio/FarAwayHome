@@ -41,6 +41,11 @@ namespace FarAwayHome.World
             _ => "Take lift"
         };
 
+        public void OpenForStoreVisitor()
+        {
+            if (Kind == Use.Door && !active) Activate(null);
+        }
+
         public bool Activate(CharacterController actor)
         {
             switch (Kind)

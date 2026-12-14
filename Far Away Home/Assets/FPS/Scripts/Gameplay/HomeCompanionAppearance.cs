@@ -183,7 +183,9 @@ namespace FarAwayHome.Gameplay
             m_Glasses.Apply(design.Glasses, m_Root.gameObject.layer, hologram);
             if (!hologram) return;
             foreach (Renderer renderer in m_Renderers)
-                renderer.sharedMaterials = Enumerable.Repeat(hologram, renderer.sharedMaterials.Length).ToArray();
+                renderer.sharedMaterials = renderer.sharedMaterials.Select(material =>
+                    material && material.shader && material.shader.name == "FarAwayHome/Omitted Submesh"
+                        ? material : hologram).ToArray();
         }
 
         static Material MaterialAt(Material[] materials,int index)=>materials!=null&&index>=0&&index<materials.Length?materials[index]:null;

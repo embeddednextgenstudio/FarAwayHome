@@ -52,6 +52,14 @@ MonoBehaviour:
     - {fileID: 11400000, guid: af79728abeca2d94b83a26bcfe1327e1, type: 2}
     - {fileID: 11400000, guid: 4a1172a131d7118429a9a4a3e5fe0710, type: 2}
     - {fileID: 11400000, guid: a283d370da1636c4ca83130903ce2278, type: 2}
+  - Label: Plum lingerie set
+    Top: {fileID: 11400000, guid: 3938c97edad00df4fb2fc62aff4e2e03, type: 2}
+    Bottom: {fileID: 11400000, guid: 61e91a3977e6cdb4e86718eda1ec9e16, type: 2}
+    Coverage: []
+  - Label: Ivory lingerie set
+    Top: {fileID: 11400000, guid: 2391614db8c7ea04d947e6026453e322, type: 2}
+    Bottom: {fileID: 11400000, guid: 71ed2c72109da884c964c254e7ba6c5b, type: 2}
+    Coverage: []
   Shoes: {fileID: 11400000, guid: 6c6a4d38cb8219542a36651aa79e38cd, type: 2}
   Glasses: {fileID: 2698043947337232058, guid: 8f557eac3065c3a4ba8d7093c9969111, type: 3}
   Headscarf: {fileID: 6556933179227000950, guid: c6b09d1bb7e9def428cd2a6a030c24e3, type: 3}

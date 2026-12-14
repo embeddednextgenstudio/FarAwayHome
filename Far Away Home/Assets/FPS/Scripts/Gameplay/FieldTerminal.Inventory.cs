@@ -204,9 +204,21 @@ namespace FarAwayHome.Gameplay
                         var weapon=weapons.GetWeaponAtSlotIndex(slot);
                         if(weapon)carried.Add((slot,weapon));
                     }
+                bool recovered = packing && (economy.Data.recoveredClothing > 0 || economy.Data.recoveredParts > 0);
                 scroll=GUI.BeginScrollView(new Rect(27,144,602,390),scroll,
-                    new Rect(0,0,572,Mathf.Max(386,49*(visible.Length+carried.Count))));
+                    new Rect(0,0,572,Mathf.Max(386,49*(visible.Length+carried.Count+(recovered ? 1 : 0)))));
                 float y=0;
+                if (recovered)
+                {
+                    GUI.Label(new Rect(7, 4, 351, 38),
+                        $"Recovered  ·  {economy.Data.recoveredClothing} outfits  /  {economy.Data.recoveredParts} parts", body);
+                    if (GUI.Button(new Rect(366, 4, 189, 38), "Find a buyer", button))
+                    {
+                        OpenCommerceBrowser();
+                        VisitCommerceSite(ExchangeAddress);
+                    }
+                    y += 49;
+                }
                 foreach(var item in visible)
                 {
                     string title=ItemTitle(item.Item,session);
@@ -485,6 +497,7 @@ namespace FarAwayHome.Gameplay
             if (item.Item == Jacket)
             {
                 economy.Data.playerOutfit = 1;
+                economy.Data.wornPlayerClothing = null;
                 Commit(economy, "Field jacket equipped.");
                 return;
             }

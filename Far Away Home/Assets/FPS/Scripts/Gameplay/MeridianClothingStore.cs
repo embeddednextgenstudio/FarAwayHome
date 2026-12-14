@@ -36,7 +36,7 @@ namespace FarAwayHome.Gameplay
 
         static void Install(Scene scene, LoadSceneMode mode) => Build(scene);
 
-        public static MeridianClothingStore Build(Scene scene)
+        public static MeridianClothingStore Build(Scene scene, bool preview = false)
         {
             if (!scene.isLoaded || scene.path != ScenePath) return null;
             Transform floor = null;
@@ -55,6 +55,7 @@ namespace FarAwayHome.Gameplay
             var store = new GameObject(Store);
             SceneManager.MoveGameObjectToScene(store, scene);
             store.transform.SetParent(floor, false);
+            if (preview) store.hideFlags = HideFlags.DontSave;
             store.transform.localPosition = StoreOrigin;
             var shop = store.AddComponent<MeridianClothingStore>();
             shop.CreateMaterials(shader);
@@ -63,6 +64,7 @@ namespace FarAwayHome.Gameplay
             shop.BuildFittingRooms();
             shop.BuildLighting();
             shop.BuildStreetMarker();
+            shop.BuildShoppingAccess();
             return shop;
         }
 
@@ -91,6 +93,7 @@ namespace FarAwayHome.Gameplay
             yield return null;
             while (!FieldTerminal.Instance) yield return new WaitForSecondsRealtime(.25f);
             RegisterMapLocation(FieldTerminal.Instance);
+            yield return OpenForBusiness();
         }
 
         void RegisterMapLocation(FieldTerminal terminal)
@@ -316,7 +319,7 @@ namespace FarAwayHome.Gameplay
 
         GameObject Child(string name, Vector3 position)
         {
-            var child = new GameObject(name) { layer = gameObject.layer };
+            var child = new GameObject(name) { layer = gameObject.layer, hideFlags = gameObject.hideFlags };
             child.transform.SetParent(transform, false);
             child.transform.localPosition = position;
             return child;

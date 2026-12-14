@@ -633,6 +633,14 @@ namespace FarAwayHome.Gameplay
             Fill(new Rect(0, 0, 1040, 594), Panel);
             Fill(new Rect(0, 0, 1040, 3), Accent);
             GUI.Label(new Rect(22, 15, 650, 45), "Companion computer", m_TitleStyle);
+            if (FieldTerminal.Instance && GUI.Button(new Rect(802, 20, 125, 37), "Browser", m_ButtonStyle))
+            {
+                CloseTerminal();
+                FieldTerminal.Instance.OpenCommerceBrowser();
+                GUI.matrix = oldMatrix;
+                GUI.depth = oldDepth;
+                return;
+            }
             if (GUI.Button(new Rect(940, 20, 78, 37), "Close", m_ButtonStyle))
             {
                 CloseTerminal();

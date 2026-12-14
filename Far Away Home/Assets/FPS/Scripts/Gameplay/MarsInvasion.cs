@@ -781,6 +781,7 @@ namespace FarAwayHome.Gameplay
             };
             health.OnDie += () =>
             {
+                if (!friendly) FreeRoamEconomy.Instance?.RewardDefeat(health, !robot);
                 foreach (var shape in root.GetComponentsInChildren<Collider>()) shape.enabled = false;
                 if (root.TryGetComponent<Actor>(out var targetActor)) targetActor.enabled = false;
                 reactions.enabled = false;
