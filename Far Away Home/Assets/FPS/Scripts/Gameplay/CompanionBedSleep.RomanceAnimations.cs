@@ -86,10 +86,13 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            if (VehicleSeated || PhotoMode.IsStaged(this)) return;
-            PlaceLyingPoseOnBed();
-            ApplyHomePoseClearance();
-            UpdateCompanionGaze();
+            if (!VehicleSeated && !PhotoMode.IsStaged(this))
+            {
+                PlaceLyingPoseOnBed();
+                ApplyHomePoseClearance();
+                UpdateCompanionGaze();
+            }
+            TickSecondaryMotion();
         }
 
         void RestoreCompanionGaze()

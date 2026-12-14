@@ -83,7 +83,7 @@ namespace FarAwayHome.Gameplay
             hips.position+=Vector3.up*groundCorrection;
         }
 
-        static void SolveLeg(Transform thigh,Transform shin,Transform foot,Transform sole,float floor)
+        internal static void SolveLeg(Transform thigh,Transform shin,Transform foot,Transform sole,float floor)
         {
             if(!thigh || !shin || !foot || !sole)return;
             float lift=floor-sole.position.y;

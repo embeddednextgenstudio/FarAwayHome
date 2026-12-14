@@ -795,14 +795,14 @@ namespace FarAwayHome.Gameplay
                     root.SetActive(false);
                     return;
                 }
-                if (!friendly)
+                if (!friendly && (!motion || !motion.HasRig || presentation.HasSevereImpact))
                 {
                     if (motion) motion.enabled = false;
                     presentation.BreakHostile(model, root.transform.forward);
                     return;
                 }
                 motion?.Fall();
-                if (motion && motion.HasRig) motion.BeginRagdoll();
+                if (friendly && motion && motion.HasRig) motion.BeginRagdoll();
             };
             return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Friendly = friendly, Commander = commander, Motion = motion, Reactions = reactions };
         }
@@ -1291,6 +1291,11 @@ namespace FarAwayHome.Gameplay
         {
             announcement = text;
             announcementUntil = Time.unscaledTime + 6f;
+        }
+
+        void OnDestroy()
+        {
+            if (mechRigMesh) Destroy(mechRigMesh);
         }
 
         void OnDisable()

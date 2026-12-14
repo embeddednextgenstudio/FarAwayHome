@@ -6,7 +6,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class MeridianClothingStore
     {
-        sealed class Batch
+        internal sealed class Batch
         {
             sealed class Geometry
             {
@@ -40,10 +40,24 @@ namespace FarAwayHome.Gameplay
                 }
             }
 
-            readonly MeridianClothingStore store;
+            readonly Transform parent;
+            readonly List<Object> owned;
             readonly Dictionary<Material, Geometry> sections = new();
 
-            public Batch(MeridianClothingStore store) => this.store = store;
+            public Batch(MeridianClothingStore store) : this(store.transform, store.owned) { }
+
+            internal Batch(Transform parent, List<Object> owned)
+            {
+                this.parent = parent;
+                this.owned = owned;
+            }
+
+            internal void Leaf(Material material, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                var geometry = Section(material);
+                geometry.Quad(a, b, c, d);
+                geometry.Quad(d, c, b, a);
+            }
 
             Geometry Section(Material material)
             {
@@ -140,9 +154,10 @@ namespace FarAwayHome.Gameplay
                     geometry.Triangle(first, first + (top ? i + 1 : i), first + (top ? i : i + 1));
             }
 
-            public void Flush(string name)
+            public void Flush(string name, System.Action<GameObject, Mesh, Material> configureRenderer = null)
             {
-                var group = store.Child(name, Vector3.zero).transform;
+                var group = new GameObject(name) { hideFlags = parent.gameObject.hideFlags, layer = parent.gameObject.layer };
+                group.transform.SetParent(parent, false);
                 foreach (var (material, geometry) in sections)
                 {
                     var mesh = new Mesh { name = name + " · " + material.name };
@@ -151,14 +166,19 @@ namespace FarAwayHome.Gameplay
                     mesh.SetUVs(0, geometry.UV);
                     mesh.SetTriangles(geometry.Triangles, 0);
                     mesh.RecalculateNormals();
+                    owned.Add(mesh);
+                    var part = new GameObject(material.name) { hideFlags = group.hideFlags, layer = group.layer };
+                    part.transform.SetParent(group.transform, false);
+                    if (configureRenderer != null)
+                        configureRenderer(part, mesh, material);
+                    else
+                    {
+                        part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        var renderer = part.AddComponent<MeshRenderer>();
+                        renderer.sharedMaterial = material;
+                        renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    }
                     mesh.UploadMeshData(true);
-                    store.owned.Add(mesh);
-                    var part = store.Child(material.name, Vector3.zero);
-                    part.transform.SetParent(group, false);
-                    part.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    var renderer = part.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = material;
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
                 }
                 sections.Clear();
             }

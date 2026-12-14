@@ -432,6 +432,8 @@ namespace FarAwayHome.Gameplay
             if (maxCarrierGun) Destroy(maxCarrierGun.gameObject);
             maxCarrierGun = null;
             Destroy(carrierDeck.gameObject);
+            if (mechRigMesh) Destroy(mechRigMesh);
+            mechRigMesh = null;
             carrierDeck = null;
             SetPhase(Phase.Victory);
         }

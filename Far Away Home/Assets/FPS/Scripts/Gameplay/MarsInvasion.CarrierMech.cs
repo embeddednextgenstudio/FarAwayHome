@@ -5,7 +5,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed partial class MarsInvasion
     {
-        Transform carrierMech, mechTorso, mechLeftLeg, mechRightLeg, mechLeftMuzzle, mechRightMuzzle;
+        Transform carrierMech, mechTorso, mechLeftLeg, mechRightLeg, mechLeftKnee, mechRightKnee, mechLeftMuzzle, mechRightMuzzle;
         Health carrierMechHealth;
         Collider carrierMechArmor;
         Light mechCharge;
@@ -15,6 +15,14 @@ namespace FarAwayHome.Gameplay
         float mechShotAt, mechNextAttack, mechGait, mechRecoilUntil;
         int mechSalvo;
         bool mechSecondPhase;
+        Vector3 mechRouteTarget;
+        float mechStride, mechDestroyedAt;
+        Mesh mechRigMesh;
+        static readonly Vector2[] MechRoute =
+        {
+            new(-2.2f, 77f), new(-1.5f, 72f), new(1.9f, 74f),
+            new(2.4f, 81f), new(-1.4f, 83f)
+        };
 
         bool MechFightActive => carrierMech && carrierMech.gameObject.activeInHierarchy &&
             carrierMechHealth && carrierMechHealth.CurrentHealth > 0f;
@@ -23,6 +31,11 @@ namespace FarAwayHome.Gameplay
         void BuildCarrierMech(Material armor, Material steel, Material hot, Material glass)
         {
             mechRewardMaterial = hot;
+            mechSalvo = 0;
+            mechRouteIndex = 0;
+            mechShotAt = mechGait = mechRecoilUntil = mechStride = mechDestroyedAt = 0f;
+            mechSecondPhase = false;
+            mechLeftLeg = mechRightLeg = mechLeftKnee = mechRightKnee = null;
             carrierMech = new GameObject("Earth reactor guard · piloted mech").transform;
             carrierMech.SetParent(carrierDeck, false);
             carrierMech.localPosition = new Vector3(0f, .04f, 80f);
@@ -51,6 +64,7 @@ namespace FarAwayHome.Gameplay
                         -mechTorso.localPosition.y - bounds.min.y * scale, -bounds.center.z * scale);
                     hitbox.size = bounds.size * scale;
                     hitbox.center = Vector3.up * hitbox.size.y * .5f;
+                    RigMechShell(shell, hitbox.size.x);
                 }
                 mechLeftMuzzle = Pivot("Left cannon muzzle", new Vector3(-1.38f, -.04f, 1.35f), mechTorso);
                 mechRightMuzzle = Pivot("Right cannon muzzle", new Vector3(1.38f, -.04f, 1.35f), mechTorso);
@@ -101,6 +115,52 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        void RigMechShell(Transform shell, float width)
+        {
+            var filter = shell.GetComponentInChildren<MeshFilter>();
+            if (!filter || !filter.sharedMesh || !filter.sharedMesh.isReadable ||
+                !filter.TryGetComponent<MeshRenderer>(out var source)) return;
+            float hips = 1.77f;
+            float halfStance = Mathf.Clamp(width * .22f, .52f, .86f);
+            mechLeftLeg = Pivot("Left hip", new Vector3(-halfStance, hips, 0), carrierMech);
+            mechRightLeg = Pivot("Right hip", new Vector3(halfStance, hips, 0), carrierMech);
+            mechLeftKnee = Pivot("Left knee", new Vector3(0, -.81f, .03f), mechLeftLeg);
+            mechRightKnee = Pivot("Right knee", new Vector3(0, -.81f, .03f), mechRightLeg);
+            var bones = new[] { mechTorso, mechLeftLeg, mechRightLeg, mechLeftKnee, mechRightKnee };
+            var bind = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bind.Length; i++)
+                bind[i] = bones[i].worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            mechRigMesh = Instantiate(filter.sharedMesh);
+            mechRigMesh.name = "Articulated Reactor Guard";
+            var vertices = mechRigMesh.vertices;
+            var weights = new BoneWeight[vertices.Length];
+            var toMech = carrierMech.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                var vertex = toMech.MultiplyPoint3x4(vertices[i]);
+                int upper = vertex.x < 0 ? 1 : 2;
+                float torso = Mathf.InverseLerp(hips - .12f, hips + .25f, vertex.y);
+                float shin = 1 - Mathf.InverseLerp(.83f, 1.1f, vertex.y);
+                int other = shin > 0 ? upper + 2 : 0;
+                float blend = shin > 0 ? shin : torso;
+                weights[i] = blend < .5f
+                    ? new BoneWeight { boneIndex0 = upper, weight0 = 1 - blend, boneIndex1 = other, weight1 = blend }
+                    : new BoneWeight { boneIndex0 = other, weight0 = blend, boneIndex1 = upper, weight1 = 1 - blend };
+            }
+            mechRigMesh.bindposes = bind;
+            mechRigMesh.boneWeights = weights;
+            var joint = Pivot("Skinned armor", Vector3.zero, filter.transform);
+            var skin = joint.gameObject.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = mechRigMesh;
+            skin.sharedMaterials = source.sharedMaterials;
+            skin.bones = bones;
+            skin.rootBone = filter.transform;
+            var bounds = mechRigMesh.bounds;
+            bounds.Expand(bounds.size.y * .7f);
+            skin.localBounds = bounds;
+            source.enabled = false;
+        }
+
         static Transform Pivot(string label, Vector3 position, Transform parent)
         {
             var joint = new GameObject(label).transform;
@@ -111,12 +171,18 @@ namespace FarAwayHome.Gameplay
 
         bool TickCarrierMech()
         {
-            if (!carrierMechHealth || carrierMechHealth.CurrentHealth <= 0f) return false;
+            if (!carrierMechHealth) return false;
+            if (carrierMechHealth.CurrentHealth <= 0f)
+            {
+                AnimateMechShutdown();
+                return Time.time < mechDestroyedAt + 1.28f;
+            }
             float now = Time.time;
             if (!MechFightActive)
             {
                 carrierMech.gameObject.SetActive(true);
                 mechNextAttack = now + 2.2f;
+                SelectMechRoute();
                 Speak(null, "Maxime", "Reactor guard. That mech is charging its cannons. Move when the warning light comes on.", true);
             }
             if (!mechSecondPhase && carrierMechHealth.GetRatio() < .45f)
@@ -129,29 +195,29 @@ namespace FarAwayHome.Gameplay
             Vector3 target = player.transform.position + Vector3.up * 1.24f;
             Vector3 flat = Vector3.ProjectOnPlane(target - carrierMech.position, Vector3.up);
             bool charging = mechShotAt > 0f;
-            if (flat.sqrMagnitude > .05f)
-                carrierMech.rotation = Quaternion.RotateTowards(carrierMech.rotation, Quaternion.LookRotation(flat), 80f * Time.deltaTime);
+            float distanceMoved = 0;
             if (!charging && flat.sqrMagnitude < 38f * 38f)
             {
                 var local = carrierMech.localPosition;
-                float desired = Mathf.Clamp(carrierDeck.InverseTransformPoint(player.transform.position).x * .55f + Mathf.Sin(now * .9f) * 1.8f, -3.15f, 3.15f);
-                float step = Mathf.MoveTowards(local.x, desired, (mechSecondPhase ? 2.4f : 1.45f) * Time.deltaTime);
-                if (Mathf.Abs(step - local.x) > .001f) mechGait += Time.deltaTime * 8.4f;
-                float playerZ = carrierDeck.InverseTransformPoint(player.transform.position).z;
-                float desiredZ = Mathf.Clamp(playerZ + (playerZ < local.z ? 7f : -7f), 72f, 84f);
-                float z = Mathf.MoveTowards(local.z, desiredZ, (mechSecondPhase ? 2.2f : 1.2f) * Time.deltaTime);
-                carrierMech.localPosition = new Vector3(step, local.y, z);
-                mechGait += Time.deltaTime * 4f;
-                float stride = Mathf.Sin(mechGait);
-                if (mechLeftLeg && mechRightLeg)
+                Vector3 next = Vector3.MoveTowards(local, mechRouteTarget, (mechSecondPhase ? 3f : 2.1f) * Time.deltaTime);
+                Vector3 step = next - local;
+                if (step.sqrMagnitude > .000001f && flat.sqrMagnitude > 3.4f * 3.4f)
                 {
-                    mechLeftLeg.localRotation = Quaternion.Euler(stride * 14f, 0f, 0f);
-                    mechRightLeg.localRotation = Quaternion.Euler(-stride * 14f, 0f, 0f);
+                    carrierMech.localPosition = next;
+                    distanceMoved = step.magnitude;
+                    if (now < mechNextAttack - .38f)
+                        flat = carrierDeck.TransformDirection(step);
                 }
-                else mechTorso.localRotation = Quaternion.Euler(0f, 0f, stride * 1.8f);
             }
+            if (flat.sqrMagnitude > .0001f)
+                carrierMech.rotation = Quaternion.RotateTowards(carrierMech.rotation, Quaternion.LookRotation(flat), 120f * Time.deltaTime);
+            mechGait += distanceMoved * 3.2f;
+            mechStride = Mathf.MoveTowards(mechStride, distanceMoved > .0001f ? 1 : 0, Time.deltaTime * 6f);
+            PoseMechLeg(mechLeftLeg, mechLeftKnee, mechGait);
+            PoseMechLeg(mechRightLeg, mechRightKnee, mechGait + Mathf.PI);
             float recoil = Mathf.Clamp01((mechRecoilUntil - now) / .32f);
-            mechTorso.localRotation = Quaternion.Euler(charging ? -7f : recoil * 12f, 0f, Mathf.Sin(mechGait) * 2.5f);
+            mechTorso.localPosition = Vector3.up * (2.56f + Mathf.Abs(Mathf.Sin(mechGait)) * .055f * mechStride);
+            mechTorso.localRotation = Quaternion.Euler(charging ? -7f : recoil * 12f, 0f, Mathf.Sin(mechGait) * mechStride * 3.5f);
             mechCharge.enabled = charging;
             if (charging) mechCharge.intensity = 4f + Mathf.PingPong(now * 12f, 4f);
             if (charging && now >= mechShotAt)
@@ -160,11 +226,13 @@ namespace FarAwayHome.Gameplay
                 if (mechSecondPhase) FireMechCannon(mechSalvo % 2 == 0 ? mechRightMuzzle : mechLeftMuzzle, target);
                 mechRecoilUntil = now + .32f;
                 mechSalvo++;
+                SelectMechRoute();
                 mechShotAt = 0f;
                 mechNextAttack = now + (mechSecondPhase ? 1.15f : 1.9f);
                 return true;
             }
-            if (!charging && now >= mechNextAttack && flat.sqrMagnitude < 35f * 35f)
+            if (!charging && now >= mechNextAttack && flat.sqrMagnitude < 35f * 35f &&
+                (flat.sqrMagnitude < .01f || Vector3.Angle(carrierMech.forward, flat) < 18f))
             {
                 mechLockedPoint = target + Vector3.ClampMagnitude(player.CharacterVelocity * .18f, 1.5f);
                 mechShotAt = now + (mechSecondPhase ? .52f : .88f);
@@ -172,6 +240,22 @@ namespace FarAwayHome.Gameplay
                 mechCharge.intensity = mechSecondPhase ? 6.5f : 4.5f;
             }
             return true;
+        }
+
+        int mechRouteIndex;
+
+        void SelectMechRoute()
+        {
+            var point = MechRoute[mechRouteIndex++ % MechRoute.Length];
+            mechRouteTarget = new Vector3(point.x, .04f, point.y);
+        }
+
+        void PoseMechLeg(Transform hip, Transform knee, float phase)
+        {
+            if (!hip) return;
+            float lift = Mathf.Max(0, Mathf.Cos(phase)) * mechStride;
+            hip.localRotation = Quaternion.Euler(Mathf.Sin(phase) * 20f * mechStride - lift * 11f, 0, 0);
+            if (knee) knee.localRotation = Quaternion.Euler(lift * 32f, 0, 0);
         }
 
         void FireMechCannon(Transform muzzle, Vector3 playerPoint)
@@ -194,14 +278,39 @@ namespace FarAwayHome.Gameplay
         {
             mechCharge.enabled = false;
             carrierMechArmor.enabled = false;
+            mechDestroyedAt = Time.time;
             PodImpact(CarrierMechAim);
-            Burn(CarrierMechAim, 1.45f, 14f);
-            mechTorso.localRotation = Quaternion.Euler(22f, 0f, -14f);
-            mechTorso.localPosition += Vector3.down * .42f;
-            carrierMech.localPosition += Vector3.down * .31f;
+            StartCoroutine(FinishMechShutdown());
+        }
+
+        System.Collections.IEnumerator FinishMechShutdown()
+        {
+            var wreck = carrierMech;
+            yield return new WaitForSeconds(.65f);
+            if (!wreck || wreck != carrierMech) yield break;
+            Vector3 at = wreck.position + Vector3.up * 1.5f;
+            FAHProceduralCombatFX.EmitSparks(at, wreck.right + Vector3.up, new Color(1f, .5f, .16f), 28, 8f);
+            Burn(at, 1.45f, 14f, wreck);
+            yield return new WaitForSeconds(.5f);
+            if (!wreck || wreck != carrierMech) yield break;
             var drop = carrierMech.localPosition + new Vector3(0f, 1.35f, -3.3f);
             carrierReward = CarrierSupplies(drop, "Kiln Shotgun", mechRewardMaterial);
             Announce("Mech destroyed · Kiln Shotgun available");
+        }
+
+        void AnimateMechShutdown()
+        {
+            if (!carrierMech || mechDestroyedAt <= 0) return;
+            float time = Time.time - mechDestroyedAt;
+            float buckle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.10f, .67f, time));
+            float slump = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.53f, 1.24f, time));
+            float shudder = Mathf.Sin(time * 32f) * Mathf.Max(0, 1 - time / .76f);
+            mechTorso.localPosition = Vector3.up * (2.56f - buckle * .36f - slump * .37f);
+            mechTorso.localRotation = Quaternion.Euler(-shudder * 8f + buckle * 14f + slump * 25f, slump * 13f, -slump * 28f);
+            if (mechLeftLeg) mechLeftLeg.localRotation = Quaternion.Euler(-buckle * 34f, 0, -slump * 7f);
+            if (mechRightLeg) mechRightLeg.localRotation = Quaternion.Euler(-buckle * 17f, 0, slump * 9f);
+            if (mechLeftKnee) mechLeftKnee.localRotation = Quaternion.Euler(buckle * 48f, 0, 0);
+            if (mechRightKnee) mechRightKnee.localRotation = Quaternion.Euler(buckle * 27f, 0, 0);
         }
     }
 }

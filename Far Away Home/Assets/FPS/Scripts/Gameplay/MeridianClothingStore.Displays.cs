@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
         static readonly int[] DenimColors = { 5, 6, 7 };
         static readonly int[] CoatColors = { 9, 3, 2, 7, 8, 11 };
 
-        readonly struct DisplayPose
+        internal readonly struct DisplayPose
         {
             public readonly Vector3 Origin;
             public readonly float Yaw;

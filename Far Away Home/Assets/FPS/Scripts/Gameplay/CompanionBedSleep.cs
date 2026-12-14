@@ -141,6 +141,7 @@ namespace FarAwayHome.Gameplay
             {
                 gameObject.SetActive(false);
             }
+            InitializeSecondaryMotion();
         }
 
         void OnDisable()
@@ -150,11 +151,12 @@ namespace FarAwayHome.Gameplay
             if (m_Approaching) CancelApproach();
             RestoreCompanionGaze();
             ClearBedHandOffsets();
+            ResetSecondaryMotion();
             if (m_Sleeping) WakeUp();
             EndHomeVisit();
             if (s_CommandOwner == this) s_CommandOwner = null;
         }
-        void OnDestroy() { DisposeStoreFit(); m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
+        void OnDestroy() { DisposeSecondaryMotion(); DisposeStoreFit(); m_Interact?.Dispose(); m_OpenMenu?.Dispose(); m_NavigateMenu?.Dispose(); m_ConfirmMenu?.Dispose(); m_CancelMenu?.Dispose(); }
 
         internal bool VehicleSeated { get; private set; }
 

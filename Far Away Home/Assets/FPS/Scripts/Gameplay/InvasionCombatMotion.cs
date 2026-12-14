@@ -30,6 +30,8 @@ namespace FarAwayHome.Gameplay
         Transform visual;
         Vector3 restingPosition;
         Quaternion restingRotation;
+        Transform leftThigh, leftShin, leftFoot, leftToe, rightThigh, rightShin, rightFoot, rightToe;
+        float contactOffset, groundY, nextGroundProbe;
         Pose pose;
         float actionUntil, recoil, impact, charge, movingUntil;
         bool fallen, previousFireEvents, ownsAnimationEvents;
@@ -56,6 +58,14 @@ namespace FarAwayHome.Gameplay
             if (!animator && model && model.GetComponentInChildren<SkinnedMeshRenderer>())
                 BindSoldierRig(model);
             if (!animator || !animator.isHuman) return;
+            leftThigh = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            leftShin = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            leftToe = animator.GetBoneTransform(HumanBodyBones.LeftToes);
+            rightThigh = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            rightShin = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+            rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            rightToe = animator.GetBoneTransform(HumanBodyBones.RightToes);
 
             clips ??= ClipPaths.Select(path => Resources.LoadAll<AnimationClip>("Space_Soldier/Meshes/" + path)
                 .FirstOrDefault(clip => clip.isHumanMotion)).ToArray();
@@ -207,6 +217,7 @@ namespace FarAwayHome.Gameplay
                     if (active <= (int)Pose.Right || pose == Pose.Back || pose == Pose.Run) clip.SetTime(clip.GetTime() % length);
                     else { clip.SetTime(Math.Max(0, length - .001)); clip.SetSpeed(0); }
                 }
+                if (visual && !fallen) GroundBody(dt);
             }
 
             float stagger = reactions && reactions.Interrupted ? .7f + reactions.ExecutionPose : 0f;
@@ -228,6 +239,31 @@ namespace FarAwayHome.Gameplay
             recoil = Mathf.MoveTowards(recoil, 0f, dt * 5f);
             impact = Mathf.MoveTowards(impact, 0f, dt * 4f);
             charge = Mathf.MoveTowards(charge, 0f, dt * 1.1f);
+        }
+
+        void GroundBody(float delta)
+        {
+            if (!leftFoot || !rightFoot) return;
+            if (Time.time >= nextGroundProbe)
+            {
+                nextGroundProbe = Time.time + .08f;
+                groundY = CityStreet.LocalGround(transform, transform.position, .22f, .4f, out var floor)
+                    ? floor.y : transform.position.y;
+            }
+            Transform leftSole = leftToe ? leftToe : leftFoot;
+            Transform rightSole = rightToe ? rightToe : rightFoot;
+            float leftFloor = groundY + (leftToe ? .028f : .07f);
+            float rightFloor = groundY + (rightToe ? .028f : .07f);
+            float leftLift = leftFloor - Mathf.Min(leftSole.position.y, leftFoot.position.y - .035f);
+            float rightLift = rightFloor - Mathf.Min(rightSole.position.y, rightFoot.position.y - .035f);
+            float correction = contactOffset + Mathf.Min(leftLift, rightLift);
+            if (Mathf.Max(leftLift, rightLift) > .15f)
+                correction = Mathf.Max(correction, contactOffset + Mathf.Max(leftLift, rightLift) - .12f);
+            float next = Mathf.Lerp(contactOffset, Mathf.Clamp(correction, -.18f, .60f), 1f - Mathf.Exp(-delta * 24f));
+            visual.position += Vector3.up * (next - contactOffset);
+            contactOffset = next;
+            PenalColonyActor.SolveLeg(leftThigh, leftShin, leftFoot, leftSole, leftFloor);
+            PenalColonyActor.SolveLeg(rightThigh, rightShin, rightFoot, rightSole, rightFloor);
         }
 
         internal void HoldRigForBrawl()

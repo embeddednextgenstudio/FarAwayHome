@@ -114,7 +114,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if(!player)return;
-            if(player.IsSwimming)
+            if(player.IsSwimming && SwimmingAt(player.transform.position) == this)
                 GUI.Box(new Rect((Screen.width-390)*.5f,Screen.height*.81f,390,34),"Swim   ·   Space / A surface   ·   Ctrl / B dive");
             else if(prompt)
                 GUI.Box(new Rect((Screen.width-360)*.5f,Screen.height*.73f,360,34),guests.Any(g=>g)?"E / X   Return companions to the deck":"E / X   Invite nearby companions to swim");

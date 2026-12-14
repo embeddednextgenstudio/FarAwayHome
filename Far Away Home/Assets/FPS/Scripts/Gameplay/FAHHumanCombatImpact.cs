@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         Animator animator;
         Transform head, leftArm, rightArm;
         bool severeImpact, shattered;
+        internal bool HasSevereImpact => severeImpact;
         static GameObject breakupEffect;
         static Material blood, earthMark, marsMark;
 

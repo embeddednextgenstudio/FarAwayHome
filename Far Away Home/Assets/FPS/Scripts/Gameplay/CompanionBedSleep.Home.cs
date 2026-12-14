@@ -139,7 +139,8 @@ namespace FarAwayHome.Gameplay
         internal System.Action BeginWaterOutfit()
         {
             if(m_UmaWardrobe)return m_UmaWardrobe.BeginWaterOutfit();
-            if(!HomeTop||!HomePants||HomeTop==HomePants||!HomeTop.enabled||!HomePants.enabled)return null;
+            if (!HomeTop || !HomePants || HomeTop == HomePants) return null;
+            if ((!fittedLingerie || !fittedLingerie.enabled) && (!HomeTop.enabled || !HomePants.enabled)) return null;
             // Use a fitted outfit only. Swapping another character's swimsuit mesh can expose the base body.
             Material safeTop=BaseLayerLowerBody==null&&BaseLayerTop&&BaseLayerPants?BaseLayerTop:CasualTop;
             Material safePants=BaseLayerLowerBody==null&&BaseLayerTop&&BaseLayerPants?BaseLayerPants:CasualPants;

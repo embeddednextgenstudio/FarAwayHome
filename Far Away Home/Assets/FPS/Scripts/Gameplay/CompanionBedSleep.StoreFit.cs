@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
         bool storePantsVisible, storeLowerVisible, storeRemovedBoots;
         SkinnedMeshRenderer storeSkirt;
         SkinnedMeshRenderer fittedLingerie;
-        readonly List<(Renderer Part, bool ForcedOff)> lingerieHidden = new();
+        readonly List<(Renderer Part, bool Enabled)> lingerieHidden = new();
         int storeOutfit;
 
         static readonly Color TrainingCloth = new(.31f, .36f, .45f);
@@ -108,10 +108,11 @@ namespace FarAwayHome.Gameplay
         {
             get
             {
-                if (!BaseLayerLowerBody || !BaseLayerLowerBody.sharedMesh ||
-                    BaseLayerLowerBody.sharedMesh.name != "Fitted Lower Body and Base Layer Shorts") return null;
+                if (!BaseLayerLowerBody) return null;
+                var baseMesh = OriginalHipMesh(BaseLayerLowerBody);
+                if (!baseMesh || baseMesh.name != "Fitted Lower Body and Base Layer Shorts") return null;
                 if (!fittedLingerieMesh) fittedLingerieMesh = Resources.Load<Mesh>("CutAndWeaveFittedLingerie");
-                return fittedLingerieMesh && fittedLingerieMesh.bindposeCount == BaseLayerLowerBody.sharedMesh.bindposeCount
+                return fittedLingerieMesh && fittedLingerieMesh.bindposeCount == baseMesh.bindposeCount
                     ? fittedLingerieMesh : null;
             }
         }
@@ -119,15 +120,18 @@ namespace FarAwayHome.Gameplay
         bool CreateFittedLingerie()
         {
             var mesh = FittedLingerieMesh;
-            if (!mesh || BaseLayerLowerBody.bones.Length != mesh.bindposeCount) return false;
+            if (!mesh) return false;
+            var bones = OriginalHipBones(BaseLayerLowerBody);
+            if (bones.Length != mesh.bindposeCount) return false;
             var model = new GameObject("Cut & Weave fitted lingerie") { layer = BaseLayerLowerBody.gameObject.layer };
             model.transform.SetParent(BaseLayerLowerBody.transform, false);
             fittedLingerie = model.AddComponent<SkinnedMeshRenderer>();
             fittedLingerie.sharedMesh = mesh;
-            fittedLingerie.bones = BaseLayerLowerBody.bones;
+            fittedLingerie.bones = bones;
             fittedLingerie.rootBone = BaseLayerLowerBody.rootBone;
             fittedLingerie.localBounds = mesh.bounds;
             fittedLingerie.enabled = false;
+            AddHipSkin(fittedLingerie);
             GetComponentInParent<HeroCelLighting>()?.TrackSkinnedMesh(fittedLingerie);
             return true;
         }
@@ -139,9 +143,9 @@ namespace FarAwayHome.Gameplay
                 LingerieFabric(original[1], tone), LingerieFabric(original[1], Color.Lerp(tone, Color.white, .12f)) };
             foreach (var renderer in new[] { HomeTop, HomePants, BaseLayerLowerBody })
             {
-                // The top shares the original neckline and armholes with Maxime's native skin meshes.
-                lingerieHidden.Add((renderer, renderer.forceRenderingOff));
-                renderer.forceRenderingOff = true;
+                // Per-camera distance culling owns forceRenderingOff and can clear it mid-frame.
+                lingerieHidden.Add((renderer, renderer.enabled));
+                renderer.enabled = false;
             }
             fittedLingerie.enabled = true;
         }
@@ -164,12 +168,12 @@ namespace FarAwayHome.Gameplay
             if (!fittedLingerie || !fittedLingerie.enabled) return null;
             fittedLingerie.enabled = false;
             foreach (var entry in lingerieHidden)
-                if (entry.Part) entry.Part.forceRenderingOff = entry.ForcedOff;
+                if (entry.Part) entry.Part.enabled = entry.Enabled;
             return () =>
             {
                 if (!fittedLingerie || storeOutfit is not (StorePlum or StoreIvory)) return;
                 foreach (var entry in lingerieHidden)
-                    if (entry.Part) entry.Part.forceRenderingOff = true;
+                    if (entry.Part) entry.Part.enabled = false;
                 fittedLingerie.enabled = true;
             };
         }
@@ -197,7 +201,7 @@ namespace FarAwayHome.Gameplay
             if (storeSkirt) storeSkirt.enabled = false;
             if (fittedLingerie) fittedLingerie.enabled = false;
             foreach (var entry in lingerieHidden)
-                if (entry.Part) entry.Part.forceRenderingOff = entry.ForcedOff;
+                if (entry.Part) entry.Part.enabled = entry.Enabled;
             lingerieHidden.Clear();
             if (storeLowerMaterials != null && BaseLayerLowerBody)
             {
