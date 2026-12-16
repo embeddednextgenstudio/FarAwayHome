@@ -69,6 +69,7 @@ namespace FarAwayHome.Gameplay.Social
         {
             get
             {
+                if (CivilianMedicalResponse.IsDowned(transform)) return false;
                 if(!isActiveAndEnabled)return false;
                 var health=GetComponent<Unity.FPS.Game.Health>();
                 if(health&&health.CurrentHealth<=0)return false;

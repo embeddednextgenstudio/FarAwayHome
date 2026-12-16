@@ -48,6 +48,7 @@ namespace FarAwayHome.Gameplay.Social
             var health=gameObject.AddComponent<Unity.FPS.Game.Health>();health.MaxHealth=100;
             gameObject.AddComponent<Unity.FPS.Game.Damageable>();
             health.OnDamaged+=(amount,source)=>world.ObserveDamage(identity,source);
+            CivilianMedicalResponse.Attach(gameObject);
             agent=gameObject.AddComponent<NavMeshAgent>();agent.enabled=false;agent.radius=.38f;agent.obstacleAvoidanceType=ObstacleAvoidanceType.HighQualityObstacleAvoidance;agent.height=1.85f;agent.speed=1.7f;agent.acceleration=4;agent.angularSpeed=180;agent.autoRepath=true;agent.avoidancePriority=25+SocialLedger.StableHash(id)%50;agent.stoppingDistance=.5f;
             path=new NavMeshPath();Voice=gameObject.AddComponent<AudioSource>();Voice.playOnAwake=false;Voice.spatialBlend=1;Voice.minDistance=2;Voice.maxDistance=18;Voice.volume=.8f;
             var model = customModel;

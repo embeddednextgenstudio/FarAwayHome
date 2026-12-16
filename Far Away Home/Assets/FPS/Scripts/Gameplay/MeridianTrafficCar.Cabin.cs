@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
             ? activeInteraction.transform : null;
         static FAHPhoenixGTController donor;
         static float nextCabinBuild;
+        const float ExitSpeed = 2.25f;
         Transform steeringWheel;
         Quaternion steeringRest;
         float routeSteer;
@@ -25,8 +26,8 @@ namespace FarAwayHome.Gameplay
         }
         readonly MountedVehicleCrew playerCrew = new();
         readonly MountedVehicleCrew seatSolver = new();
-        Transform seat, passengerSeat, door;
-        GameObject occupant, passenger, stagedPlayer;
+        Transform seat, passengerSeat, door, rightDoor;
+        GameObject occupant, passenger;
         Animator driverAnimator, passengerAnimator;
         TrafficDriver driver;
         Camera chase, oldView;
@@ -34,11 +35,13 @@ namespace FarAwayHome.Gameplay
         AudioSource motor;
         CharacterController controllingPlayer;
         PlayerCharacterController stagingPlayer;
+        PlayerInputHandler mountedInput;
         bool takeover, abandoned, parkedDriverOutside, oldViewEnabled, oldListenerEnabled;
-        float nextCabinCheck, parkUntil, doorAngle, driveThrottle, driveTurn, nextPark;
+        float nextCabinCheck, parkUntil, doorAngle, rightDoorAngle, driveThrottle, driveTurn, nextPark;
         bool braking;
         bool simulateTraffic = true;
-        CompanionRinseMotion.Limb stagedPull;
+        Vector3 stagingOrigin;
+        Vector3? exitFoot, passengerExitFoot;
         VehicleSeatPose driverPose;
         Vector3 doorSide;
 
@@ -47,20 +50,13 @@ namespace FarAwayHome.Gameplay
             var parts = GetComponentsInChildren<Transform>(true);
             seat = parts.FirstOrDefault(t => t.name == "CyberSoldier driver seat");
             passengerSeat = parts.FirstOrDefault(t => t.name == "Companion front passenger seat");
-            door = parts.FirstOrDefault(t => t.name == "Left Door");
+            door = CarDoorTransfer.Hinge(transform, parts.FirstOrDefault(t => t.name == "Left Door"),
+                parts.FirstOrDefault(t => t.name == "Left door glass"));
+            rightDoor = CarDoorTransfer.Hinge(transform, parts.FirstOrDefault(t => t.name == "Right Door"),
+                parts.FirstOrDefault(t => t.name == "Right door glass"));
             doorSide = new Vector3(-1.85f, 0f, .25f);
             steeringWheel = parts.FirstOrDefault(t => t.name == "Sport Steering Wheel");
             if (steeringWheel) steeringRest = steeringWheel.localRotation;
-            if (door)
-            {
-                var hinge = new GameObject("Driver door hinge").transform;
-                hinge.SetParent(transform, false);
-                hinge.position = door.position;
-                door.SetParent(hinge, true);
-                var glass = parts.FirstOrDefault(t => t.name == "Left door glass");
-                if (glass && !glass.IsChildOf(door)) glass.SetParent(hinge, true);
-                door = hinge;
-            }
             nextCabinCheck = Time.time + Random.Range(.1f, 1.4f);
             nextPark = Time.time + 22f;
         }
@@ -82,10 +78,13 @@ namespace FarAwayHome.Gameplay
                     driveThrottle = Mathf.Clamp(driveThrottle + pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue(), -1, 1);
                     driveTurn = Mathf.Clamp(driveTurn + pad.leftStick.x.ReadValue(),-1,1);
                 }
-                if (!blocked && Interact() && Mathf.Abs(currentSpeed) < 2.25f) StartCoroutine(AnimateStolenExit());
+                if (!blocked && (Interact() || mountedInput?.Pressed(UnifiedControl.Interact)==true) &&
+                    Mathf.Abs(currentSpeed) < ExitSpeed)
+                    StartCoroutine(AnimateStolenExit());
                 return;
             }
 
+            playerCrew.UpdateCarPassengerExit(transform);
             if (Time.time >= nextCabinCheck)
             {
                 nextCabinCheck = Time.time + .85f;
@@ -106,13 +105,19 @@ namespace FarAwayHome.Gameplay
 
             if (parkedDriverOutside && Time.time >= parkUntil)
             {
-                parkedDriverOutside = false;
-                if (driver) driver.Board(seat);
-                driverAnimator = null;
-                doorAngle = 0f;
+                if (driver && CivilianMedicalResponse.IsDowned(driver.transform))
+                    parkUntil = Time.time + .5f;
+                else
+                {
+                    parkedDriverOutside = false;
+                    if (driver) driver.Board(seat);
+                    driverAnimator = null;
+                    doorAngle = 0f;
+                }
             }
-            if (PoliceCar || ambientStolen || waitingForThief || activeInteraction || !Interact() || !CanTakeCar(out var player)) return;
-            StartCoroutine(TakeCar(player));
+            if (PoliceCar || ambientStolen || waitingForThief || activeInteraction || !CanTakeCar(out var player)) return;
+            if (Interact() || player.GetComponent<PlayerInputHandler>()?.Pressed(UnifiedControl.Interact)==true)
+                StartCoroutine(TakeCar(player));
         }
 
         static bool Interact() => Keyboard.current?.eKey.wasPressedThisFrame == true ||
@@ -125,13 +130,13 @@ namespace FarAwayHome.Gameplay
             if (!player) player = FindAnyObjectByType<PlayerCharacterController>();
             if (player && player.PlayerCamera) view = player.PlayerCamera;
             if (!view) return false;
-            if (!player || player.IsDead || Mathf.Abs(currentSpeed) > 2.25f || Time.timeScale <= 0f ||
+            if (!player || player.IsDead || Mathf.Abs(currentSpeed) > Mathf.Max(2.25f, Speed + 2f) || Time.timeScale <= 0f ||
                 HomecomingMission.HasNearbyInteraction) return false;
             var input = player.GetComponent<PlayerInputHandler>();
             if (!input || !input.CanProcessInput() || input.ActivityCapturesInput) return false;
-            Vector3 at = transform.TransformPoint(doorSide + Vector3.up * .9f);
+            Vector3 at = seat.position - transform.right * .58f + Vector3.up * .26f;
             Vector3 eyeToDoor = at - view.transform.position;
-            return eyeToDoor.sqrMagnitude < 8.5f && Vector3.Dot(view.transform.forward, eyeToDoor.normalized) > .4f &&
+            return eyeToDoor.sqrMagnitude < 11.6f && Vector3.Dot(view.transform.forward, eyeToDoor.normalized) > .16f &&
                 (!Physics.Linecast(view.transform.position, at, out var hit, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(transform) || hit.transform.IsChildOf(player.transform));
         }
@@ -180,25 +185,17 @@ namespace FarAwayHome.Gameplay
 
         void UpdateCabinPose()
         {
-            if (door) door.localRotation = Quaternion.Euler(0f, doorAngle, 0f);
+            if (door)
+                door.localRotation = Quaternion.RotateTowards(door.localRotation,
+                    Quaternion.Euler(0f, doorAngle, 0f), 250f * Time.deltaTime);
+            if (rightDoor)
+                rightDoor.localRotation = Quaternion.RotateTowards(rightDoor.localRotation,
+                    Quaternion.Euler(0f, -rightDoorAngle, 0f), 250f * Time.deltaTime);
             if (steeringWheel)
             {
                 float angle = controllingPlayer ? driveTurn : routeSteer;
                 var desired = steeringRest * Quaternion.AngleAxis(-angle * 53f, Vector3.forward);
                 steeringWheel.localRotation = Quaternion.RotateTowards(steeringWheel.localRotation, desired, 135f * Time.deltaTime);
-            }
-            if (takeover && stagedPlayer && door && !CarInteractionMotion.IsPlaying(stagedPlayer))
-            {
-                var animator = stagedPlayer.GetComponentInChildren<Animator>();
-                if (animator && animator.isHuman && animator.avatar && animator.avatar.isValid)
-                {
-                    stagedPull ??= new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperArm,
-                        HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
-                    stagedPull.Restore();
-                    var grab = driver && occupant && doorAngle > 35f ? driver.transform.position + Vector3.up * 1.15f :
-                        transform.TransformPoint(doorSide + Vector3.up * 1.08f);
-                    stagedPull.Reach(grab, -transform.up - transform.forward, true);
-                }
             }
             if (motor)
             {
@@ -257,17 +254,22 @@ namespace FarAwayHome.Gameplay
         IEnumerator TakeCar(PlayerCharacterController player)
         {
             ResolveDonor();
-            if (!donor || !donor.MountedPlayerAvatar) yield break;
+            var avatar = donor && donor.MountedPlayerAvatar ? donor.MountedPlayerAvatar :
+                FindAnyObjectByType<PlayerCompanionActivities>()?.Avatar;
+            var capsule = player.GetComponent<CharacterController>();
+            if (!capsule) yield break;
+            if (!CarDoorTransfer.TryFoot(transform, seat, -1f, player.transform, capsule, out var pavement))
+                pavement = player.transform.position;
             activeInteraction = this;
             takeover = true;
             stagingPlayer = player;
+            mountedInput = player.GetComponent<PlayerInputHandler>();
+            stagingOrigin = player.transform.position;
             currentSpeed = 0;
             if (!occupant && !abandoned && Route != null && Route.Length >= 3) CreateOccupants();
             bool occupied = driver && !parkedDriverOutside && !abandoned;
             bool owned = !abandoned;
-            var target = transform.TransformPoint(doorSide + Vector3.left * .32f);
-            var pavement = MountedVehicleCrew.GroundOutsideVehicle(transform, target, player.transform);
-            var capsule = player.GetComponent<CharacterController>();
+            var maxime = passengerSeat && passengerSeat != seat ? CarDoorTransfer.FindMaxime(stagingOrigin, 14f) : null;
             oldView = player.PlayerCamera;
             oldViewEnabled = oldView && oldView.enabled;
             oldListener = player.GetComponentInChildren<AudioListener>(true);
@@ -280,69 +282,50 @@ namespace FarAwayHome.Gameplay
             chase.tag = "MainCamera";
             chaseListener = cameraObject.AddComponent<AudioListener>();
 
-            stagedPlayer = Instantiate(donor.MountedPlayerAvatar, pavement, transform.rotation);
-            stagedPlayer.name = "Driver door interaction";
-            ResortHumanMotion.PrepareVisual(stagedPlayer);
-            var originalPosition = player.transform.position;
             player.gameObject.SetActive(false);
-
-            Vector3 focus = transform.TransformPoint(doorSide + Vector3.up * 1.03f);
-            Vector3 offset = -transform.right * 3.35f - transform.forward * 1.55f + Vector3.up * .7f;
-            var from = focus + offset;
-            if (Physics.Linecast(focus, from, out var obstruction, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                !obstruction.transform.IsChildOf(transform))
-                from = focus + offset.normalized * Mathf.Max(.85f, obstruction.distance - .15f);
-            chase.transform.SetPositionAndRotation(from, Quaternion.LookRotation(focus - from));
-            yield return null;
-            var entry = CarInteractionMotion.Play(stagedPlayer, "Entering Car");
-            var leaving = occupied ? CarInteractionMotion.Play(occupant, "Exiting Car") : null;
-            float duration = Mathf.Max(entry?.Duration ?? .92f, leaving?.Duration ?? 0f, 1.45f);
-            Vector3 seatedPosition = occupied ? driver.transform.position : pavement;
-            Vector3 opposite = MountedVehicleCrew.GroundOutsideVehicle(transform,
-                transform.TransformPoint(new Vector3(2.15f,0f,.25f)),null);
-            for (float t=0; t<duration && chase && stagingPlayer; t+=Time.deltaTime)
-            {
-                doorAngle = Mathf.SmoothStep(0f,68f,Mathf.Clamp01(t/.42f));
-                if (stagedPlayer && entry == null) stagedPlayer.transform.position = Vector3.Lerp(pavement,seat.position-Vector3.up*.65f,Mathf.Clamp01(t/duration));
-                else if (stagedPlayer && entry != null) stagedPlayer.transform.SetPositionAndRotation(pavement,transform.rotation);
-                if (occupied && driver)
-                {
-                    float progress = Mathf.Clamp01(t/(leaving?.Duration ?? duration));
-                    driver.transform.position = Vector3.Lerp(seatedPosition,opposite,progress);
-                    driver.transform.rotation = Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(transform.right),progress);
-                }
-                yield return null;
-            }
-            entry?.Dispose();
-            leaving?.Dispose();
+            CarDoorTransfer.FrameDoor(chase, transform, seat, pavement, -1f);
+            doorAngle = 68f;
+            if (maxime || passenger) rightDoorAngle = 68f;
+            yield return new WaitForSeconds(CarDoorTransfer.DoorPause);
             if (occupied && driver && takeover)
             {
-                driver.Disembark(opposite,true,transform.position);
-                occupant=null;
+                var driverFoot = CarDoorTransfer.TryFoot(transform, seat, -1f, occupant.transform, null,
+                    out var adjacent, .78f) ||
+                    CarDoorTransfer.TryFoot(transform, seat, 1f, occupant.transform, null, out adjacent, .40f)
+                    ? adjacent : pavement;
+                driver.Disembark(driverFoot, true, transform.position);
+                occupant = null;
             }
-            if (!takeover || !chase || !stagingPlayer || !capsule) { RestoreAfterInteraction(); yield break; }
-            if (stagedPlayer) Destroy(stagedPlayer);
-            stagedPlayer = null;
-            stagedPull = null;
+            if (!takeover || !chase || !stagingPlayer || !capsule) { ExitStolenCar(); yield break; }
 
             if (passenger)
             {
                 var spare = passenger.GetComponent<TrafficDriver>();
                 if (!spare) spare = passenger.AddComponent<TrafficDriver>();
-                spare.Disembark(MountedVehicleCrew.GroundOutsideVehicle(transform,
-                    transform.TransformPoint(new Vector3(2.15f,0f,-.5f)),null),true,transform.position);
+                var curb = CarDoorTransfer.TryFoot(transform, passengerSeat, 1f, passenger.transform, null,
+                    out var passengerFoot, -.48f) ||
+                    CarDoorTransfer.TryFoot(transform, passengerSeat, -1f, passenger.transform, null, out passengerFoot, -.85f)
+                    ? passengerFoot : pavement;
+                spare.Disembark(curb, true, transform.position);
                 passenger = null;
             }
             if (occupant && driver && parkedDriverOutside) { driver.Depart(transform.position); occupant = null; }
             parkedDriverOutside = false;
-            takeover = false;
-            controllingPlayer = capsule;
             parkUntil = 0;
             abandoned = true;
-            doorAngle = 0f;
-            driverPose = donor.DriverSeat;
+            driverPose = donor ? donor.DriverSeat : new VehicleSeatPose
+            {
+                LeftHand = new Vector3(-.25f, -.06f, .31f), RightHand = new Vector3(.25f, -.06f, .31f),
+                LeftFoot = new Vector3(-.15f, -.25f, .47f), RightFoot = new Vector3(.15f, -.25f, .47f),
+                SteeringWheel = true
+            };
             driverPose.Seat = seat;
-            playerCrew.Board(donor.MountedPlayerAvatar, driverPose, default, originalPosition);
+            var passengerPose = maxime ? PassengerPose() : default;
+            playerCrew.Board(avatar, driverPose, passengerPose, stagingOrigin, 14f, maxime,
+                driverController: player);
+            doorAngle = rightDoorAngle = 0f;
+            takeover = false;
+            controllingPlayer = capsule;
             var orbit = chase.gameObject.AddComponent<MarsRoverOrbitCamera>();
             orbit.Target = transform;
             orbit.Distance = 7.4f;
@@ -351,6 +334,16 @@ namespace FarAwayHome.Gameplay
             PhotoMode.BeginMounted(chase, player);
             UpdateEngine(true);
             if (owned) RegisterVehicleTheft();
+        }
+
+        VehicleSeatPose PassengerPose()
+        {
+            var pose = donor && donor.PassengerSeat.Seat ? donor.PassengerSeat : driverPose;
+            pose.Seat = passengerSeat;
+            pose.SteeringWheel = false;
+            pose.LeftHand = new Vector3(-.2f, -.09f, .24f);
+            pose.RightHand = new Vector3(.19f, -.09f, .24f);
+            return pose;
         }
 
         void RegisterVehicleTheft()
@@ -392,28 +385,48 @@ namespace FarAwayHome.Gameplay
 
         IEnumerator AnimateStolenExit()
         {
-            takeover=true;currentSpeed=0;driveThrottle=driveTurn=0;
-            var actor=playerCrew.Driver;
-            var orbit=chase?chase.GetComponent<MarsRoverOrbitCamera>():null;
-            if(orbit)orbit.enabled=false;
-            if(chase){var focus=transform.TransformPoint(doorSide+Vector3.up);var from=focus-transform.right*3.35f-transform.forward*1.55f+Vector3.up*.7f;chase.transform.SetPositionAndRotation(from,Quaternion.LookRotation(focus-from));}
-            var motion=CarInteractionMotion.Play(actor,"Exiting Car");
-            if(motion && actor){
-                var origin=MountedVehicleCrew.GroundOutsideVehicle(transform,transform.TransformPoint(doorSide+Vector3.left*.32f),actor.transform);
-                for(float t=0;t<motion.Duration&&actor;t+=Time.deltaTime){doorAngle=Mathf.SmoothStep(0,68,Mathf.Clamp01(t/.3f));actor.transform.SetPositionAndRotation(origin,transform.rotation);yield return null;}
-                motion.Dispose();
+            if (!CarDoorTransfer.TryExitFoot(transform, seat, -1f, stagingPlayer.transform, controllingPlayer,
+                out var place, out float exitSide))
+            {
+                FreeRoamEconomy.Instance?.GetComponent<FreeRoamSession>()?.Notify("There is no clear ground around the car.");
+                yield break;
             }
+            exitFoot = place;
+            if (playerCrew.Passenger && playerCrew.TryCarPassengerExit(transform, place, out var companionPlace))
+                passengerExitFoot = companionPlace;
+            takeover = true;
+            currentSpeed = driveThrottle = driveTurn = 0f;
+            if (chase && chase.TryGetComponent<MarsRoverOrbitCamera>(out var orbit)) orbit.enabled = false;
+            CarDoorTransfer.FrameDoor(chase, transform, seat, place, exitSide);
+            if (exitSide < 0f || (passengerExitFoot.HasValue && transform.InverseTransformPoint(passengerExitFoot.Value).x < 0f))
+                doorAngle = 68f;
+            if (exitSide > 0f || (passengerExitFoot.HasValue && transform.InverseTransformPoint(passengerExitFoot.Value).x > 0f))
+                rightDoorAngle = 68f;
+            yield return new WaitForSeconds(CarDoorTransfer.DoorPause);
             ExitStolenCar();
         }
+
         internal void ExitStolenCar()
         {
             StopAllCoroutines();
             if (!stagingPlayer) { RestoreAfterInteraction(); return; }
             var player = stagingPlayer;
-            var place = MountedVehicleCrew.GroundOutsideVehicle(transform,transform.TransformPoint(doorSide + Vector3.left*.34f),player.transform);
-            playerCrew.Exit(transform,place);
-            player.transform.position = place;
-            player.CharacterVelocity = Vector3.zero;
+            Vector3 place = exitFoot ?? stagingOrigin;
+            if (!exitFoot.HasValue && controllingPlayer &&
+                CarDoorTransfer.TryExitFoot(transform, seat, -1f, player.transform, controllingPlayer, out var ground, out _))
+                place = ground;
+            Vector3 companionPlace = passengerExitFoot ?? place;
+            bool verifiedPassenger = passengerExitFoot.HasValue;
+            if (!verifiedPassenger && playerCrew.TryCarPassengerExit(transform, place, out var safePassengerFoot))
+            {
+                companionPlace = safePassengerFoot;
+                verifiedPassenger = true;
+            }
+            playerCrew.Exit(transform, companionPlace, verifiedPassenger,
+                waitForPassenger: !verifiedPassenger, exitPlayer: player.transform);
+            player.transform.SetPositionAndRotation(place,
+                Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, Vector3.up)));
+            player.ResetEarthGrounding();
             RestoreAfterInteraction();
         }
 
@@ -421,17 +434,18 @@ namespace FarAwayHome.Gameplay
         {
             PhotoMode.EndMounted(chase);
             if (chase) { chase.enabled = false; if (chaseListener) chaseListener.enabled = false; Destroy(chase.gameObject); }
-            if (stagedPlayer) Destroy(stagedPlayer);
             if (stagingPlayer) stagingPlayer.gameObject.SetActive(true);
             if (oldView) oldView.enabled = oldViewEnabled;
             if (oldListener) oldListener.enabled = oldListenerEnabled;
             if (activeInteraction == this) activeInteraction = null;
             stagingPlayer = null;
-            stagedPull = null;
+            mountedInput = null;
+            exitFoot = null;
+            passengerExitFoot = null;
             controllingPlayer = null;
             takeover = false;
             chase = null;
-            currentSpeed = doorAngle = 0f;
+            currentSpeed = doorAngle = rightDoorAngle = 0f;
             UpdateEngine(false);
         }
 
@@ -439,14 +453,54 @@ namespace FarAwayHome.Gameplay
         {
             StopAllCoroutines();
             if (stagingPlayer) ExitStolenCar();
+            playerCrew.UpdateCarPassengerExit(transform, force: true);
+        }
+
+        void DisableWreck()
+        {
+            if (driver && occupant)
+            {
+                if (parkedDriverOutside) driver.Depart(transform.position);
+                else ReleaseCivilian(driver, seat, -1f);
+            }
+            if (passenger)
+            {
+                if (!passenger.TryGetComponent<TrafficDriver>(out var spare)) spare = passenger.AddComponent<TrafficDriver>();
+                ReleaseCivilian(spare, passengerSeat, 1f);
+            }
+            if (!ambientStolen) occupant = null;
+            passenger = null;
+            driver = null;
+            currentSpeed = driveThrottle = driveTurn = 0f;
+            if (motor) motor.Stop();
+            enabled = false;
+        }
+
+        void ReleaseCivilian(TrafficDriver civilian, Transform cushion, float side)
+        {
+            if (CarDoorTransfer.TryExitFoot(transform, cushion, side, civilian.transform, null, out var foot, out _))
+                civilian.Disembark(foot, true, transform.position);
+            else civilian.gameObject.SetActive(false);
+        }
+
+        void RestoreAfterRepair()
+        {
+            parkedDriverOutside = false;
+            waitingForThief = false;
+            enabled = true;
         }
 
         void OnGUI()
         {
             if (controllingPlayer)
             {
-                if (!PhotoMode.IsActive) GUI.Box(new Rect(Screen.width*.5f-192,Screen.height-113,384,34),
-                    $"{Mathf.Abs(currentSpeed)*3.6f:0} km/h   ·   Space / B brake   ·   E / A / X exit when stopped");
+                if (!PhotoMode.IsActive)
+                {
+                    string binding = mountedInput ? mountedInput.BindingName(UnifiedControl.Interact, mountedInput.UsesGamepad) : "E / A / X";
+                    string exit = Mathf.Abs(currentSpeed) < ExitSpeed ? $"{binding} exit car" : "Brake to exit";
+                    GUI.Box(new Rect(Screen.width*.5f-192,Screen.height-113,384,34),
+                        $"{Mathf.Abs(currentSpeed)*3.6f:0} km/h   ·   Space / B brake   ·   {exit}");
+                }
                 return;
             }
             if (PoliceCar || ambientStolen || waitingForThief || activeInteraction || !CanTakeCar(out _)) return;
@@ -461,6 +515,8 @@ namespace FarAwayHome.Gameplay
         PenalColonyActor motion;
         Animator animator;
         bool fleeing;
+        float departAt;
+        Vector3? deferredDeparture;
         CapsuleCollider physicalBody;
 
         internal void Board(Transform seat)
@@ -488,6 +544,7 @@ namespace FarAwayHome.Gameplay
                 gameObject.AddComponent<Damageable>();
             }
             physicalBody.enabled = true;
+            CivilianMedicalResponse.Attach(gameObject);
             if (!animator) animator = GetComponentInChildren<Animator>();
             if (animator)
             {
@@ -517,11 +574,17 @@ namespace FarAwayHome.Gameplay
         internal void Depart(Vector3 car)
         {
             if (fleeing) return;
+            if (CivilianMedicalResponse.IsDowned(transform))
+            {
+                deferredDeparture = car;
+                return;
+            }
             fleeing = true;
             if (TryGetComponent<MarsUmaCivilian>(out var civilian)) civilian.enabled = false;
             if (!route) route = gameObject.AddComponent<NavMeshAgent>();
             route.enabled = false;
-            if (NavMesh.SamplePosition(transform.position, out var floor, 2.5f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(transform.position, out var floor, .55f, NavMesh.AllAreas) &&
+                Mathf.Abs(floor.position.y - transform.position.y) <= .26f)
             {
                 transform.position = floor.position;
                 route.enabled = true;
@@ -539,11 +602,21 @@ namespace FarAwayHome.Gameplay
                     }
                 }
             }
-            Destroy(gameObject, 35f);
+            departAt = Time.time + 35f;
         }
 
         void LateUpdate()
         {
+            if (deferredDeparture.HasValue && !CivilianMedicalResponse.IsDowned(transform))
+            {
+                Depart(deferredDeparture.Value);
+                deferredDeparture = null;
+            }
+            if (fleeing && Time.time >= departAt && !CivilianMedicalResponse.IsDowned(transform))
+            {
+                Destroy(gameObject);
+                return;
+            }
             if (motion && route && route.enabled && route.isOnNavMesh) motion.SetLocomotion(route.velocity.magnitude);
         }
     }

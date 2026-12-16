@@ -40,6 +40,7 @@ namespace FarAwayHome.LivingWorld
 
         void Start()
         {
+            FarAwayHome.Gameplay.CivilianMedicalResponse.Attach(gameObject);
             if (!Clock) Clock = FindFirstObjectByType<FAHLivingWorldClock>();
             if (Zones == null || Zones.Length == 0)
                 Zones = FindObjectsByType<FAHLivingWorldZone>(FindObjectsSortMode.None);

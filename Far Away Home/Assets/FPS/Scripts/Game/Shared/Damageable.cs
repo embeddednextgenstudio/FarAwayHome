@@ -10,16 +10,14 @@ namespace Unity.FPS.Game
         [Range(0, 1)] [Tooltip("Multiplier to apply to self damage")]
         public float SensibilityToSelfdamage = 0.5f;
 
-        public Health Health { get; private set; }
+        Health cachedHealth;
+        // Streamed characters can acquire health after a prefab's Damageable wakes up.
+        public Health Health => cachedHealth ? cachedHealth : cachedHealth = GetComponentInParent<Health>();
 
         void Awake()
         {
             // find the health component either at the same level, or higher in the hierarchy
-            Health = GetComponent<Health>();
-            if (!Health)
-            {
-                Health = GetComponentInParent<Health>();
-            }
+            cachedHealth = GetComponentInParent<Health>();
         }
 
         public void InflictDamage(float damage, bool isExplosionDamage, GameObject damageSource)

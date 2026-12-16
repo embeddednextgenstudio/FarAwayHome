@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
         public enum Cue
         {
             DoorOpen, DoorClose, PressureRelease, Lift, Unlock, ShipHum,
-            Launch, Orbit, Landing, Flyby, Cannon
+            Launch, Orbit, Landing, Flyby, Cannon, GlassBreak
         }
 
         [SerializeField] AudioClip[] clips;

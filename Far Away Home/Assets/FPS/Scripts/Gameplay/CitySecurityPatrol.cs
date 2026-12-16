@@ -286,7 +286,7 @@ namespace FarAwayHome.Gameplay
                     if (!cruiser) AssignCruiser();
                     bool stopped = cruiser &&
                         (cruiser.transform.position - carToSteal.transform.position).sqrMagnitude < 8f * 8f;
-                    if (stopped || now >= incidentEnds - 16f) LeaveStolenCar();
+                    if (!carToSteal.isActiveAndEnabled || stopped || now >= incidentEnds - 16f) LeaveStolenCar();
                     return;
                 }
                 if (!carToSteal.ReadyForAmbientTheft)

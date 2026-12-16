@@ -175,6 +175,7 @@ namespace FarAwayHome.LivingWorld
             if (TryOpen(FAHLivingWorldAgent.FindTalkTarget(view, 3f))) return;
             var civilian = MarsUmaCivilian.FindTalkTarget(view, 3.4f);
             if (!civilian || !civilian.BeginConversation()) return;
+            if (civilian.TryGetComponent<CivilianMedicalResponse>(out var response)) response.KindConversation();
             civilianDialogue = civilian;
             selected = 0;
             DialogueCloseUp.Begin(this, civilian.transform);
@@ -215,6 +216,7 @@ namespace FarAwayHome.LivingWorld
         public bool TryOpen(FAHLivingWorldAgent target)
         {
             if (!target || HasDialogue || openShop || !target.BeginDialogue()) return false;
+            if (target.TryGetComponent<CivilianMedicalResponse>(out var response)) response.KindConversation();
             DialogueTarget = target;
             DialogueCloseUp.Begin(this, target.transform);
             selected = 0;
@@ -262,6 +264,7 @@ namespace FarAwayHome.LivingWorld
             nextThreat = Time.time + .35f;
             MarsUmaCivilian.AlertNearby(weapon.transform.position);
             FAHLivingWorldAgent.PublishEvent(FAHLivingWorldAgent.WorldEvent.Gunfire, weapon.transform.position, 21f);
+            NpcReactionNotes.Report(NpcReactionNotes.Event.Gunfire, weapon.transform.position);
         }
 
         void OnPlayerDamaged(float damage, GameObject source)

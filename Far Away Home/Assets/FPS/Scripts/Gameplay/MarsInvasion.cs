@@ -966,7 +966,7 @@ namespace FarAwayHome.Gameplay
 
         void TickMayFootwork()
         {
-            if (!mayCombatMotion) return;
+            if (!mayCombatMotion || (may && may.TryGetComponent<CompanionBedSleep>(out var home) && home.VehicleSeated)) return;
             if (phase == Phase.Battle && mayAgent)
             {
                 if (Time.time >= maySeekCoverAt)
@@ -1062,7 +1062,8 @@ namespace FarAwayHome.Gameplay
                     enemy.Motion?.Reload();
                     enemy.NextShot = Mathf.Max(enemy.NextShot, now + .85f);
                 }
-                if (enemy.Reactions && enemy.Reactions.Interrupted) { enemy.Target = null; continue; }
+                if ((enemy.Reactions && enemy.Reactions.Interrupted) || PinprickCompression.IsCompressing(enemy.Body))
+                { enemy.Target = null; continue; }
                 if (enemy.Target)
                 {
                     if (now < enemy.FireAt) continue;
@@ -1248,6 +1249,7 @@ namespace FarAwayHome.Gameplay
 
         void Beam(Vector3 from, Vector3 to, bool human, bool commander = false)
         {
+            if (!human) NpcReactionNotes.Report(NpcReactionNotes.Event.Gunfire, from, hostile: true);
             float surfaceRange = phase == Phase.CarrierDeck ? 0f : 75f;
             if (groundGunfire && groundGunfire.Report)
             {

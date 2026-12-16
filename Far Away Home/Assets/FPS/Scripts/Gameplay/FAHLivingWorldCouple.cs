@@ -113,6 +113,11 @@ namespace FarAwayHome.LivingWorld
 
         void BeginActivity()
         {
+            if (m_Activity == Activity.Drive && (!m_Rover || !m_Rover.isActiveAndEnabled))
+            {
+                EndActivity();
+                return;
+            }
             m_Approaching = false;
             m_Together = true;
             m_StartedAt = Time.time;
@@ -259,7 +264,7 @@ namespace FarAwayHome.LivingWorld
 
         bool EnsureVehicle()
         {
-            if (m_Rover) return true;
+            if (m_Rover) return m_Rover.isActiveAndEnabled;
             if (!RoverTemplate || !RoverTemplate.DriverSeat || !RoverTemplate.PassengerSeat || !RoverTemplate.TerrainCollider)
                 return false;
             var staging = new GameObject("Resident rover staging");

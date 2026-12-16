@@ -26,6 +26,7 @@ namespace Unity.FPS.Gameplay
         }
         public Func<GameplayControlContext?> WorldControlContext { get; set; }
         Component mountedControl;
+        internal Component MountedControl => mountedControl;
         GameplayControlContext mountedContext;
 
         public void SetMountedControl(Component owner,GameplayControlContext context)
@@ -45,7 +46,7 @@ namespace Unity.FPS.Gameplay
             {
                 if(MarsInvasion.CapturesInput || AnimeStoryPlayback.IsActive || PhotoMode.IsActive ||
                    LakeRaceIntroduction.IsActive) return GameplayControlContext.Cinematic;
-                if(DialogueCloseUp.IsActive) return GameplayControlContext.Dialogue;
+                if(DialogueCloseUp.IsActive || OrbitalPrisonWalkthrough.NegotiationCapturesInput) return GameplayControlContext.Dialogue;
                 if(FieldTerminal.Instance && FieldTerminal.Instance.ControlContext is GameplayControlContext phone) return phone;
                 if(FarAwayHome.Gameplay.Social.SocialWorld.CapturesInput) return GameplayControlContext.Social;
                 if(HomeCompanionComputer.CapturesInput || HomeFoodStation.CapturesInput) return GameplayControlContext.Family;

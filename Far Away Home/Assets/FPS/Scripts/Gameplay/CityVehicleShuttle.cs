@@ -121,6 +121,13 @@ namespace FarAwayHome.Gameplay
                 hull.size = new Vector3(1.2f, .48f, 2.2f);
             }
 
+            if (hovercraft)
+                VehicleIntegrity.Attach(root, 215f, () => shuttle.enabled = false, proxyForWeapons: true,
+                    onRepair: () =>
+                    {
+                        shuttle.departAt = Time.time + 1.5f;
+                        shuttle.enabled = true;
+                    });
             var pose = InvasionTransportAsset.CopySeat(seatSource, seatSource.DriverSeat, seatParent);
             shuttle.crew.Board(donor.MountedPlayerAvatar, pose, default, points[0], playerDriver:false);
             if (shuttle.crew.Driver) shuttle.crew.Driver.name = "City shuttle pilot";

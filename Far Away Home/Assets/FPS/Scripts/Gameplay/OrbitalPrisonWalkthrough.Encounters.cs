@@ -46,8 +46,9 @@ namespace FarAwayHome.Gameplay
             public bool Warned;
             public AudioSource Audio;
             public Vector3 Facing;
-            public float NextShot, SeenFor, FlashUntil;
+            public float NextShot, SeenFor, FlashUntil, NextNegotiation;
             public bool Destroyed, PatrolForward = true;
+            public bool Defected;
             public float PatrolStart, PatrolEnd, AlertUntil;
             public Vector3 LastKnown;
             public PenalColonyActor Motion;
@@ -60,7 +61,7 @@ namespace FarAwayHome.Gameplay
         readonly Dictionary<Material, Material> prisonArmor = new();
         PenalColonyCast prisonCast;
         Transform prisonObjects, intakeGate, kai, kaiGate, kaiReader;
-        readonly List<Transform> prisonCellGates = new();
+        readonly Dictionary<Transform, PrisonSection> prisonCellGates = new();
         readonly HashSet<Transform> openingPrisonGates = new();
         readonly List<Transform> evacuees = new();
         bool extractionReady, extractionComplete, extractionShot;
@@ -209,7 +210,7 @@ namespace FarAwayHome.Gameplay
                 string number = (section == PrisonSection.Observation ? "O-" : "D-") + (i % 8 + 1).ToString("00");
                 var gate = PrisonGate("Cell " + number, new Vector3(lintelPoint.x, y, z),
                     Quaternion.Euler(0, 90 * sign, 0), 1.36f, 2.60f);
-                prisonCellGates.Add(gate);
+                prisonCellGates.Add(gate, section);
                 var lockMark = PrisonObject(number + " lock", gate, new Vector3(.66f, 1.32f, -.16f));
                 var lockLamp = PrisonShape(lockMark, "Lock indicator", PrimitiveType.Cube, Vector3.zero,
                     new Vector3(.12f, .22f, .10f), warning);
@@ -450,6 +451,7 @@ namespace FarAwayHome.Gameplay
                 };
                 unit.Motion = body.GetComponent<PenalColonyActor>();
                 unit.Combat = body.GetComponent<InvasionCombatMotion>();
+                RegisterGuardNegotiation(unit);
                 health.OnDamaged += (_, source) =>
                 {
                     if (source && source.transform.IsChildOf(player.transform))
@@ -530,6 +532,7 @@ namespace FarAwayHome.Gameplay
             health.OnDie += () =>
             {
                 unit.Destroyed = true;
+                if (unit.Defected) return;
                 if (unit.MuzzleFlash) unit.MuzzleFlash.enabled = false;
                 if (unit.Tracer) unit.Tracer.enabled = false;
                 if (!guard) { body.gameObject.SetActive(false); return; }
@@ -577,7 +580,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdatePrisonSecurity()
         {
-            if (!prisonObjects || scanning || extractionComplete) return;
+            if (!prisonObjects || scanning || extractionComplete || negotiatingGuard != null) return;
             if (TryStartPrisonDeparture()) return;
             bool alarmActive = Time.time < alarmUntil;
             if (!alarmActive && prisonAlarm.isPlaying) prisonAlarm.Stop();
@@ -585,9 +588,11 @@ namespace FarAwayHome.Gameplay
             TickPrisonDetainees();
             foreach (var unit in prisonSecurity)
             {
-                if (unit.Destroyed) continue;
+                if (unit.Destroyed || unit.Defected) continue;
                 if (unit.MuzzleFlash) unit.MuzzleFlash.enabled = Time.time < unit.FlashUntil;
                 if (unit.Tracer) unit.Tracer.enabled = Time.time < unit.FlashUntil;
+                if (PrisonSecurityStoodDown) continue;
+                if (PinprickCompression.IsCompressing(unit.Body.gameObject)) continue;
                 bool guard = unit.Kind == SecurityKind.Guard;
                 if (unit.Kind == SecurityKind.Camera)
                 {
@@ -689,7 +694,7 @@ namespace FarAwayHome.Gameplay
         {
             Vector3 position = player.transform.position;
             foreach (var unit in prisonSecurity)
-                if (unit.Kind == SecurityKind.Guard && !unit.Destroyed &&
+                if (unit.Kind == SecurityKind.Guard && !unit.Destroyed && !unit.Defected &&
                     Mathf.Abs(unit.Body.position.y - position.y) < 2.8f &&
                     (unit.Body.position - position).sqrMagnitude < 18f * 18f)
                     AlertPrisonGuard(unit, position);
@@ -731,6 +736,8 @@ namespace FarAwayHome.Gameplay
                 unit.Combat.Step(InvasionCombatMotion.Pose.Walk);
             if (unit.Motion)
                 unit.Motion.SetLocomotion(Mathf.Abs(next.z - current.z) / Mathf.Max(.0001f, Time.deltaTime));
+            // Authored patrol height is a starting point. Follow the actual deck through the aisle.
+            if (CityStreet.LocalGround(unit.Body, next, .85f, .65f, out var deck)) next.y = deck.y;
             unit.Body.position = next;
         }
 
@@ -1327,13 +1334,15 @@ namespace FarAwayHome.Gameplay
         {
             if (extractionReady) return;
             extractionReady = true;
-            foreach (var gate in prisonCellGates) OpenPrisonGate(gate);
+            foreach (var gate in prisonCellGates.Keys) OpenPrisonGate(gate);
             StartPrisonEvacuationRoutes();
 
             if (campaignMaxime) campaignMaxime.gameObject.SetActive(false);
             EnsurePrisonAlly();
             rescueDock = BuildRescueDock();
-            PrisonDialogue("Maxime: I've opened the other cells. Bring everyone back to the dock.", 5f, extractionMaxime);
+            PrisonDialogue(RecruitedGuardMask != 0
+                ? "Maxime: The cells are open. Bring Kai, the prisoners, and our new recruits to the dock."
+                : "Maxime: I've opened the other cells. Bring everyone back to the dock.", 5f, extractionMaxime);
         }
 
         void StartPrisonEvacuationRoutes()
@@ -1343,6 +1352,8 @@ namespace FarAwayHome.Gameplay
             foreach (var entry in detainees)
                 if (entry.Actor) routes.Add(PlanPrisonEvacuation(entry.Actor));
             if (kai) routes.Add(PlanPrisonEvacuation(kai));
+            foreach (var guard in prisonSecurity)
+                if (guard.Defected && guard.Body) routes.Add(PlanPrisonEvacuation(guard.Body));
 
             routes.Sort((left, right) => left.DistanceToMerge.CompareTo(right.DistanceToMerge));
             float nextMerge = .65f;
@@ -1361,12 +1372,19 @@ namespace FarAwayHome.Gameplay
         {
             var route = new List<Vector3>();
             var start = actor.position - missionOrigin;
-            if (actor == kai)
+            bool lowerGuard = prisonSecurity.Exists(guard => guard.Defected && guard.Body == actor &&
+                guard.Section == PrisonSection.Isolation);
+            if (actor == kai || lowerGuard)
             {
+                route.Add(new Vector3(0, -4, start.z));
+                if (start.z > 46.5f) route.Add(new Vector3(0, -4, 46.5f));
                 route.Add(new Vector3(0, -4, 33.25f));
                 route.Add(new Vector3(0, -4, 32.2f));
                 route.Add(new Vector3(0, 0, 19));
             }
+            else if (prisonSecurity.Exists(guard => guard.Defected && guard.Body == actor &&
+                guard.Section == PrisonSection.Intake))
+                route.Add(new Vector3(.20f, 0, start.z));
             else
             {
                 float side = Mathf.Sign(start.x);
@@ -1412,6 +1430,7 @@ namespace FarAwayHome.Gameplay
         static IEnumerator MovePrisonActor(Transform actor, IEnumerable<Vector3> waypoints, float speed)
         {
             var motion = actor ? actor.GetComponent<PenalColonyActor>() : null;
+            var combat = actor ? actor.GetComponent<InvasionCombatMotion>() : null;
             if (motion) motion.SetLocomotion(speed);
             foreach (var target in waypoints)
             {
@@ -1426,6 +1445,7 @@ namespace FarAwayHome.Gameplay
                         Mathf.Abs(floor.y - next.y) < .14f)
                         next.y = floor.y;
                     actor.position = next;
+                    if (combat) combat.Step(InvasionCombatMotion.Pose.Walk);
                     yield return null;
                 }
             }
@@ -1572,6 +1592,8 @@ namespace FarAwayHome.Gameplay
             foreach (var captive in detainees)
                 if (captive.Actor) evacuees.Add(captive.Actor);
             if (kai) evacuees.Add(kai);
+            foreach (var guard in prisonSecurity)
+                if (guard.Defected && guard.Body) evacuees.Add(guard.Body);
             if (!campaignMaxime) EnsurePrisonAlly();
             yield return TransferPrisonRescueToCarrier(replayingCheckpoint: true);
             if (!extractionComplete)
@@ -1706,12 +1728,24 @@ namespace FarAwayHome.Gameplay
                 return kaiReader;
             }
 
+            if ((RecruitedGuardMask & (1 << (int)PrisonSection.Intake)) != 0)
+            {
+                var cellGuard = prisonSecurity.Find(guard => guard.Kind == SecurityKind.Guard &&
+                    (guard.Section is PrisonSection.Detention or PrisonSection.Observation) &&
+                    !guard.Destroyed && !guard.Defected);
+                if (cellGuard != null)
+                {
+                    label = "Persuade the " + cellGuard.Section.ToString().ToLowerInvariant() + " guard";
+                    return cellGuard.Body;
+                }
+            }
+
             if (availablePrisonKeys.TryGetValue(section, out var key) && key)
             {
                 label = section == PrisonSection.Intake ? "Recover the intake key" : "Recover the isolation key and biometric sample";
                 return key;
             }
-            label = section == PrisonSection.Intake ? "Get the intake guard’s key" : "Reach K-07 isolation";
+            label = section == PrisonSection.Intake ? "Persuade the intake guard or recover the key" : "Reach the K-07 guard";
             foreach (var guard in prisonSecurity)
                 if (guard.Kind == SecurityKind.Guard && guard.Section == section && !guard.Destroyed) return guard.Body;
             return kaiReader;
@@ -1817,20 +1851,22 @@ namespace FarAwayHome.Gameplay
             SceneManager.MoveGameObjectToScene(settlement, mars);
             var community = settlement.AddComponent<PrisonResettlement>();
             community.Own(prisonWardrobeMaterials, prisonAvatars.Values);
+            community.Own(prisonArmor.Values, System.Array.Empty<Avatar>());
             prisonWardrobeMaterials.Clear();
             prisonAvatars.Clear();
+            prisonArmor.Clear();
             int index = 0;
             foreach (var actor in evacuees)
             {
                 if (!actor) continue;
                 var mark = arrival + new Vector3((index % 4 - 1.5f) * 1.45f, 0f, 3f + index / 4 * 1.65f);
-                if (CityStreet.LocalGround(actor, mark, 1.4f, 2.2f, out var floor))
-                {
-                    TransferPrisonRoot(actor.gameObject, actor.gameObject.scene, mars);
-                    actor.SetParent(settlement.transform, true);
-                    actor.SetPositionAndRotation(floor, Quaternion.LookRotation(Vector3.back));
-                    community.Add(actor, actor == kai, index++, input, campaignSession, player.transform);
-                }
+                if (!CityStreet.LocalGround(actor, mark, 2f, 4f, out var floor))
+                    floor = new Vector3(mark.x, arrival.y, mark.z);
+                TransferPrisonRoot(actor.gameObject, actor.gameObject.scene, mars);
+                actor.SetParent(settlement.transform, true);
+                actor.SetPositionAndRotation(floor, Quaternion.LookRotation(Vector3.back));
+                community.RepairMaterials(actor.gameObject);
+                community.Add(actor, actor == kai, index++, input, campaignSession, player.transform, IsPrisonRecruit(actor));
             }
         }
 
@@ -1838,7 +1874,9 @@ namespace FarAwayHome.Gameplay
         {
             carrierBriefing = true;
             yield return new WaitForSecondsRealtime(PrisonDialogue(CarrierKaiLine, 10f, kai, "KaiVossFiles"));
-            yield return new WaitForSecondsRealtime(PrisonDialogue(CarrierKaiWitness, 10f, kai, "KaiWitness"));
+            yield return new WaitForSecondsRealtime(RecruitedGuardMask != 0
+                ? PrisonDialogue("Kai: The guards who helped us are ready to answer for what happened. They want to make things right on Mars.", 7f, kai)
+                : PrisonDialogue(CarrierKaiWitness, 10f, kai, "KaiWitness"));
             yield return new WaitForSecondsRealtime(PrisonDialogue(CarrierKaiLead, 9f, kai, "KaiLunarLead"));
             carrierBriefed = true;
             carrierBriefing = false;
@@ -1876,6 +1914,7 @@ namespace FarAwayHome.Gameplay
             if (Mathf.Abs(at.x) > 11.6f || Mathf.Abs(at.y) > 2f || at.z > -18.5f || at.z < -32.1f)
                 return false;
             if (detainees.Exists(entry => entry.Actor && !evacuees.Contains(entry.Actor)) ||
+                prisonSecurity.Exists(guard => guard.Defected && guard.Body && !evacuees.Contains(guard.Body)) ||
                 (kai && !evacuees.Contains(kai))) return false;
             StartCoroutine(PlayPrisonDeparture());
             return true;
@@ -1941,7 +1980,9 @@ namespace FarAwayHome.Gameplay
         }
 
         int PrisonBerth(Transform actor) =>
-            actor == kai ? detainees.Count : detainees.FindIndex(entry => entry.Actor == actor);
+            actor == kai ? detainees.Count : IsPrisonRecruit(actor)
+                ? detainees.Count + 1 + (int)prisonSecurity.Find(guard => guard.Body == actor).Section
+                : detainees.FindIndex(entry => entry.Actor == actor);
 
         static Vector3 PrisonBerthPosition(int berth) =>
             new(4.35f + (berth % 2) * 2f, 0, -23.8f - (berth / 2) * .87f);
@@ -2152,7 +2193,7 @@ namespace FarAwayHome.Gameplay
                 if (idle && walk)
                 {
                     motion = root.gameObject.AddComponent<PenalColonyActor>();
-                    motion.Bind(rig, idle, walk, prisonCast.Footstep, groundFeet: !guard);
+                    motion.Bind(rig, idle, walk, prisonCast.Footstep, groundFeet: true);
                 }
                 break;
             }
@@ -2475,6 +2516,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (!player) return;
+            DrawNegotiationChoices();
             if (!scanning && !extractionComplete && input && !PhotoMode.IsActive)
                 foreach (var sheet in prisonPosterPickups)
                     if (sheet && sheet.gameObject.activeInHierarchy && input.OwnsContextInteraction(sheet))
@@ -2551,6 +2593,10 @@ namespace FarAwayHome.Gameplay
             "I thought that docking alarm meant more guards. Then you and Maxime came through. I'll remember that."
         };
         readonly List<UnityEngine.Object> owned = new();
+        readonly Dictionary<Material, Material> compatibleMaterials = new();
+
+        internal void RepairMaterials(GameObject actor) =>
+            MarsInvasion.RepairOutpostMaterials(actor, compatibleMaterials, material => owned.Add(material));
 
         internal void Own(IEnumerable<Material> materials, IEnumerable<Avatar> avatars)
         {
@@ -2559,13 +2605,14 @@ namespace FarAwayHome.Gameplay
         }
 
         internal void Add(Transform actor, bool isKai, int index, PlayerInputHandler input,
-            FreeRoamSession session, Transform player)
+            FreeRoamSession session, Transform player, bool recruitedGuard)
         {
             string line = isKai ? "Kai: I'll take the files to Dr. Voss. Thank you for getting us home."
+                : recruitedGuard ? "Mars recruit: I signed on for civilian protection. My first shift is at Voss's relief station."
                 : Accounts[index % Accounts.Length];
-            input.RegisterContextInteraction(actor, actor, isKai ? "Talk to Kai" : "Talk to survivor",
+            input.RegisterContextInteraction(actor, actor, isKai ? "Talk to Kai" : recruitedGuard ? "Talk to Mars recruit" : "Talk to survivor",
                 2.8f, 60, () => actor && session, () => session.Notify(line), useOnPress: true);
-            if (!isKai) StartCoroutine(Settle(actor, index, player));
+            if (!isKai && !recruitedGuard) StartCoroutine(Settle(actor, index, player));
         }
 
         IEnumerator Settle(Transform actor, int index, Transform player)

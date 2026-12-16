@@ -10,5 +10,8 @@ namespace FarAwayHome.Gameplay
         public GameObject FreeEarthModel;
         public Texture2D FreeEarthAlbedo;
         public Material Concrete, Asphalt, OxideSteel;
+        public GameObject VossWallPanel, VossDoorPanel;
+        public GameObject VossDesk, VossChair, VossBed, VossLocker, VossScreen, VossDiningTable;
+        public GameObject VossSink, VossStove, VossFridge;
     }
 }

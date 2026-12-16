@@ -227,6 +227,7 @@ namespace FarAwayHome.Gameplay
             Vector3 direction = fromBehind
                 ? Vector3.ProjectOnPlane(player.position - subject.position, Vector3.up).normalized
                 : (front + right * .15f).normalized;
+            bool prisonConversation = owner is OrbitalPrisonWalkthrough;
             bool streetConversation = owner is LivingWorld.FAHLivingWorldInteraction && !interacting;
             if (streetConversation)
             {
@@ -248,6 +249,12 @@ namespace FarAwayHome.Gameplay
                     if (talkFramed) view.transform.SetPositionAndRotation(lastTalkPosition, lastTalkRotation);
                     return;
                 }
+                if (prisonConversation)
+                {
+                    // Keep the first-person position when there is no room for a close-up.
+                    FramePrisonGuard(ViewOrigin(view), face, savedFov);
+                    return;
+                }
                 Restore();
                 return;
             }
@@ -255,6 +262,11 @@ namespace FarAwayHome.Gameplay
             if (interacting) distance = Mathf.Min(distance, 0.95f);
             float nearDistance = shoulderTouch ? 0.44f : 0.35f;
             Vector3 position = face + direction * Mathf.Lerp(distance, Mathf.Min(distance, nearDistance), lean);
+            if (prisonConversation)
+            {
+                FramePrisonGuard(position, face, 35f);
+                return;
+            }
             if (shoulderTouch && shoulder)
             {
                 position -= Vector3.up * (.17f * lean);
@@ -275,6 +287,17 @@ namespace FarAwayHome.Gameplay
             view.fieldOfView = interacting ? Mathf.Lerp(51f, 42f, mouthAmount) : 35f;
             UpdateMouth();
             if (interactionHands != null) PoseHands(direction, face);
+        }
+
+        void FramePrisonGuard(Vector3 cameraPosition, Vector3 face, float fov)
+        {
+            // Frame the eyes above the dialogue choices at the bottom of the screen.
+            Vector3 toFace = face - cameraPosition;
+            if (toFace.sqrMagnitude < .001f) return;
+            float pitch = Mathf.Atan(.48f * Mathf.Tan(fov * .5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
+            Quaternion rotation = Quaternion.LookRotation(toFace, Vector3.up) * Quaternion.Euler(pitch, 0f, 0f);
+            view.transform.SetPositionAndRotation(cameraPosition, rotation);
+            view.fieldOfView = fov;
         }
 
         void PoseHands(Vector3 direction, Vector3 face)

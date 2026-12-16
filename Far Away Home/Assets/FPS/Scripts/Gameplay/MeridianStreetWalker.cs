@@ -17,6 +17,7 @@ namespace FarAwayHome.Gameplay
         float pause, next;
         void Start()
         {
+            CivilianMedicalResponse.Attach(gameObject);
             nav=GetComponent<NavMeshAgent>();
             route = new NavMeshPath();
             if (!nav) { enabled = false; return; }

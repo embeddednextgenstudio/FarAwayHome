@@ -102,6 +102,21 @@ namespace FarAwayHome.Gameplay
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             RefreshGroundClearance();
+            bool restoreEffects = false;
+            VehicleIntegrity.Attach(gameObject, 460f, () =>
+            {
+                StopResidentTrip();
+                if (TryGetComponent<MarsRoverEffects>(out var effects))
+                {
+                    restoreEffects = effects.enabled;
+                    effects.enabled = false;
+                }
+                enabled = false;
+            }, onRepair: () =>
+            {
+                if (restoreEffects && TryGetComponent<MarsRoverEffects>(out var effects)) effects.enabled = true;
+                enabled = true;
+            });
         }
         void Update()
         {

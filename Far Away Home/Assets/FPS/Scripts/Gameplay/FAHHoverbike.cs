@@ -25,6 +25,7 @@ namespace FarAwayHome.Gameplay
         bool HasDriver => IsDriving || m_Team.IsEscorting;
         readonly RaycastHit[] m_Hits = new RaycastHit[20];
         Rigidbody m_Body;
+        VehicleIntegrity m_Integrity;
         AudioListener m_Listener;
         MarsRoverOrbitCamera m_Orbit;
         readonly Dictionary<Renderer, ShadowCastingMode> m_RiderShadows = new();
@@ -49,12 +50,21 @@ namespace FarAwayHome.Gameplay
             m_Body.isKinematic = true;
             m_Body.useGravity = false;
             m_Body.interpolation = RigidbodyInterpolation.Interpolate;
+            m_Integrity = VehicleIntegrity.Attach(gameObject, 215f, DisableWreck, onRepair: () => enabled = true);
             if (!ChaseCamera) return;
             ChaseCamera.enabled = false;
             m_Orbit = ChaseCamera.GetComponent<MarsRoverOrbitCamera>();
             if (m_Orbit) m_Orbit.enabled = false;
             m_Listener = ChaseCamera.GetComponent<AudioListener>();
             if (m_Listener) m_Listener.enabled = false;
+        }
+
+        void DisableWreck()
+        {
+            enabled = false;
+            m_Speed = m_Throttle = m_Steer = 0f;
+            m_Braking = false;
+            if (LeaningFrame) LeaningFrame.localRotation = Quaternion.identity;
         }
 
         PlayerInputHandler vehicleInput;
@@ -82,7 +92,7 @@ namespace FarAwayHome.Gameplay
                     () => IsMissionBoarding && CanBoard(), BoardFromInteraction, requiresFocus: false);
         }
 
-        bool CanBoard() => !HasDriver && Time.frameCount != m_LastExitFrame &&
+        bool CanBoard() => isActiveAndEnabled && !HasDriver && Time.frameCount != m_LastExitFrame &&
             ChaseCamera && DriverSeat.Seat && MountedPlayerAvatar;
 
         void BoardFromInteraction()
@@ -142,7 +152,7 @@ namespace FarAwayHome.Gameplay
 
         void Enter(CharacterController driver)
         {
-            if (HasDriver || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
+            if (!isActiveAndEnabled || HasDriver || !driver || !ChaseCamera || !DriverSeat.Seat || !MountedPlayerAvatar) return;
             m_Player = driver;
             m_MountedFrame = Time.frameCount;
             PlayerRide = this;
@@ -184,7 +194,9 @@ namespace FarAwayHome.Gameplay
             if (m_Body.SweepTest(motion.normalized, out var obstacle, motion.magnitude + .10f,
                 QueryTriggerInteraction.Ignore) && obstacle.normal.y < .64f)
             {
+                float impactSpeed = Mathf.Max(0f, -Vector3.Dot(motion.normalized, obstacle.normal)) * Mathf.Abs(m_Speed);
                 m_Speed = 0f;
+                m_Integrity.HitObstacle(impactSpeed, obstacle.point);
                 return;
             }
             Vector3 next = m_Body.position + motion;

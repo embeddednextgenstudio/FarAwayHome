@@ -18,12 +18,16 @@ namespace FarAwayHome.Gameplay
         bool streetBattle;
         InvasionTacticalCamera tacticalCamera;
 
+        enum ResidentSide { Neutral, Defenders, Pirates }
+
         sealed class ProtectedResident
         {
             internal Health Health;
+            internal CivilianMedicalResponse Response;
             internal FAHHumanCombatImpact Impact;
             internal bool Lost, ShieldFitted, Armed, Pleaded;
-            internal float NextDefense, DefendUntil;
+            internal ResidentSide Side;
+            internal float NextDefense;
             internal Transform Sidearm;
             internal Vector3 Muzzle;
         }
@@ -71,14 +75,15 @@ namespace FarAwayHome.Gameplay
             return enemy != null && (enemy.Aim - position).sqrMagnitude < range * range ? enemy.Health : null;
         }
 
-        Combatant ClosestAssaultTarget(Vector3 point)
+        Combatant ClosestAssaultTarget(Vector3 point, Combatant[] force = null)
         {
             Combatant closest = null;
             float distance = float.PositiveInfinity;
-            if (attackers == null) return null;
-            foreach (var enemy in attackers)
+            force ??= attackers;
+            if (force == null) return null;
+            foreach (var enemy in force)
             {
-                if (!enemy.Alive || !enemy.Body.activeInHierarchy) continue;
+                if (enemy == null || !enemy.Alive || !enemy.Body.activeInHierarchy) continue;
                 float score = (enemy.Aim - point).sqrMagnitude;
                 if (score < distance) { closest = enemy; distance = score; }
             }
@@ -103,7 +108,7 @@ namespace FarAwayHome.Gameplay
 
         void BeginStreetBattle()
         {
-            streetResidents.Clear();
+            ClearResidentDefense();
             residentsLost = residentsSeen = 0;
             nextStreetRefresh = 0f;
             streetBattle = true;
@@ -111,14 +116,26 @@ namespace FarAwayHome.Gameplay
 
         void RetireStreetBattle()
         {
-            foreach (var state in streetResidents.Values)
-                if (state.Sidearm) Destroy(state.Sidearm.gameObject);
+            ClearResidentDefense();
             streetBattle = false;
-            streetResidents.Clear();
             foreach (var duplicate in suppressedMaxime)
                 if (duplicate) duplicate.SetActive(true);
             suppressedMaxime.Clear();
         }
+
+        void ClearResidentDefense()
+        {
+            foreach (var state in streetResidents.Values)
+            {
+                if (state.Response) state.Response.LowerSidearm();
+                if (state.Sidearm) Destroy(state.Sidearm.gameObject);
+            }
+            streetResidents.Clear();
+        }
+
+        internal static bool ResidentTakingSide(Transform resident) =>
+            streetDirector && streetDirector.streetResidents.TryGetValue(resident, out var state) &&
+            state.Side != ResidentSide.Neutral && state.Health && state.Health.CurrentHealth > 0f;
 
         string SurvivorReport() => $"Residents alive {residentsSeen - residentsLost}/{residentsSeen}";
 
@@ -127,6 +144,16 @@ namespace FarAwayHome.Gameplay
             if (!streetBattle || Time.time < nextStreetRefresh) return;
             nextStreetRefresh = Time.time + 1.2f;
             if (phase == Phase.Battle) KeepSingleMaxime();
+            TickRaidResidents(raidCenter, StreetAssaultRadius, attackers, true);
+        }
+
+        void TickRaidResidents(Vector3 center, float radius, Combatant[] force, bool street)
+        {
+            if (ClosestAssaultTarget(center, force) == null)
+            {
+                if (!street) ClearResidentDefense();
+                return;
+            }
             foreach (var resident in FindObjectsByType<Social.SocialResidentActor>()) Track(resident);
             foreach (var resident in FindObjectsByType<MeridianStreetWalker>()) Track(resident);
             foreach (var resident in FindObjectsByType<MarsUmaCivilian>()) Track(resident);
@@ -138,58 +165,56 @@ namespace FarAwayHome.Gameplay
                 }
 
             foreach (var pair in streetResidents)
-                TickResidentDefense(pair.Key, pair.Value);
+            {
+                var state = pair.Value;
+                if (!pair.Key || !state.Response) continue;
+                float trust = state.Response.Trust;
+                state.Side = trust >= 12f ? ResidentSide.Defenders : trust <= -20f ? ResidentSide.Pirates : ResidentSide.Neutral;
+                TickResidentDefense(pair.Key, state, force);
+            }
 
             void Track(MonoBehaviour resident)
             {
                 if (!resident || !resident.isActiveAndEnabled || streetResidents.Count >= 140) return;
                 var at = resident.transform;
-                if (streetResidents.ContainsKey(at) || (at.position - raidCenter).sqrMagnitude > StreetAssaultRadius * StreetAssaultRadius ||
+                if (streetResidents.ContainsKey(at) || (at.position - center).sqrMagnitude > radius * radius ||
                     resident.GetComponentInParent<MainHubFemaleSoldierCompanion>() ||
                     resident.GetComponentInParent<RecruitedCompanionOrigin>()) return;
+                var response = CivilianMedicalResponse.Attach(resident.gameObject);
                 var health = resident.GetComponent<Health>();
-                if (!health)
-                {
-                    health = resident.gameObject.AddComponent<Health>();
-                    health.MaxHealth = 90f;
-                    health.Restore(90f);
-                }
-                if (health.CurrentHealth <= 0f) return;
-                if (!resident.GetComponent<Damageable>()) resident.gameObject.AddComponent<Damageable>();
+                if (health.CurrentHealth <= 0f && !response.Downed) return;
                 var state = new ProtectedResident
                 {
                     Health = health,
-                    Armed = (resident.GetEntityId().GetHashCode() & 7) == 0,
+                    Response = response,
+                    Armed = street && (resident.GetEntityId().GetHashCode() & 7) == 0,
                     NextDefense = Time.time + Random.Range(.6f, 2f)
                 };
                 streetResidents.Add(at, state);
-                residentsSeen++;
+                if (street) residentsSeen++;
             }
         }
 
-        void TickResidentDefense(Transform resident, ProtectedResident state)
+        void TickResidentDefense(Transform resident, ProtectedResident state, Combatant[] force)
         {
-            if (!state.Armed || !resident || !resident.gameObject.activeInHierarchy) return;
-            if (state.Lost)
-            {
-                if (state.Sidearm) state.Sidearm.gameObject.SetActive(false);
-                return;
-            }
-            if (state.Sidearm && Time.time >= state.DefendUntil) state.Sidearm.gameObject.SetActive(false);
-            if (Time.time < state.NextDefense || CivilianEvacuation.IsSheltered(resident)) return;
-            var threat = ClosestAssaultTarget(resident.position);
-            if (threat == null || (threat.Aim - resident.position).sqrMagnitude > 16f * 16f) return;
-            state.NextDefense = Time.time + Random.Range(2.4f, 4f);
+            if (state.Lost || state.Response.Downed || !resident.gameObject.activeInHierarchy) return;
+            bool neutral = state.Side == ResidentSide.Neutral;
+            if (Time.time < state.NextDefense || (neutral && (!state.Armed || CivilianEvacuation.IsSheltered(resident)))) return;
 
+            bool pirate = state.Side == ResidentSide.Pirates;
+            var threat = pirate ? null : ClosestAssaultTarget(resident.position, force);
+            Transform targetRoot = threat?.Body.transform;
+            var target = pirate ? ResidentPirateTarget(resident.position, out targetRoot) : threat?.Health;
+            if (!target) return;
+            Vector3 aim = pirate ? targetRoot.position + Vector3.up * 1.15f : threat.Aim;
+            float range = neutral ? 16f : 30f;
+            if ((aim - resident.position).sqrMagnitude > range * range) return;
+            state.NextDefense = Time.time + Random.Range(2.4f, 4f);
             var animator = resident.GetComponentInChildren<Animator>();
             if (!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid) return;
             var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             if (!hand) return;
-            Vector3 direction = threat.Aim - hand.position;
-            if (direction.sqrMagnitude < .25f) return;
-            if (Physics.Linecast(hand.position + direction.normalized * .27f, threat.Aim, out var hit,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                !hit.transform.IsChildOf(threat.Body.transform)) return;
+            if (!LineOfFire(resident.position + Vector3.up * 1.25f, aim, resident, targetRoot)) return;
 
             if (!state.Sidearm)
             {
@@ -200,11 +225,24 @@ namespace FarAwayHome.Gameplay
                 state.Muzzle = FAHArmoryPresentation.Build(grip, "Thread Sidearm");
             }
 
-            state.Sidearm.SetPositionAndRotation(hand.position, Quaternion.LookRotation(direction));
-            state.Sidearm.gameObject.SetActive(true);
-            state.DefendUntil = Time.time + .8f;
-            Beam(state.Sidearm.TransformPoint(state.Muzzle), threat.Aim, true);
-            threat.Health.TakeDamage(14f, resident.gameObject);
+            state.Response.AimSidearm(animator, state.Sidearm, aim);
+            Beam(state.Sidearm.TransformPoint(state.Muzzle), aim, !pirate);
+            target.TakeDamage(pirate ? 9f : 14f, resident.gameObject);
+        }
+
+        Health ResidentPirateTarget(Vector3 position, out Transform target)
+        {
+            var companion = may ? may : CompanionBedSleep.CommandOwner?.transform;
+            var ally = companion ? companion.GetComponentInChildren<Health>() : null;
+            bool playerAvailable = player && !player.IsDead && playerHealth;
+            if (ally && companion.gameObject.activeInHierarchy && ally.CurrentHealth > 0f &&
+                (!playerAvailable || (companion.position - position).sqrMagnitude < (player.transform.position - position).sqrMagnitude))
+            {
+                target = companion;
+                return ally;
+            }
+            target = playerAvailable ? player.transform : null;
+            return playerAvailable ? playerHealth : null;
         }
 
         Transform SelectStreetTarget(Combatant enemy, int lane, Transform companion)
@@ -228,7 +266,7 @@ namespace FarAwayHome.Gameplay
                 foreach (var pair in streetResidents)
                 {
                     if (!pair.Key || !pair.Key.gameObject.activeInHierarchy ||
-                        !pair.Value.Health || pair.Value.Health.CurrentHealth <= 0f ||
+                        !pair.Value.Health || pair.Value.Health.CurrentHealth <= 0f || pair.Value.Side == ResidentSide.Pirates ||
                         CivilianEvacuation.IsSheltered(pair.Key)) continue;
                     float range = (pair.Key.position - origin).sqrMagnitude;
                     if (range < nearest) { nearest = range; target = pair.Key; }
@@ -314,12 +352,12 @@ namespace FarAwayHome.Gameplay
                 if (!resident.Impact) resident.Impact = target.gameObject.AddComponent<FAHHumanCombatImpact>();
                 resident.Impact.Configure(target.GetComponentInChildren<Animator>(), true, false, false);
             }
-            resident.Impact.ShowHit(region, point, direction, fatal);
+            resident.Impact.ShowHit(region, point, direction, fatal && !CivilianMedicalResponse.IsDowned(target));
         }
 
         void LoseResident(Transform target, ProtectedResident resident)
         {
-            if (resident.Lost) return;
+            if (resident.Lost || CivilianMedicalResponse.IsDowned(target)) return;
             resident.Lost = true;
             residentsLost++;
             if (resident.Sidearm) resident.Sidearm.gameObject.SetActive(false);

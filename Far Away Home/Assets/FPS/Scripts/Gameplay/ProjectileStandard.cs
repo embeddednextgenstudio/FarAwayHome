@@ -98,6 +98,9 @@ namespace Unity.FPS.Gameplay
                 ? m_ProjectileBase.Owner.GetComponent<MainHubFemaleSoldierCompanion>()
                 : null;
             m_DebugCompanionProjectile = companion != null && companion.DebugCompanionShots;
+            if (m_ProjectileBase.Owner && m_ProjectileBase.Owner.GetComponentInParent<Unity.FPS.AI.EnemyController>() &&
+                !m_ProjectileBase.Owner.GetComponentInParent<RecruitedCompanionOrigin>())
+                NpcReactionNotes.Report(NpcReactionNotes.Event.Gunfire, transform.position, hostile: true);
             if (InstantHitRange > 0f)
             {
                 TryResolveInstantShot(SourceWeapon, InitialDirection, out _);
@@ -346,7 +349,9 @@ namespace Unity.FPS.Gameplay
         {
             Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
-            if (CompressionPulse && owner && owner.GetComponent<PlayerCharacterController>() &&
+            var vehicle = hitHealth ? hitHealth.GetComponent<VehicleIntegrity>() : null;
+            var patient = hitHealth ? hitHealth.GetComponent<CivilianMedicalResponse>() : null;
+            if (!vehicle && !patient && CompressionPulse && owner && owner.GetComponent<PlayerCharacterController>() &&
                 (!hitHealth || PinprickCompression.Resolve(hitHealth, owner, collider)))
             {
                 FAHProceduralCombatFX.EmitSparks(point, normal, PinprickCompression.PulseColor, 9, 3.6f, shortFlash: true);
@@ -355,6 +360,7 @@ namespace Unity.FPS.Gameplay
             float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
             var human = hitHealth ? hitHealth.GetComponent<FarAwayHome.Gameplay.FAHHumanCombatImpact>() : null;
             var region = human ? human.RegionAt(collider, point) : FarAwayHome.Gameplay.HumanHitRegion.Body;
+            if (vehicle) vehicle.RecordImpact(point);
 
             // damage
             if (AreaOfDamage)
@@ -373,6 +379,7 @@ namespace Unity.FPS.Gameplay
                 }
             }
 
+            if (vehicle) vehicle.ClearImpact();
             if (debug)
             {
                 Actor hitActor = collider.GetComponentInParent<Actor>();
@@ -386,7 +393,7 @@ namespace Unity.FPS.Gameplay
             }
 
             if (human && hitHealth && healthBefore > hitHealth.CurrentHealth)
-                human.ShowHit(region, point, -normal, hitHealth.CurrentHealth <= 0f);
+                human.ShowHit(region, point, -normal, !patient && hitHealth.CurrentHealth <= 0f);
 
             // impact vfx
             if (Application.isPlaying && InstantHitRange > 0f && !human)

@@ -122,7 +122,7 @@ namespace FarAwayHome.Gameplay
             StartCoroutine(EquipPrisonLoadout());
         }
 
-        internal bool AttachCampaign(FreeRoamSession session, bool restoreCarrier)
+        internal bool AttachCampaign(FreeRoamSession session, bool restoreCarrier, int recruitedGuards)
         {
             if (player || CampaignPrison || !session || !session.Player) return false;
             var scene = gameObject.scene;
@@ -179,7 +179,11 @@ namespace FarAwayHome.Gameplay
             ResetToDock();
             Physics.SyncTransforms();
             BuildPrisonEncounters(startIntro: !restoreCarrier);
-            if (restoreCarrier) StartCoroutine(RestoreRescueCarrier());
+            if (restoreCarrier)
+            {
+                RestorePrisonRecruits(recruitedGuards);
+                StartCoroutine(RestoreRescueCarrier());
+            }
             return true;
         }
 
@@ -261,6 +265,7 @@ namespace FarAwayHome.Gameplay
 
         void ResetToDock()
         {
+            DialogueCloseUp.End(this);
             bool died = player.IsDead;
             motor.enabled = false;
             player.transform.SetPositionAndRotation(transform.position, transform.rotation);
@@ -275,6 +280,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            DialogueCloseUp.End(this);
             DisposePrisonEncounters();
             if (CampaignPrison == this) ReleaseCampaign();
             if (!player) return;

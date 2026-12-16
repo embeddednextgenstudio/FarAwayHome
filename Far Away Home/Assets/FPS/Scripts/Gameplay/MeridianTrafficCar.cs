@@ -133,10 +133,16 @@ namespace FarAwayHome.Gameplay
             body=GetComponent<Rigidbody>();
             body.isKinematic=true;body.useGravity=false;BindWheels();
             CacheCabin();
+            CarDoorTransfer.AddNavigationObstacle(transform);
         }
         void Start()
         {
-            if (PoliceCar) { SnapToRoad(); return; }
+            if (PoliceCar)
+            {
+                SnapToRoad();
+                VehicleIntegrity.Attach(gameObject, 350f, DisableWreck, onRepair: RestoreAfterRepair);
+                return;
+            }
             int variant = Mathf.Abs(Mathf.RoundToInt(transform.position.x*1.73f + transform.position.z*3.17f))%6;
             if (variant == 1 || variant == 4) TryHoverBody();
             else
@@ -154,6 +160,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             SnapToRoad();
+            VehicleIntegrity.Attach(gameObject, 270f, DisableWreck, onRepair: RestoreAfterRepair);
         }
 
         void TryHoverBody()

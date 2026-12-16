@@ -175,6 +175,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (m_Player == null || m_Health.CurrentHealth <= 0f) return;
+            StopAtCarBody();
 
             bool wasHit = m_Health.CurrentHealth < m_LastHealth;
             if (wasHit) PlayRandom(HitVoiceClips);
@@ -243,6 +244,30 @@ namespace FarAwayHome.Gameplay
                 m_AnimatorDriver.SetShooting(recentlyFired);
 
             m_LastPosition = transform.position;
+        }
+
+        void StopAtCarBody()
+        {
+            if (!m_Agent || !m_Agent.enabled || !m_Agent.isOnNavMesh) return;
+            Vector3 travel = Vector3.ProjectOnPlane(transform.position - m_LastPosition, Vector3.up);
+            float distance = travel.magnitude;
+            if (distance < .001f || distance > 1.5f ||
+                Mathf.Abs(transform.position.y - m_LastPosition.y) > FallbackMaxGroundStep) return;
+
+            float radius = Mathf.Max(.20f, m_Agent.radius);
+            Vector3 feet = m_LastPosition + Vector3.up * (radius + .13f);
+            Vector3 head = m_LastPosition + Vector3.up * Mathf.Max(radius + .13f, m_Agent.height - radius);
+            int count = Physics.CapsuleCastNonAlloc(feet, head, radius, travel / distance, m_NavigationHits, distance + .03f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float allowed = distance;
+            for (int i = 0; i < count; i++)
+                if (m_NavigationHits[i].collider && CarDoorTransfer.IsCarBody(m_NavigationHits[i].collider))
+                    allowed = Mathf.Min(allowed, Mathf.Max(0f, m_NavigationHits[i].distance - .04f));
+            if (allowed >= distance) return;
+            Vector3 stopped = Vector3.Lerp(m_LastPosition, transform.position, allowed / distance);
+            m_Agent.nextPosition = stopped;
+            transform.position = stopped;
+            m_NextPathTime = 0f;
         }
 
         void LateUpdate()
@@ -688,7 +713,7 @@ namespace FarAwayHome.Gameplay
             {
                 RaycastHit hit = groundHits[i];
                 if (hit.collider == null || hit.collider.transform.IsChildOf(transform)
-                    || hit.collider.GetComponentInParent<MarsTwoSeatRover>() != null)
+                    || hit.collider.GetComponentInParent<MarsTwoSeatRover>() != null || CarDoorTransfer.IsCarBody(hit.collider))
                     continue;
                 if (hit.distance < nearest)
                 {

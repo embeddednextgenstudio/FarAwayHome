@@ -113,6 +113,7 @@ namespace FarAwayHome.Gameplay
             alliedCab = Anchor("Ally driver seat", new Vector3(-.47f, 1.02f, .63f));
             bed = Anchor("Pickup bed gunner", new Vector3(0, BedHeight, -1.70f));
             actors = FindAnyObjectByType<ActorsManager>();
+            VehicleIntegrity.Attach(gameObject, 405f, () => enabled = false, onRepair: () => enabled = true);
         }
 
         void ColliderBox(Vector3 center, Vector3 size)

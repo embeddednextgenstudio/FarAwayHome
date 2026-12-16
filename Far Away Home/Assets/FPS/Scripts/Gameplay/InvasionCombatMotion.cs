@@ -24,6 +24,9 @@ namespace FarAwayHome.Gameplay
         static AnimationClip[] clips;
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
+        AnimationMixerPlayable upperActions;
+        AnimationLayerMixerPlayable layers;
+        AvatarMask upperMask;
         AnimationClipPlayable[] nodes;
         Animator animator;
         Avatar generatedAvatar;
@@ -32,7 +35,7 @@ namespace FarAwayHome.Gameplay
         Quaternion restingRotation;
         Transform leftThigh, leftShin, leftFoot, leftToe, rightThigh, rightShin, rightFoot, rightToe;
         float contactOffset, groundY, nextGroundProbe;
-        Pose pose;
+        Pose pose, movementPose;
         float actionUntil, recoil, impact, charge, movingUntil;
         bool fallen, previousFireEvents, ownsAnimationEvents;
         internal bool HasRig => graph.IsValid();
@@ -78,14 +81,30 @@ namespace FarAwayHome.Gameplay
             graph = PlayableGraph.Create("Invasion combat");
             graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             mixer = AnimationMixerPlayable.Create(graph, clips.Length);
+            upperActions = AnimationMixerPlayable.Create(graph, 2);
+            layers = AnimationLayerMixerPlayable.Create(graph, 2);
+            graph.Connect(mixer, 0, layers, 0);
+            graph.Connect(upperActions, 0, layers, 1);
+            layers.SetInputWeight(0, 1f);
+            upperMask = new AvatarMask();
+            for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+                upperMask.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, true);
+            upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.Root, false);
+            upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftLeg, false);
+            upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightLeg, false);
+            upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFootIK, false);
+            upperMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightFootIK, false);
+            layers.SetLayerMaskFromAvatarMask(1, upperMask);
             nodes = new AnimationClipPlayable[clips.Length];
             for (int i = 0; i < nodes.Length; i++)
             {
                 nodes[i] = AnimationClipPlayable.Create(graph, clips[i] ? clips[i] : clips[(int)Pose.Walk]);
                 nodes[i].SetApplyFootIK(false);
-                graph.Connect(nodes[i], 0, mixer, i);
+                if (i == (int)Pose.Shoot || i == (int)Pose.Reload)
+                    graph.Connect(nodes[i], 0, upperActions, i - (int)Pose.Shoot);
+                else graph.Connect(nodes[i], 0, mixer, i);
             }
-            AnimationPlayableOutput.Create(graph, "Combat pose", animator).SetSourcePlayable(mixer);
+            AnimationPlayableOutput.Create(graph, "Combat pose", animator).SetSourcePlayable(layers);
             mixer.SetInputWeight(0, 1f);
             graph.Play();
         }
@@ -125,6 +144,7 @@ namespace FarAwayHome.Gameplay
         internal void Step(Pose direction)
         {
             movingUntil = Time.time + .12f;
+            movementPose = direction;
             if (!fallen && Time.time >= actionUntil) pose = direction;
         }
 
@@ -202,22 +222,35 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            if (!fallen && Time.time >= actionUntil && Time.time >= movingUntil) pose = Pose.Aim;
+            Pose locomotion = Time.time < movingUntil ? movementPose : Pose.Aim;
+            if (!fallen && Time.time >= actionUntil) pose = locomotion;
             float dt = Time.deltaTime;
             if (HasRig)
             {
-                int active = (int)pose;
-                float blend = 1f - Mathf.Exp(-(pose == Pose.Shoot ? 45f : 13f) * dt);
+                bool upper = pose is Pose.Shoot or Pose.Reload;
+                int active = (int)(fallen ? Pose.Fall : locomotion);
+                float blend = 1f - Mathf.Exp(-13f * dt);
                 for (int i = 0; i < nodes.Length; i++)
-                    mixer.SetInputWeight(i, Mathf.Lerp(mixer.GetInputWeight(i), i == active ? 1f : 0f, blend));
-                var clip = nodes[active];
-                double length = clip.GetAnimationClip().length;
-                if (clip.GetTime() >= length)
                 {
-                    if (active <= (int)Pose.Right || pose == Pose.Back || pose == Pose.Run) clip.SetTime(clip.GetTime() % length);
-                    else { clip.SetTime(Math.Max(0, length - .001)); clip.SetSpeed(0); }
+                    if (i == (int)Pose.Shoot || i == (int)Pose.Reload) continue;
+                    mixer.SetInputWeight(i, Mathf.Lerp(mixer.GetInputWeight(i), i == active ? 1f : 0f, blend));
                 }
-                if (visual && !fallen) GroundBody(dt);
+                if (upper)
+                {
+                    upperActions.SetInputWeight(0, pose == Pose.Shoot ? 1f : 0f);
+                    upperActions.SetInputWeight(1, pose == Pose.Reload ? 1f : 0f);
+                    ClampAction(nodes[(int)pose]);
+                }
+                float actionBlend = 1f - Mathf.Exp(-(upper ? 45f : 19f) * dt);
+                layers.SetInputWeight(1, fallen ? 0f : Mathf.Lerp(layers.GetInputWeight(1), upper ? 1f : 0f, actionBlend));
+                if (fallen) ClampAction(nodes[active]);
+                else
+                {
+                    var clip = nodes[active];
+                    float length = clip.GetAnimationClip().length;
+                    if (length > 0f && clip.GetTime() >= length) clip.SetTime(clip.GetTime() % length);
+                }
+                if (visual && !fallen && !PinprickCompression.IsCompressing(gameObject)) GroundBody(dt);
             }
 
             float stagger = reactions && reactions.Interrupted ? .7f + reactions.ExecutionPose : 0f;
@@ -241,6 +274,14 @@ namespace FarAwayHome.Gameplay
             charge = Mathf.MoveTowards(charge, 0f, dt * 1.1f);
         }
 
+        static void ClampAction(AnimationClipPlayable clip)
+        {
+            double length = clip.GetAnimationClip().length;
+            if (clip.GetTime() < length) return;
+            clip.SetTime(Math.Max(0, length - .001));
+            clip.SetSpeed(0);
+        }
+
         void GroundBody(float delta)
         {
             if (!leftFoot || !rightFoot) return;
@@ -256,11 +297,15 @@ namespace FarAwayHome.Gameplay
             float rightFloor = groundY + (rightToe ? .028f : .07f);
             float leftLift = leftFloor - Mathf.Min(leftSole.position.y, leftFoot.position.y - .035f);
             float rightLift = rightFloor - Mathf.Min(rightSole.position.y, rightFoot.position.y - .035f);
-            float correction = contactOffset + Mathf.Min(leftLift, rightLift);
+            Vector3 rest = visual.parent ? visual.parent.TransformPoint(restingPosition) : restingPosition;
+            float appliedOffset = visual.position.y - rest.y;
+            float correction = appliedOffset + Mathf.Min(leftLift, rightLift);
             if (Mathf.Max(leftLift, rightLift) > .15f)
-                correction = Mathf.Max(correction, contactOffset + Mathf.Max(leftLift, rightLift) - .12f);
+                correction = Mathf.Max(correction, appliedOffset + Mathf.Max(leftLift, rightLift) - .12f);
             float next = Mathf.Lerp(contactOffset, Mathf.Clamp(correction, -.18f, .60f), 1f - Mathf.Exp(-delta * 24f));
-            visual.position += Vector3.up * (next - contactOffset);
+            // Correct large penetrations this frame. Smooth the release when the pose stands up again.
+            if (Mathf.Min(leftLift, rightLift) > .09f) next = Mathf.Max(next, Mathf.Min(.60f, correction));
+            visual.position += Vector3.up * (next - appliedOffset);
             contactOffset = next;
             PenalColonyActor.SolveLeg(leftThigh, leftShin, leftFoot, leftSole, leftFloor);
             PenalColonyActor.SolveLeg(rightThigh, rightShin, rightFoot, rightSole, rightFloor);
@@ -281,6 +326,8 @@ namespace FarAwayHome.Gameplay
         void StopGraph()
         {
             if (graph.IsValid()) graph.Destroy();
+            if (upperMask) Destroy(upperMask);
+            upperMask = null;
             if (ownsAnimationEvents && animator) animator.fireEvents = previousFireEvents;
             ownsAnimationEvents = false;
         }

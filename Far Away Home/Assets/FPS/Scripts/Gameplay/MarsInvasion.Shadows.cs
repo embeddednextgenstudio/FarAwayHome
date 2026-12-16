@@ -156,6 +156,8 @@ namespace FarAwayHome.Gameplay
 
         void SetShadowsStage(ShadowsStage stage, Transform target, string objective, int firstLine = 0, int endLine = 0)
         {
+            if (shadowsStage == ShadowsStage.Outpost && stage != ShadowsStage.Outpost)
+                ClearResidentDefense();
             shadowsStage = stage;
             shadowsTarget = target;
             shadowsObjective = objective;
@@ -394,6 +396,7 @@ namespace FarAwayHome.Gameplay
         void TickShadowsCompanion()
         {
             if (!may || !player || (shadowsBike && shadowsBike.IsDriving) ||
+                (may.TryGetComponent<CompanionBedSleep>(out var home) && home.VehicleSeated) ||
                 (shadowsHoldAlly && shadowsStage is ShadowsStage.Infiltration or ShadowsStage.Rescue)) return;
             FollowShadowsActor(may, player.transform.position, 6f, 3.5f, mayCombatMotion);
         }
@@ -602,8 +605,12 @@ namespace FarAwayHome.Gameplay
             if (shadowsWingBike) shadowsWingBike.gameObject.SetActive(false);
             Vector3 foot = viaLandingPad || viaRoad ? Ground(player.transform.position) :
                 Ground(shadowsOutpost.position + Vector3.back * 5f);
+            if (!viaLandingPad && CityStreet.LocalGround(player.transform, foot, 6f, 4f, out var approach))
+                foot = approach;
             MovePlayer(foot, Quaternion.identity);
-            PlaceShadowsCompanion(Ground(foot + Vector3.left * 2f), Vector3.forward);
+            Vector3 companionFoot = foot + Vector3.left * 2f;
+            PlaceShadowsCompanion(CityStreet.LocalGround(player.transform, companionFoot, 3f, 7f, out var companionGround)
+                ? companionGround : Ground(companionFoot), Vector3.forward);
             SetShadowsCheckpoint(foot, Quaternion.identity);
             SaveShadowsCheckpoint(ShadowsStage.Outpost);
             int firstLine = shadowsUsedCheckpoint || shadowsStage == ShadowsStage.Travel ? 10 : 9;

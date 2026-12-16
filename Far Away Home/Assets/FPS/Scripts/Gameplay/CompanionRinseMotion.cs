@@ -46,10 +46,15 @@ namespace FarAwayHome.Gameplay
             internal readonly Joint Upper, Lower, End;
 
             internal Limb(Animator animator, HumanBodyBones upper, HumanBodyBones lower, HumanBodyBones end)
+                : this(animator.GetBoneTransform(upper), animator.GetBoneTransform(lower), animator.GetBoneTransform(end))
             {
-                Upper = new Joint(animator.GetBoneTransform(upper));
-                Lower = new Joint(animator.GetBoneTransform(lower));
-                End = new Joint(animator.GetBoneTransform(end));
+            }
+
+            internal Limb(Transform upper, Transform lower, Transform end)
+            {
+                Upper = new Joint(upper);
+                Lower = new Joint(lower);
+                End = new Joint(end);
             }
 
             internal void Reach(Vector3 target, Vector3 pole, bool preferPole = false, Quaternion? endOrientation = null)

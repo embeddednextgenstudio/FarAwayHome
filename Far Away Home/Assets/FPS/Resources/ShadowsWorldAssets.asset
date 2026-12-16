@@ -21,6 +21,17 @@ MonoBehaviour:
   OxideSteel: {fileID: 2100000, guid: baaeaeedcd6247045bd4cfb343881e43, type: 2}
   MarsMech: {fileID: 100046, guid: fec746e46c2fd354fa0bc92720075dbd, type: 3}
   EarthTree: {fileID: 100000, guid: 403ffafce8266a14397910cd8b678d08, type: 3}
+  VossWallPanel: {fileID: 6421693393088177703, guid: cc55393986bef4d3a8307ae8b90d9e96, type: 3}
+  VossDoorPanel: {fileID: 7521740184304216418, guid: ed1bebb042e3147168587ddcb4481d92, type: 3}
+  VossDesk: {fileID: 6681132841128990391, guid: 85e9540880fc7824c8aff31eb2cc6498, type: 3}
+  VossChair: {fileID: 1717429913565124302, guid: 29eb9cdec523f4944b46fcfae81dc9c8, type: 3}
+  VossBed: {fileID: 5941839947436283181, guid: bd82980ec0e466d48a84803eba02265f, type: 3}
+  VossLocker: {fileID: 7851711041489694631, guid: 7769b6e68c1a90a458fec4955db6b2fd, type: 3}
+  VossSink: {fileID: 5820748979278948837, guid: 1a83256f7767c2c46a1371969648490c, type: 3}
+  VossStove: {fileID: 1963118065990805654, guid: 452921da7fe17904da8c1d34c235dee4, type: 3}
+  VossFridge: {fileID: 8683862293970279672, guid: b9f258a086096d24aa7861fa20deed65, type: 3}
+  VossScreen: {fileID: 1167177008488376570, guid: 1091ee0a141f2ba429668a6cc5a0f03e, type: 3}
+  VossDiningTable: {fileID: 8228670744583830499, guid: 88eb65b4dea685a4cad7ad664104b001, type: 3}
   FreeEarthModel: {fileID: 135778, guid: 2f6c5d6ec779606459f39a8773a9fb35, type: 3}
   FreeEarthAlbedo: {fileID: 2800000, guid: 19dcdc22008309643a435bfa15affdb9, type: 3}
   EarthMap: {fileID: 2800000, guid: 30e04fae85b254e4a8094261f79b68b1, type: 3}

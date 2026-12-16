@@ -49,13 +49,25 @@ namespace FarAwayHome.Gameplay
         bool HasDriver => IsDriving || team.IsEscorting;
         float throttle, steer;
         bool brake, handbrake, requestedTakeover;
+        Transform leftDoor, rightDoor;
+        float openDoorSide;
+        bool bothDoorsOpen;
+        Vector3 boardingOrigin;
+        Vector3? exitFoot, passengerExitFoot;
 
         void Awake()
         {
             body = GetComponent<Rigidbody>();
             EnsureCyberpunkPassenger();
+            CarDoorTransfer.AddNavigationObstacle(transform);
+            var parts = GetComponentsInChildren<Transform>(true);
+            leftDoor = CarDoorTransfer.Hinge(transform, System.Array.Find(parts, p => p.name == "Left Door"),
+                System.Array.Find(parts, p => p.name == "Left door glass"));
+            rightDoor = CarDoorTransfer.Hinge(transform, System.Array.Find(parts, p => p.name == "Right Door"),
+                System.Array.Find(parts, p => p.name == "Right door glass"));
             body.centerOfMass = new Vector3(0,-.45f,0);
             BindStockWheels();
+            VehicleIntegrity.Attach(gameObject, 320f, DisableWreck, onRepair: () => enabled = true);
             if (ChaseCamera)
             {
                 ChaseCamera.enabled = false;
@@ -73,6 +85,18 @@ namespace FarAwayHome.Gameplay
                 if (chaseListener) chaseListener.enabled = false;
             }
             if (EngineAudio) { EngineAudio.loop = true; EngineAudio.playOnAwake = false; }
+        }
+
+        void DisableWreck()
+        {
+            foreach (var wheel in stockWheelColliders)
+            {
+                if (!wheel) continue;
+                wheel.motorTorque = 0f;
+                wheel.brakeTorque = BrakeTorque;
+            }
+            if (EngineAudio) EngineAudio.Stop();
+            enabled = false;
         }
 
         void EnsureCyberpunkPassenger()
@@ -113,7 +137,7 @@ namespace FarAwayHome.Gameplay
             approach.SetParent(transform,false);
             approach.localPosition=new Vector3(0,.9f,0);
             vehicleInput.RegisterContextInteraction(this,approach,"Enter car",EnterDistance+.7f,22,
-                ()=>!HasDriver&&!team.IsEscorting,()=>
+                ()=>isActiveAndEnabled&&!HasDriver&&!team.IsEscorting,()=>
                 {
                     var controller=vehicleInput.GetComponent<CharacterController>();
                     if(controller) Enter(controller);
@@ -181,8 +205,18 @@ namespace FarAwayHome.Gameplay
             WheelVisual(FrontRight,FrontRightVisual);
             WheelVisual(RearLeft,RearLeftVisual);
             WheelVisual(RearRight,RearRightVisual);
+            MoveDoor(leftDoor, -1f);
+            MoveDoor(rightDoor, 1f);
             UpdateStockWheels();
             if (HasDriver && !carTransition) crew.UpdateSeating();
+            else if (!carTransition) crew.UpdateCarPassengerExit(transform);
+        }
+
+        void MoveDoor(Transform door, float side)
+        {
+            if (door)
+                door.localRotation = Quaternion.RotateTowards(door.localRotation,
+                    Quaternion.Euler(0f, bothDoorsOpen || side == openDoorSide ? -side * 68f : 0f, 0f), 250f * Time.deltaTime);
         }
         void BindStockWheels()
         {
@@ -239,8 +273,13 @@ namespace FarAwayHome.Gameplay
         }
         void Enter(CharacterController controller)
         {
-            if (HasDriver || !controller) return;
+            if (!isActiveAndEnabled || HasDriver || !controller || body.linearVelocity.magnitude >= 2.5f) return;
+            var seat = DriverSeat.Seat;
+            float side = CarDoorTransfer.Side(transform, seat);
+            if (!CarDoorTransfer.TryFoot(transform, seat, side, controller.transform, controller, out var foot))
+                foot = controller.transform.position;
             player = controller.gameObject;
+            boardingOrigin = player.transform.position;
             vehicleInput=controller.GetComponent<PlayerInputHandler>();
             vehicleInput?.SetMountedControl(this,GameplayControlContext.GroundVehicle);
             playerControllerEnabled = controller.enabled;
@@ -255,7 +294,8 @@ namespace FarAwayHome.Gameplay
                         if(bike.MountedPlayerAvatar){MountedPlayerAvatar=bike.MountedPlayerAvatar;break;}
                 if(!MountedPlayerAvatar) Debug.LogWarning("Cyberpunk car: no mounted player avatar found.",this);
             }
-            crew.Board(MountedPlayerAvatar,DriverSeat,passenger,player.transform.position,passenger.Seat && passenger.Seat.name=="Companion front passenger seat" ? 25f : 9f);
+            float range = passenger.Seat && passenger.Seat.name=="Companion front passenger seat" ? 25f : 14f;
+            var maxime = passenger.Seat ? CarDoorTransfer.FindMaxime(boardingOrigin, range) : null;
             // Deactivate only while driving. Restore on exit, without changing FPS scripts.
             player.SetActive(false);
             IsDriving = true;
@@ -268,30 +308,55 @@ namespace FarAwayHome.Gameplay
                 ChaseCamera.tag = "MainCamera";
                 PhotoMode.BeginMounted(ChaseCamera, player.GetComponent<PlayerCharacterController>());
             }
-            StartCoroutine(AnimateCarEntry());
+            StartCoroutine(BoardAfterDoor(seat, foot, side, passenger, range, maxime));
         }
-        System.Collections.IEnumerator AnimateCarEntry(){yield return AnimateCrew(true);}
-        System.Collections.IEnumerator AnimateCarExit(){yield return AnimateCrew(false);Exit();}
-        System.Collections.IEnumerator AnimateCrew(bool entering)
+
+        System.Collections.IEnumerator BoardAfterDoor(Transform seat, Vector3 foot, float side, VehicleSeatPose passenger,
+            float range, MainHubFemaleSoldierCompanion maxime)
         {
-            var actor=crew.Driver;
-            if(!actor || !DriverSeat.Seat || crew.AllyDriving)yield break;
-            var motion=CarInteractionMotion.Play(actor,entering?"Entering Car":"Exiting Car");
-            if(!motion)yield break;
-            carTransition=true;
-            var seated=actor.transform.position;
-            var outside=MountedVehicleCrew.GroundOutsideVehicle(transform,transform.TransformPoint(new Vector3(-2.2f,0,0)),actor.transform);
-            for(float t=0;t<motion.Duration && actor && IsDriving;t+=Time.deltaTime){
-                float u=Mathf.Clamp01(t/motion.Duration);
-                actor.transform.position=Vector3.Lerp(entering?outside:seated,entering?seated:outside,u);
-                yield return null;
+            yield return OpenCarDoor(seat, foot, side, maxime != null);
+            crew.Board(MountedPlayerAvatar, DriverSeat, passenger, boardingOrigin, range, maxime,
+                driverController: player ? player.GetComponent<PlayerCharacterController>() : null);
+            openDoorSide = 0f;
+            bothDoorsOpen = false;
+            carTransition = false;
+            if (orbit) orbit.enabled = true;
+        }
+
+        System.Collections.IEnumerator AnimateCarExit()
+        {
+            var seat = crew.AllyDriving ? PassengerSeat.Seat : DriverSeat.Seat;
+            float side = CarDoorTransfer.Side(transform, seat);
+            var capsule = player ? player.GetComponent<CharacterController>() : null;
+            if (!capsule) yield break;
+            if (!CarDoorTransfer.TryExitFoot(transform, seat, side, player.transform, capsule, out var foot, out side))
+            {
+                FreeRoamEconomy.Instance?.GetComponent<FreeRoamSession>()?.Notify("There is no clear ground around the car.");
+                yield break;
             }
-            if(motion)motion.Dispose();
-            carTransition=false;
+            exitFoot = foot;
+            if (crew.Passenger && crew.TryCarPassengerExit(transform, foot, out var companionPlace))
+                passengerExitFoot = companionPlace;
+            yield return OpenCarDoor(seat, foot, side, crew.Passenger != null);
+            Exit();
+        }
+
+        System.Collections.IEnumerator OpenCarDoor(Transform seat, Vector3 foot, float side, bool openBoth)
+        {
+            carTransition = true;
+            body.linearVelocity = Vector3.Project(body.linearVelocity, Vector3.up);
+            body.angularVelocity = Vector3.zero;
+            openDoorSide = side;
+            bothDoorsOpen = openBoth;
+            if (orbit) orbit.enabled = false;
+            CarDoorTransfer.FrameDoor(ChaseCamera, transform, seat, foot, side);
+            yield return new WaitForSeconds(CarDoorTransfer.DoorPause);
         }
         internal void Exit()
         {
             StopAllCoroutines();carTransition=false;
+            openDoorSide = 0f;
+            bothDoorsOpen = false;
             vehicleInput?.ClearMountedControl(this);
             if (escort) escort.StopEscort();
             escort=null;
@@ -304,24 +369,41 @@ namespace FarAwayHome.Gameplay
             if (chaseListener) chaseListener.enabled = false;
             if (ChaseCamera) ChaseCamera.enabled = false;
             if (EngineAudio) EngineAudio.Stop();
+            Vector3 destination = exitFoot ?? boardingOrigin;
+            Transform exitPlayer = player ? player.transform : null;
             if (player)
             {
-                Vector3 destination = ExitPoint ? ExitPoint.position :
-                    transform.TransformPoint(new Vector3(-2.8f,.5f,0));
                 var controller = player.GetComponent<CharacterController>();
+                var seat = crew.AllyDriving ? PassengerSeat.Seat : DriverSeat.Seat;
+                float side = CarDoorTransfer.Side(transform, seat);
+                if (!exitFoot.HasValue &&
+                    CarDoorTransfer.TryExitFoot(transform, seat, side, player.transform, controller, out var ground, out _))
+                    destination = ground;
                 if (controller) controller.enabled = false;
-                player.transform.SetPositionAndRotation(MountedVehicleCrew.GroundOutsideVehicle(transform, destination, player.transform),
+                player.transform.SetPositionAndRotation(destination,
                     Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+                if (player.TryGetComponent<PlayerCharacterController>(out var onFoot)) onFoot.ResetEarthGrounding();
                 player.SetActive(true);
                 if (controller) controller.enabled = playerControllerEnabled;
             }
+            Vector3 companionPlace = passengerExitFoot ?? transform.TransformPoint(new Vector3(2.8f, .5f, -.5f));
+            bool verifiedPassenger = passengerExitFoot.HasValue;
+            if (!verifiedPassenger && crew.TryCarPassengerExit(transform, destination, out var safePassengerFoot))
+            {
+                companionPlace = safePassengerFoot;
+                verifiedPassenger = true;
+            }
+            crew.Exit(transform, companionPlace, verifiedPassenger,
+                waitForPassenger: !verifiedPassenger, exitPlayer: exitPlayer);
             player = null;
-            crew.Exit(transform, transform.TransformPoint(new Vector3(2.8f, .5f, -.5f)));
+            exitFoot = null;
+            passengerExitFoot = null;
         }
         void OnDisable()
         {
             if (team.IsEscorting) StopEscort();
             if (IsDriving) Exit();
+            crew.UpdateCarPassengerExit(transform, force: true);
         }
 
         void ToggleEscort()
@@ -363,7 +445,8 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             string crewCommand = vehicleInput.BindingName(UnifiedControl.Companion, vehicleInput.UsesGamepad);
-            GUI.Box(new Rect((Screen.width-240)*.5f,Screen.height-74,240,28),$"{use}  -  Exit when stopped");
+            string exit = bodySpeedForReverse() < 2.5f ? $"{use} · Exit car" : "Brake to exit";
+            GUI.Box(new Rect((Screen.width-240)*.5f,Screen.height-74,240,28), exit);
             string hint = crew.AllyDriving ? $"Ally driving · follows map waypoint · {crewCommand} request the wheel" :
                 crew.PassengerCompanion ? $"{crewCommand} · Swap driver when stopped" :
                 escort ? $"Ally escort active · {crewCommand} to park escort" : $"{crewCommand} · Ask nearby ally to take a spare solo car";

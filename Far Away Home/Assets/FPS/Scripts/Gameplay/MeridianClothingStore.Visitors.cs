@@ -68,15 +68,18 @@ namespace FarAwayHome.Gameplay
                 avatar = HelixResidentDialogue.BuildMakeHumanAvatar(visual, visual.GetComponentsInChildren<Transform>(true));
                 if (avatar) owned.Add(avatar);
             }
-            var animator = visual.GetComponent<Animator>() ?? visual.AddComponent<Animator>();
-            animator.avatar = avatar;
-            if (animator.isHuman && animator.avatar.isValid)
+            // Unity can return a missing-component object that still passes a CLR null check.
+            if (!visual.TryGetComponent<Animator>(out var animator) || !animator)
+                animator = visual.AddComponent<Animator>();
+            if (avatar && avatar.isValid) animator.avatar = avatar;
+            if (animator.isHuman && animator.avatar && animator.avatar.isValid)
             {
                 ResortHumanMotion.FitStandingRig(animator, visual.transform);
                 root.AddComponent<ShadowsGroundedVisual>().Bind(visual.transform);
             }
             var motion = root.AddComponent<PenalColonyActor>();
             motion.Bind(animator, cityMotion.Idle, cityMotion.Walk, null);
+            CivilianMedicalResponse.Attach(root);
             return motion;
         }
 
@@ -103,6 +106,12 @@ namespace FarAwayHome.Gameplay
                 float deadline = Time.time + 22f;
                 while (motion && (motion.transform.localPosition - route[i]).sqrMagnitude > .018f && Time.time < deadline)
                 {
+                    if (CivilianMedicalResponse.IsDowned(motion.transform))
+                    {
+                        deadline += Time.deltaTime;
+                        yield return null;
+                        continue;
+                    }
                     if (player && (player.transform.position - motion.transform.position).sqrMagnitude < .58f * .58f)
                         motion.SetLocomotion(0);
                     else motion.MoveTowards(route[i], 1.42f);
@@ -114,6 +123,7 @@ namespace FarAwayHome.Gameplay
                 motion.SetLocomotion(0);
                 motion.transform.localRotation = Quaternion.Euler(0, i == 6 ? -21 : side * 90f, 0);
                 yield return new WaitForSeconds(i == 3 ? 5.5f : 3.8f);
+                while (motion && CivilianMedicalResponse.IsDowned(motion.transform)) yield return null;
             }
             if (motion) Destroy(motion.gameObject);
         }

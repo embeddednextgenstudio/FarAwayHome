@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
             public Quaternion rotation;
             public float health, stamina, maxStamina;
             public int equipped = -1;
-            public int campaignCheckpoint, orbitalPrisonCheckpoint;
+            public int campaignCheckpoint, orbitalPrisonCheckpoint, orbitalPrisonRecruits;
             public bool jetpack, recovery, scaledAtlantis;
             public FreeRoamEconomy.State economy;
             public ShipPosterCollection.State posters;
@@ -108,6 +108,7 @@ namespace FarAwayHome.Gameplay
         {
             carrierPreviewRequested = false;
             requestedPrisonCheckpoint = 0;
+            requestedPrisonRecruits = 0;
             RequestHomecoming(false);
             reopenChapters = false;
         }
@@ -187,8 +188,10 @@ namespace FarAwayHome.Gameplay
             if (requestedPrisonCheckpoint > 0 && gameObject.scene.name == "Main_Scene" && !homecomingRun && !Campaign)
             {
                 int prisonCheckpoint = requestedPrisonCheckpoint;
+                int recruitedGuards = requestedPrisonRecruits;
                 requestedPrisonCheckpoint = 0;
-                StartCoroutine(LoadOrbitalPrison(prisonCheckpoint));
+                requestedPrisonRecruits = 0;
+                StartCoroutine(LoadOrbitalPrison(prisonCheckpoint, recruitedGuards));
             }
         }
 
@@ -535,6 +538,7 @@ namespace FarAwayHome.Gameplay
                 if (slot != 0) WriteSnapshot(SavePath, JsonUtility.ToJson(snapshot), slot == 6 || recoveredBackup);
                 resetting = true; // Prevent the outgoing scene from overwriting the selected save.
                 requestedPrisonCheckpoint = snapshot.orbitalPrisonCheckpoint;
+                requestedPrisonRecruits = snapshot.orbitalPrisonRecruits;
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(gameObject.scene.name);
                 return "Loading...";
@@ -639,6 +643,7 @@ namespace FarAwayHome.Gameplay
             if (PrisonMission)
             {
                 snapshot.orbitalPrisonCheckpoint = PrisonMission.OnRescueCarrier ? PrisonCarrierCheckpoint : PrisonArrivalCheckpoint;
+                if (PrisonMission.OnRescueCarrier) snapshot.orbitalPrisonRecruits = PrisonMission.RecruitedGuardMask;
                 snapshot.position = prisonReturnPosition;
                 snapshot.rotation = prisonReturnRotation;
                 snapshot.ship = null;

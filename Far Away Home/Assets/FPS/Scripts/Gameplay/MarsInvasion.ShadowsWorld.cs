@@ -232,33 +232,24 @@ namespace FarAwayHome.Gameplay
             if (shadowsVoss) return;
             var site = shadowsOutpostSite;
             Transform lab = site;
+            VossResearchFacility facility = null;
+            shadowsAssets ??= Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
             var source = Resources.Load<GameObject>("WorldAdditions/dr-voss-base-mission02");
             if (source)
             {
                 foreach (var candidate in FindObjectsByType<Transform>(FindObjectsInactive.Include))
                 {
-                    if (candidate.gameObject.scene != gameObject.scene || !candidate.gameObject.activeSelf ||
-                        (candidate.name != "Base_Wall_Dr_Voss" && candidate.name != "Dr. Voss Base")) continue;
+                    if (candidate.gameObject.scene != gameObject.scene || !candidate.gameObject.activeInHierarchy ||
+                        (candidate.name != "Base_Wall_Dr_Voss" && candidate.name != "Dr. Voss Base" &&
+                         !candidate.GetComponent<PrisonVossOutpost>())) continue;
                     if ((candidate.position - VossBaseOrigin).sqrMagnitude > 55f * 55f) continue;
                     shadowsHiddenBaseSources.Add(candidate.gameObject);
                     candidate.gameObject.SetActive(false);
                 }
                 shadowsVossBase = Instantiate(source, site, false);
                 shadowsVossBase.name = "Dr. Voss Research Base";
-                SeatShadowsBaseProps();
+                facility = VossResearchFacility.Build(shadowsVossBase.transform, shadowsAssets);
                 lab = shadowsVossBase.transform.Find("Briefing Anchor");
-                var door = shadowsVossBase.transform.Find("Pressure door");
-                door.gameObject.SetActive(false);
-                var sliding = door.GetComponent<FAHModularSlidingDoor>();
-                if (!sliding) sliding = door.gameObject.AddComponent<FAHModularSlidingDoor>();
-                sliding.leftPanel = door.Find("Left pressure leaf");
-                sliding.rightPanel = door.Find("Right pressure leaf");
-                sliding.slideDistance = 1.48f;
-                sliding.speed = 3.8f;
-                sliding.triggerDistance = 4.1f;
-                sliding.holdTime = 2.2f;
-                door.gameObject.SetActive(true);
-                ShadowsWorldLabel(door, "VOSS  /  RESEARCH", new Vector3(0f, 3.95f, -.34f), .48f);
             }
             else
             {
@@ -266,44 +257,27 @@ namespace FarAwayHome.Gameplay
                 lab = ShadowsMarker(site, "Voss fallback briefing point", shadowsOutpost.localPosition + Vector3.right * 5f);
             }
 
-            shadowsAssets ??= Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
             shadowsVoss = SpawnShadowsHuman(lab, "HelixResidents/Valentine", "Dr. Voss", Vector3.zero, ref shadowsVossAvatar);
-            StyleShadowsClothing(shadowsVoss, "casualsuit", new Color(.89f, .94f, .95f), false);
-            AddShadowsUniformMark(shadowsVoss, shadowsSignal);
+            if (facility) facility.DressVoss(shadowsVoss);
+            RepairShadowsActorMaterials(shadowsVoss.gameObject);
             BuildShadowsPad(site, shadowsApron.localPosition, existingGround: true);
             BuildShadowsBaseDefense();
             Physics.SyncTransforms();
         }
 
-        void SeatShadowsBaseProps()
+        internal static void ConfigureVossPressureDoor(Transform door)
         {
-            var root = shadowsVossBase.transform;
-            var contents = root.Find("Dr. Voss Base");
-            if (contents)
-            {
-                float bottom = float.PositiveInfinity;
-                foreach (var renderer in contents.GetComponentsInChildren<Renderer>(true))
-                    bottom = Mathf.Min(bottom, renderer.bounds.min.y);
-                if (!float.IsInfinity(bottom))
-                    contents.position += Vector3.up * Mathf.Max(0f, root.position.y + .025f - bottom);
-            }
-            var wall = root.Find("Base_Wall_Dr_Voss");
-            if (!wall) return;
-            var aperture = root.TransformPoint(new Vector3(-15f, 1.15f, -22.5f));
-            foreach (var renderer in wall.GetComponentsInChildren<Renderer>(true))
-            {
-                var bounds = renderer.bounds;
-                bool extraDoorFacing = Mathf.Abs(bounds.center.z - aperture.z) < .70f &&
-                    Mathf.Abs(bounds.center.x - aperture.x) < .30f &&
-                    bounds.min.y < aperture.y + .3f && bounds.size.x <= 3.2f;
-                bool duplicateGlazing = bounds.size.y > 1.2f && Mathf.Min(bounds.size.x, bounds.size.z) < .15f &&
-                    System.Array.Exists(renderer.sharedMaterials, m => m && m.renderQueue >= 3000 &&
-                        (m.name.Contains("Glass", System.StringComparison.OrdinalIgnoreCase) || m.name.Contains("Window", System.StringComparison.OrdinalIgnoreCase)));
-                if (!extraDoorFacing && !duplicateGlazing) continue;
-                renderer.enabled = false;
-                if (extraDoorFacing)
-                    foreach (var collider in renderer.GetComponents<Collider>()) collider.enabled = false;
-            }
+            if (!door) return;
+            door.gameObject.SetActive(false);
+            var sliding = door.GetComponent<FAHModularSlidingDoor>();
+            if (!sliding) sliding = door.gameObject.AddComponent<FAHModularSlidingDoor>();
+            sliding.leftPanel = door.Find("Left pressure leaf");
+            sliding.rightPanel = door.Find("Right pressure leaf");
+            sliding.slideDistance = 1.48f;
+            sliding.speed = 3.8f;
+            sliding.triggerDistance = 4.1f;
+            sliding.holdTime = 2.2f;
+            door.gameObject.SetActive(true);
         }
 
         bool InsideShadowsVossBase()
@@ -350,6 +324,12 @@ namespace FarAwayHome.Gameplay
                     RepairShadowsActorMaterials(shadowsEarthRaiders[i].Body);
                 }
                 shadowsNextRaidShot = now + 1.25f;
+            }
+
+            if (now >= nextStreetRefresh)
+            {
+                nextStreetRefresh = now + 1.2f;
+                TickRaidResidents(shadowsOutpost.position, 65f, shadowsEarthRaiders, false);
             }
 
             if (now >= shadowsNextRaidShot)
@@ -422,6 +402,7 @@ namespace FarAwayHome.Gameplay
             foreach (var collider in display.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (var body in display.GetComponentsInChildren<Rigidbody>(true))
             { body.isKinematic = true; body.detectCollisions = false; }
+            VehicleIntegrity.Attach(display.gameObject, 360f, proxyForWeapons: true);
         }
 
 
@@ -720,7 +701,11 @@ namespace FarAwayHome.Gameplay
 
         readonly System.Collections.Generic.Dictionary<Material, Material> shadowsUrpMaterials = new();
 
-        void RepairShadowsActorMaterials(GameObject actor)
+        void RepairShadowsActorMaterials(GameObject actor) =>
+            RepairOutpostMaterials(actor, shadowsUrpMaterials, material => shadowsMaterials.Add(material));
+
+        internal static void RepairOutpostMaterials(GameObject actor,
+            System.Collections.Generic.Dictionary<Material, Material> materials, System.Action<Material> own)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader) return;
@@ -735,22 +720,32 @@ namespace FarAwayHome.Gameplay
                     var sourceShader = source.shader;
                     if (sourceShader && sourceShader.isSupported &&
                         source.GetTag("RenderPipeline", false).StartsWith("Universal", System.StringComparison.Ordinal)) continue;
-                    if (!shadowsUrpMaterials.TryGetValue(source, out var compatible))
+                    if (!materials.TryGetValue(source, out var compatible))
                     {
                         compatible = new Material(shader) { name = source.name + " (Mission 02 URP)" };
-                        var albedo = source.HasProperty("_MainTex") ? source.GetTexture("_MainTex") :
-                            source.HasProperty("baseColorTexture") ? source.GetTexture("baseColorTexture") : null;
-                        if (albedo) compatible.SetTexture("_BaseMap", albedo);
-                        compatible.SetColor("_BaseColor", source.HasProperty("_Color")
-                            ? source.GetColor("_Color") : new Color(.22f, .25f, .29f));
-                        var normal = source.HasProperty("_BumpMap") ? source.GetTexture("_BumpMap") : null;
+                        foreach (string property in new[] { "_BaseMap", "baseColorTexture", "_MainTex" })
+                        {
+                            if (!source.HasProperty(property) || !source.GetTexture(property)) continue;
+                            compatible.SetTexture("_BaseMap", source.GetTexture(property));
+                            compatible.SetTextureScale("_BaseMap", source.GetTextureScale(property));
+                            compatible.SetTextureOffset("_BaseMap", source.GetTextureOffset(property));
+                            break;
+                        }
+                        foreach (string property in new[] { "_BaseColor", "baseColorFactor", "_Color" })
+                        {
+                            if (!source.HasProperty(property)) continue;
+                            compatible.SetColor("_BaseColor", source.GetColor(property));
+                            break;
+                        }
+                        var normal = source.HasProperty("_BumpMap") ? source.GetTexture("_BumpMap") :
+                            source.HasProperty("normalTexture") ? source.GetTexture("normalTexture") : null;
                         if (normal)
                         {
                             compatible.SetTexture("_BumpMap", normal);
                             compatible.EnableKeyword("_NORMALMAP");
                         }
-                        shadowsUrpMaterials.Add(source, compatible);
-                        shadowsMaterials.Add(compatible);
+                        materials.Add(source, compatible);
+                        own(compatible);
                     }
                     slots[i] = compatible;
                     changed = true;

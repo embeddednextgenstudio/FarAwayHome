@@ -46,6 +46,7 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform freeJet;
+        VehicleIntegrity freeJetIntegrity;
         internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet &&
             streetDirector.lunarPhase != LunarPhase.OnFoot;
         GameObject freeOrbit, freeDust;
@@ -186,6 +187,7 @@ namespace FarAwayHome.Gameplay
             freeJetLayer=freeJet.gameObject.layer;
             foreach(var collider in freeJet.GetComponentsInChildren<Collider>())collider.enabled=false;
             foreach(var rb in freeJet.GetComponentsInChildren<Rigidbody>()){rb.isKinematic=true;rb.useGravity=false;}
+            freeJetIntegrity = VehicleIntegrity.Attach(freeJet.gameObject, 360f, OnFreeJetWreck, proxyForWeapons: true);
             freeJetYaw=player.transform.eulerAngles.y;freeJetPitch=0;freeJetSpeed=0;freeJetStart=Time.unscaledTime;
             freeJet.SetPositionAndRotation(freeJetOrigin+Vector3.up*75f,Quaternion.Euler(0,freeJetYaw,0));
             SetFreeFlightAudio(shipEngine, .14f, true, .55f);
@@ -226,6 +228,7 @@ namespace FarAwayHome.Gameplay
         {
             if(!freeJet||!cinema)return;
             if(player.IsDead){EndFreeJet();return;}
+            if (freeJetIntegrity && freeJetIntegrity.Wrecked) return;
             if(padLaunchStarted>=0f){TickMarsPadLaunch();return;}
             if(freeDepartureAt>=0f){TickFreeDeparture();return;}
             if(freeDockAt>=0f){TickFreeDock();return;}
@@ -314,6 +317,18 @@ namespace FarAwayHome.Gameplay
             var exhaust=freeJet.GetComponent<FreeJetThrusters>();if(exhaust)exhaust.Throttle=Mathf.Clamp01(freeJetSpeed/110f);
             var heading=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
+            Vector3 travel = next - freeJet.position;
+            if (!freeInSpace && travel.sqrMagnitude > .0001f &&
+                Physics.SphereCast(freeJet.position, .65f, travel.normalized, out var obstruction,
+                    travel.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                !obstruction.transform.IsChildOf(freeJet))
+            {
+                next = freeJet.position + travel.normalized * Mathf.Max(0f, obstruction.distance - .12f);
+                freeJetIntegrity?.HitObstacle(freeJetSpeed * Mathf.Abs(Vector3.Dot(travel.normalized, obstruction.normal)),
+                    obstruction.point);
+                if (!freeJet || (freeJetIntegrity && freeJetIntegrity.Wrecked)) return;
+                freeJetSpeed *= .5f;
+            }
             if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 next.y=Mathf.Max(next.y,ground.point.y+15f);
             if(!freeInSpace&&freeBoundaryReady&&!InsideFreeBoundary(next)){
@@ -775,7 +790,26 @@ namespace FarAwayHome.Gameplay
             freeJet.rotation=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             cinema.transform.SetPositionAndRotation(freeJet.position-freeJet.forward*16f+Vector3.up*6.3f,freeJet.rotation);
         }
-        void EndFreeJet(bool docked=false, bool returnToBoardingPoint=true)
+        void OnFreeJetWreck()
+        {
+            if (!freeJet) return;
+            var wreck = freeJet;
+            wreck.name = "Interceptor wreck";
+            if (wreck.TryGetComponent<FreeJetThrusters>(out var thrusters)) thrusters.enabled = false;
+            SetFreeFlightAudio(null);
+            Destroy(wreck.gameObject, 16f);
+            StartCoroutine(RecoverFromJetWreck(wreck));
+        }
+
+        System.Collections.IEnumerator RecoverFromJetWreck(Transform wreck)
+        {
+            yield return new WaitForSecondsRealtime(.9f);
+            if (!wreck || freeJet != wreck) yield break;
+            EndFreeJet(leaveWreck: true);
+            GetComponent<FreeRoamSession>()?.Notify("Interceptor destroyed. Returned to your boarding point.");
+        }
+
+        void EndFreeJet(bool docked=false, bool returnToBoardingPoint=true, bool leaveWreck=false)
         {
             LeaveShipInterior();
             padLaunchStarted = -1f;
@@ -787,8 +821,9 @@ namespace FarAwayHome.Gameplay
             foreach(var asset in freeDustAssets)if(asset)Destroy(asset);freeDustAssets.Clear();
             SetFreeFlightAudio(null);
             freeFlightAudio = null;
-            if(freeJet)Destroy(freeJet.gameObject);
+            if(freeJet && !leaveWreck)Destroy(freeJet.gameObject);
             freeJet=null;
+            freeJetIntegrity=null;
             ReleaseCamera();
             // Normal cancellation returns to the boarding location.
             var session=GetComponent<FreeRoamSession>();

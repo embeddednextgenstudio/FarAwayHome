@@ -23,6 +23,10 @@ namespace FarAwayHome.Gameplay
         VehicleSeatPose m_OriginalDriverSeat;
         internal bool AllyDriving { get; private set; }
         bool m_DriverPosed, m_StandingPassenger, m_PlayerDriver;
+        bool m_WaitingForCarExit;
+        float m_NextCarExitCheck;
+        Transform m_ExitPlayer;
+        Vector3 m_PassengerBoardingFoot;
         float m_StandingBoardedAt;
         Vector3 m_StandingApproach;
         Transform m_DriverHips, m_PassengerHips;
@@ -83,10 +87,13 @@ namespace FarAwayHome.Gameplay
         }
 
         internal void Board(GameObject avatar, VehicleSeatPose driverSeat, VehicleSeatPose passengerSeat,
-            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null, bool standingPassenger=false, bool playerDriver=true)
+            Vector3 playerPosition, float boardingRange=float.PositiveInfinity, MainHubFemaleSoldierCompanion invitedPassenger=null,
+            bool standingPassenger=false, bool playerDriver=true, PlayerCharacterController driverController=null)
         {
             m_BoardingRange=boardingRange;
             AllyDriving = false;
+            m_WaitingForCarExit = false;
+            m_ExitPlayer = null;
             m_OriginalDriverSeat = driverSeat;
             m_StandingPassenger = standingPassenger;
             m_InvitedPassenger=invitedPassenger;
@@ -97,7 +104,8 @@ namespace FarAwayHome.Gameplay
                 m_Driver.name = playerDriver ? "Mounted player" : "Mounted NPC";
                 HeroCelLighting.Attach(m_Driver);
                 if (playerDriver)
-                    FAHPlayerSpacesuit.Attach(m_Driver, Object.FindAnyObjectByType<PlayerCharacterController>());
+                    FAHPlayerSpacesuit.Attach(m_Driver,
+                        driverController ? driverController : Object.FindAnyObjectByType<PlayerCharacterController>());
                 m_DriverSeat = driverSeat;
                 m_DriverPosed = false;
                 m_DriverAnimator = m_Driver.GetComponentInChildren<Animator>();
@@ -175,6 +183,7 @@ namespace FarAwayHome.Gameplay
             }
 
             m_OriginalParent = m_Passenger.transform.parent;
+            m_PassengerBoardingFoot = m_Passenger.transform.position;
             m_Passenger.transform.SetParent(passengerSeat.Seat, true);
             m_AnimatorEnabled = m_Animator.enabled;
             m_PassengerPose = passengerSeat;
@@ -461,7 +470,27 @@ namespace FarAwayHome.Gameplay
             m_GunnerRightArm = m_GunnerLeftArm = null;
         }
 
-        internal void Exit(Transform vehicle, Vector3 destination)
+        internal bool TryCarPassengerExit(Transform vehicle, Vector3? driverFoot, out Vector3 foot)
+        {
+            foot = default;
+            if (!m_Passenger) return true;
+            var seat = m_PassengerSeat;
+            float side = CarDoorTransfer.Side(vehicle, seat);
+            return CarDoorTransfer.TryExitFoot(vehicle, seat, side, m_Passenger.transform, null, out foot, out _, driverFoot);
+        }
+
+        internal void UpdateCarPassengerExit(Transform vehicle, bool force = false)
+        {
+            if (!m_WaitingForCarExit || !m_Passenger || (!force && Time.time < m_NextCarExitCheck)) return;
+            m_NextCarExitCheck = Time.time + .30f;
+            if (TryCarPassengerExit(vehicle, m_ExitPlayer ? m_ExitPlayer.position : null, out var foot))
+                Exit(vehicle, foot, verifiedPassengerGround: true);
+            else if (force)
+                Exit(vehicle, m_PassengerBoardingFoot, verifiedPassengerGround: true);
+        }
+
+        internal void Exit(Transform vehicle, Vector3 destination, bool verifiedPassengerGround = false,
+            bool waitForPassenger = false, Transform exitPlayer = null)
         {
             AllyDriving=false;
             m_RequestedPassengerSeat = default;
@@ -471,6 +500,13 @@ namespace FarAwayHome.Gameplay
             m_DriverAnimator = null;
             m_DriverAvatar = null;
             if (!m_Passenger) return;
+            m_WaitingForCarExit = waitForPassenger;
+            m_ExitPlayer = waitForPassenger ? exitPlayer : null;
+            if (waitForPassenger)
+            {
+                m_NextCarExitCheck = Time.time + .18f;
+                return;
+            }
             var actor = m_Passenger.transform;
             RestoreGunnerPose();
             if (m_Limbs != null)
@@ -479,8 +515,10 @@ namespace FarAwayHome.Gameplay
             ClearPoseReferences();
 
             actor.SetParent(m_OriginalParent, true);
-            Vector3 ground = Ground(vehicle, destination, actor);
-            actor.SetPositionAndRotation(ground, Quaternion.Euler(0f, vehicle.eulerAngles.y, 0f));
+            Vector3 ground = verifiedPassengerGround ? destination : Ground(vehicle, destination, actor);
+            Quaternion facing = Quaternion.Euler(0f, vehicle.eulerAngles.y, 0f);
+            if (verifiedPassengerGround) m_Passenger.ArriveWithPlayer(ground, facing);
+            else actor.SetPositionAndRotation(ground, facing);
             if (m_Animator)
             {
                 m_Animator.enabled = m_AnimatorEnabled;
@@ -497,7 +535,7 @@ namespace FarAwayHome.Gameplay
             }
             for (int i = 0; i < m_Colliders.Length; i++)
                 if (m_Colliders[i]) m_Colliders[i].enabled = m_ColliderStates[i];
-            if (m_Agent && m_AgentEnabled &&
+            if (!verifiedPassengerGround && m_Agent && m_AgentEnabled &&
                 NavMesh.SamplePosition(ground, out NavMeshHit hit, .7f, m_Agent.areaMask))
             {
                 actor.position = hit.position;

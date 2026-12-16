@@ -1,5 +1,6 @@
 using Unity.FPS.Game;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FarAwayHome.Gameplay
 {
@@ -8,10 +9,14 @@ namespace FarAwayHome.Gameplay
     {
         internal const string WeaponName = "Pinprick Compression Pistol";
         internal static readonly Color PulseColor = new(.3f, 1f, .82f);
-        const float Duration = .62f;
+        static readonly Color VioletColor = new(.78f, .42f, 1f);
+        const float Duration = 1.12f;
+        const float ShrinkDuration = .84f;
         const float AntHeight = .012f;
-        const int Segments = 36;
-        static Material ringMaterial;
+        const int Segments = 40;
+        const int RingCount = 3;
+        const float Bloom = 3f; // HDR multiplier so URP bloom picks the lines up
+        static Material fieldMaterial, beamMaterial;
 
         Health target;
         GameObject shooter;
@@ -20,7 +25,16 @@ namespace FarAwayHome.Gameplay
         float started, radius, tinyScale;
         GameObject field;
         LineRenderer[] rings;
+        readonly Vector3[] ringPoints = new Vector3[Segments];
+        AudioSource whine;
+        Light focus;
+        NavMeshAgent agent;
+        Animator animator;
+        float savedAnimatorSpeed = 1f;
+        bool agentWasStopped;
         bool finished;
+        internal static bool IsCompressing(GameObject actor) =>
+            actor.TryGetComponent<PinprickCompression>(out var effect) && effect.target && !effect.finished;
 
         internal static bool Resolve(Health target, GameObject shooter, Collider shape)
         {
@@ -46,21 +60,70 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
+        // A twin-strand helix that spins forward along the shot, with a bright bolt head,
+        // a muzzle flash and an impact shockwave.
         internal static void DrawShot(Vector3 from, Vector3 to)
         {
-            if (!EnsureRingMaterial()) return;
-            var beam = new GameObject("Pinprick pulse").AddComponent<LineRenderer>();
-            beam.sharedMaterial = ringMaterial;
-            beam.useWorldSpace = true;
-            beam.positionCount = 2;
-            beam.SetPosition(0, from);
-            beam.SetPosition(1, to);
-            beam.startWidth = .037f;
-            beam.endWidth = .012f;
-            beam.startColor = PulseColor;
-            beam.endColor = new Color(.8f, .55f, 1f, .66f);
-            beam.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Destroy(beam.gameObject, .10f);
+            if (!EnsureMaterials()) return;
+            Vector3 axis = to - from;
+            float length = axis.magnitude;
+            if (length < .05f) return;
+            axis /= length;
+            Vector3 side = Vector3.Cross(axis, Vector3.up);
+            if (side.sqrMagnitude < .0001f) side = Vector3.Cross(axis, Vector3.right);
+            side.Normalize();
+            Vector3 up = Vector3.Cross(axis, side);
+
+            const int points = 32;
+            var strandA = new Vector3[points];
+            var strandB = new Vector3[points];
+            LineRenderer cyan = null, violet = null, orb = null;
+            Light flash = null;
+
+            var fx = PinprickPulseFX.Spawn("Pinprick pulse", .18f, t =>
+            {
+                if (!cyan) return;
+                float travel = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, t * 2.2f));
+                float fade = 1f - t * t;
+                for (int i = 0; i < points; i++)
+                {
+                    float u = i / (points - 1f);
+                    float angle = u * Mathf.PI * 4f - t * 55f;          // two twists, spinning forward
+                    float amp = .05f * Mathf.Sin(Mathf.PI * u) * fade;   // pinched at both ends
+                    Vector3 spine = from + axis * (u * travel * length);
+                    Vector3 offset = side * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+                    strandA[i] = spine + offset * amp;
+                    strandB[i] = spine - offset * amp;
+                }
+                cyan.SetPositions(strandA);
+                violet.SetPositions(strandB);
+                cyan.startWidth = cyan.endWidth = .022f * fade;
+                violet.startWidth = violet.endWidth = .012f * fade;
+                cyan.startColor = cyan.endColor = Hdr(PulseColor, fade);
+                violet.startColor = violet.endColor = Hdr(VioletColor, fade);
+
+                float headDistance = length * travel;
+                Vector3 head = from + axis * headDistance;
+                orb.SetPosition(0, head - axis * Mathf.Min(.14f, headDistance));
+                orb.SetPosition(1, head);
+                orb.startWidth = .05f * fade;
+                orb.endWidth = .018f * fade;
+                orb.startColor = orb.endColor = Hdr(Color.white, fade);
+
+                flash.intensity = Mathf.Max(0f, 4f * (1f - t * 3f));
+            });
+
+            fx.transform.position = from;
+            cyan = NewLine(fx.transform, beamMaterial, points, false);
+            violet = NewLine(fx.transform, beamMaterial, points, false);
+            orb = NewLine(fx.transform, beamMaterial, 2, false);
+            flash = fx.gameObject.AddComponent<Light>();
+            flash.type = LightType.Point;
+            flash.color = PulseColor;
+            flash.range = 2.2f;
+            flash.intensity = 4f;
+
+            Shockwave(to, .45f, PulseColor, .22f, .035f);
         }
 
         void Begin(Health health, GameObject owner, Collider shape)
@@ -77,6 +140,22 @@ namespace FarAwayHome.Gameplay
             localCenter = transform.InverseTransformPoint(bounds.center);
             radius = Mathf.Clamp(bounds.extents.magnitude * .82f, .48f, 3f);
             tinyScale = Mathf.Min(.028f, AntHeight / Mathf.Max(.1f, bounds.size.y));
+
+            // Lock the target in place while it is being compressed.
+            agent = target.GetComponentInParent<NavMeshAgent>();
+            if (agent && agent.isActiveAndEnabled && agent.isOnNavMesh)
+            {
+                agentWasStopped = agent.isStopped;
+                agent.isStopped = true;
+            }
+            else agent = null;
+            animator = target.GetComponentInChildren<Animator>();
+            if (animator)
+            {
+                savedAnimatorSpeed = animator.speed;
+                animator.speed = .15f;
+            }
+
             target.OnDie += Detonate;
             target.OnHealed += RestoreOnRevive;
             CreateField();
@@ -86,8 +165,14 @@ namespace FarAwayHome.Gameplay
         {
             if (finished) return;
             float time = Mathf.Clamp01((Time.time - started) / Duration);
-            transform.localScale = fullScale * Mathf.Lerp(1f, tinyScale,
-                Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, time * 1.22f)));
+
+            // Hold the final size briefly so the shrink and the burst have separate beats.
+            float squeeze = Mathf.Clamp01((Time.time - started) / ShrinkDuration);
+            float k = Mathf.SmoothStep(0f, 1f, squeeze);
+            float stretch = 1f + Mathf.Sin(Time.time * 70f) * .055f * Mathf.Sin(squeeze * Mathf.PI);
+            float shrink = Mathf.Lerp(1f, tinyScale, k);
+            transform.localScale = Vector3.Scale(fullScale, new Vector3(stretch, 1f / stretch, stretch)) * shrink;
+
             DrawField(time);
             if (time < 1f) return;
             target.TakeDamage(target.CurrentHealth, shooter);
@@ -101,14 +186,28 @@ namespace FarAwayHome.Gameplay
             transform.localScale = fullScale * tinyScale;
             Vector3 at = hitShape && hitShape.enabled ? hitShape.bounds.center : transform.TransformPoint(localCenter);
             ClearField();
+            ReleaseTarget();
+
+            // Implosion sparks in two colours, then a shockwave and a colour-shifting flash.
             FAHProceduralCombatFX.EmitSparks(at, Vector3.up, PulseColor, 42, 4.8f);
-            FAHProceduralCombatFX.EmitSparks(at, Vector3.down, new Color(.93f, .46f, 1f), 18, 3.2f);
-            var flash = new GameObject("Pinprick detonation flash").AddComponent<Light>();
-            flash.transform.position = at;
+            FAHProceduralCombatFX.EmitSparks(at, Vector3.down, VioletColor, 18, 3.2f);
+            Shockwave(at, Mathf.Clamp(radius * 2f, .9f, 4f), PulseColor, .44f, .075f);
+            Shockwave(at + Vector3.up * .09f, Mathf.Clamp(radius * 1.2f, .6f, 3f), VioletColor, .31f, .045f);
+
+            Light flash = null;
+            var fx = PinprickPulseFX.Spawn("Pinprick detonation flash", .24f, t =>
+            {
+                if (!flash) return;
+                flash.intensity = 6f * (1f - t) * (1f - t);
+                flash.color = Color.Lerp(PulseColor, VioletColor, t);
+            });
+            fx.transform.position = at;
+            flash = fx.gameObject.AddComponent<Light>();
+            flash.type = LightType.Point;
             flash.color = PulseColor;
-            flash.intensity = 4;
-            flash.range = 2.4f;
-            Destroy(flash.gameObject, .10f);
+            flash.range = 3f;
+            flash.intensity = 6f;
+
             AudioSource.PlayClipAtPoint(FAHArmoryPresentation.CompressionBurst, at, .65f);
             enabled = false;
         }
@@ -122,8 +221,17 @@ namespace FarAwayHome.Gameplay
         {
             finished = true;
             transform.localScale = fullScale;
+            ReleaseTarget();
             ClearField();
             Destroy(this);
+        }
+
+        void ReleaseTarget()
+        {
+            if (agent && agent.isActiveAndEnabled && agent.isOnNavMesh) agent.isStopped = agentWasStopped;
+            if (animator) animator.speed = savedAnimatorSpeed;
+            agent = null;
+            animator = null;
         }
 
         void OnDisable()
@@ -138,57 +246,66 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (!finished) ReleaseTarget();
             if (!target) return;
             target.OnDie -= Detonate;
             target.OnHealed -= RestoreOnRevive;
         }
 
-        static bool EnsureRingMaterial()
-        {
-            if (ringMaterial) return true;
-            var shader = Shader.Find("Sprites/Default");
-            if (!shader) return false;
-            ringMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
-            return true;
-        }
-
         void CreateField()
         {
-            if (!EnsureRingMaterial()) return;
+            if (!EnsureMaterials()) return;
             field = new GameObject("Pinprick compression field");
-            rings = new LineRenderer[2];
-            for (int i = 0; i < rings.Length; i++)
-            {
-                var band = new GameObject("Compression ring").AddComponent<LineRenderer>();
-                band.transform.SetParent(field.transform, false);
-                band.sharedMaterial = ringMaterial;
-                band.useWorldSpace = true;
-                band.loop = true;
-                band.positionCount = Segments;
-                band.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                band.receiveShadows = false;
-                rings[i] = band;
-            }
-            DrawField(0);
+            field.transform.position = transform.TransformPoint(localCenter);
+            rings = new LineRenderer[RingCount];
+            for (int i = 0; i < RingCount; i++)
+                rings[i] = NewLine(field.transform, fieldMaterial, Segments, true);
+
+            // Buzzing charge tone, rising in pitch as the field tightens.
+            whine = field.AddComponent<AudioSource>();
+            whine.clip = FAHArmoryPresentation.CompressionBurst;
+            whine.loop = true;
+            whine.spatialBlend = 1f;
+            whine.volume = 0f;
+            whine.pitch = .8f;
+            whine.Play();
+            focus = field.AddComponent<Light>();
+            focus.type = LightType.Point;
+            focus.color = PulseColor;
+            focus.range = 2.4f;
+
+            DrawField(0f);
         }
 
         void DrawField(float time)
         {
             if (!field) return;
             Vector3 center = transform.TransformPoint(localCenter);
-            float width = Mathf.Lerp(.027f, .007f, time);
-            float size = Mathf.Lerp(radius, .04f, Mathf.SmoothStep(0f, 1f, time));
+            float width = Mathf.Lerp(.03f, .008f, time);
+            float size = Mathf.Lerp(radius * 1.08f, .09f, Mathf.SmoothStep(0f, 1f, time));
+            float pulse = 1f + .06f * Mathf.Sin(Time.time * 38f);
+
             for (int band = 0; band < rings.Length; band++)
             {
                 var ring = rings[band];
-                var rotation = Quaternion.Euler(band == 0 ? 17f : 71f, time * 140f + band * 65f, 32f);
-                ring.startWidth = ring.endWidth = width;
-                ring.startColor = ring.endColor = band == 0 ? PulseColor : new Color(.8f, .46f, 1f);
-                for (int i = 0; i < Segments; i++)
-                {
-                    float angle = 2 * Mathf.PI * i / Segments;
-                    ring.SetPosition(i, center + rotation * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * size);
-                }
+                float spin = time * 160f * (band % 2 == 0 ? 1f : -1.7f) + band * 65f;
+                var rotation = Quaternion.Euler(17f + band * 27f, spin, 32f + band * 41f);
+                Color colour = band == 1 ? VioletColor : PulseColor;
+                ring.startWidth = ring.endWidth = width * (band == 0 ? 1f : .6f);
+                ring.startColor = ring.endColor = Hdr(colour, 1f);
+                SetCircle(ringPoints, center, rotation, size * (band == 2 ? .55f : 1f) * pulse);
+                ring.SetPositions(ringPoints);
+            }
+
+            if (whine)
+            {
+                whine.pitch = Mathf.Lerp(.8f, 2f, time);
+                whine.volume = .3f * time;
+            }
+            if (focus)
+            {
+                field.transform.position = center + Vector3.up * .045f;
+                focus.intensity = Mathf.Lerp(.5f, 3.8f, time);
             }
         }
 
@@ -196,6 +313,110 @@ namespace FarAwayHome.Gameplay
         {
             if (field) Destroy(field);
             field = null;
+            rings = null;
+            whine = null;
+        }
+
+        static void Shockwave(Vector3 center, float maxRadius, Color color, float duration, float width)
+        {
+            if (!EnsureMaterials()) return;
+            LineRenderer ring = null;
+            var points = new Vector3[Segments];
+            var fx = PinprickPulseFX.Spawn("Pinprick shockwave", duration, t =>
+            {
+                if (!ring) return;
+                float eased = 1f - (1f - t) * (1f - t);
+                float fade = 1f - t;
+                SetCircle(points, center, Quaternion.identity, Mathf.Lerp(.08f, maxRadius, eased));
+                ring.SetPositions(points);
+                ring.startWidth = ring.endWidth = width * fade;
+                ring.startColor = ring.endColor = Hdr(color, fade);
+            });
+            ring = NewLine(fx.transform, beamMaterial, Segments, true);
+        }
+
+        static void SetCircle(Vector3[] points, Vector3 center, Quaternion rotation, float radius)
+        {
+            for (int i = 0; i < points.Length; i++)
+            {
+                float angle = 2f * Mathf.PI * i / points.Length;
+                points[i] = center + rotation * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+            }
+        }
+
+        static Color Hdr(Color c, float alpha) => new(c.r * Bloom, c.g * Bloom, c.b * Bloom, alpha);
+
+        static LineRenderer NewLine(Transform parent, Material material, int count, bool loop)
+        {
+            var line = new GameObject("Pinprick line").AddComponent<LineRenderer>();
+            line.transform.SetParent(parent, false);
+            line.sharedMaterial = material;
+            line.useWorldSpace = true;
+            line.positionCount = count;
+            line.loop = loop;
+            line.numCapVertices = 4;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            return line;
+        }
+
+        static bool EnsureMaterials()
+        {
+            if (fieldMaterial && beamMaterial) return true;
+            // Shader.Find is cached here once; avoid it in per-shot code. Make sure the shader
+            // is included in the build (Always Included Shaders or a material reference).
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            if (!shader) return false;
+            fieldMaterial = MakeAdditive(shader, "Pinprick field");
+            beamMaterial = MakeAdditive(shader, "Pinprick beam");
+            return true;
+        }
+
+        static Material MakeAdditive(Shader shader, string name)
+        {
+            var material = new Material(shader)
+            {
+                name = name,
+                hideFlags = HideFlags.DontSave,
+                renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent
+            };
+            if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
+            if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 2f);
+            if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+            if (material.HasProperty("_SrcBlend") && material.HasProperty("_DstBlend"))
+            {
+                material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+                material.SetOverrideTag("RenderType", "Transparent");
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+            return material;
+        }
+    }
+
+    /// <summary>
+    /// Tiny lifetime driver for transient pulse visuals. Calls step(0..1) each frame, then destroys itself.
+    /// Child renderers and lights live under this object, so they are cleaned up with it.
+    /// </summary>
+    internal sealed class PinprickPulseFX : MonoBehaviour
+    {
+        float duration, started;
+        System.Action<float> step;
+
+        internal static PinprickPulseFX Spawn(string name, float duration, System.Action<float> step)
+        {
+            var fx = new GameObject(name).AddComponent<PinprickPulseFX>();
+            fx.duration = duration;
+            fx.started = Time.time;
+            fx.step = step;
+            return fx;
+        }
+
+        void Update()
+        {
+            float t = Mathf.Clamp01((Time.time - started) / duration);
+            step?.Invoke(t);
+            if (t >= 1f) Destroy(gameObject);
         }
     }
 }

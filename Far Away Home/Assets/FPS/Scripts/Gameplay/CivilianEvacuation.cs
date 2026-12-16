@@ -11,7 +11,6 @@ namespace FarAwayHome.Gameplay
         const float RunningSpeed = 4.5f;
         static readonly Dictionary<Transform, Escape> Active = new();
         static readonly List<Transform> Expired = new();
-        static AudioClip maleCry, femaleCry;
         static float nextCry;
         static readonly float[] ExitAngles = { 0f, -32f, 32f, -67f, 67f, -100f, 100f };
 
@@ -19,7 +18,7 @@ namespace FarAwayHome.Gameplay
         {
             public Vector3 threat, destination;
             public float expires, nextRoute, originalSpeed;
-            public bool hasDestination, destinationHasCover, hiding, changedSpeed, cried, female;
+            public bool hasDestination, destinationHasCover, hiding, changedSpeed, cried;
             public float cryAt;
             public NavMeshAgent agent;
             public readonly NavMeshPath path = new();
@@ -33,7 +32,7 @@ namespace FarAwayHome.Gameplay
             nextCry = 0f;
         }
 
-        internal static void RaiseAlarm(IReadOnlyList<Vector3> threats, float radius)
+        internal static void RaiseAlarm(IReadOnlyList<Vector3> threats, float radius, float duration = 30f)
         {
             float limit = radius * radius;
             Expired.Clear();
@@ -47,19 +46,18 @@ namespace FarAwayHome.Gameplay
             }
 
             foreach (var resident in Object.FindObjectsByType<Social.SocialResidentActor>())
-                TryAlert(resident, resident.GetComponent<Social.SocialIdentity>()?.Female == true);
+                TryAlert(resident);
             foreach (var walker in Object.FindObjectsByType<MeridianStreetWalker>())
-                TryAlert(walker, (walker.GetEntityId().GetHashCode() & 1) == 0);
+                TryAlert(walker);
             foreach (var civilian in Object.FindObjectsByType<MarsUmaCivilian>())
                 if (!civilian.GetComponent<Social.SocialResidentActor>() &&
-                    !civilian.GetComponent<FAHLivingWorldAgent>()) TryAlert(civilian, civilian.DialogueFemale);
+                    !civilian.GetComponent<FAHLivingWorldAgent>()) TryAlert(civilian);
             foreach (var walker in Object.FindObjectsByType<FAHLivingWorldAgent>())
-                if (!walker.GetComponent<Social.SocialResidentActor>()) TryAlert(walker, (walker.GetEntityId().GetHashCode() & 1) == 0);
+                if (!walker.GetComponent<Social.SocialResidentActor>()) TryAlert(walker);
 
-            void TryAlert(MonoBehaviour actor, bool female)
+            void TryAlert(MonoBehaviour actor)
             {
-                if (!actor || !actor.isActiveAndEnabled ||
-
+                if (!actor || !actor.isActiveAndEnabled || MarsInvasion.ResidentTakingSide(actor.transform) ||
                     actor.GetComponentInParent<MainHubFemaleSoldierCompanion>() ||
                     actor.GetComponentInParent<RecruitedCompanionOrigin>()) return;
                 var health = actor.GetComponent<Health>();
@@ -78,10 +76,10 @@ namespace FarAwayHome.Gameplay
                 if (!inRange) return;
                 if (!Active.TryGetValue(actor.transform, out var state))
                 {
-                    Active[actor.transform] = state = new Escape { female = female, cryAt = Time.time + Random.Range(.035f,.75f) };
+                    Active[actor.transform] = state = new Escape { cryAt = Time.time + Random.Range(.035f,.75f) };
                 }
                 state.threat = threat;
-                state.expires = Time.time + 30f;
+                state.expires = Mathf.Max(state.expires, Time.time + duration);
             }
         }
 
@@ -93,7 +91,7 @@ namespace FarAwayHome.Gameplay
             speed = 0f;
             if (!Active.TryGetValue(actor, out var state)) return false;
             bool onNav = agent && agent.isActiveAndEnabled && agent.isOnNavMesh;
-            if (Time.time >= state.expires)
+            if (Time.time >= state.expires || MarsInvasion.ResidentTakingSide(actor))
             {
                 if (onNav)
                 {
@@ -110,9 +108,9 @@ namespace FarAwayHome.Gameplay
                 var view = Camera.main;
                 if (view && (view.transform.position - actor.position).sqrMagnitude < 40f * 40f)
                 {
-                    var clip = Cry(state.female);
-                    if (clip) AudioSource.PlayClipAtPoint(clip, actor.position + Vector3.up * 1.45f, .78f);
-                    nextCry = Time.time + .38f;
+                    if (actor.TryGetComponent<CivilianMedicalResponse>(out var civilian))
+                        NpcReactionNotes.PlayVoice(civilian, "cry", .8f);
+                    nextCry = Time.time + 1.2f;
                     state.cried = true;
                 }
             }
@@ -208,14 +206,5 @@ namespace FarAwayHome.Gameplay
             state.hasDestination = true;
         }
 
-        static AudioClip Cry(bool female)
-        {
-            var cached = female ? femaleCry : maleCry;
-            if (cached) return cached;
-            cached = Resources.Load<AudioClip>(female ? "InvasionDialogue/civilian_female_alarm" : "InvasionDialogue/civilian_male_alarm");
-            if (female) femaleCry = cached;
-            else maleCry = cached;
-            return cached;
-        }
     }
 }

@@ -23,7 +23,7 @@ namespace Unity.FPS.Game
             Collider[] affectedColliders = Physics.OverlapSphere(center, AreaOfEffectDistance, layers, interaction);
             foreach (var coll in affectedColliders)
             {
-                Damageable damageable = coll.GetComponent<Damageable>();
+                Damageable damageable = coll.GetComponentInParent<Damageable>();
                 if (damageable)
                 {
                     Health health = damageable.GetComponentInParent<Health>();

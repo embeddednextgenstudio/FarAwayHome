@@ -91,6 +91,7 @@ namespace Unity.FPS.Gameplay
             || FarAwayHome.Gameplay.AnimeStoryPlayback.IsActive
             || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
             || FarAwayHome.Gameplay.MarsInvasion.CapturesInput
+            || FarAwayHome.Gameplay.OrbitalPrisonWalkthrough.NegotiationCapturesInput
             || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
             || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive

@@ -187,7 +187,8 @@ namespace FarAwayHome.Gameplay
                     else
                     {
                         active++;
-                        if (distance > replacementDistance && !InCrowdView(camera, position))
+                        if (distance > replacementDistance && !InCrowdView(camera, position) &&
+                            !CivilianMedicalResponse.IsDowned(resident.Instance.transform))
                         {
                             replace = resident;
                             replacementDistance = distance;

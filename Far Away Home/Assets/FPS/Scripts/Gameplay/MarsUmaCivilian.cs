@@ -205,6 +205,7 @@ namespace FarAwayHome.Gameplay
 
         void Start()
         {
+            CivilianMedicalResponse.Attach(gameObject);
             if (PassiveDialogue) return;
             random = new System.Random(RandomOffset);
             if (Home == Vector3.zero) Home = transform.position;

@@ -39,6 +39,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if(ManagedByCarrier||!Female||recruited)return;
+            if(CivilianMedicalResponse.IsDowned(transform)){prompt=false;return;}
             if(Time.timeScale<=0||HomeCompanionComputer.CapturesInput||PhotoMode.CapturesInput||
                 FieldTerminal.CapturesInput||Social.SocialWorld.CapturesInput)
             {
@@ -60,7 +61,7 @@ namespace FarAwayHome.Gameplay
 
         public CompanionBedSleep Recruit()
         {
-            if(recruited||!Female||!HomeTemplate||!CompanionController)return null;
+            if(recruited||!Female||!HomeTemplate||!CompanionController||CivilianMedicalResponse.IsDowned(transform))return null;
             if(!CompanionRecruitmentRules.CanJoin(this,restoring,out var refusal))
             {
                 if(!restoring){response=ResidentId+": "+refusal;responseUntil=Time.unscaledTime+6;Social.SocialWorld.Instance?.Subtitle(response,6);}
