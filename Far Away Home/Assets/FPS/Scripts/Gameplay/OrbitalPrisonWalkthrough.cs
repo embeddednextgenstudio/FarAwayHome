@@ -85,7 +85,16 @@ namespace FarAwayHome.Gameplay
             }
 
 
+            // The GameManager also contains a HUD whose Awake binds the player and weapons.
+            // Spawn the player first, then register it with the newly instantiated actor manager.
+            var instance = Instantiate(PlayerPrefab, transform.position, transform.rotation);
+            player = instance.GetComponent<PlayerCharacterController>();
+            motor = instance.GetComponent<CharacterController>();
+            input = instance.GetComponent<PlayerInputHandler>();
+            weapons = instance.GetComponent<PlayerWeaponsManager>();
             gameplayManager = Instantiate(GameManagerPrefab);
+            var actors = gameplayManager.GetComponent<ActorsManager>();
+            if (actors) actors.SetPlayer(instance);
             foreach (var source in gameplayManager.GetComponentsInChildren<AudioSource>(true))
             {
                 if (source.resource is not AudioClip ambience || ambience.name != "Wind Ambience") continue;
@@ -97,11 +106,6 @@ namespace FarAwayHome.Gameplay
             if (!FindAnyObjectByType<EventSystem>())
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-            var instance = Instantiate(PlayerPrefab, transform.position, transform.rotation);
-            player = instance.GetComponent<PlayerCharacterController>();
-            motor = instance.GetComponent<CharacterController>();
-            input = instance.GetComponent<PlayerInputHandler>();
-            weapons = instance.GetComponent<PlayerWeaponsManager>();
             var health = instance.GetComponent<Health>();
             health.MaxHealth = Mathf.Max(health.MaxHealth, 500f);
             health.Restore(health.MaxHealth);
@@ -117,7 +121,8 @@ namespace FarAwayHome.Gameplay
                 terminal.Player = player;
                 terminal.PrisonPreviewMenu = true;
             }
-            gameplayHud = Instantiate(HudPrefab);
+            var existingHud = gameplayManager.transform.Find("GameHUD");
+            gameplayHud = existingHud ? existingHud.gameObject : Instantiate(HudPrefab);
             BuildPrisonEncounters();
             StartCoroutine(EquipPrisonLoadout());
         }

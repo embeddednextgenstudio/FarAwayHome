@@ -61,6 +61,7 @@ namespace FarAwayHome.Gameplay
         readonly Dictionary<Material, Material> prisonArmor = new();
         PenalColonyCast prisonCast;
         Transform prisonObjects, intakeGate, kai, kaiGate, kaiReader;
+        GameObject prisonMaximus;
         readonly Dictionary<Transform, PrisonSection> prisonCellGates = new();
         readonly HashSet<Transform> openingPrisonGates = new();
         readonly List<Transform> evacuees = new();
@@ -114,6 +115,7 @@ namespace FarAwayHome.Gameplay
             prisonObjects = PrisonObject("Prison encounter dressing", prison.transform, Vector3.zero);
             DressPrisonOrbit(prison.transform.Find("01 Docking bay"));
             prisonCast = Resources.Load<PenalColonyCast>("PenalColonyCast");
+            PreparePrisonMaximus();
             prisonLatch = Resources.Load<AudioClip>("FAHSoundFX/PrisonLatch");
             MountPrisonSigns(prison.transform);
             cameraLens = PrisonMaterial("Camera optic", new Color(.22f, .8f, .90f), true);
@@ -596,9 +598,10 @@ namespace FarAwayHome.Gameplay
             foreach (var unit in prisonSecurity)
             {
                 if (unit.Destroyed || unit.Defected) continue;
-                if (unit.MuzzleFlash) unit.MuzzleFlash.enabled = Time.time < unit.FlashUntil;
-                if (unit.Tracer) unit.Tracer.enabled = Time.time < unit.FlashUntil;
-                if (PrisonSecurityStoodDown || SecurityDeviceOffline(unit)) continue;
+                bool online = !PrisonSecurityStoodDown && !SecurityDeviceOffline(unit);
+                if (unit.MuzzleFlash) unit.MuzzleFlash.enabled = online && Time.time < unit.FlashUntil;
+                if (unit.Tracer) unit.Tracer.enabled = online && Time.time < unit.FlashUntil;
+                if (!online) continue;
                 if (PinprickCompression.IsCompressing(unit.Body.gameObject)) continue;
                 bool guard = unit.Kind == SecurityKind.Guard;
                 if (unit.Kind == SecurityKind.Camera)
@@ -875,6 +878,11 @@ namespace FarAwayHome.Gameplay
             bool weaponView = weapons.WeaponCamera && weapons.WeaponCamera.enabled;
             bool weaponInput = weapons.enabled;
             var maxime = PrisonObject("Maxime · boarding sequence", prisonObjects, new Vector3(4.4f, 0, -26.1f));
+            var boardingFill = PrisonObject("Boarding portrait fill", maxime, new Vector3(.35f, 1.8f, 1.5f)).gameObject.AddComponent<Light>();
+            boardingFill.type = LightType.Point;
+            boardingFill.color = new Color(.78f, .86f, 1f);
+            boardingFill.range = 4f;
+            boardingFill.intensity = 1.7f;
             var model = prisonCast && prisonCast.Mara ? Instantiate(prisonCast.Mara, maxime, false) : null;
             PenalColonyActor motion = null;
             Animator maximeRig = null;
@@ -904,9 +912,11 @@ namespace FarAwayHome.Gameplay
                     PrisonPoint(new Vector3(-7.3f, 5.0f, -25)), PrisonPoint(new Vector3(0, 1.5f, -16)), 1.85f);
                 if (skipArrival) yield break;
                 if (motion) motion.SetLocomotion(1.2f);
-                yield return PrisonArrivalShot(view, PrisonPoint(new Vector3(5.1f, 1.38f, -25.6f)),
-                    PrisonPoint(new Vector3(6.7f, 1.28f, -21.2f)), PrisonPoint(new Vector3(5.1f, 1.23f, -24.4f)),
-                    2.55f, maxime, PrisonPoint(new Vector3(5.2f, 0, -23.15f)));
+                Vector3 boardingStart = maxime.position;
+                Vector3 boardingEnd = PrisonPoint(new Vector3(5.2f, 0, -23.15f));
+                yield return PrisonArrivalShot(view, boardingStart + new Vector3(2.35f, 1.42f, 3.25f),
+                    boardingEnd + new Vector3(2.15f, 1.48f, 2.8f), boardingStart + Vector3.up * 1.13f,
+                    2.55f, maxime, boardingEnd, trackActor: true);
                 if(skipArrival)yield break;
                 if (motion) motion.Hold();
                 yield return PrisonArrivalShot(view,PrisonPoint(new Vector3(3.35f,1.2f,-20.4f)),
@@ -977,6 +987,34 @@ namespace FarAwayHome.Gameplay
 
         bool skipArrival;
 
+        void PreparePrisonMaximus()
+        {
+            var prefab = CarrierSuiteConversation.ResolveMaximusAvatar(player);
+            if (!prefab) return;
+            prisonMaximus = Instantiate(prefab, prisonObjects, false);
+            prisonMaximus.name = "Maximus · cinematic avatar";
+            PreparePrisonFilmModel(prisonMaximus);
+            MaximusDialogueIdle.Attach(prisonMaximus);
+            ParkPrisonMaximus();
+        }
+
+        void ParkPrisonMaximus()
+        {
+            if (!prisonMaximus || !prisonObjects) return;
+            prisonMaximus.transform.SetParent(prisonObjects, false);
+            prisonMaximus.transform.SetLocalPositionAndRotation(new Vector3(1500, 1300, -1800), Quaternion.identity);
+            var rig = prisonMaximus.GetComponentInChildren<Animator>(true);
+            if (rig) rig.enabled = true;
+        }
+
+        static Animator CinematicHumanRig(GameObject actor)
+        {
+            if (!actor) return null;
+            foreach (var rig in actor.GetComponentsInChildren<Animator>(true))
+                if (rig.avatar && rig.avatar.isValid && rig.isHuman) return rig;
+            return null;
+        }
+
         IEnumerator PlayPrisonApproach(Transform view)
         {
             var stage = PrisonObject("Orbital approach set", prisonObjects, new Vector3(0, 1450, -2350));
@@ -987,10 +1025,8 @@ namespace FarAwayHome.Gameplay
             BuildOrbitalTraffic(stage,earth,moon);
             var fighter = PlayerJet.LoadPrefab();
             var cockpit = Resources.Load<GameObject>("WorldAdditions/invasion-wasp-cockpit");
-            var pilotAsset = InvasionTransportAsset.LoadTandem();
             var center = stage.position;
-            var maximsCockpit = BuildPrisonPilotSet(stage, cockpit,
-                pilotAsset ? pilotAsset.MountedPlayerAvatar : null, false);
+            var maximsCockpit = BuildPrisonPilotSet(stage, cockpit, prisonMaximus, false);
             var maximesCockpit = BuildPrisonPilotSet(stage, cockpit,
                 prisonCast ? prisonCast.Mara : null, true);
             Camera camera = view.GetComponent<Camera>();
@@ -1064,22 +1100,23 @@ namespace FarAwayHome.Gameplay
                 PreparePrisonFilmModel(shell);
                 shell.transform.localPosition = Vector3.up * 1.04f;
             }
-            var portrait = pilot ? Instantiate(pilot, set, false) : null;
-            if (portrait)
+            var portrait = isMaxime && pilot ? Instantiate(pilot, set, false) : pilot;
+            if (portrait && isMaxime)
             {
                 PreparePrisonFilmModel(portrait);
-                if (!isMaxime) MaximusDialogueIdle.Attach(portrait);
             }
             var light = PrisonObject("Instrument fill", set, new Vector3(.35f, 2.05f, .8f)).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(.53f, .78f, 1f);
-            light.intensity = 2.1f;
+            light.intensity = isMaxime ? 1.4f : .52f;
             light.range = 4;
             var rim = PrisonObject("Instrument rim", set, new Vector3(-.6f, 1.9f, -.3f)).gameObject.AddComponent<Light>();
             rim.type = LightType.Point;
             rim.color = new Color(1f, .52f, .23f);
-            rim.intensity = 1.45f;
+            rim.intensity = isMaxime ? .9f : .42f;
             rim.range = 3;
+            // Each portrait has its own nearby planets. Only its active set should be rendered.
+            set.gameObject.SetActive(false);
             return (set, portrait);
         }
 
@@ -1087,8 +1124,23 @@ namespace FarAwayHome.Gameplay
             string line, float duration, string recording = null)
         {
             var (set, portrait) = cockpit;
+            set.gameObject.SetActive(true);
+            if (portrait && !isMaxime)
+            {
+                // UMA builds its skinned model and humanoid avatar asynchronously. The same
+                // already-generated character is reused for every Maximus shot in the mission.
+                float until = Time.unscaledTime + 5f;
+                while (!CinematicHumanRig(portrait) && Time.unscaledTime < until && !skipArrival) yield return null;
+                portrait.transform.SetParent(set, false);
+                portrait.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                PreparePrisonFilmModel(portrait);
+            }
             var parallax=set.GetComponentInChildren<PrisonCockpitParallax>(true);
             if(parallax)parallax.enabled=true;
+            var sunTransform = set.parent.Find("Orbital sunlight");
+            var sun = sunTransform ? sunTransform.GetComponent<Light>() : null;
+            float sunIntensity = sun ? sun.intensity : 0f;
+            if (sun) sun.intensity = isMaxime ? 1.2f : .55f;
             try
             {
                 duration = PrisonDialogue(line, duration, portrait ? portrait.transform : null, recording);
@@ -1114,6 +1166,9 @@ namespace FarAwayHome.Gameplay
             finally
             {
                 if(parallax)parallax.enabled=false;
+                if (sun) sun.intensity = sunIntensity;
+                if (!isMaxime) ParkPrisonMaximus();
+                if (set) set.gameObject.SetActive(false);
                 if (skipArrival && prisonVoice) prisonVoice.Stop();
             }
         }
@@ -1125,7 +1180,15 @@ namespace FarAwayHome.Gameplay
                     script.enabled = false;
             foreach (var col in model.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             foreach (var animator in model.GetComponentsInChildren<Animator>(true))
+            {
                 animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                skin.updateWhenOffscreen = true;
+                skin.forceRenderingOff = false;
+            }
             foreach (var sceneCamera in model.GetComponentsInChildren<Camera>(true)) sceneCamera.enabled = false;
             foreach (var listener in model.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
             foreach (var source in model.GetComponentsInChildren<AudioSource>(true)) source.enabled = false;
@@ -1141,7 +1204,7 @@ namespace FarAwayHome.Gameplay
             UnityEngine.InputSystem.Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
 
         IEnumerator PrisonArrivalShot(Transform camera, Vector3 start, Vector3 end, Vector3 focus, float duration,
-            Transform actor = null, Vector3 destination = default, bool faceTravel = true)
+            Transform actor = null, Vector3 destination = default, bool faceTravel = true, bool trackActor = false)
         {
             Vector3 actorStart = actor ? actor.position : Vector3.zero;
             if (actor && faceTravel && (destination - actorStart).sqrMagnitude > .001f)
@@ -1158,7 +1221,8 @@ namespace FarAwayHome.Gameplay
                 float t = Mathf.Clamp01(elapsed / duration);
                 Vector3 at = Vector3.Lerp(start, end, Mathf.SmoothStep(0f, 1f, t));
                 if (actor) actor.position = Vector3.Lerp(actorStart, destination, t);
-                camera.SetPositionAndRotation(at, Quaternion.LookRotation(focus - at));
+                Vector3 lookAt = trackActor && actor ? focus + actor.position - actorStart : focus;
+                camera.SetPositionAndRotation(at, Quaternion.LookRotation(lookAt - at));
                 yield return null;
             }
         }
@@ -1191,12 +1255,13 @@ namespace FarAwayHome.Gameplay
             Transform scanHead = null;
             CompanionRinseMotion.Limb scanArm = null;
             LineRenderer scanBeam = null;
-            var pilotAsset=InvasionTransportAsset.LoadTandem();
-            if(pilotAsset && pilotAsset.MountedPlayerAvatar)
+            if(prisonMaximus)
             {
-                scanMaximus=Instantiate(pilotAsset.MountedPlayerAvatar,prisonObjects,false);
+                scanMaximus=prisonMaximus;
+                float readyUntil=Time.unscaledTime+5f;
+                while (!CinematicHumanRig(scanMaximus) && Time.unscaledTime<readyUntil) yield return null;
                 PreparePrisonFilmModel(scanMaximus);
-                var scanRig=scanMaximus.GetComponentInChildren<Animator>();
+                var scanRig=CinematicHumanRig(scanMaximus);
                 if(scanRig && scanRig.avatar && scanRig.avatar.isValid && scanRig.isHuman)
                 {
                     if(!scanRig.hasTransformHierarchy)AnimatorUtility.DeoptimizeTransformHierarchy(scanRig.gameObject);
@@ -1210,7 +1275,7 @@ namespace FarAwayHome.Gameplay
                 }
                 if(!scanHead || scanArm==null || !scanArm.End.Bone)
                 {
-                    Destroy(scanMaximus);scanMaximus=null;
+                    ParkPrisonMaximus();scanMaximus=null;
                 }
             }
             if (!scanMaximus && PrisonHandsPrefab)
@@ -1244,6 +1309,7 @@ namespace FarAwayHome.Gameplay
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = false;
                 if (weapons.WeaponCamera) weapons.WeaponCamera.enabled = false;
+                if (ReviewLight) ReviewLight.enabled = false;
                 Vector3 reader = kaiReader.position + Vector3.back * .16f;
                 Vector3 wide = reader + new Vector3(-.72f, .08f, -.71f);
                 Vector3 close = reader + new Vector3(-.38f, .12f, -.56f);
@@ -1252,9 +1318,11 @@ namespace FarAwayHome.Gameplay
                 if(scanMaximus)
                 {
                     scanMaximus.transform.rotation=Quaternion.LookRotation(Vector3.forward);
-                    scanMaximus.transform.position+=held-Vector3.forward*.12f-scanHead.position;
-                    wide=reader+new Vector3(-1.18f,.15f,-.48f);
-                    close=reader+new Vector3(-.52f,.10f,-.25f);
+                    scanMaximus.transform.position += reader + new Vector3(-.10f, .13f, -.75f) - scanHead.position;
+                    held = scanHead.position + new Vector3(.13f, -.10f, .25f);
+                    wide = reader + new Vector3(1.38f, .08f, -.58f);
+                    close = reader + new Vector3(1.10f, .11f, -.47f);
+                    portraitLight.intensity = .75f;
                 }
                 float scanDuration=PrisonDialogue("Maximus: Let's hope this still reads.", 3.4f, scanMaximus?scanMaximus.transform:null);
                 scanBeam=PrisonObject("Biometric scan ray",kaiReader,Vector3.zero).gameObject.AddComponent<LineRenderer>();
@@ -1265,32 +1333,33 @@ namespace FarAwayHome.Gameplay
                 {
                     elapsed += Time.unscaledDeltaTime;
                     Vector3 lens = Vector3.Lerp(wide, close, Mathf.SmoothStep(0f, 1f, elapsed / 2.3f));
-                    view.SetPositionAndRotation(lens, Quaternion.LookRotation(Vector3.Lerp(held, reader,
-                        Mathf.SmoothStep(0f, 1f, elapsed / 1.8f)) - lens));
-                    eye.position = Vector3.Lerp(held, scanMaximus?reader+Vector3.back*.32f:cradle, Mathf.SmoothStep(0f, 1f, (elapsed - .38f) / 1.25f));
+                    Vector3 scanFocus = scanMaximus ? Vector3.Lerp(scanHead.position, reader, .48f) + Vector3.down * .14f :
+                        Vector3.Lerp(held, reader, Mathf.SmoothStep(0f, 1f, elapsed / 1.8f));
+                    view.SetPositionAndRotation(lens, Quaternion.LookRotation(scanFocus - lens));
+                    eye.position = Vector3.Lerp(held, scanMaximus?reader+Vector3.back*.26f:cradle, Mathf.SmoothStep(0f, 1f, (elapsed - .38f) / 1.25f));
                     eye.rotation = Quaternion.LookRotation(Vector3.Slerp(lens - eye.position, Vector3.forward,
                         Mathf.SmoothStep(0f, 1f, (elapsed - .65f) / 1.05f)));
                     if(scanMaximus && scanArm!=null)
                     {
                         scanArm.Restore();
-                        scanArm.Reach(eye.position-Vector3.up*.032f-Vector3.forward*.022f,
+                        var grip = Vector3.up*.042f+Vector3.forward*.02f;
+                        scanArm.Reach(eye.position-grip,
                             Vector3.down+Vector3.right*.45f,true);
+                        eye.position = scanArm.End.Bone.position + grip;
                         scanBeam.enabled=elapsed>1.3f;
                         if(scanBeam.enabled){scanBeam.SetPosition(0,reader);scanBeam.SetPosition(1,eye.position);}
                     }
                     else if (hands)
                     {
                         Vector3 right = eye.position - view.up * .043f - view.forward * .026f;
-                        Vector3 release = right + view.right * .12f - view.up * .20f;
-                        right = Vector3.Lerp(right, release, Mathf.SmoothStep(0f, 1f, (elapsed - 1.75f) / .70f));
                         Vector3 left = reader - view.right * .16f - view.up * .14f;
-                        hands.PoseGrabInteraction(left, right, false, elapsed < 1.86f);
+                        hands.PoseGrabInteraction(left, right, false, true);
                     }
-                    if (elapsed > 1.72f) scanner.intensity = 3 + Mathf.PingPong(elapsed * 8f, 4f);
+                    if (elapsed > 1.72f) scanner.intensity = .7f + Mathf.PingPong(elapsed * 3f, .8f);
                     yield return null;
                 }
                 if (hands) hands.HideInteraction();
-                if(scanMaximus)scanMaximus.SetActive(false);
+                if(scanMaximus)ParkPrisonMaximus();
                 Destroy(scanBeam.gameObject);
                 eye.gameObject.SetActive(false);
                 scanner.color = Color.green;
@@ -1339,7 +1408,7 @@ namespace FarAwayHome.Gameplay
             finally
             {
                 if (scanBeam) Destroy(scanBeam.gameObject);
-                if (scanMaximus) Destroy(scanMaximus);
+                if (scanMaximus) ParkPrisonMaximus();
                 if (hands) Destroy(hands.gameObject);
                 if (ReviewLight) ReviewLight.enabled = nightVision;
                 Destroy(portraitLight.gameObject);
@@ -1509,6 +1578,9 @@ namespace FarAwayHome.Gameplay
                 while (actor && (actor.position - target).sqrMagnitude > .002f)
                 {
                     Vector3 flat = Vector3.ProjectOnPlane(target - actor.position, Vector3.up);
+                    // A grounded actor may be a few centimetres above the authored waypoint.
+                    // Repeatedly snapping to the same floor height must not stall evacuation.
+                    if (flat.sqrMagnitude <= .002f && Mathf.Abs(target.y - actor.position.y) < .15f) break;
                     if (flat.sqrMagnitude > .001f)
                         actor.rotation = Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(flat),
                             580f * Time.deltaTime);
@@ -1537,14 +1609,15 @@ namespace FarAwayHome.Gameplay
             bool oldWeaponView = weapons.WeaponCamera && weapons.WeaponCamera.enabled;
             Transform exterior = null;
             var boardingShutter = rescueDock;
-            var pilotAsset = InvasionTransportAsset.LoadTandem();
             var boardMaximus = PrisonObject("Maximus · extraction", boardingShutter, Vector3.zero);
             boardMaximus.position = PrisonPoint(new Vector3(6.7f, 0, -22.8f));
-            if (pilotAsset && pilotAsset.MountedPlayerAvatar)
+            if (prisonMaximus)
             {
-                var model = Instantiate(pilotAsset.MountedPlayerAvatar, boardMaximus, false);
+                var model = prisonMaximus;
+                model.transform.SetParent(boardMaximus, false);
+                model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 PreparePrisonFilmModel(model);
-                var rig = model.GetComponentInChildren<Animator>();
+                var rig = CinematicHumanRig(model);
                 if (rig && rig.isHuman && prisonCast)
                     boardMaximus.gameObject.AddComponent<PenalColonyActor>().Bind(rig,
                         prisonCast.CivilianIdle, prisonCast.CivilianWalk, prisonCast.Footstep);
@@ -1646,6 +1719,7 @@ namespace FarAwayHome.Gameplay
                         if (extractionMaxime.TryGetComponent<PenalColonyActor>(out var motion)) motion.Hold();
                     }
                 }
+                if (!extractionComplete) ParkPrisonMaximus();
                 if (boardMaximus) Destroy(boardMaximus.gameObject);
                 if (exterior) Destroy(exterior.gameObject);
                 view.SetLocalPositionAndRotation(oldPosition, extractionComplete ? Quaternion.identity : oldRotation);
@@ -2615,7 +2689,7 @@ namespace FarAwayHome.Gameplay
             if (!player) return;
             DrawNegotiationChoices();
             DrawSecurityTerminal();
-            if (terminalOpen) return;
+            if (terminalOpen || negotiationChoice.HasValue) return;
             if (!scanning && !extractionComplete && input && !PhotoMode.IsActive)
                 foreach (var sheet in prisonPosterPickups)
                     if (sheet && sheet.gameObject.activeInHierarchy && input.OwnsContextInteraction(sheet))

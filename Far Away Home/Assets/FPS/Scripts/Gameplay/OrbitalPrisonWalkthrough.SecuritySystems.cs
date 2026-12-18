@@ -20,18 +20,20 @@ namespace FarAwayHome.Gameplay
         readonly HashSet<Transform> evacuationStarted = new();
         bool camerasOffline, turretsOffline, biometricOverride, eyeRecovered;
         bool terminalOpen, terminalPlayerEnabled, terminalWeaponEnabled;
+        bool terminalHudVisible, terminalWeaponView;
         CursorLockMode terminalCursor;
         bool terminalCursorVisible;
         int terminalCamera, terminalSelection;
         Camera surveillanceView;
         RenderTexture surveillanceFeed;
+        Material tabletScreen;
         float terminalOpenedAt;
 
         CellSecurity InstallCellSecurity(Transform gate, float width, float height)
         {
             var state = new CellSecurity { Gate = gate };
             cellSecurity.Add(gate, state);
-            var node = PrisonObject("Laser power node", gate, new Vector3(0, height - .18f, -.19f));
+            var node = PrisonObject("Laser power node", gate, new Vector3(0, height - .18f, -.38f));
             state.Emitter = node;
             var receiver = PrisonShape(node, "Recessed power ring", PrimitiveType.Cylinder, Vector3.zero,
                 new Vector3(.28f, .055f, .28f), bars);
@@ -48,7 +50,7 @@ namespace FarAwayHome.Gameplay
             for (int i = 1; i < 6; i++)
             {
                 var beam = PrisonShape(gate, "Containment field " + i, PrimitiveType.Cube,
-                    new Vector3(0, height * i / 6f, -.11f), new Vector3(width - .06f, .018f, .023f), warning);
+                    new Vector3(0, height * i / 6f, -.26f), new Vector3(width - .06f, .027f, .024f), warning);
                 state.Beams.Add(beam.GetComponent<Renderer>());
             }
             return state;
@@ -65,13 +67,25 @@ namespace FarAwayHome.Gameplay
 
         void BuildPrisonTablet(Transform mount)
         {
+            if (!tabletScreen)
+            {
+                tabletScreen = PrisonMaterial("Tablet dark display glass", new Color(.018f, .095f, .12f));
+                tabletScreen.SetFloat("_Smoothness", .8f);
+            }
             PrisonShape(mount, "Tablet armored bezel", PrimitiveType.Cube, Vector3.zero,
                 new Vector3(.28f, .40f, .105f), bars);
             PrisonShape(mount, "Tablet inset display", PrimitiveType.Cube, new Vector3(0, .025f, -.058f),
-                new Vector3(.232f, .29f, .018f), cameraLens);
+                new Vector3(.232f, .29f, .018f), tabletScreen);
             for (int row = 0; row < 3; row++)
                 PrisonShape(mount, "Numeric status row", PrimitiveType.Cube, new Vector3(0, -.065f + row * .055f, -.073f),
-                    new Vector3(.16f, .018f, .01f), bars);
+                    new Vector3(.16f, .009f, .01f), cameraLens);
+            var caption = PrisonObject("Security screen label", mount, new Vector3(0, .125f, -.072f)).gameObject.AddComponent<TextMesh>();
+            caption.text = "SECURITY";
+            caption.anchor = TextAnchor.MiddleCenter;
+            caption.fontSize = 48;
+            caption.characterSize = .0105f;
+            caption.color = new Color(.6f, .9f, 1f);
+            UsePrisonTextDepth(caption);
             PrisonShape(mount, "Biometric reader", PrimitiveType.Cube, new Vector3(0, -.154f, -.068f),
                 new Vector3(.14f, .06f, .024f), warning);
         }
@@ -109,10 +123,14 @@ namespace FarAwayHome.Gameplay
             terminalOpenedAt = Time.unscaledTime;
             terminalPlayerEnabled = player.enabled;
             terminalWeaponEnabled = weapons.enabled;
+            terminalHudVisible = gameplayHud && gameplayHud.activeSelf;
+            terminalWeaponView = weapons.WeaponCamera && weapons.WeaponCamera.enabled;
             terminalCursor = Cursor.lockState;
             terminalCursorVisible = Cursor.visible;
             player.enabled = false;
             weapons.enabled = false;
+            if (gameplayHud) gameplayHud.SetActive(false);
+            if (weapons.WeaponCamera) weapons.WeaponCamera.enabled = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             if (!surveillanceView)
@@ -148,6 +166,8 @@ namespace FarAwayHome.Gameplay
             if (surveillanceView) surveillanceView.enabled = false;
             if (player) player.enabled = terminalPlayerEnabled;
             if (weapons) weapons.enabled = terminalWeaponEnabled;
+            if (gameplayHud) gameplayHud.SetActive(terminalHudVisible);
+            if (weapons && weapons.WeaponCamera) weapons.WeaponCamera.enabled = terminalWeaponView;
             Cursor.lockState = terminalCursor;
             Cursor.visible = terminalCursorVisible;
         }
@@ -171,43 +191,63 @@ namespace FarAwayHome.Gameplay
         void DrawSecurityTerminal()
         {
             if (!terminalOpen) return;
-            float w = Mathf.Min(Screen.width * .88f, 880), h = Mathf.Min(Screen.height * .87f, 660);
-            GUILayout.BeginArea(new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h), GUI.skin.box);
-            GUILayout.Label("ORBITAL PRISON / NETWORK CONTROL");
+            float w = Mathf.Min(Screen.width * .89f, 1250), h = Mathf.Min(Screen.height * .80f, 690);
+            var panel = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
+            var originalColor = GUI.color;
+            GUI.color = new Color(.035f, .065f, .095f, .98f);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            GUI.color = new Color(.17f, .68f, .87f);
+            GUI.DrawTexture(new Rect(panel.x, panel.y, panel.width, 3f), Texture2D.whiteTexture);
+            GUI.color = originalColor;
+            var title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Clamp((int)(h / 23f), 18, 30), fontStyle = FontStyle.Bold };
+            title.normal.textColor = new Color(.72f, .94f, 1f);
+            var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Clamp((int)(h / 36f), 12, 19) };
+            label.normal.textColor = new Color(.72f, .83f, .9f);
+            var button = new GUIStyle(GUI.skin.button) { fontSize = label.fontSize, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 8, 4, 4) };
+            float row = Mathf.Clamp(h / 13f, 24, 46);
+            GUILayout.BeginArea(new Rect(panel.x + 18f, panel.y + 12f, panel.width - 36f, panel.height - 24f));
+            GUILayout.Label("ORBITAL PRISON / NETWORK CONTROL", title);
+            GUILayout.Label("Security network  •  Local access", label);
+            GUILayout.Space(10f);
             GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical(GUILayout.Width(w * .56f));
-            GUILayout.Label(camerasOffline ? "SURVEILLANCE DISABLED" : "CAMERA " + (terminalCamera + 1));
+            GUILayout.BeginVertical(GUILayout.Width(w * .53f));
+            GUILayout.Label(camerasOffline ? "SURVEILLANCE DISABLED" : "LIVE SURVEILLANCE / CAMERA " + (terminalCamera + 1), label);
             if (surveillanceView && surveillanceView.enabled)
             {
-                var rect = GUILayoutUtility.GetRect(w * .54f, h * .38f);
+                var rect = GUILayoutUtility.GetRect(w * .51f, h * .47f);
                 GUI.DrawTexture(rect, surveillanceFeed, ScaleMode.ScaleToFit);
             }
-            else GUILayout.Box("NO LIVE SIGNAL", GUILayout.Height(h * .38f));
+            else GUILayout.Box("NO LIVE SIGNAL", GUILayout.Height(h * .47f));
             GUILayout.BeginHorizontal();
-            TerminalButton(0,"Previous feed");
-            TerminalButton(1,"Next feed");
+            TerminalButton(0,"Previous feed",button,row);
+            TerminalButton(1,"Next feed",button,row);
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
+            GUILayout.Space(12f);
             GUILayout.BeginVertical();
-            TerminalButton(2,camerasOffline ? "Cameras OFFLINE" : "Disable surveillance");
-            TerminalButton(3,turretsOffline ? "Turrets OFFLINE" : "Disable automated turrets");
-            TerminalButton(4,"Override laser containment");
-            TerminalButton(5,biometricOverride?"Credentials decrypted":"Decrypt access credentials");
-            TerminalButton(6,"Cut main power");
-            GUILayout.Space(18);
-            TerminalButton(7,"Disconnect / Esc / B");
+            GUILayout.Label("SECURITY OVERRIDES", label);
+            TerminalButton(2,camerasOffline ? "Cameras OFFLINE" : "Disable surveillance",button,row);
+            TerminalButton(3,turretsOffline ? "Turrets OFFLINE" : "Disable automated turrets",button,row);
+            TerminalButton(4,"Override laser containment",button,row);
+            TerminalButton(5,biometricOverride?"Credentials decrypted":"Decrypt access credentials",button,row);
+            TerminalButton(6,MainPower && !MainPower.activeSelf ? "Main power OFFLINE" : "Cut main power",button,row);
+            GUILayout.Space(12);
+            TerminalButton(7,"Disconnect / Esc / B",button,row);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
 
-        void TerminalButton(int option,string label)
+        void TerminalButton(int option,string label,GUIStyle style,float height)
         {
-            if(GUILayout.Button((terminalSelection==option?"› ":"  ")+label))
+            var tint = GUI.backgroundColor;
+            if (terminalSelection==option) GUI.backgroundColor = new Color(.35f,.86f,1f);
+            if(GUILayout.Button((terminalSelection==option?"› ":"  ")+label,style,GUILayout.Height(height)))
             {
                 terminalSelection=option;
                 SelectTerminalOption(option);
             }
+            GUI.backgroundColor=tint;
         }
 
         void SelectTerminalOption(int option)
@@ -252,6 +292,7 @@ namespace FarAwayHome.Gameplay
             CloseSecurityTerminal();
             if (surveillanceView) Destroy(surveillanceView.gameObject);
             if (surveillanceFeed) { surveillanceFeed.Release(); Destroy(surveillanceFeed); }
+            if (tabletScreen) Destroy(tabletScreen);
         }
     }
 }

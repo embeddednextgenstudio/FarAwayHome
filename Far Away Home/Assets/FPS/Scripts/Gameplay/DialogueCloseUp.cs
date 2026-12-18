@@ -228,6 +228,15 @@ namespace FarAwayHome.Gameplay
                 ? Vector3.ProjectOnPlane(player.position - subject.position, Vector3.up).normalized
                 : (front + right * .15f).normalized;
             bool prisonConversation = owner is OrbitalPrisonWalkthrough;
+            if (prisonConversation)
+            {
+                // Armored guard avatars can have an unusually low humanoid head pivot.
+                // Use the visible body silhouette as a fallback for the helmet/eyes.
+                float top = float.NegativeInfinity;
+                foreach (var skin in subject.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    if (skin.enabled && !skin.forceRenderingOff) top = Mathf.Max(top, skin.bounds.max.y);
+                if (!float.IsNegativeInfinity(top)) face.y = Mathf.Max(face.y, top - .18f);
+            }
             bool streetConversation = owner is LivingWorld.FAHLivingWorldInteraction && !interacting;
             if (streetConversation)
             {
@@ -264,7 +273,7 @@ namespace FarAwayHome.Gameplay
             Vector3 position = face + direction * Mathf.Lerp(distance, Mathf.Min(distance, nearDistance), lean);
             if (prisonConversation)
             {
-                FramePrisonGuard(position, face, 35f);
+                FramePrisonGuard(position, face, 44f);
                 return;
             }
             if (shoulderTouch && shoulder)
@@ -294,7 +303,7 @@ namespace FarAwayHome.Gameplay
             // Frame the eyes above the dialogue choices at the bottom of the screen.
             Vector3 toFace = face - cameraPosition;
             if (toFace.sqrMagnitude < .001f) return;
-            float pitch = Mathf.Atan(.48f * Mathf.Tan(fov * .5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
+            float pitch = Mathf.Atan(.27f * Mathf.Tan(fov * .5f * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
             Quaternion rotation = Quaternion.LookRotation(toFace, Vector3.up) * Quaternion.Euler(pitch, 0f, 0f);
             view.transform.SetPositionAndRotation(cameraPosition, rotation);
             view.fieldOfView = fov;
