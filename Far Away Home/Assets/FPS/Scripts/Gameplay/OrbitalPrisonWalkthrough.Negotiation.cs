@@ -178,7 +178,8 @@ namespace FarAwayHome.Gameplay
                 if (extractionReady)
                 {
                     var route = PlanPrisonEvacuation(guard.Body);
-                    StartCoroutine(EvacuatePrisoner(route.Actor, route.Waypoints, 2.25f, .65f));
+                    if (evacuationStarted.Add(guard.Body))
+                        StartCoroutine(EvacuatePrisoner(route.Actor, route.Waypoints, 2.25f, .65f));
                 }
                 else if (guard.Section == PrisonSection.Isolation)
                 {

@@ -7,6 +7,7 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
         _Airglow ("Atmospheric rim", Float) = 1
         _NightFill ("Night fill", Float) = 0.17
         _DayGain ("Daylight gain", Float) = 1.18
+        _Storms ("Planetary storms", Float) = 0
         _Phase ("Shadow ramp", Vector) = (-0.23, 0.57, 0, 0)
     }
     SubShader
@@ -25,6 +26,7 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
                 float _Airglow;
                 float _NightFill;
                 float _DayGain;
+                float _Storms;
                 float4 _Phase;
             CBUFFER_END
             struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
@@ -53,11 +55,19 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
                 half3 terrain = lerp(half3(.096,.23,.115), half3(.48,.35,.195), smoothstep(.06,.47,height));
                 half3 surface = lerp(lerp(ocean, terrain, land), half3(.82,.93,1), ice);
                 if (_UseColorMap > .5) surface = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
+                float2 weatherUV = uv*float2(28,15);
+                float wind = _Time.y*.17;
+                float bands=sin(weatherUV.x+sin(weatherUV.y*.5+wind)*2.1-wind)+.63*sin(weatherUV.y*1.78+weatherUV.x*.23);
+                float storm=smoothstep(.35,1.23,bands)*smoothstep(.48,.78,sin(weatherUV.x*.23+weatherUV.y*.43));
+                float lightning=pow(saturate(sin(_Time.y*4.2+floor(weatherUV.x)*7.1+floor(weatherUV.y)*4.3)),28);
+                float filament=pow(saturate(1-abs(sin(weatherUV.x*2.7+sin(weatherUV.y*5)*.8))),9);
+                surface=lerp(surface,half3(.24,.28,.35),storm*_Storms*.82);
                 float3 n = normalize(i.normalWS);
                 float3 view = normalize(GetCameraPositionWS() - i.positionWS);
                 half lit = smoothstep(_Phase.x, _Phase.y, dot(n, normalize(float3(-.72,.44,-.86))));
                 half rim = pow(1-saturate(dot(n,view)), 3.8) * (.22 + .78 * lit);
-                return half4(surface * (_NightFill + _DayGain * lit) + rim * _Airglow * half3(.087,.38,.82), 1);
+                return half4(surface * (_NightFill + _DayGain * lit) + rim * _Airglow * half3(.087,.38,.82)+
+                    half3(.62,.78,1.15)*lightning*filament*storm*_Storms*1.5, 1);
             }
             ENDHLSL
         }

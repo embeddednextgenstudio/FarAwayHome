@@ -240,6 +240,13 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!player) return;
+            TickPrisonGuidance();
+            if (terminalOpen)
+            {
+                if (player.IsDead) { CloseSecurityTerminal(); ResetToDock(); }
+                else TickSecurityTerminal();
+                return;
+            }
             if (player.IsDead || player.transform.position.y < transform.position.y - 12f)
             {
                 ResetToDock();
@@ -265,6 +272,7 @@ namespace FarAwayHome.Gameplay
 
         void ResetToDock()
         {
+            CloseSecurityTerminal();
             DialogueCloseUp.End(this);
             bool died = player.IsDead;
             motor.enabled = false;

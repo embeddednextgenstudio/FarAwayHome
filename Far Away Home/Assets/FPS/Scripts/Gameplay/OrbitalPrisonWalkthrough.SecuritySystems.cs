@@ -1,0 +1,257 @@
+using System.Collections.Generic;
+using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FarAwayHome.Gameplay
+{
+    public sealed partial class OrbitalPrisonWalkthrough
+    {
+        sealed class CellSecurity
+        {
+            public Transform Gate, Emitter;
+            public readonly List<Renderer> Beams = new();
+            public bool Disabled, Hacked;
+        }
+
+        readonly Dictionary<Transform, CellSecurity> cellSecurity = new();
+        readonly Dictionary<Transform, Transform> captiveGates = new();
+        readonly HashSet<Transform> evacuationStarted = new();
+        bool camerasOffline, turretsOffline, biometricOverride, eyeRecovered;
+        bool terminalOpen, terminalPlayerEnabled, terminalWeaponEnabled;
+        CursorLockMode terminalCursor;
+        bool terminalCursorVisible;
+        int terminalCamera, terminalSelection;
+        Camera surveillanceView;
+        RenderTexture surveillanceFeed;
+        float terminalOpenedAt;
+
+        CellSecurity InstallCellSecurity(Transform gate, float width, float height)
+        {
+            var state = new CellSecurity { Gate = gate };
+            cellSecurity.Add(gate, state);
+            var node = PrisonObject("Laser power node", gate, new Vector3(0, height - .18f, -.19f));
+            state.Emitter = node;
+            var receiver = PrisonShape(node, "Recessed power ring", PrimitiveType.Cylinder, Vector3.zero,
+                new Vector3(.28f, .055f, .28f), bars);
+            receiver.localRotation = Quaternion.Euler(90, 0, 0);
+            var core = PrisonShape(node, "Shootable laser relay", PrimitiveType.Sphere, Vector3.forward * -.055f,
+                Vector3.one * .20f, warning);
+            var collider = core.gameObject.AddComponent<SphereCollider>();
+            collider.radius = .55f;
+            var health = core.gameObject.AddComponent<Health>();
+            health.MaxHealth = 18f;
+            health.Restore(18f);
+            core.gameObject.AddComponent<Damageable>();
+            health.OnDie += () => DisableCellLaser(state);
+            for (int i = 1; i < 6; i++)
+            {
+                var beam = PrisonShape(gate, "Containment field " + i, PrimitiveType.Cube,
+                    new Vector3(0, height * i / 6f, -.11f), new Vector3(width - .06f, .018f, .023f), warning);
+                state.Beams.Add(beam.GetComponent<Renderer>());
+            }
+            return state;
+        }
+
+        void DisableCellLaser(CellSecurity state)
+        {
+            if (state.Disabled) return;
+            state.Disabled = true;
+            if (state.Emitter) state.Emitter.gameObject.SetActive(false);
+            foreach (var beam in state.Beams)
+                if (beam) beam.enabled = false;
+        }
+
+        void BuildPrisonTablet(Transform mount)
+        {
+            PrisonShape(mount, "Tablet armored bezel", PrimitiveType.Cube, Vector3.zero,
+                new Vector3(.28f, .40f, .105f), bars);
+            PrisonShape(mount, "Tablet inset display", PrimitiveType.Cube, new Vector3(0, .025f, -.058f),
+                new Vector3(.232f, .29f, .018f), cameraLens);
+            for (int row = 0; row < 3; row++)
+                PrisonShape(mount, "Numeric status row", PrimitiveType.Cube, new Vector3(0, -.065f + row * .055f, -.073f),
+                    new Vector3(.16f, .018f, .01f), bars);
+            PrisonShape(mount, "Biometric reader", PrimitiveType.Cube, new Vector3(0, -.154f, -.068f),
+                new Vector3(.14f, .06f, .024f), warning);
+        }
+
+        bool ValidateCellAccess(Transform gate, PrisonSection section)
+        {
+            if (!prisonKeys.Contains(section)) { PrisonNote(section + " access credential required."); return false; }
+            if (!cellSecurity.TryGetValue(gate, out var state)) return true;
+            if (!state.Disabled)
+            {
+                PrisonNote("Containment laser active. Shoot the relay above the door or disable fields at security control.");
+                return false;
+            }
+            if (!state.Hacked)
+            {
+                state.Hacked = true;
+                if (prisonLatch) AudioSource.PlayClipAtPoint(prisonLatch, gate.position, .35f);
+                PrisonNote("Tablet override accepted. Interact again to open.");
+                return false;
+            }
+            return true;
+        }
+
+        void InstallSecurityTerminal(Transform mount)
+        {
+            if (!mount) return;
+            input.RegisterContextInteraction(mount, mount, "Access prison security network", 2.8f, 65,
+                () => !terminalOpen && !scanning && !extractionComplete, OpenSecurityTerminal, useOnPress: true);
+        }
+
+        void OpenSecurityTerminal()
+        {
+            terminalOpen = true;
+            terminalSelection = 0;
+            terminalOpenedAt = Time.unscaledTime;
+            terminalPlayerEnabled = player.enabled;
+            terminalWeaponEnabled = weapons.enabled;
+            terminalCursor = Cursor.lockState;
+            terminalCursorVisible = Cursor.visible;
+            player.enabled = false;
+            weapons.enabled = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            if (!surveillanceView)
+            {
+                surveillanceView = PrisonObject("Security camera monitor", prisonObjects, Vector3.zero).gameObject.AddComponent<Camera>();
+                surveillanceFeed = new RenderTexture(640, 360, 16, RenderTextureFormat.ARGB32);
+                surveillanceView.targetTexture = surveillanceFeed;
+                surveillanceView.fieldOfView = 72f;
+                surveillanceView.nearClipPlane = .08f;
+                surveillanceView.farClipPlane = 55f;
+                surveillanceView.cullingMask = player.PlayerCamera.cullingMask;
+                surveillanceView.clearFlags = CameraClearFlags.SolidColor;
+                surveillanceView.backgroundColor = Color.black;
+            }
+            RefreshSurveillance();
+        }
+
+        void RefreshSurveillance()
+        {
+            if (!surveillanceView) return;
+            var feeds = prisonSecurity.FindAll(unit => unit.Kind == SecurityKind.Camera && !unit.Destroyed);
+            if (camerasOffline || feeds.Count == 0) { surveillanceView.enabled = false; return; }
+            terminalCamera = (terminalCamera + feeds.Count) % feeds.Count;
+            var sensor = feeds[terminalCamera].Sensor;
+            surveillanceView.transform.SetPositionAndRotation(sensor.position + sensor.forward * .15f, sensor.rotation);
+            surveillanceView.enabled = true;
+        }
+
+        void CloseSecurityTerminal()
+        {
+            if (!terminalOpen) return;
+            terminalOpen = false;
+            if (surveillanceView) surveillanceView.enabled = false;
+            if (player) player.enabled = terminalPlayerEnabled;
+            if (weapons) weapons.enabled = terminalWeaponEnabled;
+            Cursor.lockState = terminalCursor;
+            Cursor.visible = terminalCursorVisible;
+        }
+
+        void TickSecurityTerminal()
+        {
+            if (!terminalOpen) return;
+            RefreshSurveillance();
+            if (Time.unscaledTime - terminalOpenedAt <= .3f) return;
+            var keyboard=Keyboard.current;var pad=Gamepad.current;
+            if(keyboard?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
+            { CloseSecurityTerminal();return; }
+            if(keyboard?.upArrowKey.wasPressedThisFrame==true || pad?.dpad.up.wasPressedThisFrame==true)
+                terminalSelection=(terminalSelection+7)%8;
+            if(keyboard?.downArrowKey.wasPressedThisFrame==true || pad?.dpad.down.wasPressedThisFrame==true)
+                terminalSelection=(terminalSelection+1)%8;
+            if(keyboard?.enterKey.wasPressedThisFrame==true || pad?.buttonSouth.wasPressedThisFrame==true)
+                SelectTerminalOption(terminalSelection);
+        }
+
+        void DrawSecurityTerminal()
+        {
+            if (!terminalOpen) return;
+            float w = Mathf.Min(Screen.width * .88f, 880), h = Mathf.Min(Screen.height * .87f, 660);
+            GUILayout.BeginArea(new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h), GUI.skin.box);
+            GUILayout.Label("ORBITAL PRISON / NETWORK CONTROL");
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(w * .56f));
+            GUILayout.Label(camerasOffline ? "SURVEILLANCE DISABLED" : "CAMERA " + (terminalCamera + 1));
+            if (surveillanceView && surveillanceView.enabled)
+            {
+                var rect = GUILayoutUtility.GetRect(w * .54f, h * .38f);
+                GUI.DrawTexture(rect, surveillanceFeed, ScaleMode.ScaleToFit);
+            }
+            else GUILayout.Box("NO LIVE SIGNAL", GUILayout.Height(h * .38f));
+            GUILayout.BeginHorizontal();
+            TerminalButton(0,"Previous feed");
+            TerminalButton(1,"Next feed");
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+            GUILayout.BeginVertical();
+            TerminalButton(2,camerasOffline ? "Cameras OFFLINE" : "Disable surveillance");
+            TerminalButton(3,turretsOffline ? "Turrets OFFLINE" : "Disable automated turrets");
+            TerminalButton(4,"Override laser containment");
+            TerminalButton(5,biometricOverride?"Credentials decrypted":"Decrypt access credentials");
+            TerminalButton(6,"Cut main power");
+            GUILayout.Space(18);
+            TerminalButton(7,"Disconnect / Esc / B");
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        void TerminalButton(int option,string label)
+        {
+            if(GUILayout.Button((terminalSelection==option?"› ":"  ")+label))
+            {
+                terminalSelection=option;
+                SelectTerminalOption(option);
+            }
+        }
+
+        void SelectTerminalOption(int option)
+        {
+            switch(option)
+            {
+                case 0: terminalCamera--;RefreshSurveillance();break;
+                case 1: terminalCamera++;RefreshSurveillance();break;
+                case 2: ShutdownPrisonDevices(SecurityKind.Camera);break;
+                case 3: ShutdownPrisonDevices(SecurityKind.Turret);break;
+                case 4: foreach(var state in cellSecurity.Values)DisableCellLaser(state);break;
+                case 5:
+                    foreach(PrisonSection section in System.Enum.GetValues(typeof(PrisonSection)))prisonKeys.Add(section);
+                    biometricOverride=true;
+                    OpenPrisonGate(intakeGate);
+                    PrisonNote("Network credentials copied. K-07 biometric override available.");
+                    break;
+                case 6: if(MainPower)MainPower.SetActive(false);break;
+                case 7: CloseSecurityTerminal();break;
+            }
+        }
+
+        void ShutdownPrisonDevices(SecurityKind kind)
+        {
+            if (kind == SecurityKind.Camera) camerasOffline = true;
+            else turretsOffline = true;
+            foreach (var unit in prisonSecurity)
+            {
+                if (unit.Kind != kind) continue;
+                if (unit.Signal) unit.Signal.enabled = false;
+                if (unit.MuzzleFlash) unit.MuzzleFlash.enabled = false;
+                if (unit.Tracer) unit.Tracer.enabled = false;
+            }
+            RefreshSurveillance();
+        }
+
+        bool SecurityDeviceOffline(Security unit) =>
+            unit.Kind == SecurityKind.Camera && camerasOffline || unit.Kind == SecurityKind.Turret && turretsOffline;
+
+        void DisposeSecurityTerminal()
+        {
+            CloseSecurityTerminal();
+            if (surveillanceView) Destroy(surveillanceView.gameObject);
+            if (surveillanceFeed) { surveillanceFeed.Release(); Destroy(surveillanceFeed); }
+        }
+    }
+}

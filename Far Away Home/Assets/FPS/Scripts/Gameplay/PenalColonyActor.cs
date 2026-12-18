@@ -13,6 +13,7 @@ namespace FarAwayHome.Gameplay
         float footstepTimer, motion;
         AudioSource speaker;
         AudioClip footstep;
+        internal float FootstepVolume { get; set; } = .52f;
         Transform hips, leftSole, rightSole;
         internal bool IndependentFeet;
         Transform leftThigh,leftShin,leftFoot,rightThigh,rightShin,rightFoot;
@@ -183,7 +184,7 @@ namespace FarAwayHome.Gameplay
             if (footstepTimer > 0f) return;
             footstepTimer = Mathf.Clamp(.76f / motion, .29f, .85f);
             speaker.pitch = Random.Range(.88f, 1.04f);
-            speaker.PlayOneShot(footstep, .52f);
+            speaker.PlayOneShot(footstep, FootstepVolume);
         }
 
         static void Loop(AnimationClipPlayable clip)
