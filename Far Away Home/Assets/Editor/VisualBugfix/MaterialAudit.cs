@@ -53,7 +53,7 @@ namespace FarAwayHome.Editor.VisualBugfix
             }
             finally { AssetDatabase.StopAssetEditing(); }
             WriteReport(FindInvalid(), Report);
-            Debug.Log($"FAH repaired {repaired} standalone materials. See {Report} for remaining imported materials.");
+            Debug.Log($"FAH repaired {repaired} writable materials. See {Report} for remaining importer-generated materials.");
         }
 
         [MenuItem("Tools/FAH Fix/1 Refine converted effects and foliage")]
@@ -110,8 +110,8 @@ namespace FarAwayHome.Editor.VisualBugfix
             output.AppendLine($"Invalid materials: {invalid.Count}. Scene/prefab containers checked: {containers.Length}.");
             foreach (var e in invalid)
             {
-                output.AppendLine($"\n## {e.Material.name}\n- Asset: `{e.Path}`\n- Shader: `{e.Shader}`\n- Finding: {e.Reason}\n- Standalone editable material: {e.Editable}");
-                foreach (string path in usage[e.Path]) output.AppendLine($"- Used by: `{path}`");
+                output.AppendLine($"\n## {e.Material.name}\n- Asset: `{e.Path}`\n- Shader: `{e.Shader}`\n- Finding: {e.Reason}\n- Editable native material: {e.Editable}");
+                foreach (string path in usage[e.Path]) output.AppendLine($"- Scene/prefab dependency: `{path}`");
                 if (usage[e.Path].Count == 0) output.AppendLine("- No scene/prefab dependency found (may be loaded by code).");
             }
             File.WriteAllText(report, output.ToString());
