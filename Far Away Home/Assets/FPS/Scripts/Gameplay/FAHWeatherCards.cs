@@ -23,7 +23,7 @@ namespace FarAwayHome.Gameplay
             root.transform.SetParent(owner,false);
             fog=new Material(shader); rain=new Material(shader); snow=new Material(shader);
             rain.SetVector("_Motion",new Vector4(2,17,0,1));
-            snow.SetVector("_Motion",new Vector4(.6f,2,0,1));
+            snow.SetVector("_Motion",new Vector4(.6f,2,1,1));
             fogMesh=BuildFog(); rainMesh=BuildPrecipitation(false); snowMesh=BuildPrecipitation(true);
             fogRenderer=Attach("20 fog cards",fogMesh,fog);
             rainRenderer=Attach("Batched rain",rainMesh,rain);
@@ -113,11 +113,12 @@ namespace FarAwayHome.Gameplay
         static Mesh BuildPrecipitation(bool flakes)
         {
             int count=flakes?480:1000;
-            var v=new List<Vector3>();var c=new List<Color>();var uv=new List<Vector2>();var t=new List<int>();
+            var v=new List<Vector3>();var c=new List<Color>();var uv=new List<Vector2>();var corners=new List<Vector2>();var t=new List<int>();
             for(int i=0;i<count;i++)
             {
                 var p=new Vector3(Seq(i,.6180339f)*36-18,Seq(i,.41421356f)*24-12,Seq(i,.7320508f)*36-18);
-                float w=flakes?.045f:.012f,h=flakes?.045f:.24f;
+                float size=flakes?Mathf.Lerp(.022f,.041f,Seq(i,.381966f)):1f;
+                float w=flakes?size:.012f,h=flakes?size:.24f;
                 for(int axis=0;axis<2;axis++)
                 {
                     var right=(axis==0?Vector3.right:Vector3.forward)*w;
@@ -125,11 +126,12 @@ namespace FarAwayHome.Gameplay
                     int n=v.Count;
                     v.Add(p-right-up);v.Add(p+right-up);v.Add(p+right+up);v.Add(p-right+up);
                     for(int j=0;j<4;j++){uv.Add(new Vector2(p.x,p.y));c.Add(new Color((p.z+18)/36,1,1,flakes?.65f:.36f));}
+                    corners.Add(new Vector2(-1,-1));corners.Add(new Vector2(1,-1));corners.Add(new Vector2(1,1));corners.Add(new Vector2(-1,1));
                     t.Add(n);t.Add(n+1);t.Add(n+2);t.Add(n);t.Add(n+2);t.Add(n+3);
                 }
             }
             var m=new Mesh{name=flakes?"Deterministic snow":"Deterministic rain"};
-            m.SetVertices(v);m.SetColors(c);m.SetUVs(0,uv);m.SetTriangles(t,0);m.bounds=new Bounds(Vector3.zero,new Vector3(40,28,40));return m;
+            m.SetVertices(v);m.SetColors(c);m.SetUVs(0,uv);m.SetUVs(1,corners);m.SetTriangles(t,0);m.bounds=new Bounds(Vector3.zero,new Vector3(40,28,40));return m;
         }
         public void Update(Transform target,float rainAmount,float snowAmount,float dustAmount=0)
         {

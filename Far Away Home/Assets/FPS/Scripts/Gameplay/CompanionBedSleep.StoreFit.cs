@@ -11,7 +11,7 @@ namespace FarAwayHome.Gameplay
         internal string WardrobeName => MaximeVoice.IsMaxime(this) ? "Maxime" : CompanionName;
         internal int WornStoreFit => m_UmaWardrobe ? m_UmaWardrobe.CurrentOutfit : storeOutfit;
 
-        readonly Dictionary<(Material Source, Color Tint), Material> storeFabrics = new();
+        readonly Dictionary<(Material Source, Color Tint, bool Jacket), Material> storeFabrics = new();
         [SerializeField, Range(8f, 64f)] float storeFabricDetailTiling = 24f;
         readonly Dictionary<(Material Source, Color Tint), Material> lingerieFabrics = new();
         Material shopOriginalTop, shopOriginalPants;
@@ -97,7 +97,7 @@ namespace FarAwayHome.Gameplay
                 case StoreSageJacket:
                     Color jacket = choice == StoreSlateJacket ? new Color(.22f, .33f, .49f) :
                         choice == StoreRussetJacket ? new Color(.60f, .27f, .16f) : new Color(.30f, .44f, .35f);
-                    HomeTop.sharedMaterial = StoreFabric(shopOriginalTop, jacket);
+                    HomeTop.sharedMaterial = StoreFabric(shopOriginalTop, jacket, true);
                     break;
             }
             return true;
@@ -179,10 +179,18 @@ namespace FarAwayHome.Gameplay
             };
         }
 
-        Material StoreFabric(Material source, Color tint)
+        Material StoreFabric(Material source, Color tint, bool jacket = false)
         {
-            if (storeFabrics.TryGetValue((source, tint), out var fabric)) return fabric;
-            fabric = new Material(source) { name = source.name + " (Cut & Weave)", color = tint };
+            if (storeFabrics.TryGetValue((source, tint, jacket), out var fabric)) return fabric;
+            var cloth = Resources.Load<Material>("FAHStoreFabric");
+            bool useCloth = cloth && (jacket || !source.HasProperty("_DetailNormalMap"));
+            fabric = new Material(useCloth ? cloth : source) { name = source.name + " (Cut & Weave)", color = tint };
+            if (useCloth && !jacket && source.HasProperty("_BaseMap"))
+            {
+                fabric.SetTexture("_BaseMap",source.GetTexture("_BaseMap"));
+                fabric.SetTextureScale("_BaseMap",source.GetTextureScale("_BaseMap"));
+                fabric.SetTextureOffset("_BaseMap",source.GetTextureOffset("_BaseMap"));
+            }
             if (fabric.HasProperty("_BumpScale")) fabric.SetFloat("_BumpScale", .22f);
             if (fabric.HasProperty("_Smoothness")) fabric.SetFloat("_Smoothness", .28f);
             if (fabric.HasProperty("_DetailNormalMap") && fabric.GetTexture("_DetailNormalMap"))
@@ -191,7 +199,7 @@ namespace FarAwayHome.Gameplay
                 fabric.SetTextureScale("_DetailNormalMap", Vector2.one * storeFabricDetailTiling);
                 fabric.SetFloat("_DetailNormalMapScale", .18f);
             }
-            storeFabrics.Add((source, tint), fabric);
+            storeFabrics.Add((source, tint, jacket), fabric);
             return fabric;
         }
 

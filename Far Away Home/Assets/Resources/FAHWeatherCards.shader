@@ -15,8 +15,8 @@ Shader "FarAwayHome/WeatherCards"
  float4 _Tint;
  float4 _Motion;
  CBUFFER_END
- struct A { float4 positionOS:POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; };
- struct V { float4 positionCS:SV_POSITION; half4 color:COLOR; };
+ struct A { float4 positionOS:POSITION; float4 color:COLOR; float2 uv:TEXCOORD0; float2 corner:TEXCOORD1; };
+ struct V { float4 positionCS:SV_POSITION; half4 color:COLOR; half2 corner:TEXCOORD0; };
  V vert(A a) {
  V o;
  float3 p=a.positionOS.xyz;
@@ -31,9 +31,16 @@ Shader "FarAwayHome/WeatherCards"
  }
  o.positionCS=TransformObjectToHClip(p);
  o.color=a.color*_Tint;
+ o.corner=a.corner;
  return o;
  }
- half4 frag(V i):SV_Target { return i.color; }
+ half4 frag(V i):SV_Target {
+ if(_Motion.w>.5) {
+     half edge=_Motion.z>.5 ? 1-smoothstep(.22,1,length(i.corner)) : (1-smoothstep(.12,1,abs(i.corner.x)))*(1-smoothstep(.55,1,abs(i.corner.y)));
+     i.color.a*=edge;
+ }
+ return i.color;
+ }
  ENDHLSL
  }
  }

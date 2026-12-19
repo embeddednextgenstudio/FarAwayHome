@@ -331,6 +331,12 @@ namespace FarAwayHome.Gameplay
             if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman ||
                 !animator.runtimeAnimatorController) return;
 
+            // UMA generates a separate jacket atlas for this actor at runtime.
+            foreach (var renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            foreach (var material in renderer.sharedMaterials)
+                if (material && material.name.Contains("male_jacket_hive") && material.HasProperty("_BumpScale"))
+                    material.SetFloat("_BumpScale", .22f);
+
             enabled = false;
             var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
             if (!locomotion || !locomotion.Idle || !locomotion.Idle.isHumanMotion) return;

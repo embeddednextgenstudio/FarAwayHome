@@ -24,11 +24,11 @@ namespace FarAwayHome.Gameplay
         static readonly Color NightFog = new Color(.085f, .11f, .15f);
         static readonly Color NightAmbient = new Color(.10f, .125f, .17f);
         readonly List<LightZone> lightZones = new List<LightZone>();
-        readonly List<(Renderer renderer,int slot,float dry)> roadSurfaces = new();
+        readonly List<(Renderer renderer,int slot,float dry,Color dryColor)> roadSurfaces = new();
         readonly List<(Renderer renderer,int slot,Material source,Material replacement)> roadReplacements = new();
         readonly Dictionary<Material,Material> litRoadCopies = new();
         readonly List<GameObject> districtHaze = new();
-        readonly MaterialPropertyBlock roadProperties = new();
+        MaterialPropertyBlock roadProperties;
         FAHRegionalPrecipitation precipitation;
         float roadWetness;
         UniversalAdditionalCameraData hazeCamera;
@@ -125,6 +125,7 @@ namespace FarAwayHome.Gameplay
 
         void Configure(Scene scene, GameObject[] roots)
         {
+            roadProperties = new MaterialPropertyBlock();
             var pipelineName = GraphicsSettings.currentRenderPipeline.name;
             zoneBudget = pipelineName.EndsWith("Low") ? 1 : pipelineName.EndsWith("High") ||
                 pipelineName.EndsWith("Ultra") ? 4 : 3;
@@ -237,7 +238,9 @@ namespace FarAwayHome.Gameplay
                     var material = materials[i];
                     if (!material || !material.name.Contains("Asphalt",System.StringComparison.OrdinalIgnoreCase) &&
                         !material.name.Contains("CompositeRoad",System.StringComparison.OrdinalIgnoreCase)) continue;
-                    if(!material.HasProperty("_Smoothness"))
+                    // The stylized road shader exposes a highlight slider but does not sample
+                    // reflection probes. Use a PBR surface for streets that receive wetness.
+                    if(material.shader.name!="Universal Render Pipeline/Lit" || !material.HasProperty("_Smoothness"))
                     {
                         if(editorPreview)continue;
                         if(!litRoadCopies.TryGetValue(material,out var lit))
@@ -252,13 +255,19 @@ namespace FarAwayHome.Gameplay
                                 lit.SetTextureOffset("_BaseMap",material.GetTextureOffset("_BaseMap"));
                             }
                             if(material.HasProperty("_BaseColor"))lit.SetColor("_BaseColor",material.GetColor("_BaseColor"));
+                            if(material.HasProperty("_BumpMap") && material.GetTexture("_BumpMap"))
+                            {
+                                lit.SetTexture("_BumpMap",material.GetTexture("_BumpMap"));
+                                lit.SetFloat("_BumpScale",.65f);lit.EnableKeyword("_NORMALMAP");
+                            }
+                            lit.SetFloat("_Metallic",.08f);
                             lit.SetFloat("_Smoothness",.28f);
                             litRoadCopies.Add(material,lit);ownedAssets.Add(lit);
                         }
                         roadReplacements.Add((renderer,i,material,lit));
                         materials[i]=lit;renderer.sharedMaterials=materials;material=lit;
                     }
-                    roadSurfaces.Add((renderer,i,Mathf.Min(.4f,material.GetFloat("_Smoothness"))));
+                    roadSurfaces.Add((renderer,i,Mathf.Min(.4f,material.GetFloat("_Smoothness")),material.GetColor("_BaseColor")));
                     if(!editorPreview)renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
                 }
             }
@@ -407,12 +416,15 @@ namespace FarAwayHome.Gameplay
         void RefreshCameraAndLights()
         {
             var main = Camera.main;
-            if (main != null && main.gameObject.scene != gameObject.scene) main = null;
+            // The campaign player camera survives scene transfers in DontDestroyOnLoad.
+            // It is still the correct weather camera while this world is the active scene.
+            bool activeWorldScene=SceneManager.GetActiveScene()==gameObject.scene;
+            if (main != null && main.gameObject.scene != gameObject.scene && !activeWorldScene) main = null;
             if (main == null)
             {
                 foreach (var camera in Camera.allCameras)
                 {
-                    if (camera.gameObject.scene != gameObject.scene || camera.cameraType != CameraType.Game ||
+                    if (camera.gameObject.scene != gameObject.scene && !activeWorldScene || camera.cameraType != CameraType.Game ||
                         camera.targetTexture != null || camera.name.IndexOf("Weapon", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         continue;
                     if (main == null || camera.depth < main.depth) main = camera;
@@ -428,13 +440,16 @@ namespace FarAwayHome.Gameplay
                 if(data){hazeCamera=data;previousHazeDepth=data.requiresDepthOption;data.requiresDepthTexture=true;}
             }
             if (!precipitation) precipitation=FindAnyObjectByType<FAHRegionalPrecipitation>();
-            bool raining=precipitation && (precipitation.Mode == FAHRegionalPrecipitation.WeatherMode.Rain || precipitation.Mode == FAHRegionalPrecipitation.WeatherMode.Thunderstorm);
-            roadWetness=Mathf.MoveTowards(roadWetness,raining?precipitation.WeatherIntensity:0f,.025f);
+            roadWetness=precipitation?precipitation.SurfaceWetness:0f;
+            float snow=precipitation?precipitation.SurfaceSnow:0f;
             foreach (var road in roadSurfaces)
             {
                 if (!road.renderer || (road.renderer.bounds.ClosestPoint(position)-position).sqrMagnitude>130f*130f) continue;
                 road.renderer.GetPropertyBlock(roadProperties,road.slot);
-                roadProperties.SetFloat("_Smoothness",Mathf.Lerp(road.dry,.86f,roadWetness));
+                roadProperties.SetFloat("_Smoothness",Mathf.Lerp(Mathf.Lerp(road.dry,.86f,roadWetness),.25f,snow));
+                Color wetColor=Color.Lerp(road.dryColor,road.dryColor*.65f,roadWetness);
+                wetColor=Color.Lerp(wetColor,new Color(.86f,.91f,.94f,road.dryColor.a),snow*.58f);
+                wetColor.a=road.dryColor.a;roadProperties.SetColor("_BaseColor",wetColor);
                 road.renderer.SetPropertyBlock(roadProperties,road.slot);
             }
             if (lightZones.Count == 0) return;
@@ -473,6 +488,7 @@ namespace FarAwayHome.Gameplay
                 if(!road.renderer)continue;
                 road.renderer.GetPropertyBlock(roadProperties,road.slot);
                 roadProperties.SetFloat("_Smoothness",road.dry);
+                roadProperties.SetColor("_BaseColor",road.dryColor);
                 road.renderer.SetPropertyBlock(roadProperties,road.slot);
             }
             foreach(var road in roadReplacements)

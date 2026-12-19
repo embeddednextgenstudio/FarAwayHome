@@ -14,6 +14,27 @@ namespace FarAwayHome.Editor.VisualBugfix
         const string DetailTexture = "Assets/Brick Project Studio/Apartment Kit/Common/Textures/Surface/Fabric_01_N.png";
         public const float DetailTiling = 24f;
 
+        [MenuItem("Tools/FAH Fix/3 Create runtime fabric material")]
+        public static void EnsureRuntimeFabric()
+        {
+            const string path="Assets/FPS/Resources/FAHStoreFabric.mat";
+            var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(!material)
+            {
+                material=new Material(Shader.Find("Universal Render Pipeline/Lit")){name="FAH Store Fabric"};
+                AssetDatabase.CreateAsset(material,path);
+            }
+            var albedo=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Brick Project Studio/Apartment Kit/Common/Textures/Surface/Fabric_01_A.png");
+            var normal=AssetDatabase.LoadAssetAtPath<Texture2D>(DetailTexture);
+            material.SetTexture("_BaseMap",albedo);material.SetTextureScale("_BaseMap",Vector2.one*12f);
+            material.SetColor("_BaseColor",Color.white);material.SetFloat("_Smoothness",.28f);
+            material.SetFloat("_Metallic",0f);material.SetFloat("_BumpScale",.22f);
+            material.SetTexture("_DetailNormalMap",normal);material.SetTextureScale("_DetailAlbedoMap",Vector2.one*DetailTiling);
+            material.SetTextureScale("_DetailNormalMap",Vector2.one*DetailTiling);
+            material.SetFloat("_DetailAlbedoMapScale",0f);material.SetFloat("_DetailNormalMapScale",.18f);
+            material.EnableKeyword("_DETAIL_SCALED");EditorUtility.SetDirty(material);AssetDatabase.SaveAssetIfDirty(material);
+        }
+
         [MenuItem("Tools/FAH Fix/3 Audit and repair fabric")]
         public static void Repair()
         {

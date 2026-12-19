@@ -456,10 +456,11 @@ namespace FarAwayHome.Gameplay
             row += 37;
             if (missionAnchor)
             {
-                if (GUI.Button(new Rect(9, row, 201, 36), missionTitle, controllerRow == 0 ? selected : button))
+                var missionStyle=controllerRow==0?selected:button;
+                if (GUI.Button(new Rect(9, row, 201, 36), FitMapLabel(missionTitle,missionStyle,185f), missionStyle))
                     TrackActiveMission();
                 row += 37;
-                GUI.Label(new Rect(9, row, 201, 55), objective, body);
+                GUI.Label(new Rect(9, row, 201, 55), FitMapLabel(objective,body,190f), body);
                 row += 59;
             }
             else if (!incursion)
@@ -479,18 +480,17 @@ namespace FarAwayHome.Gameplay
                 for (int i = 0; i < Locations.Length; i++)
                 {
                     var place = Locations[i];
-                    if (place.Point && GUI.Button(new Rect(9, row, 201, 34), place.Name,
-                        controllerRow == i + missionCount ? selected : button))
+                    var placeStyle=controllerRow==i+missionCount?selected:button;
+                    if (place.Point && GUI.Button(new Rect(9, row, 201, 34), FitMapLabel(place.Name,placeStyle,185f), placeStyle))
                         PointTo(place.Point.position, place.Name);
                     row += 38;
                 }
             GUI.EndScrollView();
             if (Gamepad.current != null)
-                GUI.Label(new Rect(745, 65, 237, 22), "D-pad · A route · LT/RT zoom", body);
-            GUI.Label(new Rect(22, 612, 510, 30),
-                !string.IsNullOrEmpty(destinationName) && destination.HasValue
-                    ? "Waypoint set · " + destinationName
-                    : "Drag / RS: pan · Scroll / LT/RT: zoom · Right-click: mark", body);
+                GUI.Label(new Rect(745, 65, 237, 22), FitMapLabel("D-pad · A route · LT/RT",body,230f), body);
+            string mapHint=!string.IsNullOrEmpty(destinationName) && destination.HasValue
+                ? "Waypoint set · " + destinationName : "Drag/RS · Pan   Scroll/LT/RT · Zoom   RMB · Pin";
+            GUI.Label(new Rect(22, 612, 510, 30), FitMapLabel(mapHint,body,505f),body);
             if (GUI.Button(new Rect(544, 608, 177, 32), "Center on player", button))
                 { mapCenter = new Vector2(position.x, position.z); mapZoom = 9f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
             if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))
@@ -597,16 +597,23 @@ namespace FarAwayHome.Gameplay
             bounds = default;
             if (string.IsNullOrEmpty(label) || !mapLabelViewport.Contains(point)) return false;
             const float maxWidth = 188f;
-            string display = label;
-            while (display.Length > 1 && selected.CalcSize(new GUIContent(display == label ? display : display + "…")).x > maxWidth - 10f)
-                display = display.Substring(0, display.Length - 1);
-            if (display != label) display += "…";
-            float width = Mathf.Min(maxWidth, selected.CalcSize(new GUIContent(display)).x + 10f);
+            var display=FitMapLabel(label,selected,maxWidth-10f);
+            float width = Mathf.Min(maxWidth, selected.CalcSize(display).x + 10f);
             if (!TryPlaceMapLabel(point,width,mapLabelViewport,mapLabelBounds,out bounds)) return false;
             DrawLocalLine(point, new Vector2(Mathf.Clamp(point.x,bounds.xMin,bounds.xMax),Mathf.Clamp(point.y,bounds.yMin,bounds.yMax)),color,.8f,mapLabelViewport);
             FillMap(bounds, new Color(.015f,.04f,.055f,.82f));
-            GUI.Label(bounds,new GUIContent(display,label),selected);
+            GUI.Label(bounds,display,selected);
             return true;
+        }
+
+        static GUIContent FitMapLabel(string label,GUIStyle style,float width)
+        {
+            label??="";
+            string display=label;
+            while(display.Length>1 && style.CalcSize(new GUIContent(display==label?display:display+"…")).x>width)
+                display=display.Substring(0,display.Length-1);
+            if(display!=label)display+="…";
+            return new GUIContent(display,label);
         }
 
         public static bool TryPlaceMapLabel(Vector2 point,float width,Rect viewport,List<Rect> occupied,out Rect bounds)
