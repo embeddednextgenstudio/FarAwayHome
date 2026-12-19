@@ -12,6 +12,7 @@ namespace FarAwayHome.Gameplay
         PlayerCharacterController player;
         Light[] danceLights;
         Material[] danceMaterials;
+        Material[] swimmingMaterials;
         AudioSource danceMusic;
         Transform danceRoom;
         internal Transform DanceFloor { get; private set; }
@@ -117,9 +118,9 @@ namespace FarAwayHome.Gameplay
                 new Vector3(12.32f, .30f, 8.7f), floor);
             Panel("Dance lounge ceiling", new Vector3(4.45f, 4.48f, 0f), new Vector3(8.9f, .25f, 8.7f), wall);
             Panel("Dance lounge back wall", new Vector3(8.82f, 2.25f, 0f), new Vector3(.28f, 4.5f, 8.7f), wall);
-            Panel("DJ console", new Vector3(8f, .56f, 0f), new Vector3(1.05f, 1.12f, 2.8f), wall, false);
-            Panel("Console channel indicator", new Vector3(7.46f, .89f, 0f),
-                new Vector3(.035f, .09f, 2.2f), cyan, false);
+            Panel("DJ console", new Vector3(3.55f, .56f, 3.65f), new Vector3(1.05f, 1.12f, 1.1f), wall);
+            Panel("Console channel indicator", new Vector3(3.01f, .89f, 3.65f),
+                new Vector3(.035f, .09f, .8f), cyan, false);
             for (int i = 0; i < 5; i++)
                 Panel("Ceiling light rail", new Vector3(1.9f + 1.22f * i, 4.28f, 0f),
                     new Vector3(.07f, .08f, 5.3f), i % 2 == 0 ? violet : cyan, false);
@@ -151,7 +152,7 @@ namespace FarAwayHome.Gameplay
 
             DanceFloor = new GameObject("Dance floor center").transform;
             DanceFloor.SetParent(room, false);
-            DanceFloor.localPosition = new Vector3(4.55f, .045f, 0f);
+            DanceFloor.localPosition = new Vector3(2.35f, .045f, 0f);
             DanceFloor.localRotation = Quaternion.Euler(0f, 90f, 0f);
 
             var settings = HomeAmbienceSettings.Current;
@@ -159,13 +160,116 @@ namespace FarAwayHome.Gameplay
             {
                 var speaker = new GameObject("Dance lounge speaker");
                 speaker.transform.SetParent(room, false);
-                speaker.transform.localPosition = new Vector3(7.4f, 2.1f, 0f);
+                speaker.transform.localPosition = new Vector3(3.6f, 2.1f, 3.65f);
                 danceMusic = SciFiSoundBank.Emitter(speaker, 1.4f, 8.5f);
                 danceMusic.clip = settings.DanceMusic;
                 danceMusic.loop = true;
                 danceMusic.volume = .18f;
             }
+            BuildSwimmingPool(room, cyan);
             hull.gameObject.SetActive(false);
+        }
+
+        void BuildSwimmingPool(Transform room, Material accent)
+        {
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var waterShader = Shader.Find("Far Away Home/Communal Pool Water");
+            if (!lit || !waterShader) return;
+
+            var tile = new Material(lit) { name = "Carrier pool · porcelain", color = new Color(.30f, .56f, .64f) };
+            tile.SetFloat("_Smoothness", .65f);
+            var deck = new Material(lit) { name = "Carrier pool · nonslip deck", color = new Color(.14f, .22f, .26f) };
+            deck.SetFloat("_Metallic", .25f);
+            deck.SetFloat("_Smoothness", .30f);
+            var water = new Material(waterShader) { name = "Carrier pool · animated water" };
+            water.SetColor("_Shallow", new Color(.05f, .72f, .82f));
+            water.SetColor("_Deep", new Color(.01f, .19f, .36f));
+            swimmingMaterials = new[] { tile, deck, water };
+
+            var basin = new GameObject("Carrier swimming pool").transform;
+            basin.SetParent(room, false);
+            basin.localPosition = new Vector3(6.7f, 0f, 0f);
+
+            GameObject Box(string name, Vector3 position, Vector3 size, Material material, bool solid = true)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                part.name = name;
+                part.transform.SetParent(basin, false);
+                part.transform.localPosition = position;
+                part.transform.localScale = size;
+                part.GetComponent<Renderer>().sharedMaterial = material;
+                part.GetComponent<Collider>().enabled = solid;
+                return part;
+            }
+
+            // Raised basin uses the existing carrier deck without cutting the pressure hull.
+            const float rim = 1.78f;
+            const float waterLevel = 1.60f;
+            Box("Pool basin floor", new Vector3(0, .08f, 0), new Vector3(3.2f, .12f, 5.4f), tile);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Box("Sealed pool side", new Vector3(side * 1.87f, rim * .5f, 0), new Vector3(.54f, rim, 5.4f), deck);
+                Box("Pool end walkway", new Vector3(0, rim * .5f, side * 3.22f), new Vector3(4.28f, rim, 1.04f), deck);
+                Box("Porcelain side lining", new Vector3(side * 1.596f, .86f, 0), new Vector3(.02f, 1.65f, 5.4f), tile, false);
+                Box("Porcelain end lining", new Vector3(0, .86f, side * 2.699f), new Vector3(3.2f, 1.65f, .02f), tile, false);
+                Box("Illuminated rim", new Vector3(side * 1.61f, rim + .012f, 0), new Vector3(.055f, .025f, 5.4f), accent, false);
+                Box("Pool safety rail", new Vector3(side * 2.12f, rim + .48f, 0), new Vector3(.07f, .86f, 5.4f), deck);
+            }
+
+            for (int step = 0; step < 8; step++)
+            {
+                float height = rim * (step + 1) / 8f;
+                Box("Pool access stair", new Vector3(-4.20f + step * .30f, height * .5f, -3.22f),
+                    new Vector3(.31f, height, 1.04f), deck);
+                Box("Stair edge lighting", new Vector3(-4.33f + step * .30f, height + .014f, -3.22f),
+                    new Vector3(.04f, .024f, .98f), accent, false);
+                float submerged = rim - .22f * (step + 1);
+                Box("Submerged entry step", new Vector3(0, submerged * .5f, -2.54f + step * .30f),
+                    new Vector3(1.35f, submerged, .31f), tile);
+            }
+            for (int lane = -2; lane <= 2; lane++)
+                Box("Basin floor lane marking", new Vector3(0, .145f, lane * .8f), new Vector3(2.6f, .01f, .045f), deck, false);
+
+            var surface = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            surface.name = "Water surface";
+            surface.transform.SetParent(basin, false);
+            surface.transform.localPosition = Vector3.up * waterLevel;
+            surface.transform.localScale = new Vector3(.32f, 1, .54f);
+            surface.GetComponent<Renderer>().sharedMaterial = water;
+            surface.GetComponent<Collider>().enabled = false;
+
+            var swim = basin.gameObject.AddComponent<CommunalPool>();
+            swim.WaterSize = new Vector2(3.2f, 5.4f);
+            swim.Surface = waterLevel;
+            swim.MinimumY = -.05f;
+            swim.ViewDistance = 13f;
+            swim.ExitPoint = new GameObject("Swimming pool exit").transform;
+            swim.ExitPoint.SetParent(basin, false);
+            swim.ExitPoint.localPosition = new Vector3(0, rim + .03f, -3.22f);
+            Box("Swim invitation pedestal", new Vector3(-4.42f, .48f, -2.40f),
+                new Vector3(.25f, .96f, .30f), deck);
+            swim.InvitationPanel = Box("Swim invitation panel", new Vector3(-4.42f, 1.08f, -2.40f),
+                new Vector3(.30f, .25f, .42f), accent).transform;
+
+            var sign = new GameObject("Swimming pool sign").AddComponent<TextMesh>();
+            sign.transform.SetParent(basin, false);
+            sign.transform.SetLocalPositionAndRotation(new Vector3(-2.17f, 3.45f, 0), Quaternion.Euler(0, -90, 0));
+            sign.text = "HYDROTHERAPY  /  SWIMMING POOL";
+            sign.anchor = TextAnchor.MiddleCenter;
+            sign.fontSize = 48;
+            sign.characterSize = .14f;
+            sign.color = new Color(.75f, .94f, 1f);
+
+            foreach (float z in new[] { -1.8f, 1.8f })
+            {
+                var lamp = new GameObject("Pool overhead light").AddComponent<Light>();
+                lamp.transform.SetParent(basin, false);
+                lamp.transform.localPosition = new Vector3(0, 3.8f, z);
+                lamp.type = LightType.Point;
+                lamp.color = new Color(.65f, .90f, 1f);
+                lamp.intensity = 2.4f;
+                lamp.range = 5f;
+            }
         }
 
         internal void SetDanceMusic(bool playing)
@@ -177,6 +281,8 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (swimmingMaterials != null)
+                foreach (var material in swimmingMaterials) if (material) Destroy(material);
             if (danceMaterials == null) return;
             foreach (var material in danceMaterials) if (material) Destroy(material);
         }
@@ -209,7 +315,7 @@ namespace FarAwayHome.Gameplay
             {
                 if (!danceRoom || !player || !player.isActiveAndEnabled || player.IsDead) return false;
                 Vector3 local = danceRoom.InverseTransformPoint(player.transform.position);
-                return local.x >= -.4f && local.x <= 9.1f && Mathf.Abs(local.z) <= 4.5f &&
+                return local.x >= -.4f && local.x <= 1.5f && Mathf.Abs(local.z) <= 2.5f &&
                     local.y > -.65f && local.y < 3.8f;
             }
         }
