@@ -194,6 +194,12 @@ namespace FarAwayHome.Gameplay
 
         void BindPrisonView()
         {
+            if (MainPower)
+                foreach (var light in MainPower.GetComponentsInChildren<Light>(true))
+                {
+                    if (light.name == "Upper gallery cool") light.color = new Color(.53f,.76f,1f);
+                    else if (light.name == "Isolation observation") light.color = new Color(.62f,.78f,.98f);
+                }
             if (!View) return;
             player.PlayerCamera.clearFlags = View.clearFlags;
             player.PlayerCamera.backgroundColor = View.backgroundColor;
