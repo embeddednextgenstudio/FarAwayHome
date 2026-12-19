@@ -38,6 +38,13 @@ namespace FarAwayHome.Editor.VisualBugfix
                 Vector2 scale = m.GetTextureScale("_BumpMap");
                 report.AppendLine($"- `{AssetDatabase.GetAssetPath(m)}`: original normal `{normalPath}`, strength {strength}, UV {scale}; now strength 0.22, detail tiling {DetailTiling}, detail normal strength 0.18.");
                 Undo.RecordObject(m,"Repair fabric detail");
+                if (!m.GetTexture("_BumpMap"))
+                {
+                    // The imported atlas reference is unresolved, so use a neutral base normal
+                    // and the fine detail normal below instead of retaining a broken reference.
+                    m.SetTexture("_BumpMap",null);
+                    m.DisableKeyword("_NORMALMAP");
+                }
                 m.SetFloat("_BumpScale",.22f);
                 m.SetFloat("_Smoothness",.28f);
                 if (m.HasProperty("_DetailNormalMap"))
@@ -54,7 +61,7 @@ namespace FarAwayHome.Editor.VisualBugfix
                 EditorUtility.SetDirty(m);
                 AssetDatabase.SaveAssetIfDirty(m);
             }
-            File.WriteAllText("BUGFIX_FABRIC_AUDIT.md",report.ToString());
+            if (!File.Exists("BUGFIX_FABRIC_AUDIT.md")) File.WriteAllText("BUGFIX_FABRIC_AUDIT.md",report.ToString());
             Debug.Log($"FAH fabric repaired {materials.Length} materials.");
         }
     }
