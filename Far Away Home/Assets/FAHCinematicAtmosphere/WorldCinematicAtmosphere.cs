@@ -31,6 +31,8 @@ namespace FarAwayHome.Gameplay
         readonly MaterialPropertyBlock roadProperties = new();
         FAHRegionalPrecipitation precipitation;
         float roadWetness;
+        UniversalAdditionalCameraData hazeCamera;
+        CameraOverrideOption previousHazeDepth;
         readonly List<Object> ownedAssets = new List<Object>();
 
         [SerializeField] bool editorPreview;
@@ -419,7 +421,12 @@ namespace FarAwayHome.Gameplay
             Vector3 position = main != null ? main.transform.position : new Vector3(100000,100000,100000);
             foreach (var haze in districtHaze)
                 if (haze) haze.SetActive((haze.transform.position-position).sqrMagnitude < 220f*220f);
-            if (main && districtHaze.Any(h=>h && h.activeSelf)) main.GetUniversalAdditionalCameraData().requiresDepthTexture=true;
+            var data=main && districtHaze.Any(h=>h && h.activeSelf)?main.GetUniversalAdditionalCameraData():null;
+            if(data!=hazeCamera)
+            {
+                RestoreHazeDepth();
+                if(data){hazeCamera=data;previousHazeDepth=data.requiresDepthOption;data.requiresDepthTexture=true;}
+            }
             if (!precipitation) precipitation=FindAnyObjectByType<FAHRegionalPrecipitation>();
             bool raining=precipitation && (precipitation.Mode == FAHRegionalPrecipitation.WeatherMode.Rain || precipitation.Mode == FAHRegionalPrecipitation.WeatherMode.Thunderstorm);
             roadWetness=Mathf.MoveTowards(roadWetness,raining?precipitation.WeatherIntensity:0f,.025f);
@@ -460,6 +467,7 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             if (!configured) return;
+            RestoreHazeDepth();
             foreach(var road in roadSurfaces)
             {
                 if(!road.renderer)continue;
@@ -486,6 +494,12 @@ namespace FarAwayHome.Gameplay
                 weather.NightKeyUsesShadows = oldNightKeyShadows;
             }
             if (previousPilot != null && previousPilot.scene.isLoaded) previousPilot.SetActive(true);
+        }
+
+        void RestoreHazeDepth()
+        {
+            if(hazeCamera)hazeCamera.requiresDepthOption=previousHazeDepth;
+            hazeCamera=null;
         }
 
         void OnDestroy() => ReleaseAssets();

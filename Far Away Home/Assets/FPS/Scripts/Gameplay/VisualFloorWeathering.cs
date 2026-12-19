@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace FarAwayHome.Gameplay
@@ -10,6 +11,8 @@ namespace FarAwayHome.Gameplay
     {
         Material grime;
         Material haze;
+        UniversalAdditionalCameraData hazeCamera;
+        CameraOverrideOption previousDepth;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -80,6 +83,18 @@ namespace FarAwayHome.Gameplay
             var renderer=volume.GetComponent<Renderer>();renderer.sharedMaterial=haze;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
         }
 
-        void OnDestroy() { if (grime) Destroy(grime); if(haze)Destroy(haze); }
+        void LateUpdate()
+        {
+            if(!haze)return;
+            var camera=SceneManager.GetActiveScene().name=="OrbitalPrison"?Camera.main:null;
+            var data=camera?camera.GetUniversalAdditionalCameraData():null;
+            if(data==hazeCamera)return;
+            RestoreDepth();
+            if(!data)return;
+            hazeCamera=data;previousDepth=data.requiresDepthOption;data.requiresDepthTexture=true;
+        }
+
+        void RestoreDepth(){if(hazeCamera)hazeCamera.requiresDepthOption=previousDepth;hazeCamera=null;}
+        void OnDestroy() { RestoreDepth(); if (grime) Destroy(grime); if(haze)Destroy(haze); }
     }
 }
