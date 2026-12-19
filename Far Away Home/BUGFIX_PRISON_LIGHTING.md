@@ -75,6 +75,120 @@
 - Emissive `ATM_Coral (11)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
 - Emissive `ATM_Coral (12)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
 
+## Pipeline and shared grade profiles
+- Candidate shared profile `Assets/DefaultVolumeProfile.asset`
+  - WhiteBalance, active True
+    - temperature.m_Value: 0
+    - tint.m_Value: 0
+  - ColorAdjustments, active True
+    - postExposure.m_Value: 0
+    - contrast.m_Value: 0
+    - colorFilter.m_Value: RGBA(1.000, 1.000, 1.000, 1.000)
+    - hueShift.m_Value: 0
+    - saturation.m_Value: 0
+  - LiftGammaGain, active True
+    - lift.m_Value: (1.00, 1.00, 1.00, 0.00)
+    - gamma.m_Value: (1.00, 1.00, 1.00, 0.00)
+    - gain.m_Value: (1.00, 1.00, 1.00, 0.00)
+  - SplitToning, active True
+    - shadows.m_Value: RGBA(0.500, 0.500, 0.500, 1.000)
+    - highlights.m_Value: RGBA(0.500, 0.500, 0.500, 1.000)
+    - balance.m_Value: 0
+  - Bloom, active True
+    - skipIterations.m_Value: Integer
+    - threshold.m_Value: 43.7
+    - intensity.m_Value: 0
+    - scatter.m_Value: 0.55
+    - clamp.m_Value: 65472
+    - tint.m_Value: RGBA(0.443, 0.628, 0.879, 1.000)
+    - highQualityFiltering.m_Value: Boolean
+    - filter.m_Value: Enum
+    - downscale.m_Value: Enum
+    - maxIterations.m_Value: Integer
+    - dirtTexture.m_Value: ObjectReference
+    - dirtIntensity.m_Value: 0
+- Candidate shared profile `Assets/Rendering/IndustrialColorGrade.asset`
+  - ColorAdjustments, active True
+    - postExposure.m_Value: -0.08
+    - contrast.m_Value: 18
+    - colorFilter.m_Value: RGBA(1.000, 0.975, 0.920, 1.000)
+    - hueShift.m_Value: 0
+    - saturation.m_Value: -20
+  - Bloom, active True
+    - skipIterations.m_Value: Integer
+    - threshold.m_Value: 1.25
+    - intensity.m_Value: 0.22
+    - scatter.m_Value: 0.52
+    - clamp.m_Value: 65472
+    - tint.m_Value: RGBA(1.000, 0.960, 0.890, 1.000)
+    - highQualityFiltering.m_Value: Boolean
+    - filter.m_Value: Enum
+    - downscale.m_Value: Enum
+    - maxIterations.m_Value: Integer
+    - dirtTexture.m_Value: ObjectReference
+    - dirtIntensity.m_Value: 0
+  - SplitToning, active True
+    - shadows.m_Value: RGBA(0.475, 0.495, 0.535, 1.000)
+    - highlights.m_Value: RGBA(0.540, 0.510, 0.470, 1.000)
+    - balance.m_Value: 4
+  - WhiteBalance, active True
+    - temperature.m_Value: 3
+    - tint.m_Value: -2
+- Candidate shared profile `Assets/FAHCinematicAtmosphere/Generated/Main_Scene - Residential.asset`
+  - ColorAdjustments, active True
+    - postExposure.m_Value: 0.38
+    - contrast.m_Value: 1
+    - colorFilter.m_Value: RGBA(1.000, 1.000, 1.000, 1.000)
+    - hueShift.m_Value: 0
+    - saturation.m_Value: -13
+  - WhiteBalance, active True
+    - temperature.m_Value: 2
+    - tint.m_Value: 0
+  - LiftGammaGain, active True
+    - lift.m_Value: (1.00, 1.00, 1.00, 0.02)
+    - gamma.m_Value: (1.00, 1.00, 1.00, 0.00)
+    - gain.m_Value: (1.00, 1.00, 1.00, 0.00)
+  - Bloom, active True
+    - skipIterations.m_Value: Integer
+    - threshold.m_Value: 1.46
+    - intensity.m_Value: 0.11
+    - scatter.m_Value: 0.48
+    - clamp.m_Value: 65472
+    - tint.m_Value: RGBA(1.000, 1.000, 1.000, 1.000)
+    - highQualityFiltering.m_Value: Boolean
+    - filter.m_Value: Enum
+    - downscale.m_Value: Enum
+    - maxIterations.m_Value: Integer
+    - dirtTexture.m_Value: ObjectReference
+    - dirtIntensity.m_Value: 0
+- Candidate shared profile `Assets/FAHCinematicAtmosphere/Generated/Main_Scene - CityNight.asset`
+  - ColorAdjustments, active True
+    - postExposure.m_Value: 0.34
+    - contrast.m_Value: 1
+    - colorFilter.m_Value: RGBA(1.000, 1.000, 1.000, 1.000)
+    - hueShift.m_Value: 0
+    - saturation.m_Value: -13
+  - WhiteBalance, active True
+    - temperature.m_Value: -5
+    - tint.m_Value: 0
+  - Bloom, active True
+    - skipIterations.m_Value: Integer
+    - threshold.m_Value: 1.46
+    - intensity.m_Value: 0.14
+    - scatter.m_Value: 0.48
+    - clamp.m_Value: 65472
+    - tint.m_Value: RGBA(1.000, 1.000, 1.000, 1.000)
+    - highQualityFiltering.m_Value: Boolean
+    - filter.m_Value: Enum
+    - downscale.m_Value: Enum
+    - maxIterations.m_Value: Integer
+    - dirtTexture.m_Value: ObjectReference
+    - dirtIntensity.m_Value: 0
+  - LiftGammaGain, active True
+    - lift.m_Value: (1.00, 1.00, 1.00, 0.02)
+    - gamma.m_Value: (1.00, 1.00, 1.00, 0.00)
+    - gain.m_Value: (1.00, 1.00, 1.00, 0.00)
+
 ## Runtime-generated color sources
 - `OrbitalPrisonWalkthrough.Encounters.RaisePrisonAlarm`: old camera-mounted review light RGB (.40,1,.59), intensity 4.2, range 25; corrected to (.72,.86,1), 1.65, 14.
 - `PlayKaiScan`: green scan confirmation light and green beam switched to cyan; green remains on small access lamps/keycards.

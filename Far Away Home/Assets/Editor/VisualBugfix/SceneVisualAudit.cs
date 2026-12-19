@@ -7,6 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
+using FarAwayHome.Gameplay;
 
 namespace FarAwayHome.Editor.VisualBugfix
 {
@@ -33,6 +34,15 @@ namespace FarAwayHome.Editor.VisualBugfix
                             report.AppendLine($"- Emissive `{ObjectPath(renderer.transform)}`: `{AssetDatabase.GetAssetPath(material)}` {material.GetColor("_EmissionColor")}");
                 }
             });
+            report.AppendLine("\n## Pipeline and shared grade profiles");
+            foreach(string path in new[]{"Assets/DefaultVolumeProfile.asset","Assets/Rendering/IndustrialColorGrade.asset",
+                "Assets/FAHCinematicAtmosphere/Generated/Main_Scene - Residential.asset","Assets/FAHCinematicAtmosphere/Generated/Main_Scene - CityNight.asset"})
+            {
+                var profile=AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+                if(!profile)continue;
+                report.AppendLine($"- Candidate shared profile `{path}`");
+                AppendProfile(report,profile);
+            }
             report.AppendLine("\n## Runtime-generated color sources\n- `OrbitalPrisonWalkthrough.Encounters.RaisePrisonAlarm`: old camera-mounted review light RGB (.40,1,.59), intensity 4.2, range 25; corrected to (.72,.86,1), 1.65, 14.\n- `PlayKaiScan`: green scan confirmation light and green beam switched to cyan; green remains on small access lamps/keycards.\n- `OrbitalPrisonWalkthrough.Presentation.TickPrisonGuidance`: green deck emission (.12,.85,.55), replaced by cyan (.12,.72,1).\n- `IndustrialArtDirection`: prison white-balance tint -2 replaced with 0; its global color filter is (.97,.99,1).\n- `FarAwayHomeRealHands.RepairUnsupportedMaterials`: only URP lit materials may pass through; other source shaders become URP/Lit.");
             File.WriteAllText("BUGFIX_PRISON_LIGHTING.md",report.ToString());
             Debug.Log("Prison lighting audit written.");
@@ -98,6 +108,32 @@ namespace FarAwayHome.Editor.VisualBugfix
             report.Insert(0,$"Buildings inspected: {checkedBuildings}; near/nonvertical roots flagged: {tilted}.\n\n");
             File.WriteAllText("BUGFIX_CAMERA_GEOMETRY.md",report.ToString());
             Debug.Log($"City geometry audit inspected {checkedBuildings} buildings, {tilted} tilted candidates.");
+        }
+
+        [MenuItem("Tools/FAH Fix/5 Validate environmental visual assets")]
+        public static void Quality()
+        {
+            var report = new StringBuilder("# Environmental quality validation\n\n");
+            foreach(string name in new[]{"FAHFloorGrime","FAHPrisonPressureGlass"})
+            {
+                var shader=Resources.Load<Shader>(name);
+                report.AppendLine($"- {name}: supported {shader && shader.isSupported}, compiler errors {shader && ShaderUtil.ShaderHasError(shader)}");
+            }
+            WithScene("Assets/Main_Scene.unity",scene=>
+            {
+                var renderers=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+                int asphalt=renderers.Count(r=>r.bounds.size.y<4f && r.sharedMaterials.Any(m=>m&&(m.name.Contains("Asphalt",StringComparison.OrdinalIgnoreCase)||m.name.Contains("CompositeRoad",StringComparison.OrdinalIgnoreCase))));
+                int probes=scene.GetRootGameObjects().Sum(r=>r.GetComponentsInChildren<ReflectionProbe>(true).Length);
+                report.AppendLine($"- City asphalt and composite road renderers eligible for wetness: {asphalt}; authored reflection probes: {probes}.");
+            });
+            WithScene("Assets/OrbitalPrison/OrbitalPrison.unity",scene=>
+            {
+                var floors=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<MeshRenderer>(true)).Where(VisualFloorWeathering.IsPrisonDeckRenderer).ToArray();
+                report.AppendLine($"- Prison deck renderers eligible for macro variation and grime: {floors.Length}.");
+                foreach(var floor in floors)report.AppendLine($"  - `{ObjectPath(floor.transform)}` — `{AssetDatabase.GetAssetPath(floor.sharedMaterial)}`");
+            });
+            File.WriteAllText("BUGFIX_QUALITY_VALIDATION.md",report.ToString());
+            Debug.Log(report.ToString());
         }
 
         static bool BuildingName(string name) => name.Contains("Building",StringComparison.OrdinalIgnoreCase) || name.Contains("Tower",StringComparison.OrdinalIgnoreCase) || name.Contains("Skyscraper",StringComparison.OrdinalIgnoreCase);

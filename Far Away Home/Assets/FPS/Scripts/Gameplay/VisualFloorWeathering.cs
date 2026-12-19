@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace FarAwayHome.Gameplay
 {
     // Multiplicative, mesh-conforming grime decals keep the original floor lighting and UVs.
-    internal sealed class VisualFloorWeathering : MonoBehaviour
+    public sealed class VisualFloorWeathering : MonoBehaviour
     {
         Material grime;
         Material haze;
@@ -36,7 +36,7 @@ namespace FarAwayHome.Gameplay
                 if (!renderer || !renderer.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh || renderer.sharedMaterials.Length!=1) continue;
                 var material=renderer.sharedMaterial;
                 if (!material || renderer.bounds.size.x<1.6f || renderer.bounds.size.z<1.6f) continue;
-                bool prisonFloor=scene.name=="OrbitalPrison" && material.name.Contains("Deck plates",StringComparison.OrdinalIgnoreCase);
+                bool prisonFloor=scene.name=="OrbitalPrison" && IsPrisonDeckRenderer(renderer);
                 bool asphalt=scene.name=="Main_Scene" && material.name.Contains("Asphalt",StringComparison.OrdinalIgnoreCase) && renderer.bounds.size.y<2f;
                 if (!prisonFloor && !asphalt) continue;
                 var decal=new GameObject("Grime and macro variation");
@@ -51,6 +51,14 @@ namespace FarAwayHome.Gameplay
                 overlay.reflectionProbeUsage=ReflectionProbeUsage.Off;
             }
             if (scene.name=="OrbitalPrison") effect.AddPrisonHaze(scene);
+        }
+
+        public static bool IsPrisonDeckRenderer(MeshRenderer renderer)
+        {
+            if(!renderer || !renderer.sharedMaterial || renderer.sharedMaterials.Length!=1 ||
+                renderer.bounds.size.x<1.6f || renderer.bounds.size.z<1.6f || renderer.bounds.size.y>4.5f)return false;
+            return renderer.sharedMaterial.name.Contains("Deck plates",StringComparison.OrdinalIgnoreCase) ||
+                renderer.name is "Floor" or "Main level gallery" or "Upper gallery" or "Lower detention deck" or "Ramp to observation gallery";
         }
 
         void AddPrisonHaze(Scene scene)
