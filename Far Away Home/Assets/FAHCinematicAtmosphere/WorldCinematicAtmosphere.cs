@@ -24,6 +24,11 @@ namespace FarAwayHome.Gameplay
         static readonly Color NightFog = new Color(.085f, .11f, .15f);
         static readonly Color NightAmbient = new Color(.10f, .125f, .17f);
         readonly List<LightZone> lightZones = new List<LightZone>();
+        readonly List<(Renderer renderer,int slot,float dry)> roadSurfaces = new();
+        readonly List<GameObject> districtHaze = new();
+        readonly MaterialPropertyBlock roadProperties = new();
+        FAHRegionalPrecipitation precipitation;
+        float roadWetness;
         readonly List<Object> ownedAssets = new List<Object>();
 
         [SerializeField] bool editorPreview;
@@ -214,6 +219,47 @@ namespace FarAwayHome.Gameplay
                 AddProbe("Awat downtown reflection", downtown, new Vector3(-5,18,-5), new Vector3(95,43,65), texture);
                 AddProbe("Vertical city road reflection", roads, new Vector3(8,8,104), new Vector3(72,22,180), texture);
             }
+            var meridian = roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == "Glass Meridian World Sector");
+            AddProbe("Glass Meridian street reflections", meridian, new Vector3(0,12,0), new Vector3(190,38,190), texture);
+            AddProbe("Helix downtown street reflections", downtown, new Vector3(0,10,0), new Vector3(110,32,110), texture);
+            AddHeightHaze(meridian, new Vector3(230,30,230));
+            AddHeightHaze(downtown, new Vector3(140,24,140));
+            foreach (var renderer in roots.SelectMany(r => r.GetComponentsInChildren<MeshRenderer>(true)))
+            {
+                if (!renderer || renderer.bounds.size.y > 4f) continue;
+                var materials = renderer.sharedMaterials;
+                for (int i=0;i<materials.Length;i++)
+                {
+                    var material = materials[i];
+                    if (!material || !material.HasProperty("_Smoothness") ||
+                        !material.name.Contains("Asphalt",System.StringComparison.OrdinalIgnoreCase) &&
+                        !material.name.Contains("CompositeRoad",System.StringComparison.OrdinalIgnoreCase)) continue;
+                    roadSurfaces.Add((renderer,i,Mathf.Min(.4f,material.GetFloat("_Smoothness"))));
+                    renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+                }
+            }
+        }
+
+        void AddHeightHaze(Transform district,Vector3 size)
+        {
+            if (!district) return;
+            var shader = Shader.Find("Far Away Home/Local Atmosphere");
+            if (!shader || !shader.isSupported) return;
+            var haze = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            haze.name = "Low altitude district haze";
+            haze.transform.SetParent(transform,false);
+            haze.transform.position = district.position + Vector3.up*size.y*.4f;
+            haze.transform.localScale = size;
+            var collider = haze.GetComponent<Collider>(); collider.enabled=false; Release(collider);
+            var material = new Material(shader) { name = "District height fog" };
+            material.SetColor("_Tint",new Color(.44f,.42f,.39f));
+            material.SetFloat("_Density",.008f);
+            material.SetFloat("_Opacity",.12f);
+            material.SetFloat("_ClearRadius",12f);
+            ownedAssets.Add(material);
+            var renderer = haze.GetComponent<Renderer>(); renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=ShadowCastingMode.Off; renderer.receiveShadows=false;
+            districtHaze.Add(haze);
         }
 
         static Transform FindRoot(GameObject[] roots, string name) => roots.FirstOrDefault(o => o.name == name)?.transform;
@@ -270,7 +316,7 @@ namespace FarAwayHome.Gameplay
             if (emission)
             {
                 material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * 1.65f);
+                material.SetColor("_EmissionColor", color * 3f);
             }
             ownedAssets.Add(material);
             return material;
@@ -309,8 +355,10 @@ namespace FarAwayHome.Gameplay
         {
             if (anchor == null) return;
             var probe = Child(name, transform, anchor.position + offset).AddComponent<ReflectionProbe>();
-            probe.mode = ReflectionProbeMode.Custom;
-            probe.customBakedTexture = texture;
+            probe.mode = texture ? ReflectionProbeMode.Custom : ReflectionProbeMode.Realtime;
+            if (texture) probe.customBakedTexture = texture;
+            else { probe.refreshMode = ReflectionProbeRefreshMode.OnAwake; probe.resolution = 128; }
+            probe.boxProjection = true;
             probe.intensity = .56f;
             probe.size = size;
             probe.blendDistance = 3f;
@@ -346,8 +394,21 @@ namespace FarAwayHome.Gameplay
                     if (main == null || camera.depth < main.depth) main = camera;
                 }
             }
-            if (lightZones.Count == 0) return;
             Vector3 position = main != null ? main.transform.position : new Vector3(100000,100000,100000);
+            foreach (var haze in districtHaze)
+                if (haze) haze.SetActive((haze.transform.position-position).sqrMagnitude < 220f*220f);
+            if (main && districtHaze.Any(h=>h && h.activeSelf)) main.GetUniversalAdditionalCameraData().requiresDepthTexture=true;
+            if (!precipitation) precipitation=FindAnyObjectByType<FAHRegionalPrecipitation>();
+            bool raining=precipitation && (precipitation.Mode == FAHRegionalPrecipitation.WeatherMode.Rain || precipitation.Mode == FAHRegionalPrecipitation.WeatherMode.Thunderstorm);
+            roadWetness=Mathf.MoveTowards(roadWetness,raining?precipitation.WeatherIntensity:0f,.025f);
+            foreach (var road in roadSurfaces)
+            {
+                if (!road.renderer || (road.renderer.bounds.ClosestPoint(position)-position).sqrMagnitude>130f*130f) continue;
+                road.renderer.GetPropertyBlock(roadProperties,road.slot);
+                roadProperties.SetFloat("_Smoothness",Mathf.Lerp(road.dry,.86f,roadWetness));
+                road.renderer.SetPropertyBlock(roadProperties,road.slot);
+            }
+            if (lightZones.Count == 0) return;
             for (int z = 0; z < lightZones.Count; z++)
             {
                 var zone = lightZones[z];
