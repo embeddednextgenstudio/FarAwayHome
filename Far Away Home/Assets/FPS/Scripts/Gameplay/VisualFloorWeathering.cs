@@ -74,8 +74,8 @@ namespace FarAwayHome.Gameplay
             var volume=GameObject.CreatePrimitive(PrimitiveType.Cube);
             volume.name="Low prison deck haze";
             volume.transform.SetParent(prison,false);
-            volume.transform.localPosition=new Vector3(0,1.3f,21f);
-            volume.transform.localScale=new Vector3(23f,4f,30f);
+            volume.transform.localPosition=new Vector3(0,-1.25f,21f);
+            volume.transform.localScale=new Vector3(23f,6.2f,30f);
             var collider=volume.GetComponent<Collider>();collider.enabled=false;Destroy(collider);
             haze=new Material(shader);
             haze.SetColor("_Tint",new Color(.39f,.48f,.57f));
