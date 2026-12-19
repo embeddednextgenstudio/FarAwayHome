@@ -596,26 +596,35 @@ namespace FarAwayHome.Gameplay
         {
             bounds = default;
             if (string.IsNullOrEmpty(label) || !mapLabelViewport.Contains(point)) return false;
-            const float maxWidth = 188f, height = 24f;
+            const float maxWidth = 188f;
             string display = label;
             while (display.Length > 1 && selected.CalcSize(new GUIContent(display == label ? display : display + "…")).x > maxWidth - 10f)
                 display = display.Substring(0, display.Length - 1);
             if (display != label) display += "…";
             float width = Mathf.Min(maxWidth, selected.CalcSize(new GUIContent(display)).x + 10f);
+            if (!TryPlaceMapLabel(point,width,mapLabelViewport,mapLabelBounds,out bounds)) return false;
+            DrawLocalLine(point, new Vector2(Mathf.Clamp(point.x,bounds.xMin,bounds.xMax),Mathf.Clamp(point.y,bounds.yMin,bounds.yMax)),color,.8f,mapLabelViewport);
+            FillMap(bounds, new Color(.015f,.04f,.055f,.82f));
+            GUI.Label(bounds,new GUIContent(display,label),selected);
+            return true;
+        }
+
+        public static bool TryPlaceMapLabel(Vector2 point,float width,Rect viewport,List<Rect> occupied,out Rect bounds)
+        {
+            bounds=default;
+            const float height=24f;
+            if(!viewport.Contains(point) || viewport.width<width+8f || viewport.height<height+8f)return false;
             for (int ring = 0; ring < 4; ring++)
             foreach (int side in new[] { 1, -1 })
             foreach (int vertical in new[] { 0, -1, 1 })
             {
                 float x = side > 0 ? point.x + 12f : point.x - width - 12f;
                 float y = point.y - height*.5f + vertical * (height + ring*16f) + (vertical == 0 ? ring*height : 0f);
-                var candidate = new Rect(Mathf.Clamp(x,4f,mapLabelViewport.width-width-4f),Mathf.Clamp(y,4f,mapLabelViewport.height-height-4f),width,height);
+                var candidate = new Rect(Mathf.Clamp(x,viewport.xMin+4f,viewport.xMax-width-4f),Mathf.Clamp(y,viewport.yMin+4f,viewport.yMax-height-4f),width,height);
                 var padded = new Rect(candidate.x-3f,candidate.y-2f,candidate.width+6f,candidate.height+4f);
-                if (padded.Contains(point) || mapLabelBounds.Exists(rect => rect.Overlaps(padded))) continue;
+                if (padded.Contains(point) || occupied.Exists(rect => rect.Overlaps(padded))) continue;
                 bounds = candidate;
-                mapLabelBounds.Add(padded);
-                DrawLocalLine(point, new Vector2(Mathf.Clamp(point.x,candidate.xMin,candidate.xMax),Mathf.Clamp(point.y,candidate.yMin,candidate.yMax)),color,.8f,mapLabelViewport);
-                FillMap(candidate, new Color(.015f,.04f,.055f,.82f));
-                GUI.Label(candidate,new GUIContent(display,label),selected);
+                occupied.Add(padded);
                 return true;
             }
             return false;
