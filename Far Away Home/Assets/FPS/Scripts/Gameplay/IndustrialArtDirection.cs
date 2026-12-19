@@ -103,7 +103,7 @@ namespace FarAwayHome.Gameplay
             color.saturation.Override(surface ? -18f : -13f);
             color.colorFilter.Override(surface ? Color.Lerp(new Color(.91f,.96f,1f),new Color(1f,.98f,.93f),day) : new Color(.97f,.99f,1f));
             white.temperature.Override(surface ? Mathf.Lerp(-7f,5f,day) : -2f);
-            white.tint.Override(-2f);
+            white.tint.Override(scene == "OrbitalPrison" ? 0f : -2f);
             vignette.intensity.Override(surface ? .12f : .10f);
             vignette.smoothness.Override(.55f);
             bloom.threshold.Override(1.25f);

@@ -809,12 +809,12 @@ namespace FarAwayHome.Gameplay
                 if (MainPower) MainPower.SetActive(false);
                 if (ReviewLight)
                 {
-                    ReviewLight.color = new Color(.40f, 1f, .59f);
-                    ReviewLight.intensity = 4.2f;
-                    ReviewLight.range = 25f;
+                    ReviewLight.color = new Color(.72f, .86f, 1f);
+                    ReviewLight.intensity = 1.65f;
+                    ReviewLight.range = 14f;
                     ReviewLight.enabled = true;
                 }
-                PrisonNote(message + " Main power cut. Night vision active.");
+                PrisonNote(message + " Main power cut. Tactical light active.");
             }
             if (!prisonAlarmPaused && !prisonAlarm.isPlaying && prisonAlarm.clip) prisonAlarm.Play();
         }
@@ -1326,7 +1326,7 @@ namespace FarAwayHome.Gameplay
                 }
                 float scanDuration=PrisonDialogue("Maximus: Let's hope this still reads.", 3.4f, scanMaximus?scanMaximus.transform:null);
                 scanBeam=PrisonObject("Biometric scan ray",kaiReader,Vector3.zero).gameObject.AddComponent<LineRenderer>();
-                scanBeam.sharedMaterial=safe;scanBeam.startWidth=.008f;scanBeam.endWidth=.004f;scanBeam.positionCount=2;scanBeam.enabled=false;
+                scanBeam.sharedMaterial=cameraLens;scanBeam.startWidth=.008f;scanBeam.endWidth=.004f;scanBeam.positionCount=2;scanBeam.enabled=false;
                 float elapsed = 0f;
                 scanner.intensity = .45f;
                 while (elapsed < Mathf.Max(3.4f,scanDuration))
@@ -1362,7 +1362,7 @@ namespace FarAwayHome.Gameplay
                 if(scanMaximus)ParkPrisonMaximus();
                 Destroy(scanBeam.gameObject);
                 eye.gameObject.SetActive(false);
-                scanner.color = Color.green;
+                scanner.color = new Color(.23f,.78f,1f);
                 kaiFreed = true;
                 OpenPrisonGate(kaiGate);
                 yield return new WaitForSecondsRealtime(.42f);

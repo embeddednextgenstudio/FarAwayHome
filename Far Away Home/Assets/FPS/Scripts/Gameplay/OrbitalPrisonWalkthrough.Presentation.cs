@@ -47,7 +47,7 @@ namespace FarAwayHome.Gameplay
                 if(!segment)continue;
                 float coordinate=segment.transform.position.z-missionOrigin.z;
                 float wave=Mathf.Pow(.5f+.5f*Mathf.Sin(coordinate*.47f+(rescue?3.5f:-2.2f)*time),3f);
-                Color color=rescue?new Color(.12f,.85f,.55f):alarm?new Color(1f,.09f,.035f):new Color(.08f,.52f,1f);
+                Color color=rescue?new Color(.12f,.72f,1f):alarm?new Color(1f,.09f,.035f):new Color(.08f,.52f,1f);
                 float intensity=alarm?1.9f+wave*3.1f:.3f+wave*(rescue?3.8f:1.75f);
                 guidanceProperties.SetColor("_BaseColor",color*.65f);
                 guidanceProperties.SetColor("_EmissionColor",color*intensity);

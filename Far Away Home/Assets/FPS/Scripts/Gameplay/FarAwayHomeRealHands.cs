@@ -183,8 +183,6 @@ namespace FarAwayHome.Gameplay
             Material[] originals = skin.sharedMaterials;
             Material[] replacements = new Material[originals.Length];
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("HDRP/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
             if (shader == null && SuitMaterialOverride == null)
             {
                 Debug.LogWarning("FAH Real Hands: no suit shader available; assign Suit Material Override.");
@@ -193,7 +191,9 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < originals.Length; i++)
             {
                 Material original = originals[i];
-                if (!OverrideSuitMaterials && original != null && original.shader != null && original.shader.isSupported)
+                if (!OverrideSuitMaterials && original != null && original.shader != null && original.shader.isSupported &&
+                    original.GetTag("RenderPipeline", false, "") == "UniversalPipeline" &&
+                    original.shader.name.Contains("Lit") && !original.shader.name.Contains("Unlit"))
                 {
                     replacements[i] = original;
                     continue;

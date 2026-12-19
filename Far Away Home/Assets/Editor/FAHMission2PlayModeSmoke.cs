@@ -414,7 +414,7 @@ public static class FAHMission2PlayModeSmoke
         yield return new WaitForSecondsRealtime(2f);
         var captive=Get<IDictionary>(mission,"captiveGates");
         Check(captive.Values.Cast<Transform>().All(g=>!g.gameObject.activeSelf),"Remaining occupied cells all open");
-        strip.GetPropertyBlock(block);var green=block.GetColor("_EmissionColor");Check(green.g>green.r&&green.g>green.b,"Evacuation guidance turns green");
+        strip.GetPropertyBlock(block);var cyan=block.GetColor("_EmissionColor");Check(cyan.b>cyan.g&&cyan.g>cyan.r,"Evacuation guidance turns cyan");
         Capture("10-evacuation");
         int expected=Get<IList>(mission,"detainees").Count+1+security.Cast<object>().Count(x=>Flag(x,"Defected"));
         var evacuees=Get<IList>(mission,"evacuees");
