@@ -371,14 +371,11 @@ namespace FarAwayHome.Gameplay
 
         void FitPrisonGlazing(Transform atrium, Transform isolation)
         {
-            var glass = PrisonMaterial("Armored observation glazing", new Color(.22f, .52f, .64f, .24f));
-            glass.SetFloat("_Surface", 1f);
-            glass.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            glass.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            glass.SetFloat("_ZWrite", 0f);
-            glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            glass.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            glass.SetOverrideTag("RenderType", "Transparent");
+            var glass = new Material(Resources.Load<Shader>("FAHPrisonPressureGlass"))
+            {
+                name = "Armored observation glazing",
+                color = new Color(.22f, .52f, .64f, .24f)
+            };
             prisonWardrobeMaterials.Add(glass);
             foreach (var section in new[] { atrium, isolation })
             {

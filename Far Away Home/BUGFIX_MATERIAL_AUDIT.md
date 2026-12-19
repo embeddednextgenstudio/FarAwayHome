@@ -6,19 +6,19 @@ Invalid materials: 3. Scene/prefab containers checked: 1157.
 - Asset: `Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph`
 - Shader: `TextMeshPro/SRP/TMP_SDF-HDRP LIT`
 - Finding: HDRP shader
-- Standalone editable material: False
+- Editable native material: False
 - No scene/prefab dependency found (may be loaded by code).
 
 ## TMP_SDF-HDRP UNLIT
 - Asset: `Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph`
 - Shader: `TextMeshPro/SRP/TMP_SDF-HDRP UNLIT`
 - Finding: HDRP shader
-- Standalone editable material: False
+- Editable native material: False
 - No scene/prefab dependency found (may be loaded by code).
 
 ## lambert1
 - Asset: `Assets/ThirdParty/WorldAdditions/biped-robot-enemy/Environment.dae`
 - Shader: `Standard`
 - Finding: No URP pipeline tag
-- Standalone editable material: False
-- Used by: `Assets/ThirdParty/WorldAdditions/Resources/WorldAdditions/invasion-commander.prefab`
+- Editable native material: False
+- Scene/prefab dependency: `Assets/ThirdParty/WorldAdditions/Resources/WorldAdditions/invasion-commander.prefab`
