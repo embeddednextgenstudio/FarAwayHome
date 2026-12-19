@@ -12,6 +12,7 @@ namespace FarAwayHome.Gameplay
         internal int WornStoreFit => m_UmaWardrobe ? m_UmaWardrobe.CurrentOutfit : storeOutfit;
 
         readonly Dictionary<(Material Source, Color Tint), Material> storeFabrics = new();
+        [SerializeField, Range(8f, 64f)] float storeFabricDetailTiling = 24f;
         readonly Dictionary<(Material Source, Color Tint), Material> lingerieFabrics = new();
         Material shopOriginalTop, shopOriginalPants;
         Material[] storeLowerMaterials;
@@ -182,6 +183,14 @@ namespace FarAwayHome.Gameplay
         {
             if (storeFabrics.TryGetValue((source, tint), out var fabric)) return fabric;
             fabric = new Material(source) { name = source.name + " (Cut & Weave)", color = tint };
+            if (fabric.HasProperty("_BumpScale")) fabric.SetFloat("_BumpScale", .22f);
+            if (fabric.HasProperty("_Smoothness")) fabric.SetFloat("_Smoothness", .28f);
+            if (fabric.HasProperty("_DetailNormalMap") && fabric.GetTexture("_DetailNormalMap"))
+            {
+                fabric.SetTextureScale("_DetailAlbedoMap", Vector2.one * storeFabricDetailTiling);
+                fabric.SetTextureScale("_DetailNormalMap", Vector2.one * storeFabricDetailTiling);
+                fabric.SetFloat("_DetailNormalMapScale", .18f);
+            }
             storeFabrics.Add((source, tint), fabric);
             return fabric;
         }
