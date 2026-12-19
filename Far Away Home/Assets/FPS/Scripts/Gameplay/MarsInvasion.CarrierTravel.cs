@@ -88,6 +88,7 @@ namespace FarAwayHome.Gameplay
             SetRenderLayer(carrierRoot, OrbitalLayer);
             travelCarrier = carrierRoot;
             carrierHullGuard = hull;
+            if (pilotedHull) { carrierRoot.gameObject.SetActive(false); carrierHullGuard = null; }
             if (!TryGetModelBounds(carrierRoot, out carrierExteriorBounds))
                 carrierExteriorBounds = new Bounds(Vector3.zero, new Vector3(110f, 60f, 255f));
             return true;

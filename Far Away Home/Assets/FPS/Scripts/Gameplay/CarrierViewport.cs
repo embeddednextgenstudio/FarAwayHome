@@ -52,6 +52,14 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal void ShowSpace()
+        {
+            if (!viewportCamera) return;
+            viewportCamera.farClipPlane = 400f;
+            viewportCamera.backgroundColor = new Color(.004f,.007f,.018f);
+            viewportCamera.clearFlags = cameraSky && cameraSky.material ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+            if (cameraSky) cameraSky.enabled = true;
+        }
         void Disconnect()
         {
             if (activeOwner != this) return;

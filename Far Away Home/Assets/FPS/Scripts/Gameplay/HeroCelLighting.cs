@@ -161,7 +161,7 @@ namespace FarAwayHome.Gameplay
 
         static void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (!material || camera.cameraType != CameraType.Game) return;
+            if (!material || camera.cameraType != CameraType.Game || IndustrialArtDirection.Active) return;
             var cameraData = camera.GetUniversalAdditionalCameraData();
             cameraData.scriptableRenderer?.EnqueuePass(Pass);
         }

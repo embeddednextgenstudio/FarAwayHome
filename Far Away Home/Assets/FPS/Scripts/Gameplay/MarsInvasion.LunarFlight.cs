@@ -94,7 +94,7 @@ namespace FarAwayHome.Gameplay
 
         internal static bool TryFlightSaveAnchor(out Vector3 position, out Quaternion rotation)
         {
-            if (streetDirector && (streetDirector.lunarPhase == LunarPhase.OnFoot || streetDirector.aboardShip || streetDirector.shuttleOnDeck))
+            if (streetDirector && (streetDirector.lunarPhase == LunarPhase.OnFoot || streetDirector.carrierSurfaceWalk || streetDirector.aboardShip || streetDirector.shuttleOnDeck))
             {
                 position = streetDirector.freeJetOrigin;
                 rotation = streetDirector.freeJetFacing;
@@ -319,6 +319,7 @@ namespace FarAwayHome.Gameplay
                     return;
 
                 case LunarPhase.FinalApproach:
+                    if (carrierPiloting && !abort && BeginCarrierLanding()) return;
                     if (abort) { StartLunarLaunch(); return; }
                     if (LandingOnEarth && drop && TryPlanetaryJetDrop(true)) return;
                     if (LandingOnEarth && approach)
@@ -347,6 +348,7 @@ namespace FarAwayHome.Gameplay
                     return;
 
                 case LunarPhase.EarthFreeFlight:
+                    if (carrierPiloting && approach && BeginCarrierLanding()) return;
                     if (abort) { StartLunarLaunch(); return; }
                     if (drop && TryPlanetaryJetDrop(true)) return;
                     if (approach)
@@ -546,9 +548,10 @@ namespace FarAwayHome.Gameplay
 
         void SetLunarCamera()
         {
-            Vector3 offset = -freeJet.forward * 20f + freeJet.right * 5f + Vector3.up * 7f;
+            Vector3 offset = (-freeJet.forward * 20f + freeJet.right * 5f + Vector3.up * 7f) * (carrierPiloting ? 3.2f : 1f);
             cinema.transform.SetPositionAndRotation(freeJet.position + offset,
                 Quaternion.LookRotation(freeJet.forward * 15f - offset));
+            RefreshCarrierSensor();
         }
 
         void DrawLunarFlight()

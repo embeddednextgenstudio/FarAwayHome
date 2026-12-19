@@ -94,7 +94,7 @@ namespace FarAwayHome.Gameplay
             followCamera = cameraObject.AddComponent<Camera>();
             followCamera.nearClipPlane = .05f;
             followCamera.farClipPlane = 450f;
-            if (previewShip) previewShip.gameObject.AddComponent<CarrierViewport>().Connect(followCamera);
+            if (previewShip) { CarrierCommandDeck.Install(previewShip); previewShip.gameObject.AddComponent<CarrierViewport>().Connect(followCamera); }
             if (!FindAnyObjectByType<AudioListener>()) cameraObject.AddComponent<AudioListener>();
 
             previousLock = Cursor.lockState;

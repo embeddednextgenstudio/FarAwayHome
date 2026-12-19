@@ -48,7 +48,7 @@ namespace FarAwayHome.Gameplay
         Transform freeJet;
         VehicleIntegrity freeJetIntegrity;
         internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet &&
-            streetDirector.lunarPhase != LunarPhase.OnFoot;
+            streetDirector.lunarPhase != LunarPhase.OnFoot && !streetDirector.carrierSurfaceWalk;
         GameObject freeOrbit, freeDust;
         AudioSource freeFlightAudio;
         FreeOrbitAsteroids freeAsteroids;
@@ -295,7 +295,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (Time.timeScale <= 0f || PhotoMode.IsActive) return;
-            if (!freeInSpace && Time.unscaledTime - freeJetStart > .5f &&
+            if (!carrierPiloting && !freeInSpace && Time.unscaledTime - freeJetStart > .5f &&
                 (keys?.eKey.wasPressedThisFrame == true || keys?.fKey.wasPressedThisFrame == true ||
                  pad?.buttonWest.wasPressedThisFrame == true))
             {
@@ -309,8 +309,8 @@ namespace FarAwayHome.Gameplay
                 steer.y+=(keys.wKey.isPressed?1:0)-(keys.sKey.isPressed?1:0);
             }
             var mouse=Mouse.current!=null?Vector2.ClampMagnitude(Mouse.current.delta.ReadValue(),120f):Vector2.zero;
-            freeJetYaw+=Mathf.Clamp(steer.x,-1,1)*100f*dt+mouse.x*.11f;
-            freeJetPitch=Mathf.Clamp(freeJetPitch-Mathf.Clamp(steer.y,-1,1)*76f*dt-mouse.y*.1f,-65f,65f);
+            freeJetYaw+=Mathf.Clamp(steer.x,-1,1)*(carrierPiloting ? 48f : 100f)*dt+mouse.x*(carrierPiloting ? .055f : .11f);
+            freeJetPitch=Mathf.Clamp(freeJetPitch-Mathf.Clamp(steer.y,-1,1)*(carrierPiloting ? 42f : 76f)*dt-mouse.y*(carrierPiloting ? .055f : .1f),-65f,65f);
             bool boost=keys?.leftShiftKey.isPressed==true||pad?.leftShoulder.isPressed==true;
             bool brake=keys?.leftCtrlKey.isPressed==true||pad?.leftTrigger.ReadValue()>.35f;
             freeJetSpeed=Mathf.MoveTowards(freeJetSpeed,brake?12f:boost?110f:55f,65f*dt);
@@ -319,7 +319,7 @@ namespace FarAwayHome.Gameplay
             Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
             Vector3 travel = next - freeJet.position;
             if (!freeInSpace && travel.sqrMagnitude > .0001f &&
-                Physics.SphereCast(freeJet.position, .65f, travel.normalized, out var obstruction,
+                Physics.SphereCast(freeJet.position, carrierPiloting ? 5f : .65f, travel.normalized, out var obstruction,
                     travel.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 !obstruction.transform.IsChildOf(freeJet))
             {
@@ -330,7 +330,7 @@ namespace FarAwayHome.Gameplay
                 freeJetSpeed *= .5f;
             }
             if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                next.y=Mathf.Max(next.y,ground.point.y+15f);
+                next.y=Mathf.Max(next.y,ground.point.y+(carrierPiloting ? 28f : 15f));
             if(!freeInSpace&&freeBoundaryReady&&!InsideFreeBoundary(next)){
                 BeginFreeBoundaryTurn();return;
             }
@@ -356,12 +356,13 @@ namespace FarAwayHome.Gameplay
             if(freeInSpace&&freeAsteroids)next=freeAsteroids.AvoidCollision(freeJet.position,next);
             if (freeInSpace) next = BlockOrbitalStructures(freeJet.position, next);
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
-            if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*5f,heading*Vector3.forward);
-            Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
+            if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*(carrierPiloting ? CarrierFlightLength*.55f : 5f),heading*Vector3.forward,carrierPiloting);
+            Vector3 cameraPoint=next-heading*Vector3.forward*(carrierPiloting ? 64f : 16f)+Vector3.up*(carrierPiloting ? 22f : 6.3f);
             if(freeInSpace){cameraPoint+=heading*Vector3.forward*2f;cameraPoint=Vector3.Lerp(cinema.transform.position,cameraPoint-heading*Vector3.forward*(boost?4f:0),1-Mathf.Exp(-dt*9));cinema.fieldOfView=Mathf.Lerp(cinema.fieldOfView,boost?72f:60f,1-Mathf.Exp(-dt*4));}
             var chaseRotation=Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint);
             if(freeInSpace)chaseRotation*=Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*5f);
             cinema.transform.SetPositionAndRotation(cameraPoint,chaseRotation);
+            RefreshCarrierSensor();
         }
         bool InsideFreeBoundary(Vector3 p)
         {
@@ -387,10 +388,11 @@ namespace FarAwayHome.Gameplay
             next.x=Mathf.Clamp(next.x,freeFlightBounds.min.x,freeFlightBounds.max.x);
             next.z=Mathf.Clamp(next.z,freeFlightBounds.min.z,freeFlightBounds.max.z);
             if(Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                next.y=Mathf.Max(next.y,ground.point.y+15f);
+                next.y=Mathf.Max(next.y,ground.point.y+(carrierPiloting ? 28f : 15f));
             freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Sign(delta)*48f*Mathf.Sin(t*Mathf.PI)));
-            Vector3 cameraPoint=next-heading*Vector3.forward*16f+Vector3.up*6.3f;
+            Vector3 cameraPoint=next-heading*Vector3.forward*(carrierPiloting ? 64f : 16f)+Vector3.up*(carrierPiloting ? 22f : 6.3f);
             cinema.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint));
+            RefreshCarrierSensor();
             if(t>=1f){freeTurning=false;freeJetSpeed=35f;}
         }
         void SetFreeFlightAudio(AudioClip clip, float volume = 0f, bool loop = false, float spatialBlend = 0f)
@@ -436,9 +438,10 @@ namespace FarAwayHome.Gameplay
             float blend=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,1f,t));
             Vector3 side=heading*new Vector3(Mathf.Lerp(19f,-14f,t),7f,-10f);
             Vector3 chase=-(heading*Vector3.forward)*16f+Vector3.up*6.3f;
-            Vector3 offset=Vector3.Lerp(side,chase,blend);
+            Vector3 offset=Vector3.Lerp(side,chase,blend)*(carrierPiloting?3.8f:1f);
             cinema.transform.SetPositionAndRotation(freeJet.position+offset,Quaternion.LookRotation(Vector3.Lerp(-offset,heading*Vector3.forward*42f-offset,blend)));
             cinema.fieldOfView=Mathf.Lerp(freeTransitionFov+12f*Mathf.Sin(t*Mathf.PI),freeTransitionFov,blend);
+            RefreshCarrierSensor();
             if(t>=1f){
                 freeTransition=0;freeJetPitch=pitch;freeJetSpeed=75f;
                 cinema.fieldOfView=freeTransitionFov;freeJetStart=Time.unscaledTime;
@@ -851,6 +854,7 @@ namespace FarAwayHome.Gameplay
         }
         void DrawFreeJet()
         {
+            if (DrawCarrierLanding()) return;
             if (DrawShipInterior()) return;
             if (padLaunchStarted >= 0f)
             {
@@ -912,6 +916,9 @@ namespace FarAwayHome.Gameplay
                 string controls = freeInSpace
                     ? "I / Y: board carrier   |   J / D-pad Down: Earth   |   N / D-pad Right: destinations   |   L / D-pad Up: arm"
                     : "Climb to 650 m to enter space   |   Shift / LB: boost   |   Ctrl / LT: brake   |   E / X: jetpack exit";
+                if (carrierPiloting) controls = freeInSpace
+                    ? "CARRIER · I / Y stand · V / R3 bridge view · J Earth · N destinations · L arm approach"
+                    : "CARRIER · I / Y stand · V / R3 bridge view · Shift boost · Ctrl brake · E / A land at spaceport";
                 ReadableGameText.DrawNotice(controls, .92f);
             }
         }

@@ -24,7 +24,7 @@ namespace FarAwayHome.Gameplay
             timer=0;
             if(choice==0)return;
             Mode=(WeatherMode)(choice-1);
-            rainAmount=Mode==WeatherMode.Rain || Mode==WeatherMode.Thunderstorm?WeatherIntensity:0;
+            rainAmount=Mode==WeatherMode.Thunderstorm?Mathf.Clamp01(WeatherIntensity*1.25f):Mode==WeatherMode.Rain?WeatherIntensity:0;
             snowAmount=Mode==WeatherMode.Snow?WeatherIntensity:0;
             if(!FollowTarget && Camera.main)FollowTarget=Camera.main.transform;
             ApplyLocalPrecipitation();
@@ -46,6 +46,8 @@ namespace FarAwayHome.Gameplay
         public ParticleSystem RainParticles;
         public ParticleSystem SnowParticles;
         public Light LightningLight;
+        internal EarthDistrict EarthRegion { get; set; }
+        FAHWeatherLightning lightning;
         [Header("Lightning")]
         [Min(1f)] public float MinimumLightningInterval = 12f;
         [Min(1f)] public float MaximumLightningInterval = 30f;
@@ -55,6 +57,7 @@ namespace FarAwayHome.Gameplay
         public bool WetSurfaces = true;
         [Min(1f)] public float DryingSeconds = 45f;
         [Range(0f,1f)] public float SurfaceWetness;
+        [Range(0f,1f)] public float SurfaceSnow;
         readonly System.Collections.Generic.Dictionary<Renderer, WetSurface> wetRenderers = new();
         MaterialPropertyBlock wetBlock;
         float nextWetScan, nextWetUpdate;
@@ -87,6 +90,16 @@ namespace FarAwayHome.Gameplay
         {
             foreach(var road in FindObjectsByType<CinderRoadSurface>(FindObjectsSortMode.None))
                 RegisterWet(road.GetComponent<Renderer>(),true);
+            if (EarthRegion)
+            {
+                var districtRoot = EarthRegion.transform.parent ? EarthRegion.transform.parent : EarthRegion.transform;
+                foreach (var renderer in districtRoot.GetComponentsInChildren<MeshRenderer>())
+                {
+                    string name = renderer.name.ToLowerInvariant();
+                    if (name.Contains("asphalt") || name.Contains("road") || name.Contains("runway") || name.Contains("paving"))
+                        RegisterWet(renderer,true);
+                }
+            }
             foreach(var car in FindObjectsByType<MeridianTrafficCar>(FindObjectsSortMode.None))
                 RegisterCar(car.transform);
             foreach(var car in FindObjectsByType<FAHPhoenixGTController>(FindObjectsSortMode.None))
@@ -105,22 +118,25 @@ namespace FarAwayHome.Gameplay
                     RegisterWet(renderer,false);
             }
         }
-        void ApplyWet(Renderer renderer,WetSurface state,float amount)
+        void ApplyWet(Renderer renderer,WetSurface state,float amount,float snow = 0f)
         {
             if(!renderer||renderer.sharedMaterial!=state.material)return;
             wetBlock ??= new MaterialPropertyBlock();
             renderer.GetPropertyBlock(wetBlock);
-            wetBlock.SetColor("_BaseColor",Color.Lerp(state.color,state.color*(state.road?.40f:.80f),amount));
+            var wetColor = Color.Lerp(state.color,state.color*(state.road?.40f:.80f),amount);
+            wetBlock.SetColor("_BaseColor", Color.Lerp(wetColor, new Color(.86f,.91f,.94f,state.color.a), snow * (state.road ? .58f : .07f)));
             // Preserve alpha, including any authored paint tint.
             var color=wetBlock.GetColor("_BaseColor");color.a=state.color.a;wetBlock.SetColor("_BaseColor",color);
-            wetBlock.SetFloat("_Smoothness",Mathf.Lerp(state.smoothness,Mathf.Max(state.smoothness,state.road?.97f:.98f),amount));
+            wetBlock.SetFloat("_Smoothness",Mathf.Lerp(Mathf.Lerp(state.smoothness,Mathf.Max(state.smoothness,state.road?.92f:.95f),amount),.25f,snow*(state.road?1f:.12f)));
             renderer.SetPropertyBlock(wetBlock);
         }
         void UpdateWetSurfaces(float dt)
         {
             float target=WetSurfaces?Mathf.Clamp01(rainAmount*1.5f):0f;
             SurfaceWetness=Mathf.MoveTowards(SurfaceWetness,target,dt/(target>SurfaceWetness?7f:Mathf.Max(1f,DryingSeconds)));
-            if(SurfaceWetness<=0f && target<=0f)
+            float snowTarget = WetSurfaces ? Mathf.Clamp01(snowAmount * 1.15f) : 0f;
+            SurfaceSnow = Mathf.MoveTowards(SurfaceSnow,snowTarget,dt/(snowTarget>SurfaceSnow?12f:Mathf.Max(1f,DryingSeconds)));
+            if(SurfaceWetness<=0f && target<=0f && SurfaceSnow<=0f && snowTarget<=0f)
             {
                 if(wetRenderers.Count>0)RestoreWetSurfaces();
                 return;
@@ -135,12 +151,12 @@ namespace FarAwayHome.Gameplay
             }
             if(Time.time<nextWetUpdate)return;
             nextWetUpdate=Time.time+.2f;
-            foreach(var pair in wetRenderers)ApplyWet(pair.Key,pair.Value,SurfaceWetness);
+            foreach(var pair in wetRenderers)ApplyWet(pair.Key,pair.Value,SurfaceWetness,SurfaceSnow);
         }
         void RestoreWetSurfaces()
         {
             foreach(var pair in wetRenderers)ApplyWet(pair.Key,pair.Value,0f);
-            wetRenderers.Clear();SurfaceWetness=0f;nextWetScan=0f;nextWetUpdate=0f;
+            wetRenderers.Clear();SurfaceWetness=0f;SurfaceSnow=0f;nextWetScan=0f;nextWetUpdate=0f;
         }
 
         [Header("Wet characters")]
@@ -201,7 +217,9 @@ namespace FarAwayHome.Gameplay
         }
         void OnDestroy(){if(rainClip)Destroy(rainClip);}
         float timer;
-        internal float CloudCover => Mathf.Clamp01(Mathf.Max(rainAmount,snowAmount)*1.25f);
+        internal float CloudCover => Mathf.Clamp01(Mathf.Max(rainAmount,snowAmount)*(Mode==WeatherMode.Thunderstorm?1.55f:1.25f));
+        internal float SnowCover => snowAmount;
+        internal float LightningFlash => lightningFlash;
         float rainAmount;
         float snowAmount;
         float lightningTimer;
@@ -209,7 +227,20 @@ namespace FarAwayHome.Gameplay
         WeatherMode lastMode;
         void OnEnable()
         {
-            if(Application.isPlaying) { ConfigureRain(); weatherCards = new FAHWeatherCards(transform); }
+            if(Application.isPlaying)
+            {
+                ConfigureRain(); weatherCards = new FAHWeatherCards(transform);
+                lightning = new FAHWeatherLightning(transform);
+                if (!LightningLight)
+                {
+                    var flash = new GameObject("Storm flash");flash.transform.SetParent(transform,false);
+                    LightningLight = flash.AddComponent<Light>();
+                    LightningLight.type = LightType.Point;
+                    LightningLight.range = 90f;
+                    LightningLight.color = new Color(.70f,.81f,1f);
+                    LightningLight.shadows = LightShadows.None;
+                }
+            }
             timer = 0f;
             lightningTimer = Random.Range(MinimumLightningInterval, Mathf.Max(MinimumLightningInterval,MaximumLightningInterval));
             lastMode = Mode;
@@ -218,6 +249,7 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             weatherCards?.Dispose(); weatherCards=null;
+            lightning?.Dispose(); lightning=null;
             RestoreWetSurfaces();
             characterWetness?.Dispose();
             if(rainAudio)rainAudio.Stop();
@@ -229,7 +261,20 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (!Application.isPlaying) return;
-            if (!FollowTarget && Camera.main) FollowTarget = Camera.main.transform;
+            var camera = MarsInvasion.EnvironmentCamera;
+            if (!camera) camera = Camera.main;
+            if (camera) FollowTarget = camera.transform;
+            bool localRegion = EarthRegion ? FollowTarget && Mathf.Abs(FollowTarget.position.y - EarthRegion.transform.position.y) < 150f : !MarsInvasion.SuppressSurfaceWeather;
+            if (!localRegion)
+            {
+                lightningFlash = 0f;
+                lightning?.Show(0f);
+                if (LightningLight) LightningLight.enabled = false;
+                if (wetRenderers.Count>0) RestoreWetSurfaces();
+                characterWetness?.Dispose();
+                ApplyLocalPrecipitation();
+                return;
+            }
 
             float dt = Time.deltaTime;
             int weatherOverride=WeatherOverride;
@@ -249,7 +294,7 @@ namespace FarAwayHome.Gameplay
             }
             if (Mode != lastMode) { lastMode = Mode; lightningTimer = MinimumLightningInterval; }
             float step = dt / Mathf.Max(1f,TransitionSeconds);
-            float rainTarget = (Mode == WeatherMode.Rain || Mode == WeatherMode.Thunderstorm) ? WeatherIntensity : 0f;
+            float rainTarget = Mode == WeatherMode.Thunderstorm ? Mathf.Clamp01(WeatherIntensity*1.25f) : Mode == WeatherMode.Rain ? WeatherIntensity : 0f;
             float snowTarget = Mode == WeatherMode.Snow ? WeatherIntensity : 0f;
             rainAmount = Mathf.MoveTowards(rainAmount,rainTarget,step);
             snowAmount = Mathf.MoveTowards(snowAmount,snowTarget,step);
@@ -261,20 +306,22 @@ namespace FarAwayHome.Gameplay
                 characterWetness.Tick(FollowTarget, rainAmount, CharacterWetnessRadius);
             }
             else characterWetness?.Dispose();
-            if (exposed && Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
+            if (Mode == WeatherMode.Thunderstorm && rainAmount > .1f)
             {
                 lightningTimer -= dt;
                 if (lightningTimer <= 0f)
                 {
                     lightningFlash = Random.Range(.6f,1f);
+                    lightning?.Strike(FollowTarget);
                     lightningTimer = Random.Range(MinimumLightningInterval,
                         Mathf.Max(MinimumLightningInterval,MaximumLightningInterval));
                 }
             }
-            lightningFlash = exposed ? Mathf.MoveTowards(lightningFlash, 0f, dt * 6f) : 0f;
+            lightningFlash = Mathf.MoveTowards(lightningFlash, 0f, dt * 3.5f);
+            lightning?.Show(lightningFlash);
             if (LightningLight)
             {
-                LightningLight.intensity = LightningPeakIntensity * lightningFlash;
+                LightningLight.intensity = LightningPeakIntensity * lightningFlash * (exposed ? 1f : .08f);
                 LightningLight.enabled = lightningFlash > .02f;
             }
         }
@@ -284,7 +331,8 @@ namespace FarAwayHome.Gameplay
             if (!camera) camera = Camera.main;
             var target = camera ? camera.transform : FollowTarget;
             bool hasPrecipitation = rainAmount > .001f || snowAmount > .001f;
-            bool exposed = target && !MarsInvasion.SuppressSurfaceWeather &&
+            bool region = EarthRegion ? target && Mathf.Abs(target.position.y - EarthRegion.transform.position.y) < 150f : !MarsInvasion.SuppressSurfaceWeather;
+            bool exposed = target && region &&
                 (!hasPrecipitation || !HasOverheadCover(target.position));
             float localRain = exposed ? rainAmount : 0f;
             float localSnow = exposed ? snowAmount : 0f;
@@ -320,15 +368,13 @@ namespace FarAwayHome.Gameplay
 
         WeatherMode PickWeather()
         {
-            // Clear conditions are common; precipitation is optional per region.
-            int choices = 3 + (AllowRain ? 1 : 0) + (AllowSnow ? 1 : 0) +
-                (AllowThunderstorms && AllowRain ? 1 : 0);
-            int roll = Random.Range(0,choices);
-            if (roll < 3) return WeatherMode.Clear;
-            roll -= 3;
-            if (AllowRain) { if (roll-- == 0) return WeatherMode.Rain; }
-            if (AllowSnow) { if (roll-- == 0) return WeatherMode.Snow; }
-            return WeatherMode.Thunderstorm;
+            // Avoid long runs of identical weather while allowing clear breaks between systems.
+            var choices = new System.Collections.Generic.List<WeatherMode>(5);
+            if (Mode != WeatherMode.Clear) { choices.Add(WeatherMode.Clear); choices.Add(WeatherMode.Clear); }
+            if (AllowRain && Mode != WeatherMode.Rain) choices.Add(WeatherMode.Rain);
+            if (AllowSnow && Mode != WeatherMode.Snow) choices.Add(WeatherMode.Snow);
+            if (AllowThunderstorms && AllowRain && Mode != WeatherMode.Thunderstorm) choices.Add(WeatherMode.Thunderstorm);
+            return choices.Count == 0 ? WeatherMode.Clear : choices[Random.Range(0,choices.Count)];
         }
         static void SetEmission(ParticleSystem particles,float rate)
         {
@@ -336,6 +382,7 @@ namespace FarAwayHome.Gameplay
             var emission = particles.emission;
             emission.enabled = rate > .05f;
             emission.rateOverTime = rate;
+            if (emission.enabled && !particles.isPlaying) particles.Play();
         }
     }
 }

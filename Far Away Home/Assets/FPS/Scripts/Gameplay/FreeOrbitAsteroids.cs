@@ -104,9 +104,9 @@ namespace FarAwayHome.Gameplay
    var m=new Mesh();m.vertices=v;m.uv=uv;m.triangles=tris;return m;
   }
   void Update(){if(!carrierServicingShields&&Time.time-lastCollision>5)shield=Mathf.MoveTowards(shield,100,Time.deltaTime*6);foreach(var r in rocks)if(r.body)r.body.Rotate(r.spin*Time.deltaTime);}
-  public void Fire(Vector3 origin,Vector3 direction)
+  public void Fire(Vector3 origin,Vector3 direction,bool carrier = false)
   {
-   if(!beam||Time.unscaledTime<nextShot)return;nextShot=Time.unscaledTime+.18f;
+   if(!beam||Time.unscaledTime<nextShot)return;nextShot=Time.unscaledTime+(carrier ? .36f : .18f);
    if (!cannonAudio)
    {
     cannonAudio = SciFiSoundBank.Emitter(gameObject, 1f, 35f);
@@ -116,10 +116,8 @@ namespace FarAwayHome.Gameplay
    }
    if (cannonAudio.clip)
    {
-    cannonAudio.Stop();
-    cannonAudio.pitch = Random.Range(.94f, 1.06f);
-    cannonAudio.volume = .46f;
-    cannonAudio.Play();
+    cannonAudio.pitch = Random.Range(.88f, .98f);
+    cannonAudio.PlayOneShot(cannonAudio.clip,carrier ? .58f : .40f);
    }
    Rock hit=null;float best=220;
    foreach(var r in rocks){if(!r.body)continue;Vector3 d=r.body.position-origin;float t=Vector3.Dot(d,direction);if(t>0&&t<best&&(d-direction*t).sqrMagnitude<r.radius*r.radius){hit=r;best=t;}}

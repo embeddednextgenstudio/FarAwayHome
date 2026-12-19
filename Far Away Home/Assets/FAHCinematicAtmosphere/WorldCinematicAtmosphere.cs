@@ -21,8 +21,8 @@ namespace FarAwayHome.Gameplay
         }
 
         static WorldCinematicAtmosphere activeWorld;
-        static readonly Color NightFog = new Color(.105f, .145f, .23f);
-        static readonly Color NightAmbient = new Color(.115f, .15f, .23f);
+        static readonly Color NightFog = new Color(.085f, .11f, .15f);
+        static readonly Color NightAmbient = new Color(.10f, .125f, .17f);
         readonly List<LightZone> lightZones = new List<LightZone>();
         readonly List<Object> ownedAssets = new List<Object>();
 
@@ -159,12 +159,12 @@ namespace FarAwayHome.Gameplay
             {
                 weather.NightFog = NightFog;
                 weather.NightAmbient = NightAmbient;
-                weather.NightKeyIntensity = .36f;
+                weather.NightKeyIntensity = .27f;
                 weather.NightKeyUsesShadows = zoneBudget >= 4;
-                weather.NightKeyColor = new Color(.57f,.73f,1f);
-                weather.DayFog = Color.Lerp(oldDayFog, new Color(.43f,.49f,.59f), .27f);
-                weather.DayAmbient = Color.Lerp(oldDayAmbient, new Color(.37f,.44f,.54f), .17f);
-                weather.ClearFogDensity = Mathf.Max(oldFogDensity, .0018f);
+                weather.NightKeyColor = new Color(.65f,.73f,.90f);
+                weather.DayFog = Color.Lerp(oldDayFog, new Color(.62f,.49f,.36f), .50f);
+                weather.DayAmbient = Color.Lerp(oldDayAmbient, new Color(.31f,.34f,.37f), .34f);
+                weather.ClearFogDensity = Mathf.Max(oldFogDensity, .00135f);
             }
             if (editorPreview)
             {

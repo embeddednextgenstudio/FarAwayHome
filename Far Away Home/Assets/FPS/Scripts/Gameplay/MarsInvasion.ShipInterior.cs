@@ -86,6 +86,8 @@ namespace FarAwayHome.Gameplay
             bool toggle = controlsAvailable &&
                 (keys?.iKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true);
             if (shipInteriorLoad != null || TickCarrierShuttle()) return true;
+            if (TickCarrierLanding(keys, pad, controlsAvailable)) return true;
+            if (carrierPiloting) return TickCarrierPilot(keys, pad, controlsAvailable);
             if (shuttleOnDeck)
             {
                 if (player.transform.position.y < hangarArrival.position.y - 5f)
@@ -124,15 +126,26 @@ namespace FarAwayHome.Gameplay
                 bool goToHangar = controlsAvailable && (keys?.eKey.wasPressedThisFrame == true ||
                     pad?.buttonSouth.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true);
                 if (goToHangar && AtShipStation(shuttleBoarding))
-                    ReturnToHangar();
+                {
+                    if (carrierLanded) DisembarkLandedCarrier();
+                    else if (freeInSpace && lunarPhase == LunarPhase.None)
+                    {
+                        if (carrierHangarReady) ReturnToHangar();
+                        else
+                        {
+                            if (carrierHangarBuild == null && EnsureTravelCarrier()) carrierHangarBuild = StartCoroutine(BuildCarrierHangar());
+                            GetComponent<FreeRoamSession>()?.Notify("Preparing the shuttle bay. Try again when ready.");
+                        }
+                    }
+                    else GetComponent<FreeRoamSession>()?.Notify("Return to orbit before using the shuttle bay.");
+                }
                 else if (toggle && AtShipStation(shipHelm))
                 {
-                    LeaveShipInterior();
-                    BeginCarrierUndocking();
+                    BeginCarrierPilot();
                 }
                 else if (controlsAvailable && (AtShipStation(shipNavigation) || AtShipStation(shipOperationsNavigation)) &&
                     (keys?.eKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true) &&
-                    freeOrbit.TryGetComponent<PlanetaryNavigation>(out var nav))
+                    freeOrbit && freeOrbit.TryGetComponent<PlanetaryNavigation>(out var nav))
                 {
                     nav.RequestSurfaceLanding(PlanetaryNavigation.Arrival.Earth, false);
                     GetComponent<FreeRoamSession>()?.Notify("Earth approach armed. Return to the helm to resume flight.");
@@ -200,6 +213,7 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
 
+                commandDeck = CarrierCommandDeck.Install(root.transform);
                 CarrierSharedShower.Install(root.transform);
                 CarrierChartHolograms.Install(root.transform);
                 shipInteriorScene = interior;
@@ -268,7 +282,7 @@ namespace FarAwayHome.Gameplay
                     shipPreviousClearFlags = view.clearFlags;
                     shipPreviousBackground = view.backgroundColor;
                     view.farClipPlane = Mathf.Max(400f, shipPreviousFarClip);
-                    view.clearFlags = CameraClearFlags.SolidColor;
+                    view.clearFlags = aboardShip ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
                     view.backgroundColor = new Color(.003f, .006f, .015f);
                 }
                 else
@@ -289,7 +303,8 @@ namespace FarAwayHome.Gameplay
 
         void LeaveShipInterior()
         {
-            if (!aboardShip && !shuttleOnDeck) return;
+            if (!aboardShip && !shuttleOnDeck && !carrierSurfaceWalk) return;
+            ReleaseCarrierPilot();
             shuttleOnDeck = false;
             airlockEntryQueued = false;
             aboardShip = false;
@@ -305,6 +320,14 @@ namespace FarAwayHome.Gameplay
         {
             var session = GetComponent<FreeRoamSession>();
             if (!session || !hangarAirlock) return;
+            bool returningFromHelm = pilotedHull;
+            ReleaseCarrierPilot();
+            if (returningFromHelm && carrierShuttleDeck && freeJet)
+            {
+                freeJet.SetPositionAndRotation(carrierShuttleDeck.TransformPoint(new Vector3(0f, shuttleTouchdownHeight, 0f)), carrierShuttleDeck.rotation);
+                if (parkedShuttleCollider) parkedShuttleCollider.enabled = true;
+                if (hangarService) hangarService.SetShuttleParked(true, freeJet);
+            }
             aboardShip = false;
             shuttleOnDeck = true;
             if (carrierFitness) carrierFitness.Release();
@@ -325,20 +348,22 @@ namespace FarAwayHome.Gameplay
                 SceneManager.UnloadSceneAsync(shipInteriorScene);
             shipInteriorScene = default;
             shipHelm = shipNavigation = shipOperationsNavigation = shuttleBoarding = null;
+            commandDeck = null;
         }
 
         bool DrawShipInterior()
         {
+            if (carrierPiloting) return false;
             if (!aboardShip && !shuttleOnDeck && shipInteriorLoad == null && !shuttleDocking && !shuttleLaunching) return false;
             if (CarrierSuiteAccess.CapturesInput || CarrierSuiteConversation.CapturesInput || CarrierSuiteShower.CapturesInput) return true;
             string message = shuttleDocking || shuttleLaunching
                 ? $"CARRIER FLIGHT DECK   ·   {CarrierFlightStatus()}" : "Loading ship interior…";
             if (aboardShip)
             {
-                if (AtShipStation(shuttleBoarding)) message = "SHUTTLE BAY   ·   E / A / X to return to hangar";
+                if (AtShipStation(shuttleBoarding)) message = carrierLanded ? "AIRLOCK   ·   E / A / X disembark at spaceport" : "SHUTTLE BAY   ·   E / A / X to return to hangar";
                 else if (AtShipStation(shipHelm)) message = CarrierVisitStage
-                    ? "HELM   ·   R / D-pad Right to return to the outpost"
-                    : "HELM   ·   I / Y to launch the shuttle";
+                    ? "HELM   ·   I / Y fly carrier   |   R / D-pad Right return to outpost"
+                    : "HELM   ·   I / Y to sit and pilot the carrier";
                 else if ((AtShipStation(shipNavigation) || AtShipStation(shipOperationsNavigation))) message = "NAVIGATION   ·   E / A to arm Earth approach";
                 else message = "CARRIER   ·   Forward to crew quarters and bridge";
             }

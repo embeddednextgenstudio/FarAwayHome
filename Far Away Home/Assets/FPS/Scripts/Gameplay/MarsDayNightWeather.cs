@@ -39,6 +39,8 @@ namespace FarAwayHome.Gameplay
         public Vector3[] DomeCenters = { new Vector3(21,-14,-96), new Vector3(1240,-12,-25), AtlantisCityRuntime.Center + Vector3.down*8f };
         public Vector2[] DomeSizes = { new Vector2(365,270), new Vector2(570,340), new Vector2(245,260) };
         GameObject domeRoot;
+        GameObject skyTrafficRoot;
+        GameObject generatedPrecipitation;
         Mesh domeMesh;
         Material domeMaterial;
         void BuildTerraformingDomes()
@@ -137,6 +139,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!Application.isPlaying) return;
             Capture();
+            ConfigureLivingWeather();
             BuildTerraformingDomes();
             dustCards = new FAHWeatherCards(transform);
             clearInterval = NextClearInterval();
@@ -202,7 +205,7 @@ namespace FarAwayHome.Gameplay
             animeSky = painter && painter.isSupported;
             if (animeSky)
             {
-                skyboxInstance = new Material(painter) { name = "Mars anime weather sky" };
+                skyboxInstance = new Material(painter) { name = "Mars dynamic industrial sky" };
                 RenderSettings.skybox = skyboxInstance;
             }
             else if (previousSkybox != null && previousSkybox.HasProperty("_Exposure"))
@@ -223,6 +226,10 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            if (skyTrafficRoot) Destroy(skyTrafficRoot);
+            if (generatedPrecipitation) Destroy(generatedPrecipitation);
+            skyTrafficRoot = null;
+            generatedPrecipitation = null;
             ReleaseTerraformingDomes();
             dustCards?.Dispose(); dustCards=null;
             if (!stored) return;
@@ -281,9 +288,11 @@ namespace FarAwayHome.Gameplay
         }
         void UpdateWeather(float dt)
         {
-            if (!EnableSandstorms)
+            bool wetFront = precipitation && precipitation.CloudCover > .14f && !ForceStormForTesting;
+            if (!EnableSandstorms || wetFront)
             {
                 stormActive = false;
+                if (wetFront) timer = 0f;
                 CurrentStormStrength = Mathf.MoveTowards(CurrentStormStrength,0f,dt/Mathf.Max(1f,TransitionSeconds));
             }
             else if (ForceStormForTesting)
@@ -341,6 +350,31 @@ namespace FarAwayHome.Gameplay
 
         FAHRegionalPrecipitation precipitation;
         float nextPrecipitationLookup;
+
+        void ConfigureLivingWeather()
+        {
+            foreach (var candidate in FindObjectsByType<FAHRegionalPrecipitation>(FindObjectsInactive.Include))
+                if (!candidate.EarthRegion && candidate.gameObject.scene == gameObject.scene)
+                { precipitation = candidate; break; }
+            if (!precipitation)
+            {
+                generatedPrecipitation = new GameObject("Mars weather fronts");
+                generatedPrecipitation.transform.SetParent(transform,false);
+                precipitation = generatedPrecipitation.AddComponent<FAHRegionalPrecipitation>();
+            }
+            precipitation.gameObject.SetActive(true);
+            precipitation.enabled = true;
+            precipitation.AutomaticWeather = true;
+            precipitation.AllowRain = true;
+            precipitation.AllowSnow = true;
+            precipitation.AllowThunderstorms = true;
+            precipitation.ChangeEverySeconds = Mathf.Min(precipitation.ChangeEverySeconds,150f);
+            precipitation.MinimumLightningInterval = Mathf.Min(precipitation.MinimumLightningInterval,8f);
+            precipitation.MaximumLightningInterval = Mathf.Min(precipitation.MaximumLightningInterval,20f);
+            skyTrafficRoot = new GameObject("Mars atmospheric flight traffic");
+            skyTrafficRoot.transform.SetParent(transform,false);
+            skyTrafficRoot.AddComponent<FAHSkyTraffic>().Bind(this,precipitation);
+        }
         void UpdateLighting()
         {
             float angle = (TimeOfDay - 6f) * 15f;
@@ -354,7 +388,9 @@ namespace FarAwayHome.Gameplay
             if (!precipitation && Time.time >= nextPrecipitationLookup)
             {
                 nextPrecipitationLookup = Time.time + 3f;
-                precipitation = FindAnyObjectByType<FAHRegionalPrecipitation>();
+                foreach (var candidate in FindObjectsByType<FAHRegionalPrecipitation>())
+                    if (!candidate.EarthRegion && candidate.gameObject.scene == gameObject.scene)
+                    { precipitation = candidate; break; }
             }
             float cloud = precipitation && precipitation.isActiveAndEnabled ? precipitation.CloudCover : 0f;
             float skyDim = Mathf.Lerp(1f,.55f,cloud);
@@ -362,9 +398,12 @@ namespace FarAwayHome.Gameplay
             {
                 Vector3 direction = Quaternion.Euler(angle,SunAzimuth,0f) * Vector3.back;
                 skyboxInstance.SetVector("_SunDirection", new Vector4(direction.x,direction.y,direction.z,0f));
-                skyboxInstance.SetFloat("_Daylight", daylight * skyDim);
+                skyboxInstance.SetFloat("_Daylight", daylight);
                 skyboxInstance.SetFloat("_Twilight", twilight);
-                skyboxInstance.SetFloat("_Dust", Mathf.Max(storm,cloud*.28f));
+                skyboxInstance.SetFloat("_Dust", storm);
+                skyboxInstance.SetFloat("_CloudCover", cloud);
+                skyboxInstance.SetFloat("_Snow", precipitation ? precipitation.SnowCover : 0f);
+                skyboxInstance.SetFloat("_Lightning", precipitation ? precipitation.LightningFlash : 0f);
             }
             // Keep the original exposure controls available if the anime shader cannot load.
             if (hasSkyExposure && skyboxInstance != null)

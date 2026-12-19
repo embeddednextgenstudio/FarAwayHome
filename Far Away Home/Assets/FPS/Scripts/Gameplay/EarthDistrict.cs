@@ -29,7 +29,7 @@ namespace FarAwayHome.Gameplay
         Health playerHealth;
         readonly RaycastHit[] patrolHits = new RaycastHit[16];
         ParticleSystem[] showers;
-        bool raining;
+        FAHRegionalPrecipitation precipitation;
         Light sun;
         Light fill;
         Renderer sky;
@@ -43,7 +43,7 @@ namespace FarAwayHome.Gameplay
                 ? district : null;
         }
 
-        void UpdateLighting(bool overcast)
+        void UpdateLighting(float cloudCover)
         {
             if (!transform.parent) return;
             if (!sun) sun = transform.parent.Find("Earth sunlight")?.GetComponent<Light>();
@@ -53,15 +53,17 @@ namespace FarAwayHome.Gameplay
             if (sun)
             {
                 sun.transform.rotation = Quaternion.Euler(elevation * 75f, (Hour - 12f) * 15f - 37f, 0f);
-                sun.intensity = daylight * (overcast ? .72f : 1.8f);
-                sun.color = Color.Lerp(new Color(1f, .64f, .43f), new Color(1f, .97f, .88f), daylight);
+                sun.intensity = Mathf.Lerp(.10f, Mathf.Lerp(1.75f,.52f,cloudCover),daylight);
+                sun.color = Color.Lerp(new Color(.58f, .68f, .86f), Color.Lerp(new Color(1f,.91f,.76f),new Color(.72f,.80f,.88f),cloudCover),daylight);
             }
-            if (fill) fill.intensity = Mathf.Lerp(.08f, overcast ? .36f : .55f, daylight);
+            if (fill) fill.intensity = Mathf.Lerp(.07f, Mathf.Lerp(.50f,.28f,cloudCover), daylight);
             if (!sky) sky = transform.Find("Earth cloud sky")?.GetComponent<Renderer>();
             if (!sky || !sun) return;
             skyProperties ??= new MaterialPropertyBlock();
             skyProperties.SetFloat("_EarthDaylight", daylight);
-            skyProperties.SetFloat("_EarthOvercast", overcast ? 1f : 0f);
+            skyProperties.SetFloat("_EarthOvercast", cloudCover);
+            skyProperties.SetFloat("_EarthSnow", precipitation ? precipitation.SnowCover : 0f);
+            skyProperties.SetFloat("_EarthLightning", precipitation ? precipitation.LightningFlash : 0f);
             skyProperties.SetVector("_EarthSunDirection", -sun.transform.forward);
             sky.SetPropertyBlock(skyProperties);
         }
@@ -114,7 +116,21 @@ namespace FarAwayHome.Gameplay
                 shape.scale = new Vector3(Mathf.Max(scale.x, 100f), Mathf.Max(scale.y, 100f), scale.z);
                 for (int i = 1; i < showers.Length; i++)
                     showers[i].gameObject.SetActive(false);
+                showers[0].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
+            var weather = new GameObject("Earth regional weather");
+            weather.transform.SetParent(transform,false);
+            weather.SetActive(false);
+            precipitation = weather.AddComponent<FAHRegionalPrecipitation>();
+            precipitation.EarthRegion = this;
+            precipitation.AutomaticWeather = true;
+            precipitation.AllowRain = precipitation.AllowSnow = precipitation.AllowThunderstorms = true;
+            precipitation.ChangeEverySeconds = 120f;
+            precipitation.MinimumLightningInterval = 8f;
+            precipitation.MaximumLightningInterval = 20f;
+            precipitation.RainParticles = showers.Length > 0 ? showers[0] : null;
+            weather.AddComponent<FAHSkyTraffic>().Bind(null,precipitation,this);
+            weather.SetActive(true);
         }
 
         void Update()
@@ -125,24 +141,8 @@ namespace FarAwayHome.Gameplay
                 if (player) playerHealth = player.GetComponent<Health>();
             }
 
-            bool nextRain = Time.timeSinceLevelLoad % 95f >= 55f;
-            UpdateLighting(nextRain);
-            bool outdoors = player && ForPlayer(player) == this &&
-                !Physics.Raycast(player.transform.position + Vector3.up * 1.8f, Vector3.up, 40f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            if (showers.Length > 0 && player)
-                showers[0].transform.position = player.transform.position + Vector3.up * 19f;
-
-            nextRain &= outdoors;
-            if (nextRain != raining)
-            {
-                raining = nextRain;
-                if (showers.Length > 0)
-                {
-                    if (raining) showers[0].Play();
-                    else showers[0].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                }
-            }
+            if (player && ForPlayer(player) == this) Hour = Mathf.Repeat(Hour + Time.deltaTime * 24f / 2400f,24f);
+            UpdateLighting(precipitation ? precipitation.CloudCover : 0f);
 
             foreach (var door in doors)
             {
