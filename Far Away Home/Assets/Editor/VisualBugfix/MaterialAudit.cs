@@ -74,6 +74,48 @@ namespace FarAwayHome.Editor.VisualBugfix
             }
         }
 
+        [MenuItem("Tools/FAH Fix/1 Restore legacy masked armor colors")]
+        public static void RestoreMaskedColors()
+        {
+            string path=null;
+            int repaired=0;
+            foreach(string line in File.ReadLines("BUGFIX_MATERIAL_BEFORE.md"))
+            {
+                if(line.StartsWith("- Asset: `"))path=line.Substring(10).TrimEnd('`');
+                if(!line.StartsWith("- Shader: `")||string.IsNullOrEmpty(path))continue;
+                string shader=line.Substring(11).TrimEnd('`');
+                if(shader is not ("AdvancedShader" or "Sci-Fi Space Station/PBR Basic"))continue;
+                var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+                if(!material)continue;
+                ConvertMasked(material,shader);
+                EditorUtility.SetDirty(material);
+                AssetDatabase.SaveAssetIfDirty(material);
+                repaired++;
+            }
+            Debug.Log($"Restored mask-based colors and PBR channels on {repaired} armor and rifle materials.");
+        }
+
+        static void ConvertMasked(Material material,string oldShader)
+        {
+            var shader=Resources.Load<Shader>("FAHMaskedCharacterLit");
+            if(!shader||!shader.isSupported)throw new InvalidOperationException("Missing FAH masked character shader.");
+            Undo.RecordObject(material,"Restore masked URP armor colors");
+            // The original mask textures and color properties are retained in the material's saved data.
+            material.shader=shader;
+            material.shaderKeywords=Array.Empty<string>();
+            material.SetFloat("_MaskMode",oldShader=="AdvancedShader"?0f:1f);
+            material.SetColor("_BaseColor",Color.white);
+            if(oldShader=="Sci-Fi Space Station/PBR Basic" && !material.GetTexture("_MainTex") && material.GetTexture("_BaseMap"))
+            {
+                // Some imported rifles already have their albedo saved in the URP slot.
+                material.SetTexture("_MainTex",material.GetTexture("_BaseMap"));
+                material.SetTextureScale("_MainTex",material.GetTextureScale("_BaseMap"));
+                material.SetTextureOffset("_MainTex",material.GetTextureOffset("_BaseMap"));
+            }
+            material.SetOverrideTag("RenderType","Opaque");
+            material.renderQueue=(int)RenderQueue.Geometry;
+        }
+
         static List<Entry> FindInvalid()
         {
             var entries = new List<Entry>();
@@ -120,6 +162,11 @@ namespace FarAwayHome.Editor.VisualBugfix
 
         static void Convert(Material material, string oldShader)
         {
+            if(oldShader is "AdvancedShader" or "Sci-Fi Space Station/PBR Basic")
+            {
+                ConvertMasked(material,oldShader);
+                return;
+            }
             var source = new SerializedObject(material);
             var textures = source.FindProperty("m_SavedProperties.m_TexEnvs");
             var colors = source.FindProperty("m_SavedProperties.m_Colors");
