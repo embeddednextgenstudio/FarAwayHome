@@ -300,17 +300,18 @@ namespace FarAwayHome.Gameplay
         {
             var chart = new Rect(0f, 0f, 706f, 510f);
             GUI.BeginGroup(new Rect(20f, 90f, chart.width, chart.height));
+            BeginMapLabels(chart, new Rect(0,0,85,40));
             FillMap(chart, new Color(.047f, .105f, .105f));
             var origin = MarsInvasion.NewEdenOrigin;
             Vector2 At(Vector3 point) => chart.center + new Vector2(point.x, -point.z) * 2.25f;
             DrawRouteLine(At(new Vector3(0f, 0f, -85f)), At(new Vector3(0f, 0f, 76f)), false);
+            var activeObjective = MissionTarget(out _, out var objective);
+            Pin(At(NavigationPosition - origin), "YOU", Color.white, false);
+            if (activeObjective) Pin(At(activeObjective.position - origin), objective, MissionInk, false);
             Pin(At(new Vector3(0f, 0f, -76f)), "LANDING ZONE", MapInk, false);
             Pin(At(new Vector3(7f, 0f, -38f)), "WATER EXCHANGE", MapInk, false);
             Pin(At(new Vector3(0f, 0f, 16f)), "LOGISTICS DEPOT", MapInk, false);
             Pin(At(new Vector3(0f, 0f, 61f)), "HANGAR", MapInk, false);
-            var activeObjective = MissionTarget(out _, out var objective);
-            if (activeObjective) Pin(At(activeObjective.position - origin), objective, MissionInk, false);
-            Pin(At(NavigationPosition - origin), "YOU", Color.white, false);
             GUI.Label(new Rect(12f, 8f, 120f, 30f), "N ↑", selected);
             GUI.EndGroup();
         }
@@ -319,6 +320,7 @@ namespace FarAwayHome.Gameplay
         {
             var chart = new Rect(0f, 0f, 706f, 510f);
             GUI.BeginGroup(new Rect(20f, 90f, chart.width, chart.height));
+            BeginMapLabels(chart, new Rect(0,0,225,48));
             FillMap(chart, new Color(.034f, .059f, .073f));
             var target = prison.CurrentPrisonObjective(out var objective);
             if (prison.OnRescueCarrier)
@@ -331,12 +333,12 @@ namespace FarAwayHome.Gameplay
             {
                 Vector2 At(Vector3 point) => chart.center + new Vector2(point.x, 12f - point.z) * 4.65f;
                 DrawRouteLine(At(new Vector3(0, 0, -25)), At(new Vector3(0, 0, 48)), false);
+                Pin(At(NavigationPosition - prison.PrisonMapOrigin), "You", Color.white, false);
+                if (target) Pin(At(target.position - prison.PrisonMapOrigin), objective, MissionInk, false);
                 Pin(At(new Vector3(0, 0, -24)), "Docking bay", MapInk, false);
                 Pin(At(new Vector3(0, 0, 7)), "Intake", MapInk, false);
                 Pin(At(new Vector3(0, 0, 23)), "Detention", MapInk, false);
                 Pin(At(new Vector3(0, 0, 50)), "K-07 isolation", MapInk, false);
-                if (target) Pin(At(target.position - prison.PrisonMapOrigin), objective, MissionInk, false);
-                Pin(At(NavigationPosition - prison.PrisonMapOrigin), "You", Color.white, false);
                 GUI.Label(new Rect(18f, 12f, 620f, 35f), "Orbital Prison", selected);
             }
             GUI.EndGroup();
@@ -382,9 +384,14 @@ namespace FarAwayHome.Gameplay
             if (mappedInvasion) mappedInvasion.TryGetIncursion(out incursion, out _);
             Vector3 position = NavigationPosition;
             GUI.BeginGroup(viewport);
+            BeginMapLabels(chart, new Rect(0,0,60,40), new Rect(0,chart.height-30,chart.width,30));
             FillMap(chart, new Color(.015f, .075f, .10f));
             Vector2 At(Vector3 p) => chart.center + IsoProject(p.x-mapCenter.x,p.z-mapCenter.y) * factor;
             DrawHologram(chart, factor);
+            if (missionAnchor && Pin(At(missionAnchor.position), "OBJECTIVE", MissionInk, true)) TrackActiveMission();
+            if (incursion && Pin(At(incursion.position), "INCURSION", MissionInk, true)) TrackActiveIncursion();
+            var playerAt = At(position);
+            PlaceMapLabel(playerAt, "YOU", Color.white, out _);
             if (RouteTarget(out var goal, out _))
             {
                 UpdateRoute(position, goal);
@@ -392,7 +399,6 @@ namespace FarAwayHome.Gameplay
                 Pin(At(goal), "WAYPOINT", RouteInk, false);
             }
 
-            var occupiedLabels = new List<Rect>();
             if (Locations != null)
             {
                 for (int i = 0; i < Locations.Length; i++)
@@ -402,16 +408,11 @@ namespace FarAwayHome.Gameplay
                     var at = At(place.Point.position);
                     if (!chart.Contains(at)) continue;
                     string name = place.Name ?? "";
-                    var labelRect = new Rect(at.x+8,at.y-12,Mathf.Min(195, name.Length*8+12),26);
-                    bool show = mapZoom >= 2f && !name.Contains(" · home") && !name.Contains(" - home") && chart.Contains(labelRect.max) && !occupiedLabels.Exists(r=>r.Overlaps(labelRect));
-                    if (show) occupiedLabels.Add(labelRect);
+                    bool show = mapZoom >= 2f && !name.Contains(" · home") && !name.Contains(" - home");
                     if (Pin(at, show ? name : null, MapInk, true))
                         PointTo(place.Point.position, place.Name);
                 }
             }
-            if (missionAnchor && Pin(At(missionAnchor.position), "OBJECTIVE", MissionInk, true)) TrackActiveMission();
-            if (incursion && Pin(At(incursion.position), "INCURSION", MissionInk, true)) TrackActiveIncursion();
-            var playerAt = At(position);
             var forward = UsingMountedView ? Camera.main.transform.forward : Player.transform.forward;
             var heading = IsoProject(forward.x,forward.z).normalized;
             if (heading.sqrMagnitude < .01f) heading = Vector2.up;
@@ -421,7 +422,6 @@ namespace FarAwayHome.Gameplay
                 DrawLocalLine(playerAt+heading*16,playerAt-heading*7+side*7,Color.white,3,chart);
                 DrawLocalLine(playerAt+heading*16,playerAt-heading*7-side*7,Color.white,3,chart);
                 DrawLocalLine(playerAt-heading*7+side*7,playerAt-heading*7-side*7,Color.white,2,chart);
-                GUI.Label(new Rect(playerAt.x+18,playerAt.y-12,70,26),"YOU",selected);
             }
             GUI.Label(new Rect(12, 8, 44, 30), "N ↑", selected);
             if (chart.Contains(ev.mousePosition) && ev.type == EventType.MouseDown && ev.button == 1)
@@ -582,12 +582,53 @@ namespace FarAwayHome.Gameplay
             holoRefresh=0f;
         }
 
+        readonly List<Rect> mapLabelBounds = new();
+        Rect mapLabelViewport;
+
+        void BeginMapLabels(Rect viewport, params Rect[] reserved)
+        {
+            mapLabelViewport = viewport;
+            mapLabelBounds.Clear();
+            mapLabelBounds.AddRange(reserved);
+        }
+
+        bool PlaceMapLabel(Vector2 point, string label, Color color, out Rect bounds)
+        {
+            bounds = default;
+            if (string.IsNullOrEmpty(label) || !mapLabelViewport.Contains(point)) return false;
+            const float maxWidth = 188f, height = 24f;
+            string display = label;
+            while (display.Length > 1 && selected.CalcSize(new GUIContent(display == label ? display : display + "…")).x > maxWidth - 10f)
+                display = display.Substring(0, display.Length - 1);
+            if (display != label) display += "…";
+            float width = Mathf.Min(maxWidth, selected.CalcSize(new GUIContent(display)).x + 10f);
+            for (int ring = 0; ring < 4; ring++)
+            foreach (int side in new[] { 1, -1 })
+            foreach (int vertical in new[] { 0, -1, 1 })
+            {
+                float x = side > 0 ? point.x + 12f : point.x - width - 12f;
+                float y = point.y - height*.5f + vertical * (height + ring*16f) + (vertical == 0 ? ring*height : 0f);
+                var candidate = new Rect(Mathf.Clamp(x,4f,mapLabelViewport.width-width-4f),Mathf.Clamp(y,4f,mapLabelViewport.height-height-4f),width,height);
+                var padded = new Rect(candidate.x-3f,candidate.y-2f,candidate.width+6f,candidate.height+4f);
+                if (padded.Contains(point) || mapLabelBounds.Exists(rect => rect.Overlaps(padded))) continue;
+                bounds = candidate;
+                mapLabelBounds.Add(padded);
+                DrawLocalLine(point, new Vector2(Mathf.Clamp(point.x,candidate.xMin,candidate.xMax),Mathf.Clamp(point.y,candidate.yMin,candidate.yMax)),color,.8f,mapLabelViewport);
+                FillMap(candidate, new Color(.015f,.04f,.055f,.82f));
+                GUI.Label(candidate,new GUIContent(display,label),selected);
+                return true;
+            }
+            return false;
+        }
+
         bool Pin(Vector2 point, string label, Color color, bool clickable)
         {
+            if (label != null && !mapLabelViewport.Contains(point)) return false;
             FillMap(new Rect(point.x - 4, point.y - 4, 8, 8), color);
-            if (label != null) GUI.Label(new Rect(point.x + 8, point.y - 12, 195, 26), label, selected);
-            return clickable && GUI.Button(new Rect(point.x - 8, point.y - 8, label == null ? 16 : Mathf.Min(160, 18 + label.Length * 7), 21),
-                GUIContent.none, GUIStyle.none);
+            bool shown = PlaceMapLabel(point,label,color,out var bounds);
+            if (!clickable) return false;
+            bool marker = GUI.Button(new Rect(point.x-8,point.y-8,16,16),GUIContent.none,GUIStyle.none);
+            return (shown && GUI.Button(bounds,GUIContent.none,GUIStyle.none)) || marker;
         }
 
         static void FillMap(Rect rect, Color color)
