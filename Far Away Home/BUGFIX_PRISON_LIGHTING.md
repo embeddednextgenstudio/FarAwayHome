@@ -1,0 +1,83 @@
+# Prison lighting and color audit
+
+- Light `Orbital Prison | Mission 2/Main power lights/Bay overhead`: RGBA(0.380, 0.640, 1.000, 1.000), intensity 21, range 17, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Bay overhead`: RGBA(0.380, 0.640, 1.000, 1.000), intensity 21, range 17, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Bay overhead`: RGBA(0.380, 0.640, 1.000, 1.000), intensity 21, range 17, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Bay overhead`: RGBA(0.380, 0.640, 1.000, 1.000), intensity 21, range 17, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Intake amber`: RGBA(1.000, 0.690, 0.360, 1.000), intensity 20, range 7, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Cell gallery amber`: RGBA(1.000, 0.660, 0.310, 1.000), intensity 23, range 8, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Upper gallery cool`: RGBA(0.570, 0.790, 0.770, 1.000), intensity 15, range 8, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Cell gallery amber`: RGBA(1.000, 0.660, 0.310, 1.000), intensity 23, range 8, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Upper gallery cool`: RGBA(0.570, 0.790, 0.770, 1.000), intensity 15, range 8, enabled True
+- Light `Orbital Prison | Mission 2/Main power lights/Isolation observation`: RGBA(0.640, 0.810, 0.760, 1.000), intensity 12, range 7, enabled True
+- Light `Orbital Prison | Mission 2/Emergency lights/Power console standby`: RGBA(1.000, 0.310, 0.120, 1.000), intensity 2, range 5, enabled True
+- Light `Orbital Prison | Mission 2/Emergency lights/Gallery emergency`: RGBA(1.000, 0.250, 0.090, 1.000), intensity 6, range 6, enabled True
+- Light `Orbital Prison | Mission 2/Emergency lights/Gallery emergency`: RGBA(1.000, 0.250, 0.090, 1.000), intensity 6, range 6, enabled True
+- Light `Orbital Prison | Mission 2/Emergency lights/Lower emergency`: RGBA(1.000, 0.270, 0.090, 1.000), intensity 15, range 10, enabled True
+- Light `Orbital Prison | Mission 2/Emergency lights/Kai cell practical`: RGBA(1.000, 0.540, 0.220, 1.000), intensity 10, range 6, enabled True
+- Emissive `Orbital Prison | Mission 2/Main power lights/Bay overhead/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Bay overhead/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Bay overhead/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Bay overhead/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Intake amber/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Cell gallery amber/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Upper gallery cool/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Cell gallery amber/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Upper gallery cool/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Main power lights/Isolation observation/Practical light strip`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/Emergency lights/Power console standby/Practical light strip`: `Assets/OrbitalPrison/Emergency fixture.mat` RGBA(1.650, 0.165, 0.107, 1.650)
+- Emissive `Orbital Prison | Mission 2/Emergency lights/Gallery emergency/Practical light strip`: `Assets/OrbitalPrison/Emergency fixture.mat` RGBA(1.650, 0.165, 0.107, 1.650)
+- Emissive `Orbital Prison | Mission 2/Emergency lights/Gallery emergency/Practical light strip`: `Assets/OrbitalPrison/Emergency fixture.mat` RGBA(1.650, 0.165, 0.107, 1.650)
+- Emissive `Orbital Prison | Mission 2/Emergency lights/Lower emergency/Practical light strip`: `Assets/OrbitalPrison/Emergency fixture.mat` RGBA(1.650, 0.165, 0.107, 1.650)
+- Emissive `Orbital Prison | Mission 2/Emergency lights/Kai cell practical/Practical light strip`: `Assets/OrbitalPrison/Emergency fixture.mat` RGBA(1.650, 0.165, 0.107, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Earth beyond the docking aperture`: `Assets/OrbitalPrison/Earth orbital view.mat` RGBA(0.560, 0.680, 0.880, 1.000)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Landing guide`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Boarding shuttle | size and camera staging/Forward canopy`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Boarding shuttle | size and camera staging/Engine light`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/01 Docking bay/Boarding shuttle | size and camera staging/Engine light`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/02 Intake and power control/Console indicator`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Port 16.8/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Port 16.8/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Port 21.05/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Port 21.05/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Port 25.3/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Port 25.3/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Port 29.55/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Port 29.55/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Starboard 16.8/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Starboard 16.8/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Starboard 21.05/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Starboard 21.05/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Starboard 25.3/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Starboard 25.3/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/General population | Starboard 29.55/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/03 Detention atrium | three levels/Observation cell | Starboard 29.55/Cell status lamp`: `Assets/OrbitalPrison/Blue fixture.mat` RGBA(0.330, 0.908, 1.650, 1.650)
+- Emissive `Orbital Prison | Mission 2/04 Isolation and Kai/Biometric reader placeholder`: `Assets/OrbitalPrison/Amber fixture.mat` RGBA(1.650, 0.809, 0.198, 1.650)
+- Light `Layout walkthrough/Walkthrough camera`: RGBA(0.660, 0.850, 1.000, 1.000), intensity 4, range 16, enabled False
+- Emissive `ATM_Coral`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (1)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (2)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (3)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (4)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (5)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (6)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (7)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (8)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (9)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (10)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (11)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+- Emissive `ATM_Coral (12)`: `Assets/CGY_ATM/Materials/ATM_Coral.mat` RGBA(1.000, 1.000, 1.000, 1.000)
+
+## Runtime-generated color sources
+- `OrbitalPrisonWalkthrough.Encounters.RaisePrisonAlarm`: old camera-mounted review light RGB (.40,1,.59), intensity 4.2, range 25; corrected to (.72,.86,1), 1.65, 14.
+- `PlayKaiScan`: green scan confirmation light and green beam switched to cyan; green remains on small access lamps/keycards.
+- `OrbitalPrisonWalkthrough.Presentation.TickPrisonGuidance`: green deck emission (.12,.85,.55), replaced by cyan (.12,.72,1).
+- `IndustrialArtDirection`: prison white-balance tint -2 replaced with 0; its global color filter is (.97,.99,1).
+- `FarAwayHomeRealHands.RepairUnsupportedMaterials`: only URP lit materials may pass through; other source shaders become URP/Lit.
