@@ -25,6 +25,8 @@ namespace FarAwayHome.Gameplay
         static readonly Color NightAmbient = new Color(.10f, .125f, .17f);
         readonly List<LightZone> lightZones = new List<LightZone>();
         readonly List<(Renderer renderer,int slot,float dry)> roadSurfaces = new();
+        readonly List<(Renderer renderer,int slot,Material source,Material replacement)> roadReplacements = new();
+        readonly Dictionary<Material,Material> litRoadCopies = new();
         readonly List<GameObject> districtHaze = new();
         readonly MaterialPropertyBlock roadProperties = new();
         FAHRegionalPrecipitation precipitation;
@@ -231,11 +233,31 @@ namespace FarAwayHome.Gameplay
                 for (int i=0;i<materials.Length;i++)
                 {
                     var material = materials[i];
-                    if (!material || !material.HasProperty("_Smoothness") ||
-                        !material.name.Contains("Asphalt",System.StringComparison.OrdinalIgnoreCase) &&
+                    if (!material || !material.name.Contains("Asphalt",System.StringComparison.OrdinalIgnoreCase) &&
                         !material.name.Contains("CompositeRoad",System.StringComparison.OrdinalIgnoreCase)) continue;
+                    if(!material.HasProperty("_Smoothness"))
+                    {
+                        if(editorPreview)continue;
+                        if(!litRoadCopies.TryGetValue(material,out var lit))
+                        {
+                            var shader=Shader.Find("Universal Render Pipeline/Lit");
+                            if(!shader)continue;
+                            lit=new Material(shader){name=material.name+" (wet road)"};
+                            if(material.HasProperty("_BaseMap"))
+                            {
+                                lit.SetTexture("_BaseMap",material.GetTexture("_BaseMap"));
+                                lit.SetTextureScale("_BaseMap",material.GetTextureScale("_BaseMap"));
+                                lit.SetTextureOffset("_BaseMap",material.GetTextureOffset("_BaseMap"));
+                            }
+                            if(material.HasProperty("_BaseColor"))lit.SetColor("_BaseColor",material.GetColor("_BaseColor"));
+                            lit.SetFloat("_Smoothness",.28f);
+                            litRoadCopies.Add(material,lit);ownedAssets.Add(lit);
+                        }
+                        roadReplacements.Add((renderer,i,material,lit));
+                        materials[i]=lit;renderer.sharedMaterials=materials;material=lit;
+                    }
                     roadSurfaces.Add((renderer,i,Mathf.Min(.4f,material.GetFloat("_Smoothness"))));
-                    renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+                    if(!editorPreview)renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
                 }
             }
         }
@@ -438,6 +460,20 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             if (!configured) return;
+            foreach(var road in roadSurfaces)
+            {
+                if(!road.renderer)continue;
+                road.renderer.GetPropertyBlock(roadProperties,road.slot);
+                roadProperties.SetFloat("_Smoothness",road.dry);
+                road.renderer.SetPropertyBlock(roadProperties,road.slot);
+            }
+            foreach(var road in roadReplacements)
+            {
+                if(!road.renderer)continue;
+                var materials=road.renderer.sharedMaterials;
+                if(road.slot>=materials.Length || materials[road.slot]!=road.replacement)continue;
+                materials[road.slot]=road.source;road.renderer.sharedMaterials=materials;
+            }
             if (weather != null)
             {
                 weather.NightFog = oldNightFog;
