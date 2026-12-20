@@ -69,8 +69,7 @@ namespace FarAwayHome.Gameplay
 
         void AttachMissionView()
         {
-            if (!tacticalCamera) tacticalCamera = gameObject.AddComponent<InvasionTacticalCamera>();
-            tacticalCamera.TrackPlayer(player);
+            tacticalCamera = InvasionTacticalCamera.Install(player);
         }
 
         static void ResetMissionView()

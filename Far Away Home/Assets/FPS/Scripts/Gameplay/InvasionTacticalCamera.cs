@@ -1,6 +1,8 @@
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace FarAwayHome.Gameplay
 {
@@ -12,6 +14,11 @@ namespace FarAwayHome.Gameplay
         Camera chase, eyes, weapon;
         int worldMask;
         bool weaponEnabled;
+        bool requested;
+        float noticeUntil;
+        float currentBoomDistance;
+        float nextViewAttempt;
+        Skybox chaseSky;
         GameObject avatar;
         PlayerInputHandler input;
         Animator avatarAnimator;
@@ -30,6 +37,7 @@ namespace FarAwayHome.Gameplay
         CharacterController capsule;
         Renderer bodyRenderer;
         readonly RaycastHit[] shoulderHits = new RaycastHit[16];
+        readonly RaycastHit[] aimHits = new RaycastHit[32];
 
         Vector3 Feet
         {
@@ -47,11 +55,21 @@ namespace FarAwayHome.Gameplay
                 ? active.heldMuzzle : null;
 
         internal bool OwnsAvatar(Transform visual) => avatar && visual.IsChildOf(avatar.transform);
+        internal static InvasionTacticalCamera Install(PlayerCharacterController actor)
+        {
+            if (!actor) return null;
+            if (!actor.TryGetComponent<InvasionTacticalCamera>(out var view))
+                view = actor.gameObject.AddComponent<InvasionTacticalCamera>();
+            view.TrackPlayer(actor);
+            return view;
+        }
         internal void TrackPlayer(PlayerCharacterController actor)
         {
+            if (!actor) return;
             player = actor;
             capsule = actor.GetComponent<CharacterController>();
             weapons = actor.GetComponent<PlayerWeaponsManager>();
+            input = actor.GetComponent<PlayerInputHandler>();
         }
         internal void Suspend() => HideView();
 
@@ -59,23 +77,28 @@ namespace FarAwayHome.Gameplay
         {
             rightArm?.Restore();
             leftArm?.Restore();
+            if (CanUseView() && Keyboard.current?.f4Key.wasPressedThisFrame == true)
+            {
+                requested = !requested;
+                noticeUntil = Time.unscaledTime + 2.6f;
+                if (!requested) HideView();
+            }
         }
+
+        bool CanUseView() => player && player.isActiveAndEnabled && !player.IsDead && !player.PickupSeat &&
+            !player.IsSwimming && capsule && capsule.enabled && player.PlayerCamera && player.PlayerCamera.isActiveAndEnabled &&
+            !MarsInvasion.CapturesInput && !DialogueCloseUp.IsActive && !PhotoMode.IsActive &&
+            Time.timeScale > 0f && input && input.CanProcessInput() && !input.ActivityCapturesInput;
 
         void LateUpdate()
         {
-            bool third = MarsInvasion.ViewControlActive && MarsInvasion.SelectedView == MarsInvasion.MissionView.ThirdPerson;
-            if (!third || !player || player.IsDead || !player.isActiveAndEnabled || player.PickupSeat ||
-                MarsInvasion.CapturesInput || DialogueCloseUp.IsActive || PhotoMode.IsActive)
+            bool third = requested || MarsInvasion.ViewControlActive && MarsInvasion.SelectedView == MarsInvasion.MissionView.ThirdPerson;
+            if (!third || !CanUseView())
             {
                 HideView();
                 return;
             }
-            if (active != this)
-            {
-                if (FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
-                if (!input) input = player.GetComponent<PlayerInputHandler>();
-                if (!input || !input.CanProcessInput() || input.ActivityCapturesInput) return;
-            }
+            if (Time.unscaledTime < nextViewAttempt) return;
 
             // The rider prefab builds its UMA mesh asynchronously. Keep the first-person
             // camera and weapon visible until there is a body for the chase camera.
@@ -90,7 +113,7 @@ namespace FarAwayHome.Gameplay
                 nextRigProbe = Time.unscaledTime + .1f;
                 PrepareAvatar();
             }
-            if (!bodyRenderer)
+            if (!bodyRenderer || !avatarAnimator || !avatarAnimator.avatar || !avatarAnimator.avatar.isValid)
             {
                 ReleaseCamera();
                 lastPosition = position;
@@ -108,6 +131,7 @@ namespace FarAwayHome.Gameplay
             if (active != this) return;
             UpdateHeldGun();
             FramePlayer();
+            if (active != this) return;
             int outfit = FreeRoamEconomy.Instance ? FreeRoamEconomy.Instance.Data.playerOutfit : 0;
             string clothing = FreeRoamEconomy.Instance ? FreeRoamEconomy.Instance.Data.wornPlayerClothing : null;
             if (outfit != visibleOutfit || clothing != visibleClothing)
@@ -175,9 +199,11 @@ namespace FarAwayHome.Gameplay
             worldMask = eyes.cullingMask;
             if (!chase)
             {
-                var rig = new GameObject("Invasion Third Person Camera");
+                var rig = new GameObject("Experimental Third Person Camera");
                 rig.transform.SetParent(transform);
                 chase = rig.AddComponent<Camera>();
+                chase.enabled = false;
+                chaseSky = rig.AddComponent<Skybox>();
             }
             chase.CopyFrom(eyes);
             chase.depth = eyes.depth + 10f;
@@ -185,14 +211,26 @@ namespace FarAwayHome.Gameplay
             chase.useOcclusionCulling = false;
             chase.targetTexture = null;
             chase.nearClipPlane = .05f;
-            chase.farClipPlane = Mathf.Min(eyes.farClipPlane, 160f);
+            chase.farClipPlane = eyes.farClipPlane;
+            var sourceData = eyes.GetUniversalAdditionalCameraData();
+            var chaseData = chase.GetUniversalAdditionalCameraData();
+            chaseData.renderPostProcessing = sourceData.renderPostProcessing;
+            chaseData.requiresColorTexture = sourceData.requiresColorTexture;
+            chaseData.requiresDepthTexture = sourceData.requiresDepthTexture;
+            chaseData.volumeLayerMask = sourceData.volumeLayerMask;
+            chaseData.volumeTrigger = sourceData.volumeTrigger;
+            chaseData.antialiasing = sourceData.antialiasing;
+            var sourceSky = eyes.GetComponent<Skybox>();
+            chaseSky.material = sourceSky ? sourceSky.material : null;
+            chaseSky.enabled = sourceSky && sourceSky.enabled;
             weapon = weapons ? weapons.WeaponCamera : null;
             weaponEnabled = weapon && weapon.enabled;
             if (weapon && weapon != eyes) weapon.enabled = false;
             eyes.cullingMask = 0;
-            FramePlayer();
-            chase.enabled = true;
             active = this;
+            currentBoomDistance = 0;
+            FramePlayer();
+            if (active == this) chase.enabled = true;
         }
 
         void ShowAvatar()
@@ -280,9 +318,10 @@ namespace FarAwayHome.Gameplay
             Vector3 facing = eyes.transform.forward;
             Vector3 forward = Vector3.ProjectOnPlane(facing, Vector3.up);
             forward = forward.sqrMagnitude > .01f ? forward.normalized : player.transform.forward;
-            Vector3 shoulder = Vector3.Cross(Vector3.up, forward) * .72f;
-            float height = Mathf.Clamp(1.25f - facing.y * 2.1f, .42f, 3.25f);
-            Vector3 boom = -forward * 4.65f + Vector3.up * height;
+            bool aiming = weapons && weapons.IsAiming;
+            Vector3 shoulder = Vector3.Cross(Vector3.up, forward) * (aiming ? .65f : .85f);
+            float height = Mathf.Clamp(1.15f - facing.y * 1.8f, .42f, 2.85f);
+            Vector3 boom = -forward * (aiming ? 2.4f : 3.65f) + Vector3.up * height;
             Vector3 offset = FitCameraOffset(focus, boom + shoulder);
             // A wall or prop behind one shoulder can shorten the boom into the player.
             // Try the other shoulder and then a high view before using the short boom.
@@ -297,14 +336,40 @@ namespace FarAwayHome.Gameplay
                 if (raised.sqrMagnitude > offset.sqrMagnitude) offset = raised;
             }
 
-            Vector3 at = focus + offset;
-            chase.fieldOfView = eyes.fieldOfView;
-            Vector3 aim = focus + facing * Mathf.Min(1.45f, offset.magnitude * .32f);
-            chase.transform.SetPositionAndRotation(at, Quaternion.LookRotation(aim - at));
-            Vector3 bodyInView = chase.WorldToViewportPoint(focus);
-            if (bodyInView.z <= chase.nearClipPlane || bodyInView.x < .2f || bodyInView.x > .8f ||
-                bodyInView.y < .25f || bodyInView.y > .75f)
-                chase.transform.rotation = Quaternion.LookRotation(focus - at);
+            // Pull in instantly when blocked; ease outward once the corridor is clear.
+            float safeDistance = offset.magnitude;
+            if (safeDistance < .85f)
+            {
+                // Prevent a wall from forcing the chase camera inside the avatar.
+                nextViewAttempt = Time.unscaledTime + .3f;
+                HideView();
+                return;
+            }
+            currentBoomDistance = currentBoomDistance <= 0f ? safeDistance :
+                Mathf.Min(safeDistance, Mathf.Lerp(currentBoomDistance, safeDistance, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime)));
+            Vector3 at = focus + offset.normalized * currentBoomDistance;
+            chase.fieldOfView = Mathf.Clamp(eyes.fieldOfView, 42f, 70f);
+            chase.farClipPlane = eyes.farClipPlane;
+            chase.clearFlags = eyes.clearFlags;
+            chase.backgroundColor = eyes.backgroundColor;
+            var sourceSky = eyes.GetComponent<Skybox>();
+            chaseSky.material = sourceSky ? sourceSky.material : null;
+            chaseSky.enabled = sourceSky && sourceSky.enabled;
+
+            // Keep the reticle on the same target as the gameplay eye ray.
+            float range = Mathf.Min(eyes.farClipPlane, 250f);
+            int hitCount = Physics.RaycastNonAlloc(eyes.transform.position, facing, aimHits, range,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hitCount; i++)
+            {
+                var hit = aimHits[i];
+                if (hit.collider && !hit.transform.IsChildOf(player.transform) && !OwnsAvatar(hit.transform))
+                    range = Mathf.Min(range, hit.distance);
+            }
+            Vector3 aim = eyes.transform.position + facing * Mathf.Max(.2f, range);
+            Vector3 direction = aim - at;
+            if (direction.sqrMagnitude < .01f) direction = facing;
+            chase.transform.SetPositionAndRotation(at, Quaternion.LookRotation(direction, Vector3.up));
         }
 
         Vector3 FitCameraOffset(Vector3 focus, Vector3 desired)
@@ -340,5 +405,12 @@ namespace FarAwayHome.Gameplay
         }
 
         void OnDisable() => HideView();
+
+        void OnGUI()
+        {
+            if (Time.unscaledTime > noticeUntil || !CanUseView()) return;
+            ReadableGameText.DrawNotice(requested ? (active == this ? "Third person · F4 to switch" : "Third person · waiting for a clear view") :
+                "First person · F4 to switch", .12f);
+        }
     }
 }

@@ -231,6 +231,7 @@ namespace Unity.FPS.Gameplay
             // force the crouch state to false when starting
             SetCrouchingState(false, true);
             UpdateCharacterHeight(true);
+            FarAwayHome.Gameplay.InvasionTacticalCamera.Install(this);
         }
 
         public bool IsSwimming { get; private set; }
