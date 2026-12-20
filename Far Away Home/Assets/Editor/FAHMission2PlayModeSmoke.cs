@@ -128,9 +128,29 @@ public static class FAHMission2PlayModeSmoke
         var scan=Find(input,"Scan guard eye at K-07");
         var gate=Get<Transform>(mission,"kaiGate");
         Check(Flag(mission,"biometricOverride")&&!Flag(mission,"eyeRecovered"),"Decrypt biometric override without recovering eye");
-        Use(scan);Check(gate.gameObject.activeSelf&&!Flag(mission,"kaiFreed"),"Override stage still requires second tablet interaction");
+        Use(scan);Check(gate.gameObject.activeSelf&&!Flag(mission,"kaiFreed"),"Network credentials cannot substitute for K-07 biometric sample");
         Use(scan);yield return new WaitForSecondsRealtime(.8f);
-        Check(!gate.gameObject.activeSelf&&Flag(mission,"kaiFreed")&&Flag(mission,"extractionReady"),"Network bypass frees Kai without biometric sample");
+        Check(gate.gameObject.activeSelf&&!Flag(mission,"kaiFreed")&&!Flag(mission,"scanning"),"Repeated tablet use cannot bypass the eye scan");
+        var entryToPersuade=Find(input,"Persuade the K-07 guard");
+        var anchor=Get<Transform>(entryToPersuade,"Anchor");
+        MovePlayer(player,anchor.position-anchor.up*1.35f+anchor.forward*1.8f);
+        Cursor.lockState=CursorLockMode.Locked;
+        var keyboard=InputSystem.AddDevice<Keyboard>();
+        Check(Use(entryToPersuade),"K-07 negotiation starts after network access");
+        for(int round=0;round<3;round++)
+        {
+            yield return WaitFor(()=>Get(mission,"negotiationChoice")!=null,26f);
+            if(Get(mission,"negotiationChoice")==null){Check(false,"K-07 negotiation round "+(round+1));break;}
+            yield return new WaitForSecondsRealtime(.25f);
+            keyboard.MakeCurrent();
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Flag(mission,"negotiationAppealFirst")?Key.Digit1:Key.Digit2));
+            yield return new WaitForSecondsRealtime(.15f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+            yield return WaitFor(()=>Get(mission,"negotiationChoice")==null,4f);
+        }
+        InputSystem.RemoveDevice(keyboard);
+        yield return WaitFor(()=>Get(mission,"negotiatingGuard")==null,40f);
+        Check(!gate.gameObject.activeSelf&&Flag(mission,"kaiFreed")&&Flag(mission,"extractionReady"),"Guard cooperation frees Kai peacefully");
         foreach(var entry in Interactions(input).Where(x=>x.Label.StartsWith("Unlock cell ",StringComparison.Ordinal)).ToArray()) {Use(entry);Use(entry);}
         yield return new WaitForSecondsRealtime(1.0f);
         var captive=Get<IDictionary>(mission,"captiveGates");
@@ -138,7 +158,7 @@ public static class FAHMission2PlayModeSmoke
         var security=Get<IList>(mission,"prisonSecurity");
         Check(security.Cast<object>().Where(x=>Get(x,"Kind").ToString()=="Guard").All(x=>!Flag(x,"Destroyed")),"No guards killed");
         Capture("no-kill-release");
-        int expected=Get<IList>(mission,"detainees").Count+1;
+        int expected=Get<IList>(mission,"detainees").Count+1+security.Cast<object>().Count(x=>Flag(x,"Defected"));
         var evacuees=Get<IList>(mission,"evacuees");
         float speedBefore=Time.timeScale;Time.timeScale=4f;
         yield return WaitFor(()=>evacuees.Count==expected,32f);

@@ -34,6 +34,7 @@ namespace FarAwayHome.Gameplay
         public bool EnableSandstorms = true;
         public bool UseVertexDustCards = true;
         FAHWeatherCards dustCards;
+        bool prisonSunSuppressed, sunBeforePrison;
         [Header("Terraforming shields")]
         public bool ShowTerraformingDomes = true;
         public Vector3[] DomeCenters = { new Vector3(21,-14,-96), new Vector3(1240,-12,-25), AtlantisCityRuntime.Center + Vector3.down*8f };
@@ -232,6 +233,8 @@ namespace FarAwayHome.Gameplay
             generatedPrecipitation = null;
             ReleaseTerraformingDomes();
             dustCards?.Dispose(); dustCards=null;
+            if (prisonSunSuppressed && Sun) Sun.enabled = sunBeforePrison;
+            prisonSunSuppressed = false;
             if (!stored) return;
             if (dustFallback)
             {
@@ -271,20 +274,35 @@ namespace FarAwayHome.Gameplay
         float NextClearInterval() { return AverageClearSeconds * Random.Range(.65f,1.35f); }
         internal void SetTimeOfDay(float hour)
         {
-            if (!isActiveAndEnabled || MarsInvasion.OnShadowsEarth) return;
+            if (!isActiveAndEnabled || MarsInvasion.OnShadowsEarth || OrbitalPrisonWalkthrough.CampaignTransportActive) return;
             TimeOfDay = Mathf.Repeat(hour, 24f);
             UpdateLighting();
         }
 
         void Update()
         {
-            if (!Application.isPlaying || MarsInvasion.OnShadowsEarth) return;
+            if (!Application.isPlaying) return;
+            if (OrbitalPrisonWalkthrough.CampaignTransportActive)
+            {
+                if (!prisonSunSuppressed && Sun) { sunBeforePrison = Sun.enabled; Sun.enabled = false; prisonSunSuppressed = true; }
+                HideLocalDust();
+                return;
+            }
+            if (prisonSunSuppressed && Sun) { Sun.enabled = sunBeforePrison; prisonSunSuppressed = false; }
+            if (MarsInvasion.OnShadowsEarth) { HideLocalDust(); return; }
             if(ShowTerraformingDomes && !domeRoot)BuildTerraformingDomes();
             if(domeRoot && domeRoot.activeSelf!=ShowTerraformingDomes)domeRoot.SetActive(ShowTerraformingDomes);
             float dt = Time.deltaTime;
             if (AdvanceTime) TimeOfDay = Mathf.Repeat(TimeOfDay + dt * 24f / Mathf.Max(60f,FullDaySeconds),24f);
             UpdateWeather(dt);
             UpdateLighting();
+        }
+        void HideLocalDust()
+        {
+            dustCards?.Update(null,0f,0f,0f);
+            if (!DustParticles) return;
+            emission = DustParticles.emission; emission.enabled = false;
+            DustParticles.Clear(true);
         }
         void UpdateWeather(float dt)
         {
@@ -321,6 +339,7 @@ namespace FarAwayHome.Gameplay
                 float target = stormActive ? MaxStormStrength : 0f;
                 CurrentStormStrength = Mathf.MoveTowards(CurrentStormStrength,target,dt/Mathf.Max(1f,TransitionSeconds));
             }
+            if (MarsInvasion.SuppressSurfaceWeather) { HideLocalDust(); return; }
             if (PlayerCamera == null && Camera.main != null) PlayerCamera = Camera.main.transform;
             bool cards = UseVertexDustCards && dustCards != null && dustCards.Valid;
             dustCards?.Update(PlayerCamera,0,0,cards?CurrentStormStrength:0);

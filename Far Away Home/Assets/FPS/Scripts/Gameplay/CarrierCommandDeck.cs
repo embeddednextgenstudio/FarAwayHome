@@ -86,7 +86,7 @@ namespace FarAwayHome.Gameplay
                 FloorPanel(outer[i],outer[next],inner[next],inner[i],0,deck,"Promenade floor");
                 FloorPanel(outer[i],outer[next],inner[next],inner[i],3.7f,dark,"Pressure ceiling");
                 Wall(inner[i],inner[next],false);
-                if(i!=0) Wall(outer[i],outer[next],i!=1 && i!=9);
+                if(i!=0) Wall(outer[i],outer[next],i>=3 && i<=7);
                 HullSkirt(outer[i],outer[next]);
                 int lights=Mathf.Max(1,Mathf.CeilToInt((outer[next]-outer[i]).magnitude/4.5f));
                 for(int l=0;l<lights;l++){float t=(l+.5f)/lights;var mid=(Vector2.Lerp(outer[i],outer[next],t)+Vector2.Lerp(inner[i],inner[next],t))*.5f;CeilingLight(At(mid,3.48f),6.5f,7f);
@@ -97,9 +97,10 @@ namespace FarAwayHome.Gameplay
             // Armored shoulders occlude aft-facing sightlines to the inhabited decks.
             foreach(int side in new[]{-1,1})
             {
-                Box("Aft pressure shoulder",new Vector3(side*20f,2.1f,14.55f),new Vector3(28f,4.7f,.65f),alloy,true);
-                Box("Shoulder armored brow",new Vector3(side*20f,4.45f,14.4f),new Vector3(28f,.42f,1.05f),dark,false);
-                for(int panel=0;panel<7;panel++)
+                Box("Aft pressure shoulder",new Vector3(side*17.65f,2.1f,14.55f),new Vector3(23.3f,4.7f,.65f),alloy,true);
+                Box("Shoulder-to-hull keel web",new Vector3(side*17.65f,-1.35f,14.55f),new Vector3(23.3f,2.35f,1.0f),dark,false);
+                Box("Shoulder armored brow",new Vector3(side*17.65f,4.45f,14.4f),new Vector3(23.3f,.42f,1.05f),dark,false);
+                for(int panel=0;panel<6;panel++)
                     Box("Shoulder hull plating",new Vector3(side*(7.95f+panel*3.9f),2.1f,14.93f),new Vector3(3.75f,3.8f,.14f),dark,false);
             }
             // The two portals share the bridge wall; the glass above and between them is sealed.
@@ -212,14 +213,15 @@ namespace FarAwayHome.Gameplay
             for(int i=0;i<bays;i++)
             {
                 Vector2 center=Vector2.Lerp(from,to,(i+.5f)/bays);
-                Box("Pressure sill",At(center,.38f),new Vector3(width+.03f,.76f,.24f),alloy,true,rotation);
+                float sillHeight = window ? .32f : .76f;
+                Box("Pressure sill",At(center,sillHeight*.5f),new Vector3(width+.03f,sillHeight,.24f),alloy,true,rotation);
                 Box("Pressure header",At(center,3.35f),new Vector3(width+.03f,.70f,.25f),dark,true,rotation);
-                Box(window ? "Panoramic pressure glass" : "Sealed pressure bulkhead", At(center,1.91f), new Vector3(width+.02f,2.32f,.16f), window ? glass : alloy, true, rotation);
+                Box(window ? "Panoramic pressure glass" : "Sealed pressure bulkhead", At(center,(sillHeight+3.07f)*.5f), new Vector3(width+.02f,3.07f-sillHeight+.04f,.16f), window ? glass : alloy, true, rotation);
                 if (!window) Box("Recessed bulkhead panel",At(center,1.89f),new Vector3(width-.26f,1.87f,.21f),dark,false,rotation);
                 Box("Window structural rib",At(Vector2.Lerp(from,to,i/(float)bays),1.85f),new Vector3(.19f,3.7f,.37f),alloy,true,rotation);
                 Box("Ceiling light strip",At(center,3.07f),new Vector3(width-.24f,.07f,.29f),cyan,false,rotation);
-                Box("Deck guide strip",At(center,.8f),new Vector3(width-.24f,.055f,.28f),cyan,false,rotation);
-                Box("Lower service panel",At(center,.38f),new Vector3(width-.27f,.45f,.28f),dark,false,rotation);
+                Box("Deck guide strip",At(center,sillHeight+.04f),new Vector3(width-.24f,.055f,.28f),cyan,false,rotation);
+                Box("Lower service panel",At(center,sillHeight*.5f),new Vector3(width-.27f,sillHeight*.68f,.28f),dark,false,rotation);
                 Box("Window diagonal support",At(Vector2.Lerp(from,to,i/(float)bays),1.91f),new Vector3(.12f,2.4f,.42f),alloy,false,rotation*Quaternion.Euler(0,0,-12));
             }
         }

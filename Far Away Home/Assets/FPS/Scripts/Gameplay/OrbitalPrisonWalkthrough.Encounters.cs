@@ -124,6 +124,7 @@ namespace FarAwayHome.Gameplay
             if (tracerShader) tracerMaterial = new Material(tracerShader) { name = "Prison tracer" };
             bars = PrisonMaterial("Dark steel", new Color(.14f, .16f, .15f));
             FitPrisonGlazing(atrium, isolation);
+            SealPrisonPressureHull(prison.transform, atrium, isolation);
             DressLowerDetentionPipes(atrium);
             warning = PrisonMaterial("Live security", warmSignal, true);
             safe = PrisonMaterial("Access granted", new Color(.2f, .8f, .45f), true);
@@ -213,7 +214,8 @@ namespace FarAwayHome.Gameplay
                 var gate = PrisonGate("Cell " + number, new Vector3(lintelPoint.x, y, z),
                     Quaternion.Euler(0, 90 * sign, 0), 1.36f, 2.60f);
                 prisonCellGates.Add(gate, section);
-                InstallCellSecurity(gate, 1.36f, 2.60f);
+                InstallCellSecurity(gate, 1.36f, 2.60f, cell.Find("Cell status lamp"));
+                SealCellCeiling(cell, lintel);
                 var lockMark = PrisonObject(number + " lock", gate, new Vector3(.66f, 1.32f, -.16f));
                 BuildPrisonTablet(lockMark);
                 var lockLamp = PrisonShape(lockMark, "Lock indicator", PrimitiveType.Cube, new Vector3(.085f, .15f, -.072f),
@@ -287,12 +289,7 @@ namespace FarAwayHome.Gameplay
             SpawnPrisonSecurity(SecurityKind.Turret, new Vector3(-2.35f, -.52f, 35.55f), new Vector3(.22f, -.2f, -1f));
             SpawnPrisonSecurity(SecurityKind.Turret, new Vector3(2.95f, -1.16f, 47.2f), new Vector3(-.26f, -.15f, -1f));
 
-            var console = prison.transform.Find("02 Intake and power control/Blackout console placeholder");
-            InstallSecurityTerminal(console);
-            var backup = PrisonObject("Detention security terminal", prisonObjects, new Vector3(3.55f, 1.34f, 12.15f));
-            backup.rotation = Quaternion.Euler(0, -90, 0);
-            BuildPrisonTablet(backup);
-            InstallSecurityTerminal(backup);
+            InstallPrisonComputerStations(prison.transform);
             BuildPrisonGuidance();
             if (FieldTerminal.Instance && FieldTerminal.Instance.PrisonPreviewMenu)
                 FieldTerminal.Instance.Locations = new[]
@@ -371,12 +368,7 @@ namespace FarAwayHome.Gameplay
 
         void FitPrisonGlazing(Transform atrium, Transform isolation)
         {
-            var glass = new Material(Resources.Load<Shader>("FAHPrisonPressureGlass"))
-            {
-                name = "Armored observation glazing",
-                color = new Color(.22f, .52f, .64f, .24f)
-            };
-            prisonWardrobeMaterials.Add(glass);
+            var glass = PressureGlass();
             foreach (var section in new[] { atrium, isolation })
             {
                 foreach (var rail in section.GetComponentsInChildren<BoxCollider>())
@@ -565,7 +557,7 @@ namespace FarAwayHome.Gameplay
             PrisonShape(pickup, "Keycard", PrimitiveType.Cube, Vector3.zero, new Vector3(.23f, .075f, .14f), safe);
             input.RegisterContextInteraction(pickup, pickup,
                 section == PrisonSection.Isolation ? "Recover isolation key and guard eye" : "Take " + section + " key",
-                2.4f, 71, () => !prisonKeys.Contains(section) && !scanning,
+                2.4f, 71, () => !scanning && (!prisonKeys.Contains(section) || (section == PrisonSection.Isolation && !eyeRecovered)),
                 () =>
                 {
                     prisonKeys.Add(section);
@@ -1226,14 +1218,12 @@ namespace FarAwayHome.Gameplay
 
         void BeginKaiScan()
         {
-            if (!ValidateCellAccess(kaiGate, PrisonSection.Isolation)) return;
-            if (biometricOverride && !eyeRecovered)
+            if (!eyeRecovered)
             {
-                kaiFreed = true;
-                OpenPrisonGate(kaiGate);
-                BeginPrisonEvacuation();
+                PrisonNote("K-07 requires the guard's eye. Recover the biometric sample or persuade the guard.");
                 return;
             }
+            if (!ValidateCellAccess(kaiGate, PrisonSection.Isolation)) return;
             StartCoroutine(PlayKaiScan());
         }
 
@@ -1884,10 +1874,16 @@ namespace FarAwayHome.Gameplay
                 return transform;
             }
             var section = prisonKeys.Contains(PrisonSection.Intake) ? PrisonSection.Isolation : PrisonSection.Intake;
-            if (prisonKeys.Contains(PrisonSection.Isolation))
+            if (prisonKeys.Contains(PrisonSection.Isolation) && eyeRecovered)
             {
-                label = biometricOverride && !eyeRecovered ? "Override the K-07 tablet" : "Scan the guard’s eye at K-07";
+                label = "Scan the guard’s eye at K-07";
                 return kaiReader;
+            }
+
+            if (section == PrisonSection.Isolation && availablePrisonKeys.TryGetValue(section, out var sample) && sample)
+            {
+                label = "Recover the isolation key and biometric sample";
+                return sample;
             }
 
             if ((RecruitedGuardMask & (1 << (int)PrisonSection.Intake)) != 0)
@@ -2073,7 +2069,8 @@ namespace FarAwayHome.Gameplay
             if (!extractionReady || extractionComplete || extractionShot || !rescueDock || !player || player.IsDead ||
                 Time.unscaledTime < retryDepartureAfter || Time.timeScale <= 0f || FieldTerminal.CapturesInput) return false;
             Vector3 at = player.transform.position - missionOrigin;
-            if (Mathf.Abs(at.x) > 11.6f || Mathf.Abs(at.y) > 2f || at.z > -18.5f || at.z < -32.1f)
+            if (Mathf.Abs(at.x) > 11.6f || Mathf.Abs(at.y) > 2f || at.z > -18.5f || at.z < RescueHatch.z - 10f ||
+                (at.z < -32.1f && Mathf.Abs(at.x) > 1.65f))
                 return false;
             if (detainees.Exists(entry => entry.Actor && !evacuees.Contains(entry.Actor)) ||
                 prisonSecurity.Exists(guard => guard.Defected && guard.Body && !evacuees.Contains(guard.Body)) ||
@@ -2136,8 +2133,14 @@ namespace FarAwayHome.Gameplay
                 light.intensity = 3.1f;
             }
 
-            Transform Box(string name, Vector3 position, Vector3 dimensions, Material material) =>
-                PrisonShape(corridor, name, PrimitiveType.Cube, position, dimensions, material);
+            Transform Box(string name, Vector3 position, Vector3 dimensions, Material material)
+            {
+                var part = PrisonShape(corridor, name, PrimitiveType.Cube, position, dimensions, material);
+                if (name is "Flush docking threshold" or "Pressure corridor deck" or "Armored roof" or "Outer pressure skin" or "Inner pressure door")
+                    part.GetComponent<Collider>().enabled = true;
+                return part;
+            }
+            if (dockingPressureDoor) dockingPressureDoor.gameObject.SetActive(false);
             return dock;
         }
 
@@ -2179,6 +2182,7 @@ namespace FarAwayHome.Gameplay
 
         void DressPrisonOrbit(Transform dock)
         {
+            if (SceneManager.GetActiveScene() == gameObject.scene) RenderSettings.fog = false;
             var planetShader = Resources.Load<Shader>("ShadowsEarthOrbital");
             if (planetShader && dock)
             {

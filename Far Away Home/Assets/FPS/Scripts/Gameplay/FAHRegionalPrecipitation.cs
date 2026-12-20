@@ -264,7 +264,7 @@ namespace FarAwayHome.Gameplay
             var camera = MarsInvasion.EnvironmentCamera;
             if (!camera) camera = Camera.main;
             if (camera) FollowTarget = camera.transform;
-            bool localRegion = EarthRegion ? FollowTarget && Mathf.Abs(FollowTarget.position.y - EarthRegion.transform.position.y) < 150f : !MarsInvasion.SuppressSurfaceWeather;
+            bool localRegion = !OrbitalPrisonWalkthrough.CampaignTransportActive && (EarthRegion ? FollowTarget && Mathf.Abs(FollowTarget.position.y - EarthRegion.transform.position.y) < 150f : !MarsInvasion.SuppressSurfaceWeather);
             if (!localRegion)
             {
                 lightningFlash = 0f;
@@ -331,7 +331,7 @@ namespace FarAwayHome.Gameplay
             if (!camera) camera = Camera.main;
             var target = camera ? camera.transform : FollowTarget;
             bool hasPrecipitation = rainAmount > .001f || snowAmount > .001f;
-            bool region = EarthRegion ? target && Mathf.Abs(target.position.y - EarthRegion.transform.position.y) < 150f : !MarsInvasion.SuppressSurfaceWeather;
+            bool region = !OrbitalPrisonWalkthrough.CampaignTransportActive && (EarthRegion ? target && Mathf.Abs(target.position.y - EarthRegion.transform.position.y) < 150f : !MarsInvasion.SuppressSurfaceWeather);
             bool exposed = target && region &&
                 (!hasPrecipitation || !HasOverheadCover(target.position));
             float localRain = exposed ? rainAmount : 0f;

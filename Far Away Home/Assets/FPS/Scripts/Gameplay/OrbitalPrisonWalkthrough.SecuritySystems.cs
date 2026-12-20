@@ -29,23 +29,38 @@ namespace FarAwayHome.Gameplay
         Material tabletScreen;
         float terminalOpenedAt;
 
-        CellSecurity InstallCellSecurity(Transform gate, float width, float height)
+        CellSecurity InstallCellSecurity(Transform gate, float width, float height, Transform originalButton = null)
         {
             var state = new CellSecurity { Gate = gate };
             cellSecurity.Add(gate, state);
-            var node = PrisonObject("Laser power node", gate, new Vector3(0, height - .18f, -.38f));
-            state.Emitter = node;
-            var receiver = PrisonShape(node, "Recessed power ring", PrimitiveType.Cylinder, Vector3.zero,
-                new Vector3(.28f, .055f, .28f), bars);
-            receiver.localRotation = Quaternion.Euler(90, 0, 0);
-            var core = PrisonShape(node, "Shootable laser relay", PrimitiveType.Sphere, Vector3.forward * -.055f,
-                Vector3.one * .20f, warning);
-            var collider = core.gameObject.AddComponent<SphereCollider>();
-            collider.radius = .55f;
-            var health = core.gameObject.AddComponent<Health>();
-            health.MaxHealth = 18f;
-            health.Restore(18f);
-            core.gameObject.AddComponent<Damageable>();
+            // Preserve the authored blue status button above each cell. Its visible surface is
+            // also the real target, so hitting the original button disables the laser field.
+            Transform button = originalButton;
+            if (!button)
+            {
+                button = PrisonShape(gate, "Shootable laser relay", PrimitiveType.Cube,
+                    new Vector3(0, height + .075f, -.36f), new Vector3(.45f,.13f,.12f), cameraLens);
+            }
+            state.Emitter = button;
+            var renderer = button.GetComponent<Renderer>();
+            var collider = button.GetComponent<BoxCollider>();
+            if (!collider) collider = button.gameObject.AddComponent<BoxCollider>();
+            if (renderer)
+            {
+                Bounds visual = renderer.localBounds;
+                Vector3 scale = button.lossyScale;
+                collider.center = visual.center;
+                collider.size = new Vector3(
+                    Mathf.Max(visual.size.x, .13f / Mathf.Max(.001f,Mathf.Abs(scale.x))),
+                    Mathf.Max(visual.size.y, .20f / Mathf.Max(.001f,Mathf.Abs(scale.y))),
+                    Mathf.Max(visual.size.z, .16f / Mathf.Max(.001f,Mathf.Abs(scale.z))));
+            }
+            collider.enabled = true;
+            collider.isTrigger = false;
+            var health = button.gameObject.AddComponent<Health>();
+            health.MaxHealth = 1f;
+            health.Restore(1f);
+            button.gameObject.AddComponent<Damageable>();
             health.OnDie += () => DisableCellLaser(state);
             for (int i = 1; i < 6; i++)
             {
@@ -55,7 +70,6 @@ namespace FarAwayHome.Gameplay
             }
             return state;
         }
-
         void DisableCellLaser(CellSecurity state)
         {
             if (state.Disabled) return;
@@ -111,7 +125,7 @@ namespace FarAwayHome.Gameplay
 
         void InstallSecurityTerminal(Transform mount)
         {
-            if (!mount) return;
+            if (!mount || !input) return;
             input.RegisterContextInteraction(mount, mount, "Access prison security network", 2.8f, 65,
                 () => !terminalOpen && !scanning && !extractionComplete, OpenSecurityTerminal, useOnPress: true);
         }
@@ -263,7 +277,7 @@ namespace FarAwayHome.Gameplay
                     foreach(PrisonSection section in System.Enum.GetValues(typeof(PrisonSection)))prisonKeys.Add(section);
                     biometricOverride=true;
                     OpenPrisonGate(intakeGate);
-                    PrisonNote("Network credentials copied. K-07 biometric override available.");
+                    PrisonNote("Network credentials copied. K-07 still requires the guard's eye or cooperation.");
                     break;
                 case 6: if(MainPower)MainPower.SetActive(false);break;
                 case 7: CloseSecurityTerminal();break;

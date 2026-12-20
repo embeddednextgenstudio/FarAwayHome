@@ -86,7 +86,7 @@ namespace FarAwayHome.Gameplay
         {
             var camera = MarsInvasion.EnvironmentCamera;
             if (!camera) camera = Camera.main;
-            bool visible = camera && (earth ? Mathf.Abs(camera.transform.position.y-earth.transform.position.y)<150f : !MarsInvasion.SuppressSurfaceWeather);
+            bool visible = camera && !OrbitalPrisonWalkthrough.CampaignTransportActive && (earth ? Mathf.Abs(camera.transform.position.y-earth.transform.position.y)<150f : !MarsInvasion.SuppressSurfaceWeather);
             if (mars && mars.CurrentStormStrength > .72f) visible = false;
             if (weather && weather.Mode == FAHRegionalPrecipitation.WeatherMode.Thunderstorm && weather.CloudCover > .83f) visible = false;
             if (!visible)
