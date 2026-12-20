@@ -659,7 +659,7 @@ namespace FarAwayHome.Gameplay
                 snapshot.recovery = false;
                 if (Player.IsDead) snapshot.health = health.MaxHealth;
             }
-            if (!MoonMission && moonCheckpoint?.IsAccepted == true && !PrisonMission)
+            if (moonCheckpoint?.IsAccepted == true && !PrisonMission && (!MoonMission || !MoonMission.SavedCheckpoint.IsAccepted))
                 snapshot.moon = moonCheckpoint;
             if (MoonMission && MoonMission.SavedCheckpoint?.IsAccepted == true)
             {
@@ -678,7 +678,8 @@ namespace FarAwayHome.Gameplay
 #if UNITY_EDITOR
             // The mission integration runner uses an isolated campaign start. It must not
             // resume a real player's saved lunar checkpoint while testing the prison handoff.
-            if (UnityEditor.SessionState.GetBool("FAH.Mission3.QA.Running", false)) return;
+            if (UnityEditor.SessionState.GetBool("FAH.Mission3.QA.Running", false) &&
+                !UnityEditor.SessionState.GetBool("FAH.Mission3.QA.Running.menu", false)) return;
 #endif
             Snapshot saved = null;
             try

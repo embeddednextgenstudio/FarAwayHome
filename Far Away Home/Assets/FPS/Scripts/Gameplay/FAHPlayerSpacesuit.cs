@@ -43,6 +43,7 @@ namespace FarAwayHome.Gameplay
         SkinnedMeshRenderer underlayer;
         bool openHelmet;
         bool permitClosedHelmetFallback;
+        float bootSoleOffset;
         Color flightFabric, flightTrim;
         Mesh[] civilianMeshes, faceMeshes;
         bool[] retainFace;
@@ -82,6 +83,14 @@ namespace FarAwayHome.Gameplay
             }
 
             UpdateJoints();
+            if (permitClosedHelmetFallback && transform.parent)
+            {
+                // Lunar companion roots follow the walkable surface. The suit soles are lower
+                // than the rig's toe markers, and imported bind poses can offset the entire avatar.
+                float floor = transform.parent.position.y;
+                float ankle = Mathf.Min(rig[11].position.y,rig[14].position.y);
+                transform.position += Vector3.up * (floor + bootSoleOffset - ankle);
+            }
             SetSuitVisible(true);
         }
 
@@ -135,6 +144,7 @@ namespace FarAwayHome.Gameplay
                             Vector3.Distance(rig[9].position, rig[10].position) +
                             Vector3.Distance(rig[10].position, rig[11].position) + .24f) /
                            Mathf.Max(.001f, transform.lossyScale.y);
+            bootSoleOffset = Rest[11].y * height * Mathf.Abs(transform.lossyScale.y);
             original = GetComponentsInChildren<SkinnedMeshRenderer>(true);
             originalRenderingState = new bool[original.Length];
             float collarLimit = 0f;
@@ -363,12 +373,55 @@ namespace FarAwayHome.Gameplay
             Vector3 up = transform.up;
             var baked = new Mesh();
             bool faceFound = false, unreadableFace = false;
+            bool combinedHead = permitClosedHelmetFallback &&
+                System.Array.Exists(original, r => r is SkinnedMeshRenderer body && body && body.sharedMesh && body.sharedMesh.name == "generic_base");
+            bool separateHead = permitClosedHelmetFallback &&
+                System.Array.Exists(original, r => r && r.name == "head_01" && r.enabled && r.gameObject.activeInHierarchy);
             for (int i = 0; i < original.Length; i++)
             {
                 if (original[i] is not SkinnedMeshRenderer skin || !skin.sharedMesh ||
                     !skin.enabled || !skin.gameObject.activeInHierarchy || skin.forceRenderingOff)
                     continue;
                 string meshName = skin.sharedMesh.name;
+                // Mara has a separate head and facial parts. Slicing these by a world-space
+                // collar plane can discard the face while leaving just the hair visible.
+                if (separateHead)
+                {
+                    retainFace[i] = skin.name is "head_01" or "eye_left" or "eye_right" or "eyelashes_left"
+                        or "eyelashes_right" or "hair" or "teeth_down" or "teeth_up" or "tongue";
+                    faceFound |= skin.name == "head_01";
+                    continue;
+                }
+                if (combinedHead)
+                {
+                    if (meshName != "generic_base")
+                    {
+                        retainFace[i] = skin.name is "eyebrow006" or "eyelashes01" or "high-poly"
+                            or "teeth_base" or "tongue01" or "short04";
+                        continue;
+                    }
+                    // MakeHuman's body and face share a skin. Bone membership stays stable
+                    // across importer scales, retargeting and the current walk animation.
+                    if (!skin.sharedMesh.isReadable) continue;
+                    var bones = skin.bones;
+                    var neck = System.Array.Find(bones, bone => bone && bone.name == "neck01");
+                    if (!neck) continue;
+                    var facial = System.Array.ConvertAll(bones, bone => bone && bone.IsChildOf(neck));
+                    var weights = skin.sharedMesh.boneWeights;
+                    if (weights.Length != skin.sharedMesh.vertexCount) continue;
+                    var mask = System.Array.ConvertAll(weights, weight => facial[weight.boneIndex0]);
+                    var head = Instantiate(skin.sharedMesh);
+                    head.name = "Kai · head and neck";
+                    if (!KeepSuitTriangles(head,mask))
+                    {
+                        ReleaseGenerated(head);
+                        continue;
+                    }
+                    civilianMeshes[i] = skin.sharedMesh;
+                    faceMeshes[i] = head;
+                    retainFace[i] = faceFound = true;
+                    continue;
+                }
                 if (meshName.Contains("worksuit", System.StringComparison.OrdinalIgnoreCase) ||
                     meshName.Contains("casualsuit", System.StringComparison.OrdinalIgnoreCase))
                     continue;
@@ -402,7 +455,7 @@ namespace FarAwayHome.Gameplay
                 headOnly.name = "Exposed face · " + skin.sharedMesh.name;
                 if (!KeepSuitTriangles(headOnly, keep))
                 {
-                    Destroy(headOnly);
+                    ReleaseGenerated(headOnly);
                     continue;
                 }
                 retainFace[i] = true;
@@ -410,7 +463,7 @@ namespace FarAwayHome.Gameplay
                 civilianMeshes[i] = skin.sharedMesh;
                 faceMeshes[i] = headOnly;
             }
-            Destroy(baked);
+            ReleaseGenerated(baked);
             return faceFound && !unreadableFace;
         }
 
@@ -511,18 +564,33 @@ namespace FarAwayHome.Gameplay
             if (fitted != null) SetSuitVisible(false);
         }
 
+        static void ReleaseGenerated(Object asset)
+        {
+            if (Application.isPlaying) Destroy(asset);
+            else DestroyImmediate(asset);
+        }
+
+#if UNITY_EDITOR
+        internal bool PreviewFit()
+        {
+            if (Application.isPlaying) return false;
+            LateUpdate();
+            return suitVisible;
+        }
+#endif
+
         void OnDestroy()
         {
             if (fitted != null)
                 foreach (var renderer in fitted)
-                    if (renderer) Destroy(renderer.sharedMesh);
-            if (underlayer) Destroy(underlayer.sharedMesh);
+                    if (renderer) ReleaseGenerated(renderer.sharedMesh);
+            if (underlayer) ReleaseGenerated(underlayer.sharedMesh);
             if (faceMeshes != null)
                 foreach (var mesh in faceMeshes)
-                    if (mesh) Destroy(mesh);
+                    if (mesh) ReleaseGenerated(mesh);
             if (materials != null)
                 foreach (var material in materials)
-                    if (material) Destroy(material);
+                    if (material) ReleaseGenerated(material);
         }
     }
 

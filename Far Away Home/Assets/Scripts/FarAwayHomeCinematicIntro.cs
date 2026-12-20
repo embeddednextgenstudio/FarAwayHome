@@ -59,7 +59,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         (FreeRoamSession.MissionChapter.Epilogue, "Home epilogue and shower")
     };
     bool m_Loading;
-    bool m_MoonReplay;
+    bool m_MoonReplay, m_MoonCheckpoint;
     float m_LoadProgress;
     bool m_Homecoming;
     void Awake()
@@ -261,6 +261,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void OpenChapterMenu()
     {
+        m_MoonCheckpoint = FreeRoamSession.HasMoonCheckpoint();
         m_ChapterMenu = true;
         m_EuropaSelected = false;
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
@@ -424,6 +425,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             FreeRoamSession.BeginMoonReplayPresentation();
             yield return null;
             var loading = SceneManager.LoadSceneAsync(StartScene,LoadSceneMode.Single);
+            FreeRoamSession.TrackMoonReplayLoad(loading);
             while (!loading.isDone)
             {
                 m_LoadProgress = Mathf.Clamp01(loading.progress/.9f);
@@ -623,7 +625,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
                     : "Mission 02 · Complete Invasion to unlock"
                 : i == Chapters.Length + 1
                     ? FreeRoamSession.MissionThreeUnlocked
-                        ? (FreeRoamSession.MissionThreeComplete ? "Replay Mission 03 · Ghosts of the Moon" : "Mission 03 · Ghosts of the Moon")
+                        ? (FreeRoamSession.MissionThreeComplete || m_MoonCheckpoint ? "Replay Mission 03 · Ghosts of the Moon" : "Mission 03 · Ghosts of the Moon")
                         : "Mission 03 · Complete Mission 02 to unlock"
                     : "Dev Preview · Carrier private-room cutscene";
             if (MenuButton(row, label, m_Small, i < Chapters.Length ? MenuCyan : MenuAmber, i == m_ChapterIndex))

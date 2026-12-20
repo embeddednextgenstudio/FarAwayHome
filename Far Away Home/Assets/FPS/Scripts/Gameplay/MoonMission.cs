@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
     // Runtime-authored lunar district, with the campaign player remaining the sole input owner.
     public sealed partial class MoonMission : MonoBehaviour
     {
-        public enum Phase { Briefing, Patrol, PatrolFight, Landing, Market, Naomi, Gift, Training, Intel, Guards, Bots, Mech, Launch, Escape, Debrief, Departure, MarsLanding, Surface }
+        public enum Phase { Briefing, Patrol, PatrolFight, Landing, Market, Naomi, Gift, Training, Intel, Guards, Bots, Mech, Launch, Escape, Debrief, Departure, MarsLanding, Surface, MarketReturn }
         [Serializable]
         public sealed class Checkpoint
         {
@@ -51,7 +51,9 @@ namespace FarAwayHome.Gameplay
         PlayerInputHandler input;
         Checkpoint checkpoint;
         Transform district, objective, max, kai;
-        Transform naomiRoot;
+        Transform naomiRoot, moonProjection;
+        float reinforcementAt;
+        readonly List<Mesh> terrainMeshes = new();
         HomeUmaCompanion naomiAppearance;
         Material steel, dark, cyan, amber, stone;
         string dialogue, prompt, subtitle;
@@ -63,11 +65,17 @@ namespace FarAwayHome.Gameplay
         bool savedSpacesuitRequirement;
         CameraClearFlags savedClear;
         Color savedBackground;
+        Skybox lunarSky;
+        Material previousSky, starField;
+        bool addedSky, previousSkyEnabled;
         CursorLockMode previousLock;
         bool previousCursor;
         static MoonMission current;
+        internal static bool OnLunarSurface(PlayerCharacterController actor) =>
+            current && current.player == actor && current.checkpoint?.phase is Phase.Surface or Phase.Launch;
+
         internal static bool AwayFromMars => current && current.checkpoint != null && !current.OnMars;
-        public static bool CapturesInput => current && (current.modal || current.flyingMission);
+        public static bool CapturesInput => current && (current.modal || current.flyingMission || current.cyclingGate);
         internal Checkpoint SavedCheckpoint => checkpoint;
         internal Vector3 ReturnPosition => checkpoint.marsPosition;
         internal Quaternion ReturnRotation => checkpoint.marsRotation;
@@ -80,6 +88,9 @@ namespace FarAwayHome.Gameplay
             savedSpacesuitRequirement = player.RequiresSpacesuit;
             input = player.GetComponent<PlayerInputHandler>();
             current = this;
+            var health = player.GetComponent<Health>();
+            health.OnDamaged += TraceSurfaceDamage;
+            health.RejectDamageSource = IsOffWorldSource;
             saved = Checkpoint.Restore(saved, player.transform.position, player.transform.rotation);
             checkpoint = saved ?? new Checkpoint
             {
@@ -96,6 +107,19 @@ namespace FarAwayHome.Gameplay
                 OpenBriefing();
             }
             else Enter(checkpoint.phase);
+        }
+
+        bool IsOffWorldSource(GameObject source)
+        {
+            // Mars is still simulated below the lunar district. Keep local hits and falls.
+            return this && checkpoint != null && !OnMars && source &&
+                (source.transform.position - LunarOrigin).sqrMagnitude > 2500f * 2500f;
+        }
+
+        void TraceSurfaceDamage(float damage, GameObject source)
+        {
+            if (OnLunarSurface(player))
+                Debug.LogWarning($"Lunar EVA damage {damage:F1} at {player.transform.position - LunarOrigin}, source {(source ? source.name : "environment")}, velocity {player.CharacterVelocity}");
         }
 
         internal void OpenBriefing()
@@ -159,13 +183,18 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            BuildDistrict(phase);
+            BuildDistrict(phase == Phase.MarketReturn ? Phase.Market : phase);
             Vector3 spawn = LunarOrigin + new Vector3(0, .15f, -21);
             session.MoveMoonPlayer(spawn, Quaternion.identity);
             player.GetComponent<Health>().Restore(player.GetComponent<Health>().MaxHealth);
             BuildParty();
             switch (phase)
             {
+                case Phase.MarketReturn:
+                    Say("Market secured. Naomi has a copy of the ledger at the far counter. The apron exit is behind you.");
+                    Terminal("Return to the landing apron", Phase.Launch);
+                    Merchant("Review Naomi's ledger", () => ShowModal(LedgerBriefing, "Close ledger"));
+                    break;
                 case Phase.Market:
                     Say("KAI  Someone paid for extra security. Keep the residents out of this.");
                     SpawnWave(checkpoint.highAlert ? 5 : 2, "Private security", false);
@@ -176,8 +205,7 @@ namespace FarAwayHome.Gameplay
                     Merchant("Talk to Naomi", () => ShowModal("NAOMI  Kai. Last time I saw you, you were in trouble.\n\nKAI  Captain Kron. Did he come through here?\n\nNAOMI  He bought a shitload of guns. Paid up front. I thought it was hired protection. I heard about Mars. I didn't know what he planned, but I'm sorry.\n\nMAXIMUS  Help us stop him from doing it again.", "Ask Naomi for help"));
                     break;
                 case Phase.Gift:
-                    Say("Naomi has prepared three Hellraizers at no cost.");
-                    Merchant("Accept Hellraizer", () => ShowModal("NAOMI  Three Hellraizers. One for each of you. No charge. They regenerate their charge, so you won't run out of ammo. Keep an eye on heat.\n\nMAXIME  We'll put them to good use.", "Accept and equip"));
+                    OfferHellraizer();
                     break;
                 case Phase.Training:
                     Say("Test Hellraizer on clustered holographic targets. Six pulses, then allow its heat to recover.");
@@ -185,23 +213,12 @@ namespace FarAwayHome.Gameplay
                     Terminal("Finish training", Phase.Intel, true);
                     break;
                 case Phase.Intel:
-                    Merchant("Review Naomi's ledger", () => ShowModal("NAOMI  Kron talks about one government for Earth. Whoever controls water, food, fuel and minerals controls the people. There are rumors of non-human help, but nobody knows who or what they want.\n\nKAI  Earth's governments are gone. There's no united force to stop him.\n\nMAXIME  Mars and the other colonies have their own societies. We won't surrender our freedom.\n\nVOSS  Send the signed sales ledger and suspicious shipment routing record. The alien claim needs verification.", "Transmit evidence"));
+                    Merchant("Review Naomi's ledger", () => ShowModal(LedgerBriefing, "Transmit evidence"));
                     break;
                 case Phase.Guards:
-                    Say("NAOMI  The district is in lockdown. I'm sealing the shop. Get that ledger off the Moon!");
-                    SpawnWave(checkpoint.highAlert ? 7 : 4, "Kron's hired guard", false);
-                    Terminal("Open freight gate", Phase.Bots);
-                    break;
                 case Phase.Bots:
-                    Say("KAI  Bots overhead. Something big is coming through the freight gate.");
-                    SpawnWave(5, "Security bot", true);
-                    Terminal("Reach the cargo lift", Phase.Mech);
-                    break;
                 case Phase.Mech:
-                    Say("MAXIME  Clear the adds and hit the mech's power core during its recovery.");
-                    SpawnWave(2, "Mech support bot", true);
-                    Spawn("Security mech", new Vector3(0, 0, 15), false, false, true);
-                    Terminal("Restore landing pad power", Phase.Launch);
+                    BeginFreightWave(phase);
                     break;
                 case Phase.Launch:
                     Say("VOSS  I've received the first transmission. The return route is marked.");
@@ -211,6 +228,30 @@ namespace FarAwayHome.Gameplay
             session.SaveNow();
         }
 
+        void BeginFreightWave(Phase phase)
+        {
+            checkpoint.phase = phase;
+            reinforcementAt = 0f;
+            if (phase == Phase.Guards)
+            {
+                Say("NAOMI  The district is in lockdown. I'm sealing the shop. Get that ledger off the Moon!");
+                SpawnWave(checkpoint.highAlert ? 7 : 4, "Kron's hired guard", false);
+            }
+            else if (phase == Phase.Bots)
+            {
+                Say("KAI  Bots overhead. Something big is coming through the freight gate.");
+                SpawnWave(5, "Security bot", true);
+            }
+            else
+            {
+                Say("MAXIME  Clear the adds and hit the mech's power core during its recovery.");
+                SpawnWave(2, "Mech support bot", true);
+                float z = player.transform.position.z - LunarOrigin.z > 7 ? -12 : 15;
+                Spawn("Security mech", new Vector3(0, 0, z), false, false, true);
+                Terminal("Restore landing pad power", Phase.Launch);
+            }
+        }
+
         static bool IsCombat(Phase phase) => phase is Phase.PatrolFight or Phase.Market or Phase.Training or
             Phase.Guards or Phase.Bots or Phase.Mech or Phase.Escape;
 
@@ -218,11 +259,17 @@ namespace FarAwayHome.Gameplay
         {
             objective = new GameObject(text).transform;
             objective.SetParent(district, false);
-            objective.localPosition = new Vector3(0, 1.2f, 22);
-            if (next is Phase.Naomi or Phase.Bots or Phase.Mech)
+            bool returning = checkpoint.phase == Phase.MarketReturn;
+            objective.localPosition = new Vector3(0, 1.2f, returning ? -25.6f : 22);
+            if (returning) objective.localRotation = Quaternion.Euler(0,180,0);
+            if (next is Phase.Naomi or Phase.Launch)
             {
                 var door = Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/Door");
-                if (door) DisplayModel(door, "Freight access door", new Vector3(0, 0, 26.4f), 3.6f);
+                if (door)
+                {
+                    var model = DisplayModel(door, "Freight access door", new Vector3(0, 0, returning ? -26.4f : 26.4f), 3.6f);
+                    if (returning) model.transform.localRotation = objective.localRotation;
+                }
             }
             var expected = checkpoint.phase;
             input.RegisterContextInteraction(objective, objective, text, 4f, 90,
@@ -230,9 +277,17 @@ namespace FarAwayHome.Gameplay
                 () => Enter(next), requiresFocus: false, useOnPress: true);
         }
 
+        void OfferHellraizer()
+        {
+            Say("Naomi has prepared three Hellraizers at no cost.");
+            Merchant("Accept Hellraizer", () => ShowModal("NAOMI  Three Hellraizers. One for each of you. No charge. They regenerate their charge, so you won't run out of ammo. Keep an eye on heat.\n\nMAXIME  We'll put them to good use.", "Accept and equip"));
+        }
+
+        const string LedgerBriefing = "NAOMI  Kron talks about one government for Earth. Whoever controls water, food, fuel and minerals controls the people. There are rumors of non-human help, but nobody knows who or what they want.\n\nKAI  Earth's governments are gone. There's no united force to stop him.\n\nMAXIME  Mars and the other colonies have their own societies. We won't surrender our freedom.\n\nVOSS  Send the signed sales ledger and suspicious shipment routing record. The alien claim needs verification.";
+
         void Merchant(string title, Action use)
         {
-            var counter = Block("Naomi's workbench", new Vector3(0, .55f, 19), new Vector3(5, 1.1f, 1.5f), dark);
+            var counter = checkpoint.phase == Phase.Gift && objective ? objective : Block("Naomi's workbench", new Vector3(0, .55f, 19), new Vector3(5, 1.1f, 1.5f), dark);
             var settings = Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options");
             if (settings && settings.FemaleModel)
             {
@@ -275,11 +330,37 @@ namespace FarAwayHome.Gameplay
                 var point = new Vector3(-9 + i * 9, 0, 0);
                 if (CityStreet.LocalGround(player.transform, pad + point, 3f, 6f, out var ground))
                     point.y = ground.y - pad.y;
-                Fighter(new[] { "Maxime's craft", "Maximus's craft", "Kai's craft" }[i], point, steel);
+                ParkJet(new[] { "Maxime's craft", "Maximus's craft", "Kai's craft" }[i], point);
             }
             objective = new GameObject("Fly to the Moon to meet Naomi").transform;
             objective.SetParent(district, false);
             objective.localPosition = new Vector3(0, .65f, -4);
+            moonProjection = Block("Lunar route projection", new Vector3(0, 5, -4), Vector3.one * 2.4f,
+                MakeMaterial("Projected regolith", new Color(.15f,.44f,.56f), true), PrimitiveType.Sphere);
+            moonProjection.GetComponent<Collider>().enabled = false;
+            var map = Resources.Load<Texture2D>("LunarAlbedo");
+            if (map)
+            {
+                var projection = moonProjection.GetComponent<Renderer>().sharedMaterial;
+                projection.SetTexture("_BaseMap", map);
+                projection.SetTexture("_EmissionMap", map);
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                var orbit = new GameObject("Lunar survey contour").AddComponent<LineRenderer>();
+                orbit.transform.SetParent(moonProjection, false);
+                orbit.transform.localRotation = Quaternion.Euler(i == 0 ? 70 : 0, i * 22.5f, 0);
+                orbit.loop = true;
+                orbit.useWorldSpace = false;
+                orbit.sharedMaterial = cyan;
+                orbit.startWidth = orbit.endWidth = i == 0 ? .045f : .012f;
+                orbit.positionCount = 48;
+                for (int j = 0; j < 48; j++)
+                {
+                    float angle = j * Mathf.PI / 24;
+                    orbit.SetPosition(j, new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) * (i == 0 ? .74f : .505f));
+                }
+            }
             SetInteraction("Board the fighter and launch", () => Enter(Phase.Patrol), objective, 4f);
             Say("VOSS  Departure approved. Board the designated craft on the launch apron.");
         }
@@ -313,6 +394,7 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < 9; i++)
                 Block("Crater ridge", new Vector3(-42-i*4,-5f,-40+i*10), new Vector3(11 + i%3*3,11,15), stone, PrimitiveType.Sphere);
             MakeEarth(new Vector3(-105,16,5), 28f);
+            AddLunarTraffic(new Vector3(-70,12,0),35,3);
             Block("Starboard pressure wall", new Vector3(17,4,0), new Vector3(.8f,9,55), dark);
             Block("Aft pressure wall", new Vector3(0,4,-27), new Vector3(34,9,.8f), dark);
             Block("Forward pressure wall", new Vector3(0,4,27), new Vector3(34,9,.8f), dark);
@@ -438,6 +520,7 @@ namespace FarAwayHome.Gameplay
             result.transform.localPosition = position;
             result.SetActive(false);
             var model = Instantiate(prefab, result.transform);
+            model.transform.localPosition = Vector3.zero;
             foreach (var behaviour in model.GetComponentsInChildren<Behaviour>(true)) behaviour.enabled = false;
             foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (var body in model.GetComponentsInChildren<Rigidbody>(true))
@@ -448,10 +531,16 @@ namespace FarAwayHome.Gameplay
             model.SetActive(true);
             result.SetActive(true);
             MarsInvasion.RepairOutpostMaterials(model, convertedMaterials, materials.Add);
-            var renderers = model.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0) return result;
-            var bounds = renderers[0].bounds;
-            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            // Ignore effects and inactive LOD helpers. Imported pivots can be offset by metres.
+            Bounds bounds = default;
+            bool found = false;
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                if (!renderer.enabled || renderer is not (MeshRenderer or SkinnedMeshRenderer)) continue;
+                if (found) bounds.Encapsulate(renderer.bounds);
+                else { bounds = renderer.bounds; found = true; }
+            }
+            if (!found) return result;
             float scale = height / Mathf.Max(.1f, bounds.size.y);
             model.transform.localScale *= scale;
             model.transform.position += (result.transform.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z)) * scale;
@@ -478,6 +567,14 @@ namespace FarAwayHome.Gameplay
             if (cast && cast.Mara) AnimateHuman(max, "Maxime");
             if (max && max.childCount > 0)
                 FAHPlayerSpacesuit.AttachOpenHelmet(max.GetChild(0).gameObject, new Color(.22f,.27f,.34f), new Color(.78f,.42f,.25f),permitClosedFallback:true);
+            foreach (var actor in new[] { kai, max })
+            {
+                // A second cel pass redraws the exposed skins at the same depth as the
+                // original face. Keep the suit and expression meshes in one render pass.
+                foreach (var cel in actor.GetComponentsInChildren<HeroCelLighting>(true)) cel.enabled = false;
+                foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    skin.updateWhenOffscreen = true;
+            }
             if (checkpoint.giftReceived)
             {
                 EquipAlly(kai);
@@ -501,9 +598,17 @@ namespace FarAwayHome.Gameplay
             }
             if (!rig.isHuman || !rig.avatar || !rig.avatar.isValid) return;
             rig.enabled = true;
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                rig.Rebind();
+                return;
+            }
+#endif
             var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
             if (locomotion && locomotion.Idle && locomotion.Walk)
-                root.gameObject.AddComponent<PenalColonyActor>().Bind(rig, locomotion.Idle, locomotion.Walk, null, true);
+                root.gameObject.AddComponent<PenalColonyActor>().Bind(rig, locomotion.Idle, locomotion.Walk, null,
+                    root.name != "Kai" && root.name != "Maxime");
         }
 
         void EquipAlly(Transform ally)
@@ -575,17 +680,44 @@ namespace FarAwayHome.Gameplay
             hostiles.Add(hostile);
         }
 
-        internal void Defeated(MoonHostile hostile) => hostiles.Remove(hostile);
+        internal void Defeated(MoonHostile hostile)
+        {
+            if (!hostiles.Remove(hostile) || hostiles.Count != 0) return;
+            if (checkpoint.phase is Phase.Guards or Phase.Bots)
+            {
+                reinforcementAt = Time.time + 3f;
+                Say(checkpoint.phase == Phase.Guards ? "Incoming drones · take cover" : "Heavy lift active · clear the central aisle");
+            }
+        }
 
         internal void RetryCheckpoint()
         {
-            if (checkpoint != null) Enter(checkpoint.phase);
+            if (checkpoint == null) return;
+            if (OnLunarSurface(player) && district && !cyclingGate)
+            {
+                // Keep the loaded exterior and the accepted phase when recovering at a nearby airlock.
+                Vector3 safe = new(8,.18f,-20);
+                var local = player.transform.position - LunarOrigin;
+                void Consider(Vector3 point)
+                {
+                    if ((point-local).sqrMagnitude < (safe-local).sqrMagnitude) safe = point;
+                }
+                Consider(new Vector3(0,.1f,111));
+                for (int i = 0; i < 3; i++) Consider(HabitatSite(i) + new Vector3(0,.1f,-18));
+                session.MoveMoonPlayer(LunarOrigin+safe,Quaternion.identity);
+                kai.localPosition = safe + Vector3.right*2;
+                max.localPosition = safe - Vector3.right*2;
+                return;
+            }
+            Enter(checkpoint.phase);
         }
 
         void Update()
         {
             if (checkpoint == null || !player) return;
             UpdateLunarLife();
+            if (OnLunarSurface(player)) UpdateSurfaceDoors();
+            if (moonProjection) moonProjection.Rotate(Vector3.up, 16f * Time.deltaTime);
             if (modal)
             {
                 var key = Keyboard.current; var pad = Gamepad.current;
@@ -600,9 +732,30 @@ namespace FarAwayHome.Gameplay
             if (FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
             if (!OnMars && district)
             {
+                if (reinforcementAt > 0 && Time.time >= reinforcementAt && !player.IsDead)
+                {
+                    BeginFreightWave(checkpoint.phase == Phase.Guards ? Phase.Bots : Phase.Mech);
+                    session.SaveNow();
+                }
                 bool outdoors = checkpoint.phase is Phase.Surface or Phase.Launch;
-                if (Vector3.Distance(player.transform.position, LunarOrigin) > (outdoors ? 750f : 85f))
-                    session.MoveMoonPlayer(LunarOrigin + new Vector3(0, outdoors ? .3f : .1f, outdoors ? -20f : -21f), Quaternion.identity);
+                var local = player.transform.position - LunarOrigin;
+                if (outdoors)
+                {
+                    float edge = Mathf.Max(Mathf.Abs(local.x), Mathf.Abs(local.z));
+                    if (edge > 700 && Time.unscaledTime >= subtitleUntil)
+                        Say("Survey boundary ahead. Turn back toward the colony.");
+                    if (edge > 775 || local.y < -100)
+                    {
+                        Vector3 inward = Vector3.ProjectOnPlane(local, Vector3.up) * (700f / Mathf.Max(700f,edge));
+                        Vector3 point = LunarOrigin + inward;
+                        if (!CityStreet.LocalGround(player.transform, point, 90, 180, out var safe))
+                            safe = LunarOrigin + new Vector3(8,.2f,-20);
+                        session.MoveMoonPlayer(safe, inward.sqrMagnitude > 1 ? Quaternion.LookRotation(-inward) : Quaternion.identity);
+                        Say("Survey boundary reached. Returning to mapped terrain.");
+                    }
+                }
+                else if (local.sqrMagnitude > 85f*85f)
+                    session.MoveMoonPlayer(LunarOrigin + new Vector3(0,.1f,-21), Quaternion.identity);
                 Follow(kai, 1.8f); Follow(max, -1.8f);
                 if (checkpoint.phase != Phase.Training && Time.time >= allyShotAt)
                 {
@@ -616,6 +769,8 @@ namespace FarAwayHome.Gameplay
         void Follow(Transform ally, float side)
         {
             if (!ally || player.IsDead) return;
+            if (CityStreet.LocalGround(ally, ally.position, .25f, .8f, out var foot))
+                ally.position = foot;
             // Maintain a stable position while the player turns or jumps. Only move toward
             // a grounded, unobstructed target; avoid walking through counters and walls.
             Vector3 offset = Vector3.ProjectOnPlane(player.transform.position - ally.position, Vector3.up);
@@ -624,16 +779,29 @@ namespace FarAwayHome.Gameplay
                 if (ally.TryGetComponent<PenalColonyActor>(out var idle)) idle.SetLocomotion(0f);
                 return;
             }
-            Vector3 target = player.transform.position - offset.normalized * 2.8f + player.transform.right * side;
-            target.y = ally.position.y;
+            // Follow the direction of travel, independent of camera yaw. Try short detours
+            // around stalls and keep both companions on their own side of the path.
+            var other = ally == kai ? max : kai;
             var previous = ally.position;
-            Vector3 next = offset.sqrMagnitude > 25f * 25f ? target :
-                Vector3.MoveTowards(previous, target, 3.8f * Time.deltaTime);
-            if (CityStreet.LocalGround(ally, next, .4f, .8f, out var grounded) && CityStreet.ClearBody(ally, grounded))
+            Vector3 direction = offset.normalized;
+            Vector3 lateral = Vector3.Cross(Vector3.up, direction);
+            Vector3 goal = offset - direction * 2.5f + lateral * side;
+            if (other && (other.position - previous).sqrMagnitude < 1.5f)
+                goal += lateral * side;
+            float stride = Mathf.Min(goal.magnitude, (offset.magnitude > 9 ? 8f : 3.8f) * Time.deltaTime);
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = ((i+1)/2) * 42f * (i%2 == 0 ? -1 : 1) * Mathf.Sign(side);
+                Vector3 next = previous + Quaternion.AngleAxis(angle, Vector3.up) * goal.normalized * stride;
+                if (!CityStreet.LocalGround(ally, next, .4f, .8f, out var grounded) || !CityStreet.ClearBody(ally, grounded)) continue;
                 ally.position = grounded;
-            if (ally.TryGetComponent<PenalColonyActor>(out var motion)) motion.SetLocomotion(Vector3.Distance(previous, ally.position) > .02f ? 3f : 0f);
-            var facing = Vector3.ProjectOnPlane(player.transform.position - ally.position, Vector3.up);
-            if (facing.sqrMagnitude > .01f) ally.rotation = Quaternion.LookRotation(facing);
+                break;
+            }
+            Vector3 step = Vector3.ProjectOnPlane(ally.position - previous, Vector3.up);
+            if (ally.TryGetComponent<PenalColonyActor>(out var motion))
+                motion.SetLocomotion(step.sqrMagnitude > .00001f ? 3f : 0f);
+            if (step.sqrMagnitude > .00001f)
+                ally.rotation = Quaternion.RotateTowards(ally.rotation, Quaternion.LookRotation(step), 360f * Time.deltaTime);
         }
 
         void SupportFire(Transform ally)
@@ -678,6 +846,19 @@ namespace FarAwayHome.Gameplay
                 RenderSettings.fog = false;
                 camera.clearFlags = CameraClearFlags.SolidColor;
                 camera.backgroundColor = new Color(.008f,.012f,.026f);
+                var panorama = Resources.Load<Material>("WorldAdditions/invasion-galaxy-sky");
+                if (panorama && panorama.shader.isSupported)
+                {
+                    starField = new Material(panorama);
+                    starField.SetFloat("_Exposure", .32f);
+                    addedSky = !camera.TryGetComponent(out lunarSky);
+                    if (addedSky) lunarSky = camera.gameObject.AddComponent<Skybox>();
+                    previousSky = lunarSky.material;
+                    previousSkyEnabled = lunarSky.enabled;
+                    lunarSky.material = starField;
+                    lunarSky.enabled = true;
+                    camera.clearFlags = CameraClearFlags.Skybox;
+                }
             }
             else
             {
@@ -691,6 +872,14 @@ namespace FarAwayHome.Gameplay
                     savedAmbientKnown = false;
                 }
                 RenderSettings.fog = savedFog;
+                if (lunarSky)
+                {
+                    lunarSky.material = previousSky;
+                    lunarSky.enabled = !addedSky && previousSkyEnabled;
+                    if (addedSky) Destroy(lunarSky);
+                    lunarSky = null;
+                }
+                if (starField) Destroy(starField);
                 camera.clearFlags = savedClear;
                 camera.backgroundColor = savedBackground;
             }
@@ -742,7 +931,12 @@ namespace FarAwayHome.Gameplay
                         "MAXIMUS  We're landing. Clear the approach.\n\nKAI  All right, then. I'll cover your wing." :
                         "MAXIMUS  Independent salvage crew. We're here to replace a damaged power regulator.\n\nPATROL LEAD  Fine. Dock at the commercial apron. Keep your transponders active.");
                     break;
-                case Phase.Naomi: Enter(Phase.Gift); break;
+                case Phase.Naomi:
+                    // Keep the conversation at the same counter, including the player's pose.
+                    checkpoint.phase = Phase.Gift;
+                    OfferHellraizer();
+                    session.SaveNow();
+                    break;
                 case Phase.Gift:
                     if (session.GrantHellraizer(true)) { checkpoint.giftReceived = true; Enter(Phase.Training); }
                     break;
@@ -768,7 +962,13 @@ namespace FarAwayHome.Gameplay
             StopNarration();
             StopFlight();
             dialogueActor = null;
+            reinforcementAt = 0f;
             hostiles.Clear();
+            surfaceDoors.Clear();
+            cyclingGate = false;
+            moonProjection = null;
+            foreach (var mesh in terrainMeshes) if (mesh) Destroy(mesh);
+            terrainMeshes.Clear();
             lunarTraffic.Clear();
             marketResidents.Clear();
             if (naomiRoot) naomiRoot.gameObject.SetActive(false);
@@ -831,11 +1031,10 @@ namespace FarAwayHome.Gameplay
                     float side = i%2 == 0 ? -1 : 1;
                     float z = -18+i*8;
                     var start = new Vector3(side*10,0,z);
-                    var resident = Actor("Market civilian " + i,start,i%2 == 0 ? "HelixResidents/Valentine" : "HelixResidents/Gio",steel);
+                    var resident = Actor("Market civilian " + i,start,i%2 == 0 ? "HelixResidents/Valentine" : "Genesis/Scientist",steel);
                     marketResidents.Add((resident,start,start+Vector3.forward*3,i*1.1f));
                     if (cargo) DisplayModel(cargo,"Merchant supplies",new Vector3(side*13,1.2f,z),.7f);
                 }
-                AddLunarTraffic(new Vector3(-54,10,0),45,3);
             }
             else if (phase is Phase.Naomi or Phase.Gift or Phase.Intel)
             {
@@ -850,7 +1049,6 @@ namespace FarAwayHome.Gameplay
                     var display = Resources.Load<GameObject>("WorldAdditions/scifi-display-earth");
                     if (display) DisplayModel(display,"Shipment intelligence display",new Vector3(0,1.1f,23),2.1f);
                 }
-                AddLunarTraffic(new Vector3(-54,10,0),45,3);
             }
             else if (phase is Phase.Guards or Phase.Bots or Phase.Mech)
             {
@@ -858,8 +1056,10 @@ namespace FarAwayHome.Gameplay
                 {
                     if (cargo) DisplayModel(cargo,"Freight cargo",new Vector3(-6,2,z),1.2f);
                     if (cargo) DisplayModel(cargo,"Freight cargo",new Vector3(7,2.6f,z+3),1f);
-                    if (phase == Phase.Bots) Block("Drone charging station",new Vector3(13,1.4f,z),new Vector3(2.4f,2.8f,1.5f),steel);
+                    Block("Drone charging station",new Vector3(13,1.4f,z),new Vector3(2.4f,2.8f,1.5f),steel);
                 }
+                var gate = Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/Door");
+                if (gate) DisplayModel(gate, "Freight access door", new Vector3(0, 0, 26.4f), 4.8f);
                 if (computer) DisplayModel(computer,"Freight gate controls",new Vector3(3,0,22),1.3f);
             }
         }
@@ -870,6 +1070,12 @@ namespace FarAwayHome.Gameplay
             CloseModal(); ClearDistrict(); SetLunarPresentation(false); DisposeDialogue();
             foreach (var avatar in avatars.Values) if (avatar) Destroy(avatar);
             if (naomiRoot) Destroy(naomiRoot.gameObject);
+            if (starField && !player) Destroy(starField);
+            if (player && player.TryGetComponent<Health>(out var hp))
+            {
+                hp.OnDamaged -= TraceSurfaceDamage;
+                if (hp.RejectDamageSource == IsOffWorldSource) hp.RejectDamageSource = null;
+            }
             if (current == this) current = null;
         }
 
@@ -880,9 +1086,10 @@ namespace FarAwayHome.Gameplay
             labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true, normal = { textColor = Color.white } };
             var objectiveText = checkpoint.phase switch
             {
-                Phase.Departure => "Travel to the Moon",
+                Phase.Departure => "Board your jet",
                 Phase.Surface => "Reach the industrial market",
                 Phase.Market => "Find Naomi",
+                Phase.MarketReturn => "Review ledger or exit through the entrance",
                 Phase.Naomi => "Speak with Naomi",
                 Phase.Gift => "Collect the Hellraizer",
                 Phase.Training => "Test the Hellraizer",
@@ -893,8 +1100,26 @@ namespace FarAwayHome.Gameplay
                 _ => "Investigate Kron's shipments"
             };
             if (flyingMission && !modal) { DrawFlightHud(); DrawFade(); return; }
-            if (IsCombat(checkpoint.phase)) objectiveText += " · " + hostiles.Count + " hostiles remaining";
+            if (reinforcementAt > 0) objectiveText = "Reinforcements inbound";
+            else if (IsCombat(checkpoint.phase) && hostiles.Count > 0) objectiveText += " · " + hostiles.Count + " hostiles remaining";
             if (!modal) GUI.Box(new Rect(18, 110, 380, 70), "GHOSTS OF THE MOON\n" + objectiveText, panelStyle);
+            if (!modal && checkpoint.giftReceived && player.TryGetComponent<PlayerWeaponsManager>(out var weapons))
+            {
+                var gun = weapons.GetActiveWeapon();
+                if (gun && gun.WeaponName == "Hellraizer")
+                {
+                    float heat = 1f - Mathf.Clamp01(gun.CurrentAmmoRatio);
+                    float left = Screen.width - 278;
+                    GUI.Box(new Rect(left,110,260,76), $"Hellraizer  ·  {gun.GetCurrentAmmo()} / {gun.MaxAmmo}",panelStyle);
+                    var tint = GUI.color;
+                    GUI.color = new Color(.12f,.18f,.22f);
+                    GUI.DrawTexture(new Rect(left+14,154,232,6),Texture2D.whiteTexture);
+                    GUI.color = Color.Lerp(Color.cyan,new Color(1f,.32f,.08f),heat);
+                    GUI.DrawTexture(new Rect(left+14,154,232*heat,6),Texture2D.whiteTexture);
+                    GUI.color = tint;
+                    if (gun.GetCurrentAmmo() == 0) GUI.Label(new Rect(left+14,187,230,34),"Cooling",labelStyle);
+                }
+            }
             if (!modal && checkpoint.phase == Phase.Mech)
             {
                 var mech = hostiles.Find(target => target && target.Heavy);
@@ -902,7 +1127,7 @@ namespace FarAwayHome.Gameplay
                     GUI.Box(new Rect(18,240,380,72), "SECURITY MECH  ·  " + Mathf.CeilToInt(mech.HullRatio*100f) + "%\n" +
                         (mech.Shielded ? "POWER CORE SEALED" : "POWER CORE EXPOSED"), panelStyle);
             }
-            if (objective && !modal)
+            if (objective && !modal && (!IsCombat(checkpoint.phase) || hostiles.Count == 0 || checkpoint.phase == Phase.Training))
             {
                 float distance = Vector3.Distance(player.transform.position, objective.position);
                 GUI.Label(new Rect(28, 184, 470, 50), objective.name + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
@@ -917,16 +1142,22 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (!modal && Time.unscaledTime < subtitleUntil)
-                GUI.Box(new Rect(Screen.width*.2f, Screen.height*.83f, Screen.width*.6f, 72), subtitle, panelStyle);
+            {
+                float width = Mathf.Min(920f, Screen.width * .76f);
+                float height = panelStyle.CalcHeight(new GUIContent(subtitle), width) + 6f;
+                GUI.Box(new Rect((Screen.width-width)/2, Screen.height-height-48, width, height), subtitle, panelStyle);
+            }
             if (!modal) { DrawFade(); return; }
-            bool cinematic = dialogueActor && DialogueCloseUp.IsActive && !string.IsNullOrEmpty(spokenLine);
+            bool cinematic = !string.IsNullOrEmpty(spokenLine) && !flightPaused;
             float w = Mathf.Min(Screen.width*.85f, 800);
-            float h = cinematic ? Mathf.Min(Screen.height*.36f, 285) : Mathf.Min(Screen.height*.76f, 510);
+            int buttons = prompt == null ? 1 : 2;
+            var content = new GUIContent(cinematic ? spokenLine : dialogue);
+            float h = Mathf.Min(Screen.height - 32, labelStyle.CalcHeight(content, w-48) + buttons*52 + 46);
             var rect = new Rect((Screen.width-w)/2, cinematic ? Screen.height-h-16f : (Screen.height-h)/2, w, h);
-            GUI.Box(rect, flightPaused ? "Flight paused" : "Conversation", panelStyle);
-            GUI.Label(new Rect(rect.x+24, rect.y+52, w-48, h-166), cinematic ? spokenLine : dialogue, labelStyle);
-            if (GUI.Button(new Rect(rect.x+24,rect.y+h-112,w-48,44), (choice == 0 ? "▶  " : "") + firstOption)) Choose(0);
-            if (prompt != null && GUI.Button(new Rect(rect.x+24,rect.y+h-60,w-48,44), (choice == 1 ? "▶  " : "") + prompt)) Choose(1);
+            GUI.Box(rect, GUIContent.none, panelStyle);
+            GUI.Label(new Rect(rect.x+24, rect.y+14, w-48, h-buttons*52-22), content, labelStyle);
+            if (GUI.Button(new Rect(rect.x+24,rect.yMax-buttons*52-8,w-48,44), (choice == 0 ? "▶  " : "") + firstOption)) Choose(0);
+            else if (prompt != null && GUI.Button(new Rect(rect.x+24,rect.yMax-60,w-48,44), (choice == 1 ? "▶  " : "") + prompt)) Choose(1);
             DrawFade();
         }
 

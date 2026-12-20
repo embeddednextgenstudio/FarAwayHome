@@ -178,6 +178,13 @@ namespace Unity.FPS.Gameplay
 
         void UpdateActivation()
         {
+            // A single held jump transitions directly into EVA thrust on liftoff.
+            if (m_Player.LunarEVA)
+            {
+                m_JumpHeldAt = -1f;
+                m_CanUseJetpack = !m_Player.IsGrounded && !m_Player.IsDead && m_Player.enabled;
+                return;
+            }
             if(m_Input.GetJumpInputHeld())
             {
                 if(m_JumpHeldAt<0f) m_JumpHeldAt=Time.unscaledTime;
@@ -197,7 +204,7 @@ namespace Unity.FPS.Gameplay
 
         void UpdateFuel(float dt)
         {
-            if (!IsJetpackUnlocked && !DuringJetDrop) return;
+            if (!IsJetpackUnlocked && !DuringJetDrop && !m_Player.LunarEVA) return;
 
             // Fuel exhaustion requires a minimum refill
             // before the engine can restart.
@@ -225,7 +232,7 @@ namespace Unity.FPS.Gameplay
         void UpdateFlight(float dt)
         {
             bool wantsThrust =
-                (IsJetpackUnlocked || DuringJetDrop) &&
+                (IsJetpackUnlocked || DuringJetDrop || m_Player.LunarEVA) &&
                 m_CanUseJetpack &&
                 m_Input.GetJumpInputHeld() &&
                 !m_FuelDepleted &&
@@ -278,7 +285,7 @@ namespace Unity.FPS.Gameplay
             // Counter gravity only while producing thrust.
             float acceleration =
                 JetpackAcceleration +
-                m_Player.GravityDownForce;
+                m_Player.MovementGravity;
 
             // Smoothly compensate downward movement.
             if (velocity.y < 0f)

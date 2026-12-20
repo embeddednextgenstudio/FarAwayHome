@@ -15,6 +15,8 @@ namespace Unity.FPS.Game
         public UnityAction OnDie;
         public static System.Func<Health, GameObject, bool> IgnoreDamage;
 
+        // A mission may put one actor in an isolated play area in the same scene.
+        public System.Predicate<GameObject> RejectDamageSource { get; set; }
         public float CurrentHealth { get; set; }
         public GameObject LastDamageSource { get; private set; }
         public bool Invincible { get; set; }
@@ -55,7 +57,7 @@ namespace Unity.FPS.Game
 
         public void TakeDamage(float damage, GameObject damageSource)
         {
-            if (Invincible || IgnoreDamage?.Invoke(this, damageSource) == true)
+            if (Invincible || RejectDamageSource?.Invoke(damageSource) == true || IgnoreDamage?.Invoke(this, damageSource) == true)
                 return;
 
             float healthBefore = CurrentHealth;

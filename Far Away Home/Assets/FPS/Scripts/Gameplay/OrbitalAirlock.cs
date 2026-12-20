@@ -56,11 +56,14 @@ namespace FarAwayHome.Gameplay
    InstallVisualShell();
    Apply();
   }
-  bool FitVisual(string asset,Vector3 position,Vector3 size,Quaternion rotation,Transform parent=null)
+  bool FitVisual(string asset,Vector3 position,Vector3 size,Quaternion rotation,Transform parent=null) =>
+   FitVisual(transform,asset,position,size,rotation,parent);
+
+  internal static bool FitVisual(Transform anchor,string asset,Vector3 position,Vector3 size,Quaternion rotation,Transform parent=null)
   {
    var prefab=Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/"+asset);
    if(!prefab)return false;
-   var holder=new GameObject("Imported airlock "+asset);holder.transform.SetParent(transform,false);
+   var holder=new GameObject("Imported airlock "+asset);holder.transform.SetParent(anchor,false);
    var model=Instantiate(prefab,holder.transform,false);model.transform.localRotation=rotation;
    foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;
    foreach(var l in model.GetComponentsInChildren<Light>(true))l.enabled=false;

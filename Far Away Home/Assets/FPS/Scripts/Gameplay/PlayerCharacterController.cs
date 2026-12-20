@@ -12,6 +12,15 @@ namespace Unity.FPS.Gameplay
 
         [Tooltip("Force the player's EVA suit while this scene or mission requires it.")]
         public bool RequiresSpacesuit;
+        internal bool LunarEVA => FarAwayHome.Gameplay.MoonMission.OnLunarSurface(this);
+#if UNITY_EDITOR
+        // The Play Mode drop control changes only descent physics, never contact detection.
+        [System.NonSerialized] public bool CompareUnassistedLanding;
+        bool AssistDescent => LunarEVA && !CompareUnassistedLanding;
+#else
+        bool AssistDescent => LunarEVA;
+#endif
+        internal float MovementGravity => AssistDescent ? GravityDownForce * .38f : GravityDownForce;
 
         [Tooltip("Audio source for footsteps, jump, etc...")]
         public AudioSource AudioSource;
@@ -189,6 +198,7 @@ namespace Unity.FPS.Gameplay
         float m_LastTimeJumped = 0f;
         float m_CameraVerticalAngle = 0f;
         float m_FootstepDistanceCounter;
+        float suppressLandingUntil;
         float m_TargetCharacterHeight;
 
         const float k_JumpGroundingPreventionTime = 0.2f;
@@ -203,6 +213,7 @@ namespace Unity.FPS.Gameplay
 
         void Start()
         {
+            suppressLandingUntil = Time.time + .6f;
             if (PlayerCamera && !GetComponent<FarAwayHome.Gameplay.PhotoMode>())
                 gameObject.AddComponent<FarAwayHome.Gameplay.PhotoMode>();
             // fetch components on the same gameObject
@@ -370,6 +381,9 @@ namespace Unity.FPS.Gameplay
 
             bool wasGrounded = IsGrounded;
             GroundCheck();
+            if (LunarEVA && !IsGrounded && m_Controller.isGrounded && CharacterVelocity.y <= 0f &&
+                Time.time >= m_LastTimeJumped + k_JumpGroundingPreventionTime)
+                IsGrounded = true;
 
             bool assistedLanding = dropJetpack && dropJetpack.DuringJetDrop;
             if (assistedLanding && (IsGrounded || IsDead)) dropJetpack.EndJetDrop();
@@ -389,7 +403,7 @@ namespace Unity.FPS.Gameplay
                     // fall damage SFX
                     AudioSource.PlayOneShot(FallDamageSfx);
                 }
-                else if (fallSpeed > .5f)
+                else if (fallSpeed > .5f && Time.time >= suppressLandingUntil)
                 {
                     // land SFX
                     AudioSource.PlayOneShot(LandSfx);
@@ -418,6 +432,7 @@ namespace Unity.FPS.Gameplay
 
         internal void ResetEarthGrounding()
         {
+            suppressLandingUntil = Time.time + .45f;
             CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
             m_FootstepDistanceCounter = 0f;
             if (dropJetpack) dropJetpack.EndJetDrop();
@@ -546,7 +561,7 @@ namespace Unity.FPS.Gameplay
                             CharacterVelocity = new Vector3(CharacterVelocity.x, 0f, CharacterVelocity.z);
 
                             // then, add the jumpSpeed value upwards
-                            CharacterVelocity += Vector3.up * JumpForce;
+                            CharacterVelocity += Vector3.up * JumpForce * (LunarEVA ? .76f : 1f);
 
                             // play sound
                             AudioSource.PlayOneShot(JumpSfx);
@@ -586,7 +601,10 @@ namespace Unity.FPS.Gameplay
                     CharacterVelocity = horizontalVelocity + (Vector3.up * verticalVelocity);
 
                     // apply the gravity to the velocity
-                    CharacterVelocity += Vector3.down * GravityDownForce * Time.deltaTime;
+                    CharacterVelocity += Vector3.down * MovementGravity * Time.deltaTime;
+                    // EVA descent assist brakes before impact, including when the jump tank is empty.
+                    if (AssistDescent && CharacterVelocity.y < -MinSpeedForFallDamage * .85f)
+                        CharacterVelocity = new Vector3(CharacterVelocity.x, -MinSpeedForFallDamage * .85f, CharacterVelocity.z);
                     if (dropJetpack && dropJetpack.DuringJetDrop)
                     {
                         float descent = Mathf.Max(1f, dropJetpack.MaxDescentSpeed);
@@ -674,11 +692,12 @@ namespace Unity.FPS.Gameplay
             }
             else
             {
-                // Detect obstructions
+                // Already standing on the apron: an overlap at the boot sole is not a ceiling.
+                if (LunarEVA && !IsCrouching) return true;
                 if (!ignoreObstructions)
                 {
                     Collider[] standingOverlaps = Physics.OverlapCapsule(
-                        GetCapsuleBottomHemisphere(),
+                        LunarEVA ? GetCapsuleTopHemisphere(m_Controller.height) : GetCapsuleBottomHemisphere(),
                         GetCapsuleTopHemisphere(CapsuleHeightStanding),
                         m_Controller.radius,
                         -1,

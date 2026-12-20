@@ -1,7 +1,6 @@
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 
 namespace FarAwayHome.Gameplay
@@ -14,8 +13,6 @@ namespace FarAwayHome.Gameplay
         Camera chase, eyes, weapon;
         int worldMask;
         bool weaponEnabled;
-        bool requested;
-        float noticeUntil;
         float currentBoomDistance;
         float nextViewAttempt;
         Skybox chaseSky;
@@ -77,12 +74,6 @@ namespace FarAwayHome.Gameplay
         {
             rightArm?.Restore();
             leftArm?.Restore();
-            if (CanUseView() && Keyboard.current?.f4Key.wasPressedThisFrame == true)
-            {
-                requested = !requested;
-                noticeUntil = Time.unscaledTime + 2.6f;
-                if (!requested) HideView();
-            }
         }
 
         bool CanUseView() => player && player.isActiveAndEnabled && !player.IsDead && !player.PickupSeat &&
@@ -92,7 +83,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            bool third = requested || MarsInvasion.ViewControlActive && MarsInvasion.SelectedView == MarsInvasion.MissionView.ThirdPerson;
+            bool third = MarsInvasion.ViewControlActive && MarsInvasion.SelectedView == MarsInvasion.MissionView.ThirdPerson;
             if (!third || !CanUseView())
             {
                 HideView();
@@ -406,11 +397,5 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable() => HideView();
 
-        void OnGUI()
-        {
-            if (Time.unscaledTime > noticeUntil || !CanUseView()) return;
-            ReadableGameText.DrawNotice(requested ? (active == this ? "Third person · F4 to switch" : "Third person · waiting for a clear view") :
-                "First person · F4 to switch", .12f);
-        }
     }
 }

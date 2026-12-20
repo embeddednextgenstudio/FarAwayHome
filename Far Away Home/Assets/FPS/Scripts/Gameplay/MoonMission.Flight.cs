@@ -16,7 +16,7 @@ namespace FarAwayHome.Gameplay
             public float nextAttack;
         }
 
-        static readonly Vector3 FlightOrigin = LunarOrigin + new Vector3(0, 500, -200);
+        static Vector3 FlightOrigin => LunarOrigin + new Vector3(0, 500, -200);
         readonly List<Interceptor> interceptors = new();
         bool flyingMission, controllerWasEnabled, motorWasEnabled, weaponsWereEnabled, weaponViewWasEnabled, flightPaused;
         CharacterController flightMotor;
@@ -31,6 +31,7 @@ namespace FarAwayHome.Gameplay
         Vector3 landingTarget;
         Vector3 flightPosition, cameraPosition;
         Quaternion cameraRotation;
+        Transform patrolLead;
         Transform ship, wingKai, wingMaxime, beacon;
         GameObject cockpit;
         Renderer[] exterior;
@@ -48,7 +49,28 @@ namespace FarAwayHome.Gameplay
             if (phase == Phase.MarsLanding)
             {
                 BuildLunarTerrain(new Vector3(0,-170,300),1800,120,new Vector2(2600,0),false,dark,false);
-                Block("Mars research base",new Vector3(0,-160,224),new Vector3(65,20,36),steel);
+                Block("Mars research base",new Vector3(0,-160,480),new Vector3(65,20,36),steel);
+            }
+            else if (phase is Phase.Patrol or Phase.PatrolFight)
+            {
+                // Keep the entire lunar limb visible beyond the interception corridor.
+                var moon = Block("Moon · customs approach", new Vector3(130,-92,920),
+                    Vector3.one * 740, dark, PrimitiveType.Sphere);
+                moon.GetComponent<Collider>().enabled = false;
+                var map = Resources.Load<Texture2D>("LunarAlbedo");
+                var shader = Resources.Load<Shader>("ShadowsEarthOrbital");
+                if (map && shader)
+                {
+                    var rock = new Material(shader);
+                    materials.Add(rock);
+                    rock.SetTexture("_BaseMap", map);
+                    rock.SetFloat("_UseColorMap", 1f);
+                    rock.SetFloat("_Airglow", 0f);
+                    rock.SetFloat("_NightFill", .045f);
+                    rock.SetFloat("_DayGain", 1.55f);
+                    moon.GetComponent<Renderer>().sharedMaterial = rock;
+                }
+                MakeEarth(new Vector3(-470,140,1100), 145f);
             }
             else
             {
@@ -56,6 +78,17 @@ namespace FarAwayHome.Gameplay
                 stone = LunarRegolith();
                 BuildLunarTerrain(new Vector3(0,-170,300), 2400f, 150, new Vector2(900,0), false, stone, false);
                 MakeEarth(new Vector3(-260,70,480), 220f);
+                if (phase == Phase.Landing)
+                {
+                    for (int i = -2; i <= 2; i++)
+                    {
+                        float x = i * 36;
+                        Block("Market pressure hull", new Vector3(x,-159,520), new Vector3(35,24,52), steel);
+                        Block("Market gallery", new Vector3(x,-152,493), new Vector3(28,1.5f,2), cyan);
+                        Block("Habitat dome", new Vector3(x,-147,520), new Vector3(30,18,30), steel, PrimitiveType.Sphere);
+                    }
+                    AddLunarTraffic(new Vector3(0,-102,540),95,3);
+                }
             }
             var sun = new GameObject("Lunar sunlight").AddComponent<Light>();
             sun.transform.SetParent(district, false);
@@ -78,16 +111,21 @@ namespace FarAwayHome.Gameplay
             shipYaw = shipPitch = flightClock = nextLaser = 0f;
             shipHull = 150f;
             beacon = BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
+            if (phase == Phase.Patrol)
+            {
+                beacon.gameObject.SetActive(false);
+                patrolLead = Fighter("Lunar customs · patrol lead", new Vector3(44, 9, 86), amber, true);
+            }
             if (phase is Phase.Landing or Phase.MarsLanding)
             {
-                var location = new Vector3(beacon.localPosition.x,-163,180);
-                landingTarget = FlightOrigin + location + Vector3.up*1.5f;
-                var pad = Block("Arrival landing deck",location,new Vector3(35,.3f,35),steel,PrimitiveType.Cylinder);
+                var location = new Vector3(beacon.localPosition.x,-163,390);
+                landingTarget = FlightOrigin + location + Vector3.up*.32f;
+                var pad = Block("Arrival landing deck",location,new Vector3(70,.3f,70),steel,PrimitiveType.Cylinder);
                 pad.GetComponent<Collider>().enabled = false;
                 for (int i = 0; i < 10; i++)
                 {
                     float angle = i*Mathf.PI*2/10;
-                    var lamp = Block("Approach deck light",location+new Vector3(Mathf.Cos(angle)*16,.4f,Mathf.Sin(angle)*16),new Vector3(.65f,.2f,.65f),cyan);
+                    var lamp = Block("Approach deck light",location+new Vector3(Mathf.Cos(angle)*33,.4f,Mathf.Sin(angle)*33),new Vector3(.65f,.2f,.65f),cyan);
                     lamp.GetComponent<Collider>().enabled = false;
                 }
             }
@@ -134,6 +172,7 @@ namespace FarAwayHome.Gameplay
         Transform Fighter(string title, Vector3 position, Material fallback, bool hostile = false)
         {
             var prefab = hostile ? Resources.Load<GameObject>("WorldAdditions/invasion-earth-fighter") : PlayerJet.LoadPrefab();
+            if (!prefab && hostile) prefab = PlayerJet.LoadPrefab();
             if (prefab)
                 return DisplayModel(prefab, title, position, 2.4f).transform;
             return Block(title, position, new Vector3(4,1,7), fallback);
@@ -240,11 +279,11 @@ namespace FarAwayHome.Gameplay
             var dust = new GameObject("Thruster landing dust").AddComponent<ParticleSystem>();
             dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             dust.transform.SetParent(district,false);
-            dust.transform.position = landingTarget - Vector3.up*1.3f;
+            dust.transform.position = landingTarget + Vector3.up*.05f;
             var main = dust.main;
             main.loop = false;
             main.duration = 3.5f;
-            main.startDelay = 1.8f;
+            main.startDelay = 3.9f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f,2f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(3f,9f);
             main.startSize = new ParticleSystem.MinMaxCurve(.25f,.9f);
@@ -270,18 +309,38 @@ namespace FarAwayHome.Gameplay
         void UpdateFlightCinematic(bool skip)
         {
             cinematicTime += Time.deltaTime;
-            float duration = flightLanding ? 3.8f : 4.5f;
+            float duration = flightLanding ? 5.6f : 4.5f;
             float t = skip ? 1f : Mathf.Clamp01(cinematicTime/duration);
             float eased = Mathf.SmoothStep(0f,1f,t);
-            Vector3 direction = ship.forward;
-            flightPosition = flightLanding ? Vector3.Lerp(cinematicStart,landingTarget,eased) :
-                cinematicStart + direction * (28f*eased) + Vector3.up*(checkpoint.phase == Phase.Escape ? 8f*eased : 0f);
-            ship.SetPositionAndRotation(flightPosition,Quaternion.LookRotation(direction));
-            wingKai.SetPositionAndRotation(flightPosition+ship.rotation*new Vector3(8,0,-7),ship.rotation);
-            wingMaxime.SetPositionAndRotation(flightPosition+ship.rotation*new Vector3(-8,0,-7),ship.rotation);
+            if (flightLanding)
+            {
+                // Brake over the pad, level the wings and settle the last few metres vertically.
+                float approach = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / .8f), 3f);
+                flightPosition = Vector3.Lerp(cinematicStart, landingTarget, approach);
+                flightPosition.y = Mathf.Lerp(cinematicStart.y, landingTarget.y, 1f - Mathf.Pow(1f - eased, 2f));
+                ship.SetPositionAndRotation(flightPosition, Quaternion.Slerp(
+                    Quaternion.Euler(shipPitch, shipYaw, 0), Quaternion.identity, Mathf.SmoothStep(0, 1, t * 2)));
+            }
+            else
+            {
+                flightPosition = cinematicStart + ship.forward * (28f * eased) +
+                    Vector3.up * (checkpoint.phase == Phase.Escape ? 8f * eased : 0f);
+                ship.position = flightPosition;
+                if (patrolLead)
+                {
+                    patrolLead.localPosition = Vector3.Lerp(new Vector3(44,9,86), new Vector3(4,1,48), eased);
+                    patrolLead.LookAt(ship.position);
+                }
+            }
+            Vector3 wing = Vector3.Lerp(new Vector3(8,0,-7), new Vector3(16,0,0), flightLanding ? eased : 0f);
+            wingKai.SetPositionAndRotation(flightPosition + ship.rotation * wing, ship.rotation);
+            wing.x = -wing.x;
+            wingMaxime.SetPositionAndRotation(flightPosition + ship.rotation * wing, ship.rotation);
             player.transform.SetPositionAndRotation(flightPosition,ship.rotation);
             SetCockpit(false);
-            Vector3 offset = Vector3.Lerp(new Vector3(13,5,-16),new Vector3(-7,3,-13),eased);
+            Vector3 offset = flightLanding
+                ? Vector3.Lerp(new Vector3(13,26,-23), new Vector3(-12,4,-21), eased)
+                : Vector3.Lerp(new Vector3(13,5,-16), new Vector3(-7,3,-13), eased);
             player.PlayerCamera.transform.localPosition = offset;
             player.PlayerCamera.transform.localRotation = Quaternion.LookRotation(new Vector3(0,0,3)-offset);
             if (t < 1f) return;
@@ -302,13 +361,12 @@ namespace FarAwayHome.Gameplay
         {
             player.transform.SetPositionAndRotation(flightPosition, Quaternion.Euler(shipPitch,shipYaw,0));
             SetCockpit(!flightIntro && !flightLanding);
-            player.PlayerCamera.transform.localPosition = cockpit && cockpit.activeSelf ? cockpit.transform.localPosition : new Vector3(0,4,-12);
-            player.PlayerCamera.transform.localRotation = cockpit && cockpit.activeSelf ? Quaternion.identity : Quaternion.Euler(8,0,0);
+            player.PlayerCamera.transform.localPosition = cockpit && cockpit.activeSelf ? cockpit.transform.localPosition : new Vector3(0,1.19f,.48f);
+            player.PlayerCamera.transform.localRotation = Quaternion.identity;
         }
 
         void SetCockpit(bool visible)
         {
-            visible &= cockpit != null;
             if (cockpit) cockpit.SetActive(visible);
             if (exterior != null) foreach (var renderer in exterior) if (renderer) renderer.enabled = !visible;
             player.PlayerCamera.nearClipPlane = visible ? .044f : flightCameraNear;
@@ -342,6 +400,7 @@ namespace FarAwayHome.Gameplay
             hiddenWeapon = null;
             flightMotor = null;
             flightWeapons = null;
+            patrolLead = null;
             cockpit = null;
             exterior = null;
         }

@@ -15,7 +15,7 @@ namespace FarAwayHome.Gameplay
         void BeginSceneDialogue(string text)
         {
             if (!flyingMission && dialogueActor &&
-                checkpoint.phase is Phase.Briefing or Phase.Naomi or Phase.Gift or Phase.Intel or Phase.Debrief)
+                checkpoint.phase is Phase.Briefing or Phase.Naomi or Phase.Gift or Phase.Intel or Phase.MarketReturn or Phase.Debrief)
                 DialogueCloseUp.Begin(this, dialogueActor);
             PlayNarration(text);
         }
@@ -92,6 +92,7 @@ namespace FarAwayHome.Gameplay
         void EndSceneDialogue()
         {
             DialogueCloseUp.End(this);
+            subtitleUntil = 0f;
             StopNarration();
         }
 

@@ -24,12 +24,8 @@ namespace FarAwayHome.Gameplay
 
         Material LunarRegolith()
         {
-            var material = MakeMaterial("Lunar regolith", new Color(.34f, .35f, .37f));
-            var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
-            if (cast) ApplySurface(material, cast.ConcreteAlbedo, cast.ConcreteNormal, 1f);
-            material.SetFloat("_Metallic", 0f);
-            material.SetFloat("_Smoothness", .06f);
-            return material;
+            var material = Resources.Load<Material>("LunarRegolith");
+            return material ? material : MakeMaterial("Lunar soil", new Color(.3f,.29f,.28f));
         }
 
         static float LunarHeight(float x, float z, bool flatCenter)
@@ -39,12 +35,31 @@ namespace FarAwayHome.Gameplay
             foreach (var crater in LunarCraters)
             {
                 float dx = x - crater.x, dz = z - crater.y;
-                float t = Mathf.Sqrt(dx * dx + dz * dz) / crater.z;
-                if (t < 1f) h -= crater.w * (1f - t * t);
-                else if (t < 1.8f) h += crater.w * .3f * Mathf.Exp(-(t - 1f) * (t - 1f) * 24f);
+                float r2 = dx*dx + dz*dz;
+                if (r2 > 3.24f*crater.z*crater.z) continue;
+                float azimuth = Mathf.Atan2(dz,dx);
+                float t = Mathf.Sqrt(r2)/crater.z;
+                float debris = Mathf.PerlinNoise(x*.065f+12,z*.065f+24);
+                t *= 1 + .058f*Mathf.Sin(azimuth*3) + .032f*Mathf.Cos(azimuth*7) + .06f*(debris-.5f);
+                float rim = Mathf.Exp(-Mathf.Pow((t-1.02f)/.14f,2));
+                float bowl = 1 - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.21f,1,t));
+                float peak = crater.z > 100 ? .26f*Mathf.Exp(-t*t*38) : 0;
+                float rays = Mathf.Pow(.5f+.5f*Mathf.Sin(azimuth*19+debris*2),4)
+                    * Mathf.Max(0,1-Mathf.Abs(t-1.16f)*2.6f);
+                h += crater.w * (peak - bowl + rim*(.19f+.18f*debris) + .11f*rays);
             }
             if (flatCenter)
-                h *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(170f, 300f, Mathf.Sqrt(x * x + z * z)));
+            {
+                float distance = Mathf.Sqrt(x*x+z*z);
+                float apron = Mathf.Min(distance-38, Mathf.Max(Mathf.Abs(x)-84,Mathf.Abs(z-108)-58));
+                h *= Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,48,apron));
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 site = HabitatSite(i);
+                    float edge = Mathf.Max(Mathf.Abs(x-site.x)-31,Mathf.Abs(z-site.z)-33);
+                    h *= Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,50,edge));
+                }
+            }
             return h;
         }
 
@@ -60,7 +75,12 @@ namespace FarAwayHome.Gameplay
                 for (int x = 0; x < n; x++)
                 {
                     float px = -half + x * step, pz = -half + z * step;
-                    vertices[z * n + x] = new Vector3(px, LunarHeight(px + sample.x, pz + sample.y, flatCenter), pz);
+                    float height = LunarHeight(px + sample.x, pz + sample.y, flatCenter);
+                    if (size > 5000 && Mathf.Max(Mathf.Abs(px),Mathf.Abs(pz)) < 800)
+                        height = -70; // Keep distant scenery below the playable crater floors.
+                    // Use local coordinates so the offset noise tiles bend along the same horizon.
+                    float beyondPort = Mathf.Max(0, Mathf.Sqrt(px*px + pz*pz) - 350f);
+                    vertices[z * n + x] = new Vector3(px, height - beyondPort*beyondPort / 10500f, pz);
                     uv[z * n + x] = new Vector2(px, pz) / 16f;
                 }
             int t = 0;
@@ -72,6 +92,7 @@ namespace FarAwayHome.Gameplay
                     triangles[t++] = i + 1; triangles[t++] = i + n; triangles[t++] = i + n + 1;
                 }
             var mesh = new Mesh { name = "Lunar terrain", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            terrainMeshes.Add(mesh);
             mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
             mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var obj = new GameObject("Lunar terrain");
@@ -83,7 +104,90 @@ namespace FarAwayHome.Gameplay
             return obj.transform;
         }
 
-        // Same Earth the orbital scenes use: globe mesh + ShadowsEarthOrbital shader + albedo (no flat white disc).
+        void ScatterEjecta(MeshCollider terrain)
+        {
+            var rng = new System.Random(3407);
+            float Sample() => (float)rng.NextDouble();
+            var forms = new Mesh[7];
+            var gravel = new System.Collections.Generic.List<Vector3>();
+            var indices = new System.Collections.Generic.List<int>();
+            var basalt = MakeMaterial("Impact breccia",new Color(.14f,.135f,.14f));
+            basalt.SetFloat("_Smoothness",.09f);
+            basalt.enableInstancing = true;
+            for (int i = 0; i < 560; i++)
+            {
+                var basin = LunarCraters[i % LunarCraters.Length];
+                float angle = Sample()*Mathf.PI*2;
+                float radius = basin.z*(.88f+Sample()*.65f);
+                float x = i < 350 ? basin.x+Mathf.Cos(angle)*radius : Sample()*570-285;
+                float z = i < 350 ? basin.y+Mathf.Sin(angle)*radius : Sample()*570-285;
+                if (Mathf.Abs(x)<86 && z > -46 && z < 172) continue;
+                bool nearBase = false;
+                for (int j = 0; j < 3; j++)
+                {
+                    var site = HabitatSite(j);
+                    if (Mathf.Abs(site.x-x)<34 && Mathf.Abs(site.z-z)<36) nearBase = true;
+                }
+                if (nearBase) continue;
+                var ray = new Ray(LunarOrigin+new Vector3(x,80,z),Vector3.down);
+                if (!terrain.Raycast(ray,out var hit,180)) continue;
+                float size = .28f + Mathf.Pow(Sample(),2)*(i < 350 ? 8 : 2);
+                int variant = i % forms.Length;
+                var rock = Block("Impact ejecta", hit.point-LunarOrigin, new Vector3(size,size*.72f,size*1.14f),basalt,PrimitiveType.Sphere);
+                var filter = rock.GetComponent<MeshFilter>();
+                if (!forms[variant])
+                {
+                    var mesh = Instantiate(filter.sharedMesh);
+                    var vertices = mesh.vertices;
+                    for (int v = 0; v < vertices.Length; v++)
+                    {
+                        var p = vertices[v];
+                        float noise = Mathf.PerlinNoise(variant*5+p.x*4+p.y,p.z*4-p.y*2+9);
+                        vertices[v] = p*(.63f+.8f*noise);
+                    }
+                    mesh.vertices = vertices;
+                    mesh.RecalculateNormals();
+                    mesh.RecalculateBounds();
+                    forms[variant] = mesh;
+                    terrainMeshes.Add(mesh);
+                }
+                filter.sharedMesh = forms[variant];
+                rock.localRotation = Quaternion.Euler(Sample()*45,Sample()*360,Sample()*30);
+                rock.GetComponent<Collider>().enabled = false;
+                if (size > 1.3f) rock.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                // Batch the smaller fragments. Keep their long axes roughly radial to the impact.
+                for (int j=0; j<13; j++)
+                {
+                    float along = (Sample()-.5f)*22;
+                    float across = (Sample()-.5f)*7;
+                    float px = x + along*Mathf.Cos(angle) - across*Mathf.Sin(angle);
+                    float pz = z + along*Mathf.Sin(angle) + across*Mathf.Cos(angle);
+                    if (!terrain.Raycast(new Ray(LunarOrigin+new Vector3(px,80,pz),Vector3.down),out var chip,180)) continue;
+                    float r = .08f + Sample()*Sample()*Mathf.Min(.86f,size*.4f);
+                    Vector3 center = chip.point - LunarOrigin;
+                    int first = gravel.Count;
+                    gravel.Add(center + Vector3.up*r*.87f);
+                    for (int k=0; k<5; k++)
+                    {
+                        float a = angle+k*Mathf.PI*.4f;
+                        gravel.Add(center + new Vector3(Mathf.Cos(a),-.32f,Mathf.Sin(a)*.75f)*r*(.7f+Sample()));
+                        indices.Add(first);
+                        indices.Add(first+1+(k+1)%5);
+                        indices.Add(first+1+k);
+                    }
+                }
+            }
+            var chips = new Mesh {name="Lunar impact fragments"};
+            terrainMeshes.Add(chips);
+            chips.SetVertices(gravel);
+            chips.SetTriangles(indices,0);
+            chips.RecalculateNormals();
+            var rubble = new GameObject("Radial debris fields");
+            rubble.transform.SetParent(district,false);
+            rubble.AddComponent<MeshFilter>().sharedMesh = chips;
+            rubble.AddComponent<MeshRenderer>().sharedMaterial = basalt;
+        }
+
         void MakeEarth(Vector3 position, float diameter)
         {
             var assets = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
@@ -108,6 +212,7 @@ namespace FarAwayHome.Gameplay
                     var material = new Material(shader) { name = "Planet Earth · Mission 03" };
                     material.SetTexture("_BaseMap", assets.FreeEarthAlbedo);
                     material.SetFloat("_UseColorMap", 1f);
+                    material.SetFloat("_Storms", 1f);
                     materials.Add(material);
                     surface.sharedMaterial = material;
                     globe.AddComponent<ConstantRotation>().RotatingSpeed = .04f;
@@ -118,7 +223,7 @@ namespace FarAwayHome.Gameplay
             }
             var fallback = MakeMaterial("Earth fallback", new Color(.12f, .32f, .62f));
             var sphere = Block("Earth", position, Vector3.one * diameter, fallback, PrimitiveType.Sphere);
-            Destroy(sphere.GetComponent<Collider>());
+            sphere.GetComponent<Collider>().enabled = false;
         }
 
         // Fly-through gate instead of a screen-filling cyan ball. Completion radius (11 m) is unchanged.
@@ -157,7 +262,7 @@ namespace FarAwayHome.Gameplay
             light.type = LightType.Point; light.color = color; light.range = range; light.intensity = intensity;
         }
 
-        void BuildLunarSurface(bool departure)
+        (Transform gate, Transform panel) BuildSurfaceGeometry(bool departure)
         {
             district = new GameObject("Mission 03 · Lunar surface · " + (departure ? "launch pad" : "landing pad")).transform;
             district.SetParent(transform, false);
@@ -174,19 +279,9 @@ namespace FarAwayHome.Gameplay
             }
             stone = LunarRegolith();
             BuildLunarTerrain(new Vector3(0,-11,0), 5200f, 104, new Vector2(2200,1600), false, stone, false);
-            BuildLunarTerrain(Vector3.zero, 1600f, 160, Vector2.zero, true, stone, true);
-
-            var rng = new System.Random(7);
-            for (int i = 0; i < 70; i++)
-            {
-                float x = (float)(rng.NextDouble() * 1400 - 700), z = (float)(rng.NextDouble() * 1400 - 700);
-                if (x * x + z * z < 200f * 200f) continue;
-                float s = 1.5f + (float)rng.NextDouble() * 4.5f;
-                var rock = Block("Boulder", new Vector3(x, LunarHeight(x, z, true) + s * .2f, z),
-                    new Vector3(s, s * .6f, s * .8f), stone, PrimitiveType.Sphere);
-                rock.localRotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
-                Destroy(rock.GetComponent<Collider>());
-            }
+            var terrain = BuildLunarTerrain(Vector3.zero, 1600f, 400, Vector2.zero, true, stone, true);
+            Physics.SyncTransforms();
+            ScatterEjecta(terrain.GetComponent<MeshCollider>());
 
             // Landing pad with edge lights.
             var landingPad = Block("Landing pad", new Vector3(0f, 0f, 0f), new Vector3(70f, .1f, 70f), steel, PrimitiveType.Cylinder);
@@ -194,58 +289,94 @@ namespace FarAwayHome.Gameplay
             // have a much taller collision volume than its rendered surface.
             landingPad.GetComponent<Collider>().enabled = false;
             landingPad.gameObject.AddComponent<MeshCollider>().sharedMesh = landingPad.GetComponent<MeshFilter>().sharedMesh;
+            for (int i = 0; i < 3; i++)
+            {
+                var ring = new GameObject("Landing circle").AddComponent<LineRenderer>();
+                ring.transform.SetParent(district,false);
+                ring.sharedMaterial = i == 1 ? amber : steel;
+                ring.loop = true;
+                ring.useWorldSpace = false;
+                ring.startWidth = ring.endWidth = .16f;
+                ring.positionCount = 64;
+                for (int j=0;j<64;j++)
+                {
+                    float theta = j*Mathf.PI/32;
+                    ring.SetPosition(j, new Vector3(-16+i*16+6*Mathf.Cos(theta),.125f,-6+6*Mathf.Sin(theta)));
+                }
+            }
             for (int i = 0; i < 16; i++)
             {
                 float a = i * Mathf.PI * 2f / 16f;
                 var lamp = Block("Pad edge light", new Vector3(Mathf.Cos(a) * 33f, .18f, Mathf.Sin(a) * 33f),
                     new Vector3(.7f, .2f, .7f), cyan);
-                Destroy(lamp.GetComponent<Collider>());
+                lamp.GetComponent<Collider>().enabled = false;
             }
 
-            // The three Mars craft, parked on the pad.
-            var fighter = PlayerJet.LoadPrefab();
-            string[] names = { "Maxime's craft", "Maximus's craft", "Kai's craft" };
             for (int i = 0; i < 3; i++)
-            {
-                var point = new Vector3(-16f + i * 16f, .1f, -6f);
-                if (fighter) DisplayModel(fighter, names[i], point, 5f);
-                else Block(names[i], point + Vector3.up, new Vector3(6f, 2f, 9f), steel);
-            }
+                ParkJet(new[] { "Maxime's craft", "Maximus's craft", "Kai's craft" }[i],
+                    new Vector3(-16f + i * 16f, .1f, -6f));
 
             // Colony exterior: pressure hull, habitat domes, masts, cargo.
-            Block("Colony pressure hull", new Vector3(0f, 9f, 140f), new Vector3(150f, 18f, 40f), dark);
-            for (int i = -2; i <= 2; i++)
-                Block("Habitat dome", new Vector3(i * 30f + 15f, 2f, 122f), new Vector3(24f, 14f, 24f), steel, PrimitiveType.Sphere);
-            Block("Hull window strip", new Vector3(0f, 11f, 119.8f), new Vector3(120f, .6f, .15f), cyan);
-            for (int i = 0; i < 3; i++)
+            // Leave a real opening behind the sliding door and a recessed inner pressure seal.
+            for (int side = -1; side <= 1; side += 2)
             {
-                float x = -46f + i * 46f;
-                Block("Relay mast", new Vector3(x, 14f, 150f), new Vector3(1.2f, 28f, 1.2f), steel);
-                Block("Relay dish", new Vector3(x, 28f, 150f), new Vector3(7f, .5f, 7f), steel, PrimitiveType.Cylinder);
+                Block("Colony pressure hull", new Vector3(side*40,9,140), new Vector3(70,18,40), dark);
+                Block("Airlock floor strip", new Vector3(side*3,.025f,125), new Vector3(.13f,.05f,10), cyan);
+                Block("Inner seal marker", new Vector3(side*3.5f,3,129.8f), new Vector3(.16f,6,.12f), amber);
             }
-            for (int i = 0; i < 6; i++)
+            Block("Airlock canopy", new Vector3(0,12.5f,140), new Vector3(10,11,40), dark);
+            Block("Inner pressure seal", new Vector3(0,3.5f,145), new Vector3(10,7,30), steel);
+            SurfaceLight(new Vector3(0,5,125), new Color(.35f,.83f,1f), 12f, 4f);
+            for (int i = -2; i < 2; i++)
+                Block("Habitat dome", new Vector3(i * 30f + 15f, 2f, 132f), new Vector3(24f, 14f, 24f), steel, PrimitiveType.Sphere);
+            Block("Market gallery", new Vector3(0,11.6f,119.4f), new Vector3(150,2.4f,1.3f), steel);
+            for (int bay = -12; bay <= 12; bay++)
             {
-                float side = i % 2 == 0 ? -1f : 1f;
-                Block("Cargo container", new Vector3(side * (30f + i * 4f), 1.3f, 96f + i * 3f), new Vector3(6f, 2.6f, 2.4f), steel);
-                Block("Container stripe", new Vector3(side * (30f + i * 4f), 2.7f, 96f + i * 3f), new Vector3(6.1f, .25f, 2.5f), amber);
+                float x = bay*6;
+                Block("Recessed glazing",new Vector3(x,11.6f,118.68f),new Vector3(5.5f,1.75f,.2f),dark);
+                Block("Gallery light",new Vector3(x,12.28f,118.55f),new Vector3(5.1f,.12f,.1f),bay%5 == 0 ? amber : cyan);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int bay = 0; bay < 7; bay++)
+                {
+                    float x = side*(11+bay*9.8f);
+                    for (int level = 0; level < 2; level++)
+                        OrbitalAirlock.FitVisual(district,"Wall12",new Vector3(x,2.58f+level*5.15f,119.55f),
+                            new Vector3(9.7f,5.1f,.87f),Quaternion.identity);
+                    OrbitalAirlock.FitVisual(district,"Wall12",new Vector3(x,15.4f,119.55f),
+                        new Vector3(9.7f,5,.87f),Quaternion.identity);
+                    Block("Panel support", new Vector3(x+side*4.85f,9,119), new Vector3(.35f,18,1.25f),steel);
+                }
+                for (int pipe=0;pipe<3;pipe++)
+                {
+                    float x = side*(7.4f+pipe*.85f);
+                    Block("Pressure riser",new Vector3(x,5,118.64f), new Vector3(.64f,5,.64f),
+                        pipe == 0 ? steel : dark,PrimitiveType.Cylinder);
+                    for(int band=1;band<=3;band++)
+                        Block("Pipe clamp",new Vector3(x,band*2.7f,118.64f),new Vector3(.75f,.095f,.75f),steel,PrimitiveType.Cylinder);
+                }
+            }
+            for (int i = -1; i <= 1; i++)
+            {
+                var stack = Block("Heat exchanger stack", new Vector3(i*46,21,145), new Vector3(3,3,3), steel, PrimitiveType.Cylinder);
+                for (int j = 0; j < 3; j++)
+                    Block("Stack collar", stack.localPosition + Vector3.up*(j*1.35f), new Vector3(3.35f,.13f,3.35f), dark, PrimitiveType.Cylinder);
+                Block("Exhaust throat",stack.localPosition + Vector3.up*3.03f,new Vector3(2.56f,.05f,2.56f),dark,PrimitiveType.Cylinder);
+                AddVacuumVent(stack.localPosition + Vector3.up*2.7f);
             }
 
             // Pressure gate and controls.
             Block("Gate pillar L", new Vector3(-5.6f, 3.75f, 118.8f), new Vector3(1.4f, 7.5f, 1.8f), steel);
             Block("Gate pillar R", new Vector3(5.6f, 3.75f, 118.8f), new Vector3(1.4f, 7.5f, 1.8f), steel);
             Block("Gate lintel", new Vector3(0f, 7.7f, 118.8f), new Vector3(12.6f, 1.2f, 1.8f), steel);
-            var airlock = Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/Door");
-            if (airlock) DisplayModel(airlock, "Pressure gate door", new Vector3(0f, 0f, 119.3f), 6.8f);
-            else Block("Airlock door", new Vector3(0f, 3.4f, 119.5f), new Vector3(9.8f, 6.8f, .4f), steel);
+            var gate = PressureDoor("Pressure gate door", new Vector3(0,0,119.3f), 10, 7);
+            for (int side = -1; side <= 1; side += 2)
+                Block("Airlock guide", new Vector3(side*4.65f,3.4f,118f), new Vector3(.11f,6.8f,.12f), cyan);
             Sign("PRESSURE GATE  ·  INDUSTRIAL MARKET", new Vector3(0f, 9.6f, 118f));
-            var panel = Block(departure ? "Boarding ramp" : "Airlock controls",
-                departure ? new Vector3(0f, .35f, -11.5f) : new Vector3(0f, .75f, 114f),
-                departure ? new Vector3(2.4f, .7f, 1.4f) : new Vector3(.65f, 1.5f, .5f), dark);
-            if (!departure)
-            {
-                var status = Block("Airlock status display", new Vector3(0f, 1.28f, 113.72f), new Vector3(.45f, .24f, .04f), cyan);
-                status.GetComponent<Collider>().enabled = false;
-            }
+            var panel = new GameObject("Market airlock").transform;
+            panel.SetParent(district, false);
+            panel.localPosition = new Vector3(0,1.3f,117);
             SurfaceLight(new Vector3(0f, 9f, 112f), new Color(.7f, .9f, 1f), 55f, 6f);
             SurfaceLight(new Vector3(0f, 9f, -12f), new Color(.7f, .9f, 1f), 45f, 4f);
 
@@ -259,73 +390,288 @@ namespace FarAwayHome.Gameplay
             fill.transform.rotation = Quaternion.Euler(30f, 142f, 0f);
             fill.type = LightType.Directional; fill.color = new Color(.31f, .43f, .70f); fill.intensity = .4f;
             MakeEarth(new Vector3(-380f, 210f, 900f), 210f);
-            DressLunarCity();
+            DressLunarCity(sun);
+            return (gate, panel);
+        }
+
+        void BuildLunarSurface(bool departure)
+        {
+            var (gate,panel) = BuildSurfaceGeometry(departure);
+            SetInteraction("Cycle the pressure gate", () => StartCoroutine(CycleGate(gate)), panel, 7f,
+                () => !cyclingGate);
 
             if (departure)
             {
-                objective = panel;
-                SetInteraction("Board the formation and launch", () => Enter(Phase.Escape), panel, 5f);
+                objective = new GameObject("Maximus's jet").transform;
+                objective.SetParent(district, false);
+                objective.localPosition = new Vector3(0,.8f,-11.5f);
+                SetInteraction("Board the formation and launch", () => Enter(Phase.Escape), objective, 5f);
                 Say("VOSS  I have the first transmission. Your return route is marked. Board your craft.");
             }
             else
             {
                 objective = panel;
-                SetInteraction("Cycle the pressure gate", () =>
-                {
-                    Say("Pressure gate cycling. Entering the industrial market.");
-                    Enter(Phase.Market);
-                }, panel, 5f);
                 Say("VOSS  Touchdown confirmed. The industrial market is beyond the pressure gate.");
             }
 
             Physics.SyncTransforms();
-            session.MoveMoonPlayer(LunarOrigin + new Vector3(0f, .3f, -20f), Quaternion.identity);
+            session.MoveMoonPlayer(LunarOrigin + new Vector3(8f, .18f, -20f), Quaternion.identity);
             player.GetComponent<Health>().Restore(player.GetComponent<Health>().MaxHealth);
             BuildParty();
+            kai.localPosition = new Vector3(10,.12f,-19);
+            max.localPosition = new Vector3(6,.12f,-19);
         }
 
-        void DressLunarCity()
+#if UNITY_EDITOR
+        // Exercise the runtime meshes without entering Play Mode or touching the campaign save.
+        public static string CheckLunarGeometry(Action<Transform> inspect = null)
         {
-            var assets = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
-            var hull = MakeMaterial("Habitat insulation", new Color(.57f,.59f,.61f));
-            var solar = MakeMaterial("Photovoltaic glass", new Color(.045f,.095f,.18f));
-            solar.SetFloat("_Smoothness", .65f);
-            for (int i = 0; i < 3; i++)
+            if (Application.isPlaying) throw new InvalidOperationException("Run the geometry check in Edit Mode.");
+            var preview = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var root = new GameObject("Lunar geometry check");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root,preview);
+            var mission = root.AddComponent<MoonMission>();
+            try
             {
-                float x = -230f + i * 230f;
-                float z = 240f + i % 2 * 75f;
-                float y = LunarHeight(x,z,true);
-                Block("Pressurized habitation complex", new Vector3(x,y+9,z), new Vector3(94,18,42), hull);
-                for (int j = -2; j <= 2; j++)
+                var (gate, _) = mission.BuildSurfaceGeometry(true);
+                Physics.SyncTransforms();
+                var report = new System.Text.StringBuilder();
+                foreach (var door in mission.surfaceDoors) CheckDoor(door.door);
+                CheckDoor(gate);
+                void CheckDoor(Transform door)
                 {
-                    float bay = x + j * 18f;
-                    Block("Habitat module", new Vector3(bay,y+7,z-24), new Vector3(16,14,24), steel);
-                    Block("Window bank", new Vector3(bay,y+9,z-36.1f), new Vector3(12,1.3f,.18f), cyan);
-                    Block("Roof radiator", new Vector3(bay,y+19,z), new Vector3(9,.5f,18), solar);
-                    Block("Hull service rib", new Vector3(bay+8,y+9,z-21.1f), new Vector3(.65f,17,.4f), dark);
+                    var visible = door.GetComponentInChildren<MeshRenderer>().bounds;
+                    var collision = door.GetComponent<BoxCollider>().bounds;
+                    report.AppendLine($"{door.name} base {visible.min.y-LunarOrigin.y:F3}, width {visible.size.x:F2}, height {visible.size.y:F2}");
+                    if ((visible.center-collision.center).magnitude > .1f ||
+                        Mathf.Abs(visible.size.y-collision.size.y) > .05f || Mathf.Abs(visible.size.x-collision.size.x) > .05f)
+                        throw new InvalidOperationException(report.ToString());
                 }
-                for (int j = 0; j < 3; j++)
+                var jet = mission.district.Find("Maximus's craft").GetComponentInChildren<MeshCollider>();
+                var ray = new Ray(jet.bounds.center + Vector3.up*5,Vector3.down);
+                bool hitHull = jet.Raycast(ray,out _,10);
+                report.AppendLine($"Jet {jet.bounds.size} hull hit {hitHull}");
+                if (!hitHull) throw new InvalidOperationException(report.ToString());
+                var terrain = mission.district.GetComponentInChildren<MeshCollider>();
+                int grounded = 0;
+                foreach (var unit in mission.district.GetComponentsInChildren<MarsRenewableEnergy>())
                 {
-                    float px = x-38+j*28;
-                    Block("Solar array footing", new Vector3(px,y+3,z+38), new Vector3(.8f,6,.8f), steel);
-                    var panel = Block("Solar array",new Vector3(px,y+6,z+38),new Vector3(22,.6f,12),solar);
-                    panel.localRotation = Quaternion.Euler(22,0,0);
+                    var down = new Ray(unit.transform.position+Vector3.up*2, Vector3.down);
+                    if (terrain.Raycast(down,out var hit,4) && Mathf.Abs(hit.distance-2)<.05f) grounded++;
                 }
+                report.AppendLine($"Grounded solar arrays {grounded}/9");
+                if (grounded != 9) throw new InvalidOperationException(report.ToString());
+                if (inspect != null)
+                {
+                    mission.checkpoint = new Checkpoint { phase = Phase.Surface };
+                    mission.BuildParty();
+                    mission.kai.localPosition = new Vector3(-1,.11f,-19);
+                    mission.max.localPosition = new Vector3(1,.11f,-19);
+                    foreach (var actor in new[] { mission.kai, mission.max })
+                    {
+                        actor.localRotation = Quaternion.Euler(0,180,0);
+                        var suit = actor.GetComponentInChildren<FAHPlayerSpacesuit>();
+                        bool fitted = suit && suit.PreviewFit();
+                        string expected = actor == mission.kai ? "Kai · head and neck" : "head_01";
+                        bool visible = Array.Exists(actor.GetComponentsInChildren<SkinnedMeshRenderer>(),
+                            skin => skin.enabled && !skin.forceRenderingOff && skin.sharedMesh && skin.sharedMesh.name == expected);
+                        report.AppendLine(actor.name + " pressure garment " + fitted + ", face " + visible);
+                        if (!fitted || !visible) throw new InvalidOperationException(report.ToString());
+                    }
+                    foreach (var vent in mission.district.GetComponentsInChildren<ParticleSystem>())
+                        if (vent.name == "Pressurization discharge") vent.Simulate(3f);
+                    inspect(mission.district);
+                }
+                return report.ToString();
             }
-            for (int i = 0; i < 10; i++)
+            finally
             {
-                float x = (i%2 == 0 ? -1 : 1) * (23 + i*4);
-                Vector3 point = new(x,0,45+i*6);
-                if (assets && assets.CargoCase) DisplayModel(assets.CargoCase,"Freight container",point,2.1f);
+                foreach (var mesh in mission.terrainMeshes) if (mesh) DestroyImmediate(mesh);
+                foreach (var mat in mission.materials) if (mat) DestroyImmediate(mat);
+                foreach (var avatar in mission.avatars.Values) if (avatar) DestroyImmediate(avatar);
+                mission.avatars.Clear();
+                mission.terrainMeshes.Clear();
+                mission.materials.Clear();
+                mission.district = null;
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(preview);
+            }
+        }
+#endif
+
+        bool cyclingGate;
+
+        System.Collections.IEnumerator CycleGate(Transform gate)
+        {
+            cyclingGate = true;
+            Say("Pressure equalizing · industrial market");
+            Vector3 closed = gate.localPosition;
+            for (float time = 0; time < 1.6f; time += Time.deltaTime)
+            {
+                if (!gate || !cyclingGate || player.IsDead || !gate.gameObject.activeInHierarchy)
+                {
+                    if (gate) gate.localPosition = closed;
+                    cyclingGate = false;
+                    yield break;
+                }
+                gate.localPosition = closed + Vector3.up * Mathf.SmoothStep(0, 7.1f, time / 1.6f);
+                yield return null;
+            }
+            if (gate && cyclingGate && !player.IsDead && gate.gameObject.activeInHierarchy)
+                Enter(checkpoint.phase == Phase.Launch ? Phase.MarketReturn : Phase.Market);
+            cyclingGate = false;
+        }
+
+        void ParkJet(string title, Vector3 point)
+        {
+            var craft = Fighter(title, point, steel);
+            foreach (var filter in craft.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!filter.sharedMesh || !filter.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.enabled) continue;
+                // The imported fighter is one static mesh. Preserve the open space underneath its wings.
+                var hull = filter.gameObject.AddComponent<MeshCollider>();
+                hull.sharedMesh = filter.sharedMesh;
+            }
+        }
+
+        Transform PressureDoor(string title, Vector3 foot, float width, float height)
+        {
+            var root = new GameObject(title).transform;
+            root.SetParent(district, false);
+            root.localPosition = foot;
+            var upright = Quaternion.Euler(0,0,90);
+            if (!OrbitalAirlock.FitVisual(root, "Door", Vector3.up*(height*.5f), new Vector3(width,height,.32f),upright))
+                Block("Pressure seal", foot + Vector3.up*height*.5f, new Vector3(width,height,.25f),steel).SetParent(root,true);
+            OrbitalAirlock.FitVisual(district,"DoorFrame",foot + Vector3.up*(height*.5f),new Vector3(width*1.1f,height*1.09f,.65f),upright);
+            var barrier = root.gameObject.AddComponent<BoxCollider>();
+            barrier.center = Vector3.up * (height * .5f);
+            barrier.size = new Vector3(width,height,.32f);
+            return root;
+        }
+
+        readonly System.Collections.Generic.List<(Transform door, Vector3 foot)> surfaceDoors = new();
+
+        void UpdateSurfaceDoors()
+        {
+            Vector3 local = player.transform.position - LunarOrigin;
+            foreach (var (door, foot) in surfaceDoors)
+            {
+                var delta = local - foot;
+                bool nearby = Mathf.Abs(delta.x) < 3.6f && Mathf.Abs(delta.z) < 5f && Mathf.Abs(delta.y) < 3.2f;
+                door.localPosition = Vector3.MoveTowards(door.localPosition, foot + Vector3.up * (nearby ? 3.6f : 0f), 5f * Time.deltaTime);
+            }
+        }
+
+        void DressLunarCity(Light sun)
+        {
+            MarsRenewableEnergy array = null;
+            foreach (var unit in FindObjectsByType<MarsRenewableEnergy>(FindObjectsInactive.Include))
+                if (unit.SolarPivot && !unit.transform.IsChildOf(transform)) { array = unit; break; }
+
+            string[] facilities = { "KEPLER  /  SURVEY", "TYCHO  /  OPERATIONS", "FARADAY  /  POWER" };
+            for (int i = 0; i < facilities.Length; i++)
+            {
+                var site = HabitatSite(i);
+                BuildHabitat(site, facilities[i], i);
+                if (!array) continue;
+                for (int j = -1; j <= 1; j++)
+                {
+                    var stand = Instantiate(array, district, false);
+                    stand.name = "Lunar solar array";
+                    stand.transform.localPosition = site + new Vector3(j*16,0,24);
+                    stand.transform.localRotation = Quaternion.identity;
+                    stand.Sun = sun;
+                    stand.SolarPivot.localRotation = Quaternion.Euler(28,0,0);
+                    stand.gameObject.SetActive(true);
+                    var mast = stand.gameObject.AddComponent<CapsuleCollider>();
+                    mast.center = Vector3.up*1.35f;
+                    mast.height = 2.7f;
+                    mast.radius = .21f;
+                    var frame = stand.SolarPivot.gameObject.AddComponent<BoxCollider>();
+                    frame.size = new Vector3(10,.35f,5);
+                }
             }
             for (int i = -3; i <= 3; i++)
             {
                 float x = i*22;
-                Block("Pressure hull rib", new Vector3(x,9,119.7f),new Vector3(.65f,17,.5f),steel);
+                if (i != 0) Block("Pressure hull rib", new Vector3(x,9,119.7f),new Vector3(.65f,17,.5f),steel);
                 Block("Service trunk",new Vector3(x,17.8f,130),new Vector3(1.7f,1.1f,19),steel);
-                if (i%2 == 0) AddVacuumVent(new Vector3(x,18.6f,134));
             }
             AddLunarTraffic(new Vector3(0,55,210), 210, 4);
+        }
+
+        static Vector3 HabitatSite(int i) => new Vector3((i-1)*230,0,i == 1 ? 315 : 240);
+
+        void BuildHabitat(Vector3 site, string label, int index)
+        {
+            // One continuous walkable floor per facility, with a threshold flush to the graded site.
+            Transform Part(string name, float x, float y, float z, float w, float h, float d, Material skin) =>
+                Block(name, site + new Vector3(x,y,z), new Vector3(w,h,d), skin);
+            Part("Foundation",0,-1.45f,0,36,3,24,dark);
+            Part("Rear bulkhead",0,3,11.7f,36,6,.6f,steel);
+            Part("Ceiling",0,6.1f,0,36,.4f,24,dark);
+            Part("Entrance lintel",0,4.7f,-11.7f,4,2.6f,.6f,steel);
+            Part("Airlock awning",0,4.2f,-13,7,.28f,4,dark);
+            Part("Entry light",0,4,-14.8f,6,.12f,.1f,cyan);
+            Sign(label,site + new Vector3(0,5.15f,-12.1f));
+            var door = PressureDoor(label + " airlock", site + new Vector3(0,.05f,-11.7f),4,3.4f);
+            surfaceDoors.Add((door,door.localPosition));
+            SurfaceLight(site + new Vector3(0,3.7f,-14),new Color(.44f,.83f,1),12,3);
+            var terminal = Resources.Load<GameObject>("WorldAdditions/scifi-computer");
+            var display = Resources.Load<GameObject>("WorldAdditions/scifi-display-earth");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part("Side bulkhead",side*17.7f,3,0,.6f,6,24,steel);
+                Part("Front sill",side*10,1,-11.7f,16,2,.6f,steel);
+                Part("Front fascia",side*10,5,-11.7f,16,2,.6f,steel);
+                var pane = Part("Observation window",side*10,3,-11.7f,16,2,.16f,dark);
+                pane.GetComponent<Renderer>().enabled = false;
+                for (int bay = 0; bay <= 4; bay++)
+                {
+                    float x = side*(2.15f+bay*3.9f);
+                    Part("Window mullion",x,3,-11.95f,.25f,6,.55f,dark);
+                    Part("Roof reinforcement",x,6.4f,0,.36f,.3f,24,steel);
+                }
+                Part("Roof conduit",side*11,6.6f,0,1.1f,.42f,21,steel);
+                Part("Entry strip",side*2.15f,1.7f,-12.26f,.11f,3.3f,.11f,cyan);
+                Part("Task lighting",side*8,5.76f,0,.4f,.12f,19,cyan);
+                SurfaceLight(site + new Vector3(side*8,4.9f,0),index == 2 ? new Color(1,.73f,.45f) : new Color(.8f,.9f,1),20,6);
+                for (int j = -1; j <= 1; j++)
+                {
+                    float x = side*(index == 1 ? 7 : 12);
+                    float z = j*6;
+                    Part("Equipment bench",x,.55f,z,4,1,1.6f,dark);
+                    if (terminal) DisplayModel(terminal,"Diagnostic station", site + new Vector3(x,1.05f,z),.94f);
+                    OrbitalAirlock.FitVisual(district,"Wall12",site + new Vector3(side*(3+(j+1)*5.75f),3,11.3f),
+                        new Vector3(5.7f,5.8f,.3f),Quaternion.identity);
+                }
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int bay = 0; bay < 3; bay++)
+                {
+                    OrbitalAirlock.FitVisual(district,"Wall12",site+new Vector3(side*18.15f,3,8*bay-8),
+                        new Vector3(.5f,5.9f,7.9f),Quaternion.Euler(0,side*90,0));
+                    OrbitalAirlock.FitVisual(district,"Wall12",site+new Vector3(side*(4.7f+bay*5.25f),1,-12.1f),
+                        new Vector3(5.1f,1.9f,.3f),Quaternion.identity);
+                }
+                Part("Fascia rail",side*10,5.95f,-12.2f,16,.22f,.45f,dark);
+                Part("Window gasket",side*10,4,-12.2f,16,.18f,.45f,dark);
+                Part("Navigation light",side*16,5.42f,-12.17f,2.4f,.12f,.18f,index == 2 ? amber : cyan);
+                for (int bay = 0; bay < 2; bay++)
+                {
+                    var p = site + new Vector3(side*15,7.66f,bay*5);
+                    Block("Roof heat exchanger",p,new Vector3(3.2f,1.35f,3.2f),steel,PrimitiveType.Cylinder);
+                    Block("Radiator cap",p+Vector3.up*1.35f,new Vector3(3.3f,.16f,3.3f),dark,PrimitiveType.Cylinder);
+                }
+            }
+            Part("Central console",0,.58f,5,4,1.06f,3,steel);
+            if (index == 1 && display) DisplayModel(display,"Orbital telemetry",site+new Vector3(0,1.11f,5),2.6f);
+            else for (int i = -1; i <= 1; i++)
+            {
+                var unit = Block(index == 0 ? "Sample canister" : "Power cell",site+new Vector3(i,1.8f,5),
+                    new Vector3(.65f,.7f,.65f),steel,PrimitiveType.Cylinder);
+                Block("Status band",unit.localPosition,new Vector3(.68f,.08f,.68f),index == 0 ? cyan : amber,PrimitiveType.Cylinder);
+            }
         }
 
         void AddVacuumVent(Vector3 point)
@@ -337,26 +683,35 @@ namespace FarAwayHome.Gameplay
             vent.transform.localRotation = Quaternion.Euler(-90,0,0);
             var main = vent.main;
             main.loop = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.4f,1.4f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3f,7f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.18f,.6f);
-            main.startColor = new Color(.82f,.91f,1f,.35f);
-            main.gravityModifier = 0;
-            main.maxParticles = 48;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.6f,4.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f,4.1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.7f,2.7f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0,Mathf.PI*2);
+            main.startColor = new Color(.76f,.83f,.92f,.38f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 90;
             var shape = vent.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 12f;
+            shape.radius = .65f;
+            shape.angle = 9f;
             var emission = vent.emission;
-            emission.rateOverTime = 0;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 7, 11, 2, 1.4f) });
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader)
-            {
-                var material = new Material(shader);
-                materials.Add(material);
-                vent.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
-            }
-            vent.Play();
+            emission.rateOverTime = 16;
+            var size = vent.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1,AnimationCurve.EaseInOut(0,.55f,1,3.4f));
+            var fade = vent.colorOverLifetime;
+            fade.enabled = true;
+            var ramp = new Gradient();
+            ramp.SetKeys(new[] { new GradientColorKey(Color.white,0),new GradientColorKey(Color.gray,1) },
+                new[] {new GradientAlphaKey(0,0),new GradientAlphaKey(.85f,.15f),new GradientAlphaKey(0,1)});
+            fade.color = ramp;
+            var noise = vent.noise;
+            noise.enabled = true;
+            noise.strength = .62f;
+            noise.frequency = .35f;
+            var smoke = Resources.Load<Material>("LunarVapor");
+            if (smoke) vent.GetComponent<ParticleSystemRenderer>().sharedMaterial = smoke;
+            if (Application.isPlaying) vent.Play();
         }
     }
 }

@@ -146,7 +146,7 @@ namespace FarAwayHome.LivingWorld
 
         internal static void DrawWaypoint(Camera view)
         {
-            if (MarsInvasion.ShadowsOutsideMeridian || MarsInvasion.HideMarsTravelHud ||
+            if (MoonMission.AwayFromMars || MarsInvasion.ShadowsOutsideMeridian || MarsInvasion.HideMarsTravelHud ||
                 OrbitalPrisonWalkthrough.CampaignTransportActive) return;
             FAHLivingWorldShop target = null;
             float distance = float.PositiveInfinity;
