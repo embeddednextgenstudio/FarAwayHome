@@ -143,9 +143,14 @@ namespace FarAwayHome.Gameplay
             };
         }
 
-        internal System.Action BeginWaterOutfit()
+        internal System.Action BeginWaterOutfit(bool carrierPool = false)
         {
             if (m_Design==null||m_Settings==null||m_Settings.Outfits==null)return null;
+            if (carrierPool)
+            {
+                var swimsuit = WaterActivityWardrobe.BeginUmaSwimsuit(transform);
+                if (swimsuit != null) return swimsuit;
+            }
             int best=-1,score=0;
             for(int i=0;i<m_Settings.Outfits.Length;i++)
             {

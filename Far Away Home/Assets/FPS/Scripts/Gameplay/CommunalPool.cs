@@ -17,6 +17,9 @@ namespace FarAwayHome.Gameplay
         public float ViewDistance=65;
         public Transform InvitationPanel,ExitPoint;
         public AudioClip WaterSound;
+        internal CarrierPoolWeaponRack WeaponRack;
+        bool playerGearStored;
+        WaterActivityWardrobe playerWardrobe;
         readonly List<PoolActorSwimmer> guests=new();
         PlayerCharacterController player;
         Camera view;
@@ -44,6 +47,7 @@ namespace FarAwayHome.Gameplay
             pools.Remove(this);
             foreach(var guest in guests.ToArray())if(guest)guest.EndSwim();
             guests.Clear();
+            RestorePlayerGear();
             RestoreCamera();
         }
         void Update()
@@ -51,6 +55,19 @@ namespace FarAwayHome.Gameplay
             if(!player)player=FindAnyObjectByType<PlayerCharacterController>();
             if(!player)return;
             if(!view)view=player.PlayerCamera;
+            if (WeaponRack)
+            {
+                bool swimmingHere = player.IsSwimming && SwimmingAt(player.transform.position) == this;
+                if (swimmingHere && !playerGearStored)
+                {
+                    var weapons = player.GetComponent<PlayerWeaponsManager>();
+                    var weapon = weapons ? weapons.GetActiveWeapon() : null;
+                    if (weapon) WeaponRack.Store(player.transform, weapon.WeaponRoot ? weapon.WeaponRoot : weapon.gameObject);
+                    playerWardrobe = WaterActivityWardrobe.Acquire(player.transform, carrierPool: true);
+                    playerGearStored = true;
+                }
+                else if (!swimmingHere && playerGearStored) RestorePlayerGear();
+            }
             if(Time.unscaledTime>=next)
             {
                 next=Time.unscaledTime+.5f;
@@ -73,6 +90,13 @@ namespace FarAwayHome.Gameplay
                 hit.transform==InvitationPanel;
             if(prompt&&(Keyboard.current?.eKey.wasPressedThisFrame==true||
                 Gamepad.current?.buttonWest.wasPressedThisFrame==true)){ if(guests.Any(g=>g))ReturnCompanions();else InviteCompanions(); }
+        }
+        void RestorePlayerGear()
+        {
+            if (WeaponRack && player) WeaponRack.Retrieve(player.transform);
+            playerWardrobe?.Dispose();
+            playerWardrobe = null;
+            playerGearStored = false;
         }
         void RestoreCamera()
         {

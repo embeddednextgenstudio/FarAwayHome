@@ -156,6 +156,35 @@ namespace FarAwayHome.Gameplay
             };
         }
 
+        internal System.Action BeginCarrierPoolOutfit()
+        {
+            if (m_UmaWardrobe) return m_UmaWardrobe.BeginWaterOutfit(true);
+            // The fitted athlete base layer is authored for this rig and preserves body coverage.
+            var restore = BeginSuiteBaseLayer();
+            if (restore == null) return null;
+            var lower = BaseLayerLowerBody;
+            var oldLower = lower ? lower.sharedMaterials : null;
+            bool skirtVisible = storeSkirt && storeSkirt.enabled;
+            if (storeSkirt) storeSkirt.enabled = false;
+            var swimColor = new Color(.07f, .29f, .41f);
+            if (HomeTop && HomeTop.sharedMaterial)
+                HomeTop.sharedMaterial = StoreFabric(HomeTop.sharedMaterial, swimColor);
+            if (lower && lower.enabled && oldLower.Length > 1 && oldLower[1])
+            {
+                var materials = (Material[])oldLower.Clone();
+                materials[1] = StoreFabric(oldLower[1], swimColor);
+                lower.sharedMaterials = materials;
+            }
+            else if (HomePants && HomePants != HomeTop && HomePants.sharedMaterial)
+                HomePants.sharedMaterial = StoreFabric(HomePants.sharedMaterial, swimColor);
+            return () =>
+            {
+                if (lower && oldLower != null) lower.sharedMaterials = oldLower;
+                if (storeSkirt) storeSkirt.enabled = skirtVisible;
+                restore();
+            };
+        }
+
         internal bool ActivityMenuOpen => m_MenuOpen;
         internal BoxCollider ActivityMattress => HomeInterior ? FindHomeMattress() : null;
         internal bool IsInSeatedPose

@@ -1,4 +1,5 @@
 using Unity.FPS.Gameplay;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -251,6 +252,12 @@ namespace FarAwayHome.Gameplay
             swim.InvitationPanel = Box("Swim invitation panel", new Vector3(-4.42f, 1.08f, -2.40f),
                 new Vector3(.30f, .25f, .42f), accent).transform;
 
+            var rack = new GameObject("Pool weapon storage rack").AddComponent<CarrierPoolWeaponRack>();
+            rack.transform.SetParent(room, false);
+            rack.transform.localPosition = new Vector3(1.7f, 1.65f, -4.13f);
+            rack.Build(deck, accent);
+            swim.WeaponRack = rack;
+
             var sign = new GameObject("Swimming pool sign").AddComponent<TextMesh>();
             sign.transform.SetParent(basin, false);
             sign.transform.SetLocalPositionAndRotation(new Vector3(-2.17f, 3.45f, 0), Quaternion.Euler(0, -90, 0));
@@ -366,6 +373,114 @@ namespace FarAwayHome.Gameplay
                 ReadableGameText.DrawNotice("E / X · Return to Recreation", .81f);
             else if (AtPoolCabinet && !HomePoolGame.IsAnyActive && !PhotoMode.IsActive)
                 ReadableGameText.DrawNotice("E / X · Helios Eight-Ball", .81f);
+        }
+    }
+
+    internal sealed class CarrierPoolWeaponRack : MonoBehaviour
+    {
+        const int Capacity = 8;
+        readonly Dictionary<Transform, GameObject> stored = new();
+        readonly Transform[] holders = new Transform[Capacity];
+
+        internal void Build(Material metal, Material indicator)
+        {
+            void Part(string label, Vector3 position, Vector3 scale, Material material)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                part.name = label;
+                part.transform.SetParent(transform, false);
+                part.transform.localPosition = position;
+                part.transform.localScale = scale;
+                part.GetComponent<Renderer>().sharedMaterial = material;
+                part.GetComponent<Collider>().enabled = false;
+            }
+            Part("Armory wall panel", Vector3.zero, new Vector3(3.35f, 1.65f, .10f), metal);
+            for (int rail = 0; rail < 7; rail++)
+                Part("Horizontal mounting rail", new Vector3(0, -.68f + rail * .22f, .075f), new Vector3(3.20f, .055f, .08f), metal);
+            for (int slot = 0; slot < Capacity; slot++)
+            {
+                float x = (slot - (Capacity - 1) * .5f) * .40f;
+                var holder = new GameObject("Weapon cradle " + (slot + 1)).transform;
+                holder.SetParent(transform, false);
+                holder.localPosition = new Vector3(x, 0, .24f);
+                holders[slot] = holder;
+                Part("Weapon butt rest", new Vector3(x, -.68f, .19f), new Vector3(.32f, .10f, .30f), metal);
+                Part("Weapon retainer", new Vector3(x, .35f, .16f), new Vector3(.32f, .065f, .23f), metal);
+                Part("Cradle indicator", new Vector3(x, -.78f, .12f), new Vector3(.23f, .035f, .04f), indicator);
+            }
+            var sign = new GameObject("Weapon storage label").AddComponent<TextMesh>();
+            sign.transform.SetParent(transform, false);
+            sign.transform.localPosition = new Vector3(0, 1.02f, .10f);
+            sign.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            sign.anchor = TextAnchor.MiddleCenter;
+            sign.fontSize = 48;
+            sign.characterSize = .13f;
+            sign.color = Color.white;
+            sign.text = "POOL  /  WEAPON STORAGE";
+        }
+
+        internal void Store(Transform owner, GameObject weapon)
+        {
+            if (!owner || !weapon || stored.ContainsKey(owner)) return;
+            Transform holder = null;
+            foreach (var candidate in holders)
+                if (candidate && candidate.childCount == 0) { holder = candidate; break; }
+            if (!holder) return;
+            var display = new GameObject("Stored weapon · " + owner.name);
+            display.transform.SetParent(holder, false);
+            var source = weapon.transform;
+            Bounds bounds = default;
+            bool hasMesh = false;
+            void CopyPart(Renderer renderer, Mesh mesh)
+            {
+                if (!mesh || renderer.name.StartsWith("hand", System.StringComparison.OrdinalIgnoreCase) ||
+                    renderer.name.StartsWith("arm", System.StringComparison.OrdinalIgnoreCase)) return;
+                var part = new GameObject(renderer.name);
+                part.transform.SetParent(display.transform, false);
+                part.transform.localPosition = Quaternion.Inverse(source.rotation) * (renderer.transform.position - source.position);
+                part.transform.localRotation = Quaternion.Inverse(source.rotation) * renderer.transform.rotation;
+                part.transform.localScale = renderer.transform.lossyScale;
+                part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                part.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
+                var meshBounds = mesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var point = meshBounds.center + Vector3.Scale(meshBounds.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    point = display.transform.InverseTransformPoint(part.transform.TransformPoint(point));
+                    if (!hasMesh) { bounds = new Bounds(point, Vector3.zero); hasMesh = true; }
+                    else bounds.Encapsulate(point);
+                }
+            }
+            foreach (var filter in weapon.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.TryGetComponent<MeshRenderer>(out var renderer)) CopyPart(renderer, filter.sharedMesh);
+            if (!hasMesh)
+                foreach (var renderer in weapon.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    if (renderer.name.IndexOf("weapon", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        renderer.name.IndexOf("gun", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        renderer.name.IndexOf("rifle", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        CopyPart(renderer, renderer.sharedMesh);
+            if (!hasMesh)
+            {
+                display.transform.SetParent(null);
+                Destroy(display);
+                return;
+            }
+            Vector3 size = bounds.size;
+            Vector3 axis = size.z >= size.x && size.z >= size.y ? Vector3.forward : size.x >= size.y ? Vector3.right : Vector3.up;
+            var rotation = Quaternion.FromToRotation(axis, Vector3.up);
+            float scale = Mathf.Min(1f, 1.25f / Mathf.Max(.01f, Mathf.Max(size.x, size.y, size.z)));
+            display.transform.localRotation = rotation;
+            display.transform.localScale = Vector3.one * scale;
+            display.transform.localPosition = -(rotation * (bounds.center * scale));
+            stored.Add(owner, display);
+        }
+
+        internal void Retrieve(Transform owner)
+        {
+            if (ReferenceEquals(owner, null) || !stored.TryGetValue(owner, out var display)) return;
+            stored.Remove(owner);
+            if (display) Destroy(display);
         }
     }
 }

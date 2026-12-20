@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections.Generic;
+using Unity.FPS.Game;
 
 namespace FarAwayHome.Gameplay
 {
@@ -28,6 +30,9 @@ namespace FarAwayHome.Gameplay
         WaterActivityWardrobe clothing;
         GameObject stowedWeapon;
         bool restoreWeaponVisibility;
+        readonly Dictionary<Renderer, bool> poolWeaponRenderers = new();
+        readonly Dictionary<ImportedFPSWorldGun, bool> poolWeaponDrivers = new();
+        float nextPoolWeaponScan;
         public void BeginCompanion(CompanionBedSleep ally)
         {
             companion=ally;
@@ -48,7 +53,7 @@ namespace FarAwayHome.Gameplay
         }
         void Start()
         {
-            clothing=WaterActivityWardrobe.Acquire(transform);
+            clothing=WaterActivityWardrobe.Acquire(transform, carrierPool: Pool && Pool.WeaponRack);
             if (!follower) follower = GetComponent<MainHubFemaleSoldierCompanion>();
             StowWeapon();
             if(!initialized)Bind();
@@ -166,6 +171,39 @@ namespace FarAwayHome.Gameplay
         void StowWeapon()
         {
             var weapon = follower ? follower.VisibleWeapon : null;
+            if (Pool && Pool.WeaponRack)
+            {
+                foreach (var entry in poolWeaponRenderers) if (entry.Key) entry.Key.enabled = false;
+                if (Time.unscaledTime >= nextPoolWeaponScan)
+                {
+                    nextPoolWeaponScan = Time.unscaledTime + .25f;
+                    if (weapon) Pool.WeaponRack.Store(transform, weapon);
+                    foreach (var controller in GetComponentsInChildren<WeaponController>(true))
+                    {
+                        var root = controller.WeaponRoot ? controller.WeaponRoot : controller.gameObject;
+                        Pool.WeaponRack.Store(transform, root);
+                        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true)) HidePoolWeapon(renderer);
+                    }
+                    foreach (var imported in GetComponentsInChildren<ImportedFPSWorldGun>(true))
+                    {
+                        if (!poolWeaponDrivers.ContainsKey(imported)) poolWeaponDrivers.Add(imported, imported.enabled);
+                        imported.enabled = false;
+                        if (!imported.ImportedModel) continue;
+                        Pool.WeaponRack.Store(transform, imported.ImportedModel);
+                        foreach (var renderer in imported.ImportedModel.GetComponentsInChildren<Renderer>(true)) HidePoolWeapon(renderer);
+                    }
+                    // Some authored character rigs have a rifle or pistol as part of the hierarchy.
+                    foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+                        for (var branch = renderer.transform; branch && branch != transform; branch = branch.parent)
+                        {
+                            string name = branch.name.ToLowerInvariant();
+                            if (!name.StartsWith("weapon_") && !name.Contains("rifle") && !name.Contains("pistol") && !name.Contains("gun")) continue;
+                            Pool.WeaponRack.Store(transform, branch.gameObject);
+                            HidePoolWeapon(renderer);
+                            break;
+                        }
+                }
+            }
             if (stowedWeapon != weapon)
             {
                 RestoreWeapon();
@@ -173,6 +211,13 @@ namespace FarAwayHome.Gameplay
                 restoreWeaponVisibility = weapon && weapon.activeSelf;
             }
             if (stowedWeapon && stowedWeapon.activeSelf) stowedWeapon.SetActive(false);
+        }
+
+        void HidePoolWeapon(Renderer renderer)
+        {
+            if (!renderer) return;
+            if (!poolWeaponRenderers.ContainsKey(renderer)) poolWeaponRenderers.Add(renderer, renderer.enabled);
+            renderer.enabled = false;
         }
 
         void RestoreWeapon()
@@ -185,6 +230,17 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             RestoreWeapon();
+            foreach (var entry in poolWeaponRenderers) if (entry.Key) entry.Key.enabled = entry.Value;
+            foreach (var entry in poolWeaponDrivers) if (entry.Key) entry.Key.enabled = entry.Value;
+            poolWeaponRenderers.Clear();
+            poolWeaponDrivers.Clear();
+            nextPoolWeaponScan = 0;
+            if (Pool && Pool.WeaponRack)
+            {
+                Pool.WeaponRack.Retrieve(transform);
+                clothing?.Dispose();
+                clothing = null;
+            }
             swimming?.Dispose();
             swimming = null;
             if (initialized && animator) animator.enabled = animatorEnabled;
