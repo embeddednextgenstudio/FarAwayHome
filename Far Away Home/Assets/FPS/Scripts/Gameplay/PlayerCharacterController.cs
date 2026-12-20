@@ -389,7 +389,7 @@ namespace Unity.FPS.Gameplay
                     // fall damage SFX
                     AudioSource.PlayOneShot(FallDamageSfx);
                 }
-                else
+                else if (fallSpeed > .5f)
                 {
                     // land SFX
                     AudioSource.PlayOneShot(LandSfx);
@@ -419,6 +419,7 @@ namespace Unity.FPS.Gameplay
         internal void ResetEarthGrounding()
         {
             CharacterVelocity = m_LatestImpactSpeed = Vector3.zero;
+            m_FootstepDistanceCounter = 0f;
             if (dropJetpack) dropJetpack.EndJetDrop();
             IsGrounded = true;
             m_GroundNormal = Vector3.up;

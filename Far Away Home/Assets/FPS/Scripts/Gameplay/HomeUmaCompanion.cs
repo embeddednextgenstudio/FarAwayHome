@@ -44,6 +44,7 @@ namespace FarAwayHome.Gameplay
         int m_PresentFrame;
         bool m_RestorePose;
         bool m_Preview;
+        bool m_HideUntilReady;
         bool m_Shoes = true;
         bool m_CarrierShower;
         bool m_Generated;
@@ -62,10 +63,11 @@ namespace FarAwayHome.Gameplay
             index >= 0 && m_Settings.Outfits != null && index < m_Settings.Outfits.Length &&
             m_Settings.Outfits[index] is { } outfit && outfit.Top && outfit.Bottom;
 
-        public void Configure(HomeUmaCompanionSettings settings, RuntimeAnimatorController controller, bool preview)
+        public void Configure(HomeUmaCompanionSettings settings, RuntimeAnimatorController controller, bool preview, bool hideUntilReady = false)
         {
             m_Settings = settings;
             m_Preview = preview;
+            m_HideUntilReady = hideUntilReady;
             m_Avatar = GetComponent<DynamicCharacterAvatar>();
             m_Animator = GetComponent<Animator>();
             m_Glasses = new HomeCompanionGlasses(m_Animator, settings.Glasses);
@@ -83,6 +85,7 @@ namespace FarAwayHome.Gameplay
         {
             var avatar = GetComponent<DynamicCharacterAvatar>();
             avatar.OnCharacterUpdated += CharacterUpdated;
+            if (m_HadDesign) SchedulePresentation();
         }
 
         void OnDisable()
@@ -226,7 +229,7 @@ namespace FarAwayHome.Gameplay
 
             if (m_HadDesign)
                 SchedulePresentation();
-            else if (m_Preview)
+            else if (m_Preview || m_HideUntilReady)
                 foreach (var skin in renderers) if (skin) skin.enabled = false;
         }
 

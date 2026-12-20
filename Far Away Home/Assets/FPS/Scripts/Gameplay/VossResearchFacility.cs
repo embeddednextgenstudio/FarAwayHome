@@ -241,9 +241,9 @@ namespace FarAwayHome.Gameplay
             {
                 Furniture(assets.VossDesk, "Research workbench", floor, new Vector3(.85f, .81f, 2.60f), 90f);
                 Furniture(assets.VossScreen, "Analysis display", floor + new Vector3(-.57f, .81f, .15f),
-                    new Vector3(.24f, .49f, .76f), 90f, solid: false);
+                    new Vector3(.24f, .49f, .76f), 270f, solid: false);
                 Furniture(assets.VossScreen, "Records display", floor + new Vector3(.49f, .81f, .15f),
-                    new Vector3(.24f, .49f, .76f), 90f, solid: false);
+                    new Vector3(.24f, .49f, .76f), 270f, solid: false);
                 Furniture(assets.VossChair, "Research chair", floor + Vector3.back * 1.03f,
                     new Vector3(.66f, .97f, .63f), -90f);
                 Box(transform, "Workbench keyboard", floor + new Vector3(0f, .828f, -.23f),

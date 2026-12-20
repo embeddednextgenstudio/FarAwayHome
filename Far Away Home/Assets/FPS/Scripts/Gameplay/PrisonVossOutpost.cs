@@ -114,7 +114,7 @@ namespace FarAwayHome.Gameplay
                         if (session.CanLaunchMoon) session.LaunchMissionThreeFromProgress();
                         else session.Notify("Dr. Voss: Welcome back. I'll review Kai's files. The evacuees can get food and medical care here.");
                     },
-                    useOnPress: true);
+                    requiresFocus: false, useOnPress: true);
             }
         }
 

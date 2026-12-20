@@ -59,6 +59,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         (FreeRoamSession.MissionChapter.Epilogue, "Home epilogue and shower")
     };
     bool m_Loading;
+    bool m_MoonReplay;
+    float m_LoadProgress;
     bool m_Homecoming;
     void Awake()
     {
@@ -293,6 +295,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         {
             if (m_Loading || !FreeRoamSession.MissionThreeUnlocked) return;
             m_Homecoming = false;
+            m_MoonReplay = true;
             m_Chapter = FreeRoamSession.MissionChapter.FullMission;
             FreeRoamSession.RequestMissionThree();
             LoadSelectedMode();
@@ -414,6 +417,20 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     IEnumerator LoadGame()
     {
         if (m_TitleMusic) m_TitleMusic.Stop();
+        if (m_MoonReplay)
+        {
+            // Release the video decoder before starting the large Mars scene load.
+            if (m_Video) { m_Video.Stop(); m_Video.clip = null; m_Video.url = string.Empty; }
+            FreeRoamSession.BeginMoonReplayPresentation();
+            yield return null;
+            var loading = SceneManager.LoadSceneAsync(StartScene,LoadSceneMode.Single);
+            while (!loading.isDone)
+            {
+                m_LoadProgress = Mathf.Clamp01(loading.progress/.9f);
+                yield return null;
+            }
+            yield break;
+        }
         if (m_Video)
         {
             m_Video.Stop();
@@ -553,7 +570,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (m_Loading)
         {
             GUI.Label(new Rect(w * .24f, h * (showTitleLoop ? .78f : .64f), w * .52f, h * .085f),
-                "LOADING MARS", m_Prompt);
+                m_MoonReplay ? "PREPARING THE LUNAR LEAD  " + Mathf.RoundToInt(m_LoadProgress*100f) + "%" : "LOADING MARS", m_Prompt);
             return;
         }
 

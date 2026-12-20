@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
         float retryAt;
         SkinnedMeshRenderer underlayer;
         bool openHelmet;
+        bool permitClosedHelmetFallback;
         Color flightFabric, flightTrim;
         Mesh[] civilianMeshes, faceMeshes;
         bool[] retainFace;
@@ -56,17 +57,18 @@ namespace FarAwayHome.Gameplay
                 visual.AddComponent<FAHPlayerSpacesuit>().player = player;
         }
 
-        internal static void AttachOpenHelmet(GameObject visual, Color fabric, Color trim)
+        internal static void AttachOpenHelmet(GameObject visual, Color fabric, Color trim, bool permitClosedFallback = false)
         {
             var suit = visual.AddComponent<FAHPlayerSpacesuit>();
             suit.openHelmet = true;
+            suit.permitClosedHelmetFallback = permitClosedFallback;
             suit.flightFabric = fabric;
             suit.flightTrim = trim;
         }
 
         void LateUpdate()
         {
-            if (!openHelmet && !ShouldWear(player))
+            if (!openHelmet && !permitClosedHelmetFallback && !ShouldWear(player))
             {
                 if (fitted != null) SetSuitVisible(false);
                 return;
@@ -148,13 +150,22 @@ namespace FarAwayHome.Gameplay
                 // Keep the head above the seal without leaving broad patches of the old shoulders.
                 if (!TryPrepareExposedFace(seal - transform.up * (.022f * bodyScale)))
                 {
-                    // A missing face is worse than leaving this actor in their original outfit.
-                    enabled = false;
-                    return false;
+                    // Exposed lunar characters still need a fitted pressure suit if the
+                    // imported face cannot be safely separated from the body mesh.
+                    if (!permitClosedHelmetFallback)
+                    {
+                        enabled = false;
+                        return false;
+                    }
+                    openHelmet = false;
+                    Debug.LogWarning("Pressure suit face separation unavailable; using the closed helmet for " + name,this);
                 }
-                Vector3 collar = Vector3.Lerp(shoulderCenter, neck, .47f);
-                collarLimit = Rest[1].y +
-                    transform.InverseTransformVector(collar - OpenSuitChestPosition()).y / height;
+                else
+                {
+                    Vector3 collar = Vector3.Lerp(shoulderCenter, neck, .47f);
+                    collarLimit = Rest[1].y +
+                        transform.InverseTransformVector(collar - OpenSuitChestPosition()).y / height;
+                }
             }
 
             var bindPoses = new Matrix4x4[Joints.Length];
@@ -224,7 +235,7 @@ namespace FarAwayHome.Gameplay
                     if (!converted.TryGetValue(material, out var replacement))
                     {
                         replacement = new Material(lit) { name = material.name, color = material.color };
-                        if (openHelmet)
+                        if (openHelmet || permitClosedHelmetFallback)
                         {
                             if (material.name.StartsWith("01") || material.name.StartsWith("02"))
                                 replacement.color = flightFabric;

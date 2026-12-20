@@ -34,6 +34,7 @@ public static class FAHMission3PlayModeQA
     static Keyboard keyboard;
     static Mouse mouse;
     static Gamepad pad;
+    static UnityEngine.InputSystem.Utilities.ReadOnlyArray<InputDevice>? previousDevices;
 
     static FAHMission3PlayModeQA()
     {
@@ -56,7 +57,8 @@ public static class FAHMission3PlayModeQA
             SessionState.SetBool(Running + "." + key + ".present", PlayerPrefs.HasKey(key));
             SessionState.SetInt(Running + "." + key, PlayerPrefs.GetInt(key));
         }
-        EditorSceneManager.OpenScene("Assets/Main_Scene.unity", OpenSceneMode.Single);
+        if (SceneManager.GetActiveScene().path != "Assets/Main_Scene.unity")
+            EditorSceneManager.OpenScene("Assets/Main_Scene.unity", OpenSceneMode.Single);
         EditorApplication.isPlaying = true;
     }
 
@@ -122,6 +124,7 @@ public static class FAHMission3PlayModeQA
     {
         if (quitting) return;
         quitting = true;
+        if (InputSystem.actions) InputSystem.actions.devices = previousDevices;
         if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
         if (mouse != null && mouse.added) InputSystem.RemoveDevice(mouse);
         if (pad != null && pad.added) InputSystem.RemoveDevice(pad);
@@ -193,12 +196,14 @@ public static class FAHMission3PlayModeQA
         point.y = mark.position.y - .8f;
         Call(session,"MoveMoonPlayer",point,Quaternion.LookRotation(mark.position - point));
         Physics.SyncTransforms();
+        if (!(bool)Call(input,"Eligible",context)) return false;
         Call(input,"SelectContextInteraction",context);
         return true;
     }
 
     static IEnumerator PressChoice(MoonMission mission, int option)
     {
+        yield return Until(()=>mission && Field<bool>(mission,"modal"),12f);
         Require(Field<bool>(mission,"modal"), "Dialogue opens for " + State(mission).phase);
         keyboard.MakeCurrent();
         if (option == 1)
@@ -214,6 +219,36 @@ public static class FAHMission3PlayModeQA
         yield return null;
         Require(!Field<bool>(mission,"modal") || option == 0 && State(mission).phase == MoonMission.Phase.Patrol,
             "Keyboard confirms dialogue choice");
+    }
+
+    static IEnumerator CheckWardrobe(Transform actor, string label)
+    {
+        var suit = actor ? actor.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(c=>c && c.GetType().Name=="FAHPlayerSpacesuit") : null;
+        yield return Until(()=>suit && Field<bool>(suit,"suitVisible"),5f);
+        Record(suit && Field<bool>(suit,"suitVisible"),label+" fitted pressure garment is visible");
+        if (suit && !Field<bool>(suit,"suitVisible"))
+        {
+            var rig = actor.GetComponentInChildren<Animator>(true);
+            File.AppendAllText(Report,$"  garment diagnostic: enabled={suit.enabled}, open={Field<bool>(suit,"openHelmet")}, animator={rig}, human={rig&&rig.isHuman}, avatar={rig&&rig.avatar&&rig.avatar.isValid}\n");
+        }
+    }
+
+    static IEnumerator CheckNaomiPresentation(MoonMission mission)
+    {
+        var actor = Field<Transform>(mission,"dialogueActor");
+        var wardrobe = actor ? actor.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(c=>c && c.GetType().Name=="HomeUmaCompanion") : null;
+        bool Ready() => wardrobe && (bool)wardrobe.GetType().GetProperty("Ready",Instance).GetValue(wardrobe);
+        yield return Until(Ready,30f);
+        Record(Ready() && actor.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r && r.enabled && r.sharedMesh),"Naomi's distinct clothed UMA character renders");
+        Require(Ready(),"Naomi's wardrobe is ready for conversation");
+    }
+
+    static IEnumerator CheckLipSync(MoonMission mission, string label)
+    {
+        var actor = Field<Transform>(mission,"dialogueActor");
+        yield return Until(()=>actor && actor.GetComponent<CompanionAudioLipSync>() && actor.GetComponent<CompanionAudioLipSync>().HasMouthRig,3f);
+        var lip = actor ? actor.GetComponent<CompanionAudioLipSync>() : null;
+        Record(lip && lip.HasMouthRig,label+" voice-driven mouth rig is available");
     }
 
     static IEnumerator CheckWeapon(FreeRoamSession session, string name)
@@ -309,11 +344,32 @@ public static class FAHMission3PlayModeQA
         yield return null;
     }
 
+    static IEnumerator WalkLandingPad(FreeRoamSession session, MoonMission mission)
+    {
+        var player = session.Player;
+        var start = player.transform.position;
+        Cursor.lockState = CursorLockMode.Locked;
+        keyboard.MakeCurrent();
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift));
+        yield return Until(()=>player.transform.position.z-start.z>30f,15f);
+        Record(player.transform.position.z-start.z>30f,"Keyboard navigation crosses the landed craft apron");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.Space));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+        yield return Until(()=>player.transform.position.z-start.z>65f,20f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return new WaitForSecondsRealtime(.2f);
+        Require(player.transform.position.z-start.z>65f,"Player crosses the pad edge and can continue on lunar terrain");
+        Require(IsPhase(mission,MoonMission.Phase.Surface),"Surface navigation preserves the mission state");
+    }
+
     static IEnumerator Run()
     {
         keyboard=InputSystem.AddDevice<Keyboard>(); keyboard.MakeCurrent();
         mouse=InputSystem.AddDevice<Mouse>(); mouse.MakeCurrent();
         pad=InputSystem.AddDevice<Gamepad>();
+        previousDevices = InputSystem.actions.devices;
+        InputSystem.actions.devices = new UnityEngine.InputSystem.Utilities.ReadOnlyArray<InputDevice>(new InputDevice[] { keyboard, mouse, pad });
         CheckLegacySnapshot();
         var session = Object.FindAnyObjectByType<FreeRoamSession>();
         yield return Until(()=>session && session.Player && Field<bool>(session,"ready"),30f);
@@ -344,6 +400,16 @@ public static class FAHMission3PlayModeQA
             yield return Until(()=>Mission(session),12f);
             var mission=Mission(session);
             Require(mission&&IsPhase(mission,MoonMission.Phase.Briefing),"Mission 3 Progress entry route "+route);
+            if (route == 0)
+            {
+                yield return PressChoice(mission,1);
+                yield return null;
+                Require(!Mission(session), "Declining the lunar lead restores free roam");
+                Require(Interact(session,"Talk to Dr. Voss"), "Voss offers the lunar lead again naturally");
+                mission=Mission(session);
+                Require(mission&&IsPhase(mission,MoonMission.Phase.Briefing),"Natural Voss re-entry opens briefing");
+            }
+            yield return CheckLipSync(mission,"Dr. Voss");
             yield return PressChoice(mission,0);
             Require(IsPhase(mission,MoonMission.Phase.Departure),"Briefing accepted");
             Snapshot(session,mission);
@@ -355,9 +421,20 @@ public static class FAHMission3PlayModeQA
             if(route==1) yield return Flight(session,mission,MoonMission.Phase.PatrolFight);
             yield return Flight(session,mission,MoonMission.Phase.Landing);
             yield return CheckWeapon(session,"After lunar touchdown");
+            Require(IsPhase(mission,MoonMission.Phase.Surface),"Lunar landing reaches the surface");
+            Snapshot(session,mission);
+            Require(session.Player.RequiresSpacesuit,"Surface requires EVA equipment");
+            yield return CheckWardrobe(Field<Transform>(mission,"kai"),"Kai");
+            yield return CheckWardrobe(Field<Transform>(mission,"max"),"Maxime");
+            yield return WalkLandingPad(session,mission);
+            Require(Interact(session,"Cycle the pressure gate",Field<Transform>(mission,"objective")),"Pressure gate interaction");
+            yield return null;
             yield return Ground(session,mission,MoonMission.Phase.Market,"Enter Naomi's workshop");
+            yield return CheckNaomiPresentation(mission);
             Require(Interact(session,"Talk to Naomi",Field<Transform>(mission,"objective")),"Naomi interaction");
+            yield return CheckLipSync(mission,"Naomi");
             yield return PressChoice(mission,0);
+            yield return CheckNaomiPresentation(mission);
             Require(Interact(session,"Accept Hellraizer",Field<Transform>(mission,"objective")),"Gift interaction");
             yield return PressChoice(mission,0);
             Require(IsPhase(mission,MoonMission.Phase.Training)&&State(mission).giftReceived,"Hellraizer gift granted");
@@ -365,6 +442,7 @@ public static class FAHMission3PlayModeQA
             yield return CheckWeapon(session,"Hellraizer training");
             Require(Interact(session,"Finish training",Field<Transform>(mission,"objective")),"Training optional exit");
             yield return null;
+            yield return CheckNaomiPresentation(mission);
             Require(Interact(session,"Review Naomi's ledger",Field<Transform>(mission,"objective")),"Ledger terminal");
             yield return PressChoice(mission,0);
             Require(State(mission).ledgerReceived,"Evidence captured");

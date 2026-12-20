@@ -11,13 +11,20 @@ namespace FarAwayHome.Gameplay
         internal const string HellraizerId = "mission03-hellraizer";
         public static bool MissionThreeComplete => PlayerPrefs.GetInt(MoonCompleteKey) == 1;
         public static bool MissionThreeUnlocked => MissionTwoComplete ||
-            PlayerPrefs.GetInt(MarsInvasion.ShadowsCompleteKey) == 1 || MissionThreeComplete;
+            PlayerPrefs.GetInt(MarsInvasion.ShadowsCompleteKey) == 1 || MissionThreeComplete ||
+            PlayerPrefs.GetInt(HellraizerKey) == 1;
         internal MoonMission MoonMission { get; private set; }
         static bool moonRequested;
         MoonMission.Checkpoint moonCheckpoint;
         WeaponController hellraizerTemplate;
 
-        public static void RequestMissionThree() => moonRequested = true;
+        public static void RequestMissionThree()
+        {
+            moonRequested = true;
+            requestedPrisonCheckpoint = requestedPrisonRecruits = 0;
+        }
+
+        public static void BeginMoonReplayPresentation() => MoonReplayPresentation.Show();
 
         internal bool CanLaunchMoon => MissionThreeUnlocked && CanLaunchOrbitalPrison &&
             gameObject.scene.name == "Main_Scene";
@@ -52,7 +59,11 @@ namespace FarAwayHome.Gameplay
         void RestoreMoonMission()
         {
             if (PlayerPrefs.GetInt(HellraizerKey) == 1 || moonCheckpoint?.giftReceived == true) GrantHellraizer(false);
-            if (!MissionThreeUnlocked || gameObject.scene.name != "Main_Scene") return;
+            if (!MissionThreeUnlocked || gameObject.scene.name != "Main_Scene")
+            {
+                MoonReplayPresentation.Close();
+                return;
+            }
             if (moonRequested || moonCheckpoint != null)
             {
                 // Wait for the campaign player's initial camera, equipment and scene travel restoration.
@@ -67,12 +78,16 @@ namespace FarAwayHome.Gameplay
             float deadline = Time.unscaledTime + 10f;
             while (!CanLaunchMoon && Time.unscaledTime < deadline && Player && !Player.IsDead)
                 yield return null;
-            if (CanLaunchMoon)
+            try
             {
-                moonRequested = false;
-                LaunchMissionThreeFromProgress();
+                if (CanLaunchMoon)
+                {
+                    moonRequested = false;
+                    LaunchMissionThreeFromProgress();
+                }
+                else Notify("Mission 03 is ready in Progress when the current activity ends.");
             }
-            else Notify("Mission 03 is ready in Progress when the current activity ends.");
+            finally { MoonReplayPresentation.Close(); }
         }
 
         internal void LaunchMissionThreeFromProgress()
@@ -153,6 +168,50 @@ namespace FarAwayHome.Gameplay
                 Notify("Mission 03 complete · Ghosts of the Moon · Ledger archived.");
             }
             SaveNow();
+        }
+    }
+
+    // The title scene is unloaded before the campaign player is positioned at Voss's
+    // outpost. Keep a single opaque presentation alive through that handoff.
+    internal sealed class MoonReplayPresentation : MonoBehaviour
+    {
+        static MoonReplayPresentation active;
+        float opened;
+        GUIStyle style;
+
+        internal static void Show()
+        {
+            if (active) return;
+            active = new GameObject("Moon replay loading presentation").AddComponent<MoonReplayPresentation>();
+            active.opened = Time.realtimeSinceStartup;
+            DontDestroyOnLoad(active.gameObject);
+        }
+
+        internal static void Close()
+        {
+            if (!active) return;
+            Destroy(active.gameObject);
+            active = null;
+        }
+
+        void Update()
+        {
+            if (Time.realtimeSinceStartup-opened > 90f) Close();
+        }
+
+        void OnGUI()
+        {
+            int previousDepth = GUI.depth;
+            GUI.depth = -10000;
+            var old = GUI.color;
+            GUI.color = new Color(.015f,.025f,.045f);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 26, normal = { textColor = Color.white } };
+            GUI.Label(new Rect(0,Screen.height*.43f,Screen.width,60),"VOSS RESEARCH OUTPOST  ·  MARS",style);
+            GUI.Label(new Rect(0,Screen.height*.50f,Screen.width,60),"Preparing the lunar investigation",style);
+            GUI.color = old;
+            GUI.depth = previousDepth;
         }
     }
 }

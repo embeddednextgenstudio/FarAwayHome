@@ -40,3 +40,43 @@ Unity's supplied C# compiler successfully compiled fps.Gameplay, fps.UI and Asse
 - Reload at departure, after touchdown, after the gift, after evidence acquisition, before launch and before debrief. Verify that phase, alert, reward and ledger state persist.
 - Defeat the mech and complete the Mars debrief. Verify completion, retained weapon, archived-ledger message and ordinary Mars free roam.
 - Regression-test Missions 01 and 02, prior saves, Vesper travel and existing menus before packaging a build.
+
+## Production quality pass
+
+The Mission 3 issues document and the 13-page storyboard define the playable sequence, visual direction and quality targets. The proposed 62–96 minute duration should be measured after the district and encounters are fully authored.
+
+### Critical fixes
+
+| Area | Production requirement | Current progress |
+| --- | --- | --- |
+| Replay and loading | Profile the initial Mars scene load and runtime initialization, avoid visible city flashes during replay, and play a skippable launch or transit sequence while the next location prepares. | Loading and transit work remains. |
+| Voss briefing | Face displays toward the research chair, show a single readable conversation, use verified voice and facial motion, and allow the player to decline and return to Voss naturally. | Display orientations, overlapping Mission 3 UI and transient interaction ownership have been addressed in code. Verify the briefing and lip sync in Play Mode. |
+| Navigation | Use an unobtrusive directional HUD with a distance readout, ship boarding interactions, readable local signage and pressure doors. | Removed the departure cube and resident nameplates, separated the HUD distance from the world marker, changed interior objectives to nonphysical anchors, and reused the available airlock door visual on the settlement exterior. |
+| Ground arrival | Real touchdown, safe disembark position, walkable pad edges and pressure-gate entrance. No stuck or trapped player. | Existing surface route and pad need a collision and arrival QA pass. The player grounding reset now clears the footstep counter and quiet ground reacquisition avoids a landing sound. |
+| Party and wardrobe | Keep Kai and Maxime distinct, visible, grounded, independently moving and appropriately dressed. EVA equipment is mandatory outside pressurized areas. | The player requires a suit on lunar surface phases, Maxime requests the existing open-helmet suit fit, and companion following now checks terrain and clearance. Kai's wardrobe, suit fit, Maxime's suit fit and companion recovery require visual and navigation QA. |
+| Naomi | A distinct, professionally dressed Black weapons engineer with her own model, believable workshop and readable facial performance. | A new compatible model, clothing, rig and tested facial animation remain required. |
+
+### Environment and cinematic production
+
+| Phase | Required experience |
+| --- | --- |
+| Mars departure | Briefing with Kai's encrypted module, rotating lunar route display, three visible jets and a cinematic launch using existing flight patterns. |
+| Patrol | Detailed ships, formation camera, readable cockpit hail, civilian clearance or combat with different alert states. Keep combat in first person. |
+| Lunar touchdown | Crater terrain with a natural distant horizon, landing approach, thruster dust, stable touchdown, helmeted companions and safe surface exploration. |
+| Settlement | Multiple visible districts, interconnected pressure habitats, industrial freight access, detailed modular architecture, cargo and mining infrastructure, vehicles and distant traffic. Use scale, lighting and silhouettes to establish a functioning lunar city. |
+| Market | Populated and pressurized industrial concourse, believable civilian routines, neutral patrols and an unobtrusive route through freight lifts to Naomi's workshop. |
+| Workshop | Character-driven engineering space, tool handling, distinct localized dialogue, three individually presented Hellraizers and a holographic route display for the ledger. |
+| Lockdown | Distinct connected freight arenas, security reinforcements motivated by the ledger transfer, civilians evacuating, drones and a heavy mech with readable weak-point windows. Restore pad power through a believable control system. |
+| Escape | Surface launch, interceptor engagement, compressed transit to Mars, safe landing and final debrief. |
+
+Earth and the lunar skyline need layered visual depth, including visible orbital traffic, moving spacecraft and subtle planetary shading. Industrial release effects should behave appropriately in a vacuum, using localized gas venting and thruster dust. Preserve first-person gameplay and reserve external character views for intentional cinematics.
+
+### Acceptance gates for the production pass
+
+- Replay from the title and enter naturally after Mission 2. Record loading times and verify decline, re-entry and checkpoint restoration.
+- Complete both clearance and hostile patrol routes from departure through the Mars debrief. Confirm party, ledger, alert state and single Hellraizer reward survive checkpoint reloads.
+- Walk, jump and approach the pad, airlock and every combat arena without collision traps. Assert both allies remain grounded and can recover after separation.
+- Inspect each character and costume close up in pressurized and exposed locations. Verify faces, materials, animation, mouth movement and transitions.
+- Verify first-person camera and input restoration after every cinematic, flight and dialogue. Check keyboard, mouse and gamepad at representative display resolutions.
+- Capture footage of the full mission and compare each phase with the storyboard. Measure frame rate, loading time and encounter pacing with a representative build.
+- Re-test the earlier missions and free roam before accepting the production pass.

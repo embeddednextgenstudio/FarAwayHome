@@ -23,10 +23,17 @@ namespace FarAwayHome.Gameplay
         PlayerWeaponsManager flightWeapons;
         int flightWeaponSlot;
         float flightCameraFar;
+        float flightCameraNear, flightCameraFov;
         float shipHull, shipYaw, shipPitch, nextLaser, flightClock;
+        float cinematicTime;
+        bool flightIntro, flightLanding;
+        Vector3 cinematicStart;
+        Vector3 landingTarget;
         Vector3 flightPosition, cameraPosition;
         Quaternion cameraRotation;
         Transform ship, wingKai, wingMaxime, beacon;
+        GameObject cockpit;
+        Renderer[] exterior;
         WeaponController hiddenWeapon;
 
         void BeginFlight(Phase phase)
@@ -39,7 +46,10 @@ namespace FarAwayHome.Gameplay
             cyan = MakeMaterial("Landing marker", new Color(.05f,.85f,.95f), true);
             amber = MakeMaterial("Hostile marking", new Color(.95f,.25f,.08f), true);
             if (phase == Phase.MarsLanding)
-                Block("Mars", new Vector3(0,-510,400), new Vector3(920,920,920), dark, PrimitiveType.Sphere);
+            {
+                BuildLunarTerrain(new Vector3(0,-170,300),1800,120,new Vector2(2600,0),false,dark,false);
+                Block("Mars research base",new Vector3(0,-160,224),new Vector3(65,20,36),steel);
+            }
             else
             {
                 // Real cratered lunar surface under the formation and a properly shaded Earth.
@@ -53,12 +63,34 @@ namespace FarAwayHome.Gameplay
             sun.type = LightType.Directional;
             sun.intensity = 1.7f;
             ship = Fighter("Maximus · fighter", Vector3.zero, steel);
+            exterior = ship.GetComponentsInChildren<Renderer>(true);
+            var cockpitPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-wasp-cockpit");
+            if (cockpitPrefab)
+            {
+                cockpit = Instantiate(cockpitPrefab,ship,false);
+                cockpit.transform.localPosition = new Vector3(0,1.19f,.48f);
+                foreach (var collider in cockpit.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+                MarsInvasion.RepairOutpostMaterials(cockpit,convertedMaterials,materials.Add);
+            }
             wingKai = Fighter("Kai · wingmate", new Vector3(7,0,-6), steel);
             wingMaxime = Fighter("Maxime · wingmate", new Vector3(-7,0,-6), steel);
             flightPosition = FlightOrigin;
             shipYaw = shipPitch = flightClock = nextLaser = 0f;
             shipHull = 150f;
             beacon = BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
+            if (phase is Phase.Landing or Phase.MarsLanding)
+            {
+                var location = new Vector3(beacon.localPosition.x,-163,180);
+                landingTarget = FlightOrigin + location + Vector3.up*1.5f;
+                var pad = Block("Arrival landing deck",location,new Vector3(35,.3f,35),steel,PrimitiveType.Cylinder);
+                pad.GetComponent<Collider>().enabled = false;
+                for (int i = 0; i < 10; i++)
+                {
+                    float angle = i*Mathf.PI*2/10;
+                    var lamp = Block("Approach deck light",location+new Vector3(Mathf.Cos(angle)*16,.4f,Mathf.Sin(angle)*16),new Vector3(.65f,.2f,.65f),cyan);
+                    lamp.GetComponent<Collider>().enabled = false;
+                }
+            }
             for (int i = 0; i < (phase == Phase.Escape ? 4 : phase == Phase.PatrolFight ? 3 : 0); i++)
             {
                 float offset = i * 1.9f;
@@ -74,6 +106,8 @@ namespace FarAwayHome.Gameplay
             weaponViewWasEnabled = flightWeapons && flightWeapons.WeaponCamera && flightWeapons.WeaponCamera.enabled;
             flightWeaponSlot = flightWeapons ? flightWeapons.ActiveWeaponIndex : -1;
             flightCameraFar = player.PlayerCamera.farClipPlane;
+            flightCameraNear = player.PlayerCamera.nearClipPlane;
+            flightCameraFov = player.PlayerCamera.fieldOfView;
             player.PlayerCamera.farClipPlane = Mathf.Max(flightCameraFar,1000f);
             cameraPosition = player.PlayerCamera.transform.localPosition;
             cameraRotation = player.PlayerCamera.transform.localRotation;
@@ -87,6 +121,10 @@ namespace FarAwayHome.Gameplay
             if (flightMotor) flightMotor.enabled = false;
             player.enabled = false;
             flyingMission = true;
+            flightIntro = phase is Phase.Patrol or Phase.Escape or Phase.MarsLanding;
+            flightLanding = false;
+            cinematicTime = 0f;
+            cinematicStart = flightPosition;
             Say(phase == Phase.MarsLanding ? "VOSS  Welcome back. The Mars landing corridor is clear." : phase == Phase.Patrol ? "Formation arriving at the Moon. Incoming security hail." : phase == Phase.Landing ? (checkpoint.highAlert ? "VOSS  Emergency service pad. Align with the outer docking beacon." : "VOSS  Civilian clearance granted. Align with the commercial docking beacon.") :
                 phase == Phase.PatrolFight ? "KAI  Disable the patrol and reach the emergency landing beacon." :
                 "MAXIME  Stay in formation. Clear Kron's interceptors and reach the escape corridor.");
@@ -105,6 +143,11 @@ namespace FarAwayHome.Gameplay
         {
             if (Time.timeScale <= 0f || player.IsDead) return;
             var key = Keyboard.current; var pad = Gamepad.current;
+            if (flightIntro || flightLanding)
+            {
+                UpdateFlightCinematic(key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true);
+                return;
+            }
             if (key?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
             {
                 flightPaused = true;
@@ -180,14 +223,96 @@ namespace FarAwayHome.Gameplay
             PositionFlightCamera();
             if (shipHull <= 0f) { RetryCheckpoint(); return; }
             if (interceptors.Count == 0 && Vector3.Distance(beacon.position, flightPosition) < 11f)
-                Enter(checkpoint.phase == Phase.PatrolFight ? Phase.Landing : checkpoint.phase == Phase.Landing ? Phase.Surface : checkpoint.phase == Phase.Escape ? Phase.MarsLanding : Phase.Debrief);
+            {
+                if (checkpoint.phase is Phase.Landing or Phase.MarsLanding)
+                {
+                    flightLanding = true;
+                    cinematicTime = 0;
+                    cinematicStart = flightPosition;
+                    CreateTouchdownDust();
+                }
+                else Enter(checkpoint.phase == Phase.PatrolFight ? Phase.Landing : Phase.MarsLanding);
+            }
+        }
+
+        void CreateTouchdownDust()
+        {
+            var dust = new GameObject("Thruster landing dust").AddComponent<ParticleSystem>();
+            dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            dust.transform.SetParent(district,false);
+            dust.transform.position = landingTarget - Vector3.up*1.3f;
+            var main = dust.main;
+            main.loop = false;
+            main.duration = 3.5f;
+            main.startDelay = 1.8f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f,2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3f,9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.25f,.9f);
+            main.startColor = checkpoint.phase == Phase.MarsLanding ? new Color(.82f,.42f,.25f,.6f) : new Color(.76f,.75f,.72f,.55f);
+            main.gravityModifier = .035f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var shape = dust.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 1.5f;
+            shape.rotation = new Vector3(90,0,0);
+            var emission = dust.emission;
+            emission.rateOverTime = 85;
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader)
+            {
+                var material = new Material(shader);
+                materials.Add(material);
+                dust.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            }
+            dust.Play();
+        }
+
+        void UpdateFlightCinematic(bool skip)
+        {
+            cinematicTime += Time.deltaTime;
+            float duration = flightLanding ? 3.8f : 4.5f;
+            float t = skip ? 1f : Mathf.Clamp01(cinematicTime/duration);
+            float eased = Mathf.SmoothStep(0f,1f,t);
+            Vector3 direction = ship.forward;
+            flightPosition = flightLanding ? Vector3.Lerp(cinematicStart,landingTarget,eased) :
+                cinematicStart + direction * (28f*eased) + Vector3.up*(checkpoint.phase == Phase.Escape ? 8f*eased : 0f);
+            ship.SetPositionAndRotation(flightPosition,Quaternion.LookRotation(direction));
+            wingKai.SetPositionAndRotation(flightPosition+ship.rotation*new Vector3(8,0,-7),ship.rotation);
+            wingMaxime.SetPositionAndRotation(flightPosition+ship.rotation*new Vector3(-8,0,-7),ship.rotation);
+            player.transform.SetPositionAndRotation(flightPosition,ship.rotation);
+            SetCockpit(false);
+            Vector3 offset = Vector3.Lerp(new Vector3(13,5,-16),new Vector3(-7,3,-13),eased);
+            player.PlayerCamera.transform.localPosition = offset;
+            player.PlayerCamera.transform.localRotation = Quaternion.LookRotation(new Vector3(0,0,3)-offset);
+            if (t < 1f) return;
+            if (flightLanding)
+            {
+                flightLanding = false;
+                Enter(checkpoint.phase == Phase.Landing ? Phase.Surface : Phase.Debrief);
+                return;
+            }
+            flightIntro = false;
+            PositionFlightCamera();
+            if (checkpoint.phase == Phase.Patrol)
+                ShowModal("PATROL LEAD  Unknown formation, identify yourselves. State your purpose or turn around.\n\nMAXIME  They have weapons locks. Your call, Maxim.",
+                    "Lie — independent salvage crew", "Fight — clear the landing approach");
         }
 
         void PositionFlightCamera()
         {
             player.transform.SetPositionAndRotation(flightPosition, Quaternion.Euler(shipPitch,shipYaw,0));
-            player.PlayerCamera.transform.localPosition = new Vector3(0,4,-12);
-            player.PlayerCamera.transform.localRotation = Quaternion.Euler(8,0,0);
+            SetCockpit(!flightIntro && !flightLanding);
+            player.PlayerCamera.transform.localPosition = cockpit && cockpit.activeSelf ? cockpit.transform.localPosition : new Vector3(0,4,-12);
+            player.PlayerCamera.transform.localRotation = cockpit && cockpit.activeSelf ? Quaternion.identity : Quaternion.Euler(8,0,0);
+        }
+
+        void SetCockpit(bool visible)
+        {
+            visible &= cockpit != null;
+            if (cockpit) cockpit.SetActive(visible);
+            if (exterior != null) foreach (var renderer in exterior) if (renderer) renderer.enabled = !visible;
+            player.PlayerCamera.nearClipPlane = visible ? .044f : flightCameraNear;
+            player.PlayerCamera.fieldOfView = visible ? 72f : 63f;
         }
 
         void StopFlight()
@@ -195,6 +320,7 @@ namespace FarAwayHome.Gameplay
             if (!flyingMission) return;
             flyingMission = false;
             flightPaused = false;
+            flightIntro = flightLanding = false;
             interceptors.Clear();
             if (player)
             {
@@ -207,6 +333,8 @@ namespace FarAwayHome.Gameplay
                     if (weaponsWereEnabled) flightWeapons.RestoreAfterMissionTransfer(flightWeaponSlot);
                 }
                 player.PlayerCamera.farClipPlane = flightCameraFar;
+                player.PlayerCamera.nearClipPlane = flightCameraNear;
+                player.PlayerCamera.fieldOfView = flightCameraFov;
                 player.PlayerCamera.transform.localPosition = cameraPosition;
                 player.PlayerCamera.transform.localRotation = cameraRotation;
                 player.CharacterVelocity = Vector3.zero;
@@ -214,10 +342,17 @@ namespace FarAwayHome.Gameplay
             hiddenWeapon = null;
             flightMotor = null;
             flightWeapons = null;
+            cockpit = null;
+            exterior = null;
         }
 
         void DrawFlightHud()
         {
+            if (flightIntro || flightLanding)
+            {
+                GUI.Label(new Rect(Screen.width*.65f,Screen.height-50,Screen.width*.32f,40),"Enter / A · Skip cinematic",labelStyle);
+                return;
+            }
             string target = interceptors.Count == 0 ? "Fly through the cyan beacon" : "Disable interceptors · " + interceptors.Count + " remaining";
             GUI.Box(new Rect(18,110,410,105),"GHOSTS OF THE MOON  /  FORMATION\nHull " + Mathf.CeilToInt(shipHull) + " / 150\n" + target,panelStyle);
             GUI.Label(new Rect(22,225,475,55),"WASD / Right stick · Steer    Space / RT · Fire\nShift / LT · Boost    Esc / B · Pause",labelStyle);

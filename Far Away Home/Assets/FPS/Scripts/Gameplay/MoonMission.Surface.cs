@@ -110,6 +110,7 @@ namespace FarAwayHome.Gameplay
                     material.SetFloat("_UseColorMap", 1f);
                     materials.Add(material);
                     surface.sharedMaterial = material;
+                    globe.AddComponent<ConstantRotation>().RotatingSpeed = .04f;
                     return;
                 }
                 globe.SetActive(false);
@@ -172,6 +173,7 @@ namespace FarAwayHome.Gameplay
                 ApplySurface(dark, cast.SteelAlbedo, cast.SteelNormal, 3f);
             }
             stone = LunarRegolith();
+            BuildLunarTerrain(new Vector3(0,-11,0), 5200f, 104, new Vector2(2200,1600), false, stone, false);
             BuildLunarTerrain(Vector3.zero, 1600f, 160, Vector2.zero, true, stone, true);
 
             var rng = new System.Random(7);
@@ -187,7 +189,11 @@ namespace FarAwayHome.Gameplay
             }
 
             // Landing pad with edge lights.
-            Block("Landing pad", new Vector3(0f, 0f, 0f), new Vector3(70f, .1f, 70f), steel, PrimitiveType.Cylinder);
+            var landingPad = Block("Landing pad", new Vector3(0f, 0f, 0f), new Vector3(70f, .1f, 70f), steel, PrimitiveType.Cylinder);
+            // Unity's primitive cylinder uses a capsule. A wide, thin pad would otherwise
+            // have a much taller collision volume than its rendered surface.
+            landingPad.GetComponent<Collider>().enabled = false;
+            landingPad.gameObject.AddComponent<MeshCollider>().sharedMesh = landingPad.GetComponent<MeshFilter>().sharedMesh;
             for (int i = 0; i < 16; i++)
             {
                 float a = i * Mathf.PI * 2f / 16f;
@@ -228,11 +234,18 @@ namespace FarAwayHome.Gameplay
             Block("Gate pillar L", new Vector3(-5.6f, 3.75f, 118.8f), new Vector3(1.4f, 7.5f, 1.8f), steel);
             Block("Gate pillar R", new Vector3(5.6f, 3.75f, 118.8f), new Vector3(1.4f, 7.5f, 1.8f), steel);
             Block("Gate lintel", new Vector3(0f, 7.7f, 118.8f), new Vector3(12.6f, 1.2f, 1.8f), steel);
-            Block("Airlock door", new Vector3(0f, 3.4f, 119.5f), new Vector3(9.8f, 6.8f, .4f), departure ? cyan : amber);
+            var airlock = Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/Door");
+            if (airlock) DisplayModel(airlock, "Pressure gate door", new Vector3(0f, 0f, 119.3f), 6.8f);
+            else Block("Airlock door", new Vector3(0f, 3.4f, 119.5f), new Vector3(9.8f, 6.8f, .4f), steel);
             Sign("PRESSURE GATE  ·  INDUSTRIAL MARKET", new Vector3(0f, 9.6f, 118f));
             var panel = Block(departure ? "Boarding ramp" : "Airlock controls",
                 departure ? new Vector3(0f, .35f, -11.5f) : new Vector3(0f, .75f, 114f),
-                departure ? new Vector3(2.4f, .7f, 1.4f) : new Vector3(1.8f, 1.5f, .9f), cyan);
+                departure ? new Vector3(2.4f, .7f, 1.4f) : new Vector3(.65f, 1.5f, .5f), dark);
+            if (!departure)
+            {
+                var status = Block("Airlock status display", new Vector3(0f, 1.28f, 113.72f), new Vector3(.45f, .24f, .04f), cyan);
+                status.GetComponent<Collider>().enabled = false;
+            }
             SurfaceLight(new Vector3(0f, 9f, 112f), new Color(.7f, .9f, 1f), 55f, 6f);
             SurfaceLight(new Vector3(0f, 9f, -12f), new Color(.7f, .9f, 1f), 45f, 4f);
 
@@ -246,6 +259,7 @@ namespace FarAwayHome.Gameplay
             fill.transform.rotation = Quaternion.Euler(30f, 142f, 0f);
             fill.type = LightType.Directional; fill.color = new Color(.31f, .43f, .70f); fill.intensity = .4f;
             MakeEarth(new Vector3(-380f, 210f, 900f), 210f);
+            DressLunarCity();
 
             if (departure)
             {
@@ -268,6 +282,81 @@ namespace FarAwayHome.Gameplay
             session.MoveMoonPlayer(LunarOrigin + new Vector3(0f, .3f, -20f), Quaternion.identity);
             player.GetComponent<Health>().Restore(player.GetComponent<Health>().MaxHealth);
             BuildParty();
+        }
+
+        void DressLunarCity()
+        {
+            var assets = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+            var hull = MakeMaterial("Habitat insulation", new Color(.57f,.59f,.61f));
+            var solar = MakeMaterial("Photovoltaic glass", new Color(.045f,.095f,.18f));
+            solar.SetFloat("_Smoothness", .65f);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -230f + i * 230f;
+                float z = 240f + i % 2 * 75f;
+                float y = LunarHeight(x,z,true);
+                Block("Pressurized habitation complex", new Vector3(x,y+9,z), new Vector3(94,18,42), hull);
+                for (int j = -2; j <= 2; j++)
+                {
+                    float bay = x + j * 18f;
+                    Block("Habitat module", new Vector3(bay,y+7,z-24), new Vector3(16,14,24), steel);
+                    Block("Window bank", new Vector3(bay,y+9,z-36.1f), new Vector3(12,1.3f,.18f), cyan);
+                    Block("Roof radiator", new Vector3(bay,y+19,z), new Vector3(9,.5f,18), solar);
+                    Block("Hull service rib", new Vector3(bay+8,y+9,z-21.1f), new Vector3(.65f,17,.4f), dark);
+                }
+                for (int j = 0; j < 3; j++)
+                {
+                    float px = x-38+j*28;
+                    Block("Solar array footing", new Vector3(px,y+3,z+38), new Vector3(.8f,6,.8f), steel);
+                    var panel = Block("Solar array",new Vector3(px,y+6,z+38),new Vector3(22,.6f,12),solar);
+                    panel.localRotation = Quaternion.Euler(22,0,0);
+                }
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                float x = (i%2 == 0 ? -1 : 1) * (23 + i*4);
+                Vector3 point = new(x,0,45+i*6);
+                if (assets && assets.CargoCase) DisplayModel(assets.CargoCase,"Freight container",point,2.1f);
+            }
+            for (int i = -3; i <= 3; i++)
+            {
+                float x = i*22;
+                Block("Pressure hull rib", new Vector3(x,9,119.7f),new Vector3(.65f,17,.5f),steel);
+                Block("Service trunk",new Vector3(x,17.8f,130),new Vector3(1.7f,1.1f,19),steel);
+                if (i%2 == 0) AddVacuumVent(new Vector3(x,18.6f,134));
+            }
+            AddLunarTraffic(new Vector3(0,55,210), 210, 4);
+        }
+
+        void AddVacuumVent(Vector3 point)
+        {
+            var vent = new GameObject("Pressurization discharge").AddComponent<ParticleSystem>();
+            vent.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            vent.transform.SetParent(district,false);
+            vent.transform.localPosition = point;
+            vent.transform.localRotation = Quaternion.Euler(-90,0,0);
+            var main = vent.main;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.4f,1.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3f,7f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.18f,.6f);
+            main.startColor = new Color(.82f,.91f,1f,.35f);
+            main.gravityModifier = 0;
+            main.maxParticles = 48;
+            var shape = vent.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 12f;
+            var emission = vent.emission;
+            emission.rateOverTime = 0;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 7, 11, 2, 1.4f) });
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader)
+            {
+                var material = new Material(shader);
+                materials.Add(material);
+                vent.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            }
+            vent.Play();
         }
     }
 }

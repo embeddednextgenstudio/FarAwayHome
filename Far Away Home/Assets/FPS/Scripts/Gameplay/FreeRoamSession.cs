@@ -675,6 +675,11 @@ namespace FarAwayHome.Gameplay
 
         void RestoreSaved()
         {
+#if UNITY_EDITOR
+            // The mission integration runner uses an isolated campaign start. It must not
+            // resume a real player's saved lunar checkpoint while testing the prison handoff.
+            if (UnityEditor.SessionState.GetBool("FAH.Mission3.QA.Running", false)) return;
+#endif
             Snapshot saved = null;
             try
             {
