@@ -28,7 +28,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (MarsInvasion.OnShadowsEarth) return;
+            if (MarsInvasion.OnShadowsEarth || MoonMission.AwayFromMars) return;
             UpdateBoundary();
         }
 

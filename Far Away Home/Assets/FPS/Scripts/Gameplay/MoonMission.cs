@@ -1,0 +1,842 @@
+using System;
+using System.Collections.Generic;
+using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FarAwayHome.Gameplay
+{
+    // Runtime-authored lunar district, with the campaign player remaining the sole input owner.
+    public sealed partial class MoonMission : MonoBehaviour
+    {
+        public enum Phase { Briefing, Patrol, PatrolFight, Landing, Market, Naomi, Gift, Training, Intel, Guards, Bots, Mech, Launch, Escape, Debrief, Departure, MarsLanding }
+        [Serializable]
+        public sealed class Checkpoint
+        {
+            public Phase phase;
+            public bool highAlert, giftReceived, ledgerReceived;
+            public Vector3 marsPosition;
+            public Quaternion marsRotation;
+
+            internal bool IsAccepted => phase != Phase.Briefing && Enum.IsDefined(typeof(Phase), phase);
+            internal bool HasReturnPose => float.IsFinite(marsPosition.x) && float.IsFinite(marsPosition.y) &&
+                float.IsFinite(marsPosition.z) && float.IsFinite(marsRotation.x) && float.IsFinite(marsRotation.y) &&
+                float.IsFinite(marsRotation.z) && float.IsFinite(marsRotation.w) &&
+                Quaternion.Dot(marsRotation, marsRotation) > .5f;
+
+            internal static Checkpoint Restore(Checkpoint saved, Vector3 position, Quaternion rotation)
+            {
+                // JsonUtility materializes null nested classes as default instances.
+                if (saved == null || !saved.IsAccepted) return null;
+                if (!saved.HasReturnPose)
+                {
+                    saved.marsPosition = position;
+                    saved.marsRotation = rotation;
+                }
+                return saved.HasReturnPose ? saved : null;
+            }
+        }
+
+        static readonly Vector3 LunarOrigin = new(42000f, 450f, 42000f);
+        readonly List<MoonHostile> hostiles = new();
+        readonly List<Material> materials = new();
+        readonly Dictionary<Material, Material> convertedMaterials = new();
+        readonly Dictionary<string, Avatar> avatars = new();
+        FreeRoamSession session;
+        PlayerCharacterController player;
+        PlayerInputHandler input;
+        Checkpoint checkpoint;
+        Transform district, objective, max, kai;
+        Material steel, dark, cyan, amber, stone;
+        string dialogue, prompt, subtitle;
+        GUIStyle panelStyle, labelStyle;
+        bool modal;
+        int choice;
+        float subtitleUntil, allyShotAt, fadeStarted = -10f;
+        bool lunarPresentation, savedFog;
+        CameraClearFlags savedClear;
+        Color savedBackground;
+        CursorLockMode previousLock;
+        bool previousCursor;
+        static MoonMission current;
+        internal static bool AwayFromMars => current && current.checkpoint != null && !current.OnMars;
+        public static bool CapturesInput => current && (current.modal || current.flyingMission);
+        internal Checkpoint SavedCheckpoint => checkpoint;
+        internal Vector3 ReturnPosition => checkpoint.marsPosition;
+        internal Quaternion ReturnRotation => checkpoint.marsRotation;
+        bool OnMars => checkpoint.phase is Phase.Briefing or Phase.Departure or Phase.Debrief;
+
+        internal void Begin(FreeRoamSession owner, Transform entrance, Checkpoint saved)
+        {
+            session = owner;
+            player = owner.Player;
+            input = player.GetComponent<PlayerInputHandler>();
+            current = this;
+            saved = Checkpoint.Restore(saved, player.transform.position, player.transform.rotation);
+            checkpoint = saved ?? new Checkpoint
+            {
+                phase = Phase.Briefing,
+                marsPosition = player.transform.position,
+                marsRotation = player.transform.rotation
+            };
+            if (saved == null)
+            {
+                var voss = entrance.parent.Find("Briefing Anchor/Dr. Voss");
+                objective = voss ? voss : entrance;
+                dialogueActor = voss;
+                SetInteraction("Talk to Dr. Voss", OpenBriefing, objective, 5f);
+                OpenBriefing();
+            }
+            else Enter(checkpoint.phase);
+        }
+
+        internal void OpenBriefing()
+        {
+            if (checkpoint.phase != Phase.Briefing) return;
+            ShowModal("VOSS  The decrypted files link Kron's shipments to a lunar supplier. His position is unknown.\n\nKAI  The supplier is Naomi. She'll know what he bought.\n\nMAXIME  We're going for answers, Maxim.\n\nVOSS  Take three craft. I'll guide you over the com-link. The survivors are safe here.",
+                "Accept Mission 03", "Return to free roam");
+        }
+
+        void SetInteraction(string title, Action action, Transform anchor, float range = 3.5f)
+        {
+            if (!input || !anchor) return;
+            Phase expected = checkpoint.phase;
+            input.RegisterContextInteraction(anchor, anchor, title, range, 90,
+                () => this && checkpoint.phase == expected && !player.IsDead && !modal && (!IsCombat(expected) || hostiles.Count == 0),
+                action, requiresFocus: false, useOnPress: true);
+        }
+
+        void Enter(Phase phase)
+        {
+            CloseModal();
+            checkpoint.phase = phase;
+            fadeStarted = Time.unscaledTime;
+            ClearDistrict();
+            SetLunarPresentation(!OnMars);
+            if (phase == Phase.Briefing) { OpenBriefing(); return; }
+            if (phase == Phase.Departure)
+            {
+                BuildMarsDeparture();
+                session.SaveNow();
+                return;
+            }
+            if (phase == Phase.Debrief)
+            {
+                Vector3 landing = new(-168.5f,-13.2f,60f);
+                if (CityStreet.LocalGround(player.transform, landing, 3f, 6f, out var surface)) landing = surface;
+                session.TravelOnMars(landing, Quaternion.identity);
+                var entrance = PrisonVossOutpost.Build(session.gameObject.scene, player, session);
+                objective = entrance ? entrance.parent.Find("Briefing Anchor/Dr. Voss") : null;
+                if (!objective) objective = entrance;
+                dialogueActor = objective != entrance ? objective : null;
+                SetInteraction("Deliver Naomi's ledger to Voss", () =>
+                    ShowModal("VOSS  The ledger is genuine. It shows a network, not Kron's current position. The alien connection needs verification.\n\nMAXIME  He wants to decide who gets to live free.\n\nMAXIMUS  Then we make sure he doesn't.", "Archive ledger and complete mission"), objective, 5f);
+                Say("Safe landing on Mars. Deliver the evidence to Voss.");
+                session.SaveNow();
+                return;
+            }
+
+            if (phase is Phase.Patrol or Phase.PatrolFight or Phase.Escape or Phase.Landing or Phase.MarsLanding)
+            {
+                BeginFlight(phase);
+                if (phase == Phase.Patrol)
+                    ShowModal("PATROL LEAD  Unknown formation, identify yourselves. State your purpose or turn around.\n\nMAXIME  They have weapons locks. Your call, Maxim.",
+                        "Lie — independent salvage crew", "Fight — clear the landing approach");
+                session.SaveNow();
+                return;
+            }
+
+            BuildDistrict(phase);
+            Vector3 spawn = LunarOrigin + new Vector3(0, .15f, -21);
+            session.MoveMoonPlayer(spawn, Quaternion.identity);
+            player.GetComponent<Health>().Restore(player.GetComponent<Health>().MaxHealth);
+            BuildParty();
+            switch (phase)
+            {
+                case Phase.Market:
+                    Say("KAI  Someone paid for extra security. Keep the residents out of this.");
+                    Actor("Resident", new Vector3(-12,0,-13), "HelixResidents/Valentine", amber);
+                    Actor("Market technician", new Vector3(12,0,-9), "HelixResidents/Gio", cyan);
+                    SpawnWave(checkpoint.highAlert ? 5 : 2, "Private security", false);
+                    Terminal("Enter Naomi's workshop", Phase.Naomi);
+                    break;
+                case Phase.Naomi:
+                    Say("Find Naomi at her workshop counter.");
+                    Merchant("Talk to Naomi", () => ShowModal("NAOMI  Kai. Last time I saw you, you were in trouble.\n\nKAI  Captain Kron. Did he come through here?\n\nNAOMI  He bought a shitload of guns. Paid up front. I thought it was hired protection. I heard about Mars. I didn't know what he planned, but I'm sorry.\n\nMAXIMUS  Help us stop him from doing it again.", "Ask Naomi for help"));
+                    break;
+                case Phase.Gift:
+                    Say("Naomi has prepared three Hellraizers at no cost.");
+                    Merchant("Accept Hellraizer", () => ShowModal("NAOMI  Three Hellraizers. One for each of you. No charge. They regenerate their charge, so you won't run out of ammo. Keep an eye on heat.\n\nMAXIME  We'll put them to good use.", "Accept and equip"));
+                    break;
+                case Phase.Training:
+                    Say("Test Hellraizer on clustered holographic targets. Six pulses, then allow its heat to recover.");
+                    SpawnWave(4, "Training drone", false, true);
+                    Terminal("Finish training", Phase.Intel, true);
+                    break;
+                case Phase.Intel:
+                    Merchant("Review Naomi's ledger", () => ShowModal("NAOMI  Kron talks about one government for Earth. Whoever controls water, food, fuel and minerals controls the people. There are rumors of non-human help, but nobody knows who or what they want.\n\nKAI  Earth's governments are gone. There's no united force to stop him.\n\nMAXIME  Mars and the other colonies have their own societies. We won't surrender our freedom.\n\nVOSS  Send the signed sales ledger and suspicious shipment routing record. The alien claim needs verification.", "Transmit evidence"));
+                    break;
+                case Phase.Guards:
+                    Say("NAOMI  The district is in lockdown. I'm sealing the shop. Get that ledger off the Moon!");
+                    SpawnWave(checkpoint.highAlert ? 7 : 4, "Kron's hired guard", false);
+                    Terminal("Open freight gate", Phase.Bots);
+                    break;
+                case Phase.Bots:
+                    Say("KAI  Bots overhead. Something big is coming through the freight gate.");
+                    SpawnWave(5, "Security bot", true);
+                    Terminal("Reach the cargo lift", Phase.Mech);
+                    break;
+                case Phase.Mech:
+                    Say("MAXIME  Clear the adds and hit the mech's power core during its recovery.");
+                    SpawnWave(2, "Mech support bot", true);
+                    Spawn("Security mech", new Vector3(0, 0, 15), false, false, true);
+                    Terminal("Restore landing pad power", Phase.Launch);
+                    break;
+                case Phase.Launch:
+                    Say("VOSS  I've received the first transmission. The return route is marked.");
+                    Terminal("Board the formation and launch", Phase.Escape);
+                    break;
+            }
+            session.SaveNow();
+        }
+
+        static bool IsCombat(Phase phase) => phase is Phase.PatrolFight or Phase.Market or Phase.Training or
+            Phase.Guards or Phase.Bots or Phase.Mech or Phase.Escape;
+
+        void Terminal(string text, Phase next, bool optional = false)
+        {
+            objective = Block("Objective · " + text, new Vector3(0, .7f, 22), new Vector3(2, 1.4f, 1), cyan);
+            Sign(text, new Vector3(0, 2.6f, 21.3f));
+            var expected = checkpoint.phase;
+            input.RegisterContextInteraction(objective, objective, text, 4f, 90,
+                () => this && checkpoint.phase == expected && !player.IsDead && !modal && (optional || hostiles.Count == 0),
+                () => Enter(next), requiresFocus: false, useOnPress: true);
+        }
+
+        void Merchant(string title, Action use)
+        {
+            var counter = Block("Naomi's workbench", new Vector3(0, .55f, 19), new Vector3(5, 1.1f, 1.5f), dark);
+            var imports = Resources.Load<HomeCompanionImports>("CompanionDesigner/Imported Options");
+            var naomi = imports && imports.Characters != null ?
+                Array.Find(imports.Characters, character => character != null && character.Label == "Naomi") : null;
+            if (naomi != null && naomi.Model)
+            {
+                dialogueActor = DisplayModel(naomi.Model, "Naomi", new Vector3(0, 0, 20.5f), 1.8f).transform;
+                AnimateHuman(dialogueActor, "Naomi");
+            }
+            else dialogueActor = Actor("Naomi", new Vector3(0, 0, 20.5f), "HelixResidents/Valentine", amber);
+            objective = counter;
+            SetInteraction(title, use, counter.transform, 4.5f);
+        }
+
+        void BuildMarsDeparture()
+        {
+            district = new GameObject("Mission 03 · Voss launch apron").transform;
+            district.SetParent(transform, false);
+            Vector3 pad = new(-168.5f,-13.2f,60f);
+            if (CityStreet.LocalGround(player.transform, pad, 3f, 6f, out var surface)) pad = surface;
+            district.position = pad;
+            steel = MakeMaterial("Mars craft stand", new Color(.26f,.31f,.36f));
+            cyan = MakeMaterial("Launch beacon", new Color(.10f,.72f,.83f), true);
+            for (int i = 0; i < 3; i++)
+            {
+                var point = new Vector3(-9 + i * 9, 0, 0);
+                if (CityStreet.LocalGround(player.transform, pad + point, 3f, 6f, out var ground))
+                    point.y = ground.y - pad.y;
+                Fighter(new[] { "Maxime's craft", "Maximus's craft", "Kai's craft" }[i], point, steel);
+            }
+            objective = Block("Board designated fighter", new Vector3(0,.65f,-4), new Vector3(.9f,1.3f,.9f), cyan);
+            Sign("DEPARTURE · MOON", new Vector3(0,2.4f,-4));
+            SetInteraction("Board the fighter and launch", () => Enter(Phase.Patrol), objective, 4f);
+            Say("VOSS  Departure approved. Board the designated craft on the launch apron.");
+        }
+
+        void BuildDistrict(Phase phase)
+        {
+            district = new GameObject("Mission 03 · Lunar district · " + phase).transform;
+            district.SetParent(transform, false);
+            district.position = LunarOrigin;
+            steel = MakeMaterial("Pressure hull", new Color(.26f,.31f,.36f));
+            dark = MakeMaterial("Graphite structure", new Color(.10f,.13f,.16f));
+            cyan = MakeMaterial("Pressurized route", new Color(.10f,.72f,.83f), true);
+            amber = MakeMaterial("Warning amber", new Color(.95f,.48f,.10f), true);
+            stone = MakeMaterial("Regolith", new Color(.28f,.29f,.30f));
+            var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
+            if (cast)
+            {
+                ApplySurface(steel,cast.SteelAlbedo,cast.SteelNormal,5f);
+                ApplySurface(dark,cast.SteelAlbedo,cast.SteelNormal,3f);
+                ApplySurface(stone,cast.ConcreteAlbedo,cast.ConcreteNormal,7f);
+            }
+            Block("Pressure floor", new Vector3(0,-.55f,0), new Vector3(34,1,55), steel);
+            Block("Roof", new Vector3(0,8.5f,0), new Vector3(34,.6f,55), dark);
+            Block("Port lower hull", new Vector3(-17,1.2f,0), new Vector3(.8f,2.5f,55), dark);
+            Block("Port upper hull", new Vector3(-17,6.9f,0), new Vector3(.8f,3.8f,55), dark);
+            var glass = Block("Pressure-safe viewport", new Vector3(-17,3.7f,0), new Vector3(.35f,2.8f,55), cyan);
+            glass.GetComponent<Renderer>().enabled = false;
+            for (int z = -25; z <= 25; z += 5)
+                Block("Viewport mullion", new Vector3(-17,3.7f,z), new Vector3(.9f,2.8f,.3f), steel);
+            Block("External lunar surface", new Vector3(-55,-7,-5), new Vector3(78,12,100), stone);
+            for (int i = 0; i < 9; i++)
+                Block("Crater ridge", new Vector3(-42-i*4,-5f,-40+i*10), new Vector3(11 + i%3*3,11,15), stone, PrimitiveType.Sphere);
+            var world = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+            if (world && world.FreeEarthModel)
+                DisplayModel(world.FreeEarthModel, "Earth beyond the viewport", new Vector3(-105,16,5), 28f);
+            Block("Starboard pressure wall", new Vector3(17,4,0), new Vector3(.8f,9,55), dark);
+            Block("Aft pressure wall", new Vector3(0,4,-27), new Vector3(34,9,.8f), dark);
+            Block("Forward pressure wall", new Vector3(0,4,27), new Vector3(34,9,.8f), dark);
+            for (int z = -22; z <= 22; z += 11)
+            {
+                Block("Overhead service beam", new Vector3(0,7.8f,z), new Vector3(33,.6f,.55f), steel);
+                Block("Deck marker", new Vector3(0,.01f,z), new Vector3(1,.035f,3.8f), cyan);
+                var light = new GameObject("Ceiling luminaire").AddComponent<Light>();
+                light.transform.SetParent(district, false);
+                light.transform.localPosition = new Vector3(0,7.1f,z);
+                light.type = LightType.Point;
+                light.color = Color.Lerp(Color.white, checkpoint.highAlert ? Color.red : Color.cyan,.25f);
+                light.range = 18; light.intensity = 3.8f;
+                if (phase is Phase.Market or Phase.Guards or Phase.Bots or Phase.Mech)
+                {
+                    Block("Cargo and cover", new Vector3(-6,1,z), new Vector3(4,2,2.4f), steel);
+                    Block("Freight container", new Vector3(7,1.3f,z+3), new Vector3(5,2.6f,2), dark);
+                }
+            }
+            Sign(phase.ToString().ToUpperInvariant(), new Vector3(0,5.5f,25.9f));
+            if (phase == Phase.Market)
+            {
+                for (int z = -17; z <= 17; z += 11)
+                {
+                    Block("Market stall counter", new Vector3(-12,.6f,z), new Vector3(4,1.2f,2.1f), steel);
+                    Block("Market stall canopy", new Vector3(-12,3.5f,z), new Vector3(5,.25f,3), amber);
+                    Block("Service kiosk", new Vector3(13,.8f,z), new Vector3(2.4f,1.6f,2), dark);
+                }
+                Sign("INDUSTRIAL MARKET  /  FREIGHT LIFTS", new Vector3(0,4.7f,25.8f));
+            }
+            if (phase is Phase.Naomi or Phase.Gift or Phase.Intel)
+            {
+                for (int z = -14; z < 17; z += 9)
+                {
+                    Block("Copper fabrication table", new Vector3(-10,.65f,z), new Vector3(4,1.3f,2), steel);
+                    Block("Bench power cell", new Vector3(-10,1.65f,z), new Vector3(1,.7f,1), amber);
+                    Block("Tool cabinet", new Vector3(12,1.45f,z), new Vector3(2.4f,2.9f,1.7f), steel);
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    var rack = Block("Hellraizer display " + (i+1), new Vector3(-2+i*2,1.4f,24), new Vector3(1.7f,.28f,.8f), dark);
+                    var grip = new GameObject("Display weapon").transform;
+                    grip.SetParent(district, false);
+                    grip.localPosition = rack.localPosition + Vector3.up*.28f;
+                    grip.localRotation = Quaternion.Euler(0,90,0);
+                    FAHArmoryPresentation.Build(grip, "Hellraizer");
+                }
+            }
+            if (phase is Phase.Guards or Phase.Bots or Phase.Mech)
+            {
+                Block("Freight lift gantry", new Vector3(0,6.9f,18), new Vector3(18,1,6), steel);
+                Block("Lift pillar left", new Vector3(-9,3.4f,18), new Vector3(1.1f,6.8f,1.1f), steel);
+                Block("Lift pillar right", new Vector3(9,3.4f,18), new Vector3(1.1f,6.8f,1.1f), steel);
+                Sign("FREIGHT LOCKDOWN", new Vector3(0,5.8f,15));
+            }
+            if (phase is Phase.Intel)
+            {
+                Sign("EARTH  •  MARS  •  COLONIES", new Vector3(0,4.4f,25.6f));
+                Sign("WATER    FUEL    FOOD    MINERALS", new Vector3(0,3.8f,25.6f));
+            }
+            if (phase == Phase.Launch) Sign("FREIGHT PAD   |   PRESSURE LOCK", new Vector3(0,4.2f,25.6f));
+            if (phase is Phase.Patrol or Phase.PatrolFight or Phase.Landing or Phase.Launch or Phase.Escape)
+            {
+                var fighter = PlayerJet.LoadPrefab();
+                if (fighter)
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var craft = DisplayModel(fighter, "Mars craft " + (i + 1), new Vector3(-11 + i * 11,0,-12), 5f);
+                        craft.transform.localRotation = Quaternion.identity;
+                    }
+            }
+            Physics.SyncTransforms();
+        }
+
+        Material MakeMaterial(string title, Color color, bool glow = false)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = title };
+            material.color = color;
+            if (glow) { material.EnableKeyword("_EMISSION"); material.SetColor("_EmissionColor", color * 2f); }
+            materials.Add(material);
+            return material;
+        }
+
+        static void ApplySurface(Material material, Texture2D albedo, Texture2D normal, float tiling)
+        {
+            if (albedo) { material.SetTexture("_BaseMap",albedo); material.SetTextureScale("_BaseMap",Vector2.one*tiling); }
+            if (normal)
+            {
+                material.SetTexture("_BumpMap",normal);
+                material.SetTextureScale("_BumpMap",Vector2.one*tiling);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            material.SetFloat("_Metallic",.42f);
+            material.SetFloat("_Smoothness",.36f);
+        }
+
+        Transform Block(string title, Vector3 position, Vector3 size, Material material, PrimitiveType shape = PrimitiveType.Cube)
+        {
+            var obj = GameObject.CreatePrimitive(shape);
+            obj.name = title;
+            obj.transform.SetParent(district, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = size;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            return obj.transform;
+        }
+
+        void Sign(string title, Vector3 point)
+        {
+            var obj = new GameObject(title);
+            obj.transform.SetParent(district, false);
+            obj.transform.localPosition = point;
+            var text = obj.AddComponent<TextMesh>();
+            text.text = title; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
+            text.fontSize = 48; text.characterSize = .09f; text.color = Color.cyan;
+        }
+
+        GameObject DisplayModel(GameObject prefab, string title, Vector3 position, float height)
+        {
+            // Retain imported meshes but avoid activating unrelated prefab scripts or colliders.
+            var result = new GameObject(title);
+            result.transform.SetParent(district, false);
+            result.transform.localPosition = position;
+            result.SetActive(false);
+            var model = Instantiate(prefab, result.transform);
+            foreach (var behaviour in model.GetComponentsInChildren<Behaviour>(true)) behaviour.enabled = false;
+            foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            foreach (var body in model.GetComponentsInChildren<Rigidbody>(true))
+            {
+                body.isKinematic = true;
+                body.detectCollisions = false;
+            }
+            model.SetActive(true);
+            result.SetActive(true);
+            MarsInvasion.RepairOutpostMaterials(model, convertedMaterials, materials.Add);
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return result;
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            float scale = height / Mathf.Max(.1f, bounds.size.y);
+            model.transform.localScale *= scale;
+            model.transform.position += (result.transform.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z)) * scale;
+            return result;
+        }
+
+        Transform Actor(string title, Vector3 point, string resource, Material fallback)
+        {
+            var model = string.IsNullOrEmpty(resource) ? null : Resources.Load<GameObject>(resource);
+            Transform body = model ? DisplayModel(model, title, point, 1.8f).transform :
+                Block(title, point + Vector3.up * .9f, new Vector3(.6f,.9f,.6f), fallback, PrimitiveType.Capsule);
+            if (model) AnimateHuman(body, resource);
+            if (title != "Kai" && title != "Maxime") Sign(title, point + Vector3.up * 2.2f);
+            return body;
+        }
+
+        void BuildParty()
+        {
+            kai = Actor("Kai", new Vector3(2,0,-19), "HelixResidents/Gio", cyan);
+            var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
+            max = cast && cast.Mara ? DisplayModel(cast.Mara, "Maxime", new Vector3(-2,0,-19), 1.8f).transform :
+                Actor("Maxime", new Vector3(-2,0,-19), "", cyan);
+            if (cast && cast.Mara) AnimateHuman(max, "Maxime");
+            if (checkpoint.giftReceived)
+            {
+                EquipAlly(kai);
+                EquipAlly(max);
+            }
+        }
+
+        void AnimateHuman(Transform root, string identity)
+        {
+            var model = root.childCount > 0 ? root.GetChild(0).gameObject : root.gameObject;
+            var rig = model.GetComponentInChildren<Animator>(true);
+            if (!rig) rig = model.AddComponent<Animator>();
+            if (!rig.avatar || !rig.avatar.isValid || !rig.avatar.isHuman)
+            {
+                if (!avatars.TryGetValue(identity, out var avatar))
+                {
+                    avatar = HelixResidentDialogue.BuildMakeHumanAvatar(model, model.GetComponentsInChildren<Transform>(true));
+                    avatars[identity] = avatar;
+                }
+                if (avatar && avatar.isValid && avatar.isHuman) rig.avatar = avatar;
+            }
+            if (!rig.isHuman || !rig.avatar || !rig.avatar.isValid) return;
+            rig.enabled = true;
+            var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
+            if (locomotion && locomotion.Idle && locomotion.Walk)
+                root.gameObject.AddComponent<PenalColonyActor>().Bind(rig, locomotion.Idle, locomotion.Walk, null, true);
+            if (identity == "HelixResidents/Gio")
+                FAHPlayerSpacesuit.AttachOpenHelmet(model, new Color(.15f,.26f,.30f), new Color(.26f,.78f,.80f));
+        }
+
+        void EquipAlly(Transform ally)
+        {
+            var rig = ally.GetComponentInChildren<Animator>();
+            if (!rig || !rig.isHuman) return;
+            var hand = rig.GetBoneTransform(HumanBodyBones.RightHand);
+            if (!hand) return;
+            var grip = new GameObject("Hellraizer · ally").transform;
+            grip.SetParent(hand, false);
+            grip.localPosition = new Vector3(.02f,-.04f,.08f);
+            var scale = hand.lossyScale;
+            grip.localScale = new Vector3(1f/Mathf.Max(.001f,Mathf.Abs(scale.x)),1f/Mathf.Max(.001f,Mathf.Abs(scale.y)),1f/Mathf.Max(.001f,Mathf.Abs(scale.z)));
+            FAHArmoryPresentation.Build(grip, "Hellraizer");
+        }
+
+        void SpawnWave(int count, string title, bool flying, bool training = false)
+        {
+            for (int i = 0; i < count; i++)
+                Spawn(title + " " + (i + 1), new Vector3((i % 3 - 1) * 4.5f, flying ? 2f : 0f, 5f + i / 3 * 5f), flying, training, false);
+        }
+
+        void Spawn(string title, Vector3 point, bool flying, bool training, bool heavy)
+        {
+            var obj = new GameObject(title);
+            obj.transform.SetParent(district, false);
+            obj.transform.localPosition = point;
+            var body = GameObject.CreatePrimitive(heavy ? PrimitiveType.Cube : flying ? PrimitiveType.Sphere : PrimitiveType.Capsule);
+            body.name = "Damageable hull";
+            body.transform.SetParent(obj.transform, false);
+            body.transform.localPosition = Vector3.up * (heavy ? 1.6f : .85f);
+            body.transform.localScale = heavy ? new Vector3(3.2f,3.2f,2.5f) : flying ? new Vector3(1.25f, .8f, 1.1f) : new Vector3(.65f,.85f,.65f);
+            body.GetComponent<Renderer>().sharedMaterial = heavy ? amber : training ? cyan : steel;
+            GameObject prefab = null;
+            if (heavy)
+            {
+                var assets = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
+                if (assets) prefab = assets.MarsMech;
+            }
+            else if (flying || training) prefab = Resources.Load<GameObject>("WorldAdditions/invasion-recon-drone");
+            else if (!flying && !training)
+            {
+                var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
+                if (cast) prefab = cast.Guard;
+            }
+            if (prefab)
+            {
+                var visual = DisplayModel(prefab, title + " model", point, heavy ? 3.2f : flying || training ? 1.2f : 1.8f);
+                visual.transform.SetParent(obj.transform, true);
+                if (!heavy && !flying && !training) AnimateHuman(visual.transform, "Guard");
+                if (visual.GetComponentsInChildren<Renderer>().Length > 0) body.GetComponent<Renderer>().enabled = false;
+            }
+            if (heavy)
+            {
+                var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                core.name = "Exposed power core";
+                core.transform.SetParent(obj.transform,false);
+                core.transform.localPosition = new Vector3(0f,1.8f,1.35f);
+                core.transform.localScale = Vector3.one*.55f;
+                core.GetComponent<Renderer>().sharedMaterial = cyan;
+                core.AddComponent<Damageable>();
+            }
+            var hp = obj.AddComponent<Health>();
+            hp.MaxHealth = heavy ? 340f : training ? 24f : 68f;
+            hp.Restore(hp.MaxHealth);
+            body.AddComponent<Damageable>();
+            var hostile = obj.AddComponent<MoonHostile>();
+            hostile.Initialize(this, player, hp, flying, training, heavy, body.transform);
+            hostiles.Add(hostile);
+        }
+
+        internal void Defeated(MoonHostile hostile) => hostiles.Remove(hostile);
+
+        internal void RetryCheckpoint()
+        {
+            if (checkpoint != null) Enter(checkpoint.phase);
+        }
+
+        void Update()
+        {
+            if (checkpoint == null || !player) return;
+            if (modal)
+            {
+                var key = Keyboard.current; var pad = Gamepad.current;
+                if (key?.upArrowKey.wasPressedThisFrame == true || key?.downArrowKey.wasPressedThisFrame == true ||
+                    pad?.dpad.up.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
+                    choice = prompt == null ? 0 : 1 - choice;
+                if (key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true) Choose(choice);
+                else if (flightPaused && (key?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)) Choose(0);
+                return;
+            }
+            if (flyingMission) { UpdateFlight(); return; }
+            if (FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
+            if (!OnMars && district)
+            {
+                if (Vector3.Distance(player.transform.position, LunarOrigin) > 85f)
+                    session.MoveMoonPlayer(LunarOrigin + new Vector3(0,.1f,-21), Quaternion.identity);
+                Follow(kai, 1.8f); Follow(max, -1.8f);
+                if (checkpoint.phase != Phase.Training && Time.time >= allyShotAt)
+                {
+                    allyShotAt = Time.time + 1.4f;
+                    SupportFire(kai);
+                    SupportFire(max);
+                }
+            }
+        }
+
+        void Follow(Transform ally, float side)
+        {
+            if (!ally || player.IsDead) return;
+            Vector3 target = player.transform.position - player.transform.forward * 2.8f + player.transform.right * side;
+            target.y = LunarOrigin.y;
+            var previous = ally.position;
+            if (Vector3.Distance(ally.position, target) > 15f) ally.position = target;
+            else ally.position = Vector3.MoveTowards(ally.position, target, 3.8f * Time.deltaTime);
+            if (ally.TryGetComponent<PenalColonyActor>(out var motion)) motion.SetLocomotion(Vector3.Distance(previous, ally.position) > .02f ? 3f : 0f);
+            var facing = Vector3.ProjectOnPlane(player.transform.position - ally.position, Vector3.up);
+            if (facing.sqrMagnitude > .01f) ally.rotation = Quaternion.LookRotation(facing);
+        }
+
+        void SupportFire(Transform ally)
+        {
+            if (!ally || player.IsDead || !IsCombat(checkpoint.phase)) return;
+            Vector3 start = ally.position + Vector3.up * 1.3f;
+            foreach (var target in hostiles.ToArray())
+            {
+                if (!target || !target.Alive) continue;
+                Vector3 delta = target.AimPoint - start;
+                if (delta.magnitude > 19f || !HellraizerPulse.FirstHit(start, delta.normalized, delta.magnitude + .3f,
+                    ally.gameObject, out var hit) || hit.collider.GetComponentInParent<MoonHostile>() != target) continue;
+                HellraizerPulse.DrawArc(start, hit.point);
+                target.Hit(checkpoint.giftReceived ? 13f : 7f, player.gameObject);
+                break;
+            }
+        }
+
+        void SetLunarPresentation(bool active)
+        {
+            if (active == lunarPresentation || !player || !player.PlayerCamera) return;
+            lunarPresentation = active;
+            var camera = player.PlayerCamera;
+            if (active)
+            {
+                savedFog = RenderSettings.fog;
+                savedClear = camera.clearFlags;
+                savedBackground = camera.backgroundColor;
+                RenderSettings.fog = false;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(.008f,.012f,.026f);
+            }
+            else
+            {
+                RenderSettings.fog = savedFog;
+                camera.clearFlags = savedClear;
+                camera.backgroundColor = savedBackground;
+            }
+        }
+
+        void Say(string line)
+        {
+            subtitle = line;
+            subtitleUntil = Time.unscaledTime + 12;
+            session.Notify(line);
+            PlayNarration(line);
+        }
+
+        void ShowModal(string text, string first, string second = null)
+        {
+            if (!modal) { previousLock = Cursor.lockState; previousCursor = Cursor.visible; }
+            dialogue = text;
+            firstOption = first; prompt = second; choice = 0; modal = true;
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            BeginSceneDialogue(text);
+        }
+
+        string firstOption;
+        void CloseModal()
+        {
+            if (!modal) return;
+            EndSceneDialogue();
+            modal = false; Cursor.lockState = previousLock; Cursor.visible = previousCursor;
+        }
+
+        void Choose(int index)
+        {
+            if (!modal) return;
+            CloseModal();
+            if (flightPaused)
+            {
+                flightPaused = false;
+                if (index == 1) { session.SaveNow(); FreeRoamSession.ReturnToMissionMenu(); }
+                return;
+            }
+            switch (checkpoint.phase)
+            {
+                case Phase.Briefing:
+                    if (index == 1) { Finish(false); return; }
+                    Enter(Phase.Departure); break;
+                case Phase.Patrol:
+                    checkpoint.highAlert = index == 1;
+                    Enter(checkpoint.highAlert ? Phase.PatrolFight : Phase.Landing);
+                    PlayNarration(checkpoint.highAlert ?
+                        "MAXIMUS  We're landing. Clear the approach.\n\nKAI  All right, then. I'll cover your wing." :
+                        "MAXIMUS  Independent salvage crew. We're here to replace a damaged power regulator.\n\nPATROL LEAD  Fine. Dock at the commercial apron. Keep your transponders active.");
+                    break;
+                case Phase.Naomi: Enter(Phase.Gift); break;
+                case Phase.Gift:
+                    if (session.GrantHellraizer(true)) { checkpoint.giftReceived = true; Enter(Phase.Training); }
+                    break;
+                case Phase.Intel:
+                    checkpoint.ledgerReceived = true; Enter(Phase.Guards); break;
+                case Phase.Debrief:
+                    if (checkpoint.ledgerReceived && checkpoint.giftReceived) Finish(true);
+                    break;
+            }
+        }
+
+        void Finish(bool completed)
+        {
+            ClearDistrict();
+            SetLunarPresentation(false);
+            session.EndMoonMission(this, completed);
+            Destroy(this);
+        }
+
+        void ClearDistrict()
+        {
+            StopNarration();
+            StopFlight();
+            dialogueActor = null;
+            hostiles.Clear();
+            if (district) { district.gameObject.SetActive(false); Destroy(district.gameObject); }
+            foreach (var material in materials) if (material) Destroy(material);
+            materials.Clear();
+            convertedMaterials.Clear();
+            district = null; objective = null;
+        }
+
+        void OnDestroy()
+        {
+            CloseModal(); ClearDistrict(); SetLunarPresentation(false); DisposeDialogue();
+            foreach (var avatar in avatars.Values) if (avatar) Destroy(avatar);
+            if (current == this) current = null;
+        }
+
+        void OnGUI()
+        {
+            if (checkpoint == null || !player || FieldTerminal.CapturesInput) return;
+            panelStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 20, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(14,14,10,10) };
+            labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true, normal = { textColor = Color.white } };
+            var objectiveText = checkpoint.phase.ToString();
+            if (flyingMission && !modal) { DrawFlightHud(); DrawFade(); return; }
+            if (IsCombat(checkpoint.phase)) objectiveText += " · " + hostiles.Count + " hostiles remaining";
+            GUI.Box(new Rect(18, 110, 380, 70), "GHOSTS OF THE MOON\n" + objectiveText, panelStyle);
+            if (checkpoint.phase == Phase.Mech)
+            {
+                var mech = hostiles.Find(target => target && target.Heavy);
+                if (mech)
+                    GUI.Box(new Rect(18,240,380,72), "SECURITY MECH  ·  " + Mathf.CeilToInt(mech.HullRatio*100f) + "%\n" +
+                        (mech.Shielded ? "POWER CORE SEALED" : "POWER CORE EXPOSED"), panelStyle);
+            }
+            if (objective && !modal)
+            {
+                float distance = Vector3.Distance(player.transform.position, objective.position);
+                GUI.Label(new Rect(28, 184, 470, 50), objective.name + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
+                Vector3 marker = player.PlayerCamera.WorldToScreenPoint(objective.position + Vector3.up);
+                if (marker.z > 0 && marker.x >= 0 && marker.x <= Screen.width && marker.y >= 0 && marker.y <= Screen.height)
+                    GUI.Label(new Rect(marker.x-21, Screen.height-marker.y-32, 120,36), "◇ " + Mathf.RoundToInt(distance) + " m", labelStyle);
+                else
+                {
+                    Vector3 local = player.transform.InverseTransformPoint(objective.position);
+                    float bearing = Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+                    GUI.Label(new Rect(28,220,470,40), "Objective bearing " + Mathf.RoundToInt(bearing) + "°", labelStyle);
+                }
+            }
+            if (Time.unscaledTime < subtitleUntil)
+                GUI.Box(new Rect(Screen.width*.2f, Screen.height*.83f, Screen.width*.6f, 72), subtitle, panelStyle);
+            if (!modal) { DrawFade(); return; }
+            bool cinematic = dialogueActor && DialogueCloseUp.IsActive && !string.IsNullOrEmpty(spokenLine);
+            float w = Mathf.Min(Screen.width*.85f, 800);
+            float h = cinematic ? Mathf.Min(Screen.height*.36f, 285) : Mathf.Min(Screen.height*.76f, 510);
+            var rect = new Rect((Screen.width-w)/2, cinematic ? Screen.height-h-16f : (Screen.height-h)/2, w, h);
+            GUI.Box(rect, "MISSION 03  /  " + checkpoint.phase.ToString().ToUpperInvariant(), panelStyle);
+            GUI.Label(new Rect(rect.x+24, rect.y+52, w-48, h-166), cinematic ? spokenLine : dialogue, labelStyle);
+            if (GUI.Button(new Rect(rect.x+24,rect.y+h-112,w-48,44), (choice == 0 ? "▶  " : "") + firstOption)) Choose(0);
+            if (prompt != null && GUI.Button(new Rect(rect.x+24,rect.y+h-60,w-48,44), (choice == 1 ? "▶  " : "") + prompt)) Choose(1);
+            DrawFade();
+        }
+
+        void DrawFade()
+        {
+            float opacity = 1f - (Time.unscaledTime - fadeStarted)/.6f;
+            if (opacity <= 0f) return;
+            Color previous = GUI.color;
+            GUI.color = new Color(0,0,0,Mathf.Clamp01(opacity));
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
+    }
+
+    public sealed class MoonHostile : MonoBehaviour
+    {
+        MoonMission mission;
+        PlayerCharacterController player;
+        Health health;
+        bool flying, training;
+        Transform body;
+        float nextShot, exposedUntil;
+        public bool Heavy { get; private set; }
+        internal bool Shielded => health && health.Invincible;
+        internal float HullRatio => health ? health.GetRatio() : 0f;
+        public bool Alive => health && health.CurrentHealth > 0 && gameObject.activeInHierarchy;
+        public Vector3 AimPoint => body.position;
+
+        internal void Initialize(MoonMission owner, PlayerCharacterController target, Health hp, bool air, bool practice, bool heavy, Transform visual)
+        {
+            mission = owner; player = target; health = hp; flying = air; training = practice; Heavy = heavy; body = visual;
+            health.OnDie += OnDefeat;
+            if (heavy) exposedUntil = Time.time + 4f;
+            nextShot = Time.time + 2f + UnityEngine.Random.value;
+        }
+
+        public float Hit(float amount, GameObject source)
+        {
+            float before = health.CurrentHealth;
+            health.TakeDamage(amount, source);
+            return before - health.CurrentHealth;
+        }
+
+        void OnDefeat()
+        {
+            if (mission) mission.Defeated(this);
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+        }
+
+        void Update()
+        {
+            if (!Alive || training || !player || player.IsDead || MoonMission.CapturesInput || FieldTerminal.CapturesInput) return;
+            Vector3 target = player.PlayerCamera.transform.position;
+            Vector3 delta = target - AimPoint;
+            Vector3 flat = Vector3.ProjectOnPlane(delta, Vector3.up);
+            float speed = 0f;
+            if (flat.sqrMagnitude > .01f) transform.rotation = Quaternion.LookRotation(flat);
+            if (flat.magnitude > (Heavy ? 9f : 5f))
+            {
+                Vector3 move = flat.normalized * (Heavy ? 1.6f : 2.8f) * Time.deltaTime;
+                if (!Physics.Raycast(AimPoint, move.normalized, .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    transform.position += move;
+                    speed = Heavy ? 1.6f : 2.8f;
+                }
+            }
+            var motion = GetComponentInChildren<PenalColonyActor>();
+            if (motion) motion.SetLocomotion(speed);
+            if (flying) body.localPosition = new Vector3(0, .85f + Mathf.Sin(Time.time*2 + transform.position.x)*.4f, 0);
+            if (Heavy) health.Invincible = Time.time >= exposedUntil;
+            if (Time.time < nextShot || delta.magnitude > 30f) return;
+            nextShot = Time.time + (Heavy ? 4.5f : 1.8f);
+            if (Heavy) exposedUntil = Time.time + 2.5f;
+            if (!HellraizerPulse.FirstHit(AimPoint, delta.normalized, delta.magnitude + .3f, gameObject, out var hit) ||
+                !hit.collider.transform.IsChildOf(player.transform)) return;
+            HellraizerPulse.DrawArc(AimPoint, hit.point);
+            player.GetComponent<Health>().TakeDamage(Heavy ? 13f : 5f, gameObject);
+        }
+    }
+}

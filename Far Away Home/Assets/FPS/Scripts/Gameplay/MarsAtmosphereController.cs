@@ -52,7 +52,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!Application.isPlaying && !AnimateInEditMode) return;
-            if (Application.isPlaying && OrbitalPrisonWalkthrough.CampaignTransportActive) return;
+            if (Application.isPlaying && (OrbitalPrisonWalkthrough.CampaignTransportActive || MoonMission.AwayFromMars)) return;
             if (Application.isPlaying)
             {
                 if (!captured) CaptureFog();

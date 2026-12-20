@@ -92,6 +92,7 @@ namespace Unity.FPS.Gameplay
             || FarAwayHome.Gameplay.LakeRaceIntroduction.IsActive
             || FarAwayHome.Gameplay.MarsInvasion.CapturesInput
             || FarAwayHome.Gameplay.OrbitalPrisonWalkthrough.NegotiationCapturesInput
+            || FarAwayHome.Gameplay.MoonMission.CapturesInput
             || FarAwayHome.Gameplay.RoseyKissCutscene.IsActive
             || FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive
             || FarAwayHome.Gameplay.PlayerCompanionActivities.IsActive
@@ -172,6 +173,16 @@ namespace Unity.FPS.Gameplay
         {
             m_FireNeedsRelease = true;
             m_FireInputWasHeld = false;
+        }
+
+        internal void RestoreOnFootInput()
+        {
+            if (!m_PlayerCharacterController || InputSystem.actions == null) return;
+            m_FireAction = InputSystem.actions.FindAction("Player/Fire");
+            if (m_FireAction != null && !m_FireAction.enabled) m_FireAction.Enable();
+            m_FireNeedsRelease = m_FireAction != null && m_FireAction.IsPressed();
+            m_FireInputWasHeld = false;
+            if (!mountedControl) mountedControl = null;
         }
 
         public bool GetFireInputDown()

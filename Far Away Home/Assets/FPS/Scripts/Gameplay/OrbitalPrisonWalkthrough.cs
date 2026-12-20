@@ -37,6 +37,11 @@ namespace FarAwayHome.Gameplay
         CarrierViewport rescueViewport;
         GameFlowManager campaignFlow;
         bool oldFreeRoam;
+        bool campaignAttached;
+        bool campaignReleased;
+        bool campaignPlayerEnabled, campaignWeaponEnabled, campaignWeaponView, campaignHudVisible;
+        int campaignWeaponSlot;
+        float campaignFarClip, campaignFov;
         readonly System.Collections.Generic.List<AudioSource> windSources = new();
 
         internal static OrbitalPrisonWalkthrough CampaignPrison { get; private set; }
@@ -136,6 +141,8 @@ namespace FarAwayHome.Gameplay
                 !prison.transform.Find("04 Isolation and Kai") || !SceneManager.SetActiveScene(scene)) return false;
 
             campaignSession = session;
+            campaignAttached = true;
+            campaignReleased = false;
             CampaignPrison = this;
             campaignFlow = FindAnyObjectByType<GameFlowManager>();
             if (campaignFlow)
@@ -153,6 +160,13 @@ namespace FarAwayHome.Gameplay
             input = player.GetComponent<PlayerInputHandler>();
             gameplayHud = GameObject.Find("GameHUD");
             var camera = player.PlayerCamera;
+            campaignPlayerEnabled = player.enabled;
+            campaignWeaponEnabled = weapons && weapons.enabled;
+            campaignWeaponView = weapons && weapons.WeaponCamera && weapons.WeaponCamera.enabled;
+            campaignWeaponSlot = weapons ? weapons.ActiveWeaponIndex : -1;
+            campaignHudVisible = gameplayHud && gameplayHud.activeSelf;
+            campaignFarClip = camera.farClipPlane;
+            campaignFov = camera.fieldOfView;
             oldClearFlags = camera.clearFlags;
             oldBackground = camera.backgroundColor;
             oldSkybox = camera.GetComponent<Skybox>();
@@ -214,7 +228,13 @@ namespace FarAwayHome.Gameplay
 
         internal void ReleaseCampaign()
         {
+            if (!campaignAttached || campaignReleased) return;
+            campaignReleased = true;
             if (CampaignPrison == this) CampaignPrison = null;
+            CloseSecurityTerminal();
+            DialogueCloseUp.End(this);
+            if (activeNegotiation == this) activeNegotiation = null;
+            if (scanning) FinishPrisonFilm();
             if (rescueViewport) rescueViewport.enabled = false;
             if (campaignFlow) campaignFlow.FreeRoam = oldFreeRoam;
             if (ReviewLight) Destroy(ReviewLight.gameObject);
@@ -226,6 +246,20 @@ namespace FarAwayHome.Gameplay
             var view = player.PlayerCamera;
             view.clearFlags = oldClearFlags;
             view.backgroundColor = oldBackground;
+            view.farClipPlane = campaignFarClip;
+            view.fieldOfView = campaignFov;
+            player.enabled = campaignPlayerEnabled;
+            if (motor) motor.enabled = campaignPlayerEnabled;
+            if (gameplayHud) gameplayHud.SetActive(campaignHudVisible);
+            if (weapons)
+            {
+                weapons.enabled = campaignWeaponEnabled;
+                if (weapons.WeaponCamera) weapons.WeaponCamera.enabled = campaignWeaponView;
+                if (campaignWeaponEnabled) weapons.RestoreAfterMissionTransfer(campaignWeaponSlot);
+            }
+            if (input) input.RestoreOnFootInput();
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
             if (oldSkybox)
             {
                 oldSkybox.material = oldSkyMaterial;
@@ -302,7 +336,7 @@ namespace FarAwayHome.Gameplay
             DialogueCloseUp.End(this);
             DisposePrisonEncounters();
             if (CampaignPrison == this) ReleaseCampaign();
-            if (!player) return;
+            if (!player || campaignAttached) return;
             Cursor.lockState = previousLock;
             Cursor.visible = previousCursor;
         }

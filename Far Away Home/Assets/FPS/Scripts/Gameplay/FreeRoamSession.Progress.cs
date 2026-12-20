@@ -34,7 +34,7 @@ namespace FarAwayHome.Gameplay
             requestedPrisonRecruits = 0;
         }
 
-        internal bool CanLaunchOrbitalPrison => ready && !loadingPrison && !PrisonMission && !OpeningInProgress &&
+        internal bool CanLaunchOrbitalPrison => ready && !loadingPrison && !PrisonMission && !MoonMission && !OpeningInProgress &&
             Player && Player.isActiveAndEnabled && !Player.IsDead && !Player.PickupSeat && !Player.IsSwimming &&
             !GenesisLabMission.Active && !MarsInvasion.CapturesInput && !MarsInvasion.IsTravelCarrierWalker(Player);
 
@@ -107,12 +107,14 @@ namespace FarAwayHome.Gameplay
         {
             PlayerPrefs.SetInt(OrbitalPrisonCompleteKey, 1);
             PlayerPrefs.Save();
+            Notify("Mission 02 complete · Speak to Dr. Voss to begin Ghosts of the Moon.");
             SaveNow();
         }
 
         internal void ReturnFromPrisonCarrier()
         {
-            if (!PrisonMission || !PrisonMission.OnRescueCarrier || !PrisonMission.CanLandAtVoss) return;
+            if (loadingPrison || !PrisonMission || !PrisonMission.OnRescueCarrier || !PrisonMission.CanLandAtVoss) return;
+            loadingPrison = true;
             StartCoroutine(LandPrisonRescueOnMars(PrisonMission));
         }
 
@@ -124,7 +126,7 @@ namespace FarAwayHome.Gameplay
             var pad = new Vector3(-168.5f, -13.2f, 60f);
             if (CityStreet.LocalGround(Player.transform, pad, 2f, 4f, out var surface)) pad = surface;
             yield return departure.PlayVossLanding(pad, mars);
-            if (PrisonMission != departure || !Player) yield break;
+            if (PrisonMission != departure || !Player) { loadingPrison = false; yield break; }
             PrisonMission = null;
             SceneManager.SetActiveScene(prisonReturnScene.isLoaded ? prisonReturnScene : gameObject.scene);
             Vector3 arrival = pad + Vector3.left * 10f;
@@ -135,7 +137,8 @@ namespace FarAwayHome.Gameplay
             departure.DisembarkAtVoss(mars, arrival);
             Player.ResetEarthGrounding();
             departure.ReleaseCampaign();
-            if (carrier.isLoaded) SceneManager.UnloadSceneAsync(carrier);
+            if (carrier.isLoaded) yield return SceneManager.UnloadSceneAsync(carrier);
+            loadingPrison = false;
             FinishOrbitalPrison();
         }
 

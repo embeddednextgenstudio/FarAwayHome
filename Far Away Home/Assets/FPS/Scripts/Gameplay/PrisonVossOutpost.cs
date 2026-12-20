@@ -109,7 +109,11 @@ namespace FarAwayHome.Gameplay
                 prompt.localPosition = Vector3.up * 1.35f;
                 input.RegisterContextInteraction(voss, prompt, "Talk to Dr. Voss", 3.5f, 60,
                     () => voss && voss.gameObject.activeInHierarchy,
-                    () => session.Notify("Dr. Voss: Welcome back. I'll review Kai's files. The evacuees can get food and medical care here."),
+                    () =>
+                    {
+                        if (session.CanLaunchMoon) session.LaunchMissionThreeFromProgress();
+                        else session.Notify("Dr. Voss: Welcome back. I'll review Kai's files. The evacuees can get food and medical care here.");
+                    },
                     useOnPress: true);
             }
         }

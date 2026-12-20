@@ -13,8 +13,9 @@ namespace FarAwayHome.Gameplay
         static readonly int[] PrisonHubItems = { 2, 8, 9, 10, 16, 17, 18, 20 };
         bool UsesPrisonMusic => PrisonPreviewMenu ||
             (OrbitalPrisonWalkthrough.CampaignTransportActive && !OrbitalPrisonWalkthrough.CampaignPrison.OnRescueCarrier);
-        int HubItemCount => PrisonPreviewMenu ? PrisonHubItems.Length : HubItems.Length;
-        int HubItemIndex(int index) => PrisonPreviewMenu ? PrisonHubItems[index] : index;
+        static readonly int[] MoonHubItems = { 8, 9, 10, 12, 16, 17, 18 };
+        int HubItemCount => PrisonPreviewMenu ? PrisonHubItems.Length : MoonMission.AwayFromMars ? MoonHubItems.Length : HubItems.Length;
+        int HubItemIndex(int index) => PrisonPreviewMenu ? PrisonHubItems[index] : MoonMission.AwayFromMars ? MoonHubItems[index] : index;
         string HubLabel(int index) => HubItems[HubItemIndex(index)] == "Music"
             ? ((UsesPrisonMusic ? OrbitalPrisonWalkthrough.PrisonMusicEnabled : GameMusic.Enabled) ? "Music · On" : "Music · Off") : HubItems[HubItemIndex(index)];
         static readonly string[] TimeNames = { "Dawn", "Day", "Dusk", "Night" };
@@ -106,7 +107,7 @@ namespace FarAwayHome.Gameplay
                 return true;
             }
             int count=page==Page.Hub ? HubItemCount : page==Page.ContextChoices ? hubChoices.Count :
-                page==Page.TimeOfDay ? TimeNames.Length : page==Page.Progress ? 3 : ControlNames.Length;
+                page==Page.TimeOfDay ? TimeNames.Length : page==Page.Progress ? ProgressCount : ControlNames.Length;
             if(count==0) return true;
             int vertical = (key?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true ? 1 : 0) -
                 (key?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true ? 1 : 0);

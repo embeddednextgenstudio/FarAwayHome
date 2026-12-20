@@ -480,6 +480,37 @@ namespace Unity.FPS.Gameplay
             }
         }
 
+        internal void RestoreAfterMissionTransfer(int fallbackSlot)
+        {
+            CancelWeaponBash();
+            IsAiming = false;
+            m_QueuedWeaponIndex = -1;
+            m_DrawFireBufferedUntil = float.NegativeInfinity;
+            var active = GetActiveWeapon();
+            if (!active && GetWeaponAtSlotIndex(fallbackSlot))
+            {
+                ActiveWeaponIndex = fallbackSlot;
+                active = GetActiveWeapon();
+            }
+            if (!active)
+            {
+                SwitchWeapon(true);
+                return;
+            }
+            for (int i = 0; i < m_WeaponSlots.Length; i++)
+            {
+                var weapon = m_WeaponSlots[i];
+                if (!weapon) continue;
+                weapon.InterruptUse();
+                if (weapon.IsWeaponActive != (weapon == active)) weapon.ShowWeapon(weapon == active);
+            }
+            m_WeaponSwitchState = WeaponSwitchState.Up;
+            m_WeaponSwitchNewWeaponIndex = ActiveWeaponIndex;
+            m_WeaponMainLocalPosition = DefaultWeaponPosition.localPosition;
+            m_InputHandler.RestoreOnFootInput();
+            OnSwitchedToWeapon?.Invoke(active);
+        }
+
         public WeaponController HasWeapon(WeaponController weaponPrefab)
         {
             var catalog = FarAwayHome.Gameplay.CityWeaponCatalog.Current;

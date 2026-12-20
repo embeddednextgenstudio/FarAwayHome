@@ -46,7 +46,11 @@ namespace FarAwayHome.Gameplay
         internal static VehicleIntegrity Attach(GameObject vehicle, float durability, Action onWreck = null,
             bool proxyForWeapons = false, Action onRepair = null)
         {
-            if (vehicle.TryGetComponent<VehicleIntegrity>(out var existing)) return existing;
+            if (vehicle.TryGetComponent<VehicleIntegrity>(out var existing))
+            {
+                if (!existing.hull) existing.Configure(durability, onWreck, proxyForWeapons, onRepair);
+                return existing;
+            }
             var integrity = vehicle.AddComponent<VehicleIntegrity>();
             integrity.Configure(durability, onWreck, proxyForWeapons, onRepair);
             return integrity;
@@ -123,7 +127,7 @@ namespace FarAwayHome.Gameplay
 
         internal void HitObstacle(float speed, Vector3 contact)
         {
-            if (Wrecked || speed < 9f || Time.time < lastCollision + .45f) return;
+            if (!hull || Wrecked || speed < 9f || Time.time < lastCollision + .45f) return;
             lastCollision = Time.time;
             RecordImpact(contact);
             hull.TakeDamage((speed - 8f) * 3.2f, null);

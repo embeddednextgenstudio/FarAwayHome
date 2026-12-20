@@ -35,6 +35,7 @@ namespace FarAwayHome.Gameplay
             public float health, stamina, maxStamina;
             public int equipped = -1;
             public int campaignCheckpoint, orbitalPrisonCheckpoint, orbitalPrisonRecruits;
+            public MoonMission.Checkpoint moon;
             public bool jetpack, recovery, scaledAtlantis;
             public FreeRoamEconomy.State economy;
             public ShipPosterCollection.State posters;
@@ -109,6 +110,7 @@ namespace FarAwayHome.Gameplay
             carrierPreviewRequested = false;
             requestedPrisonCheckpoint = 0;
             requestedPrisonRecruits = 0;
+            moonRequested = false;
             RequestHomecoming(false);
             reopenChapters = false;
         }
@@ -131,6 +133,7 @@ namespace FarAwayHome.Gameplay
             bool shadowsRun = gameObject.scene.name == "Main_Scene" && !Campaign && ShadowsLaunchRequested;
             var armory = CityWeaponCatalog.Current;
             if (armory) WeaponCatalog = new List<WeaponEntry>(armory.Weapons).ToArray();
+            InitializeMoonWeapon();
             if (TryGetComponent<FreeRoamEconomy>(out var economy))
                 economy.InitializeStartingBalance();
             health = Player.GetComponent<Health>();
@@ -193,6 +196,7 @@ namespace FarAwayHome.Gameplay
                 requestedPrisonRecruits = 0;
                 StartCoroutine(LoadOrbitalPrison(prisonCheckpoint, recruitedGuards));
             }
+            else if (!homecomingRun && !Campaign && gameObject.scene.name == "Main_Scene") RestoreMoonMission();
         }
 
         void StartHomecoming(MissionChapter chapter)
@@ -283,6 +287,7 @@ namespace FarAwayHome.Gameplay
             bool returnedToMeridian = homecomingRun && TryGetComponent<MarsInvasion>(out var invasion) &&
                 invasion.TryGetOpeningCheckpoint(out checkpoint, out facing);
             if (Campaign && Campaign.InPrison) Campaign.ResetAtCheckpoint();
+            else if (MoonMission) MoonMission.RetryCheckpoint();
             else if (returnedToMeridian) MovePlayer(checkpoint, facing);
             else MovePlayer(ClinicBed.position,ClinicBed.rotation);
             Player.RestoreFreeRoamVitals(health.MaxHealth,Player.MaxStamina,Player.MaxStamina);
@@ -294,7 +299,7 @@ namespace FarAwayHome.Gameplay
             }
             var economy=GetComponent<FreeRoamEconomy>();
             if(economy) economy.Data.hunger=Mathf.Max(50f,economy.Data.hunger);
-            Notify(returnedToMeridian ? (InNewEden ? "Recovered at the New Eden checkpoint." : "Recovered at the mission checkpoint.")
+            Notify(MoonMission ? "Recovered at the Ghosts of the Moon checkpoint." : returnedToMeridian ? (InNewEden ? "Recovered at the New Eden checkpoint." : "Recovered at the mission checkpoint.")
                 : "You woke up at the clinic.");
             Save();
         }
@@ -464,7 +469,9 @@ namespace FarAwayHome.Gameplay
             if (string.IsNullOrWhiteSpace(raw)) return false;
             try { snapshot = JsonUtility.FromJson<Snapshot>(raw); }
             catch (ArgumentException) { return false; }
-            return snapshot != null && snapshot.version == 1 &&
+            if (snapshot == null || snapshot.version != 1) return false;
+            snapshot.moon = MoonMission.Checkpoint.Restore(snapshot.moon, snapshot.position, snapshot.rotation);
+            return
                 Finite(snapshot.position.x) && Finite(snapshot.position.y) && Finite(snapshot.position.z) &&
                 Finite(snapshot.rotation.x) && Finite(snapshot.rotation.y) &&
                 Finite(snapshot.rotation.z) && Finite(snapshot.rotation.w) &&
@@ -504,7 +511,8 @@ namespace FarAwayHome.Gameplay
                 if (!File.Exists(path)) return "Empty";
                 if (!TryDecode(File.ReadAllText(path), out var snapshot)) return "Unreadable";
                 return File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm:ss") +
-                    (snapshot.orbitalPrisonCheckpoint == PrisonCarrierCheckpoint ? "  ·  Carrier bridge" :
+                    (snapshot.moon != null ? "  ·  Mission 03 · " + snapshot.moon.phase :
+                    snapshot.orbitalPrisonCheckpoint == PrisonCarrierCheckpoint ? "  ·  Carrier bridge" :
                     snapshot.orbitalPrisonCheckpoint == PrisonArrivalCheckpoint ? "  ·  Orbital Prison arrival" :
                     "  ·  Position " + snapshot.position.ToString("F0"));
             }
@@ -651,6 +659,17 @@ namespace FarAwayHome.Gameplay
                 snapshot.recovery = false;
                 if (Player.IsDead) snapshot.health = health.MaxHealth;
             }
+            if (!MoonMission && moonCheckpoint?.IsAccepted == true && !PrisonMission)
+                snapshot.moon = moonCheckpoint;
+            if (MoonMission && MoonMission.SavedCheckpoint?.IsAccepted == true)
+            {
+                snapshot.moon = MoonMission.SavedCheckpoint;
+                snapshot.position = MoonMission.ReturnPosition;
+                snapshot.rotation = MoonMission.ReturnRotation;
+                snapshot.ship = null;
+                snapshot.recovery = false;
+                if (Player.IsDead) snapshot.health = health.MaxHealth;
+            }
             return snapshot;
         }
 
@@ -699,6 +718,7 @@ namespace FarAwayHome.Gameplay
                 : position;
 
             CampaignCheckpoint = saved.campaignCheckpoint;
+            moonCheckpoint = MoonMission.Checkpoint.Restore(saved.moon, saved.position, saved.rotation);
             var armory = CityWeaponCatalog.Current;
             if (armory && saved.economy?.inventory != null)
                 saved.economy.inventory.RemoveAll(item => item == null || armory.IsRetired(item.Item));

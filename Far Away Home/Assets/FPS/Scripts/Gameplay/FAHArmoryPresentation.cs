@@ -7,13 +7,14 @@ namespace FarAwayHome.Gameplay
 {
     public static class FAHArmoryPresentation
     {
-        enum Frame { Carbine, Sidearm, Scattergun, Rail, Support, Launcher, Torch, Breacher, Compression }
+        enum Frame { Carbine, Sidearm, Scattergun, Rail, Support, Launcher, Torch, Breacher, Compression, Hellraizer }
         static readonly Dictionary<(Frame, bool), AudioClip> Clips = new();
         internal static readonly Vector3 HandGrip = new(.009f, -.118f, -.175f);
         static Mesh bevel, bore;
-        static Material ceramic, graphite, metal, compressionCore;
+        static Material ceramic, graphite, metal, compressionCore, hellraizerCore;
         static Frame Select(string name)
         {
+            if (name == "Hellraizer") return Frame.Hellraizer;
             if (name == PinprickCompression.WeaponName) return Frame.Compression;
             name = (name ?? "").ToLowerInvariant();
             if (name.Contains("cinderbreaker") || name.Contains("thunderforge")) return Frame.Breacher;
@@ -164,6 +165,19 @@ namespace FarAwayHome.Gameplay
                         new(.0045f,.038f,.014f), graphite, Quaternion.Euler(-22f,0,0));
             }
 
+            if (frame == Frame.Hellraizer)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Part("Split pulse emitter", new(side*.049f,-.015f,.382f), new(.032f,.054f,.225f), metal);
+                    Part("Ionized conductor", new(side*.049f,.018f,.378f), new(.016f,.013f,.18f), hellraizerCore);
+                    Part("Field terminal", new(side*.065f,-.015f,.492f), new(.029f,.062f,.052f), hellraizerCore,
+                        Quaternion.Euler(0,side*12f,0));
+                }
+                Part("Energy reservoir", new(0,-.015f,.24f), new(.075f,.075f,.16f), hellraizerCore, mesh:bore);
+                return new Vector3(0,-.015f,.53f);
+            }
+
             if (frame == Frame.Compression)
             {
                 Part("Compression emitter", new(0,-.015f,.319f), new(.071f,.071f,.14f), compressionCore, mesh:bore);
@@ -240,6 +254,9 @@ namespace FarAwayHome.Gameplay
             compressionCore = Finish("Pinprick field core", PinprickCompression.PulseColor, .18f, .74f);
             compressionCore.EnableKeyword("_EMISSION");
             compressionCore.SetColor("_EmissionColor", PinprickCompression.PulseColor * .85f);
+            hellraizerCore = Finish("Hellraizer ionized core", new Color(.02f,.75f,1f), .22f,.75f);
+            hellraizerCore.EnableKeyword("_EMISSION");
+            hellraizerCore.SetColor("_EmissionColor", new Color(.02f,.75f,1f)*2f);
             Vector2[] perimeter = { new(-.40f,-.5f),new(.40f,-.5f),new(.5f,-.34f),new(.5f,.34f),
                 new(.40f,.5f),new(-.40f,.5f),new(-.5f,.34f),new(-.5f,-.34f) };
             bevel = Surface("Armory bevel", perimeter, new[] { -.5f,-.38f,.38f,.5f }, new[] { .83f,1f,1f,.83f }, false);

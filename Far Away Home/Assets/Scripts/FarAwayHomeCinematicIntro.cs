@@ -45,7 +45,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     float m_Elapsed;
     bool m_Menu;
     bool m_ModeSelection, m_ChapterMenu, m_EuropaSelected;
-    int ProgressEntries => Chapters.Length + 2;
+    int ProgressEntries => Chapters.Length + 3;
     int m_ChapterIndex;
     FreeRoamSession.MissionChapter m_Chapter;
     static readonly (FreeRoamSession.MissionChapter chapter, string label)[] Chapters =
@@ -290,6 +290,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     {
         if (index == Chapters.Length) { LaunchOrbitalPrison(); return; }
         if (index == Chapters.Length + 1)
+        {
+            if (m_Loading || !FreeRoamSession.MissionThreeUnlocked) return;
+            m_Homecoming = false;
+            m_Chapter = FreeRoamSession.MissionChapter.FullMission;
+            FreeRoamSession.RequestMissionThree();
+            LoadSelectedMode();
+            return;
+        }
+        if (index == Chapters.Length + 2)
         {
             if (m_Loading) return;
             m_Loading = true;
@@ -590,12 +599,16 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         GUI.Label(new Rect(w * .1f, h * .055f, w * .8f, h * .135f), "PROGRESS", m_Prompt);
         for (int i = 0; i < ProgressEntries; i++)
         {
-            var row = new Rect(w * .18f, h * (.17f + .068f * i), w * .64f, h * .059f);
+            var row = new Rect(w * .18f, h * (.17f + .063f * i), w * .64f, h * .059f);
             string label = i < Chapters.Length ? Chapters[i].label : i == Chapters.Length
                 ? FreeRoamSession.MissionTwoUnlocked
                     ? (FreeRoamSession.MissionTwoComplete ? "Replay Mission 02 · Orbital Prison" : "Mission 02 · Orbital Prison")
                     : "Mission 02 · Complete Invasion to unlock"
-                : "Dev Preview · Carrier private-room cutscene";
+                : i == Chapters.Length + 1
+                    ? FreeRoamSession.MissionThreeUnlocked
+                        ? (FreeRoamSession.MissionThreeComplete ? "Replay Mission 03 · Ghosts of the Moon" : "Mission 03 · Ghosts of the Moon")
+                        : "Mission 03 · Complete Mission 02 to unlock"
+                    : "Dev Preview · Carrier private-room cutscene";
             if (MenuButton(row, label, m_Small, i < Chapters.Length ? MenuCyan : MenuAmber, i == m_ChapterIndex))
                 StartChapter(i);
         }

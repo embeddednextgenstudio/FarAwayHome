@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
 using UnityEngine;
@@ -47,6 +47,7 @@ namespace Unity.FPS.UI
 
         PlayerWeaponsManager m_PlayerWeaponsManager;
         WeaponController m_Weapon;
+        bool m_IsHellraizer;
 
         void Awake()
         {
@@ -66,7 +67,9 @@ namespace Unity.FPS.UI
             m_Weapon = weapon;
             WeaponCounterIndex = weaponIndex;
             WeaponImage.sprite = weapon.WeaponIcon;
-            if (!weapon.HasPhysicalBullets)
+            m_IsHellraizer = weapon.ProjectilePrefab is FarAwayHome.Gameplay.HellraizerPulse;
+            if (m_IsHellraizer) { BulletCounter.transform.parent.gameObject.SetActive(true); BulletCounter.text = "\u221e  HEAT"; }
+            else if (!weapon.HasPhysicalBullets)
                 BulletCounter.transform.parent.gameObject.SetActive(false);
             else
                 BulletCounter.text = weapon.GetCarriedPhysicalBullets().ToString();
@@ -83,10 +86,11 @@ namespace Unity.FPS.UI
         void Update()
         {
             float currenFillRatio = m_Weapon.CurrentAmmoRatio;
-            AmmoFillImage.fillAmount = Mathf.Lerp(AmmoFillImage.fillAmount, currenFillRatio,
+            float displayRatio = m_IsHellraizer ? 1f - currenFillRatio : currenFillRatio;
+            AmmoFillImage.fillAmount = Mathf.Lerp(AmmoFillImage.fillAmount, displayRatio,
                 Time.deltaTime * AmmoFillMovementSharpness);
 
-            BulletCounter.text = m_Weapon.GetCarriedPhysicalBullets().ToString();
+            BulletCounter.text = m_IsHellraizer ? "\u221e  HEAT" : m_Weapon.GetCarriedPhysicalBullets().ToString();
 
             bool isActiveWeapon = m_Weapon == m_PlayerWeaponsManager.GetActiveWeapon();
 

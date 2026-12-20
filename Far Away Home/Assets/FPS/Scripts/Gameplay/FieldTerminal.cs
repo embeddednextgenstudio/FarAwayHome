@@ -81,7 +81,7 @@ namespace FarAwayHome.Gameplay
             {
                 if(QueueIncoming(callback,"I will be at your place. Come find me when you are ready."))callback=null;
             }
-            bool blocked=CarrierSuiteShower.CapturesInput||CarrierSuiteConversation.CapturesInput||CarrierSuiteAccess.CapturesInput||Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||MarsInvasion.CapturesInput||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
+            bool blocked=MoonMission.CapturesInput||CarrierSuiteShower.CapturesInput||CarrierSuiteConversation.CapturesInput||CarrierSuiteAccess.CapturesInput||Social.SocialWorld.CapturesInput||RoseyKissCutscene.IsActive||LakeRaceIntroduction.IsActive||MarsInvasion.CapturesInput||PhotoMode.CapturesInput||DialogueCloseUp.IsActive||HomeCompanionComputer.CapturesInput||
                 PlayerCompanionActivities.IsActive||LeisureVenue.IsActive||HomeArcade.IsActive||
                 !Player||!Player.isActiveAndEnabled||Player.IsDead||(!ownsPause && Time.timeScale<=0f);
             if(blocked){if(dictation!=null)CancelVoice();wasVoiceHeld=VoiceHeld;SuspendMessagePortrait();if(IsAllyCallActive)EndAllyCall();if(page!=Page.Closed)SetPage(Page.Closed);return;}
@@ -92,6 +92,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (SquadEquipment.CapturesInput || HandlePlayerHub()) return;
+            if (MoonMission.AwayFromMars && page == Page.Closed) return;
             if (page == Page.Browser && UpdateCommerceBrowser()) return;
             if ((Keyboard.current?.mKey.wasPressedThisFrame == true || Gamepad.current?.startButton.wasPressedThisFrame == true)
                 && (page == Page.Closed || page == Page.Map))

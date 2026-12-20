@@ -274,7 +274,7 @@ namespace FarAwayHome.Gameplay
         float NextClearInterval() { return AverageClearSeconds * Random.Range(.65f,1.35f); }
         internal void SetTimeOfDay(float hour)
         {
-            if (!isActiveAndEnabled || MarsInvasion.OnShadowsEarth || OrbitalPrisonWalkthrough.CampaignTransportActive) return;
+            if (!isActiveAndEnabled || MarsInvasion.OnShadowsEarth || OrbitalPrisonWalkthrough.CampaignTransportActive || MoonMission.AwayFromMars) return;
             TimeOfDay = Mathf.Repeat(hour, 24f);
             UpdateLighting();
         }
@@ -282,7 +282,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!Application.isPlaying) return;
-            if (OrbitalPrisonWalkthrough.CampaignTransportActive)
+            if (OrbitalPrisonWalkthrough.CampaignTransportActive || MoonMission.AwayFromMars)
             {
                 if (!prisonSunSuppressed && Sun) { sunBeforePrison = Sun.enabled; Sun.enabled = false; prisonSunSuppressed = true; }
                 HideLocalDust();
