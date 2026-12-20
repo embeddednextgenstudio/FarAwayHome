@@ -38,10 +38,15 @@ namespace FarAwayHome.Gameplay
             dark = MakeMaterial("Planet surface", phase == Phase.MarsLanding ? new Color(.55f,.19f,.095f) : new Color(.27f,.28f,.29f));
             cyan = MakeMaterial("Landing marker", new Color(.05f,.85f,.95f), true);
             amber = MakeMaterial("Hostile marking", new Color(.95f,.25f,.08f), true);
-            Block(phase == Phase.MarsLanding ? "Mars" : "Moon", new Vector3(0,-510,400), new Vector3(920,920,920), dark, PrimitiveType.Sphere);
-            var earth = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
-            if (phase != Phase.MarsLanding && earth && earth.FreeEarthModel)
-                DisplayModel(earth.FreeEarthModel, "Earth", new Vector3(-260,70,480), 220f);
+            if (phase == Phase.MarsLanding)
+                Block("Mars", new Vector3(0,-510,400), new Vector3(920,920,920), dark, PrimitiveType.Sphere);
+            else
+            {
+                // Real cratered lunar surface under the formation and a properly shaded Earth.
+                stone = LunarRegolith();
+                BuildLunarTerrain(new Vector3(0,-170,300), 2400f, 150, new Vector2(900,0), false, stone, false);
+                MakeEarth(new Vector3(-260,70,480), 220f);
+            }
             var sun = new GameObject("Lunar sunlight").AddComponent<Light>();
             sun.transform.SetParent(district, false);
             sun.transform.rotation = Quaternion.Euler(35,-35,0);
@@ -53,8 +58,7 @@ namespace FarAwayHome.Gameplay
             flightPosition = FlightOrigin;
             shipYaw = shipPitch = flightClock = nextLaser = 0f;
             shipHull = 150f;
-            beacon = Block("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), new Vector3(7,7,7), cyan, PrimitiveType.Sphere);
-            Destroy(beacon.GetComponent<Collider>());
+            beacon = BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
             for (int i = 0; i < (phase == Phase.Escape ? 4 : phase == Phase.PatrolFight ? 3 : 0); i++)
             {
                 float offset = i * 1.9f;
@@ -176,7 +180,7 @@ namespace FarAwayHome.Gameplay
             PositionFlightCamera();
             if (shipHull <= 0f) { RetryCheckpoint(); return; }
             if (interceptors.Count == 0 && Vector3.Distance(beacon.position, flightPosition) < 11f)
-                Enter(checkpoint.phase == Phase.PatrolFight ? Phase.Landing : checkpoint.phase == Phase.Landing ? Phase.Market : checkpoint.phase == Phase.Escape ? Phase.MarsLanding : Phase.Debrief);
+                Enter(checkpoint.phase == Phase.PatrolFight ? Phase.Landing : checkpoint.phase == Phase.Landing ? Phase.Surface : checkpoint.phase == Phase.Escape ? Phase.MarsLanding : Phase.Debrief);
         }
 
         void PositionFlightCamera()

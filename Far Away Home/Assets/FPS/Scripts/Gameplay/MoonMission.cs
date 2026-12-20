@@ -10,7 +10,7 @@ namespace FarAwayHome.Gameplay
     // Runtime-authored lunar district, with the campaign player remaining the sole input owner.
     public sealed partial class MoonMission : MonoBehaviour
     {
-        public enum Phase { Briefing, Patrol, PatrolFight, Landing, Market, Naomi, Gift, Training, Intel, Guards, Bots, Mech, Launch, Escape, Debrief, Departure, MarsLanding }
+        public enum Phase { Briefing, Patrol, PatrolFight, Landing, Market, Naomi, Gift, Training, Intel, Guards, Bots, Mech, Launch, Escape, Debrief, Departure, MarsLanding, Surface }
         [Serializable]
         public sealed class Checkpoint
         {
@@ -38,7 +38,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        static readonly Vector3 LunarOrigin = new(42000f, 450f, 42000f);
+        static readonly Vector3 LunarOrigin = new(42000f, 20450f, 42000f); // 20 km above Mars: nothing of Mars within camera range
         readonly List<MoonHostile> hostiles = new();
         readonly List<Material> materials = new();
         readonly Dictionary<Material, Material> convertedMaterials = new();
@@ -143,6 +143,13 @@ namespace FarAwayHome.Gameplay
                 if (phase == Phase.Patrol)
                     ShowModal("PATROL LEAD  Unknown formation, identify yourselves. State your purpose or turn around.\n\nMAXIME  They have weapons locks. Your call, Maxim.",
                         "Lie — independent salvage crew", "Fight — clear the landing approach");
+                session.SaveNow();
+                return;
+            }
+
+            if (phase is Phase.Surface or Phase.Launch)
+            {
+                BuildLunarSurface(phase == Phase.Launch);
                 session.SaveNow();
                 return;
             }
@@ -280,9 +287,7 @@ namespace FarAwayHome.Gameplay
             Block("External lunar surface", new Vector3(-55,-7,-5), new Vector3(78,12,100), stone);
             for (int i = 0; i < 9; i++)
                 Block("Crater ridge", new Vector3(-42-i*4,-5f,-40+i*10), new Vector3(11 + i%3*3,11,15), stone, PrimitiveType.Sphere);
-            var world = Resources.Load<ShadowsWorldAssets>("ShadowsWorldAssets");
-            if (world && world.FreeEarthModel)
-                DisplayModel(world.FreeEarthModel, "Earth beyond the viewport", new Vector3(-105,16,5), 28f);
+            MakeEarth(new Vector3(-105,16,5), 28f);
             Block("Starboard pressure wall", new Vector3(17,4,0), new Vector3(.8f,9,55), dark);
             Block("Aft pressure wall", new Vector3(0,4,-27), new Vector3(34,9,.8f), dark);
             Block("Forward pressure wall", new Vector3(0,4,27), new Vector3(34,9,.8f), dark);
@@ -568,8 +573,9 @@ namespace FarAwayHome.Gameplay
             if (FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
             if (!OnMars && district)
             {
-                if (Vector3.Distance(player.transform.position, LunarOrigin) > 85f)
-                    session.MoveMoonPlayer(LunarOrigin + new Vector3(0,.1f,-21), Quaternion.identity);
+                bool outdoors = checkpoint.phase is Phase.Surface or Phase.Launch;
+                if (Vector3.Distance(player.transform.position, LunarOrigin) > (outdoors ? 260f : 85f))
+                    session.MoveMoonPlayer(LunarOrigin + new Vector3(0, outdoors ? .3f : .1f, outdoors ? -20f : -21f), Quaternion.identity);
                 Follow(kai, 1.8f); Follow(max, -1.8f);
                 if (checkpoint.phase != Phase.Training && Time.time >= allyShotAt)
                 {
@@ -616,6 +622,13 @@ namespace FarAwayHome.Gameplay
             var camera = player.PlayerCamera;
             if (active)
             {
+                savedAmbientMode = RenderSettings.ambientMode;
+                savedAmbientColor = RenderSettings.ambientLight;
+                savedAmbientKnown = true;
+                savedFarClip = camera.farClipPlane;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(.08f,.085f,.10f);
+                camera.farClipPlane = Mathf.Max(savedFarClip, 3000f);
                 savedFog = RenderSettings.fog;
                 savedClear = camera.clearFlags;
                 savedBackground = camera.backgroundColor;
@@ -625,6 +638,13 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
+                if (savedAmbientKnown)
+                {
+                    RenderSettings.ambientMode = savedAmbientMode;
+                    RenderSettings.ambientLight = savedAmbientColor;
+                    camera.farClipPlane = savedFarClip;
+                    savedAmbientKnown = false;
+                }
                 RenderSettings.fog = savedFog;
                 camera.clearFlags = savedClear;
                 camera.backgroundColor = savedBackground;
