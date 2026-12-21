@@ -241,8 +241,8 @@ namespace FarAwayHome.Gameplay
                 case Phase.Guards:
                 case Phase.Bots:
                 case Phase.Mech:
-                    BeginFreightWave(phase);
                     StartRescue();
+                    BeginFreightWave(phase);
                     break;
                 case Phase.Launch:
                     Say("VOSS  I've received the first transmission. The return route is marked.");
@@ -250,6 +250,89 @@ namespace FarAwayHome.Gameplay
                     break;
             }
             session.SaveNow();
+        }
+
+        readonly Transform[] shutters=new Transform[2];
+        MoonHostile breacher;
+        bool breachPending;
+        float breachTime;
+        Light breachLight;
+
+        void BuildFreightGate()
+        {
+            // A real opening and a short pressure tunnel keep the exit usable after the breach.
+            Block("Blast lintel",new Vector3(0,6.6f,27),new Vector3(34,3.2f,.8f),dark);
+            Block("Freight sill",new Vector3(0,-.5f,31),new Vector3(7,1,8),steel);
+            Block("Lift backstop",new Vector3(0,2.5f,35),new Vector3(7,5,.5f),dark);
+            Sign("KEPLER   /   SURVEY",new Vector3(0,2.4f,34.65f));
+            Block("Exit light",new Vector3(0,2.88f,34.62f),new Vector3(4,.05f,.06f),cyan);
+            Block("Lift ceiling",new Vector3(0,5.25f,31),new Vector3(7,.5f,8),steel);
+            for (int i=0;i<2;i++)
+            {
+                int side=2*i-1;
+                Block("Gate abutment",new Vector3(side*10,2.5f,27),new Vector3(14,5,.8f),dark);
+                Block("Lift side",new Vector3(side*3.25f,2.5f,31),new Vector3(.5f,5,8),steel);
+                Block("Emergency strip",new Vector3(side*2.85f,2.5f,31),new Vector3(.1f,.12f,8),amber);
+                var leaf=Block("Blast shutter",new Vector3(side*1.5f,2.5f,26.35f),new Vector3(3,5,.4f),steel);
+                shutters[i]=leaf;
+                for(int j=0;j<5;j++)
+                    Block("Shutter reinforcement",new Vector3(side*1.5f,.5f+j,26.1f),new Vector3(2.94f,.16f,.16f),
+                        j==2 ? amber : dark).SetParent(leaf,true);
+                Block("Shutter seal",new Vector3(side*.1f,2.5f,26),new Vector3(.12f,5,.12f),amber).SetParent(leaf,true);
+            }
+            breachLight=new GameObject("Gate alarm").AddComponent<Light>();
+            breachLight.transform.SetParent(district,false);
+            breachLight.transform.localPosition=new Vector3(0,3,24);
+            breachLight.type=LightType.Point;
+            breachLight.color=new Color(1,.21f,.035f);
+            breachLight.range=14;
+            breachLight.intensity=0;
+        }
+
+        void UpdateBreach()
+        {
+            float prior=breachTime;
+            breachTime+=Time.deltaTime;
+            float t=breachTime;
+            bool crash=prior<2 && t>=2;
+            if (crash || prior<.45f && t>=.45f || prior<1.28f && t>=1.28f)
+            {
+                Vector3 blast=LunarOrigin+new Vector3(0,2.35f,25.9f);
+                FAHProceduralCombatFX.EmitSparks(blast,Vector3.back,new Color(1,.48f,.1f),crash ? 64 : 18,crash ? 11 : 5);
+                var sound=breachLight.GetComponent<AudioSource>();
+                if (!sound)
+                {
+                    sound=breachLight.gameObject.AddComponent<AudioSource>();
+                    sound.spatialBlend=.75f; sound.minDistance=18; sound.maxDistance=65;
+                }
+                sound.pitch=crash ? .88f : .63f;
+                sound.PlayOneShot(crash ? Resources.Load<AudioClip>("FAHSoundFX/explosion") :
+                    FAHArmoryPresentation.CombatReport(false), crash ? .95f : .7f);
+            }
+            breachLight.intensity=t<2 ? 18+18*Mathf.Sin(t*14) : 180*Mathf.Exp(-4*(t-2));
+            if (crash)
+            {
+                Say("KAI  Two drones! Watch the flanks!");
+                for(int side=-1;side<=1;side+=2)
+                    Spawn("Mech escort",new Vector3(side*2.6f,3.4f,23),true,false,false);
+            }
+            for(int i=0;i<2;i++)
+            {
+                var door=shutters[i];
+                int side=i*2-1;
+                float bend=Mathf.SmoothStep(0,1,(t-2)/.48f);
+                if (crash) foreach(var c in door.GetComponentsInChildren<Collider>()) c.enabled=false;
+                float shake=t<2 ? Mathf.Max(0,1-Mathf.Min(Mathf.Abs(t-.45f),Mathf.Abs(t-1.28f))*4) : 0;
+                door.localPosition=new Vector3(side*(1.5f+3.65f*bend),2.5f-.34f*bend,26.35f-2.55f*bend-.22f*shake);
+                door.localRotation=Quaternion.Euler(9*bend,side*(49*bend+6*shake),side*13*bend);
+            }
+            float approach=Mathf.SmoothStep(31,28.6f,t/2);
+            breacher.transform.localPosition=Vector3.forward*Mathf.Lerp(approach,18,Mathf.Clamp01((t-2)/2.35f));
+            if(t<4.35f)return;
+            breachPending=false;
+            breachLight.intensity=0;
+            breacher.FinishBreach();
+            Say("MAXIME  The core is exposed. Hit it now!");
         }
 
         void BeginFreightWave(Phase phase)
@@ -268,10 +351,13 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
-                Say("MAXIME  Clear the adds and hit the mech's power core during its recovery.");
-                SpawnWave(2, "Mech support bot", true);
-                float z = player.transform.position.z - LunarOrigin.z > 7 ? -12 : 15;
-                Spawn("Security mech", new Vector3(0, 0, z), false, false, true);
+                Say("MAXIME  Get clear of the freight doors!");
+                Spawn("Security mech",new Vector3(0,0,31),false,false,true);
+                breacher=hostiles[hostiles.Count-1];
+                breacher.transform.localRotation=Quaternion.Euler(0,180,0);
+                breacher.BeginBreach();
+                breachTime=0;
+                breachPending=true;
                 Terminal("Rescue Naomi and exit to Kepler", Phase.Survey);
             }
         }
@@ -286,7 +372,8 @@ namespace FarAwayHome.Gameplay
             bool returning = checkpoint.phase == Phase.MarketReturn;
             objective.localPosition = new Vector3(0, 1.2f, returning ? -25.6f : 22);
             if (returning) objective.localRotation = Quaternion.Euler(0,180,0);
-            if (next is Phase.Naomi or Phase.Launch or Phase.Survey)
+            if (next==Phase.Survey) objective.localPosition=new Vector3(0,1.2f,30);
+            if (next is Phase.Naomi or Phase.Launch)
             {
                 var door = Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/Door");
                 if (door)
@@ -329,6 +416,20 @@ namespace FarAwayHome.Gameplay
         void LateUpdate()
         {
             if (!naomiRoot || !naomiRoot.gameObject.activeInHierarchy || !naomiAppearance.Ready) return;
+            if (rescue && armed)
+            {
+                // In-place rifle clips can still move a generated avatar's root between poses.
+                var visual=naomiAppearance.transform;
+                visual.localPosition=Vector3.up*visual.localPosition.y;
+                if (rescueGrip && !naomiDown)
+                {
+                    Vector3 grip=rescueGrip.parent.position;
+                    var aim=rescueAim && rescueAim.Alive ? rescueAim.AimPoint-grip : rescue.forward-Vector3.up*.3f;
+                    var rotation=Quaternion.LookRotation(aim);
+                    rescueGrip.SetPositionAndRotation(grip-rotation*FAHArmoryPresentation.HandGrip,rotation);
+                }
+                return;
+            }
             var rig = naomiRoot.GetComponentInChildren<Animator>();
             if (!rig || !rig.isHuman) return;
             var left = rig.GetBoneTransform(HumanBodyBones.LeftUpperArm);
@@ -337,20 +438,39 @@ namespace FarAwayHome.Gameplay
                 naomiAppearance.transform.Rotate(0,180,0,Space.World);
         }
 
-        Transform rescue;
+        Transform rescue, rescueGrip;
+        MoonHostile rescueAim;
         int rescueHealth;
         bool naomiDown, armed;
-        float nextCoverShot;
-        internal Transform RescueTarget(Vector3 from) => rescue && !naomiDown &&
-            (rescue.position-from).sqrMagnitude < (player.transform.position-from).sqrMagnitude ? rescue : null;
+        InvasionCombatMotion rescueCombat;
+        AudioSource rescueRifle;
+        enum Tactic { Withdraw, Hold, Peek, Burst, Advance }
+        Tactic tactic;
+        float nextCoverShot, tacticUntil;
+        int rounds, volleys, flank;
+        internal Transform RescueTarget(Vector3 from, GameObject shooter)
+        {
+            if (!rescue || naomiDown || (naomiAppearance && !naomiAppearance.Ready)) return null;
+            var delta=rescue.position+Vector3.up*1.35f-from;
+            if (delta.sqrMagnitude>(player.transform.position-from).sqrMagnitude) return null;
+            // Do not let an occluded ally absorb the whole squad's targeting priority.
+            if (HellraizerPulse.FirstHit(from,delta.normalized,delta.magnitude-.05f,shooter,out _)) return null;
+            return rescue;
+        }
 
         void StartRescue()
         {
-            rescue = PlaceNaomi(new Vector3(2,0,-6));
+            rescue = PlaceNaomi(new Vector3(2,0,-7));
+            // Cover points are in freight hall space, while the workshop actor belongs to the session.
+            rescue.SetParent(district,true);
+            flank=1;
+            tactic=Tactic.Withdraw;
+            rounds=volleys=0;
+            nextCoverShot=0;
             rescueHealth = 100;
             input.RegisterContextInteraction(rescue,rescue,"Stabilize Naomi",3.5f,100,
                 () => this && rescue && naomiDown && !player.IsDead && !modal,
-                () => { rescueHealth=100; naomiDown=false; rescue.rotation=Quaternion.identity;
+                () => { rescueHealth=100; naomiDown=false; tactic=Tactic.Withdraw; rescue.rotation=Quaternion.identity;
                     Say("NAOMI  I'm back. Watch the lift!"); },requiresFocus:false,useOnPress:true);
             Say("KAI  Naomi is pinned down at the lift! Get to her and cover the exit.");
         }
@@ -358,29 +478,117 @@ namespace FarAwayHome.Gameplay
         internal void HitNaomi(int amount)
         {
             rescueHealth = Mathf.Max(0,rescueHealth-amount);
+            if (rescueCombat) rescueCombat.Flinch();
+            if (tactic==Tactic.Burst && rounds>0) tactic=Tactic.Withdraw;
             if (rescueHealth>0) return;
             naomiDown=true;
             rescue.rotation=Quaternion.Euler(78,0,0);
             Say("MAXIME  Naomi is down! I'll cover you. Get her back on her feet.");
         }
 
+        bool MoveNaomi(Vector3 goal)
+        {
+            Vector3 delta=goal-rescue.localPosition;
+            if (delta.sqrMagnitude<.015f) return true;
+            Vector3 step=Vector3.ClampMagnitude(delta,Time.deltaTime*4.1f);
+            rescue.localPosition+=step;
+            if (rescueCombat)
+            {
+                var local=rescue.InverseTransformDirection(step);
+                rescueCombat.Step(Mathf.Abs(local.x)>Mathf.Abs(local.z) ?
+                    (local.x>0 ? InvasionCombatMotion.Pose.Right : InvasionCombatMotion.Pose.Left) :
+                    (local.z>0 ? InvasionCombatMotion.Pose.Walk : InvasionCombatMotion.Pose.Back));
+            }
+            return false;
+        }
+
         void UpdateRescue()
         {
             if (naomiDown || naomiAppearance && !naomiAppearance.Ready) return;
-            if (!armed) { EquipAlly(rescue); armed=true; }
-            if (Time.time<nextCoverShot) return;
-            nextCoverShot=Time.time+1.6f;
-            Vector3 muzzle=rescue.position+Vector3.up*1.35f;
-            foreach (var enemy in hostiles.ToArray())
+            if (!armed)
             {
-                if (!enemy || !enemy.Alive) continue;
-                var delta=enemy.AimPoint-muzzle;
-                if (!HellraizerPulse.FirstHit(muzzle,delta.normalized,delta.magnitude+.3f,rescue.gameObject,out var hit)
+                EquipAlly(rescue);
+                var rig=rescue.GetComponentInChildren<Animator>();
+                if (rig)
+                {
+                    // The generated conversation idle faces backward relative to the rifle clips.
+                    if (naomiAppearance) rig.transform.localRotation=Quaternion.identity;
+                    rescueCombat=InvasionCombatMotion.Attach(rescue.gameObject,rig.transform);
+                }
+                rescueRifle=rescue.gameObject.AddComponent<AudioSource>();
+                rescueRifle.spatialBlend=1; rescueRifle.minDistance=5; rescueRifle.maxDistance=40;
+                rescueRifle.clip=FAHArmoryPresentation.CombatReport(true);
+                armed=true;
+            }
+            // Each pair shares a clear lateral lane just behind a container's near edge.
+            Vector3 covered=flank>0 ? new Vector3(6,0,-10.25f) : new Vector3(-5.65f,0,-13.1f);
+            Vector3 corner=flank>0 ? new Vector3(3.35f,0,-10.25f) : new Vector3(-2.95f,0,-13.1f);
+            Vector3 muzzle=rescue.position+Vector3.up*1.35f;
+            MoonHostile target=null;
+            float best=float.MaxValue;
+            foreach (var enemy in hostiles)
+            {
+                if (!enemy || !enemy.Alive || enemy.Shielded) continue;
+                var ray=enemy.AimPoint-muzzle;
+                float score=enemy.Heavy ? 0 : ray.sqrMagnitude;
+                if (score>=best || !HellraizerPulse.FirstHit(muzzle,ray.normalized,ray.magnitude+.3f,rescue.gameObject,out var hit)
                     || hit.collider.GetComponentInParent<MoonHostile>()!=enemy) continue;
-                rescue.rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(delta,Vector3.up));
-                HellraizerPulse.DrawArc(muzzle,hit.point);
-                enemy.Hit(12,player.gameObject);
-                break;
+                target=enemy; best=score;
+            }
+            rescueAim=target;
+            Vector3 forward=target ? Vector3.ProjectOnPlane(target.AimPoint-muzzle,Vector3.up) : Vector3.forward;
+            if (forward.sqrMagnitude>.001f)
+                rescue.rotation=Quaternion.RotateTowards(rescue.rotation,Quaternion.LookRotation(forward),Time.deltaTime*460);
+            if (checkpoint.phase==Phase.Mech && !breachPending && hostiles.Count==0)
+            {
+                // Step out into the central aisle before advancing to the broken gate.
+                if (tactic!=Tactic.Advance && !MoveNaomi(corner)) return;
+                tactic=Tactic.Advance;
+                MoveNaomi(new Vector3(1.9f,0,23));
+                return;
+            }
+            if (breachPending && breachTime<2.1f) tactic=Tactic.Withdraw;
+            switch (tactic)
+            {
+                case Tactic.Withdraw:
+                    if (!MoveNaomi(covered)) return;
+                    tactic=Tactic.Hold;
+                    tacticUntil=Time.time+.75f;
+                    if (rescueCombat && volleys%2==1) rescueCombat.Reload();
+                    return;
+                case Tactic.Hold:
+                    if (Time.time<tacticUntil || hostiles.Count==0) return;
+                    if (volleys==2) { flank=-flank; volleys=0; }
+                    tactic=Tactic.Peek;
+                    return;
+                case Tactic.Peek:
+                    if (!MoveNaomi(corner)) return;
+                    tactic=Tactic.Burst;
+                    tacticUntil=Time.time+1.6f;
+                    rounds=0;
+                    return;
+                case Tactic.Burst:
+                    if (Time.time>=tacticUntil || rounds>=3)
+                    {
+                        volleys++;
+                        tactic=Tactic.Withdraw;
+                        return;
+                    }
+                    if (!target)
+                    {
+                        MoveNaomi(new Vector3(flank*.85f,0,corner.z));
+                        return;
+                    }
+                    if (Time.time<nextCoverShot || Vector3.Dot(rescue.forward,forward.normalized)<.94f) return;
+                    nextCoverShot=Time.time+.28f;
+                    rounds++;
+                    if (rescueCombat) rescueCombat.Fire();
+                    rescueRifle.PlayOneShot(rescueRifle.clip,.38f);
+                    var origin=rescueGrip ? rescueGrip.TransformPoint(new Vector3(0,-.015f,.53f)) : muzzle;
+                    HellraizerPulse.DrawArc(origin,target.AimPoint);
+                    FAHProceduralCombatFX.EmitSparks(origin,forward.normalized,Color.cyan,5,3f,shortFlash:true);
+                    target.Hit(target.Heavy ? 15 : 10,player.gameObject);
+                    return;
             }
         }
 
@@ -473,7 +681,8 @@ namespace FarAwayHome.Gameplay
             AddLunarTraffic(new Vector3(-70,12,0),35,3);
             Block("Starboard pressure wall", new Vector3(17,4,0), new Vector3(.8f,9,55), dark);
             Block("Aft pressure wall", new Vector3(0,4,-27), new Vector3(34,9,.8f), dark);
-            Block("Forward pressure wall", new Vector3(0,4,27), new Vector3(34,9,.8f), dark);
+            if (phase is Phase.Guards or Phase.Bots or Phase.Mech) BuildFreightGate();
+            else Block("Forward pressure wall", new Vector3(0,4,27), new Vector3(34,9,.8f), dark);
             var key = new GameObject("Habitat bounced daylight").AddComponent<Light>();
             key.transform.SetParent(district,false);
             key.type=LightType.Directional;
@@ -737,6 +946,7 @@ namespace FarAwayHome.Gameplay
             var scale = hand.lossyScale;
             grip.localScale = new Vector3(1f/Mathf.Max(.001f,Mathf.Abs(scale.x)),1f/Mathf.Max(.001f,Mathf.Abs(scale.y)),1f/Mathf.Max(.001f,Mathf.Abs(scale.z)));
             FAHArmoryPresentation.Build(grip, "Hellraizer");
+            if (ally==rescue) rescueGrip=grip;
         }
 
         readonly Dictionary<Material,Material> lunarArmor=new();
@@ -854,6 +1064,7 @@ namespace FarAwayHome.Gameplay
             if (!OnMars && district)
             {
                 if (Raid(checkpoint.phase)) UpdateRaid();
+                if (breachPending && !player.IsDead) UpdateBreach();
                 if (rescue && !player.IsDead) UpdateRescue();
                 if (reinforcementAt > 0 && Time.time >= reinforcementAt && !player.IsDead)
                 {
@@ -1090,6 +1301,12 @@ namespace FarAwayHome.Gameplay
             StopFlight();
             dialogueActor = null;
             reinforcementAt = 0f;
+            breachPending=false;
+            breacher=null;
+            rescueCombat=null;
+            rescueGrip=null;
+            rescueAim=null;
+            rescueRifle=null;
             rescue = null; naomiDown = false;
             hostiles.Clear();
             surfaceDoors.Clear();
@@ -1196,8 +1413,6 @@ namespace FarAwayHome.Gameplay
                     if (cargo) DisplayModel(cargo,"Freight cargo",new Vector3(7,2.6f,z+3),1f);
                     Block("Drone charging station",new Vector3(13,1.4f,z),new Vector3(2.4f,2.8f,1.5f),steel);
                 }
-                var gate = Resources.Load<GameObject>("WorldAdditions/AirlockVisuals/Door");
-                if (gate) DisplayModel(gate, "Freight access door", new Vector3(0, 0, 26.4f), 4.8f);
                 if (computer) DisplayModel(computer,"Freight gate controls",new Vector3(3,0,22),1.3f);
             }
         }
@@ -1246,7 +1461,8 @@ namespace FarAwayHome.Gameplay
                 _ => "Investigate Kron's shipments"
             };
             if (flyingMission && !modal) { DrawFlightHud(); DrawFade(); return; }
-            if (naomiDown) objectiveText = "Revive Naomi at the freight lift";
+            if (breachPending) objectiveText="Freight gate breach · Take cover";
+            else if (naomiDown) objectiveText = "Revive Naomi at the freight lift";
             else if (reinforcementAt > 0) objectiveText = "Reinforcements inbound";
             else if (IsCombat(checkpoint.phase) && hostiles.Count > 0) objectiveText += "  [" + hostiles.Count + "]";
             var objRect=ReadableGameText.Objective(Screen.width,Screen.height);
@@ -1269,7 +1485,7 @@ namespace FarAwayHome.Gameplay
                     if (gun.GetCurrentAmmo() == 0) GUI.Label(new Rect(left+14,187,230,34),"Cooling",labelStyle);
                 }
             }
-            if (!modal && rescue)
+            if (!modal && rescue && (naomiDown || hostiles.Count>0 || reinforcementAt>0))
                 GUI.Box(new Rect(18,180,340,44),naomiDown ? "NAOMI   /   MEDICAL ASSIST" : $"NAOMI   /   Suit {rescueHealth}%",labelStyle);
             if (!modal && checkpoint.phase is Phase.Mech or Phase.Power)
             {
@@ -1347,6 +1563,21 @@ namespace FarAwayHome.Gameplay
         int burst;
         readonly RaycastHit[] sight = new RaycastHit[16];
         bool Soldier => !Heavy && !flying && !training;
+        bool entering;
+        internal void BeginBreach()
+        {
+            entering=true;
+            health.Invincible=true;
+        }
+
+        internal void FinishBreach()
+        {
+            entering=false;
+            health.Invincible=false;
+            exposedUntil=Time.time+3;
+            nextShot=Time.time+2.7f;
+        }
+
         public bool Heavy { get; private set; }
         internal bool Shielded => health && health.Invincible;
         internal float HullRatio => health ? health.GetRatio() : 0f;
@@ -1401,8 +1632,8 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!Alive || training || !player || player.IsDead || MoonMission.CapturesInput || FieldTerminal.CapturesInput) return;
-            var defender = mission.RescueTarget(AimPoint);
+            if (entering || !Alive || training || !player || player.IsDead || MoonMission.CapturesInput || FieldTerminal.CapturesInput) return;
+            var defender = mission.RescueTarget(AimPoint,gameObject);
             Vector3 target = defender ? defender.position + Vector3.up*1.25f : player.PlayerCamera.transform.position;
             Vector3 delta = target - AimPoint;
             Vector3 flat = Vector3.ProjectOnPlane(delta, Vector3.up);
@@ -1472,7 +1703,15 @@ namespace FarAwayHome.Gameplay
                 Vector3.Dot(transform.forward,flat.normalized)<.85f)) return;
             nextShot = Time.time + .18f;
             bool contact = HellraizerPulse.FirstHit(AimPoint,delta.normalized,delta.magnitude+(defender ? -.05f : .3f),gameObject,out var hit);
-            if (defender ? contact : !contact || !hit.collider.transform.IsChildOf(player.transform)) return;
+            if (defender && contact)
+            {
+                defender=null;
+                target=player.PlayerCamera.transform.position;
+                delta=target-AimPoint;
+                if (delta.magnitude>30) return;
+                contact=HellraizerPulse.FirstHit(AimPoint,delta.normalized,delta.magnitude+.3f,gameObject,out hit);
+            }
+            if (!defender && (!contact || !hit.collider.transform.IsChildOf(player.transform))) return;
             nextShot = Time.time + (Heavy ? 4.5f : 1.8f);
             if (Soldier)
             {
