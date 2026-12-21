@@ -165,6 +165,20 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        // The arriving controller, landing craft and escorts may already be at the door.
+        // Sample the landscape itself so their roofs cannot become the bottom landing.
+        bool ApproachGrade(Vector3 probe, out float grade)
+        {
+            var top = transform.TransformPoint(probe) + Vector3.up*10;
+            foreach (var hit in Physics.RaycastAll(top,Vector3.down,40,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                if (hit.collider is TerrainCollider || hit.collider.name=="Mars Hills and Mountain Ring")
+                {
+                    grade=hit.point.y;
+                    return true;
+                }
+            return GroundAt(probe,out grade);
+        }
+
         void BuildRamp(Vector3 door)
         {
             Vector3 upper = door + Vector3.back * .10f;
@@ -173,7 +187,7 @@ namespace FarAwayHome.Gameplay
             for (float run = 3f; run <= 24f; run += 1.5f)
             {
                 var probe = upper + Vector3.back * run;
-                if (!GroundAt(probe, out float grade)) continue;
+                if (!ApproachGrade(probe, out float grade)) continue;
                 lower = new Vector3(probe.x, grade - transform.position.y - .045f, probe.z);
                 if ((upper.y - lower.y) / run <= .28f) break;
             }
@@ -184,10 +198,26 @@ namespace FarAwayHome.Gameplay
             var ramp = Box(transform, "Airlock access ramp", middle - pitch * Vector3.up * .16f,
                 new Vector3(3.10f, .32f, length + .04f), ceramic);
             ramp.localRotation = pitch;
-            for (int i = 1; i <= 4; i++)
+            // Continuous ramp collider keeps traversal smooth under the individual treads.
+            int steps = Mathf.CeilToInt((upper.y-lower.y)/.14f);
+            for (int i=0;i<steps;i++)
             {
-                Vector3 top = Vector3.Lerp(lower, upper, i / 5f) - Vector3.up * .20f;
-                if (!GroundAt(top, out float grade)) continue;
+                float run=(upper.z-lower.z)/steps;
+                var tread=Vector3.Lerp(lower,upper,(i+.5f)/steps);
+                var plate=Box(transform,"Airlock stair tread",tread-Vector3.up*.03f,new Vector3(2.94f,.13f,run),frame);
+                plate.GetComponent<Collider>().enabled=false;
+                if (i%3==0)
+                {
+                    var strip=Box(transform,"Stair guide",tread+new Vector3(0,.041f,-run*.43f),
+                        new Vector3(2.82f,.014f,.04f),signal);
+                    strip.GetComponent<Collider>().enabled=false;
+                }
+            }
+            int spans=Mathf.Max(5,Mathf.CeilToInt(length/2.5f));
+            for (int i = 1; i < spans; i++)
+            {
+                Vector3 top = Vector3.Lerp(lower, upper, (float)i/spans) - Vector3.up * .20f;
+                if (!ApproachGrade(top, out float grade)) continue;
                 float depth = transform.position.y + top.y - grade + .12f;
                 if (depth > .22f)
                     Box(transform, "Concrete ramp support", top - Vector3.up * depth * .5f,
@@ -199,7 +229,7 @@ namespace FarAwayHome.Gameplay
             foreach (float side in new[] { -1f, 1f })
             {
                 var rail = Box(transform, "Ramp edge guard", middle + new Vector3(side * 1.47f, 1f, 0f),
-                    new Vector3(.10f, .10f, length * .86f), frame);
+                    new Vector3(.10f, .10f, length * .97f), frame);
                 rail.localRotation = pitch;
             }
         }
