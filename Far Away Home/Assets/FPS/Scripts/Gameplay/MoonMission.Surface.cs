@@ -407,6 +407,75 @@ namespace FarAwayHome.Gameplay
             return (gate, panel);
         }
 
+        static bool Raid(Phase phase) => phase is Phase.Survey or Phase.Uplink or Phase.Power or Phase.Evacuation;
+        static bool Exterior(Phase phase) => Raid(phase) || phase is Phase.Surface or Phase.Launch;
+        static Vector3 RaidPoint(Phase phase) => phase switch
+        {
+            Phase.Survey => HabitatSite(0)+new Vector3(0,1.4f,3.35f),
+            Phase.Uplink => HabitatSite(1)+new Vector3(0,7.4f,-4),
+            Phase.Power => HabitatSite(2)+new Vector3(0,1.4f,3.35f),
+            _ => new Vector3(0,.8f,-11.5f)
+        };
+
+        bool defendersDeployed;
+        void StartRaidLeg(Phase phase)
+        {
+            checkpoint.phase=phase;
+            defendersDeployed=false;
+            if (objective) Destroy(objective.gameObject);
+            var point=RaidPoint(phase);
+            string action=phase switch
+            {
+                Phase.Survey => "Extract signed manifest",
+                Phase.Uplink => "Transmit from Tycho roof",
+                Phase.Power => "Disable Faraday jammer",
+                _ => "Board the formation and launch"
+            };
+            objective=new GameObject(action).transform;
+            objective.SetParent(district,false);
+            objective.localPosition=point;
+            if (phase==Phase.Uplink)
+            {
+                Block("Relay mast",point+new Vector3(0,1,1),new Vector3(.35f,4,.35f),steel);
+                for(int i=0;i<3;i++) Block("Relay band",point+new Vector3(0,2+i*.34f,1),
+                    new Vector3(.85f,.08f,.85f),cyan,PrimitiveType.Cylinder);
+            }
+            SurfaceLight(point+Vector3.up,cyan.color,7,5);
+            Say(phase switch
+            {
+                Phase.Survey => "NAOMI  I'm clear. Kepler has the original. Get inside and pull the signed record.",
+                Phase.Uplink => "VOSS  These are fleet orders. Jet up to Tycho's roof and beam them to Mars.",
+                Phase.Power => "KAI  Faraday is jamming our launch codes. Break the mech line and shut it down!",
+                _ => "MAXIME  Flight controls are back. Race you to the apron."
+            });
+            SetInteraction(action,() =>
+            {
+                if (phase==Phase.Survey) checkpoint.ledgerReceived=true;
+                if (phase==Phase.Evacuation) Enter(Phase.Escape);
+                else StartRaidLeg(phase==Phase.Survey ? Phase.Uplink : phase==Phase.Uplink ? Phase.Power : Phase.Evacuation);
+            },objective,3.6f,()=>defendersDeployed && (phase!=Phase.Uplink || player.transform.position.y>LunarOrigin.y+6));
+            session.SaveNow();
+        }
+
+        void UpdateRaid()
+        {
+            if (defendersDeployed || player.IsDead || !objective ||
+                (objective.position-player.transform.position).sqrMagnitude>48*48) return;
+            defendersDeployed=true;
+            var phase=checkpoint.phase;
+            if (phase==Phase.Evacuation) return;
+            var site=HabitatSite(phase==Phase.Survey ? 0 : phase==Phase.Uplink ? 1 : 2);
+            if (phase==Phase.Power) Spawn("Faraday siege mech",site+new Vector3(0,.05f,-16),false,false,true);
+            for (int i=0;i<(phase==Phase.Uplink ? 4 : 2);i++)
+            {
+                bool air=phase!=Phase.Survey;
+                var p=site+new Vector3((i%2==0 ? -1 : 1)*(5+i),air ? 8.5f : .06f,air ? -10+i*4 : -5);
+                Spawn(air ? "Relay drone" : "Archive rifleman",p,air,false,false);
+            }
+            Say(phase==Phase.Survey ? "KAI  Riflemen inside Kepler!" : phase==Phase.Power ?
+                "MAXIME  Bait the mech into firing. Shoot the core while it cools!" : "KAI  Drones above the array!");
+        }
+
         void BuildLunarSurface(bool departure)
         {
             var (gate,panel) = BuildSurfaceGeometry(departure);

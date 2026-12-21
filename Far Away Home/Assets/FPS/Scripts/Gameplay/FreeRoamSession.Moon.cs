@@ -184,7 +184,7 @@ namespace FarAwayHome.Gameplay
             {
                 PlayerPrefs.SetInt(MoonCompleteKey, 1);
                 PlayerPrefs.Save();
-                Notify("Mission 03 complete · Ghosts of the Moon · Ledger archived.");
+                Notify("Mission 03 complete · Ghosts of the Moon · Dr. Voss joined Engineering.");
             }
             SaveNow();
         }

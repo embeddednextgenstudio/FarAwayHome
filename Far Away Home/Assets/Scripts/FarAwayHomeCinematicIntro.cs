@@ -571,8 +571,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
         if (m_Loading)
         {
-            GUI.Label(new Rect(w * .24f, h * (showTitleLoop ? .78f : .64f), w * .52f, h * .085f),
-                m_MoonReplay ? "PREPARING THE LUNAR LEAD  " + Mathf.RoundToInt(m_LoadProgress*100f) + "%" : "LOADING MARS", m_Prompt);
+            var loading = new GUIStyle(m_Prompt) { alignment = TextAnchor.MiddleCenter, wordWrap = false,
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(w*.03f,h*.05f)),12,38) };
+            float y = h * (showTitleLoop ? .76f : .63f);
+            GUI.Label(new Rect(0,y,w,loading.fontSize*1.65f),
+                (m_MoonReplay ? "LUNAR APPROACH" : "LOADING MARS") + "    " + Mathf.RoundToInt(m_LoadProgress*100f) + "%", loading);
+            Fill(new Rect(w*.32f,y+loading.fontSize*1.8f,w*.36f*Mathf.Clamp01(m_LoadProgress),2),Color.cyan);
             return;
         }
 

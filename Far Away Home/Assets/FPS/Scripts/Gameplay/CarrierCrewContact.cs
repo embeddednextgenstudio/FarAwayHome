@@ -33,10 +33,37 @@ namespace FarAwayHome.Gameplay
                 Board(owner, stores, player, cast, cast.CarrierMara, "Mara Vale", new Vector3(3.15f, .04f, -2.35f), -35f, merchant: true);
             if (cast && operations)
                 Board(owner, operations, player, cast, cast.CarrierAsuna, "Asuna", new Vector3(-1.75f, .04f, .82f), 35f, advisor: true);
+            if (cast && stores && FreeRoamSession.MissionThreeComplete)
+            {
+                Board(owner, stores, player, cast, Resources.Load<GameObject>("HelixResidents/Valentine"),
+                    "Dr. Voss", new Vector3(-3.15f,.04f,-2.35f),35f,advisor:true);
+                var settings=Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options");
+                if (PlayerPrefs.GetInt(NaomiKey)==1 && settings)
+                    Board(owner, stores, player, cast, settings.FemaleModel, "Naomi",
+                        new Vector3(3.15f,.04f,1.35f),-90f);
+            }
             var quarters = ship.Find("Crew Beds");
             if (cast && quarters)
                 Board(owner, quarters, player, cast, cast.CarrierRosey, "Rosey", new Vector3(3.15f, .04f, .92f), 90f);
         }
+
+        internal const string NaomiKey = "FAH.Campaign.GhostsOfTheMoon.NaomiCrew";
+        Avatar doctorRig;
+        internal static HomeUmaCompanion ConfigureNaomi(GameObject model, HomeUmaCompanionSettings settings)
+        {
+            var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
+            if (!model.TryGetComponent<HomeUmaCompanion>(out var appearance))
+                appearance=model.AddComponent<HomeUmaCompanion>();
+            appearance.Configure(settings,cast ? cast.CarrierIdle : null,false,hideUntilReady:true);
+            appearance.Queue(new HomeCompanionDesign
+            {
+                Name="Naomi", UmaSkin=6, UmaHair=1, UmaFace=2, HairColor=0,
+                Outfit=0, Height=.98f, Build=1.04f, ShapeVersion=1
+            },null);
+            return appearance;
+        }
+
+        void OnDestroy() { if (doctorRig) Destroy(doctorRig); }
 
         static void Board(Transform owner, Transform station, PlayerCharacterController player, PenalColonyCast cast, GameObject prefab,
             string person, Vector3 position, float yaw, bool merchant = false, bool advisor = false)
@@ -67,6 +94,14 @@ namespace FarAwayHome.Gameplay
             var source = new GameObject(person);
             source.transform.SetParent(transform, false);
             var model = Instantiate(prefab, source.transform, false);
+            if (person == "Dr. Voss")
+            {
+                doctorRig=HelixResidentDialogue.BuildMakeHumanAvatar(model,model.GetComponentsInChildren<Transform>(true));
+                if (!model.TryGetComponent<Animator>(out var animatorRig)) animatorRig=model.AddComponent<Animator>();
+                animatorRig.avatar=doctorRig;
+                if (doctorRig && doctorRig.isValid && doctorRig.isHuman)
+                    ResortHumanMotion.FitStandingRig(animatorRig,model.transform);
+            }
             if (person == "Rosey")
             {
                 foreach (var part in model.GetComponentsInChildren<Transform>(true))
@@ -113,6 +148,8 @@ namespace FarAwayHome.Gameplay
                 animator.fireEvents = false;
             }
 
+            if (person=="Naomi")
+                ConfigureNaomi(model,Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options"));
             recruitable = source.AddComponent<MeridianRecruitable>();
             recruitable.ManagedByCarrier = true;
             recruitable.ResidentId = person;
@@ -120,7 +157,7 @@ namespace FarAwayHome.Gameplay
             interaction = new GameObject("Crew interaction").transform;
             interaction.SetParent(transform, false);
             interaction.localPosition = Vector3.up * 1.3f;
-            if (advisor)
+            if (advisor && person=="Asuna")
             {
                 voice = interaction.gameObject.AddComponent<AudioSource>();
                 voice.playOnAwake = false;
@@ -132,7 +169,7 @@ namespace FarAwayHome.Gameplay
                 Available, () => FieldTerminal.Instance?.ShowContextChoices(input, options
                     .Where(option => option.Available()).ToList()), useOnPress: true);
 
-            Add(person + " · " + (sells ? "Quartermaster" : advises ? "Advisor" : "Girlfriend"), 65, Talk);
+            Add(person + " · " + (person=="Naomi" ? "Weapons engineer" : person=="Dr. Voss" ? "Tech engineer and advisor" : sells ? "Quartermaster" : advises ? "Advisor" : "Girlfriend"), 65, Talk);
             if (sells)
             {
                 Add("Browse clothing", 64, () => FieldTerminal.Instance?.OpenCarrierClothingShop());
@@ -260,7 +297,11 @@ namespace FarAwayHome.Gameplay
         void Talk()
         {
             Record(SocialAct.Conversation, "Caught up aboard the carrier.");
-            if (advisor)
+            if (displayName=="Naomi")
+                Say("I kept the tool roll you pulled out of the freight lift. Give the Hellraizer a second to cool between bursts and it'll outlast anything Kron throws at us.");
+            else if (displayName=="Dr. Voss")
+                Say("I've isolated a second carrier signal in the ledger. Keep the receiver on while we travel. A few more bearings should give us a fix.");
+            else if (advisor)
             {
                 int advice = nextAdvice++ % 3;
                 string tip = advice switch
