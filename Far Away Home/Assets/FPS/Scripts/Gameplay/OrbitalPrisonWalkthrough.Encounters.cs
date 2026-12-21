@@ -2711,17 +2711,9 @@ namespace FarAwayHome.Gameplay
             }
             bool dialogue = Time.unscaledTime < overheadUntil;
             if (!dialogue && (scanning || Time.unscaledTime >= noticeUntil)) return;
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Clamp(Screen.height / 48, 14, 26),
-                fontStyle = FontStyle.Bold, wordWrap = true
-            };
-            var subtitle = new Rect(width * .12f, height * .832f, width * .76f, height * .096f);
-            string caption = dialogue ? overheadDialogue : prisonNotice;
-            style.normal.textColor = Color.black;
-            GUI.Label(new Rect(subtitle.position + Vector2.one * 1.5f, subtitle.size), caption, style);
-            style.normal.textColor = Color.white;
-            GUI.Label(subtitle, caption, style);
+            if (dialogue) ReadableGameText.DrawSubtitle(overheadDialogue);
+            else ReadableGameText.DrawNotice(prisonNotice,.68f);
+
         }
 
         void DisposePrisonEncounters()

@@ -322,7 +322,7 @@ namespace FarAwayHome.LivingWorld
             {
                 string message = shopPrompt.IsOpen ? "E / X  Browse " + shopPrompt.DisplayName :
                     shopPrompt.DisplayName + " is closed";
-                GUI.Box(new Rect((Screen.width - 360f) * .5f, Screen.height * .64f, 360f, 32f), message);
+                ReadableGameText.DrawNotice(message,.68f);
             }
             else if (HasDialogue)
             {
@@ -342,8 +342,7 @@ namespace FarAwayHome.LivingWorld
             else if (guidePrompt || PromptTarget || civilianPrompt)
             {
                 string label = guidePrompt ? CityDanceHologram.GuideLabel : PromptTarget ? PromptTarget.DisplayLabel : civilianPrompt.DialogueLabel;
-                GUI.Box(new Rect((Screen.width - 275f) * .5f, Screen.height * .64f, 275f, 32f),
-                    "E / X  Talk to " + label);
+                ReadableGameText.DrawNotice("E / X  Talk to " + FAHQuality.Civilian(label),.68f);
             }
         }
     }

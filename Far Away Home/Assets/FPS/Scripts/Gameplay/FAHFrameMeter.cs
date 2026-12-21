@@ -6,6 +6,7 @@ using System.Collections.Generic;
 
 namespace FarAwayHome.Gameplay
 {
+    [DefaultExecutionOrder(32000)]
     public sealed class FAHFrameMeter : MonoBehaviour
     {
         bool show;
@@ -70,7 +71,7 @@ namespace FarAwayHome.Gameplay
             if(FrameTimingManager.GetLatestTimings(1,timing)>0 && timing[0].gpuFrameTime>0)
             {gpu+=timing[0].gpuFrameTime;gpuFrames++;}
             sample.Add(Time.unscaledDeltaTime*1000);
-            drawTotal+=Read(draws);gcTotal+=Read(gc);mainTotal+=Read(main);shadowTotal+=Read(shadows);
+            drawTotal+=Read(draws)>0 ? Read(draws) : UnityEditor.UnityStats.drawCalls;gcTotal+=Read(gc);mainTotal+=Read(main);shadowTotal+=Read(shadows);
             batchTotal+=Read(batches);scriptTotal+=Read(scripts);canvasTotal+=Read(canvas);
             if(sample.Count!=60 && sample.Count!=120) return;
             var sorted=sample.ToArray();
@@ -85,6 +86,7 @@ namespace FarAwayHome.Gameplay
         }
         void OnGUI()
         {
+            ReadableGameText.Flush();
             if(show && Event.current.type==EventType.Repaint)
                 GUI.Box(new Rect(Screen.width-370,48,360,25),label??"Sampling...");
         }

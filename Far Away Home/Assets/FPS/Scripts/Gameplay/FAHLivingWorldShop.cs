@@ -158,7 +158,7 @@ namespace FarAwayHome.LivingWorld
                 target = shop;
                 distance = candidate;
             }
-            if (!target) return;
+            if (!target || distance>85 || FieldTerminal.CapturesInput || DialogueCloseUp.IsActive) return;
 
             Vector3 point = view.WorldToScreenPoint(target.CounterMarker);
             bool behind = point.z <= 0f;
@@ -170,7 +170,7 @@ namespace FarAwayHome.LivingWorld
             var color = GUI.contentColor;
             GUI.contentColor = target.IsOpen ? target.HighlightColor : new Color(1f, .72f, .3f);
             string direction = offLeft ? "< " : offRight ? "> " : "";
-            GUI.Box(new Rect(x - 90f, y - 24f, 180f, 40f),
+            GUI.Box(ReadableGameText.Marker(x,y,180,40,Screen.width,Screen.height),
                 direction + "ARMORY SHOP  " + Mathf.RoundToInt(distance) + " m" +
                 (distance < 12f ? "\n" + target.AttendantName : ""));
             GUI.contentColor = color;

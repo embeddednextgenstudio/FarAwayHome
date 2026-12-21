@@ -1111,7 +1111,8 @@ namespace FarAwayHome.Gameplay
             if (flyingMission && !modal) { DrawFlightHud(); DrawFade(); return; }
             if (reinforcementAt > 0) objectiveText = "Reinforcements inbound";
             else if (IsCombat(checkpoint.phase) && hostiles.Count > 0) objectiveText += " · " + hostiles.Count + " hostiles remaining";
-            if (!modal) GUI.Box(new Rect(18, 110, 380, 70), "GHOSTS OF THE MOON\n" + objectiveText, panelStyle);
+            var objRect=ReadableGameText.Objective(Screen.width,Screen.height);
+            if (!modal) GUI.Box(objRect, "GHOSTS OF THE MOON\n" + objectiveText, panelStyle);
             if (!modal && checkpoint.giftReceived && player.TryGetComponent<PlayerWeaponsManager>(out var weapons))
             {
                 var gun = weapons.GetActiveWeapon();
@@ -1139,22 +1140,20 @@ namespace FarAwayHome.Gameplay
             if (objective && !modal && (!IsCombat(checkpoint.phase) || hostiles.Count == 0 || checkpoint.phase == Phase.Training))
             {
                 float distance = Vector3.Distance(player.transform.position, objective.position);
-                GUI.Label(new Rect(28, 184, 470, 50), objective.name + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
+                GUI.Label(new Rect(28, objRect.yMax+4, 470, 50), objective.name + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
                 Vector3 marker = player.PlayerCamera.WorldToScreenPoint(objective.position + Vector3.up);
                 if (marker.z > 0 && marker.x >= 0 && marker.x <= Screen.width && marker.y >= 0 && marker.y <= Screen.height)
-                    GUI.Label(new Rect(marker.x-12, Screen.height-marker.y-24, 28,36), "◇", labelStyle);
+                    GUI.Label(ReadableGameText.Marker(marker.x, Screen.height-marker.y,28,36,Screen.width,Screen.height), "◇", labelStyle);
                 else
                 {
                     Vector3 local = player.transform.InverseTransformPoint(objective.position);
                     float bearing = Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-                    GUI.Label(new Rect(28,220,470,40), "Objective bearing " + Mathf.RoundToInt(bearing) + "°", labelStyle);
+                    GUI.Label(new Rect(28,objRect.yMax+40,470,40), "Objective bearing " + Mathf.RoundToInt(bearing) + "°", labelStyle);
                 }
             }
             if (!modal && Time.unscaledTime < subtitleUntil)
             {
-                float width = Mathf.Min(920f, Screen.width * .76f);
-                float height = panelStyle.CalcHeight(new GUIContent(subtitle), width) + 6f;
-                GUI.Box(new Rect((Screen.width-width)/2, Screen.height-height-48, width, height), subtitle, panelStyle);
+                ReadableGameText.DrawSubtitle(subtitle);
             }
             if (!modal) { DrawFade(); return; }
             bool cinematic = !string.IsNullOrEmpty(spokenLine) && !flightPaused;

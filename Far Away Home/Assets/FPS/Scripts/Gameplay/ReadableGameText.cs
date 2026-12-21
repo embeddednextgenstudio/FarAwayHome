@@ -6,44 +6,46 @@ namespace FarAwayHome.Gameplay
     {
         static readonly GUIContent Caption = new();
         static readonly GUIContent Speaker = new();
-        static GUIStyle textStyle, speakerStyle, compactStyle;
-        static readonly GUIContent CompactCaption = new();
-        static GUISkin compactSkin;
+        static GUIStyle textStyle, speakerStyle;
         static GUISkin skin;
 
         public static int SubtitleFontSize(float width, float height) =>
             Mathf.RoundToInt(Mathf.Clamp(Mathf.Min(height * .029f, width * .034f), 18f, 42f));
 
+        // Producers submit during repaint. The late HUD shows the highest priority
+        // live request once, independent of the order Unity visits OnGUI methods.
+        struct Request { public string text, speaker; public int priority; }
+        static Request pending;
+        static int submitted=-1;
         public static void DrawSubtitle(string text, string speaker = null, float bottom = .86f) =>
-            DrawCaption(text, speaker, bottom, true);
+            Submit(text,speaker,3);
+        public static void DrawNotice(string text, float top) => Submit(text,null,1);
+        public static void DrawCompactSubtitle(string text, string speaker, float bottom) =>
+            Submit(text,speaker,2);
 
-        public static void DrawNotice(string text, float top) => DrawCaption(text, null, top, false);
-
-        public static void DrawCompactSubtitle(string text, string speaker, float bottom)
+        static void Submit(string text,string speaker,int priority)
         {
-            if (string.IsNullOrWhiteSpace(text) || Event.current.type != EventType.Repaint) return;
-            if (compactStyle == null || compactSkin != GUI.skin)
-            {
-                compactSkin = GUI.skin;
-                compactStyle = new GUIStyle(compactSkin.label)
-                {
-                    alignment = TextAnchor.UpperCenter,
-                    fontStyle = FontStyle.Bold,
-                    wordWrap = true
-                };
-            }
-            var style = compactStyle;
-            style.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .026f), 15, 30);
-            var content = CompactCaption;
-            content.text = string.IsNullOrWhiteSpace(speaker) ? text : speaker + "  ·  " + text;
-            float width = Screen.width * .74f;
-            float height = style.CalcHeight(content, width);
-            var position = new Rect((Screen.width - width) * .5f, Screen.height * bottom - height, width, height + 4f);
-            style.normal.textColor = new Color(0f,0f,0f,.88f);
-            for (int i = -1; i <= 1; i += 2)
-                GUI.Label(new Rect(position.x + i, position.y + 2f, position.width, position.height), content, style);
-            style.normal.textColor = new Color(.97f,.99f,1f);
-            GUI.Label(position, content, style);
+            if (Event.current.type!=EventType.Repaint || string.IsNullOrWhiteSpace(text)) return;
+            if (submitted!=Time.frameCount) { submitted=Time.frameCount; pending=default; }
+            if (priority<=pending.priority) return;
+            pending=new Request{text=text,speaker=FAHQuality.Display(speaker),priority=priority};
+        }
+        internal static void Flush()
+        {
+            if (Event.current.type!=EventType.Repaint || submitted!=Time.frameCount ||
+                pending.priority==0 || FieldTerminal.CapturesInput || PhotoMode.IsActive || CompanionDialogue.Current) return;
+            DrawCaption(pending.text,pending.speaker,pending.priority>1?.91f:.68f,true);
+            pending=default;
+        }
+
+        public static Rect Objective(int w,int h) => new Rect(18,Mathf.Clamp(h*.11f,58,110),Mathf.Min(380,w*.40f),70);
+        public static Rect Marker(float x,float y,float width,float height,int w,int h)
+        {
+            float left=Mathf.Clamp(x-width/2,10,Mathf.Max(10,w-width-10));
+            float top=Mathf.Clamp(y-height/2,60,Mathf.Max(60,h*.64f-height));
+            var obj=Objective(w,h);
+            if(left<obj.xMax+10 && top<obj.yMax+92) left=obj.xMax+10;
+            return new Rect(Mathf.Min(left,w-width-10),top,width,height);
         }
 
         static void DrawCaption(string text, string speaker, float anchor, bool subtitle)
