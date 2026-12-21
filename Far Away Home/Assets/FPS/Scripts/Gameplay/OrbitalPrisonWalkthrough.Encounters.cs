@@ -1778,7 +1778,7 @@ namespace FarAwayHome.Gameplay
             {
                 if (!actor || actor == kai) continue;
                 float side = berth % 2 == 0 ? -1f : 1f;
-                PlacePrisonSurvivor(actor, survivors, helm, new Vector3(side * 4f, -.10f, -.1f - (berth / 2) * 1.05f));
+                PlacePrisonSurvivor(actor, survivors, helm, new Vector3(side * 3.35f, -.10f, -.1f - (berth / 2) * 1.05f));
                 berth++;
             }
             PlacePrisonSurvivor(kai, survivors, helm, new Vector3(-.8f, -.10f, -.9f));

@@ -49,6 +49,7 @@ namespace FarAwayHome.Gameplay
 
         internal const string NaomiKey = "FAH.Campaign.GhostsOfTheMoon.NaomiCrew";
         Avatar doctorRig;
+        readonly List<Object> uniformAssets=new();
         internal static HomeUmaCompanion ConfigureNaomi(GameObject model, HomeUmaCompanionSettings settings)
         {
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
@@ -63,7 +64,11 @@ namespace FarAwayHome.Gameplay
             return appearance;
         }
 
-        void OnDestroy() { if (doctorRig) Destroy(doctorRig); }
+        void OnDestroy()
+        {
+            if (doctorRig) Destroy(doctorRig);
+            foreach (var asset in uniformAssets) if (asset) Destroy(asset);
+        }
 
         static void Board(Transform owner, Transform station, PlayerCharacterController player, PenalColonyCast cast, GameObject prefab,
             string person, Vector3 position, float yaw, bool merchant = false, bool advisor = false)
@@ -96,11 +101,13 @@ namespace FarAwayHome.Gameplay
             var model = Instantiate(prefab, source.transform, false);
             if (person == "Dr. Voss")
             {
+                model.transform.localPosition=Vector3.zero;
                 doctorRig=HelixResidentDialogue.BuildMakeHumanAvatar(model,model.GetComponentsInChildren<Transform>(true));
                 if (!model.TryGetComponent<Animator>(out var animatorRig)) animatorRig=model.AddComponent<Animator>();
                 animatorRig.avatar=doctorRig;
                 if (doctorRig && doctorRig.isValid && doctorRig.isHuman)
                     ResortHumanMotion.FitStandingRig(animatorRig,model.transform);
+                VossResearchFacility.FitUniform(source.transform,uniformAssets);
             }
             if (person == "Rosey")
             {
@@ -132,7 +139,11 @@ namespace FarAwayHome.Gameplay
                 }
                 RestoreRoseyHair(model, cast);
             }
-            foreach (var behaviour in model.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
+            foreach (var behaviour in model.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (person=="Naomi" && behaviour.GetType().Namespace?.StartsWith("UMA")==true) continue;
+                behaviour.enabled=false;
+            }
             foreach (var agent in model.GetComponentsInChildren<NavMeshAgent>(true)) agent.enabled = false;
             foreach (var listener in model.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
             foreach (var camera in model.GetComponentsInChildren<Camera>(true)) camera.enabled = false;
@@ -236,6 +247,8 @@ namespace FarAwayHome.Gameplay
             Vector3 position = Following ? follower.transform.position : transform.position;
             interaction.position = position + Vector3.up * 1.3f;
             var economy = FreeRoamEconomy.Instance;
+            if (displayName=="Naomi" && !Following && recruitable.gameObject.activeSelf &&
+                recruitable.GetComponentInChildren<HomeUmaCompanion>() is { Ready:false }) return;
             if (!restoreAttempted && traveler && economy && (economy.Data.carrierRecruits?.Contains(displayName) ?? false))
             {
                 if (TryPrepareRecruit())

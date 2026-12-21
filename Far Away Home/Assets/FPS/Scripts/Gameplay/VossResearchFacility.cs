@@ -372,14 +372,14 @@ namespace FarAwayHome.Gameplay
             return material;
         }
 
-        internal void DressVoss(Transform actor)
+        internal static void FitUniform(Transform actor,List<Object> owned)
         {
-            foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
+            foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (!renderer.name.Contains("casualsuit", System.StringComparison.OrdinalIgnoreCase) || !renderer.sharedMaterial)
                     continue;
-                var ivory = UniformMaterial(renderer.sharedMaterial, "Voss research jacket", new Color(.91f, .90f, .80f));
-                var navy = UniformMaterial(renderer.sharedMaterial, "Voss field trousers", new Color(.055f, .12f, .17f));
+                var ivory = UniformMaterial(owned,renderer.sharedMaterial, "Voss research jacket", new Color(.91f, .90f, .80f));
+                var navy = UniformMaterial(owned,renderer.sharedMaterial, "Voss field trousers", new Color(.055f, .12f, .17f));
                 var mesh = renderer.sharedMesh;
                 if (!mesh || !mesh.isReadable || mesh.subMeshCount != 1)
                 {
@@ -408,6 +408,11 @@ namespace FarAwayHome.Gameplay
                 renderer.sharedMesh = fitted;
                 renderer.sharedMaterials = new[] { ivory, navy };
             }
+        }
+
+        internal void DressVoss(Transform actor)
+        {
+            FitUniform(actor,owned);
             var animator = actor.GetComponentInChildren<Animator>();
             if (!animator || !animator.isHuman) return;
             var chest = animator.GetBoneTransform(HumanBodyBones.Chest);
@@ -420,7 +425,7 @@ namespace FarAwayHome.Gameplay
             badge.SetParent(chest, true);
         }
 
-        Material UniformMaterial(Material source, string title, Color color)
+        static Material UniformMaterial(List<Object> owned, Material source, string title, Color color)
         {
             var material = new Material(source) { name = title };
             foreach (string property in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
