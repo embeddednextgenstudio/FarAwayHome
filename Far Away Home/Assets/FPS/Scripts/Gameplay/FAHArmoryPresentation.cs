@@ -203,10 +203,10 @@ namespace FarAwayHome.Gameplay
                 Part("Receiver pin",new(x*.65f,.005f,-.156f),new(.017f,.017f,.006f),metal,
                     Quaternion.Euler(0,90,0),bore);
             }
-            Part("Cell gauge",new(0,.025f,-.213f),new(width*.82f,.035f,.009f),graphite);
+            Part("Cell gauge",new(0,.058f,-.098f),new(width*.82f,.008f,.026f),graphite);
             for (int i=0;i<6;i++)
-                Part("Charge "+i,new((i-2.5f)*width*.115f,.025f,-.219f),
-                    new(width*.075f,.016f,.003f),energy);
+                Part("Charge "+i,new((i-2.5f)*width*.115f,.063f,-.098f),
+                    new(width*.075f,.003f,.016f),energy);
             if (frame is Frame.Carbine or Frame.Hellraizer or Frame.Sidearm)
             {
                 for (int side=-1;side<=1;side+=2)
