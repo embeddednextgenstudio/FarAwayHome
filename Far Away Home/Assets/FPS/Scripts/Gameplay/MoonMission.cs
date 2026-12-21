@@ -183,7 +183,7 @@ namespace FarAwayHome.Gameplay
 
             if (Raid(phase))
             {
-                BuildSurfaceGeometry(true);
+                (raidGate,raidPanel)=BuildSurfaceGeometry(true);
                 Vector3 start = phase switch
                 {
                     Phase.Survey => new Vector3(0,0,109),
@@ -1093,6 +1093,7 @@ namespace FarAwayHome.Gameplay
             rescue = null; naomiDown = false;
             hostiles.Clear();
             surfaceDoors.Clear();
+            raidGate=raidPanel=null;
             cyclingGate = false;
             moonProjection = null;
             foreach (var mesh in terrainMeshes) if (mesh) Destroy(mesh);
@@ -1274,14 +1275,21 @@ namespace FarAwayHome.Gameplay
             {
                 var mech = hostiles.Find(target => target && target.Heavy);
                 if (mech)
-                    GUI.Box(new Rect(18,240,380,72), "SECURITY MECH  ·  " + Mathf.CeilToInt(mech.HullRatio*100f) + "%\n" +
+                    GUI.Box(new Rect(18,naomiDown ? 270 : 240,380,72), "SECURITY MECH  ·  " + Mathf.CeilToInt(mech.HullRatio*100f) + "%\n" +
                         (mech.Shielded ? "POWER CORE SEALED" : "POWER CORE EXPOSED"), panelStyle);
             }
-            if (naomiDown && !modal) GUI.Label(new Rect(20,215,420,42),$"Naomi  /  {Vector3.Distance(player.transform.position,rescue.position):F0} m  ·  E to revive",labelStyle);
-            if (objective && !modal && !naomiDown && (!IsCombat(checkpoint.phase) || hostiles.Count == 0 || checkpoint.phase == Phase.Training))
+            if (naomiDown && !modal)
+            {
+                string key=input.BindingName(UnifiedControl.Interact,input.UsesGamepad);
+                GUI.Label(new Rect(20,215,420,42),$"Naomi  /  {Vector3.Distance(player.transform.position,rescue.position):F0} m  ·  {key} to revive",labelStyle);
+                var point=player.PlayerCamera.WorldToScreenPoint(rescue.position+Vector3.up);
+                if (point.z>0) GUI.Label(new Rect(point.x-12,Screen.height-point.y-16,40,36),"✚",labelStyle);
+            }
+            if (objective && !modal && !naomiDown && (Raid(checkpoint.phase) || !IsCombat(checkpoint.phase) || hostiles.Count == 0 || checkpoint.phase == Phase.Training))
             {
                 float distance = Vector3.Distance(player.transform.position, objective.position);
-                GUI.Label(new Rect(28, objRect.yMax+4, 470, 50), objective.name + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
+                string label=Raid(checkpoint.phase) && hostiles.Count>0 ? "Clear the perimeter" : objective.name;
+                GUI.Label(new Rect(28, objRect.yMax+4, 470, 50), label + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
                 Vector3 marker = player.PlayerCamera.WorldToScreenPoint(objective.position + Vector3.up);
                 if (marker.z > 0 && marker.x >= 0 && marker.x <= Screen.width && marker.y >= 0 && marker.y <= Screen.height)
                     GUI.Label(ReadableGameText.Marker(marker.x, Screen.height-marker.y,28,36,Screen.width,Screen.height), "◇", labelStyle);

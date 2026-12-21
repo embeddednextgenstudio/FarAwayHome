@@ -417,11 +417,14 @@ namespace FarAwayHome.Gameplay
             _ => new Vector3(0,.8f,-11.5f)
         };
 
+        Transform raidGate, raidPanel;
         bool defendersDeployed;
         void StartRaidLeg(Phase phase)
         {
             checkpoint.phase=phase;
-            defendersDeployed=false;
+            defendersDeployed=phase==Phase.Evacuation;
+            if (phase==Phase.Evacuation && raidGate && raidPanel)
+                SetInteraction("Cycle the pressure gate",()=>StartCoroutine(CycleGate(raidGate)),raidPanel,7f,()=>!cyclingGate);
             if (objective) Destroy(objective.gameObject);
             var point=RaidPoint(phase);
             string action=phase switch
@@ -599,7 +602,7 @@ namespace FarAwayHome.Gameplay
                 yield return null;
             }
             if (gate && cyclingGate && !player.IsDead && gate.gameObject.activeInHierarchy)
-                Enter(checkpoint.phase == Phase.Launch ? Phase.MarketReturn : Phase.Market);
+                Enter(checkpoint.phase is Phase.Launch or Phase.Evacuation ? Phase.MarketReturn : Phase.Market);
             cyclingGate = false;
         }
 
