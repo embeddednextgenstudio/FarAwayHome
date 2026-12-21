@@ -308,7 +308,9 @@ namespace FarAwayHome.Gameplay
 
         void UpdateFlightCinematic(bool skip)
         {
-            cinematicTime += Time.deltaTime;
+            // Do not strand an approach when the gameplay clock is slowed.
+            if (Time.timeScale<=0 && !skip) return;
+            cinematicTime += Mathf.Min(.15f,Time.unscaledDeltaTime);
             float duration = flightLanding ? 5.6f : 4.5f;
             float t = skip ? 1f : Mathf.Clamp01(cinematicTime/duration);
             float eased = Mathf.SmoothStep(0f,1f,t);

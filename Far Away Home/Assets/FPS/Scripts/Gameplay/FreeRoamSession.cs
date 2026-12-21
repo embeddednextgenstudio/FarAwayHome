@@ -892,8 +892,22 @@ namespace FarAwayHome.Gameplay
             if (PhotoMode.IsActive) return;
             if (FieldTerminal.Instance) FieldTerminal.Instance.DrawMountedMap();
             if (FieldTerminal.CapturesInput) return;
-            if(Time.unscaledTime<messageUntil)
-                GUI.Box(new Rect((Screen.width-400f)*.5f,Screen.height-100f,400f,36f),message);
+            if(Time.unscaledTime<messageUntil) ReadableGameText.DrawNotice(message,.68f);
+            else if (ready && !resetting && !MoonMission && !PrisonMission && !homecomingRun && !Campaign &&
+                     playTime<3600 && Time.timeScale>0 && !DialogueCloseUp.IsActive && !CompanionDialogue.Current)
+            {
+                string hint = (int)playTime switch
+                {
+                    >= 10 and < 17 => "Move with WASD or the left stick. Use the displayed button to interact.",
+                    >= 60 and < 67 => "Field Command → Map & missions shows your next objective.",
+                    >= 240 and < 248 => "Optional · Open Trails in Field Command to post discoveries from your journey.",
+                    >= 600 and < 608 => "Optional · Visit the dock to fish or explore Europa’s reef and fill the field guide.",
+                    >= 1400 and < 1408 => "Optional · Call your fighter from open ground to explore beyond Mars.",
+                    >= 3000 and < 3008 => "Progress replays unlocked missions. Use Save & Load to preserve a separate slot.",
+                    _ => null
+                };
+                if(hint!=null) ReadableGameText.DrawNotice(hint,.68f);
+            }
             if(!ready || resetting || Campaign || homecomingRun || Time.timeScale>0f || Cursor.lockState==CursorLockMode.Locked)
             {
                 confirmReset=false;

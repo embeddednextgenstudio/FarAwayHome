@@ -300,7 +300,7 @@ namespace Unity.FPS.Gameplay
             {
                 nextBodyCollisionScan=Time.time+1f;
                 nearbyBodies.Clear();
-                foreach(var animator in FindObjectsByType<Animator>(FindObjectsSortMode.None))
+                foreach(var animator in FindObjectsByType<Animator>())
                     if(animator && animator.isHuman && !animator.transform.IsChildOf(transform) &&
                         (animator.transform.position-transform.position).sqrMagnitude<35f*35f)
                         nearbyBodies.Add(animator);

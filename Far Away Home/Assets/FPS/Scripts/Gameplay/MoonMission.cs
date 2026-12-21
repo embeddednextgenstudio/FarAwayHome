@@ -1228,10 +1228,20 @@ namespace FarAwayHome.Gameplay
             Vector3 flat = Vector3.ProjectOnPlane(delta, Vector3.up);
             float speed = 0f;
             if (flat.sqrMagnitude > .01f) transform.rotation = Quaternion.LookRotation(flat);
+            bool blocked = Physics.Raycast(AimPoint,flat.normalized,.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             if (flat.magnitude > (Heavy ? 9f : 5f))
             {
                 Vector3 move = flat.normalized * (Heavy ? 1.6f : 2.8f) * Time.deltaTime;
-                if (!Physics.Raycast(AimPoint, move.normalized, .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (blocked && !Heavy && !flying)
+                {
+                    // Try both sides of cover without crossing an obstruction or walking off a ledge.
+                    var side=Vector3.Cross(Vector3.up,flat.normalized);
+                    if (Physics.Raycast(AimPoint,side,1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) side=-side;
+                    blocked=Physics.Raycast(AimPoint,side,1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
+                        !Physics.Raycast(AimPoint+side,Vector3.down,3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                    move=side*move.magnitude;
+                }
+                if (!blocked)
                 {
                     transform.position += move;
                     speed = Heavy ? 1.6f : 2.8f;
@@ -1251,10 +1261,11 @@ namespace FarAwayHome.Gameplay
                 if (powerCore) powerCore.localScale = Vector3.one*(health.Invincible ? .42f : .65f);
             }
             if (Time.time < nextShot || delta.magnitude > 30f) return;
-            nextShot = Time.time + (Heavy ? 4.5f : 1.8f);
-            if (Heavy) exposedUntil = Time.time + 2.5f;
+            nextShot = Time.time + .18f;
             if (!HellraizerPulse.FirstHit(AimPoint, delta.normalized, delta.magnitude + .3f, gameObject, out var hit) ||
                 !hit.collider.transform.IsChildOf(player.transform)) return;
+            nextShot = Time.time + (Heavy ? 4.5f : 1.8f);
+            if (Heavy) exposedUntil = Time.time + 2.5f;
             HellraizerPulse.DrawArc(AimPoint, hit.point);
             player.GetComponent<Health>().TakeDamage(Heavy ? 13f : 5f, gameObject);
         }
