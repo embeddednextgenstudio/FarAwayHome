@@ -11,7 +11,7 @@ namespace FarAwayHome.Gameplay
         static readonly Dictionary<(Frame, bool), AudioClip> Clips = new();
         internal static readonly Vector3 HandGrip = new(.009f, -.118f, -.175f);
         static Mesh bevel, bore;
-        static Material ceramic, graphite, metal, compressionCore, hellraizerCore;
+        static Material ceramic, graphite, metal, compressionCore, hellraizerCore, copper, ember;
         static Frame Select(string name)
         {
             if (name == "Hellraizer") return Frame.Hellraizer;
@@ -48,6 +48,16 @@ namespace FarAwayHome.Gameplay
             _ => source
         };
 
+        internal static float Impulse(string name) => Select(name) switch
+        {
+            Frame.Rail or Frame.Breacher => 1.65f,
+            Frame.Launcher or Frame.Scattergun => 1.36f,
+            Frame.Sidearm or Frame.Support => .74f,
+            Frame.Torch => .28f,
+            Frame.Hellraizer => 1.18f,
+            _ => 1f
+        };
+
         internal static void ApplyAudio(WeaponController weapon)
         {
             weapon.WeaponName = DisplayName(weapon.WeaponName);
@@ -55,6 +65,7 @@ namespace FarAwayHome.Gameplay
             if (weapon.UseContinuousShootSound) return;
             if (weapon.ShotVariations == null || weapon.ShotVariations.Length == 0)
                 weapon.ShootSfx = Clip(frame, false);
+            else weapon.ShotLayer = Clip(frame,false);
             weapon.ChangeWeaponSfx = Clip(frame, true);
         }
 
@@ -65,10 +76,10 @@ namespace FarAwayHome.Gameplay
         {
             var key = (frame, handling);
             if (Clips.TryGetValue(key, out var existing) && existing) return existing;
-            const int rate = 24000;
+            const int rate = 44100;
             int kind = (int)frame;
             float mass = frame is Frame.Breacher ? 1.65f : frame is Frame.Scattergun or Frame.Rail or Frame.Launcher ? 1.22f : frame == Frame.Sidearm ? .75f : 1f;
-            var samples = new float[(int)(rate * (handling ? .17f : .44f))];
+            var samples = new float[(int)(rate * (handling ? .22f : .68f))];
             var random = new System.Random(8103 + kind * 659 + (handling ? 521 : 0));
             float slow = 0f, fast = 0f, phase = 0f;
             for (int i = 0; i < samples.Length; i++)
@@ -90,6 +101,19 @@ namespace FarAwayHome.Gameplay
                 if (frame == Frame.Compression && !handling)
                     sound = Mathf.Sin(2f * Mathf.PI * (470f * t + 42f * (1f - Mathf.Exp(-t * 24f)))) *
                         .65f * Mathf.Exp(-t * 12f) + fast * .42f * decay;
+                if (!handling)
+                {
+                    // Independent transient, descending field tone, capacitor discharge and late reflections.
+                    float sweep = frame switch { Frame.Rail=>1830, Frame.Hellraizer=>1230, Frame.Support=>440,
+                        Frame.Scattergun or Frame.Breacher=>240, Frame.Sidearm=>960, _=>680+kind*44 };
+                    float arc=2*Mathf.PI*(sweep*(1-Mathf.Exp(-38*t))/38+(84+kind*7)*t);
+                    float plasma=(Mathf.Sin(arc)+.32f*Mathf.Sin(arc*2.013f))*Mathf.Exp(-t*18);
+                    float punch=Mathf.Sin(2*Mathf.PI*(65*t/mass+2.35f*(1-Mathf.Exp(-65*t))))*Mathf.Exp(-t*21/mass);
+                    float vent=(fast-slow)*Mathf.Min(1,t*16)*Mathf.Exp(-t*9);
+                    sound+=.55f*punch+.52f*vent+plasma*(frame is Frame.Hellraizer or Frame.Rail ? .52f : .24f);
+                    int echo=i-(int)(rate*(.061f+.004f*kind));
+                    if (echo>0) sound+=.19f*samples[echo]+.09f*samples[echo-1];
+                }
                 float finalFade = Mathf.Clamp01((samples.Length - 1f - i) / (rate * .027f));
                 samples[i] = (float)Math.Tanh(sound * (handling ? .61f : 1.12f)) * Mathf.Min(1f, i / 5f) * finalFade;
             }
@@ -165,6 +189,35 @@ namespace FarAwayHome.Gameplay
                         new(.0045f,.038f,.014f), graphite, Quaternion.Euler(-22f,0,0));
             }
 
+            // The rear of the receiver dominates the first-person view.
+            var energy=frame==Frame.Compression ? compressionCore :
+                frame is Frame.Breacher or Frame.Support or Frame.Scattergun or Frame.Launcher ? ember : hellraizerCore;
+            Part("Breech saddle",new(0,.026f,-.161f),new(width*1.12f,.064f,.103f),metal);
+            Part("Induction slide",new(0,.058f,-.154f),new(width*.81f,.015f,.088f),graphite);
+            for (int side=-1;side<=1;side+=2)
+            {
+                float x=side*width;
+                Part("Locking lug",new(x*.55f,.01f,-.132f),new(.016f,.051f,.115f),graphite);
+                Part("Bus bar",new(x*.55f,.019f,-.027f),new(.011f,.013f,.18f),copper);
+                Part("Field seam",new(x*.568f,.029f,-.086f),new(.008f,.005f,.156f),energy);
+                Part("Receiver pin",new(x*.65f,.005f,-.156f),new(.017f,.017f,.006f),metal,
+                    Quaternion.Euler(0,90,0),bore);
+            }
+            Part("Cell gauge",new(0,.025f,-.213f),new(width*.82f,.035f,.009f),graphite);
+            for (int i=0;i<6;i++)
+                Part("Charge "+i,new((i-2.5f)*width*.115f,.025f,-.219f),
+                    new(width*.075f,.016f,.003f),energy);
+            if (frame is Frame.Carbine or Frame.Hellraizer or Frame.Sidearm)
+            {
+                for (int side=-1;side<=1;side+=2)
+                {
+                    Part("Reflex wing",new(side*.032f,.081f,-.046f),new(.008f,.05f,.026f),graphite,
+                        Quaternion.Euler(0,0,-side*10));
+                    Part("Sight index",new(side*.029f,.087f,-.061f),new(.005f,.009f,.004f),energy);
+                }
+                Part("Reflex hood",new(0,.107f,-.046f),new(.08f,.008f,.025f),metal);
+                Part("Front post",new(0,.064f,.122f),new(.005f,.02f,.009f),energy);
+            }
             if (frame == Frame.Hellraizer)
             {
                 for (int side = -1; side <= 1; side += 2)
@@ -212,7 +265,7 @@ namespace FarAwayHome.Gameplay
             else
             {
                 Part("Forked shroud", new(0,-.014f,muzzle-.107f), new(.059f,.072f,.18f), ceramic);
-                Part("Sight bridge", new(0,.063f,-.075f), new(.052f,.028f,.12f), graphite);
+                Part("Sight bridge", new(0,.055f,-.054f), new(.052f,.015f,.092f), graphite);
             }
 
             if (frame == Frame.Breacher)
@@ -253,6 +306,10 @@ namespace FarAwayHome.Gameplay
             ceramic = Finish("Powdered ceramic", new Color(.36f,.43f,.49f), .11f, .32f);
             graphite = Finish("Graphite composite", new Color(.045f,.061f,.081f), .23f, .29f);
             metal = Finish("Brushed alloy", new Color(.25f,.30f,.34f), .67f, .47f);
+            copper = Finish("Anodized copper",new Color(.72f,.32f,.11f),.68f,.44f);
+            ember = Finish("Thermal indicator",new Color(1,.36f,.044f),.2f,.56f);
+            ember.EnableKeyword("_EMISSION");
+            ember.SetColor("_EmissionColor",new Color(1.7f,.28f,.02f));
             compressionCore = Finish("Pinprick field core", PinprickCompression.PulseColor, .18f, .74f);
             compressionCore.EnableKeyword("_EMISSION");
             compressionCore.SetColor("_EmissionColor", PinprickCompression.PulseColor * .85f);

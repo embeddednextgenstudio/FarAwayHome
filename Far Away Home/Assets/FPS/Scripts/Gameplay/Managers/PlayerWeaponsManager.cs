@@ -108,7 +108,36 @@ namespace Unity.FPS.Gameplay
         int m_WeaponSwitchNewWeaponIndex;
         int m_QueuedWeaponIndex = -1;
         float m_DrawFireBufferedUntil = float.NegativeInfinity;
-        float m_HandlingRoll, m_RecoilPitch;
+        float m_HandlingRoll, m_RecoilPitch, m_KickRoll, m_Impulse;
+        WeaponController instrumented;
+        Transform slide;
+        readonly Transform[] gauge = new Transform[6];
+        int shotSequence;
+
+        void UpdateReceiver(WeaponController gun)
+        {
+            if (!gun) return;
+            if (instrumented!=gun)
+            {
+                instrumented=gun;
+                slide=null;
+                System.Array.Clear(gauge,0,gauge.Length);
+                foreach(var part in gun.GetComponentsInChildren<Transform>(true))
+                {
+                    if (part.name!="Induction slide") continue;
+                    slide=part;
+                    for(int i=0;i<gauge.Length;i++) gauge[i]=part.parent.Find("Charge "+i);
+                    break;
+                }
+            }
+            if (!slide) return;
+            float age=Time.time-LastFiredAt;
+            float stroke=age<.18f ? Mathf.Sin(Mathf.PI*Mathf.Sqrt(age/.18f)) : 0f;
+            slide.localPosition=new Vector3(0,.058f,-.154f-stroke*.038f*m_Impulse);
+            int bars=Mathf.CeilToInt(Mathf.Clamp01(gun.CurrentAmmoRatio)*6);
+            for(int i=0;i<gauge.Length;i++)
+                if (gauge[i] && gauge[i].gameObject.activeSelf!=(i<bars)) gauge[i].gameObject.SetActive(i<bars);
+        }
         Quaternion m_WeaponRestRotation;
 
         void Start()
@@ -220,10 +249,12 @@ namespace Unity.FPS.Gameplay
                 if (hasFired)
                 {
                     LastFiredAt = Time.time;
-                    float recoilScale = activeWeapon.UsesCleanPresentation ? (IsAiming ? .09f : .115f) : 1f;
-                    if (activeWeapon.UsesCleanPresentation)
-                        m_RecoilPitch = Mathf.Min(8f, m_RecoilPitch + activeWeapon.RecoilForce * (IsAiming ? 3f : 4.7f));
-                    m_AccumulatedRecoil += Vector3.back * (recoilScale * activeWeapon.RecoilForce);
+                    m_Impulse=FarAwayHome.Gameplay.FAHArmoryPresentation.Impulse(activeWeapon.WeaponName);
+                    float kick=m_Impulse*(IsAiming ? .54f : 1f);
+                    m_KickRoll=kick*(++shotSequence%2==0 ? .98f : -.68f);
+                    m_RecoilPitch=Mathf.Min(7f,m_RecoilPitch+kick*(1.55f+Mathf.Min(1.2f,activeWeapon.RecoilForce*3)));
+                    float travel=activeWeapon.UsesCleanPresentation ? activeWeapon.RecoilForce*.115f : activeWeapon.RecoilForce;
+                    m_AccumulatedRecoil+=Vector3.back*(kick*Mathf.Clamp(travel,.024f,.085f));
                     m_AccumulatedRecoil = Vector3.ClampMagnitude(m_AccumulatedRecoil, MaxRecoilDistance);
                 }
             }
@@ -292,7 +323,7 @@ namespace Unity.FPS.Gameplay
                 m_HandlingRoll = Mathf.Lerp(m_HandlingRoll, reload, 1f - Mathf.Exp(-Time.deltaTime * 28f));
                 WeaponParentSocket.localPosition = readyPosition + new Vector3(.045f, -.115f, -.05f) * m_HandlingRoll;
                 WeaponParentSocket.localRotation = m_WeaponRestRotation *
-                    Quaternion.Euler(12f * m_HandlingRoll - m_RecoilPitch, 0f, -21f * m_HandlingRoll);
+                    Quaternion.Euler(12f * m_HandlingRoll - m_RecoilPitch, m_KickRoll*.34f, m_KickRoll-28f * m_HandlingRoll);
                 return;
             }
 
@@ -403,7 +434,9 @@ namespace Unity.FPS.Gameplay
             UpdateWeaponAiming();
             UpdateWeaponBob();
             UpdateWeaponRecoil();
-            m_RecoilPitch *= Mathf.Exp(-Time.deltaTime * 18f);
+            UpdateReceiver(GetActiveWeapon());
+            m_KickRoll*=Mathf.Exp(-Time.deltaTime*14f);
+            if (Time.time-LastFiredAt>.035f) m_RecoilPitch *= Mathf.Exp(-Time.deltaTime * 15f);
             UpdateWeaponSwitching();
 
             ApplyWeaponBashPose(m_WeaponMainLocalPosition + m_WeaponBobLocalPosition + m_WeaponRecoilLocalPosition);

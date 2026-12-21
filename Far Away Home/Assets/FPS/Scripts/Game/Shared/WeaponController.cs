@@ -83,6 +83,7 @@ namespace Unity.FPS.Game
         [Min(0f)] public float EnergyReloadDuration;
         public AudioClip ReloadSfx;
         public AudioClip[] ShotVariations;
+        [System.NonSerialized] public AudioClip ShotLayer;
         [Tooltip("Has physical clip on the weapon and ammo shells are ejected when firing")]
         public bool HasPhysicalBullets = false;
         [Tooltip("Number of bullets in a clip")]
@@ -630,7 +631,11 @@ namespace Unity.FPS.Game
                 var report = ShootSfx;
                 if (ShotVariations != null && ShotVariations.Length > 0)
                     report = ShotVariations[m_ShotVariationIndex++ % ShotVariations.Length] ?? report;
-                if (report) m_ShootAudioSource.PlayOneShot(report, ShotVariations?.Length > 0 ? .8f : 1f);
+                if (report)
+                {
+                    if (ShotLayer && ShotLayer != report) m_ShootAudioSource.PlayOneShot(ShotLayer,.44f);
+                    m_ShootAudioSource.PlayOneShot(report, ShotVariations?.Length > 0 ? .76f : .92f);
+                }
             }
 
             // Trigger attack animation if there is any

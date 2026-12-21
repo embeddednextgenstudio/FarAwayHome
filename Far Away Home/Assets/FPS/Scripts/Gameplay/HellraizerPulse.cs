@@ -29,7 +29,7 @@ namespace FarAwayHome.Gameplay
             if (IsHostile(first, owner))
             {
                 var candidates = FindObjectsByType<Health>();
-                damage = Apply(first, 32f, owner);
+                damage = Apply(first, 40f, owner);
                 var struck = new HashSet<Health> { first };
                 var current = first;
                 for (int i = 0; i < 4; i++)
