@@ -16,6 +16,8 @@ namespace FarAwayHome.Gameplay
             public float groundOffset;
             public Animator animator;
             public int movingParameter;
+            public bool canAnimate;
+            public float lastTick;
             public float speed;
             public Health health;
             public float range;
@@ -88,13 +90,16 @@ namespace FarAwayHome.Gameplay
                 var stops = new Transform[path.childCount];
                 for (int i = 0; i < stops.Length; i++) stops[i] = path.GetChild(i);
                 bool mech = route.name.StartsWith("Mech");
+                int moving = Animator.StringToHash(mech ? "Moving" : "IsWalking");
                 bool hostile = mech || route.name.StartsWith("Bot");
                 patrols.Add(new Patrol
                 {
                     actor = actor,
                     car = car,
                     animator = animator && animator.runtimeAnimatorController ? animator : null,
-                    movingParameter = Animator.StringToHash(mech ? "Moving" : "IsWalking"),
+                    movingParameter = moving,
+                    canAnimate = animator && animator.runtimeAnimatorController &&
+                        System.Array.Exists(animator.parameters,p=>p.nameHash==moving && p.type==AnimatorControllerParameterType.Bool),
                     groundOffset = car && collider ? actor.position.y - collider.bounds.min.y : 0f,
                     stops = stops,
                     next = 1 % stops.Length,
@@ -141,7 +146,7 @@ namespace FarAwayHome.Gameplay
                 if (player) playerHealth = player.GetComponent<Health>();
             }
 
-            if (player && ForPlayer(player) == this) Hour = Mathf.Repeat(Hour + Time.deltaTime * 24f / 2400f,24f);
+            if (player && Mathf.Abs(player.transform.position.y-transform.position.y)<150f) Hour = Mathf.Repeat(Hour + Time.deltaTime * 24f / 2400f,24f);
             UpdateLighting(precipitation ? precipitation.CloudCover : 0f);
 
             foreach (var door in doors)
@@ -160,6 +165,15 @@ namespace FarAwayHome.Gameplay
                     continue;
                 }
 
+                float dt=Time.deltaTime;
+                if (player && FAHQuality.Enabled && !patrol.car &&
+                    (patrol.actor.position-player.transform.position).sqrMagnitude>6400)
+                {
+                    dt=Time.time-patrol.lastTick;
+                    if (dt<.1f) continue;
+                    dt=Mathf.Min(dt,.2f);
+                }
+                patrol.lastTick=Time.time;
                 PatrolAttack(patrol);
                 var target = patrol.stops[patrol.next].position;
                 var delta = target - patrol.actor.position;
@@ -171,7 +185,7 @@ namespace FarAwayHome.Gameplay
 
                 Face(patrol.actor, delta);
                 var current = patrol.actor.position;
-                var step = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(delta, Vector3.up), patrol.speed * Time.deltaTime);
+                var step = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(delta, Vector3.up), patrol.speed * dt);
                 if (step.sqrMagnitude < .000001f)
                 {
                     patrol.next = (patrol.next + 1) % patrol.stops.Length;
@@ -189,15 +203,7 @@ namespace FarAwayHome.Gameplay
                     blocked = true;
                     break;
                 }
-                if (patrol.animator && patrol.animator.runtimeAnimatorController)
-                {
-                    foreach (var parameter in patrol.animator.parameters)
-                        if (parameter.nameHash == patrol.movingParameter)
-                        {
-                            patrol.animator.SetBool(patrol.movingParameter, !blocked);
-                            break;
-                        }
-                }
+                if (patrol.canAnimate && patrol.animator) patrol.animator.SetBool(patrol.movingParameter,!blocked);
                 if (blocked) continue;
                 var next = current + step;
                 if (Physics.Raycast(next + Vector3.up * 1.6f, Vector3.down, out var surface, 3f, mask,

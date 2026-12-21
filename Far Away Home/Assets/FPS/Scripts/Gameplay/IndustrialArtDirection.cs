@@ -28,6 +28,35 @@ namespace FarAwayHome.Gameplay
         MarsDayNightWeather mars;
         EarthDistrict earth;
         float nextCameraScan, nextWeatherScan;
+        Camera[] cameraBuffer = new Camera[8];
+        UniversalRenderPipelineAsset budget;
+        RenderPipelineAsset previous;
+        FAHQuality.Tier? lastTier;
+        void ApplyBudget()
+        {
+            if (InvasionGraphicsBudget.Reduced) return;
+            if (!volume.enabled || !FAHQuality.Enabled)
+            {
+                if (budget && QualitySettings.renderPipeline == budget) QualitySettings.renderPipeline = previous;
+                if (budget) Destroy(budget);
+                budget=null; lastTier=null;
+                return;
+            }
+            if (lastTier==FAHQuality.Level) return;
+            if (!budget)
+            {
+                if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset source) return;
+                previous=QualitySettings.renderPipeline;
+                budget=Instantiate(source);
+                budget.hideFlags=HideFlags.HideAndDontSave;
+                budget.useSRPBatcher=true;
+                QualitySettings.renderPipeline=budget;
+            }
+            var b=FAHQuality.Current.Limits;
+            budget.shadowDistance=Mathf.Clamp(b.shadows,10,120);
+            budget.shadowCascadeCount=Mathf.Clamp(b.cascades,1,4);
+            lastTier=FAHQuality.Level;
+        }
 
         internal static bool Active => IsGameplayScene(SceneManager.GetActiveScene());
 
@@ -48,6 +77,7 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            gameObject.AddComponent<FAHFrameMeter>();
             volume = gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 150f;
@@ -72,12 +102,16 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            ApplyBudget();
             if (!volume.enabled) return;
             if (Time.unscaledTime >= nextCameraScan)
             {
                 nextCameraScan = Time.unscaledTime + .25f;
-                foreach (var camera in Camera.allCameras)
+                if (Camera.allCamerasCount>cameraBuffer.Length) cameraBuffer=new Camera[Camera.allCamerasCount+4];
+                int count=Camera.GetAllCameras(cameraBuffer);
+                for (int i=0;i<count;i++)
                 {
+                    var camera=cameraBuffer[i];
                     if (!camera || camera.cameraType != CameraType.Game || camera.targetTexture) continue;
                     var data = camera.GetUniversalAdditionalCameraData();
                     if (data.renderType != CameraRenderType.Base) continue;
@@ -127,6 +161,8 @@ namespace FarAwayHome.Gameplay
         void OnDestroy()
         {
             SceneManager.activeSceneChanged -= SceneChanged;
+            if (budget && QualitySettings.renderPipeline==budget) QualitySettings.renderPipeline=previous;
+            if (budget && !InvasionGraphicsBudget.Reduced) Destroy(budget);
             RestoreCameras();
             if (grade) Destroy(grade);
             if (instance == this) instance = null;

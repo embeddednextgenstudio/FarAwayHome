@@ -379,6 +379,8 @@ namespace FarAwayHome.Gameplay
         static void SetEmission(ParticleSystem particles,float rate)
         {
             if (!particles) return;
+            if (FAHQuality.Enabled)
+                rate=Mathf.Min(rate,FAHQuality.Current.Limits.weatherParticles/Mathf.Max(.1f,particles.main.startLifetime.constantMax));
             var emission = particles.emission;
             emission.enabled = rate > .05f;
             emission.rateOverTime = rate;

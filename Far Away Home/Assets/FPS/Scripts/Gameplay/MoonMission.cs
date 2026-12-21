@@ -78,6 +78,7 @@ namespace FarAwayHome.Gameplay
         internal static bool OnLunarSurface(PlayerCharacterController actor) =>
             current && current.player == actor && current.checkpoint?.phase is Phase.Surface or Phase.Launch;
 
+        internal static bool InFlight => current && current.flyingMission;
         internal static bool AwayFromMars => current && current.checkpoint != null && !current.OnMars;
         public static bool CapturesInput => current && (current.modal || current.flyingMission || current.cyclingGate);
         internal Checkpoint SavedCheckpoint => checkpoint;

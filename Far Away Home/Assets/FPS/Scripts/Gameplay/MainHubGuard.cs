@@ -194,6 +194,8 @@ namespace FarAwayHome.Gameplay
             var stolen = MeridianTrafficCar.ActiveStolenVehicle;
             var suspectPosition = stolen ? stolen.position : player.transform.position;
             distance = Vector3.Distance(suspectPosition, transform.position);
+            if (FAHQuality.Enabled && distance>100 && retaliateUntil<now && investigateUntil<now)
+                nextCheck=now+.4f;
 
             if (respawnAt > 0f)
             {
