@@ -12,7 +12,10 @@ namespace FarAwayHome.Gameplay
         public Camera view;
         public Light sun;
         public static bool InDialogue {get;private set;}
-        Transform detail, guard, contact;
+        Transform detail, guard, contact, gun;
+        Vector3 talkFrom;
+        float lastFire=-5, yaw, pitch=4;
+        bool engaged;
         readonly List<Material> owned=new();
         readonly List<PlayableGraph> graphs=new();
         Material steel, road, glass, cyan, amber;
@@ -91,7 +94,37 @@ namespace FarAwayHome.Gameplay
             cyan=Finish(new Color(.036f,.88f,.95f),glow:true);
             amber=Finish(new Color(1,.32f,.082f),glow:true);
             Box(new(0,-.11f,14),new(60,.22f,70),road);
-            Box(new(0,7,33),new(37,14,2),steel);
+            // Leave a view through the transit gate to the inhabited skyline.
+            var bronze=Finish(new Color(.54f,.24f,.105f),cast.SteelAlbedo,cast.SteelNormal,2);
+            var night=Finish(new Color(.065f,.12f,.18f),cast.SteelAlbedo,cast.SteelNormal,5);
+            for (int tower=-5;tower<=5;tower++)
+            {
+                float x=tower*8, z=52+Mathf.Abs(tower%3)*8, h=10+Mathf.Abs((tower*17+2)%23);
+                Box(new(x,h*.5f,z),new(7,h,9),night);
+                Box(new(x,h,z),new(6,.28f,8),bronze,true);
+                for (int floor=1; floor<h/2; floor++)
+                    Box(new(x+Mathf.Sin(floor)*.8f,floor*2,z-4.52f),new(4.5f,.14f,.09f),floor%4==0 ? amber : cyan,true);
+            }
+            var tree=FAHQuality.Current.tree;
+            var leaves=tree ? tree.GetComponent<MeshRenderer>() : null;
+            var source=tree ? tree.GetComponent<MeshFilter>() : null;
+            for (int i=0;i<5;i++)
+            {
+                int side=i%2==0 ? -1 : 1;
+                float z=i*5-3;
+                Box(new(side*4.12f,.42f,z),new(1.12f,.62f,2),night,true);
+                Box(new(side*4.12f,.73f,z),new(1.16f,.08f,2.1f),bronze,true);
+                if (!source || !leaves) continue;
+                var plant=new GameObject("Oxygen grove").transform;
+                plant.SetParent(detail,false);
+                plant.position=new Vector3(side*4.12f,.74f,z);
+                plant.rotation=Quaternion.Euler(0,i*74,0);
+                plant.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
+                var canopy=plant.gameObject.AddComponent<MeshRenderer>();
+                canopy.sharedMaterials=leaves.sharedMaterials;
+                plant.localScale=Vector3.one*(3.25f/Mathf.Max(.1f,canopy.bounds.size.y));
+                plant.position+=Vector3.up*(.7f-canopy.bounds.min.y);
+            }
             for(int side=-1;side<=1;side+=2)
             {
                 Box(new(side*5,.07f,10),new(3,.14f,54),steel);
@@ -101,7 +134,13 @@ namespace FarAwayHome.Gameplay
                     Box(new(side*10,h*.5f,z),new(8,h,7.96f),steel);
                     Box(new(side*5.94f,2,z),new(.16f,3.8f,7.6f),glass,true);
                     Box(new(side*5.4f,4,z),new(1.6f,.2f,7.8f),glass,true);
-                    for(int j=0;j<5;j++) Box(new(side*5.87f,4+j*1.7f,z),new(.25f,.082f,7.46f),side>0?amber:cyan,true);
+                    OrbitalAirlock.FitVisual(detail,"Wall12",new Vector3(side*5.8f,1.96f,z),new Vector3(.21f,3.54f,7.42f),Quaternion.Euler(0,side*90,0));
+                    for(int j=0;j<5;j++)
+                    {
+                        Box(new(side*5.87f,4.95f+j*1.7f,z),new(.28f,1.42f,7.56f),night,true);
+                        Box(new(side*5.7f,4.6f+j*1.7f,z),new(.13f,.073f,j%2==0 ? 5.8f : 2.1f),j%3==0?amber:cyan,true);
+                    }
+                    Box(new(side*5.68f,3.65f,z),new(.24f,.45f,7.8f),bronze,true);
                     Box(new(side*3.48f,.08f,z),new(.06f,.04f,7.9f),amber,true);
                     Box(new(side*.09f,.012f,z),new(.055f,.015f,4),steel,true);
                     for(int k=0;k<3;k++) Box(new(side*4.85f,.6f,z+k*1.35f),new(.19f,1,.19f),steel,true);
@@ -168,11 +207,16 @@ namespace FarAwayHome.Gameplay
             }
             Sign("KILN  •  17",new(-3.85f,2.78f,1.8f),.048f);
             Sign("HANGAR     →",new(3.95f,2.78f,2.2f),.048f);
+            gun=new GameObject("Transit patrol carbine").transform;
+            gun.SetParent(view.transform,false);
+            FAHArmoryPresentation.Build(gun,"Glassline Carbine");
+            view.nearClipPlane=.04f;
             view.transform.position=home;
             Restart();
         }
         public void Restart()
         {
+            engaged=false;yaw=0;pitch=4;
             hits=stage=charge=0;InDialogue=false;guard.gameObject.SetActive(true);
             aim=Vector2.zero;start=lastShot=Time.time;hitTime=-1;
             view.transform.SetPositionAndRotation(home,Quaternion.Euler(4,0,0));view.fieldOfView=55;
@@ -180,6 +224,8 @@ namespace FarAwayHome.Gameplay
         void Shoot(Vector2 point)
         {
             if(stage!=0 || !guard) return;
+            if(!engaged){engaged=true;lastShot=Time.time;}
+            lastFire=Time.time;
             var ray=view.ScreenPointToRay(point);
             var rel=guard.position+Vector3.up-ray.origin;
             if(Vector3.Dot(rel,ray.direction)>0 && Vector3.Cross(rel,ray.direction).magnitude<.64f)
@@ -191,7 +237,7 @@ namespace FarAwayHome.Gameplay
         void Speak()
         {
             if(stage!=1)return;
-            stage=2;InDialogue=true;start=Time.time;
+            talkFrom=view.transform.position;stage=2;InDialogue=true;start=Time.time;
         }
 #if UNITY_EDITOR
         public void CheckEncounter()
@@ -212,33 +258,52 @@ namespace FarAwayHome.Gameplay
             if(k.digit4Key.wasPressedThisFrame)FAHQuality.Level=FAHQuality.Tier.Ultra;
             detail.gameObject.SetActive(FAHQuality.Enabled);
             if(k.rKey.wasPressedThisFrame)Restart();
-            if(stage==0)
+            gun.gameObject.SetActive(stage==0 || stage==1);
+            if(stage==0 || stage==1)
             {
-                guard.position=new Vector3(Mathf.Sin((Time.time-start)*1.3f)*1.05f,0,2);
-                if(Mouse.current!=null)
+                var mouse=Mouse.current;
+                bool look=mouse!=null && mouse.rightButton.isPressed;
+                if(look)
                 {
-                    var p=Mouse.current.position.ReadValue();
-                    aim=new Vector2(p.x,p.y);
-                    if(Mouse.current.leftButton.wasPressedThisFrame)
-                    {
-                        Shoot(aim);
-                    }
+                    Vector2 delta=mouse.delta.ReadValue()*.11f;
+                    yaw=Mathf.Clamp(yaw+delta.x,-85,85);pitch=Mathf.Clamp(pitch-delta.y,-48,55);
                 }
-                if(Time.time-lastShot>4){charge++;lastShot=Time.time;}
-                if(stage==0 && charge>=5)stage=3;
+                var walk=Vector3.ClampMagnitude(new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue()),1);
+                var p=view.transform.position+Quaternion.Euler(0,yaw,0)*walk*(Time.deltaTime*3.4f);
+                p.x=Mathf.Clamp(p.x,-2.95f,2.95f);p.z=Mathf.Clamp(p.z,-10,stage==0?.7f:21);
+                if((Vector3.ProjectOnPlane(p-contact.position,Vector3.up)).sqrMagnitude>.52f) view.transform.position=p;
+                view.transform.rotation=Quaternion.Euler(pitch,yaw,0);
+                guard.LookAt(new Vector3(p.x,0,p.z));
+                float kick=Mathf.Exp(-18*(Time.time-lastFire));
+                gun.localPosition=new Vector3(.16f,-.175f,.39f-kick*.045f)+Vector3.up*(Mathf.Sin(Time.time*11)*.006f*walk.magnitude);
+                gun.localRotation=Quaternion.Euler(-2-5*kick,-6,0);
+                aim=look || mouse==null ? new Vector2(Screen.width*.5f,Screen.height*.5f) : mouse.position.ReadValue();
+                if(stage==0 && mouse!=null && mouse.leftButton.wasPressedThisFrame)
+                {
+                    Shoot(aim);
+                    AudioSource.PlayClipAtPoint(FAHArmoryPresentation.CombatReport(true),view.transform.position,.54f);
+                }
+                if(stage==0 && engaged && Time.time-lastShot>4)
+                {
+                    charge++;lastShot=Time.time;
+                    HellraizerPulse.DrawArc(guard.position+Vector3.up*1.3f,p+Vector3.down*.24f);
+                    if(charge>=5)stage=3;
+                }
+                if(stage==1 && k.eKey.wasPressedThisFrame)Speak();
             }
-            else if(stage==1 && k.eKey.wasPressedThisFrame)Speak();
             if(stage!=2)return;
             float t=Mathf.SmoothStep(0,1,(Time.time-start)/1.4f);
-            view.transform.position=Vector3.Lerp(home,contact.position+new Vector3(.26f,1.55f,-1.7f),t);
+            view.transform.position=Vector3.Lerp(talkFrom,contact.position+new Vector3(.26f,1.55f,-1.7f),t);
             view.transform.LookAt(contact.position+Vector3.up*1.48f);view.fieldOfView=Mathf.Lerp(55,36,t);
             if(k.enterKey.wasPressedThisFrame || Time.time-start>8){InDialogue=false;stage=4;}
         }
         void OnGUI()
         {
             if(stage!=2)GUI.Box(new Rect(12,12,Mathf.Min(Screen.width-24,480),56),$"MARS   /   {(FAHQuality.Enabled?"AFTER":"BEFORE")}   •   {FAHQuality.Level}    |    Tab compare    1–4 tier    R reset\n"+
-                (stage switch {0=>$"Click patrol   {hits}/3     •     Shield {5-charge}/5",1=>"E   /   Speak with Maxime",2=>"Enter   /   Skip",3=>"Shield lost   /   R to retry",_=>"Route secured   /   R to replay"}));
+                (stage switch {0=>$"WASD move   RMB look   Fire {hits}/3     •     Shield {5-charge}/5",1=>"E   /   Speak with Maxime",2=>"Enter   /   Skip",3=>"Shield lost   /   R to retry",_=>"Route secured   /   R to replay"}));
             if(stage==2)ReadableGameText.DrawSubtitle("The street is clear. Take the ledger to Voss before the next patrol arrives.",FAHQuality.Current.companion);
+            if(stage==0 && engaged && Time.time-lastShot>3) GUI.Box(new Rect(Screen.width/2-85,82,170,26),"INCOMING FIRE");
+            if(stage==0)GUI.Label(new Rect(aim.x-4,Screen.height-aim.y-10,22,22),"+");
             if(stage==0 && Time.time-hitTime<.18f) GUI.Label(new Rect(aim.x-6,Screen.height-aim.y-10,30,30),"✦");
         }
         void OnDestroy()
