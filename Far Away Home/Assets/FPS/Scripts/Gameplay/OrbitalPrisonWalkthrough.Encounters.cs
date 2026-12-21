@@ -604,9 +604,8 @@ namespace FarAwayHome.Gameplay
                 bool alerted = guard && (alarmActive || Time.time < unit.AlertUntil);
                 float range = guard ? (alerted ? 23f : 15f) : 20f;
                 if (MainPower && !MainPower.activeSelf) range *= guard ? .67f : .76f;
-                float closeRange = guard ? 5f : unit.Kind == SecurityKind.Turret ? 7f : 5.5f;
-                bool inView = distance <= range &&
-                    (alerted || distance < closeRange || Vector3.Dot(unit.Body.forward, aim) > .52f);
+                bool inView = guard ? InvasionCombatMotion.InGuardView(unit.Body,aim,distance,alerted,range) :
+                    distance<=range && (distance<7.5f || Vector3.Dot(unit.Body.forward,aim)>.52f);
                 Vector3 shotTarget = target;
                 bool sees = inView && ClearPrisonSight(unit, aim, distance);
                 if (inView && !sees)
@@ -665,8 +664,8 @@ namespace FarAwayHome.Gameplay
                     }
                     continue;
                 }
-                if (unit.SeenFor < .16f || Time.time < unit.NextShot) continue;
-                unit.NextShot = Time.time + (guard ? 1.05f : .78f);
+                if (unit.SeenFor < InvasionCombatMotion.AcquireTime || Time.time < unit.NextShot) continue;
+                unit.NextShot = Time.time + (guard ? InvasionCombatMotion.GuardInterval : .78f);
                 unit.FlashUntil = Time.time + .095f;
                 if (unit.Tracer)
                 {
@@ -702,7 +701,7 @@ namespace FarAwayHome.Gameplay
         static void AlertPrisonGuard(Security unit, Vector3 position)
         {
             unit.LastKnown = position;
-            unit.AlertUntil = Time.time + 6f;
+            unit.AlertUntil = Time.time + InvasionCombatMotion.AlertMemory;
         }
 
         void TickPrisonGuard(Security unit, bool seesPlayer, float distance)
@@ -742,14 +741,7 @@ namespace FarAwayHome.Gameplay
 
         bool ClearPrisonSight(Security unit, Vector3 aim, float distance)
         {
-            int count = Physics.RaycastNonAlloc(unit.Sensor.position, aim, prisonSightHits, Mathf.Max(0f, distance - .08f),
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                var hit = prisonSightHits[i].transform;
-                if (hit && !hit.IsChildOf(unit.Body) && !hit.IsChildOf(player.transform)) return false;
-            }
-            return count < prisonSightHits.Length;
+            return InvasionCombatMotion.ClearSight(unit.Body,player.transform,unit.Sensor.position,aim,distance,prisonSightHits);
         }
 
         void LateUpdate()
@@ -1776,6 +1768,7 @@ namespace FarAwayHome.Gameplay
             }
 
             var deck = ship.transform;
+            CarrierCommandDeck.Install(deck);
             // Keep the center aisle and the door through the bridge bulkhead clear.
             transform.SetPositionAndRotation(helm.TransformPoint(new Vector3(0, 0, -3.4f)), helm.rotation);
             ResetToDock();
@@ -2315,7 +2308,11 @@ namespace FarAwayHome.Gameplay
             }
 
             var model = Instantiate(prefab, root, false);
-            if (guard) PenalColonyCampaign.UseUrpArmor(model, prisonArmor);
+            if (guard)
+            {
+                InvasionCombatMotion.BindGuard(root,model,prisonCast,prisonArmor);
+                return root;
+            }
             foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             if (!guard)
             {
@@ -2341,17 +2338,6 @@ namespace FarAwayHome.Gameplay
                 }
                 if (isKai) root.gameObject.AddComponent<CompanionAudioLipSync>();
             }
-            if (guard)
-            {
-                var combat = InvasionCombatMotion.Attach(root.gameObject, model.transform);
-                if (combat && combat.HasRig) return root;
-                if (combat)
-                {
-                    combat.enabled = false;
-                    Destroy(combat);
-                }
-            }
-
             PenalColonyActor motion = null;
             foreach (var rig in model.GetComponentsInChildren<Animator>(true))
             {

@@ -211,7 +211,11 @@ namespace FarAwayHome.Gameplay
             Transform root = null;
             foreach (var item in scene.GetRootGameObjects())
                 if (item.name == "Ship Interior") { root = item.transform; break; }
-            if (root) CarrierSharedShower.Install(root);
+            if (root)
+            {
+                CarrierCommandDeck.Install(root);
+                CarrierSharedShower.Install(root);
+            }
             var suite = root ? CarrierPrivateSuite.Install(root, Player) : null;
             MainHubFemaleSoldierCompanion maxime = null;
             foreach (var companion in FindObjectsByType<MainHubFemaleSoldierCompanion>(FindObjectsInactive.Include))

@@ -8,6 +8,40 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class InvasionCombatMotion : MonoBehaviour
     {
+        // Prison and lunar patrols use the same armor, avatar, animation graph and sight rules.
+        internal static InvasionCombatMotion BindGuard(Transform root, GameObject model, PenalColonyCast cast,
+            System.Collections.Generic.Dictionary<Material, Material> surfaces)
+        {
+            PenalColonyCampaign.UseUrpArmor(model,surfaces);
+            foreach (var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled=false;
+            var combat=Attach(root.gameObject,model.transform);
+            var animator=model.GetComponentInChildren<Animator>(true);
+            if (animator && animator.isHuman && !root.GetComponent<FAHHumanCombatImpact>())
+                root.gameObject.AddComponent<FAHHumanCombatImpact>().Configure(animator,false,false,false);
+            if (combat && combat.HasRig) return combat;
+            if (combat) { combat.enabled=false; Destroy(combat); }
+            var rig=model.GetComponentInChildren<Animator>(true);
+            if (rig && rig.isHuman && cast && cast.GuardIdle && cast.GuardWalk)
+                root.gameObject.AddComponent<PenalColonyActor>().Bind(rig,cast.GuardIdle,cast.GuardWalk,cast.Footstep,groundFeet:true);
+            return null;
+        }
+
+        internal const float AlertMemory=6f, AcquireTime=.16f, GuardInterval=1.05f;
+        internal static bool InGuardView(Transform body, Vector3 aim, float distance, bool alerted, float range) =>
+            distance<=range && (alerted || distance<5f || Vector3.Dot(body.forward,aim)>.52f);
+
+        internal static bool ClearSight(Transform body, Transform target, Vector3 origin, Vector3 aim, float distance, RaycastHit[] hits)
+        {
+            int count=Physics.RaycastNonAlloc(origin,aim,hits,Mathf.Max(0,distance-.08f),
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for (int i=0;i<count;i++)
+            {
+                var hit=hits[i].transform;
+                if (hit && !hit.IsChildOf(body) && !hit.IsChildOf(target)) return false;
+            }
+            return count<hits.Length;
+        }
+
         internal enum Pose { Aim, Walk, Left, Right, Shoot, Reload, Fall, Back, Run }
         static readonly string[] ClipPaths =
         {
