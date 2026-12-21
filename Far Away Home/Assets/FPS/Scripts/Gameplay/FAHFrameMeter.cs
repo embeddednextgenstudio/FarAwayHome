@@ -50,6 +50,7 @@ namespace FarAwayHome.Gameplay
         static long Read(ProfilerRecorder p)=>p.Valid ? p.LastValue : 0;
         void Update()
         {
+            ReadableGameText.BeginFrame();
             if (Keyboard.current?.f3Key.wasPressedThisFrame==true) show=!show;
             if(show && Keyboard.current?.f4Key.wasPressedThisFrame==true)
                 FAHQuality.Level=(FAHQuality.Tier)(((int)FAHQuality.Level+1)%4);

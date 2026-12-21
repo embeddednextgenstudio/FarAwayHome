@@ -15,7 +15,7 @@ namespace FarAwayHome.Gameplay
         // Producers submit during repaint. The late HUD shows the highest priority
         // live request once, independent of the order Unity visits OnGUI methods.
         struct Request { public string text, speaker; public int priority; }
-        static Request pending;
+        static Request pending, displayed;
         static int submitted=-1;
         public static void DrawSubtitle(string text, string speaker = null, float bottom = .86f) =>
             Submit(text,speaker,3);
@@ -30,12 +30,17 @@ namespace FarAwayHome.Gameplay
             if (priority<=pending.priority) return;
             pending=new Request{text=text,speaker=FAHQuality.Display(speaker),priority=priority};
         }
+        internal static void BeginFrame()
+        {
+            // OnGUI ordering can differ from Update ordering. Freeze the preceding
+            // repaint's winner before any producers write the next batch.
+            displayed=submitted==Time.frameCount-1 ? pending : default;
+        }
         internal static void Flush()
         {
-            if (Event.current.type!=EventType.Repaint || submitted!=Time.frameCount ||
-                pending.priority==0 || FieldTerminal.CapturesInput || PhotoMode.IsActive || CompanionDialogue.Current) return;
-            DrawCaption(pending.text,pending.speaker,pending.priority>1?.91f:.68f,true);
-            pending=default;
+            if (Event.current.type!=EventType.Repaint || displayed.priority==0 ||
+                FieldTerminal.CapturesInput || PhotoMode.IsActive || CompanionDialogue.Current) return;
+            DrawCaption(displayed.text,displayed.speaker,displayed.priority>1 ? .91f : .68f,true);
         }
 
         public static Rect Objective(int w,int h) => new Rect(18,Mathf.Clamp(h*.13f,76,110),Mathf.Min(380,w*.40f),70);

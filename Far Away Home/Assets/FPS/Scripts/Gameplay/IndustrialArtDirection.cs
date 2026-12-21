@@ -143,6 +143,13 @@ namespace FarAwayHome.Gameplay
         void SceneChanged(Scene previous, Scene current)
         {
             lastScene=current.name;
+            if (lastScene=="Main_Scene")
+            {
+                var plume=Resources.Load<Material>("LunarVapor");
+                if(plume)
+                    foreach(var jet in FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Include))
+                        if(!jet.sharedMaterial && jet.name.StartsWith("Cold Gas Jet ")) jet.sharedMaterial=plume;
+            }
             volume.enabled = IsGameplayScene(current);
             foreach(var layer in zoneGrades.Values) {layer.enabled=volume.enabled;layer.weight=0;}
             mars = null;

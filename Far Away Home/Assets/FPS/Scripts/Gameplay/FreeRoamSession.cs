@@ -519,6 +519,29 @@ namespace FarAwayHome.Gameplay
             else File.Move(temp, path);
         }
 
+#if UNITY_EDITOR
+        public static void CheckSaveCompatibility()
+        {
+            // Fixed scratch location, independent of all player keys and save slots.
+            string path=Path.Combine("Temp","FAH-AAAPass","roundtrip.json");
+            var snapshot=new Snapshot { rotation=Quaternion.identity, health=400,maxStamina=100 };
+            var legacy=JsonUtility.ToJson(snapshot);
+            if(!TryDecode(legacy,out var decoded) || decoded.moon!=null) throw new InvalidDataException("Free roam decode");
+            WriteSnapshot(path,legacy,true);
+            snapshot.moon=new MoonMission.Checkpoint {phase=MoonMission.Phase.MarketReturn,
+                marsRotation=Quaternion.identity,ledgerReceived=true,giftReceived=true};
+            snapshot.location="Moon"; snapshot.secondsPlayed=771;
+            string market=JsonUtility.ToJson(snapshot);
+            System.Threading.Tasks.Task.Run(()=>WriteSnapshot(path,market)).GetAwaiter().GetResult();
+            if(File.ReadAllText(path+".bak")!=legacy || !TryDecode(File.ReadAllText(path),out decoded) ||
+               decoded.secondsPlayed!=771 || decoded.location!="Moon" || decoded.moon?.phase!=MoonMission.Phase.MarketReturn)
+                throw new InvalidDataException("Checkpoint round trip");
+            File.WriteAllText(path,"{}");
+            WriteSnapshot(path,market);
+            if(File.ReadAllText(path+".bak")!=legacy || File.ReadAllText(path)!=market)
+                throw new InvalidDataException("Backup preservation");
+        }
+#endif
         internal bool CanManageSaves => !GenesisLabMission.Active && ready && !resetting && !saveReadOnly && !homecomingRun && Player && !Player.IsDead;
         string SlotPath(int slot) => SavePath + ".slot" + slot;
         readonly Texture2D[] slotImages=new Texture2D[7];
