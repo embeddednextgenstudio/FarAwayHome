@@ -18,14 +18,16 @@ namespace FarAwayHome.Gameplay
             if (viewer == null && Camera.main != null) viewer = Camera.main.transform;
             if (viewer == null || Chunks == null) return;
             Vector3 position = viewer.position;
-            float maxDistance2 = VisibleDistance * VisibleDistance;
+            float range=FAHQuality.Enabled ? Mathf.Min(VisibleDistance,FAHQuality.Current.Limits.detailRange*2f) : VisibleDistance;
+            float maxDistance2 = range*range;
             foreach (MeshRenderer renderer in Chunks)
             {
                 if (renderer == null) continue;
                 Vector3 nearest = renderer.bounds.ClosestPoint(position);
                 float dx = nearest.x - position.x;
                 float dz = nearest.z - position.z;
-                bool visible = dx * dx + dz * dz <= maxDistance2;
+                float dy = nearest.y - position.y;
+                bool visible = dx * dx + dz * dz + dy*dy <= maxDistance2;
                 if (renderer.enabled != visible) renderer.enabled = visible;
             }
         }

@@ -8,6 +8,7 @@
     "GUID:f4cb6d2c24715bd4884385645277f011",
     "Unity.TextMeshPro",
     "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.GPUDriven.Runtime",
     "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [],

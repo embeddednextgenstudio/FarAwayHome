@@ -25,6 +25,26 @@ namespace FarAwayHome.Gameplay
         WhiteBalance white;
         Vignette vignette;
         Bloom bloom;
+        Tonemapping tone;
+        MotionBlur blur;
+        FilmGrain grain;
+        DepthOfField focus;
+        readonly Dictionary<string,Volume> zoneGrades = new();
+        string lastScene;
+
+        void ZoneGrade(string zone,float exposure,float saturation,float temperature)
+        {
+            var child=new GameObject(zone+" grade");
+            child.transform.SetParent(transform,false);
+            var layer=child.AddComponent<Volume>();
+            layer.isGlobal=true; layer.priority=151; layer.weight=0;
+            layer.sharedProfile=ScriptableObject.CreateInstance<VolumeProfile>();
+            var gradeColor=layer.sharedProfile.Add<ColorAdjustments>();
+            gradeColor.postExposure.Override(exposure);
+            gradeColor.saturation.Override(saturation);
+            layer.sharedProfile.Add<WhiteBalance>().temperature.Override(temperature);
+            zoneGrades.Add(zone,layer);
+        }
         MarsDayNightWeather mars;
         EarthDistrict earth;
         float nextCameraScan, nextWeatherScan;
@@ -43,15 +63,29 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (lastTier==FAHQuality.Level) return;
-            if (!budget)
+            if (!budget) previous=QualitySettings.renderPipeline;
+            var config=FAHQuality.Current;
+            bool high=FAHQuality.Level>=FAHQuality.Tier.High && SystemInfo.supportsComputeShaders;
+            var source=high ? config.clusteredPipeline : config.economyPipeline;
+            if(!source) source=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if(!source)return;
+            var old=budget;
+            budget=Instantiate(source);
+            budget.hideFlags=HideFlags.HideAndDontSave;
+            budget.useSRPBatcher=true;
+            if(high && config.allowResidentDrawer && SystemInfo.supportsInstancing && SystemInfo.supportsComputeShaders &&
+                SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D12)
             {
-                if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset source) return;
-                previous=QualitySettings.renderPipeline;
-                budget=Instantiate(source);
-                budget.hideFlags=HideFlags.HideAndDontSave;
-                budget.useSRPBatcher=true;
-                QualitySettings.renderPipeline=budget;
+                budget.gpuResidentDrawerMode=GPUResidentDrawerMode.InstancedDrawing;
+                budget.gpuResidentDrawerEnableOcclusionCullingInCameras=true;
             }
+            if(FAHQuality.Level==FAHQuality.Tier.Low)
+            {
+                budget.renderScale=Mathf.Min(.78f,source.renderScale);
+                budget.msaaSampleCount=1;
+            }
+            QualitySettings.renderPipeline=budget;
+            if(old)Destroy(old);
             var b=FAHQuality.Current.Limits;
             budget.shadowDistance=Mathf.Clamp(b.shadows,10,120);
             budget.shadowCascadeCount=Mathf.Clamp(b.cascades,1,4);
@@ -61,7 +95,7 @@ namespace FarAwayHome.Gameplay
         internal static bool Active => IsGameplayScene(SceneManager.GetActiveScene());
 
         static bool IsGameplayScene(Scene scene) => scene.name is
-            "Main_Scene" or "MainScene" or "Earth" or "ShipInterior" or "OrbitalPrison";
+            "Main_Scene" or "MainScene" or "Earth" or "ShipInterior" or "OrbitalPrison" or "FAHStreetSlice";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => instance = null;
@@ -87,13 +121,30 @@ namespace FarAwayHome.Gameplay
             white = grade.Add<WhiteBalance>(true);
             vignette = grade.Add<Vignette>(true);
             bloom = grade.Add<Bloom>(true);
+            tone=grade.Add<Tonemapping>();
+            blur=grade.Add<MotionBlur>();
+            blur.mode.Override(MotionBlurMode.CameraOnly);
+            blur.intensity.Override(.08f);
+            grain=grade.Add<FilmGrain>();
+            grain.intensity.Override(.08f);
+            focus=grade.Add<DepthOfField>();
+            focus.mode.Override(DepthOfFieldMode.Gaussian);
+            focus.gaussianStart.Override(3f);
+            focus.gaussianEnd.Override(10f);
+            ZoneGrade("Moon",.14f,-12,-4);
+            ZoneGrade("Space",.10f,-6,-5);
+            ZoneGrade("Prison",.22f,-10,-6);
+            ZoneGrade("Ship",.17f,-12,3);
+            ZoneGrade("Earth",.04f,-8,3);
             SceneManager.activeSceneChanged += SceneChanged;
             SceneChanged(default, SceneManager.GetActiveScene());
         }
 
         void SceneChanged(Scene previous, Scene current)
         {
+            lastScene=current.name;
             volume.enabled = IsGameplayScene(current);
+            foreach(var layer in zoneGrades.Values) {layer.enabled=volume.enabled;layer.weight=0;}
             mars = null;
             earth = null;
             nextCameraScan = nextWeatherScan = 0f;
@@ -127,9 +178,19 @@ namespace FarAwayHome.Gameplay
                 if (!mars) mars = FindAnyObjectByType<MarsDayNightWeather>();
                 if (!earth) earth = FindAnyObjectByType<EarthDistrict>();
             }
-            var scene = SceneManager.GetActiveScene().name;
+            var scene = lastScene;
+            bool enhance=FAHQuality.Enabled;
+            var tier=FAHQuality.Level;
+            string region=FAHFrameMeter.Zone;
+            foreach(var pair in zoneGrades)
+                pair.Value.weight=Mathf.MoveTowards(pair.Value.weight,enhance && pair.Key==region?1f:0f,Time.unscaledDeltaTime*2);
+            tone.mode.Override(enhance ? (tier>=FAHQuality.Tier.High ? TonemappingMode.ACES : TonemappingMode.Neutral) : TonemappingMode.None);
+            tone.active=enhance;
+            blur.active=enhance && tier>=FAHQuality.Tier.High && region!="Space";
+            grain.active=enhance && tier==FAHQuality.Tier.Ultra;
+            focus.active=enhance && tier>=FAHQuality.Tier.High && (DialogueCloseUp.IsActive || FAHStreetSlice.InDialogue);
             bool earthSurface = scene == "Earth" || MarsInvasion.OnShadowsEarth;
-            bool surface = earthSurface || scene == "Main_Scene" && !MarsInvasion.SuppressSurfaceWeather;
+            bool surface = earthSurface || (scene is "Main_Scene" or "FAHStreetSlice") && region!="Moon" && region!="Space" && !MarsInvasion.SuppressSurfaceWeather;
             float hour = earthSurface && earth ? earth.Hour : mars ? mars.TimeOfDay : 12f;
             float day = surface ? Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.12f,.25f,Mathf.Sin((hour-6f)*Mathf.PI/12f))) : .65f;
             color.postExposure.Override(surface ? Mathf.Lerp(.16f,-.08f,day) : .08f);
@@ -141,7 +202,7 @@ namespace FarAwayHome.Gameplay
             vignette.intensity.Override(surface ? .12f : .10f);
             vignette.smoothness.Override(.55f);
             bloom.threshold.Override(1.25f);
-            bloom.intensity.Override(surface ? Mathf.Lerp(.22f,.13f,day) : .17f);
+            bloom.intensity.Override((surface ? Mathf.Lerp(.22f,.13f,day) : .17f)*(enhance?FAHQuality.Current.Limits.bloom:1f));
             bloom.scatter.Override(.52f);
             bloom.tint.Override(new Color(1f,.96f,.9f));
         }
@@ -164,6 +225,7 @@ namespace FarAwayHome.Gameplay
             if (budget && QualitySettings.renderPipeline==budget) QualitySettings.renderPipeline=previous;
             if (budget && !InvasionGraphicsBudget.Reduced) Destroy(budget);
             RestoreCameras();
+            foreach(var layer in zoneGrades.Values) if(layer && layer.sharedProfile) Destroy(layer.sharedProfile);
             if (grade) Destroy(grade);
             if (instance == this) instance = null;
         }

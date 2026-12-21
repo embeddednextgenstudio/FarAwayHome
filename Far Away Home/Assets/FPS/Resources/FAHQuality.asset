@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fc9eed6c98f37f4db1fb217d01140d2, type: 3}
+  m_Name: FAHQuality
+  m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.FAHQuality
+  initial: 1
+  player: Cmdr. Maximus
+  companion: Maxime
+  enhanced: 1
+  tree: {fileID: 100000, guid: 1e6b9959cd96c6e4d938dd7814674b68, type: 3}
+  asphalt: {fileID: 2100000, guid: 856f5e59371478d418c61c18ccce414d, type: 2}
+  paving: {fileID: 2100000, guid: 47071f0ff8f5f3046ba928595bf3913e, type: 2}
+  lit: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  economyPipeline: {fileID: 11400000, guid: ecbd120d995e9f9468e60ab8cd56758f, type: 2}
+  clusteredPipeline: {fileID: 11400000, guid: f8f0cf264f9b6f940a4954739f06631f, type: 2}
+  allowResidentDrawer: 0
+  low:
+    shadows: 25
+    bloom: 0
+    detailRange: 30
+    cascades: 1
+    weatherParticles: 160
+  medium:
+    shadows: 45
+    bloom: 0.65
+    detailRange: 55
+    cascades: 1
+    weatherParticles: 450
+  high:
+    shadows: 65
+    bloom: 1
+    detailRange: 85
+    cascades: 2
+    weatherParticles: 900
+  ultra:
+    shadows: 90
+    bloom: 1.15
+    detailRange: 120
+    cascades: 3
+    weatherParticles: 1500

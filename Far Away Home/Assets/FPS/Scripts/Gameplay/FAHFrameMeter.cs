@@ -51,11 +51,13 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (Keyboard.current?.f3Key.wasPressedThisFrame==true) show=!show;
+            if(show && Keyboard.current?.f4Key.wasPressedThisFrame==true)
+                FAHQuality.Level=(FAHQuality.Tier)(((int)FAHQuality.Level+1)%4);
             elapsed+=Time.unscaledDeltaTime;
             frames++;
             if (elapsed>=.5f)
             {
-                if(show) label=$"{Zone}  {frames/elapsed:F0} FPS  {elapsed*1000/frames:F1} ms   {Read(draws)} draws  GC {Read(gc)/1024} KiB";
+                if(show) label=$"{Zone} {FAHQuality.Level} [F4] {frames/elapsed:F0} FPS  {elapsed*1000/frames:F1} ms   {Read(draws)} draws  GC {Read(gc)/1024} KiB";
                 frames=0;elapsed=0;
             }
 #if UNITY_EDITOR
@@ -79,7 +81,7 @@ namespace FarAwayHome.Gameplay
             int n=sorted.Length, particles=0, systems=0;
             foreach(var ps in FindObjectsByType<ParticleSystem>()) { particles+=ps.particleCount;systems++; }
             string Ms(long v)=>v>0?(v/1e6/n).ToString("F2"):"n/a";
-            string row=$"{zone} {FAHQuality.Level} {Screen.width}x{Screen.height} n={n} median={sorted[n/2]:F2}ms p95={sorted[n*95/100]:F2}ms main={Ms(mainTotal)} gpu={(gpuFrames>0?(gpu/gpuFrames).ToString("F2"):"n/a")} Update={Ms(scriptTotal)} canvas={Ms(canvasTotal)} draws={drawTotal/n} batches={batchTotal/n} shadows={shadowTotal/n} gcBytes={gcTotal/n} particles={particles}/{systems}";
+            string row=$"{zone} {FAHQuality.Level} {Screen.width}x{Screen.height} n={n} median={sorted[n/2]:F2}ms p95={sorted[n*95/100]:F2}ms main={Ms(mainTotal)} gpu={(gpuFrames>0?(gpu/gpuFrames).ToString("F2"):"n/a")} Update={Ms(scriptTotal)} canvas={Ms(canvasTotal)} draws={drawTotal/n} batches={(batchTotal>0?(batchTotal/n).ToString():"n/a")} shadows={shadowTotal/n} gcBytes={gcTotal/n} particles={particles}/{systems}";
             System.IO.Directory.CreateDirectory("Logs");
             System.IO.File.AppendAllText("Logs/FAH-frames.txt",row+System.Environment.NewLine);
 #endif

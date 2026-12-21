@@ -31,6 +31,11 @@ namespace FarAwayHome.Gameplay
                 label.Substring(0,suffix) : Display(label);
         }
         public bool enhanced = true;
+        public GameObject tree;
+        public Material asphalt, paving;
+        public Shader lit;
+        public UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset economyPipeline, clusteredPipeline;
+        public bool allowResidentDrawer;
         public Budget low = new(25,1,160,0,30), medium = new(45,1,450,.65f,55),
             high = new(65,2,900,1,85), ultra = new(90,3,1500,1.15f,120);
         static FAHQuality config;
