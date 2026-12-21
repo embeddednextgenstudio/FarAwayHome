@@ -29,6 +29,8 @@ namespace FarAwayHome.Gameplay
         [Serializable] sealed class Snapshot
         {
             public int version = 1;
+            public float secondsPlayed;
+            public string location, previewJpeg;
             public ShipState ship;
             public Vector3 position;
             public Quaternion rotation;
@@ -114,11 +116,20 @@ namespace FarAwayHome.Gameplay
             RequestHomecoming(false);
             reopenChapters = false;
         }
+        const float SaveInterval=90f;
+        float playTime, nextPreview;
+        string lastPreview;
+        System.Threading.Tasks.Task pendingWrite;
         float nextSave, nextAllyCheck, returnAt = -1f, messageUntil;
         string message;
 
         void Awake() => EventManager.AddListener<PlayerDeathEvent>(OnPlayerDefeated);
-        void OnDestroy() => EventManager.RemoveListener<PlayerDeathEvent>(OnPlayerDefeated);
+        void OnDestroy()
+        {
+            FlushPending();
+            foreach(var image in slotImages) if(image) Destroy(image);
+            EventManager.RemoveListener<PlayerDeathEvent>(OnPlayerDefeated);
+        }
 
         void Start()
         {
@@ -187,7 +198,7 @@ namespace FarAwayHome.Gameplay
                 MarsScore.Install(this);
             }
             ready = true;
-            nextSave = Time.unscaledTime + 8f;
+            nextSave = Time.unscaledTime + SaveInterval;
             if (requestedPrisonCheckpoint > 0 && gameObject.scene.name == "Main_Scene" && !homecomingRun && !Campaign)
             {
                 int prisonCheckpoint = requestedPrisonCheckpoint;
@@ -249,6 +260,13 @@ namespace FarAwayHome.Gameplay
         {
             if (!ready || resetting) return;
             if (FieldTerminal.Instance) FieldTerminal.Instance.UpdateMountedMap();
+            playTime+=Time.deltaTime;
+            if (pendingWrite?.IsCompleted==true) FlushPending();
+            if (Time.unscaledTime>=nextPreview && !FieldTerminal.CapturesInput && !MoonMission.CapturesInput && CanManageSaves)
+            {
+                nextPreview=Time.unscaledTime+60;
+                StartCoroutine(CapturePreview());
+            }
             float now = Time.unscaledTime;
             if (returnAt >= 0f && now >= returnAt) RecoverPlayer();
             if (now >= nextAllyCheck)
@@ -258,8 +276,8 @@ namespace FarAwayHome.Gameplay
             }
             if (now >= nextSave)
             {
-                nextSave = now + 8f;
-                Save();
+                nextSave = now + SaveInterval;
+                WriteProgress(true);
             }
         }
 
@@ -503,18 +521,35 @@ namespace FarAwayHome.Gameplay
 
         internal bool CanManageSaves => !GenesisLabMission.Active && ready && !resetting && !saveReadOnly && !homecomingRun && Player && !Player.IsDead;
         string SlotPath(int slot) => SavePath + ".slot" + slot;
+        readonly Texture2D[] slotImages=new Texture2D[7];
+        readonly string[] slotLabels=new string[7];
+        readonly DateTime[] slotDates=new DateTime[7];
+        internal Texture2D SlotImage(int slot)=>slotImages[slot];
         internal string SaveDescription(int slot)
         {
             try
             {
                 string path = slot == 0 ? SavePath : slot == 6 ? SavePath + ".bak" : SlotPath(slot);
-                if (!File.Exists(path)) return "Empty";
-                if (!TryDecode(File.ReadAllText(path), out var snapshot)) return "Unreadable";
-                return File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm:ss") +
-                    (snapshot.moon != null ? "  ·  Mission 03 · " + snapshot.moon.phase :
-                    snapshot.orbitalPrisonCheckpoint == PrisonCarrierCheckpoint ? "  ·  Carrier bridge" :
-                    snapshot.orbitalPrisonCheckpoint == PrisonArrivalCheckpoint ? "  ·  Orbital Prison arrival" :
-                    "  ·  Position " + snapshot.position.ToString("F0"));
+                var stamp=File.GetLastWriteTimeUtc(path);
+                if(slotLabels[slot]!=null && stamp==slotDates[slot]) return slotLabels[slot];
+                slotDates[slot]=stamp;
+                if(slotImages[slot]) Destroy(slotImages[slot]);
+                slotImages[slot]=null;
+                if (!File.Exists(path)) return slotLabels[slot]="Empty";
+                if (!TryDecode(File.ReadAllText(path), out var snapshot)) return slotLabels[slot]="Unreadable";
+                if(!string.IsNullOrEmpty(snapshot.previewJpeg) && snapshot.previewJpeg.Length<65536)
+                {
+                    var image=new Texture2D(2,2);
+                    try { if(image.LoadImage(Convert.FromBase64String(snapshot.previewJpeg))) slotImages[slot]=image; }
+                    catch(FormatException) { }
+                    if(!slotImages[slot]) Destroy(image);
+                }
+                string title=snapshot.moon!=null ? "Ghosts of the Moon / "+snapshot.moon.phase :
+                    snapshot.orbitalPrisonCheckpoint==PrisonCarrierCheckpoint ? "Orbital Prison / Bridge" :
+                    snapshot.orbitalPrisonCheckpoint==PrisonArrivalCheckpoint ? "Orbital Prison / Intake" : "Free roam";
+                int minutes=(int)(snapshot.secondsPlayed/60);
+                string duration=snapshot.secondsPlayed>0 ? $"{minutes/60}:{minutes%60:00}" : "—";
+                return slotLabels[slot]=$"{title} · {snapshot.location} · {duration} · {stamp.ToLocalTime():MM-dd HH:mm}";
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
             { return "Unavailable"; }
@@ -522,6 +557,7 @@ namespace FarAwayHome.Gameplay
 
         internal string ManualSave(int slot)
         {
+            FlushPending();
             if (!CanManageSaves || slot < 0 || slot > 5) return "Saving unavailable in this mode.";
             try
             {
@@ -537,6 +573,7 @@ namespace FarAwayHome.Gameplay
 
         internal string ManualLoad(int slot)
         {
+            FlushPending();
             if (!CanManageSaves || slot < 0 || slot > 6) return "Loading unavailable in this mode.";
             try
             {
@@ -555,7 +592,44 @@ namespace FarAwayHome.Gameplay
             { return "Load failed: " + ex.Message; }
         }
 
-        void Save()
+        void FlushPending()
+        {
+            var work=pendingWrite;
+            pendingWrite=null;
+            if(work==null) return;
+            try { work.GetAwaiter().GetResult(); }
+            catch(Exception error) { Debug.LogWarning("Autosave failed: "+error.Message); Notify("Save failed. Previous save retained."); }
+        }
+
+        System.Collections.IEnumerator CapturePreview()
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("FAH.CompanionRepair.Verification",false)) yield break;
+#endif
+            if(Application.isBatchMode || SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) yield break;
+            yield return new WaitForEndOfFrame();
+            if(FieldTerminal.CapturesInput || MoonMission.CapturesInput || Screen.width<2 || Screen.height<2) yield break;
+            var full=RenderTexture.GetTemporary(Screen.width,Screen.height,0);
+            var scaled=RenderTexture.GetTemporary(160,90,0);
+            var prior=RenderTexture.active;
+            var preview=new Texture2D(160,90,TextureFormat.RGB24,false);
+            try
+            {
+                ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
+                Graphics.Blit(full,scaled);
+                RenderTexture.active=scaled;
+                preview.ReadPixels(new Rect(0,0,160,90),0,0,false);
+                lastPreview=Convert.ToBase64String(preview.EncodeToJPG(65));
+            }
+            finally
+            {
+                RenderTexture.active=prior;
+                RenderTexture.ReleaseTemporary(scaled);RenderTexture.ReleaseTemporary(full);Destroy(preview);
+            }
+        }
+
+        void Save() => WriteProgress(false);
+        void WriteProgress(bool periodic)
         {
 #if UNITY_EDITOR
             // Verification must block initialization/exit saves before the first editor update.
@@ -567,6 +641,14 @@ namespace FarAwayHome.Gameplay
                 string raw = JsonUtility.ToJson(Capture());
                 if (!TryDecode(raw, out _)) throw new InvalidDataException("Invalid snapshot.");
                 string path = SavePath;
+                FlushPending();
+                nextSave=Time.unscaledTime+SaveInterval;
+                if(periodic && !recoveredBackup && Application.platform!=RuntimePlatform.WebGLPlayer)
+                {
+                    // Capture and JSON run on the game thread. Only immutable strings cross threads.
+                    pendingWrite=System.Threading.Tasks.Task.Run(()=>WriteSnapshot(path,raw));
+                    return;
+                }
                 WriteSnapshot(path, raw, recoveredBackup);
                 recoveredBackup = false;
             }
@@ -581,6 +663,7 @@ namespace FarAwayHome.Gameplay
         {
             var snapshot = new Snapshot
             {
+                secondsPlayed=playTime, location=FAHFrameMeter.Zone, previewJpeg=lastPreview,
                 position = Player.transform.position, rotation = Player.transform.rotation,
                 campaignCheckpoint = CampaignCheckpoint, ship = CaptureShip?.Invoke(),
                 health = health.CurrentHealth, stamina = Player.Stamina, maxStamina = Player.MaxStamina,
@@ -714,6 +797,7 @@ namespace FarAwayHome.Gameplay
             }
             // JsonUtility can produce null collections from older or partially written saves.
             // Avoid crashing halfway through restoring a valid player snapshot.
+            playTime=Mathf.Max(0,saved.secondsPlayed);
             saved.weapons ??= new List<WeaponState>();
             saved.vehicles ??= new List<WorldPosition>();
             saved.allies ??= new List<AllyState>();
@@ -827,6 +911,7 @@ namespace FarAwayHome.Gameplay
 
         void ResetProgress()
         {
+            FlushPending();
             resetting=true;
             try
             {

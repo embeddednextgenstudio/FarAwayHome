@@ -385,14 +385,16 @@ namespace FarAwayHome.Gameplay
             var session = FindAnyObjectByType<FreeRoamSession>();
             GUI.Label(new Rect(32,83,930,35), session && session.PrisonMission
                 ? "Mission checkpoints · Prison arrival or carrier bridge"
-                : "Autosave every 8 seconds · Manual slots are separate", body);
+                : "Autosave at checkpoints and every 90 seconds · Manual slots are separate", body);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && session && session.CanManageSaves;
             for (int i = 0; i < 7; i++)
             {
                 float y = 130 + i * 58;
                 string name = i == 0 ? "Autosave" : i == 6 ? "Backup" : "Slot " + i;
-                GUI.Label(new Rect(32,y,650,28), name + " · " + (session ? session.SaveDescription(i) : "Unavailable"), i == saveSelection ? selected : body);
+                string detail=session ? session.SaveDescription(i) : "Unavailable";
+                if(session && session.SlotImage(i)) GUI.DrawTexture(new Rect(32,y,80,45),session.SlotImage(i),ScaleMode.ScaleToFit);
+                GUI.Label(new Rect(121,y,561,54), name + " · " + detail, i == saveSelection ? selected : body);
                 if (i != 6 && GUI.Button(new Rect(690,y,120,40), "Save", i == saveSelection && !saveLoading ? selected : button))
                 { saveSelection = i; saveLoading = false; SaveAction(i,false); }
                 if (GUI.Button(new Rect(820,y,145,40), i == 6 ? "Recover" : "Load", i == saveSelection && saveLoading ? selected : button))
