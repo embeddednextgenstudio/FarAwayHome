@@ -612,6 +612,8 @@ namespace FarAwayHome.Gameplay
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader || !shader.isSupported) return;
 
+            var brushed=FAHQuality.Enabled && FAHQuality.Level>=FAHQuality.Tier.Medium ? Resources.Load<Shader>("FAHBrushed") : null;
+            if(brushed && brushed.isSupported)shader=brushed;
             var root = new GameObject("EVA sleeves and gloves");
             root.transform.SetParent(manager.WeaponParentSocket, false);
             var sleeves = root.AddComponent<FAHFirstPersonSpacesuit>();

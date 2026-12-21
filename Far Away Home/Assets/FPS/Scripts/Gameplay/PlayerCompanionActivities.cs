@@ -430,7 +430,7 @@ namespace FarAwayHome.Gameplay
                     input.UsesGamepad ? $"{key} · Sleep" : $"{key} / U · Sleep");
             }
             else if (current == Activity.None && !string.IsNullOrEmpty(prompt) && !FieldTerminal.CapturesInput)
-                GUI.Box(new Rect((Screen.width-630f)*.5f, Screen.height-88f,630f,30f), prompt);
+                ReadableGameText.DrawNotice(prompt,.68f);
             else if (current != Activity.None)
                 GUI.Box(new Rect((Screen.width-350f)*.5f, Screen.height-88f,350f,30f),
                     Sleeping ? "U / Xbox B · Wake up" : "J / K / U or Xbox B · Finish");

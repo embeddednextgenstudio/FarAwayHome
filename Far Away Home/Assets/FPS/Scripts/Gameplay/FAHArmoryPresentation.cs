@@ -248,6 +248,8 @@ namespace FarAwayHome.Gameplay
         static void Prepare(Shader shader)
         {
             if (bevel && bore && ceramic) return;
+            var brushed=FAHQuality.Enabled && FAHQuality.Level>=FAHQuality.Tier.Medium ? Resources.Load<Shader>("FAHBrushed") : null;
+            if(brushed && brushed.isSupported)shader=brushed;
             ceramic = Finish("Powdered ceramic", new Color(.36f,.43f,.49f), .11f, .32f);
             graphite = Finish("Graphite composite", new Color(.045f,.061f,.081f), .23f, .29f);
             metal = Finish("Brushed alloy", new Color(.25f,.30f,.34f), .67f, .47f);
