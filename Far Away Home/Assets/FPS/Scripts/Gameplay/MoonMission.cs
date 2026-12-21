@@ -38,7 +38,11 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        static readonly Vector3 LunarOrigin = new(42000f, 20450f, 42000f); // 20 km above Mars: nothing of Mars within camera range
+        static readonly Vector3 LunarOrigin = new(-1450f, 3740f, -1450f);
+        // Keep skinned face vertices below 0.25 mm transform spacing. Mars stays
+        // beyond the lunar camera and the 2.5 km source filter. Saves store phases,
+        // never the lunar transform. The largest visible Earth limb is under 1.5 km.
+        const float LunarViewDistance = 2400f;
         readonly List<MoonHostile> hostiles = new();
         readonly List<Material> materials = new();
         readonly Dictionary<Material, Material> convertedMaterials = new();
@@ -839,7 +843,7 @@ namespace FarAwayHome.Gameplay
                 savedFarClip = camera.farClipPlane;
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
                 RenderSettings.ambientLight = new Color(.08f,.085f,.10f);
-                camera.farClipPlane = Mathf.Max(savedFarClip, 6000f);
+                camera.farClipPlane = LunarViewDistance;
                 savedFog = RenderSettings.fog;
                 savedClear = camera.clearFlags;
                 savedBackground = camera.backgroundColor;
