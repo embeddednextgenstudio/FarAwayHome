@@ -286,6 +286,8 @@ namespace FarAwayHome.Gameplay
             float scale = halfShoulders / .175f;
             Vector3 neck = neckBone ? neckBone.position : Vector3.Lerp(shoulders, rig[2].position, .54f);
             Vector3 seal = Vector3.Lerp(neck, rig[2].position, .45f);
+            // Allow clearance over the flared neck of the separate Mara head.
+            bool wideSeal=permitClosedHelmetFallback && System.Array.Exists(original,r=>r && r.name=="head_01");
             const int around = 24;
             var rings = new (Vector3 Center, float Width, float Depth, BoneWeight Weight)[]
             {
@@ -293,8 +295,8 @@ namespace FarAwayHome.Gameplay
                 (shoulders - up * (.23f * scale) + forward * (.016f * scale), .132f, .105f, Blend(0, 0, 0)),
                 (shoulders - up * (.112f * scale) + forward * (.012f * scale), .151f, .097f, Blend(0, 0, 0)),
                 (shoulders - up * (.047f * scale) + forward * (.006f * scale), .166f, .083f, Blend(0, 1, .10f)),
-                (Vector3.Lerp(shoulders, neck, .47f), .102f, .069f, Blend(0, 1, .40f)),
-                (neck, .070f, .060f, Blend(1, 1, 0)),
+                (Vector3.Lerp(shoulders, neck, .47f), .102f, wideSeal ? .09f : .069f, Blend(0, 1, .40f)),
+                (neck, wideSeal ? .081f : .070f, wideSeal ? .078f : .060f, Blend(1, 1, 0)),
                 (seal, .056f, .052f, Blend(1, 2, .40f)),
                 (seal + up * (.017f * scale), .044f, .039f, Blend(1, 2, .55f)),
             };

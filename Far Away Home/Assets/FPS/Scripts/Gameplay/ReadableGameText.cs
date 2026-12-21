@@ -38,7 +38,7 @@ namespace FarAwayHome.Gameplay
             pending=default;
         }
 
-        public static Rect Objective(int w,int h) => new Rect(18,Mathf.Clamp(h*.11f,58,110),Mathf.Min(380,w*.40f),70);
+        public static Rect Objective(int w,int h) => new Rect(18,Mathf.Clamp(h*.13f,76,110),Mathf.Min(380,w*.40f),70);
         public static Rect Marker(float x,float y,float width,float height,int w,int h)
         {
             float left=Mathf.Clamp(x-width/2,10,Mathf.Max(10,w-width-10));

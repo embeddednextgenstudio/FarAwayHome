@@ -576,6 +576,21 @@ public static class FAHMission3PlayModeQA
                 ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(Report),"faces-"+i+".png"));
         }
         Record(visible>=34,$"Front-facing skins rendered {visible}/36 frames");
+        var camera=player.PlayerCamera;
+        float oldFov=camera.fieldOfView;
+        foreach(var actor in new[]{kai,max})
+        {
+            Call(session,"MoveMoonPlayer",actor.position+Vector3.back*.86f+Vector3.up*.08f,Quaternion.identity);
+            yield return new WaitForSecondsRealtime(.32f);
+            for(int frame=0;frame<4;frame++)
+            {
+                camera.fieldOfView=35;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(Report),
+                    (actor==kai?"Kai":"Maxime")+"-close-"+frame+".png"));
+            }
+            camera.fieldOfView=oldFov;
+        }
     }
 
     static IEnumerator UseGate(FreeRoamSession session, MoonMission mission)

@@ -513,6 +513,14 @@ namespace FarAwayHome.Gameplay
             obj.transform.SetParent(district, false);
             obj.transform.localPosition = point;
             var text = obj.AddComponent<TextMesh>();
+            var shader=Resources.Load<Shader>("FAHDepthSign");
+            var letters=text.GetComponent<MeshRenderer>();
+            if(shader && letters && letters.sharedMaterial)
+            {
+                var sign=new Material(shader){mainTexture=letters.sharedMaterial.mainTexture};
+                materials.Add(sign);
+                letters.sharedMaterial=sign;
+            }
             text.text = title; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
             text.fontSize = 48; text.characterSize = .09f; text.color = Color.cyan;
         }
