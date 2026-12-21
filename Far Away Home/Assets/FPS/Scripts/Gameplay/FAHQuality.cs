@@ -14,7 +14,22 @@ namespace FarAwayHome.Gameplay
             { shadows=range; cascades=splits; weatherParticles=particles; bloom=glow; detailRange=detail; }
         }
         public Tier initial = Tier.Medium;
-        public string player = "Maximus", companion = "Maxime";
+        public string player = "Cmdr. Maximus", companion = "Maxime";
+        public static string Display(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return name;
+            if (name.Equals("Maximus",System.StringComparison.OrdinalIgnoreCase)) return Current.player;
+            if (name.Equals("Maxime",System.StringComparison.OrdinalIgnoreCase)) return Current.companion;
+            return name;
+        }
+        public static string Civilian(string label)
+        {
+            if (string.IsNullOrWhiteSpace(label)) return "Resident";
+            // Pool suffixes identify individual instances only.
+            int suffix=label.LastIndexOf(' ');
+            return suffix>0 && int.TryParse(label.Substring(suffix+1),out _) ?
+                label.Substring(0,suffix) : Display(label);
+        }
         public bool enhanced = true;
         public Budget low = new(25,1,160,0,30), medium = new(45,1,450,.65f,55),
             high = new(65,2,900,1,85), ultra = new(90,3,1500,1.15f,120);

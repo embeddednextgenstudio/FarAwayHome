@@ -94,7 +94,7 @@ namespace FarAwayHome.Gameplay
             reaction.NoticeIncident(position);
             float spoken = PlayVoice(reaction, note.VoiceKey, .92f);
             speaker = witness;
-            line = (string.IsNullOrWhiteSpace(label) ? "Resident" : label) + "  ·  " + note.Line;
+            line = FAHQuality.Civilian(label) + "  ·  " + note.Line;
             priority = note.Priority;
             hideAt = Time.time + Mathf.Max(3.2f, spoken + .2f);
         }

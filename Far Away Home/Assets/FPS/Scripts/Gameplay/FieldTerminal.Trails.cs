@@ -136,7 +136,7 @@ namespace FarAwayHome.Gameplay
             if(action==2)
             {
                 if(post.author==TrailsPlayer) { trailsStatus="This is already on your feed."; return; }
-                if(trails.posts.Any(entry=>entry.author==TrailsPlayer && entry.original==(post.original??post.id)))
+                if(trails.posts.Any(entry=>entry.author==TrailsPlayer && entry.original==(string.IsNullOrWhiteSpace(post.original) ? post.id : post.original)))
                 { trailsStatus="You’ve already shared this post."; return; }
                 if(AddTrail(TrailsPlayer,"Maximus",null,null,shared:post)==null)
                 { trailsStatus="Couldn’t share the post."; return; }
@@ -245,12 +245,18 @@ namespace FarAwayHome.Gameplay
                 if(GUI.Button(rect,"",entry==post?selected:button)) { SelectTrail(index); post=entry; }
                 string summary=string.IsNullOrWhiteSpace(entry.text) ? "Photo" : entry.text.Replace('\n',' ');
                 if(summary.Length>63) summary=summary.Substring(0,60)+"…";
-                GUI.Label(new Rect(rect.x+13,rect.y+8,305,26),entry.name+(entry.original==null ? "" : " shared a post"),trailCaption);
+                GUI.Label(new Rect(rect.x+13,rect.y+8,305,26),FAHQuality.Display(entry.name)+(string.IsNullOrWhiteSpace(entry.original) ? "" : " shared a post"),trailCaption);
                 GUI.Label(new Rect(rect.x+13,rect.y+33,305,43),summary,trailCaption);
             }
             if(GUI.Button(new Rect(30,573,160,31),"Earlier",button)) trailFirstRow=Mathf.Min(maxFirst,trailFirstRow+TrailRows);
             if(GUI.Button(new Rect(205,573,160,31),"Newer",button)) trailFirstRow=Mathf.Max(0,trailFirstRow-TrailRows);
-            string name=post.original==null ? post.name : post.name+" shared "+post.originalName+"’s post";
+            string name=FAHQuality.Display(post.name);
+            if(!string.IsNullOrWhiteSpace(post.original))
+            {
+                string author=string.IsNullOrWhiteSpace(post.originalName)
+                    ? trails.posts.Find(p=>p!=null && p.id==post.original)?.name : post.originalName;
+                name+=string.IsNullOrWhiteSpace(author) ? " shared a post" : " shared "+FAHQuality.Display(author)+"’s post";
+            }
             GUI.Label(new Rect(396,86,561,34),name,body);
             GUI.Label(new Rect(396,124,561,26),post.place+"  ·  "+TrailDate(post.time),trailCaption);
             GUI.Label(new Rect(396,158,561,121),post.text,trailCopy);

@@ -1101,7 +1101,11 @@ namespace FarAwayHome.Gameplay
                 Phase.Intel => "Recover the shipment records",
                 Phase.Guards or Phase.Bots or Phase.Mech => "Escape the freight lockdown",
                 Phase.Launch => "Reach the formation",
-                Phase.Debrief => "Deliver the evidence to Voss",
+                Phase.Debrief when OrbitalPrisonWalkthrough.CampaignTransportActive => "Return to the carrier bridge",
+                Phase.Debrief when MarsInvasion.OnShadowsEarth => "Fly back to Mars",
+                Phase.Debrief when player.transform.position.y>1500 => "Land at the Mars spaceport",
+                Phase.Debrief when objective && (player.transform.position-objective.position).sqrMagnitude>36 => "Reach Voss’s Mars outpost",
+                Phase.Debrief => "Hand Naomi’s ledger to Voss",
                 _ => "Investigate Kron's shipments"
             };
             if (flyingMission && !modal) { DrawFlightHud(); DrawFade(); return; }

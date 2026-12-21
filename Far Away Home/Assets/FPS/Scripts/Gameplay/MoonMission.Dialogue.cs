@@ -49,7 +49,7 @@ namespace FarAwayHome.Gameplay
                 if (line.Length == 0) continue;
                 string path = "Mission03Voice/" + speaker.Replace(' ','_') + "/" + MaximeVoice.Key(line);
                 var clip = Resources.Load<AudioClip>(path);
-                spokenLine = speaker + "  " + line;
+                spokenLine = FAHQuality.Display(speaker) + "  " + line;
                 subtitle = spokenLine;
                 subtitleUntil = Time.unscaledTime + (clip ? clip.length : Mathf.Max(2f,line.Length*.05f)) + .3f;
                 if (clip)

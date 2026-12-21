@@ -227,9 +227,9 @@ namespace FarAwayHome.Gameplay
             DrawCatalogArt(new Rect(30, 324, 302, 302), item);
             if (!item.Womenswear)
             {
-                if (ShopControl(new Rect(370, 447, 123, 32), "Maximus", !jacketForAlly))
+                if (ShopControl(new Rect(370, 447, 123, 32), FAHQuality.Current.player, !jacketForAlly))
                 { jacketForAlly = false; browserStatus = null; }
-                if (ShopControl(new Rect(503, 447, 179, 32), activeAlly ? activeAlly.WardrobeName : "Ally unavailable",
+                if (ShopControl(new Rect(503, 447, 179, 32), activeAlly ? FAHQuality.Display(activeAlly.WardrobeName) : "Ally unavailable",
                     jacketForAlly, enabled: activeAlly))
                 { jacketForAlly = true; browserStatus = null; }
             }
@@ -244,7 +244,7 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(371, 393, 557, 52), ProductDescription(item.Id), shopBody);
             if (item.Womenswear)
                 GUI.Label(new Rect(371, 450, 545, 27), "Recipient  ·  " +
-                    (forAlly ? (ally ? ally.WardrobeName : "No available ally") : "Maximus"), shopSmall);
+                    (forAlly ? (ally ? FAHQuality.Display(ally.WardrobeName) : "No available ally") : FAHQuality.Current.player), shopSmall);
             GUI.Label(new Rect(371, 480, 268, 31), owned ? "In your wardrobe" : $"{item.Price} credits", shopName);
             string action = owned ? "Equip outfit" : "Buy outfit";
             if (ShopControl(new Rect(370, 523, 315, 46), fits ? action : "Unavailable for this ally", primary: true,

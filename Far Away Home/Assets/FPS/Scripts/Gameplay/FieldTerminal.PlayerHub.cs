@@ -324,7 +324,7 @@ namespace FarAwayHome.Gameplay
         {
             var economy = FreeRoamEconomy.Instance;
             var ally = WardrobeAlly();
-            GUI.Label(new Rect(34, 111, 440, 46), "Maximus", title);
+            GUI.Label(new Rect(34, 111, 440, 46), FAHQuality.Current.player, title);
             GUI.Label(new Rect(502, 111, 440, 46), ally ? ally.WardrobeName : "Ally unavailable", title);
             FillWardrobes(economy, ally);
             DrawWardrobeColumn(playerWardrobe, economy, ally, 34f);

@@ -100,8 +100,8 @@ namespace FarAwayHome.Gameplay
             };
             if(shared!=null)
             {
-                post.original=shared.original??shared.id;
-                post.originalName=shared.originalName??shared.name;
+                post.original=string.IsNullOrWhiteSpace(shared.original) ? shared.id : shared.original;
+                post.originalName=string.IsNullOrWhiteSpace(shared.originalName) ? shared.name : shared.originalName;
                 post.text=shared.text;
                 post.place=shared.place;
                 post.photo=shared.photo;
@@ -212,7 +212,7 @@ namespace FarAwayHome.Gameplay
             }
             string caption=TrailCaption(author,photo!=null);
             string name=author.name==MaximeActorName ? "Maxime" : author.DisplayName;
-            var existing=trails.posts.Take(12).FirstOrDefault(post=>post.author!=author.Id && post.original==null);
+            var existing=trails.posts.Take(12).FirstOrDefault(post=>post.author!=author.Id && string.IsNullOrWhiteSpace(post.original));
             TrailPost posted=null;
             if(photo==null && existing!=null && trailSequence%7==0)
                 posted=AddTrail(author.Id,name,null,null,shared:existing);
