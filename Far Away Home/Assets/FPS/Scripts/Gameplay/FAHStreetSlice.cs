@@ -111,7 +111,7 @@ namespace FarAwayHome.Gameplay
             for (int i=0;i<5;i++)
             {
                 int side=i%2==0 ? -1 : 1;
-                float z=i*5-3;
+                float z=i*5-2;
                 Box(new(side*4.12f,.42f,z),new(1.12f,.62f,2),night,true);
                 Box(new(side*4.12f,.73f,z),new(1.16f,.08f,2.1f),bronze,true);
                 if (!source || !leaves) continue;
@@ -122,7 +122,7 @@ namespace FarAwayHome.Gameplay
                 plant.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
                 var canopy=plant.gameObject.AddComponent<MeshRenderer>();
                 canopy.sharedMaterials=leaves.sharedMaterials;
-                plant.localScale=Vector3.one*(3.25f/Mathf.Max(.1f,canopy.bounds.size.y));
+                plant.localScale=Vector3.one*((i<2 ? 2.12f : 3.25f)/Mathf.Max(.1f,canopy.bounds.size.y));
                 plant.position+=Vector3.up*(.7f-canopy.bounds.min.y);
             }
             for(int side=-1;side<=1;side+=2)
