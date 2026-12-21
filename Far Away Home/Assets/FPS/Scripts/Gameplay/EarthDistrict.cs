@@ -72,6 +72,7 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            if (FAHQuality.Enabled) gameObject.AddComponent<FAHMeridian>();
             foreach (Transform entrance in transform.Find("Entrances"))
             {
                 var left = entrance.Find("Left panel");

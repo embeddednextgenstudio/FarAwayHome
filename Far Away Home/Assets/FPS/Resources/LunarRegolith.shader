@@ -48,7 +48,18 @@ Shader "FarAwayHome/Mission3/Regolith"
                 half maria = SAMPLE_TEXTURE2D(_LunarMap,sampler_LunarMap,p*.0011+.5).r;
                 half grain = lerp(a,b,.42) * .65 + maria * .27 + .052;
                 half3 relief = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,fine));
-                half3 n = normalize(i.normal + half3(relief.x,0,relief.y)*.65);
+                // Fade into rock projections on steep crater walls without stretching the regolith UVs.
+                half3 blend=pow(abs(normalize(i.normal)),4);
+                blend/=max(.001,blend.x+blend.y+blend.z);
+                float2 wallX=float2(i.world.z,i.world.y)*.23;
+                float2 wallZ=i.world.xy*.23;
+                half2 dx=UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,wallX)).xy;
+                half2 dz=UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,wallZ)).xy;
+                half3 perturb=half3(0,dx.y,dx.x)*blend.x + half3(relief.x,0,relief.y)*blend.y + half3(dz.x,dz.y,0)*blend.z;
+                half3 n=normalize(i.normal + perturb*.65);
+                half side=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,wallX).r*blend.x +
+                           SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,wallZ).r*blend.z;
+                grain=grain*blend.y+side*.65+(1-blend.y)*(.052+maria*.27);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half3 light = half3(.15,.17,.22) + sun.color * saturate(dot(n,sun.direction)) * sun.shadowAttenuation;
                 return half4(grain * half3(.95,.94,.93) * light,1);

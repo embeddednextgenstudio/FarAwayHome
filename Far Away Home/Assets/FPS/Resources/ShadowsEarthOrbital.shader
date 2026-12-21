@@ -62,11 +62,19 @@ Shader "FarAwayHome/Mission2/EarthOrbital"
                 float lightning=pow(saturate(sin(_Time.y*4.2+floor(weatherUV.x)*7.1+floor(weatherUV.y)*4.3)),28);
                 float filament=pow(saturate(1-abs(sin(weatherUV.x*2.7+sin(weatherUV.y*5)*.8))),9);
                 surface=lerp(surface,half3(.24,.28,.35),storm*_Storms*.82);
+                // Broad cirrus and clusters of inhabited land. Airless moons never emit.
+                half inhabited = smoothstep(-.02,.08, surface.r - surface.b) * (1-ice);
+                float2 cell = floor(uv*float2(1800,900));
+                float seed = frac(sin(dot(cell,float2(17.37,83.17)))*4123.742);
+                half cluster = saturate(sin(uv.x*232+sin(uv.y*182)*2.1)*.52+cos(uv.y*148)*.5);
+                half towns = smoothstep(.83,.97,seed)*cluster*inhabited*_Storms*_Airglow;
+                half clouds = smoothstep(.45,1.35,bands+filament*.23)*.46*_Storms;
+                surface = lerp(surface,half3(.91,.93,.97),clouds);
                 float3 n = normalize(i.normalWS);
                 float3 view = normalize(GetCameraPositionWS() - i.positionWS);
                 half lit = smoothstep(_Phase.x, _Phase.y, dot(n, normalize(float3(-.72,.44,-.86))));
                 half rim = pow(1-saturate(dot(n,view)), 3.8) * (.22 + .78 * lit);
-                return half4(surface * (_NightFill + _DayGain * lit) + rim * _Airglow * half3(.087,.38,.82)+
+                return half4(half3(1,.61,.24)*towns*(1-lit) + surface * (_NightFill + _DayGain * lit) + rim * _Airglow * half3(.087,.38,.82)+
                     half3(.62,.78,1.15)*lightning*filament*storm*_Storms*1.5, 1);
             }
             ENDHLSL

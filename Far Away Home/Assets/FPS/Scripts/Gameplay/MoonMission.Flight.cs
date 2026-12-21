@@ -296,13 +296,9 @@ namespace FarAwayHome.Gameplay
             shape.rotation = new Vector3(90,0,0);
             var emission = dust.emission;
             emission.rateOverTime = 85;
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader)
-            {
-                var material = new Material(shader);
-                materials.Add(material);
-                dust.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
-            }
+            var vapor=Resources.Load<Material>("LunarVapor");
+            if (!vapor) { Destroy(dust.gameObject); return; }
+            dust.GetComponent<ParticleSystemRenderer>().sharedMaterial=vapor;
             dust.Play();
         }
 

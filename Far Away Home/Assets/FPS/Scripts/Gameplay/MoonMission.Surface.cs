@@ -366,6 +366,19 @@ namespace FarAwayHome.Gameplay
                 AddVacuumVent(stack.localPosition + Vector3.up*2.7f);
             }
 
+            // Ports are recessed into the side walls. Keep the centre clear for the gate.
+            for(int side=-1;side<=1;side+=2)
+            {
+                Block("Dock intercom",new Vector3(side*5.7f,1.42f,118.4f),new Vector3(.65f,1.08f,.48f),dark);
+                Block("Cycle indicator",new Vector3(side*5.7f,1.58f,118.13f),new Vector3(.47f,.33f,.08f),cyan);
+                for(int bay=0;bay<6;bay++)
+                {
+                    float x=side*(11f+bay*11);
+                    Block("Bay power conduit",new Vector3(x,5.7f,118.35f),new Vector3(8.7f,.09f,.12f),bay==0?amber:cyan);
+                    if (FAHQuality.Enabled && FAHQuality.Level>=FAHQuality.Tier.High && bay%2==0)
+                        SurfaceLight(new Vector3(x,5.3f,116),new Color(.44f,.67f,1),8,2);
+                }
+            }
             // Pressure gate and controls.
             Block("Gate pillar L", new Vector3(-5.6f, 3.75f, 118.8f), new Vector3(1.4f, 7.5f, 1.8f), steel);
             Block("Gate pillar R", new Vector3(5.6f, 3.75f, 118.8f), new Vector3(1.4f, 7.5f, 1.8f), steel);
@@ -384,7 +397,7 @@ namespace FarAwayHome.Gameplay
             var sun = new GameObject("Lunar sunlight").AddComponent<Light>();
             sun.transform.SetParent(district, false);
             sun.transform.rotation = Quaternion.Euler(24f, -38f, 0f);
-            sun.type = LightType.Directional; sun.intensity = 1.9f; sun.shadows = LightShadows.Soft;
+            sun.type = LightType.Directional; sun.intensity = 1.9f; sun.shadows = LightShadows.Hard;
             var fill = new GameObject("Earthshine").AddComponent<Light>();
             fill.transform.SetParent(district, false);
             fill.transform.rotation = Quaternion.Euler(30f, 142f, 0f);
