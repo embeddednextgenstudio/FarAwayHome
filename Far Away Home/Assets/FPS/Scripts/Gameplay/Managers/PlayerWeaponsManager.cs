@@ -176,6 +176,8 @@ namespace Unity.FPS.Gameplay
         {
             WeaponController activeWeapon = GetActiveWeapon();
             if (m_PlayerCharacterController.IsDead || m_PlayerCharacterController.IsSwimming ||
+                (m_PlayerCharacterController.PickupSeat && m_PlayerCharacterController.PickupSeat.parent &&
+                 m_PlayerCharacterController.PickupSeat.parent.TryGetComponent<FarAwayHome.Gameplay.MeridianStadium>(out _)) ||
                 !m_InputHandler.CanProcessInput() || m_InputHandler.ActivityCapturesInput ||
                 FarAwayHome.Gameplay.PhotoMode.CapturesInput)
             {

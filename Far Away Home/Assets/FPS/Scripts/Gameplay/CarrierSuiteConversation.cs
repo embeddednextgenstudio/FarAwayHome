@@ -7,7 +7,7 @@ namespace FarAwayHome.Gameplay
     internal sealed class CarrierSuiteConversation : MonoBehaviour
     {
         internal const string BriefingKey = "FAH.Mission02.VossBriefed";
-        const string SeenKey = "FAH.Mission02.CarrierSuiteConversation";
+        internal const string SeenKey = "FAH.Mission02.CarrierSuiteConversation";
         static CarrierSuiteConversation active;
         internal static bool CapturesInput => active;
         static readonly (bool Maxime, string Text, SuiteExpression Expression)[] Lines =
@@ -42,7 +42,7 @@ namespace FarAwayHome.Gameplay
         bool previewFinished;
         internal void RestartPreview() { if (PreviewMode && active != this) { previewFinished = false; attempted = false; } }
         internal bool Pending => !attempted && (PreviewMode ? !previewFinished :
-            MarsInvasion.CarrierConversationUnlocked && PlayerPrefs.GetInt(SeenKey) == 0);
+            MarsInvasion.CarrierConversationUnlocked && !FreeRoamSession.Progress.suiteSeen);
 
         internal void Install(CarrierPrivateSuite room, PlayerCharacterController player)
         {
@@ -293,8 +293,8 @@ namespace FarAwayHome.Gameplay
             if (completed && PreviewMode) previewFinished = true;
             else if (completed)
             {
-                PlayerPrefs.SetInt(SeenKey, 1);
-                PlayerPrefs.Save();
+                FreeRoamSession.Progress.suiteSeen = true;
+                FreeRoamSession.PersistCampaign();
             }
             guest = null;
         }

@@ -28,7 +28,9 @@ namespace FarAwayHome.Gameplay
         public static event Action<ShipState> RestoreShip;
         [Serializable] sealed class Snapshot
         {
-            public int version = 1;
+            public int version = 2;
+            public CampaignState campaign;
+            public bool campaignOnly;
             public float secondsPlayed;
             public string location, previewJpeg;
             public ShipState ship;
@@ -70,13 +72,13 @@ namespace FarAwayHome.Gameplay
         internal static bool ShadowsLaunchRequested => homecomingRequested && chapterRequested == MissionChapter.ShadowsOfEarth;
         public static bool InNewEden => MarsInvasion.OnShadowsEarth;
         public static bool HideMeridianWayfinding => MarsInvasion.ShadowsOutsideMeridian;
-        public static bool HasShadowsCheckpoint => PlayerPrefs.HasKey(MarsInvasion.ShadowsCheckpointKey);
+        public static bool HasShadowsCheckpoint => Progress.hasShadows;
 
         public static void ResetShadowsCheckpoint()
         {
-            PlayerPrefs.DeleteKey(MarsInvasion.ShadowsCheckpointKey);
-            PlayerPrefs.DeleteKey(MarsInvasion.ShadowsEvidenceKey);
-            PlayerPrefs.Save();
+            Progress.hasShadows = Progress.evidence = false;
+            Progress.shadowsStage = 0;
+            PersistCampaign();
         }
 
         internal static void ReturnToMissionMenu()
@@ -109,6 +111,8 @@ namespace FarAwayHome.Gameplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ClearLaunchRequest()
         {
+            progressLoaded = false;
+            progress = default;
             carrierPreviewRequested = false;
             requestedPrisonCheckpoint = 0;
             requestedPrisonRecruits = 0;
@@ -481,13 +485,126 @@ namespace FarAwayHome.Gameplay
 
         bool recoveredBackup;
 
+        [Serializable]
+        internal struct CampaignState
+        {
+            public bool invasion, prison, moon, hellraizer, naomiCrew;
+            public bool vossBriefed, suiteSeen, moonLead, evidence, hasShadows;
+            public int shadowsStage;
+        }
+
+        static CampaignState progress;
+        static bool progressLoaded;
+        internal static ref CampaignState Progress
+        {
+            get
+            {
+                // IntroMenu and chapter replays can run before a free-roam session exists.
+                if (!progressLoaded)
+                {
+                    progressLoaded = true;
+                    try { progress = ReadCampaignSource(out _).campaign; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
+                    { Debug.LogWarning("Cannot read campaign progress. " + ex.Message); }
+                }
+                return ref progress;
+            }
+        }
+
+        static readonly string[] LegacyKeys = {
+            HomecomingMission.RewardKey, OrbitalPrisonCompleteKey, MoonCompleteKey, HellraizerKey,
+            CarrierCrewContact.NaomiKey, CarrierSuiteConversation.BriefingKey, CarrierSuiteConversation.SeenKey,
+            MarsInvasion.ShadowsCompleteKey, MarsInvasion.ShadowsEvidenceKey, MarsInvasion.ShadowsCheckpointKey
+        };
+
+        static void ForgetLegacyProgress()
+        {
+            bool changed = false;
+            foreach (string key in LegacyKeys)
+                if (PlayerPrefs.HasKey(key)) { PlayerPrefs.DeleteKey(key); changed = true; }
+            if (changed) PlayerPrefs.Save();
+        }
+
+        static CampaignState LegacyProgress()
+        {
+            bool Flag(string key) => PlayerPrefs.GetInt(key) == 1;
+            return new CampaignState {
+                invasion = Flag(HomecomingMission.RewardKey), prison = Flag(OrbitalPrisonCompleteKey),
+                moon = Flag(MoonCompleteKey), hellraizer = Flag(HellraizerKey),
+                naomiCrew = Flag(CarrierCrewContact.NaomiKey), vossBriefed = Flag(CarrierSuiteConversation.BriefingKey),
+                suiteSeen = Flag(CarrierSuiteConversation.SeenKey), moonLead = Flag(MarsInvasion.ShadowsCompleteKey),
+                evidence = Flag(MarsInvasion.ShadowsEvidenceKey), hasShadows = PlayerPrefs.HasKey(MarsInvasion.ShadowsCheckpointKey),
+                shadowsStage = PlayerPrefs.GetInt(MarsInvasion.ShadowsCheckpointKey)
+            };
+        }
+
+        // Only the active legacy save owns the old global flags. Older slots can
+        // establish prerequisites from their own checkpoints, never from another slot.
+        static void UpgradeCampaign(Snapshot saved, CampaignState legacy)
+        {
+            if (saved.version != 1) return;
+            legacy.hellraizer |= saved.moon?.giftReceived == true || saved.weapons?.Exists(w => w != null && w.id == HellraizerId) == true;
+            legacy.prison |= saved.moon?.IsAccepted == true || legacy.hellraizer || legacy.moon;
+            legacy.invasion |= saved.orbitalPrisonCheckpoint > 0 || legacy.prison;
+            saved.campaign = legacy;
+            saved.version = 2;
+        }
+
+        static Snapshot ReadSource(string key, out bool recovered)
+        {
+            string path = SavePathFor(key);
+            recovered = false;
+            Snapshot saved;
+            if (File.Exists(path) && TryDecode(File.ReadAllText(path), out saved)) { }
+            else if (File.Exists(path + ".bak") && TryDecode(File.ReadAllText(path + ".bak"), out saved))
+                recovered = true;
+            else if (File.Exists(path) || File.Exists(path + ".bak"))
+                throw new InvalidDataException("No readable campaign save.");
+            else
+            {
+                string raw = PlayerPrefs.GetString(key, "");
+                if (string.IsNullOrEmpty(raw)) return null;
+                else if (!TryDecode(raw, out saved)) throw new InvalidDataException("Unreadable legacy save.");
+            }
+            return saved;
+        }
+
+        static Snapshot ReadCampaignSource(out bool recovered)
+        {
+            var saved = ReadSource(DefaultSaveKey, out recovered) ?? new Snapshot { version = 1, campaignOnly = true };
+            if (saved.version == 1) UpgradeCampaign(saved, LegacyProgress());
+            return saved;
+        }
+
+        // Standalone chapters suppress ordinary world saves. Keep their rewards
+        // without replacing the player's free-roam position, inventory or vitals.
+        internal static void PersistCampaign()
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("FAH.Mission3.QA.Running", false) ||
+                UnityEditor.SessionState.GetBool("FAH.CompanionRepair.Verification", false)) return;
+#endif
+            try
+            {
+                var session = FindAnyObjectByType<FreeRoamSession>();
+                if (session && session.SaveKey == DefaultSaveKey) session.FlushPending();
+                var saved = ReadCampaignSource(out bool recovered);
+                saved.campaign = Progress;
+                WriteSnapshot(SavePathFor(DefaultSaveKey), JsonUtility.ToJson(saved), recovered);
+                ForgetLegacyProgress();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
+            { Debug.LogWarning("Campaign progress could not be saved. " + ex.Message); }
+        }
+
         static bool TryDecode(string raw, out Snapshot snapshot)
         {
             snapshot = null;
             if (string.IsNullOrWhiteSpace(raw)) return false;
             try { snapshot = JsonUtility.FromJson<Snapshot>(raw); }
             catch (ArgumentException) { return false; }
-            if (snapshot == null || snapshot.version != 1) return false;
+            if (snapshot == null || snapshot.version is not (1 or 2)) return false;
+            if (snapshot.version == 2 && snapshot.campaignOnly) return true;
             snapshot.moon = MoonMission.Checkpoint.Restore(snapshot.moon, snapshot.position, snapshot.rotation);
             return
                 Finite(snapshot.position.x) && Finite(snapshot.position.y) && Finite(snapshot.position.z) &&
@@ -524,9 +641,31 @@ namespace FarAwayHome.Gameplay
         {
             // Fixed scratch location, independent of all player keys and save slots.
             string path=Path.Combine("Temp","FAH-AAAPass","roundtrip.json");
-            var snapshot=new Snapshot { rotation=Quaternion.identity, health=400,maxStamina=100 };
+            var snapshot=new Snapshot { version=1, rotation=Quaternion.identity, health=400,maxStamina=100 };
             var legacy=JsonUtility.ToJson(snapshot);
             if(!TryDecode(legacy,out var decoded) || decoded.moon!=null) throw new InvalidDataException("Free roam decode");
+            var completed = new CampaignState { invasion=true, prison=true, moon=true, hellraizer=true,
+                naomiCrew=true, vossBriefed=true, suiteSeen=true, hasShadows=true, shadowsStage=4, evidence=true, moonLead=true };
+            UpgradeCampaign(decoded, completed);
+            if (!TryDecode(JsonUtility.ToJson(decoded),out var late) || !completed.Equals(late.campaign))
+                throw new InvalidDataException("Campaign flags round trip");
+            UpgradeCampaign(snapshot, default);
+            if (!TryDecode(JsonUtility.ToJson(snapshot),out var early)) throw new InvalidDataException("Early slot");
+            UpgradeCampaign(early, completed);
+            if (!early.campaign.Equals(default(CampaignState))) throw new InvalidDataException("Early slot inherited progress");
+            var original = progress;
+            bool loaded = progressLoaded;
+            try
+            {
+                progressLoaded = true;
+                progress = late.campaign;
+                if (!MissionTwoUnlocked || !MissionThreeUnlocked || !MissionThreeComplete)
+                    throw new InvalidDataException("Completed campaign locked");
+                progress = early.campaign;
+                if (MissionTwoUnlocked || MissionThreeUnlocked || MissionThreeComplete || HomecomingMission.RewardsUnlocked)
+                    throw new InvalidDataException("Later mission leaked into early slot");
+            }
+            finally { progress = original; progressLoaded = loaded; }
             WriteSnapshot(path,legacy,true);
             snapshot.moon=new MoonMission.Checkpoint {phase=MoonMission.Phase.MarketReturn,
                 marsRotation=Quaternion.identity,ledgerReceived=true,giftReceived=true};
@@ -567,7 +706,7 @@ namespace FarAwayHome.Gameplay
                     catch(FormatException) { }
                     if(!slotImages[slot]) Destroy(image);
                 }
-                string title=snapshot.moon!=null ? "Ghosts of the Moon / "+snapshot.moon.phase :
+                string title=snapshot.campaignOnly ? "Campaign progress" : snapshot.moon!=null ? "Ghosts of the Moon / "+snapshot.moon.phase :
                     snapshot.orbitalPrisonCheckpoint==PrisonCarrierCheckpoint ? "Orbital Prison / Bridge" :
                     snapshot.orbitalPrisonCheckpoint==PrisonArrivalCheckpoint ? "Orbital Prison / Intake" : "Free roam";
                 int minutes=(int)(snapshot.secondsPlayed/60);
@@ -603,7 +742,10 @@ namespace FarAwayHome.Gameplay
                 string path = slot == 0 ? SavePath : slot == 6 ? SavePath + ".bak" : SlotPath(slot);
                 if (!File.Exists(path) || !TryDecode(File.ReadAllText(path), out var snapshot))
                     return "No valid save in this slot.";
+                UpgradeCampaign(snapshot, default);
                 if (slot != 0) WriteSnapshot(SavePath, JsonUtility.ToJson(snapshot), slot == 6 || recoveredBackup);
+                progress = snapshot.campaign;
+                progressLoaded = true;
                 resetting = true; // Prevent the outgoing scene from overwriting the selected save.
                 requestedPrisonCheckpoint = snapshot.orbitalPrisonCheckpoint;
                 requestedPrisonRecruits = snapshot.orbitalPrisonRecruits;
@@ -686,6 +828,7 @@ namespace FarAwayHome.Gameplay
         {
             var snapshot = new Snapshot
             {
+                campaign = Progress,
                 secondsPlayed=playTime, location=FAHFrameMeter.Zone, previewJpeg=lastPreview,
                 position = Player.transform.position, rotation = Player.transform.rotation,
                 campaignCheckpoint = CampaignCheckpoint, ship = CaptureShip?.Invoke(),
@@ -703,6 +846,8 @@ namespace FarAwayHome.Gameplay
             }
             if (Player.PickupSeat && Player.PickupSeat.GetComponentInParent<CombatPickupTruck>() is { } pickup)
                 snapshot.position = pickup.PlayerExitPoint();
+            else if (Player.PickupSeat && Player.PickupSeat.GetComponentInParent<MeridianStadium>() is { } stadium)
+                snapshot.position = stadium.Aisle;
             if(TryGetComponent<FreeRoamEconomy>(out var economy)) snapshot.economy=economy.Data;
             if (Player.TryGetComponent<ShipPosterCollection>(out var posters)) snapshot.posters = posters.Data;
             if (snapshot.recovery) snapshot.equipped = Player.WeaponBeforeDefeat;
@@ -790,24 +935,20 @@ namespace FarAwayHome.Gameplay
             Snapshot saved = null;
             try
             {
-                string path = SavePath;
-                bool primary = File.Exists(path), backup = File.Exists(path + ".bak");
-                if (primary && TryDecode(File.ReadAllText(path), out saved)) { }
-                else if (backup && TryDecode(File.ReadAllText(path + ".bak"), out saved))
+                saved = ReadSource(SaveKey, out recoveredBackup);
+                if (recoveredBackup) Notify("Recovered previous save backup.");
+                if (saved == null)
                 {
-                    recoveredBackup = true;
-                    Notify("Recovered previous save backup.");
+                    if (SaveKey == DefaultSaveKey)
+                    {
+                        progress = LegacyProgress();
+                        progressLoaded = true;
+                        if (Array.Exists(LegacyKeys, PlayerPrefs.HasKey)) PersistCampaign();
+                    }
+                    return;
                 }
-                else if (!primary && !backup)
-                {
-                    string legacy = PlayerPrefs.GetString(SaveKey, string.Empty);
-                    if (string.IsNullOrEmpty(legacy)) return;
-                    if (!TryDecode(legacy, out saved)) saved = null;
-                    // Legacy data is retained; the next successful autosave migrates it.
-                }
-                else saved = null;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
             {
                 Debug.LogWarning("Save read failed: " + ex.Message, this);
                 saved = null;
@@ -818,6 +959,16 @@ namespace FarAwayHome.Gameplay
                 saveReadOnly = true;
                 return;
             }
+            if (SaveKey == DefaultSaveKey)
+            {
+                bool migrate = saved.version == 1;
+                if (migrate) UpgradeCampaign(saved, LegacyProgress());
+                progress = saved.campaign;
+                progressLoaded = true;
+                if (migrate) PersistCampaign();
+                else ForgetLegacyProgress();
+            }
+            if (saved.campaignOnly) return;
             // JsonUtility can produce null collections from older or partially written saves.
             // Avoid crashing halfway through restoring a valid player snapshot.
             playTime=Mathf.Max(0,saved.secondsPlayed);
@@ -972,7 +1123,9 @@ namespace FarAwayHome.Gameplay
             }
             PlayerPrefs.DeleteKey(SaveKey);
             PlayerPrefs.DeleteKey("FarAwayHome.CompanionComputer.Roster.v1");
-            PlayerPrefs.DeleteKey("FAH_Homecoming_Rewards_v1");
+            progress = default;
+            progressLoaded = true;
+            ForgetLegacyProgress();
             foreach(var ally in FindObjectsByType<CompanionBedSleep>(FindObjectsInactive.Include))
                 ClearAffection("FarAwayHome.Affection."+ally.gameObject.scene.name+"."+ally.name);
             for(int i=0;i<HomeCompanionComputer.SlotCount;i++) ClearAffection("FarAwayHome.Affection.Designer."+i);

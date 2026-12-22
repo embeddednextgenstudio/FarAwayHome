@@ -957,8 +957,8 @@ namespace FarAwayHome.Gameplay
                 {
                     if (campaignSession)
                     {
-                        PlayerPrefs.SetInt(CarrierSuiteConversation.BriefingKey, 1);
-                        PlayerPrefs.Save();
+                        FreeRoamSession.Progress.vossBriefed = true;
+                        campaignSession.SaveNow();
                     }
                     if (campaignMaxime) campaignMaxime.gameObject.SetActive(false);
                     EnsurePrisonAlly();
@@ -1826,7 +1826,7 @@ namespace FarAwayHome.Gameplay
 
             if (campaignSession)
             {
-                PlayerPrefs.SetInt(CarrierSuiteConversation.BriefingKey, 1);
+                FreeRoamSession.Progress.vossBriefed = true;
                 input.RegisterContextInteraction(helm, helm, "Land at Dr. Voss's base", 2.4f, 66,
                     () => carrierBriefed && !scanning && !landingAtVoss, campaignSession.ReturnFromPrisonCarrier, requiresFocus: false, useOnPress: true);
                 campaignSession.SaveNow();

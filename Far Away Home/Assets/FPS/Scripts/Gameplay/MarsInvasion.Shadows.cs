@@ -95,8 +95,8 @@ namespace FarAwayHome.Gameplay
             }
             BuildShadowsMars();
 
-            shadowsHaveEvidence = PlayerPrefs.GetInt(ShadowsEvidenceKey) == 1;
-            var checkpoint = (ShadowsStage)PlayerPrefs.GetInt(ShadowsCheckpointKey, 0);
+            shadowsHaveEvidence = FreeRoamSession.Progress.evidence;
+            var checkpoint = (ShadowsStage)FreeRoamSession.Progress.shadowsStage;
             shadowsUsedCheckpoint = checkpoint is ShadowsStage.Outpost or ShadowsStage.NewEden or
                 ShadowsStage.Infiltration or ShadowsStage.Hangar or ShadowsStage.Debrief;
             if (checkpoint == ShadowsStage.Outpost)
@@ -146,9 +146,9 @@ namespace FarAwayHome.Gameplay
         bool CanVisitCarrierAfterBriefing => CarrierVisitStage && !cinema;
 
         internal static bool CarrierConversationUnlocked =>
-            PlayerPrefs.GetInt(CarrierSuiteConversation.BriefingKey) == 1 ||
-            PlayerPrefs.GetInt(ShadowsCheckpointKey) >= (int)ShadowsStage.NewEden ||
-            PlayerPrefs.GetInt(ShadowsCompleteKey) == 1;
+            FreeRoamSession.Progress.vossBriefed ||
+            FreeRoamSession.Progress.shadowsStage >= (int)ShadowsStage.NewEden ||
+            FreeRoamSession.Progress.moonLead;
 
         bool ShadowsActive => chapter == FreeRoamSession.MissionChapter.ShadowsOfEarth;
 
@@ -179,9 +179,10 @@ namespace FarAwayHome.Gameplay
 
         void SaveShadowsCheckpoint(ShadowsStage stage)
         {
-            PlayerPrefs.SetInt(ShadowsCheckpointKey, (int)stage);
-            PlayerPrefs.SetInt(ShadowsEvidenceKey, shadowsHaveEvidence ? 1 : 0);
-            PlayerPrefs.Save();
+            FreeRoamSession.Progress.hasShadows = true;
+            FreeRoamSession.Progress.shadowsStage = (int)stage;
+            FreeRoamSession.Progress.evidence = shadowsHaveEvidence;
+            FreeRoamSession.PersistCampaign();
         }
 
         void TickShadowsOfEarth()
@@ -254,8 +255,8 @@ namespace FarAwayHome.Gameplay
                     if (advance)
                     {
                         ReleaseCamera();
-                        PlayerPrefs.SetInt(CarrierSuiteConversation.BriefingKey, 1);
-                        PlayerPrefs.Save();
+                        FreeRoamSession.Progress.vossBriefed = true;
+                        FreeRoamSession.PersistCampaign();
                         SetShadowsStage(ShadowsStage.EarthTransit, shadowsApron, "Board the interceptor at the outpost hangar");
                     }
                     break;
@@ -629,18 +630,19 @@ namespace FarAwayHome.Gameplay
         {
             shadowsHaveEvidence = true;
             shadowsEvidence.gameObject.SetActive(false);
-            PlayerPrefs.SetInt(ShadowsEvidenceKey, 1);
-            PlayerPrefs.Save();
+            FreeRoamSession.Progress.evidence = true;
+            FreeRoamSession.PersistCampaign();
             Announce("Optional evidence recovered · Pirate supply records");
         }
 
         void CompleteShadowsOfEarth()
         {
             ReleaseCamera();
-            PlayerPrefs.DeleteKey(ShadowsCheckpointKey);
-            PlayerPrefs.DeleteKey(ShadowsEvidenceKey);
-            PlayerPrefs.SetInt(ShadowsCompleteKey, 1);
-            PlayerPrefs.Save();
+            FreeRoamSession.Progress.hasShadows = false;
+            FreeRoamSession.Progress.shadowsStage = 0;
+            FreeRoamSession.Progress.evidence = false;
+            FreeRoamSession.Progress.moonLead = true;
+            FreeRoamSession.PersistCampaign();
             SetShadowsStage(ShadowsStage.Complete, null, null);
             ResumeMarsAfterShadows();
         }

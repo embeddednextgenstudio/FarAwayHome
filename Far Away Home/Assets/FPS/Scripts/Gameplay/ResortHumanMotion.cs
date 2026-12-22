@@ -8,6 +8,7 @@ namespace FarAwayHome.Gameplay
     {
         public bool Seated,Exercise=true;
         internal bool Cardio, HandWeights, NormalizeHeight;
+        internal bool Spectating, SpectatorCheering;
         internal Material EquipmentMaterial;
         internal AnimationClip ActivityClip;
         internal bool FloorExercise;
@@ -195,6 +196,16 @@ namespace FarAwayHome.Gameplay
                 }
                 else if (HandWeights && name.Contains("Forearm Stretch"))
                     v = -.10f - cycle * .32f;
+                if (Spectating)
+                {
+                    float look=Mathf.Sin((Time.time+Phase)*.48f);
+                    float clap=(1-Mathf.Cos((Time.time+Phase)*7f))*.5f;
+                    if(name.Contains("Head Turn")) v=look*.12f;
+                    if(name.Contains("Spine Front-Back")) v=.07f+look*.045f;
+                    if(name.Contains("Arm Down-Up")) v=SpectatorCheering?-.10f:-.68f;
+                    if(name.Contains("Arm Front-Back")) v=SpectatorCheering? .48f+clap*.16f:.03f;
+                    if(name.Contains("Forearm Stretch")) v=SpectatorCheering?-.54f-clap*.21f:-.28f;
+                }
                 if(Exercise && !Seated && !Cardio && !HandWeights && name.Contains("Arm Front-Back")) v=.08f+cycle*.18f;
                 pose.muscles[i]=v;
             }

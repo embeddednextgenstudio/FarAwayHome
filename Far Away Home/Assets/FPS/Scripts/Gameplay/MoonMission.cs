@@ -1279,7 +1279,7 @@ namespace FarAwayHome.Gameplay
                 case Phase.Debrief:
                     if (checkpoint.ledgerReceived && checkpoint.giftReceived)
                     {
-                        if (checkpoint.inviteNaomi) PlayerPrefs.SetInt(CarrierCrewContact.NaomiKey,1);
+                        if (checkpoint.inviteNaomi) FreeRoamSession.Progress.naomiCrew = true;
                         Finish(true);
                     }
                     break;

@@ -166,6 +166,7 @@ namespace FarAwayHome.Gameplay
                     mesh.SetUVs(0, geometry.UV);
                     mesh.SetTriangles(geometry.Triangles, 0);
                     mesh.RecalculateNormals();
+                    if (material.IsKeywordEnabled("_NORMALMAP")) mesh.RecalculateTangents();
                     owned.Add(mesh);
                     var part = new GameObject(material.name) { hideFlags = group.hideFlags, layer = group.layer };
                     part.transform.SetParent(group.transform, false);

@@ -38,7 +38,7 @@ namespace FarAwayHome.Gameplay
                 Board(owner, stores, player, cast, Resources.Load<GameObject>("HelixResidents/Valentine"),
                     "Dr. Voss", new Vector3(-3.15f,.04f,-2.35f),35f,advisor:true);
                 var settings=Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options");
-                if (PlayerPrefs.GetInt(NaomiKey)==1 && settings)
+                if (FreeRoamSession.Progress.naomiCrew && settings)
                     Board(owner, stores, player, cast, settings.FemaleModel, "Naomi",
                         new Vector3(3.15f,.04f,1.35f),-90f);
             }

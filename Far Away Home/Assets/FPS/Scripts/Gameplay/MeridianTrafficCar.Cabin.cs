@@ -47,6 +47,16 @@ namespace FarAwayHome.Gameplay
 
         void CacheCabin()
         {
+            // Traffic clones may retain the donor car's partially 2D engine.
+            // Reuse it as the sole distance-limited traffic motor.
+            foreach (var source in GetComponents<AudioSource>())
+            {
+                if (!source.clip || !source.clip.name.StartsWith("PHOENIX_GT_Engine_Loop")) continue;
+                source.playOnAwake = false;
+                source.Stop();
+                if (!motor) { motor = source; ConfigureTrafficMotor(motor); }
+                else source.enabled = false;
+            }
             var parts = GetComponentsInChildren<Transform>(true);
             seat = parts.FirstOrDefault(t => t.name == "CyberSoldier driver seat");
             passengerSeat = parts.FirstOrDefault(t => t.name == "Companion front passenger seat");
@@ -234,17 +244,24 @@ namespace FarAwayHome.Gameplay
             actor.position += pose.Seat.position - hips.position;
         }
 
+        static void ConfigureTrafficMotor(AudioSource source)
+        {
+            source.loop = true;
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.minDistance = 3f;
+            source.maxDistance = 34f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.dopplerLevel = 0f;
+        }
+
         void UpdateEngine(bool audible)
         {
             if (!motor && audible && donor && donor.EngineAudio && donor.EngineAudio.clip)
             {
                 motor = gameObject.AddComponent<AudioSource>();
                 motor.clip = donor.EngineAudio.clip;
-                motor.loop = true;
-                motor.spatialBlend = 1f;
-                motor.minDistance = 3f;
-                motor.maxDistance = 34f;
-                motor.rolloffMode = AudioRolloffMode.Linear;
+                ConfigureTrafficMotor(motor);
             }
             if (!motor) return;
             if (audible && (!abandoned || controllingPlayer)) { if (!motor.isPlaying) motor.Play(); }
@@ -452,6 +469,7 @@ namespace FarAwayHome.Gameplay
         void OnDisable()
         {
             StopAllCoroutines();
+            if (motor) motor.Stop();
             if (stagingPlayer) ExitStolenCar();
             playerCrew.UpdateCarPassengerExit(transform, force: true);
         }

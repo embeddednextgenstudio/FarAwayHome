@@ -6,13 +6,13 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FreeRoamSession
     {
-        const string MoonCompleteKey = "FAH.Campaign.GhostsOfTheMoon.Complete";
-        const string HellraizerKey = "FAH.Campaign.GhostsOfTheMoon.Hellraizer";
+        internal const string MoonCompleteKey = "FAH.Campaign.GhostsOfTheMoon.Complete";
+        internal const string HellraizerKey = "FAH.Campaign.GhostsOfTheMoon.Hellraizer";
         internal const string HellraizerId = "mission03-hellraizer";
-        public static bool MissionThreeComplete => PlayerPrefs.GetInt(MoonCompleteKey) == 1;
+        public static bool MissionThreeComplete => Progress.moon;
         public static bool MissionThreeUnlocked => MissionTwoComplete ||
-            PlayerPrefs.GetInt(MarsInvasion.ShadowsCompleteKey) == 1 || MissionThreeComplete ||
-            PlayerPrefs.GetInt(HellraizerKey) == 1;
+            Progress.moonLead || MissionThreeComplete ||
+            Progress.hellraizer;
         internal MoonMission MoonMission { get; private set; }
         static bool moonRequested;
         MoonMission.Checkpoint moonCheckpoint;
@@ -73,7 +73,7 @@ namespace FarAwayHome.Gameplay
 
         void RestoreMoonMission()
         {
-            if (PlayerPrefs.GetInt(HellraizerKey) == 1 || moonCheckpoint?.giftReceived == true) GrantHellraizer(false);
+            if (Progress.hellraizer || moonCheckpoint?.giftReceived == true) GrantHellraizer(false);
             if (!MissionThreeUnlocked || gameObject.scene.name != "Main_Scene")
             {
                 MoonReplayPresentation.Close();
@@ -159,8 +159,7 @@ namespace FarAwayHome.Gameplay
                 Notify("Free a weapon slot to collect Hellraizer.");
                 return false;
             }
-            PlayerPrefs.SetInt(HellraizerKey, 1);
-            PlayerPrefs.Save();
+            Progress.hellraizer = true;
             if (equip && existing)
                 for (int i = 0; i < 9; i++)
                     if (weapons.GetWeaponAtSlotIndex(i) == existing) { weapons.SwitchToWeaponIndex(i, true); break; }
@@ -182,8 +181,7 @@ namespace FarAwayHome.Gameplay
             if (complete || mission.SavedCheckpoint.IsAccepted) moonCheckpoint = null;
             if (complete)
             {
-                PlayerPrefs.SetInt(MoonCompleteKey, 1);
-                PlayerPrefs.Save();
+                Progress.moon = true;
                 Notify("Mission 03 complete · Ghosts of the Moon · Dr. Voss joined Engineering.");
             }
             SaveNow();

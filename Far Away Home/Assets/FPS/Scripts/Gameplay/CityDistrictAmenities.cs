@@ -60,6 +60,8 @@ namespace FarAwayHome.Gameplay
                     // An inactive sector has no road colliders and looks like empty land to the lot search.
                     var sector = i == 1 ? GameObject.Find("Glass Meridian World Sector") : null;
                     if (i == 1 && !sector) continue;
+                    if (sector && sector.transform.Find("Meridian Stadium/South boulevard entrance") is { } gate)
+                        entries.Add(new FieldTerminal.Location { Name="Meridian Stadium · Women's football", Point=gate });
                     Physics.SyncTransforms();
                     sited[i] = true;
                     pending--;

@@ -12,7 +12,7 @@ namespace FarAwayHome.Gameplay
         CarrierPrivateSuite previewSuite;
 
         const string OrbitalPrisonScene = "Assets/OrbitalPrison/OrbitalPrison.unity";
-        const string OrbitalPrisonCompleteKey = "FAH.Campaign.OrbitalPrison.Complete";
+        internal const string OrbitalPrisonCompleteKey = "FAH.Campaign.OrbitalPrison.Complete";
         const int PrisonArrivalCheckpoint = 1;
         const int PrisonCarrierCheckpoint = 2;
         static int requestedPrisonCheckpoint;
@@ -23,9 +23,9 @@ namespace FarAwayHome.Gameplay
         Scene prisonReturnScene;
         internal OrbitalPrisonWalkthrough PrisonMission { get; private set; }
 
-        public static bool MissionTwoComplete => PlayerPrefs.GetInt(OrbitalPrisonCompleteKey) == 1;
+        public static bool MissionTwoComplete => Progress.prison;
         public static bool MissionTwoUnlocked => HomecomingMission.RewardsUnlocked || MissionTwoComplete ||
-            HasShadowsCheckpoint || PlayerPrefs.GetInt(MarsInvasion.ShadowsCompleteKey) == 1 ||
+            HasShadowsCheckpoint || Progress.moonLead ||
             MarsInvasion.CarrierConversationUnlocked;
 
         public static void RequestOrbitalPrison()
@@ -105,8 +105,7 @@ namespace FarAwayHome.Gameplay
 
         internal void FinishOrbitalPrison()
         {
-            PlayerPrefs.SetInt(OrbitalPrisonCompleteKey, 1);
-            PlayerPrefs.Save();
+            Progress.prison = true;
             Notify("Mission 02 complete · Speak to Dr. Voss to begin Ghosts of the Moon.");
             SaveNow();
         }

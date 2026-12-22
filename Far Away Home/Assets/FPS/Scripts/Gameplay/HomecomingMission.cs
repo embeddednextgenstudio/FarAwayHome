@@ -27,8 +27,8 @@ namespace FarAwayHome.Gameplay
 
         [Header("Mission Reward")]
         public bool GrantRewardsOnCompletion = true;
-        const string RewardKey = "FAH_Homecoming_Rewards_v1";
-        public static bool RewardsUnlocked => PlayerPrefs.GetInt(RewardKey, 0) == 1;
+        internal const string RewardKey = "FAH_Homecoming_Rewards_v1";
+        public static bool RewardsUnlocked => FreeRoamSession.Progress.invasion;
 
         public event Action<Stage> StageChanged;
         public int HostilesDefeated { get; private set; }
@@ -191,8 +191,8 @@ namespace FarAwayHome.Gameplay
             CurrentStage = stage;
             if (stage == Stage.Complete && GrantRewardsOnCompletion && !RewardsUnlocked)
             {
-                PlayerPrefs.SetInt(RewardKey, 1);
-                PlayerPrefs.Save();
+                FreeRoamSession.Progress.invasion = true;
+                FreeRoamSession.PersistCampaign();
                 Debug.Log("[Homecoming] Hydroponic Seed Vault and Earth-return research unlocked.", this);
             }
             StageChanged?.Invoke(stage);
