@@ -26,9 +26,16 @@ Material:
     m_Ints: []
     m_Floats:
     - _Amplitude: 1
+    - _Clarity: 2.2
+    - _Foam: 1
+    - _PaleSand: 0.8
+    - _Ripple: 0.35
     m_Colors:
+    - _Abyss: {r: 0.02, g: 0.18999997, b: 0.29999998, a: 1}
     - _Deep: {r: 0.015, g: 0.089999996, b: 0.13999996, a: 0.85}
     - _Lake: {r: 1450, g: 0, b: 105, a: 75}
+    - _Sand: {r: 0.8, g: 0.65999997, b: 0.45, a: 1}
     - _Shallow: {r: 0.049999982, g: 0.29999998, b: 0.33999997, a: 0.65}
+    - _Turquoise: {r: 0.09999997, g: 0.54999995, b: 0.54999995, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

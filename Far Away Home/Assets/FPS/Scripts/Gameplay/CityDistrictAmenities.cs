@@ -50,6 +50,9 @@ namespace FarAwayHome.Gameplay
             lightStrip.EnableKeyword("_EMISSION");
             lightStrip.SetColor("_EmissionColor",new Color(.10f,.33f,.43f));
             BuildIntercitySigns();
+            var helixGate=MeridianStadium.InstallHelix(gameObject.scene);
+            if (helixGate)
+                entries.Add(new FieldTerminal.Location { Name="Helix Stadium - Women's football", Point=helixGate });
             var sited = new bool[CityStreet.ParkCenters.Length];
             int pending = sited.Length, registered = 0;
             while (pending > 0 || registered < entries.Count)

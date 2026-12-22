@@ -153,7 +153,7 @@ namespace FarAwayHome.Gameplay
         string Score()
         {
             int clock=Mathf.Min((int)match.Clock,5400);
-            return $"MERIDIAN   {match.Goals[0]}  –  {match.Goals[1]}   AURORA     {clock/60:00}:{clock%60:00}";
+            return $"{CityName}   {match.Goals[0]}  –  {match.Goals[1]}   AURORA     {clock/60:00}:{clock%60:00}";
         }
 
         static Vector3 PitchPoint(Vector2 p)=>new(p.x,0,p.y);
@@ -169,7 +169,7 @@ namespace FarAwayHome.Gameplay
                 awayKit=Finish("Aurora football kit",new Color(.74f,.065f,.045f));
                 keeperKit=Finish("Goalkeeper kit",new Color(.87f,.62f,.07f));
             }
-            var t=squad[i]=Node((i<11?"Meridian":"Aurora")+"  /  "+(i%11+1),PitchPoint(match.Pos[i]));
+            var t=squad[i]=Node((i<11?CityName:"Aurora")+"  /  "+(i%11+1),PitchPoint(match.Pos[i]));
             var visual=Instantiate(athlete,t,false);
             ResortHumanMotion.PrepareVisual(visual);
             var animator=visual.GetComponentInChildren<Animator>(true);
@@ -267,7 +267,7 @@ namespace FarAwayHome.Gameplay
             bool goal=match.Event!=null && match.Event.StartsWith("GOAL   /");
             foreach (var fan in fans)
                 if (fan) fan.SpectatorCheering=goal;
-            board.text=Score()+"\n<size=60%>"+(match.Event??"WOMEN'S PREMIER LEAGUE")+"</size>";
+            board.text=Score()+"\n<size=60%>"+(match.Event?.Replace("MERIDIAN",CityName)??"WOMEN'S PREMIER LEAGUE")+"</size>";
         }
     }
 }

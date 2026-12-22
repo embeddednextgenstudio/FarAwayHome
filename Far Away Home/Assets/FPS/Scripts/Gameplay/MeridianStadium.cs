@@ -48,6 +48,65 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal static Transform InstallHelix(Scene scene)
+        {
+            if (scene.path!="Assets/Main_Scene.unity") return null;
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.name=="Helix Stadium") return root.transform.Find("South boulevard entrance");
+
+            // Find a clear 150 x 118 m lot on the outskirts, away from buildings,
+            // before creating any stadium geometry. The entrance faces the city.
+            Physics.SyncTransforms();
+            var surfaces=FindObjectsByType<MeshRenderer>();
+            Vector3 center=CityStreet.Centers[0];
+            for (float distance=175;distance<=385;distance+=25)
+            for (int direction=0;direction<8;direction++)
+            {
+                float angle=direction*45f;
+                Quaternion rotation=Quaternion.Euler(0,angle,0);
+                Vector3 forward=rotation*Vector3.forward;
+                Vector3 site=center+forward*distance;
+                Vector3 entrance=site-forward*65;
+                if (!Physics.Raycast(entrance+Vector3.up*170,Vector3.down,out var ground,350,~0,QueryTriggerInteraction.Ignore) ||
+                    ground.normal.y<.72f || ground.collider.attachedRigidbody) continue;
+                site.y=ground.point.y+37.86f;
+                bool clear=true;
+                for (int x=-2;x<=2 && clear;x++)
+                for (int z=-2;z<=2;z++)
+                {
+                    Vector3 sample=site+rotation*new Vector3(x*39,0,z*29.5f);
+                    if (!Physics.Raycast(sample+Vector3.up*170,Vector3.down,out var hit,350,~0,QueryTriggerInteraction.Ignore) ||
+                        hit.point.y>site.y-1 || hit.point.y<site.y-60)
+                    { clear=false; break; }
+                }
+                if (!clear) continue;
+                float horizontal=direction%2==0?80:101;
+                var volume=new Bounds(site-Vector3.up*8,new Vector3(horizontal*2,66,horizontal*2));
+                foreach (var renderer in surfaces)
+                {
+                    if (!renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.bounds.size.y<3) continue;
+                    string label=renderer.name.ToLowerInvariant();
+                    if (label.Contains("mountain ring") || label.Contains("atmospheric shield") ||
+                        label.Contains("plateau") || label.Contains("sky") || label.Contains("terrain")) continue;
+                    if (renderer.bounds.Intersects(volume)) { clear=false; break; }
+                }
+                if (!clear) continue;
+
+                var root=new GameObject("Helix Stadium");
+                SceneManager.MoveGameObjectToScene(root,scene);
+                root.transform.SetPositionAndRotation(site,rotation);
+                var stadium=root.AddComponent<MeridianStadium>();
+                stadium.helix=true;
+                stadium.street=stadium.Node("South boulevard entrance",new(0,-37.86f,-65));
+                return stadium.street;
+            }
+            Debug.LogWarning("No unobstructed Helix Stadium lot found.");
+            return null;
+        }
+
+        bool helix;
+        string CityName => helix ? "HELIX" : "MERIDIAN";
+
         Transform Node(string label, Vector3 pos)
         {
             var t=new GameObject(label).transform;
@@ -120,8 +179,9 @@ namespace FarAwayHome.Gameplay
                 }
             }
             // The plateau climbs toward the north. Sink a solid podium into the slope.
-            geometry.Box(navy,new(0,-20.1f,0),new(150,40,118));
-            Block(new(0,-20.05f,0),new(150,40.1f,118));
+            float foundation=helix?62f:40f;
+            geometry.Box(navy,new(0,-foundation*.5f-.1f,0),new(150,foundation,118));
+            Block(new(0,-foundation*.5f-.05f,0),new(150,foundation+.1f,118));
             for(int i=-12;i<=12;i++)
             {
                 geometry.Box(steel,new(i*6,-19,-59),new(1.2f,38,.7f));
@@ -135,9 +195,9 @@ namespace FarAwayHome.Gameplay
 
             geometry.Box(steel,new(0,-38.26f,-64),new(14,.8f,7));
             Block(new(0,-38.26f,-64),new(14,.8f,7));
-            Sign("MERIDIAN   /   STADIUM",new(0,-30,-61.5f),7);
+            Sign(CityName+"   /   STADIUM",new(0,-30,-61.5f),7);
             Sign("WOMEN'S PREMIER LEAGUE     •     LIFT  01",new(0,-32,-61.5f),4);
-            Sign("M E R I D I A N     /     S T A D I U M",new(0,-8,-61.2f),19);
+            Sign(CityName+"     /     S T A D I U M",new(0,-8,-61.2f),19);
             Sign("↑    STADIUM     /     SOUTH BOULEVARD",new(0,-31, -94),6);
             geometry.Box(navy,new(0,-31,-93.8f),new(18,1.8f,.25f));
             foreach(int d in new[]{-1,1})
@@ -378,11 +438,11 @@ namespace FarAwayHome.Gameplay
             bool below=(street.position-p).sqrMagnitude<12;
             if (below || (lift.position-p).sqrMagnitude<6)
             {
-                prompt=below?"E / X    Stadium   •   Main stand":"E / X    Return to South Boulevard";
+                prompt=below?"E / X    Stadium   •   Main stand":"E / X    Return to street";
                 if (use && player.TryGetComponent<CharacterController>(out var body) && body.enabled)
                 {
                     body.enabled=false;
-                    player.transform.SetPositionAndRotation(below?Aisle:street.position+Vector3.up*.15f,Quaternion.Euler(0,below?0:180,0));
+                    player.transform.SetPositionAndRotation(below?Aisle:street.position+Vector3.up*.15f,transform.rotation*Quaternion.Euler(0,below?0:180,0));
                     player.CharacterVelocity=Vector3.zero;
                     body.enabled=true;
                 }
@@ -396,7 +456,7 @@ namespace FarAwayHome.Gameplay
                 if(distance<best) { best=distance; nearest=t; }
             }
             if (!nearest) return;
-            prompt="E / X    Sit and watch   •   Meridian vs Aurora";
+            prompt="E / X    Sit and watch   •   " + CityName + " vs Aurora";
             if (!use || !player.EnterPickupSeat(nearest,false)) return;
             seat=nearest;
             if (player.TryGetComponent<PlayerWeaponsManager>(out var gear) && gear.WeaponParentSocket && gear.WeaponParentSocket.gameObject.activeSelf)
