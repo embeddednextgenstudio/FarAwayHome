@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using FarAwayHome.Gameplay;
 using Unity.FPS.Game;
 using Unity.FPS.Gameplay;
@@ -72,27 +72,111 @@ namespace Unity.FPS.UI
         static void RectFill(Rect rect,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=old;}
         void Panel(Rect rect,Color edge){RectFill(rect,Ink);RectFill(new Rect(rect.x,rect.y,3,rect.height),edge);}
         void Meter(float x,float y,float width,float ratio,Color color){RectFill(new Rect(x,y,width,5),new Color(.12f,.22f,.26f));RectFill(new Rect(x,y,width*Mathf.Clamp01(ratio),5),color);}
+        // ---- Health bar ----
+        static Texture2D slant;
+        GUIStyle vitalsBig, vitalsSmall;
+        float shownHealth = -1f, ghostHealth, hurtAt = -9f, healAt = -9f, ghostClock;
+
+        static Texture2D Slant()
+        {
+            if (slant) return slant;
+            slant = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    float left = y / 31f * 9f; // texture rows run bottom to top, so this leans right
+                    float alpha = Mathf.Clamp01(x - left + .5f) * Mathf.Clamp01(left + 23f - x + .5f);
+                    slant.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            slant.Apply();
+            return slant;
+        }
+
+        static void Cell(Rect rect, Color color)
+        {
+            var old = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Slant()); GUI.color = old;
+        }
+
+        void DrawVitals(float x, float y, float stamina, string shieldText)
+        {
+            float hp = Mathf.Clamp01(health.CurrentHealth / Mathf.Max(1f, health.MaxHealth));
+            float now = Time.unscaledTime;
+            if (shownHealth < 0f) shownHealth = ghostHealth = hp;
+            if (vitalsBig == null)
+            {
+                vitalsBig = new GUIStyle(large) { fontSize = 34, clipping = TextClipping.Overflow };
+                vitalsSmall = new GUIStyle(small) { fontSize = 18, clipping = TextClipping.Overflow, wordWrap = false };
+            }
+            if (hp < shownHealth - .001f) hurtAt = now;
+            if (hp > shownHealth + .001f) healAt = now;
+            shownHealth = hp;
+            float dt = Mathf.Min(now - ghostClock, .1f);
+            ghostClock = now;
+            // After a hit, the lost chunk lingers in white before draining.
+            if (hp >= ghostHealth) ghostHealth = hp;
+            else if (now - hurtAt > .45f) ghostHealth = Mathf.MoveTowards(ghostHealth, hp, dt * .35f);
+
+            bool critical = hp < .25f;
+            float beat = critical ? Mathf.Pow(Mathf.Abs(Mathf.Sin(now * 5f)), 6f) : 0f;
+            Color tone = hp > .5f ? Color.Lerp(new Color(1f, .75f, .2f), new Color(.2f, 1f, .85f), (hp - .5f) * 2f)
+                : Color.Lerp(new Color(1f, .18f, .22f), new Color(1f, .75f, .2f), Mathf.Clamp01((hp - .2f) / .3f));
+
+            float hurt = Mathf.Clamp01(1f - (now - hurtAt) / .3f);
+            if (hurt > 0f) x += Mathf.Sin(now * 80f) * 6f * hurt; // jolt when hit
+
+            RectFill(new Rect(x, y, 372f, 70f), new Color(.02f, .05f, .08f, .78f));
+            RectFill(new Rect(x, y, 372f, 2f), tone);
+            RectFill(new Rect(x, y, 4f, 70f), tone);
+            if (critical) RectFill(new Rect(x, y, 372f, 70f), new Color(1f, .05f, .1f, beat * .28f));
+
+            // Big number
+            var oldColor = GUI.contentColor;
+            GUI.contentColor = Color.Lerp(tone, Color.white, hurt);
+            GUI.Label(new Rect(x + 16f, y + 6f, 110f, 40f), Mathf.CeilToInt(health.CurrentHealth).ToString(), vitalsBig);
+            GUI.contentColor = oldColor;
+            GUI.Label(new Rect(x + 16f, y + 44f, 110f, 24f), $"/ {health.MaxHealth:0}", vitalsSmall);
+
+            // Heartbeat trace: quickens as health falls.
+            float speed = Mathf.Lerp(2.4f, .9f, hp);
+            for (int i = 0; i < 70; i++)
+            {
+                float phase = Mathf.Repeat(i / 45f - now * speed, 1f);
+                float wave = phase < .08f ? Mathf.Sin(phase / .08f * Mathf.PI) * .25f
+                    : phase > .12f && phase < .2f ? Mathf.Sin((phase - .12f) / .08f * Mathf.PI * 2f) : 0f;
+                Color trace = tone; trace.a = .25f + .75f * i / 69f;
+                RectFill(new Rect(x + 120f + i * 2.4f, y + 18f - wave * 11f, 2.6f, 2.6f), trace);
+            }
+            if (shieldText.Length > 0) GUI.Label(new Rect(x + 296f - 8f * shieldText.Length, y + 2f, 200f, 24f), shieldText, vitalsSmall);
+
+            // Twenty slanted cells
+            const int cells = 20;
+            float healed = Mathf.Clamp01(1f - (now - healAt) / .5f);
+            for (int i = 0; i < cells; i++)
+            {
+                var rect = new Rect(x + 120f + i * 11.8f, y + 32f, 16f, 26f);
+                Cell(rect, new Color(.14f, .22f, .27f, .9f));
+                float fill = Mathf.Clamp01(hp * cells - i), ghost = Mathf.Clamp01(ghostHealth * cells - i);
+                if (ghost > fill) Cell(rect, new Color(1f, .95f, .9f, .85f));
+                if (fill <= 0f) continue;
+                float shimmer = Mathf.Clamp01(1f - Mathf.Abs(Mathf.Repeat(now * 9f, 45f) - i) / 2f) * .35f;
+                Color color = Color.Lerp(tone, Color.white, shimmer + healed * .6f);
+                color.a = fill < 1f ? .35f + .65f * fill : 1f;
+                Cell(rect, color);
+            }
+
+            // Stamina
+            RectFill(new Rect(x + 120f, y + 62f, 236f, 3f), new Color(.12f, .22f, .26f));
+            RectFill(new Rect(x + 120f, y + 62f, 236f * Mathf.Clamp01(stamina), 3f), Amber);
+        }
+
         void OnGUI()
         {
             if(MoonMission.InFlight||FarAwayHome.Gameplay.InvasionCinematicPresentation.NewYorkActive||!PresentationEnabled||!player||!health||Event.current.type!=EventType.Repaint||FarAwayHome.Gameplay.PhotoMode.CapturesInput||FieldTerminal.CapturesInput||CompanionDialogue.Current||Time.timeScale<=0)return;
             Styles();var oldMatrix=GUI.matrix;float scale=Mathf.Min(Screen.width/1920f,Screen.height/1080f);small.fontSize=Mathf.Max(16,Mathf.RoundToInt(13/scale));normal.fontSize=Mathf.Max(20,Mathf.RoundToInt(15/scale));large.fontSize=Mathf.Max(30,Mathf.RoundToInt(22/scale));float width=Screen.width/scale,height=Screen.height/scale;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            float hp = health.CurrentHealth / Mathf.Max(1f, health.MaxHealth);
             float stamina = player.Stamina / Mathf.Max(1f, player.MaxStamina);
-            bool showShield = shield && (shield.IsShieldActive || shield.RechargeRemaining > 0f);
-            if (hp < .999f || stamina < .99f || showShield)
-            {
-                float y = height - 44f;
-                if (stamina < .99f) Meter(38f, y, 192f, stamina, Amber);
-                if (hp < .999f)
-                {
-                    Meter(38f, y - 10f, 192f, hp, hp < .3f ? new Color(1f, .35f, .35f) : Teal);
-                    GUI.Label(new Rect(34f, y - 42f, 192f, 30f),
-                        $"{Mathf.CeilToInt(health.CurrentHealth)} / {health.MaxHealth:0}", normal);
-                }
-                if (showShield)
-                    GUI.Label(new Rect(34f, y - 68f, 192f, 28f),
-                        shield.IsShieldActive ? "Shield active" : $"Shield {Mathf.CeilToInt(shield.RechargeRemaining)}s", small);
-            }
+            string shieldText = shield && shield.IsShieldActive ? "SHIELD ACTIVE" :
+                shield && shield.RechargeRemaining > 0f ? $"SHIELD {Mathf.CeilToInt(shield.RechargeRemaining)}s" : "";
+            DrawVitals(30f, height - 86f, stamina, shieldText);
 
             var weapon = lastWeapon;
             if (weapon && (weapons.IsAiming || weapon.IsReloading ||
