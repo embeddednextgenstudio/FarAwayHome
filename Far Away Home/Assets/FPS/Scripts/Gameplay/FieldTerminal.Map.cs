@@ -249,6 +249,7 @@ namespace FarAwayHome.Gameplay
                 Mathf.Abs(relative.x) > .45f * relative.z ? (relative.x < 0 ? "←" : "→") : "↑";
             // Sits to the right of the health panel so the two never overlap.
             float trackerX = 416f * Mathf.Min(Screen.width / 1920f, Screen.height / 1080f);
+            if (!DialogueUI.IsOpen) // hidden during conversations
             GUI.Box(new Rect(trackerX, Screen.height - 62f, Mathf.Min(450f, Screen.width - trackerX - 22f), 48f),
                 $"{arrow}  {label}  ·  {delta.magnitude:0} m  ·  M", button);
         }

@@ -128,7 +128,7 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (ManagedByCarrier) return;
-            if(response!=null&&Time.unscaledTime<responseUntil&&!PhotoMode.CapturesInput)
+            if(response!=null&&!Social.SocialWorld.Instance&&Time.unscaledTime<responseUntil&&!PhotoMode.CapturesInput)
                 GUI.Box(new Rect((Screen.width-650)*.5f,Screen.height*.76f,650,56),response);
             if(prompt&&!recruited&&Female)GUI.Box(new Rect((Screen.width-360)*.5f,Screen.height*.68f,360,32),
                 CompanionRecruitmentRules.IsEventRole(this)?"E / X    Ask "+ResidentId+" · attending the show":

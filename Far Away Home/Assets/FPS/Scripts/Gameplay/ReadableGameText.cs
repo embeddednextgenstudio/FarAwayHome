@@ -74,6 +74,8 @@ namespace FarAwayHome.Gameplay
                 };
             }
 
+            if (DialogueUI.Font) textStyle.font = speakerStyle.font = DialogueUI.Font;
+
             float w = Screen.width, h = Screen.height;
             int fontSize = SubtitleFontSize(w, h);
             if (!subtitle) fontSize = Mathf.Max(18, Mathf.RoundToInt(fontSize * .76f));

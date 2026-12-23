@@ -326,18 +326,10 @@ namespace FarAwayHome.LivingWorld
             }
             else if (HasDialogue)
             {
-                float width = Mathf.Min(Screen.width - 30f, 525f);
-                var rectangle = new Rect((Screen.width - width) * .5f, Screen.height - 178f, width, 155f);
-                GUI.Box(rectangle, guideDialogue ? CityDanceHologram.GuideLabel : DialogueTarget
+                string speaker = guideDialogue ? CityDanceHologram.GuideLabel : DialogueTarget
                     ? DialogueTarget.DisplayLabel + " · " + DialogueTarget.Profession
-                    : civilianDialogue.DialogueLabel + " · " + civilianDialogue.Role);
-                for (int i = 0; i < ActiveQuestions.Length; i++)
-                    GUI.Label(new Rect(rectangle.x + 15f, rectangle.y + 26f + i * 21f, width - 30f, 20f),
-                        (i == selected ? "›  " : "    ") + ActiveQuestions[i]);
-                GUI.Label(new Rect(rectangle.x + 15f, rectangle.y + 89f, width - 30f, 40f),
-                    LastReply ?? "Choose a topic.", GUI.skin.textArea);
-                GUI.Label(new Rect(rectangle.x + 15f, rectangle.y + 130f, width - 30f, 20f),
-                    "↑ ↓ Choose    Enter / A Speak    Esc / B Close");
+                    : civilianDialogue.DialogueLabel + " · " + civilianDialogue.Role;
+                DialogueUI.Draw(speaker, ActiveQuestions, selected, LastReply ?? "Choose a topic.");
             }
             else if (guidePrompt || PromptTarget || civilianPrompt)
             {
