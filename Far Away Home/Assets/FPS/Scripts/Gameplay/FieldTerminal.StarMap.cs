@@ -306,9 +306,12 @@ namespace FarAwayHome.Gameplay
             InterfaceAudio.Play(InterfaceAudio.Cue.Navigate);
         }
 
+        GUIStyle starSmall;
+
         void DrawStarMap()
         {
             var viewport = new Rect(24f, 98f, 600f, 480f);
+            starSmall ??= new GUIStyle(body) { fontSize = 17, wordWrap = true };
             DrawStarMapInput(viewport);
             GUI.DrawTexture(viewport, starView.Image);
             DrawStarMapLabels(viewport);
@@ -319,15 +322,21 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(35, 60, 790, 31),
                 "VESPER-9   /   " + (starOrbit ? origin+" orbit" : port?.name??origin) +
                 (routeName == null ? "" : "   /   Course " + routeName), body);
-            if (target) GUI.Label(new Rect(34, 583, 578, 42), missionName + " · " + objective, body);
-            else GUI.Label(new Rect(34, 583, 578, 42), "Drag / right stick / WASD orbit · Scroll / LB / RB zoom", body);
-            GUI.Label(new Rect(34, 622, 578, 25), "← → / D-pad: body   ·   ↑ ↓: landing   ·   Enter / A: action", body);
+            if (target) GUI.Label(new Rect(34, 582, 594, 34), missionName + " · " + objective, starSmall);
+            else GUI.Label(new Rect(34, 584, 594, 24), "Drag / right stick / WASD orbit · Scroll / LB / RB zoom", starSmall);
+            GUI.Label(new Rect(34, 614, 594, 24), "← → / D-pad: body   ·   ↑ ↓: landing   ·   Enter / A: action", starSmall);
             if (starRoute != null && GUI.Button(new Rect(810, 60, 166, 31), "Clear course", button)) ClearStarCourse();
 
-            FillMap(new Rect(642, 98, 334, 480), new Color(.039f, .074f, .110f));
+            // One column, stacked by measured height so text never overlaps.
+            FillMap(new Rect(642, 98, 334, 542), new Color(.039f, .074f, .110f));
             var entry = starCatalog.bodies[starBody];
             starTitle ??= new GUIStyle(title) { fontSize = 24, wordWrap = true };
-            GUI.Label(new Rect(656, 100, 307, 48), entry.name, starTitle);
+            GUI.Label(new Rect(656, 102, 228, 40), entry.name, starTitle);
+            int count = starCatalog.bodies.Length;
+            if (GUI.Button(new Rect(890, 107, 36, 30), "<", button)) SelectStarBody((starBody + count - 1) % count, false);
+            if (GUI.Button(new Rect(930, 107, 36, 30), ">", button)) SelectStarBody((starBody + 1) % count, false);
+            entry = starCatalog.bodies[starBody];
+
             Color oldColor = GUI.color;
             GUI.color = entry.status switch
             {
@@ -336,19 +345,27 @@ namespace FarAwayHome.Gameplay
                 "Undiscovered" => new Color(.83f, .76f, 1f),
                 _ => new Color(.66f, .74f, .88f)
             };
-            GUI.Label(new Rect(658, 146, 304, 24), entry.kind + "  ·  " + entry.status, body);
+            GUI.Label(new Rect(658, 142, 304, 24), entry.kind + "  ·  " + entry.status, starSmall);
             GUI.color = oldColor;
-            GUI.Label(new Rect(658, 177, 304, 62), entry.description, body);
-            GUI.Label(new Rect(658, 239, 304, 62), entry.environment, body);
 
-            float at = 303f;
+            float at = 170f;
+            void Paragraph(string text)
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                float height = Mathf.Min(starSmall.CalcHeight(new GUIContent(text), 304f), Mathf.Max(0f, 636f - at));
+                GUI.Label(new Rect(658f, at, 304f, height), text, starSmall);
+                at += height + 8f;
+            }
+            Paragraph(entry.description);
+            Paragraph(entry.environment);
+
             for (int i = 0; i < starCatalog.sites.Length; i++)
             {
                 var site = starCatalog.sites[i];
                 if (site.body != entry.id) continue;
-                if (GUI.Button(new Rect(657f, at, 303f, 31f), site.name + (site.id == starPort && !starOrbit ? (starFromHub ? " · current" : " · docked") : ""),
+                if (GUI.Button(new Rect(657f, at, 303f, 29f), site.name + (site.id == starPort && !starOrbit ? (starFromHub ? " · current" : " · docked") : ""),
                     i == starSite ? selected : button)) SelectStarSite(i);
-                at += 33f;
+                at += 31f;
             }
 
             if (starSite >= 0)
@@ -357,28 +374,21 @@ namespace FarAwayHome.Gameplay
                 string block = starSiteBlock?.Invoke(site.id);
                 bool oldEnabled = GUI.enabled;
                 GUI.enabled = oldEnabled && block == null;
-                if (GUI.Button(new Rect(657f, at + 4f, 303f, 33f),
+                if (GUI.Button(new Rect(657f, at + 6f, 303f, 33f),
                     starFromHub ? "Travel to " + site.name : starRoute == site.id ? "Confirm flight" : "Plot course", selected)) ActivateStarSite();
                 GUI.enabled = oldEnabled;
                 if (!ShipNavigationOpen) return;
-                GUI.Label(new Rect(658f, at + 41f, 304f, 54f), starStatus ?? block ?? site.description, body);
+                at += 46f;
+                Paragraph(starStatus ?? block ?? site.description);
             }
             else
-                GUI.Label(new Rect(658, 305, 304, 56), "No playable landing corridor is registered.", body);
-
-            float listY = starSite >= 0 ? 507f : 369f;
-            const float row = 26f;
-            var list = new Rect(657f, listY, 303f, 640f - listY);
-            starList = GUI.BeginScrollView(list, starList, new Rect(0f, 0f, 282f, starCatalog.bodies.Length * row));
-            for (int i = 0; i < starCatalog.bodies.Length; i++)
-                if (GUI.Button(new Rect(0f, i * row, 280f, row - 2f), starCatalog.bodies[i].name,
-                    i == starBody ? selected : button)) SelectStarBody(i, false);
-            GUI.EndScrollView();
+                Paragraph("No playable landing corridor is registered.");
         }
 
         void DrawStarMapLabels(Rect viewport)
         {
             if (Event.current.type != EventType.Repaint) return;
+            var placed = new System.Collections.Generic.List<Rect>();
             for (int i = 0; i < starCatalog.bodies.Length; i++)
             {
                 var item = starCatalog.bodies[i];
@@ -387,7 +397,11 @@ namespace FarAwayHome.Gameplay
                 Vector2 point = starView.ScreenPoint(i, viewport);
                 if (!viewport.Contains(point)) continue;
                 FillMap(new Rect(point.x + 6, point.y - 17, 3, 12), i == starBody ? RouteInk : MapInk);
-                GUI.Label(new Rect(point.x + 12, point.y - 27, Mathf.Min(167, viewport.xMax - point.x), 28), item.name, body);
+                var label = new Rect(point.x + 12, point.y - 27, Mathf.Min(body.CalcSize(new GUIContent(item.name)).x + 4f, viewport.xMax - point.x), 28);
+                // Move a label down until it no longer covers one already drawn.
+                for (int tries = 0; tries < 6 && placed.Exists(other => other.Overlaps(label)); tries++) label.y += 24f;
+                placed.Add(label);
+                GUI.Label(label, item.name, body);
             }
             int mars = Array.FindIndex(starCatalog.bodies, body => body.id == "mars");
             if (mars < 0) return;
