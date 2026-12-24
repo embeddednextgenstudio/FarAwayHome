@@ -1,0 +1,14 @@
+Idea board Far Away Home
+
+Gun idea: P-Blaster
+
+1. Player points gun at Ally and shoots, the gun sucks Particles of Ally and records sequence 
+2. Player aims gun at a different position, ally is coming back to location of aimed position and continues last known position and movement (restores ally in last known sequence/movement).
+
+Inspired by Ray Gunn (Movie) gun KAHL A113 Particle Blaster 
+
+How can this be helpful? To solve puzzels for example where player transports ally to a rooms player can't reach, for example shooting in a whole towards a a different room, ally opens the door or player can play as ally in to open door.
+
+
+
+
