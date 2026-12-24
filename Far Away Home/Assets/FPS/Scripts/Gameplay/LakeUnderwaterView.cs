@@ -7,7 +7,9 @@ namespace FarAwayHome.Gameplay
     /// Creates itself at startup: no scene or prefab changes needed.
     public sealed class LakeUnderwaterView : MonoBehaviour
     {
-        static readonly int WaterY = Shader.PropertyToID("_FAHWaterY");
+        static readonly int Level = Shader.PropertyToID("_FAHLevel");
+        static readonly int Lake = Shader.PropertyToID("_FAHLake");
+        static readonly int Amplitude = Shader.PropertyToID("_FAHAmplitude");
         static readonly int Blend = Shader.PropertyToID("_FAHUnderBlend");
 
         Material material;
@@ -15,6 +17,9 @@ namespace FarAwayHome.Gameplay
         CommunalPool[] lakes = System.Array.Empty<CommunalPool>();
         AudioLowPassFilter muffle;
         float nextSearch, blend;
+        readonly System.Collections.Generic.Dictionary<CommunalPool, MeshRenderer> surfaces = new();
+        string readout = "";
+        bool showReadout;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Create()
@@ -43,32 +48,46 @@ namespace FarAwayHome.Gameplay
             {
                 nextSearch = Time.unscaledTime + 1f;
                 lakes = FindObjectsByType<CommunalPool>();
+                FindSurfaces();
             }
 
-            float surface = 0, under = 0;
+            float under = 0;
+            CommunalPool near = null;
+            float level = 0;
             if (view)
             {
                 Vector3 eye = view.transform.position;
                 foreach (var lake in lakes)
                 {
-                    if (!lake || !lake.isActiveAndEnabled || !lake.Waves) continue;
+                    if (!lake || !lake.isActiveAndEnabled || !lake.Waves || !lake.Waves.Water) continue;
                     Vector3 p = lake.transform.InverseTransformPoint(eye);
                     if (Mathf.Abs(p.x) > lake.WaterSize.x * .5f || Mathf.Abs(p.z) > lake.WaterSize.y * .5f ||
                         p.y < lake.MinimumY - 1f) continue;
-                    float height = lake.Waves.HeightAt(eye);
-                    if (eye.y >= height) continue;
-                    surface = height;
-                    under = 1;
+                    // Height of the flat water mesh itself; waves are added on top.
+                    level = surfaces.TryGetValue(lake, out var mesh) && mesh
+                        ? mesh.bounds.center.y : lake.Waves.transform.position.y;
+                    // Anywhere near the surface: the shader decides per pixel what is under water.
+                    if (eye.y > level + 1.5f) continue;
+                    near = lake;
+                    float height = lake.Waves.HeightAt(eye) - lake.Waves.transform.position.y + level;
+                    under = eye.y < height ? 1 : 0;
+                    readout = $"Eye above water: {eye.y - height:F2} m   near clip: {view.nearClipPlane:F2}";
                     break;
                 }
             }
+
+            if (UnityEngine.InputSystem.Keyboard.current?.f9Key.wasPressedThisFrame == true)
+                showReadout = !showReadout;
 
             // Snap visuals at the waterline; ease the audio.
             blend = Mathf.MoveTowards(blend, under, Time.unscaledDeltaTime * 6f);
             UpdateAudio(view);
 
-            if (under == 0) return;
-            material.SetFloat(WaterY, surface);
+            if (!near) return;
+            var water = near.Waves.Water;
+            material.SetFloat(Level, level);
+            material.SetVector(Lake, water.GetVector("_Lake"));
+            material.SetFloat(Amplitude, water.GetFloat("_Amplitude"));
             material.SetFloat(Blend, 1);
             var parameters = new RenderParams(material)
             {
@@ -77,6 +96,25 @@ namespace FarAwayHome.Gameplay
                 shadowCastingMode = ShadowCastingMode.Off
             };
             Graphics.RenderMesh(parameters, triangle, 0, Matrix4x4.identity);
+        }
+
+        void FindSurfaces()
+        {
+            foreach (var lake in lakes)
+            {
+                if (!lake || !lake.Waves || !lake.Waves.Water || surfaces.ContainsKey(lake)) continue;
+                foreach (var candidate in lake.GetComponentsInChildren<MeshRenderer>(true))
+                    if (candidate.sharedMaterial == lake.Waves.Water)
+                    {
+                        surfaces[lake] = candidate;
+                        break;
+                    }
+            }
+        }
+
+        void OnGUI()
+        {
+            if (showReadout) GUI.Box(new Rect(10, 40, 420, 26), readout);
         }
 
         void UpdateAudio(Camera view)

@@ -10,7 +10,8 @@ Shader "FarAwayHome/Underwater"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
-        float _FAHWaterY, _FAHUnderBlend;
+        float _FAHLevel, _FAHAmplitude, _FAHUnderBlend;
+        float4 _FAHLake;
 
         // Tune these. Higher absorption = murkier. Red dies first.
         static const float3 Absorb = float3(0.30, 0.11, 0.075);
@@ -30,21 +31,45 @@ Shader "FarAwayHome/Underwater"
 
         float Hash(float3 p) { return frac(sin(dot(p, float3(12.99, 78.23, 37.72))) * 43758.55); }
 
+        // The same wave maths as LakeWaves.shader, so both agree on where the water is.
+        float Noise(float2 p)
+        {
+            float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f);
+            float4 h = frac(sin(float4(dot(i, float2(127.1, 311.7)), dot(i + float2(1, 0), float2(127.1, 311.7)),
+                dot(i + float2(0, 1), float2(127.1, 311.7)), dot(i + 1, float2(127.1, 311.7)))) * 43758.5453);
+            return lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y);
+        }
+
+        float SurfaceAt(float2 p)
+        {
+            float t = _Time.y;
+            float fade = 1 - smoothstep(.82, 1, length((p - _FAHLake.xy) / _FAHLake.zw));
+            float wave = sin(dot(p, float2(.94, .342)) * .314159 - t * 1.080) * .28
+                       + sin(dot(p, float2(-.6, .8)) * .571199 - t * 1.456) * .16
+                       + sin(dot(p, float2(.242, .9703)) * 1.256637 - t * 2.159) * .08;
+            float swash = sin(t * .9 + Noise(p * .08) * 6.28) * .06 + sin(t * 1.7 + p.x * .21 + p.y * .17) * .02;
+            return _FAHLevel + fade * _FAHAmplitude * wave + swash * (1 - fade);
+        }
+
         // Transmittance and added light for one pixel.
         void Water(float4 positionCS, out float3 transmit, out float3 add)
         {
             float2 uv = GetNormalizedScreenSpaceUV(positionCS);
+            // Only paint pixels whose view starts below the waves. This gives a clean waterline.
+            float3 lens = ComputeWorldSpacePosition(uv, UNITY_NEAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+            clip(SurfaceAt(lens.xz) - lens.y);
             float raw = SampleSceneDepth(uv);
             float3 eye = GetCameraPositionWS();
+            float waterY = SurfaceAt(eye.xz);
             float3 world = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
             float3 ray = world - eye;
             float dist = length(ray);
             float3 dir = ray / max(dist, 0.001);
 
-            float toSurface = dir.y > 0.001 ? (_FAHWaterY - eye.y) / dir.y : 100000.0;
+            float toSurface = dir.y > 0.001 ? (waterY - eye.y) / dir.y : 100000.0;
             bool surface = toSurface < dist;
             float path = min(min(dist, toSurface), 60.0);
-            float eyeDepth = max(_FAHWaterY - eye.y, 0.0);
+            float eyeDepth = max(waterY - eye.y, 0.0);
 
             Light sun = GetMainLight();
             float day = saturate(dot(sun.color, float3(0.21, 0.72, 0.07)) * saturate(sun.direction.y * 2.0 + 0.2));
@@ -55,7 +80,7 @@ Shader "FarAwayHome/Underwater"
             float3 fog = lerp(Shallow, Deep, dark) * day;
 
             float3 point_ = eye + dir * path;
-            float pointDepth = max(_FAHWaterY - point_.y, 0.0);
+            float pointDepth = max(waterY - point_.y, 0.0);
             transmit = exp(-Absorb * path - DownAbsorb * pointDepth);
             float haze = 1.0 - exp(-0.13 * path);
             add = fog * haze;
@@ -86,7 +111,7 @@ Shader "FarAwayHome/Underwater"
                 float t = (i + jitter) * 1.2;
                 if (t > path) break;
                 float3 q = eye + dir * t;
-                float d = max(_FAHWaterY - q.y, 0.0);
+                float d = max(waterY - q.y, 0.0);
                 shafts += Caustic((q.xz + slant * d) * 0.35) * exp(-d * 0.4 - t * 0.1);
             }
             add += float3(0.05, 0.14, 0.15) * shafts * 0.22 * day;
