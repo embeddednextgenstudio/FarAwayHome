@@ -5,35 +5,29 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-// Exterior-only cyberpunk facade for "Tower core Beach Resort Building".
-// The shell sits 45 cm outside the authored core, so the old window blocks are hidden inside it.
+// Replaces the look of "Tower core Beach Resort Building" with a tall cyberpunk landmark.
+// Only renderers are hidden; the authored colliders, podium and interiors stay as they are.
 public class CyberResortTower : MonoBehaviour
 {
     const string TargetName = "Tower core Beach Resort Building";
-    const float Offset = .45f, Floor = 2.75f, Bay = 1.6f;
+    const float Floor = 2.75f, Bay = 1.6f;
 
     sealed class Geo
     {
         public readonly List<Vector3> V = new(), N = new();
         public readonly List<Vector2> UV = new(), Cell = new();
         public readonly List<int> T = new();
-        // right = the viewer's right when facing the quad.
-        public void Quad(Vector3 c, Vector3 n, Vector3 right, Vector3 up, float w, float h, Vector2 uv0, Vector2 uv1, Vector2 cell)
+
+        public void Vertex(Vector3 v, Vector3 n, Vector2 uv, Vector2 cell)
         {
-            int i = V.Count;
-            Vector3 r = right * w * .5f, u = up * h * .5f;
-            V.Add(c - r - u); V.Add(c - r + u); V.Add(c + r + u); V.Add(c + r - u);
-            UV.Add(uv0); UV.Add(new Vector2(uv0.x, uv1.y)); UV.Add(uv1); UV.Add(new Vector2(uv1.x, uv0.y));
-            for (int k = 0; k < 4; k++) { N.Add(n); Cell.Add(cell); }
-            T.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            V.Add(v); N.Add(n); UV.Add(uv); Cell.Add(cell);
         }
     }
 
     readonly Dictionary<Material, Geo> geo = new();
     readonly List<Object> owned = new();
-    Transform lift;
+    Material glass, alloy, dark, cyan, magenta, orange;
     Light beacon;
-    float liftBottom, liftTop;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register() { SceneManager.sceneLoaded -= Loaded; SceneManager.sceneLoaded += Loaded; }
@@ -41,20 +35,23 @@ public class CyberResortTower : MonoBehaviour
     static void Loaded(Scene scene, LoadSceneMode mode)
     {
         if (scene.name != "Main_Scene" || FindAnyObjectByType<CyberResortTower>()) return;
-        new GameObject("Cyber resort tower facade").AddComponent<CyberResortTower>();
+        new GameObject("Cyber resort tower").AddComponent<CyberResortTower>();
     }
 
     IEnumerator Start()
     {
-        // The city district can become active after the scene loads.
+        Debug.Log("[CyberTower] Script is running, looking for " + TargetName);
         GameObject core = null;
-        while (!core)
+        for (int tries = 0; !core; tries++)
         {
             core = GameObject.Find(TargetName);
-            if (!core) yield return new WaitForSecondsRealtime(2f);
+            if (core) break;
+            if (tries == 5) Debug.LogWarning("[CyberTower] No active object called '" + TargetName + "' yet.");
+            yield return new WaitForSecondsRealtime(2f);
         }
         var renderer = core.GetComponent<Renderer>();
-        if (renderer) Build(core.transform, renderer.bounds);
+        if (!renderer) { Debug.LogError("[CyberTower] The target has no Renderer."); yield break; }
+        Build(core.transform, renderer.bounds);
     }
 
     Material Make(string shaderName, string name, Color color)
@@ -71,204 +68,286 @@ public class CyberResortTower : MonoBehaviour
         return g;
     }
 
-    // Box with UVs in metres, so the panel texture keeps the same scale on every part.
-    void Box(Material m, Vector3 c, Vector3 s)
+    // Outline of a box with cut corners, ordered anticlockwise seen from above.
+    static Vector2[] Oct(float x, float z, float hx, float hz, float cut)
+    {
+        cut = Mathf.Min(cut, Mathf.Min(hx, hz) * .8f);
+        return new[] {
+            new Vector2(x + hx, z - hz + cut), new Vector2(x + hx, z + hz - cut),
+            new Vector2(x + hx - cut, z + hz), new Vector2(x - hx + cut, z + hz),
+            new Vector2(x - hx, z + hz - cut), new Vector2(x - hx, z - hz + cut),
+            new Vector2(x - hx + cut, z - hz), new Vector2(x + hx - cut, z - hz) };
+    }
+
+    static Vector2[] Circle(float x, float z, float r, int sides = 24)
+    {
+        var p = new Vector2[sides];
+        for (int i = 0; i < sides; i++)
+        {
+            float a = i * Mathf.PI * 2f / sides;
+            p[i] = new Vector2(x + Mathf.Cos(a) * r, z + Mathf.Sin(a) * r);
+        }
+        return p;
+    }
+
+    // Faceted solid between two outlines with the same number of points.
+    void Loft(Material m, Vector2[] low, float y0, Vector2[] high, float y1, bool caps = true)
     {
         var g = For(m);
-        void Face(Vector3 n, Vector3 r, Vector3 up, float w, float h, float d) =>
-            g.Quad(c + n * d * .5f, n, r, up, w, h, Vector2.zero, new Vector2(w / 3f, h / 3f), Vector2.one);
-        Face(Vector3.back, Vector3.right, Vector3.up, s.x, s.y, s.z);
-        Face(Vector3.forward, Vector3.left, Vector3.up, s.x, s.y, s.z);
-        Face(Vector3.right, Vector3.forward, Vector3.up, s.z, s.y, s.x);
-        Face(Vector3.left, Vector3.back, Vector3.up, s.z, s.y, s.x);
-        Face(Vector3.up, Vector3.right, Vector3.forward, s.x, s.z, s.y);
-        Face(Vector3.down, Vector3.right, Vector3.back, s.x, s.z, s.y);
+        bool window = m == glass;
+        float along = 0;
+        for (int i = 0; i < low.Length; i++)
+        {
+            int j = (i + 1) % low.Length;
+            Vector3 a = new(low[i].x, y0, low[i].y), b = new(high[i].x, y1, high[i].y);
+            Vector3 c = new(high[j].x, y1, high[j].y), d = new(low[j].x, y0, low[j].y);
+            Vector3 n = Vector3.Cross(b - a, d - a).normalized;
+            float width = (d - a).magnitude;
+            float u0 = window ? along / Bay : along / 3f, u1 = window ? (along + width) / Bay : (along + width) / 3f;
+            float v0 = window ? y0 / Floor : y0 / 3f, v1 = window ? y1 / Floor : y1 / 3f;
+            var cell = new Vector2(Bay, Floor);
+            int k = g.V.Count;
+            g.Vertex(a, n, new Vector2(u0, v0), cell); g.Vertex(b, n, new Vector2(u0, v1), cell);
+            g.Vertex(c, n, new Vector2(u1, v1), cell); g.Vertex(d, n, new Vector2(u1, v0), cell);
+            g.T.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+            along += width;
+        }
+        if (!caps) return;
+        Cap(window ? dark : m, high, y1, Vector3.up);
+        Cap(window ? dark : m, low, y0, Vector3.down);
     }
+
+    void Cap(Material m, Vector2[] p, float y, Vector3 n)
+    {
+        var g = For(m);
+        var mid = Vector2.zero;
+        foreach (var v in p) mid += v / p.Length;
+        int c = g.V.Count;
+        g.Vertex(new Vector3(mid.x, y, mid.y), n, mid / 3f, Vector2.one);
+        foreach (var v in p) g.Vertex(new Vector3(v.x, y, v.y), n, v / 3f, Vector2.one);
+        for (int i = 0; i < p.Length; i++)
+        {
+            int a = c + 1 + i, b = c + 1 + (i + 1) % p.Length;
+            g.T.AddRange(n.y > 0 ? new[] { c, b, a } : new[] { c, a, b });
+        }
+    }
+
+    void Box(Material m, Vector3 c, Vector3 s)
+    {
+        var p = new[] {
+            new Vector2(c.x + s.x * .5f, c.z - s.z * .5f), new Vector2(c.x + s.x * .5f, c.z + s.z * .5f),
+            new Vector2(c.x - s.x * .5f, c.z + s.z * .5f), new Vector2(c.x - s.x * .5f, c.z - s.z * .5f) };
+        Loft(m, p, c.y - s.y * .5f, p, c.y + s.y * .5f);
+    }
+
+    void Drum(Material m, float x, float z, float r, float y0, float y1) =>
+        Loft(m, Circle(x, z, r), y0, Circle(x, z, r), y1);
 
     void Build(Transform core, Bounds b)
     {
         var shader = Resources.Load<Shader>("CyberTower/CyberTowerGlass");
-        if (!shader) { Debug.LogError("CyberTowerGlass shader not found in Resources/CyberTower."); return; }
+        if (!shader) { Debug.LogError("[CyberTower] CyberTowerGlass.shader is missing from Assets/Resources/CyberTower."); return; }
 
-        // Follow the building's active state without inheriting its non-uniform scale.
-        transform.SetParent(core.parent, false);
-        transform.SetPositionAndRotation(b.center, Quaternion.identity);
-        var s = transform.parent ? transform.parent.lossyScale : Vector3.one;
-        transform.localScale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
+        var building = core.parent;
+        transform.SetParent(building, false);
+        transform.SetPositionAndRotation(new Vector3(b.center.x, b.min.y, b.center.z), Quaternion.identity);
+        var scale = building ? building.lossyScale : Vector3.one;
+        transform.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
 
-        float x = b.extents.x + Offset, z = b.extents.z + Offset, h = b.extents.y;
-
-        var glass = new Material(shader) { name = "Cyber tower glass" };
+        glass = new Material(shader) { name = "Cyber tower glass" };
         owned.Add(glass);
-
         // Names containing "glass" stay PBR: the anime restyle pass skips them.
-        var alloy = Make("Universal Render Pipeline/Lit", "Tower alloy · glass frame", new Color(.42f, .47f, .52f));
-        var dark = Make("Universal Render Pipeline/Lit", "Tower carbon · glass frame", new Color(.14f, .16f, .19f));
+        alloy = Make("Universal Render Pipeline/Lit", "Tower alloy · glass frame", new Color(.45f, .52f, .62f));
+        dark = Make("Universal Render Pipeline/Lit", "Tower carbon · glass frame", new Color(.12f, .14f, .2f));
         var panel = PanelTexture();
         foreach (var m in new[] { alloy, dark })
         {
             m.SetTexture("_BaseMap", panel);
-            m.SetFloat("_Metallic", .8f);
-            m.SetFloat("_Smoothness", .55f);
+            m.SetFloat("_Metallic", .75f);
+            m.SetFloat("_Smoothness", .6f);
         }
-        var cyan = Make("Universal Render Pipeline/Unlit", "Tower cyan neon", new Color(.1f, 2.4f, 3.2f));
-        var magenta = Make("Universal Render Pipeline/Unlit", "Tower magenta neon", new Color(3.2f, .15f, 1.5f));
-        var amber = Make("Universal Render Pipeline/Unlit", "Tower amber neon", new Color(3f, 1.1f, .15f));
+        cyan = Make("Universal Render Pipeline/Unlit", "Tower cyan neon", new Color(.1f, 2.6f, 3f));
+        magenta = Make("Universal Render Pipeline/Unlit", "Tower magenta neon", new Color(3.2f, .2f, 2.2f));
+        orange = Make("Universal Render Pipeline/Unlit", "Tower orange neon", new Color(3.4f, .9f, .08f));
 
-        // Glass curtain wall, extended above the roof as a parapet.
-        float top = h + 1.6f, height = top + h;
-        float floors = Mathf.Max(1, Mathf.Round(height / Floor));
-        var faces = new[] { Vector3.back, Vector3.right, Vector3.forward, Vector3.left };
+        float X = b.extents.x, Z = b.extents.z, H = b.size.y;
+
+        // Stepped base and shoulders.
+        Loft(dark, Oct(0, 0, X + .5f, Z + .5f, 6), 0, Oct(0, 0, X + .5f, Z + .5f, 6), 1.4f);
+        Loft(glass, Oct(0, 0, X * .9f, Z * .86f, 6), 1.4f, Oct(0, 0, X * .86f, Z * .82f, 6), H * .36f);
+        Loft(alloy, Oct(0, 0, X * .9f, Z * .86f, 6), H * .36f, Oct(0, 0, X * .64f, Z * .66f, 5), H * .5f);
+        Loft(cyan, Oct(0, 0, X * .91f, Z * .87f, 6), H * .36f, Oct(0, 0, X * .91f, Z * .87f, 6), H * .36f + .18f, false);
+
+        // Central spine, narrowing in two steps.
+        Loft(glass, Oct(0, 0, X * .46f, Z * .52f, 4), H * .5f, Oct(0, 0, X * .43f, Z * .48f, 4), H * 1.3f);
+        Loft(alloy, Oct(0, 0, X * .48f, Z * .54f, 4), H * 1.3f, Oct(0, 0, X * .36f, Z * .4f, 4), H * 1.38f);
+        Loft(glass, Oct(0, 0, X * .36f, Z * .4f, 3), H * 1.38f, Oct(0, 0, X * .33f, Z * .36f, 3), H * 1.72f);
+
+        // Two unequal pylons with slanted tips.
+        Pylon(-X * .57f, X * .13f, Z * .48f, H * 1.82f, magenta);
+        Pylon(X * .52f, X * .14f, Z * .6f, H * 2.08f, cyan);
+
+        // Sloped buttresses bracing the pylons.
+        foreach (int side in new[] { -1, 1 })
+        {
+            Loft(dark, Oct(side * X * .82f, 0, X * .17f, Z * .5f, 1.5f), 1.4f,
+                       Oct(side * X * .62f, 0, X * .05f, Z * .3f, .6f), H * .82f);
+            // Short outer blades.
+            Loft(alloy, Oct(side * X * .97f, Z * .35f, 1.3f, 2.6f, .6f), 1.4f,
+                        Oct(side * X * .97f, Z * .35f, .7f, 1.6f, .4f), H * (side < 0 ? .72f : .58f));
+            Box(magenta, new Vector3(side * X * .97f, H * .3f, Z * .35f - 2.65f), new Vector3(.22f, H * .42f, .1f));
+        }
+
+        // Front shaft: stacked drums with collars and light rings.
+        float sx = -X * .08f, sz = -Z * .66f, r = X * .23f;
+        Drum(glass, sx, sz, r, 1.4f, H * 1.42f);
+        int ring = 0;
+        for (float y = H * .14f; y < H * 1.42f; y += H * .16f, ring++)
+        {
+            Drum(alloy, sx, sz, r + .45f, y, y + 1.1f);
+            var neon = ring % 3 == 0 ? magenta : ring % 3 == 1 ? orange : cyan;
+            Loft(neon, Circle(sx, sz, r + .5f), y + .35f, Circle(sx, sz, r + .5f), y + .65f, false);
+        }
+        for (int i = -1; i <= 1; i += 2)
+            Box(dark, new Vector3(sx + i * r * .75f, H * .72f, sz - r * .72f), new Vector3(.55f, H * 1.4f, .55f));
+        Loft(alloy, Circle(sx, sz, r + .3f), H * 1.42f, Circle(sx, sz, r * .6f), H * 1.5f);
+        Drum(cyan, sx, sz, r * .45f, H * 1.5f, H * 1.58f);
+        Drum(alloy, sx, sz, r * .55f, H * 1.58f, H * 1.61f);
+
+        // Rounded towers at the front corners of the base.
+        foreach (int side in new[] { -1, 1 })
+        {
+            float x = side * X * .74f, z = -Z * .7f, rr = X * .15f, top = H * (side < 0 ? .46f : .54f);
+            Drum(glass, x, z, rr, 1.4f, top);
+            Drum(dark, x, z, rr + .35f, top, top + 1.2f);
+            Loft(orange, Circle(x, z, rr + .4f), top + .45f, Circle(x, z, rr + .4f), top + .7f, false);
+            for (float y = H * .12f; y < top; y += H * .12f)
+                Loft(magenta, Circle(x, z, rr + .08f), y, Circle(x, z, rr + .08f), y + .16f, false);
+        }
+
+        // Crown: glowing reactor inside a glass dome, held by ribs.
+        float crown = H * 1.72f, cr = X * .31f;
+        Drum(alloy, 0, 0, cr + .8f, crown, crown + 1.3f);
+        Drum(cyan, 0, 0, cr * .28f, crown + 1.3f, crown + 10f);
         for (int i = 0; i < 4; i++)
         {
-            Vector3 n = faces[i], right = Vector3.Cross(n, Vector3.up);
-            float width = 2 * (i % 2 == 0 ? x : z), depth = i % 2 == 0 ? z : x;
-            float bays = Mathf.Max(2, Mathf.Round(width / Bay));
-            var uv0 = new Vector2(i * 100, 0);
-            For(glass).Quad(n * depth + Vector3.up * (top - h) * .5f, n, right, Vector3.up, width, height,
-                uv0, uv0 + new Vector2(bays, floors), new Vector2(width / bays, height / floors));
+            float y = crown + 2.4f + i * 2.1f;
+            Loft(alloy, Circle(0, 0, cr * .5f), y, Circle(0, 0, cr * .5f), y + .45f, false);
+            Loft(cyan, Circle(0, 0, cr * .52f), y + .15f, Circle(0, 0, cr * .52f), y + .28f, false);
         }
-
-        // Corner pylons with paired light strips.
-        foreach (int sx in new[] { -1, 1 })
-            foreach (int sz in new[] { -1, 1 })
-            {
-                var c = new Vector3(sx * x, (top - h) * .5f, sz * z);
-                Box(dark, c, new Vector3(1.1f, height + .3f, 1.1f));
-                var neon = sx * sz > 0 ? cyan : magenta;
-                Box(neon, c + new Vector3(sx * .57f, 0, 0), new Vector3(.06f, height, .12f));
-                Box(neon, c + new Vector3(0, 0, sz * .57f), new Vector3(.12f, height, .06f));
-                for (float y = -h + Floor; y < h; y += Floor * 2)
-                    Box(alloy, new Vector3(sx * x, y, sz * z), new Vector3(1.35f, .22f, 1.35f));
-            }
-
-        // Sky decks: ledge, lit underside, balustrade and planters.
-        foreach (float level in new[] { .34f, .68f })
+        for (int i = 0; i < 6; i++)
         {
-            float y = -h + Mathf.Round(floors * level) * (height / floors);
-            foreach (var n in faces)
-            {
-                Vector3 r = Vector3.Cross(n, Vector3.up);
-                bool front = Mathf.Abs(n.z) > .5f;
-                float w = 2 * (front ? x : z) - 1.2f, d = front ? z : x;
-                Vector3 Size(float along, float tall, float thick) => front ? new Vector3(along, tall, thick) : new Vector3(thick, tall, along);
-                Box(alloy, n * (d + .65f) + Vector3.up * y, Size(w, .32f, 1.3f));
-                Box(cyan, n * (d + 1.18f) + Vector3.up * (y - .19f), Size(w, .07f, .1f));
-                Box(alloy, n * (d + 1.25f) + Vector3.up * (y + 1.15f), Size(w, .09f, .09f));
-                for (float a = -w * .5f; a <= w * .5f; a += 1.6f)
-                    Box(dark, n * (d + 1.25f) + r * a + Vector3.up * (y + .65f), new Vector3(.07f, 1f, .07f));
-                for (float a = -w * .5f + 2f; a < w * .5f - 1f; a += 6.4f)
-                {
-                    Box(dark, n * (d + .5f) + r * a + Vector3.up * (y + .42f), Size(1.8f, .5f, .6f));
-                    Box(amber, n * (d + .82f) + r * a + Vector3.up * (y + .42f), Size(1.6f, .06f, .05f));
-                }
-            }
+            float a = i * Mathf.PI / 3f;
+            Box(alloy, new Vector3(Mathf.Cos(a) * cr, crown + 5f, Mathf.Sin(a) * cr), new Vector3(.45f, 7.4f, .45f));
         }
+        Drum(alloy, 0, 0, cr + .35f, crown + 8.6f, crown + 9.4f);
+        Dome(0, 0, cr, crown + 1.3f, crown + 9.2f);
 
-        // Asymmetric vertical fins give the flat box depth and shadow.
-        foreach (float a in new[] { -.68f, -.3f, .22f })
-        {
-            foreach (int side in new[] { -1, 1 })
-            {
-                Box(alloy, new Vector3(a * x * side, 0, side * (z + .42f)), new Vector3(.22f, 2 * h, .84f));
-                Box(dark, new Vector3(side * (x + .42f), 0, a * z), new Vector3(.84f, 2 * h, .22f));
-            }
-            Box(amber, new Vector3(-a * x, 0, -(z + .87f)), new Vector3(.05f, 2 * h, .05f));
-        }
-
-        // Base: machinery floor with louvres above the existing podium.
-        Box(dark, new Vector3(0, -h + .65f, 0), new Vector3(2 * x + .9f, 1.3f, 2 * z + .9f));
-        for (int k = 0; k < 4; k++)
-            Box(alloy, new Vector3(0, -h + .25f + k * .28f, 0), new Vector3(2 * x + 1.15f, .09f, 2 * z + 1.15f));
-        Box(cyan, new Vector3(0, -h + 1.36f, 0), new Vector3(2 * x + 1.2f, .07f, 2 * z + 1.2f));
-
-        // Crown: roof deck, parapet rail, floating halo and antennae.
-        Box(dark, new Vector3(0, h + .75f, 0), new Vector3(2 * x - .1f, .2f, 2 * z - .1f));
+        // Orange sign strip of abstract glyphs on the tall pylon.
+        float signX = X * .52f, front = -Z * .6f - .35f;
+        float y0 = H * .56f, y1 = H * 1.78f;
+        Box(dark, new Vector3(signX, (y0 + y1) * .5f, front + .1f), new Vector3(3.6f, y1 - y0 + 1f, .5f));
         foreach (int side in new[] { -1, 1 })
+            Box(orange, new Vector3(signX + side * 1.95f, (y0 + y1) * .5f, front), new Vector3(.2f, y1 - y0 + 1f, .2f));
+        var rng = new System.Random(2077);
+        for (float y = y0 + 1.8f; y < y1 - 1.5f; y += 3.6f)
         {
-            Box(alloy, new Vector3(0, top, side * z), new Vector3(2 * x + .5f, .35f, .5f));
-            Box(alloy, new Vector3(side * x, top, 0), new Vector3(.5f, .35f, 2 * z + .5f));
-            Box(magenta, new Vector3(0, top + 1.5f, side * z * .72f), new Vector3(1.44f * x, .16f, .16f));
-            Box(magenta, new Vector3(side * x * .72f, top + 1.5f, 0), new Vector3(.16f, .16f, 1.44f * z));
-            foreach (int other in new[] { -1, 1 })
-                Box(dark, new Vector3(side * x * .72f, h + 2f, other * z * .72f), new Vector3(.25f, 2.6f, .25f));
+            for (int row = 0; row < 4; row++)
+                Box(orange, new Vector3(signX + (rng.Next(3) - 1) * .35f, y - 1.05f + row * .7f, front - .2f),
+                    new Vector3(1.2f + rng.Next(3) * .55f, .24f, .12f));
+            Box(orange, new Vector3(signX + (rng.Next(3) - 1) * .8f, y, front - .2f), new Vector3(.24f, 2.3f, .12f));
         }
-        var mast = new Vector3(-x * .35f, h + 5f, z * .25f);
-        Box(alloy, mast, new Vector3(.35f, 8.5f, .35f));
-        for (int k = 0; k < 4; k++)
-            Box(dark, mast + Vector3.up * (k * 1.1f), new Vector3(2.8f - k * .55f, .1f, .1f));
-        Box(magenta, mast + Vector3.up * 4.4f, Vector3.one * .4f);
-        beacon = Lamp("Roof beacon", mast + Vector3.up * 4.8f, new Color(1f, .1f, .2f), 18f);
 
-        // Blade sign on the front face.
-        float signX = x * .66f, signH = Mathf.Min(22f, h * 1.2f);
-        var sign = new Vector3(signX, h * .12f, -(z + 1.75f));
-        Box(dark, sign, new Vector3(3.2f, signH, .35f));
-        foreach (int side in new[] { -1, 1 })
-        {
-            Box(magenta, sign + new Vector3(side * 1.65f, 0, -.15f), new Vector3(.09f, signH + .2f, .09f));
-            Box(alloy, sign + new Vector3(0, side * signH * .4f, .85f), new Vector3(.3f, .3f, 1.6f));
-        }
-        Text("H\nE\nL\nI\nX", sign + Vector3.back * .2f, new Vector2(3f, signH - 1f), new Color(.35f, .95f, 1f));
-        var marquee = new Vector3(-x * .12f, -h + 3.2f, -(z + 1.25f));
-        Box(dark, marquee, new Vector3(x * 1.15f, 2.4f, .3f));
-        Box(cyan, marquee + new Vector3(0, -1.28f, -.12f), new Vector3(x * 1.15f, .1f, .1f));
-        Box(magenta, marquee + new Vector3(0, 1.28f, -.12f), new Vector3(x * 1.15f, .1f, .1f));
-        Text("BEACH RESORT", marquee + Vector3.back * .18f, new Vector2(x * 1.05f, 1.9f), new Color(1f, .45f, .8f));
+        // Named signs.
+        float leftFront = -Z * .48f - .5f;
+        Text("H\nE\nL\nI\nX", new Vector3(-X * .57f, H * 1.05f, leftFront), new Vector2(X * .22f, H * .6f), new Color(.4f, 1f, 1f));
+        var marquee = new Vector3(0, 6f, -(Z + .8f));
+        Box(dark, marquee, new Vector3(X * 1.1f, 3f, .4f));
+        Box(cyan, marquee + new Vector3(0, -1.6f, -.2f), new Vector3(X * 1.1f, .14f, .14f));
+        Box(magenta, marquee + new Vector3(0, 1.6f, -.2f), new Vector3(X * 1.1f, .14f, .14f));
+        Text("BEACH RESORT", marquee + Vector3.back * .25f, new Vector2(X, 2.4f), new Color(1f, .5f, .85f));
 
-        // Scenic lift on the side facing +X.
-        foreach (int side in new[] { -1, 1 })
-            Box(alloy, new Vector3(x + 1.45f, 0, z * .55f + side * 1.15f), new Vector3(.25f, 2 * h, .18f));
-        for (float y = -h + 4f; y < h; y += 8.25f)
-            Box(dark, new Vector3(x + .9f, y, z * .55f), new Vector3(1.1f, .18f, 2.5f));
-        liftBottom = -h + 2.8f; liftTop = h - 1.6f;
-
-        foreach (var pair in geo)
-        {
-            var mesh = new Mesh { name = pair.Key.name, indexFormat = IndexFormat.UInt32 };
-            mesh.SetVertices(pair.Value.V); mesh.SetNormals(pair.Value.N);
-            mesh.SetUVs(0, pair.Value.UV); mesh.SetUVs(1, pair.Value.Cell);
-            mesh.SetTriangles(pair.Value.T, 0);
-            mesh.RecalculateTangents(); mesh.RecalculateBounds();
-            owned.Add(mesh);
-            var part = new GameObject(pair.Key.name);
-            part.transform.SetParent(transform, false);
-            part.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = part.AddComponent<MeshRenderer>();
-            r.sharedMaterial = pair.Key;
-            r.shadowCastingMode = ShadowCastingMode.Off; // the core behind already casts the shadow
-        }
+        foreach (var pair in geo) Attach(pair.Key, pair.Value);
         geo.Clear();
 
-        // Lift car is separate so it can move.
-        lift = new GameObject("Scenic lift car").transform;
-        lift.SetParent(transform, false);
-        Box(glass, Vector3.zero, new Vector3(1.1f, 2.4f, 1.9f));
-        var car = For(glass);
-        for (int i = 0; i < car.Cell.Count; i++) car.Cell[i] = new Vector2(.9f, 2.4f);
-        Attach(lift, glass, car);
-        geo.Clear();
-        Box(cyan, new Vector3(0, 1.3f, 0), new Vector3(1.25f, .18f, 2.05f));
-        Box(cyan, new Vector3(0, -1.3f, 0), new Vector3(1.25f, .18f, 2.05f));
-        Attach(lift, cyan, For(cyan));
-        geo.Clear();
-        lift.localPosition = new Vector3(x + 2.1f, liftBottom, z * .55f);
+        beacon = Lamp("Roof beacon", new Vector3(X * .52f, H * 2.08f + 10f, 0), new Color(1f, .1f, .2f), 20f);
+        Lamp("Crown glow", new Vector3(0, crown + 5f, 0), new Color(.15f, .9f, 1f), 28f);
+        Lamp("Cyan wash", new Vector3(-X * .5f, 5f, -(Z + 4f)), new Color(.1f, .75f, 1f), 18f);
+        Lamp("Magenta wash", new Vector3(X * .5f, 8f, -(Z + 4f)), new Color(1f, .15f, .65f), 18f);
 
-        Lamp("Cyan wash", new Vector3(-x * .5f, -h + 3f, -(z + 3f)), new Color(.1f, .75f, 1f), 16f);
-        Lamp("Magenta wash", new Vector3(signX, -h + 6f, -(z + 3f)), new Color(1f, .15f, .65f), 16f);
+        // Hide the old box and its window blocks, only after the new tower exists.
+        int hidden = 0;
+        foreach (var old in building.GetComponentsInChildren<Renderer>(true))
+        {
+            if (old.transform.IsChildOf(transform)) continue;
+            var t = old.transform;
+            if (t == core || t.name == "Crown cap" || t.parent && t.parent.name == "Batched facade")
+            {
+                old.enabled = false;
+                hidden++;
+            }
+        }
+        Debug.Log($"[CyberTower] Built the new tower and hid {hidden} old renderers.");
     }
 
-    void Attach(Transform parent, Material m, Geo g)
+    void Pylon(float x, float hx, float hz, float top, Material neon)
     {
-        var mesh = new Mesh { name = "Lift " + m.name };
+        float shoulder = top - 6f;
+        Loft(dark, Oct(x, 0, hx, hz, 1.6f), 1.4f, Oct(x, 0, hx * .86f, hz * .88f, 1.4f), shoulder);
+        float side = Mathf.Sign(x);
+        Loft(alloy, Oct(x, 0, hx * .86f, hz * .88f, 1.4f), shoulder, Oct(x + side * hx * .35f, 0, hx * .35f, hz * .5f, .6f), top);
+        float height = shoulder - 1.4f;
+        foreach (int f in new[] { -1, 1 })
+        {
+            Box(neon, new Vector3(x + side * (hx + .12f), 1.4f + height * .5f, f * hz * .45f), new Vector3(.16f, height, .22f));
+            Box(alloy, new Vector3(x + side * (hx + .4f), 1.4f + height * .42f, f * hz * .15f), new Vector3(.8f, height * .84f, .35f));
+        }
+        for (float y = 6f; y < shoulder; y += 8.25f)
+            Loft(alloy, Oct(x, 0, hx + .2f, hz + .2f, 1.7f), y, Oct(x, 0, hx + .2f, hz + .2f, 1.7f), y + .35f);
+        Box(alloy, new Vector3(x + side * hx * .35f, top + 4.5f, 0), new Vector3(.3f, 9f, .3f));
+        Box(neon, new Vector3(x + side * hx * .35f, top + 9f, 0), Vector3.one * .6f);
+    }
+
+    // See-through dome, using the same transparent particle shader as the tower steam.
+    void Dome(float x, float z, float r, float y0, float y1)
+    {
+        var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (!shader) return;
+        var m = Make("Universal Render Pipeline/Particles/Unlit", "Tower dome glass", new Color(.2f, .85f, 1f, .2f));
+        m.SetFloat("_Surface", 1);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.renderQueue = (int)RenderQueue.Transparent;
+        float wall = y0 + (y1 - y0) * .62f;
+        Loft(m, Circle(x, z, r), y0, Circle(x, z, r), wall, false);
+        const int steps = 6;
+        for (int i = 0; i < steps; i++)
+        {
+            float a = i * Mathf.PI * .5f / steps, c = (i + 1) * Mathf.PI * .5f / steps;
+            Loft(m, Circle(x, z, r * Mathf.Cos(a)), wall + (y1 - wall) * Mathf.Sin(a),
+                    Circle(x, z, Mathf.Max(.05f, r * Mathf.Cos(c))), wall + (y1 - wall) * Mathf.Sin(c), false);
+        }
+    }
+
+    void Attach(Material m, Geo g)
+    {
+        var mesh = new Mesh { name = m.name, indexFormat = IndexFormat.UInt32 };
         mesh.SetVertices(g.V); mesh.SetNormals(g.N);
         mesh.SetUVs(0, g.UV); mesh.SetUVs(1, g.Cell);
-        mesh.SetTriangles(g.T, 0); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+        var white = new Color32[g.V.Count];
+        for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
+        mesh.colors32 = white;
+        mesh.SetTriangles(g.T, 0);
+        mesh.RecalculateTangents(); mesh.RecalculateBounds();
         owned.Add(mesh);
-        var part = new GameObject(mesh.name);
-        part.transform.SetParent(parent, false);
+        var part = new GameObject(m.name);
+        part.transform.SetParent(transform, false);
         part.AddComponent<MeshFilter>().sharedMesh = mesh;
-        part.AddComponent<MeshRenderer>().sharedMaterial = m;
+        var r = part.AddComponent<MeshRenderer>();
+        r.sharedMaterial = m;
+        if (m.renderQueue >= (int)RenderQueue.Transparent) r.shadowCastingMode = ShadowCastingMode.Off;
     }
 
     Light Lamp(string name, Vector3 at, Color color, float range)
@@ -324,13 +403,6 @@ public class CyberResortTower : MonoBehaviour
 
     void Update()
     {
-        if (lift)
-        {
-            float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.PingPong(Time.time / 16f, 1.3f) - .15f));
-            var p = lift.localPosition;
-            p.y = Mathf.Lerp(liftBottom, liftTop, k);
-            lift.localPosition = p;
-        }
         if (beacon) beacon.enabled = Mathf.Repeat(Time.time, 1.6f) < .25f;
     }
 
