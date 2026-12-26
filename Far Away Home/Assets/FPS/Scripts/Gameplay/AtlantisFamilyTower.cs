@@ -242,7 +242,10 @@ namespace FarAwayHome.Gameplay
                         new Vector3(1.25f,11.5f,1.25f),graphite,false);
             }
             else
-                Box(exterior,"Podium",new Vector3(0,-50,-12),new Vector3(24,99.4f,19),graphite,false);
+            {
+                BuildAtlantisExterior(exterior);
+                return;
+            }
             var towerAsset=Resources.Load<GameObject>("FamilyTowerExterior/ParametricFacade");
             if(towerAsset)
             {
@@ -281,6 +284,54 @@ namespace FarAwayHome.Gameplay
                         Box(exterior,"Curtain wall frame",new Vector3(col*6f,y+1.77f,-.02f),new Vector3(.11f,3.55f,.16f),graphite,false);
                 }
             }
+        }
+
+        void BuildAtlantisExterior(Transform exterior)
+        {
+            var shell = Paint("Atlantis midnight blue",new Color(.035f,.12f,.21f));
+            var pearl = Paint("Atlantis porcelain",new Color(.78f,.84f,.87f));
+            var light = Paint("Atlantis lagoon light",new Color(.08f,.83f,.88f),1.2f);
+            var copper = Paint("Atlantis brushed copper",new Color(.68f,.32f,.11f));
+            // The podium meets the existing low roof and extends into the block.
+            Box(exterior,"Residential base",new Vector3(0,-35,-12),new Vector3(22,70,17),shell,false);
+            Box(exterior,"Transfer deck",new Vector3(0,-.55f,-12),new Vector3(30.4f,1.1f,24.3f),pearl,false);
+            Box(exterior,"Rear wall",new Vector3(0,30.5f,-24.12f),new Vector3(30.3f,61f,.25f),shell,false);
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=side*15.1f;
+                Box(exterior,"Side glazing",new Vector3(x,30.5f,-12),new Vector3(.25f,61f,24),shell,false);
+                Box(exterior,"Podium spine",new Vector3(side*10,-35,-3.3f),new Vector3(1.3f,70,.7f),pearl,false);
+                Box(exterior,"Spine lighting",new Vector3(side*10,-35,-2.91f),new Vector3(.22f,70,.08f),light,false);
+                for(int fin=0;fin<6;fin++)
+                {
+                    float z=-2f-fin*4f;
+                    float height=64f+fin*1.7f;
+                    Box(exterior,"Porcelain fin",new Vector3(x+side*.42f,height*.5f,z),
+                        new Vector3(1.15f,height,.48f),pearl,false);
+                    Box(exterior,"Fin edge",new Vector3(x+side*1.03f,height*.5f,z),
+                        new Vector3(.08f,height,.18f),fin%3==0?light:copper,false);
+                }
+                for(int level=0;level<6;level++)
+                {
+                    var brace=Box(exterior,"Diagonal support",new Vector3(side*5,-64+level*11f,-3.4f),
+                        new Vector3(.85f,14.4f,.8f),copper,false);
+                    brace.transform.localRotation=Quaternion.Euler(0,0,side*(level%2==0?44f:-44f));
+                }
+            }
+            for(int level=2;level<=13;level++)
+            {
+                float y=(level-1)*StoreyHeight;
+                Box(exterior,"Deck",new Vector3(0,y-.37f,-12),new Vector3(30.3f,.42f,24.25f),pearl,false);
+                if(level==13) continue;
+                distantFronts[level]=Box(exterior,"Window glazing",new Vector3(0,y+1.65f,.1f),
+                    new Vector3(30.1f,4.4f,.1f),shell,false);
+                Box(exterior,"Deck light",new Vector3(0,y-.36f,.15f),new Vector3(30.3f,.1f,.12f),light,false);
+                for(int column=-4;column<=4;column++)
+                    Box(exterior,"Window mullion",new Vector3(column*3.35f,y+1.9f,.19f),
+                        new Vector3(.12f,4.3f,.15f),copper,false);
+            }
+            Box(exterior,"Roof lantern",new Vector3(0,64,-12),new Vector3(20,5,14),shell,false);
+            Box(exterior,"Lantern band",new Vector3(0,66.4f,-12),new Vector3(20.3f,.35f,14.3f),light,false);
         }
 
         internal void FurnishLivingFloor(Transform suite)

@@ -40,7 +40,7 @@ namespace FarAwayHome.Gameplay
             public int equipped = -1;
             public int campaignCheckpoint, orbitalPrisonCheckpoint, orbitalPrisonRecruits;
             public MoonMission.Checkpoint moon;
-            public bool jetpack, recovery, scaledAtlantis;
+            public bool jetpack, recovery, scaledAtlantis, relocatedAtlantis;
             public FreeRoamEconomy.State economy;
             public ShipPosterCollection.State posters;
             public List<WeaponState> weapons = new();
@@ -835,6 +835,7 @@ namespace FarAwayHome.Gameplay
                 health = health.CurrentHealth, stamina = Player.Stamina, maxStamina = Player.MaxStamina,
                 recovery = Player.IsDead || returnAt >= 0f, equipped = weapons ? weapons.ActiveWeaponIndex : -1,
                 scaledAtlantis = true,
+                relocatedAtlantis = true,
                 jetpack = Player.TryGetComponent<Jetpack>(out var jetpack) && jetpack.IsJetpackUnlocked
             };
             if (playerBedroom) playerBedroom.ExistingSaveLocation(ref snapshot.position, ref snapshot.rotation);
@@ -976,9 +977,9 @@ namespace FarAwayHome.Gameplay
             saved.vehicles ??= new List<WorldPosition>();
             saved.allies ??= new List<AllyState>();
             saved.collected ??= new List<string>();
-            bool upgradeAtlantis = !saved.scaledAtlantis && gameObject.scene.name == "Main_Scene";
+            bool upgradeAtlantis = !saved.relocatedAtlantis && gameObject.scene.name == "Main_Scene";
             Vector3 RestorePosition(Vector3 position) => upgradeAtlantis
-                ? AtlantisCityRuntime.UpgradeSavedPosition(position)
+                ? AtlantisCityRuntime.UpgradeSavedPosition(position, saved.scaledAtlantis)
                 : position;
 
             CampaignCheckpoint = saved.campaignCheckpoint;

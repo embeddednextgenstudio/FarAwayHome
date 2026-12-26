@@ -9,9 +9,10 @@ namespace FarAwayHome.Gameplay
     internal sealed class AtlantisCityRuntime : MonoBehaviour
     {
         internal const string CityName = "Atlantis City";
-        const float LayoutScale = 1.55f;
+        internal const float LayoutScale = 1.55f;
         const float SectorHalfWidth = 91f;
-        internal static readonly Vector3 Center = new(1115f, 46f, 418f);
+        static readonly Vector3 PreviousCenter = new(1115f, 46f, 418f);
+        internal static readonly Vector3 Center = new(2450f, 46f, 1700f);
         internal static readonly Vector3 Arrival = Center + new Vector3(-78f * LayoutScale, .1f, 0f);
         const string CityResource = "AtlantisCity/CityVisual";
         static AtlantisCityRuntime instance;
@@ -39,13 +40,22 @@ namespace FarAwayHome.Gameplay
             instance = sector.AddComponent<AtlantisCityRuntime>();
         }
 
-        internal static bool IsInSector(Vector3 position) =>
-            IsInOriginalSector((position - Center) / LayoutScale);
-
-        internal static Vector3 UpgradeSavedPosition(Vector3 position)
+        internal static bool IsInSector(Vector3 position)
         {
-            var offset = position - Center;
-            return IsInOriginalSector(offset) ? Center + offset * LayoutScale : position;
+            var delta = position - Center;
+            return Mathf.Abs(delta.x) <= 420f && Mathf.Abs(delta.z) <= 420f &&
+                delta.y >= -15f && delta.y <= 160f;
+        }
+
+        internal static Vector3 UpgradeSavedPosition(Vector3 position, bool scaled)
+        {
+            var offset = position - PreviousCenter;
+            var oldHome = offset - new Vector3(-7f,73f,-82f);
+            if (Mathf.Abs(oldHome.x) <= 16f && oldHome.z >= -25f && oldHome.z <= 1f &&
+                oldHome.y >= -1f && oldHome.y <= 64f)
+                return AtlantisApartment.SuiteOrigin + oldHome;
+            if (!IsInOriginalSector(scaled ? offset/LayoutScale : offset)) return position;
+            return Center + (scaled ? offset : offset * LayoutScale);
         }
 
         static bool IsInOriginalSector(Vector3 offset) =>
@@ -73,7 +83,7 @@ namespace FarAwayHome.Gameplay
             var position = player.transform.position;
             Vector3 offset = position - Center;
             offset.y = 0f;
-            float range = (city && city.activeSelf ? 285f : 215f) + SectorHalfWidth * (LayoutScale - 1f);
+            float range = city && city.activeSelf ? 710f : 630f;
             bool nearby = offset.sqrMagnitude < range * range;
             if (nearby) EnsureReady();
             else if (city && city.activeSelf) city.SetActive(false);
@@ -99,6 +109,7 @@ namespace FarAwayHome.Gameplay
             city.transform.SetParent(transform, false);
             city.transform.position = Center;
             city.transform.localScale = Vector3.one * LayoutScale;
+            AtlantisValley.Build(city.transform);
             var environment = Instantiate(visual, city.transform, false);
             foreach (var filter in environment.GetComponentsInChildren<MeshFilter>())
             {

@@ -76,6 +76,11 @@ namespace FarAwayHome.Gameplay
                 DomeCenters=new[]{DomeCenters[0],new Vector3(1240,-12,-25),AtlantisCityRuntime.Center+Vector3.down*8f};
                 DomeSizes=new[]{DomeSizes[0],new Vector2(570,340),new Vector2(245,260)};
             }
+            if(DomeCenters.Length>=3 && DomeSizes.Length>=3)
+            {
+                DomeCenters[2]=AtlantisCityRuntime.Center+Vector3.down*8f;
+                DomeSizes[2]=new Vector2(570,340);
+            }
             for(int i=0;i<Mathf.Min(DomeCenters.Length,DomeSizes.Length);i++)
             {
                 var go=new GameObject((i==0?"Helix City":i==1?"Glass Meridian and Lake Helix":i==2?"Atlantis City":"City "+(i+1))+" atmospheric shield");

@@ -12,7 +12,9 @@ namespace FarAwayHome.Gameplay
     {
         internal const string MapName = "Atlantis Family Tower · Residential lift";
         const string ModelPath = "AtlantisApartment/PanoramicInterior";
-        internal static readonly Vector3 SuiteOrigin = AtlantisCityRuntime.Center + new Vector3(-7f, 73f, -82f);
+        // Front edge of the low central block, in the authored city grid.
+        internal static readonly Vector3 SuiteOrigin = AtlantisCityRuntime.Center +
+            new Vector3(-10f * AtlantisCityRuntime.LayoutScale, 73f, 20f * AtlantisCityRuntime.LayoutScale);
         readonly List<Material> coatings = new();
         readonly List<Guest> guests = new();
         readonly List<Bed> companionBeds = new();
