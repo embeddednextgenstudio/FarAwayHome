@@ -305,7 +305,7 @@ namespace FarAwayHome.Gameplay
         {
             if (Time.time >= nextHurtVoice)
             {
-                nextHurtVoice = Time.time + 1.7f;
+                nextHurtVoice = Time.time + Random.Range(5f, 9f);
                 NpcReactionNotes.PlayVoice(this, "hurt", .91f);
             }
             if (Time.time < hitAt + .15f) return;

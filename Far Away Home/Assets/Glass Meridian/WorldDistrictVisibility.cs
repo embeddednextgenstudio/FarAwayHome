@@ -24,6 +24,10 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         public Light Light;
         public float Distance;
         public bool InitiallyEnabled;
+        public float Brightness;
+        public float Blend = 1f;
+        public bool Selected;
+        public float Applied = -1f;
     }
     readonly List<Cell> cells=new();
     readonly Dictionary<(Vector3Int,bool),Cell> dictionary=new();
@@ -34,31 +38,39 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     float next;
     float nextLightScan;
     public bool DisableBakedOcclusion=true;
-    void OnEnable(){RenderPipelineManager.beginCameraRendering+=BeforeCamera;FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated+=RegisterBatch;}
+    void OnEnable()
+    {
+        FarAwayHome.Gameplay.LakeResortWorld.TowerLightCreated+=RegisterFixture;
+        RenderPipelineManager.beginCameraRendering+=BeforeCamera;
+        FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated+=RegisterBatch;
+    }
+
+    void RegisterFixture(Light lamp) => TrackLight(lamp,true);
+
+    void TrackLight(Light lamp,bool fadeIn)
+    {
+        if(!lamp||lamp.type==LightType.Directional||!lamp.enabled||!knownLights.Add(lamp))return;
+        var entry=new LocalLight{Light=lamp,InitiallyEnabled=true,Brightness=lamp.intensity};
+        if(fadeIn)
+        {
+            entry.Blend=entry.Applied=0;
+            lamp.intensity=0;
+            lamp.enabled=false;
+        }
+        lights.Add(entry);
+    }
     void BeforeCamera(ScriptableRenderContext context, Camera camera)
     {
         if(!Application.isPlaying||!camera||camera.targetTexture||camera.name=="WeaponCamera")return;
         if(DisableBakedOcclusion)camera.useOcclusionCulling=false;
         if(camera!=Camera.main)return;
         if(Time.unscaledTime>=nextLightScan){nextLightScan=Time.unscaledTime+3;
-            foreach(var lamp in Object.FindObjectsByType<Light>(FindObjectsInactive.Include)){
-                if(lamp.type==LightType.Directional||!knownLights.Add(lamp))continue;
-                lights.Add(new LocalLight{Light=lamp,InitiallyEnabled=lamp.enabled});
-            }
+            lights.RemoveAll(entry=>!entry.Light);
+            knownLights.RemoveWhere(lamp=>!lamp);
+            foreach(var lamp in Object.FindObjectsByType<Light>())
+                if(lamp.intensity>0)TrackLight(lamp,true);
         }
         // Lighting is updated once by the visibility tick, not for every camera.
-    }
-    void ApplyLights(Vector3 at)
-    {
-        nearbyLights.Clear();
-        foreach(var entry in lights){
-            if(!entry.Light||!entry.InitiallyEnabled)continue;
-            entry.Distance=(entry.Light.transform.position-at).sqrMagnitude;
-            if(entry.Light.gameObject.activeInHierarchy&&entry.Distance<LightDistance*LightDistance)nearbyLights.Add(entry);
-            else entry.Light.enabled=false;
-        }
-        nearbyLights.Sort((a,b)=>a.Distance.CompareTo(b.Distance));
-        for(int i=0;i<nearbyLights.Count;i++)nearbyLights[i].Light.enabled=i<Mathf.Clamp(MaximumLocalLights,1,32);
     }
     readonly List<LocalLight> nearbyLights=new();
     void Start()
@@ -71,8 +83,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                 RegisterRenderer(renderer);
             }
             foreach(var lamp in root.GetComponentsInChildren<Light>(true))
-                if(lamp.type!=LightType.Directional&&knownLights.Add(lamp))
-                    lights.Add(new LocalLight{Light=lamp,InitiallyEnabled=lamp.enabled});
+                TrackLight(lamp,false);
         }
     }
     void RegisterBatch(MeshRenderer renderer)
@@ -137,7 +148,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     void Update()
     {
         if(Time.unscaledTime<next)return;
-        next=Time.unscaledTime+.45f;
+        next=Time.unscaledTime+.15f;
         view=Camera.main;
         if(!view || !view.isActiveAndEnabled)
             foreach(var camera in Camera.allCameras)if(camera && camera.isActiveAndEnabled && !camera.targetTexture && camera.name!="WeaponCamera" && (!view || !view.isActiveAndEnabled || camera.depth>view.depth))view=camera;
@@ -156,25 +167,61 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             foreach(var renderer in cell.Renderers)
                 if(renderer)renderer.forceRenderingOff=hidden;
         }
+        SelectLights(at);
+    }
+
+    void SelectLights(Vector3 at)
+    {
         nearbyLights.Clear();
         foreach(var entry in lights)
         {
             if(!entry.Light||!entry.InitiallyEnabled)continue;
-            entry.Distance=(entry.Light.transform.position-at).sqrMagnitude;
-            if(entry.Light.gameObject.activeInHierarchy&&entry.Distance<LightDistance*LightDistance)
+            float distance=Vector3.Distance(entry.Light.transform.position,at);
+            // Retain a light until another is appreciably closer.
+            entry.Distance=distance-(entry.Selected?5f:0f);
+            entry.Selected=false;
+            if(entry.Light.gameObject.activeInHierarchy&&entry.Distance<LightDistance&&
+                (entry.Brightness>0||entry.Light.intensity>0))
                 nearbyLights.Add(entry);
-            else entry.Light.enabled=false;
         }
         nearbyLights.Sort((a,b)=>a.Distance.CompareTo(b.Distance));
         for(int i=0;i<nearbyLights.Count;i++)
-            nearbyLights[i].Light.enabled=i<MaximumLocalLights;
+            nearbyLights[i].Selected=i<MaximumLocalLights;
+    }
+    void LateUpdate()
+    {
+        if(!view)return;
+        FadeLights(Time.unscaledDeltaTime);
+    }
+
+    void FadeLights(float elapsed)
+    {
+        foreach(var entry in lights)
+        {
+            var lamp=entry.Light;
+            if(!lamp||!entry.InitiallyEnabled)continue;
+            if(entry.Applied<0||!Mathf.Approximately(lamp.intensity,entry.Applied))
+                entry.Brightness=lamp.intensity;
+            float target=entry.Selected?1f:0f;
+            entry.Blend=Mathf.MoveTowards(entry.Blend,target,elapsed*1.6f);
+            entry.Applied=entry.Brightness*Mathf.SmoothStep(0,1,entry.Blend);
+            lamp.intensity=entry.Applied;
+            lamp.enabled=entry.Blend>0;
+        }
     }
     void OnDisable()
     {
+        FarAwayHome.Gameplay.LakeResortWorld.TowerLightCreated-=RegisterFixture;
         RenderPipelineManager.beginCameraRendering-=BeforeCamera;
         FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated-=RegisterBatch;
         foreach(var cell in cells)foreach(var renderer in cell.Renderers)
             if(renderer)renderer.forceRenderingOff=false;
-        foreach(var entry in lights)if(entry.Light)entry.Light.enabled=entry.InitiallyEnabled;
+        foreach(var entry in lights)if(entry.Light)
+        {
+            if(entry.Applied>=0)entry.Light.intensity=entry.Brightness;
+            entry.Light.enabled=entry.InitiallyEnabled;
+            entry.Applied=-1;
+            entry.Blend=1;
+        }
     }
 }

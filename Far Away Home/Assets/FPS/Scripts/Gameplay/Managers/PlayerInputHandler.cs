@@ -273,9 +273,11 @@ namespace Unity.FPS.Gameplay
             return 0;
         }
 
+        public System.Func<bool> LiftFloorSelectionActive { get; set; }
+
         public int GetSelectWeaponInput()
         {
-            if (CanProcessGameplayInput())
+            if (CanProcessGameplayInput() && LiftFloorSelectionActive?.Invoke() != true && Keyboard.current != null)
             {
                 if (Keyboard.current.digit1Key.wasPressedThisFrame)
                     return 1;

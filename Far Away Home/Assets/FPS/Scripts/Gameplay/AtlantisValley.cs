@@ -171,11 +171,45 @@ namespace FarAwayHome.Gameplay
                     var color=GroundColor(p.x,p.z,p.y-point.y,distance);
                     if (point.z<695)
                         color=Color.Lerp(color,Soil,Mathf.SmoothStep(0,1,(distance-7)/19));
+                    color.a = Mathf.Lerp(.35f,1f,Mathf.SmoothStep(0,1,(distance-3f)/6f));
                     Add(p,color);
                     if(i>0 && j>0) Grid(widths.Length);
                 }
             }
             Batch("Ridge road and banks",land,true);
+            var road = transform.Find("Ridge road and banks").GetComponent<MeshCollider>();
+            var detailRandom = new System.Random(121);
+            float Scatter(float a,float b) => Mathf.Lerp(a,b,(float)detailRandom.NextDouble());
+            for(int i=6;i<path.Count-6;i++)
+            {
+                var axis = Vector3.Cross(Vector3.up,path[i+1]-path[i-1]).normalized;
+                var along = Vector3.ProjectOnPlane(path[i+1]-path[i-1],Vector3.up).normalized;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    for(int j=0;j<7;j++)
+                    {
+                        float offset=Scatter(4.6f,11.8f);
+                        var at=path[i]+axis*(side*offset)+along*Scatter(-1.9f,1.9f);
+                        if(!road.Raycast(new Ray(at+Vector3.up*15,Vector3.down),out var hit,30))continue;
+                        var basePoint=hit.point-Vector3.up*.07f;
+                        if(j==0 || offset<5.4f)Rock(basePoint,Scatter(.055f,.29f));
+                        else Tuft(basePoint,Scatter(.22f,.64f),i%13==0 && j==3);
+                    }
+                    if(i%11==0)
+                    {
+                        var at=path[i]+axis*(side*Scatter(12,21));
+                        if(road.Raycast(new Ray(at+Vector3.up*25,Vector3.down),out var hit,50))
+                        {
+                            var basePoint=hit.point-Vector3.up*.25f;
+                            Rock(basePoint,Scatter(.8f,2.2f));
+                            for(int j=0;j<7;j++)
+                                Rock(basePoint+along*Scatter(-1.3f,1.3f)+axis*Scatter(-1.1f,1.1f),Scatter(.25f,.76f));
+                        }
+                    }
+                }
+                if(vertices.Count>46000)Batch("Road verge",land,false);
+            }
+            Batch("Road verge",land,false);
             for(int i=8;i<path.Count-5;i++)
             {
                 var p=path[i];
@@ -211,6 +245,8 @@ namespace FarAwayHome.Gameplay
                 var right=Vector3.Cross(Vector3.up,path[index+1]-path[index-1]).normalized;
                 var station=point+right*(i==1?-29:29);
                 station.y+=Mathf.SmoothStep(0,1,24f/65f)*(Mathf.PerlinNoise(station.x*.014f,station.z*.014f)-.45f)*28;
+                var ray = new Ray(station+Vector3.up*40,Vector3.down);
+                if(road.Raycast(ray,out var surface,80))station=surface.point;
                 Landmark(station,i);
             }
             for(int i=0;i<8;i++)
@@ -251,9 +287,50 @@ namespace FarAwayHome.Gameplay
                 part.transform.localRotation=Quaternion.Euler(0,0,tilt);
                 part.GetComponent<MeshRenderer>().sharedMaterial=material;
             }
-            Part("Foundation",new Vector3(0,-1,0),new Vector3(12,3,9),metal);
-            Part("Equipment shelter",new Vector3(0,2.4f,0),new Vector3(8,4,6),metal);
-            Part("Beacon strip",new Vector3(0,4.2f,0),new Vector3(8.2f,.15f,6.2f),signal);
+            var finish = Resources.Load<Shader>("LongwaveFittings");
+            var body = new Material(finish ? finish : metal.shader);
+            owned.Add(body);
+            body.SetColor("_BaseColor", new Color(.56f,.54f,.48f));
+            if(body.HasProperty("_Grain"))body.SetTexture("_Grain",land.GetTexture("_Grain"));
+            void Drum(string label, Vector3 center, float diameter, float height, Material material)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                part.name=label;
+                part.transform.SetParent(group.transform,false);
+                part.transform.localPosition=center;
+                part.transform.localScale=new Vector3(diameter,height*.5f,diameter);
+                part.GetComponent<MeshRenderer>().sharedMaterial=material;
+            }
+            Drum("Footing",Vector3.down*.5f,12,2.2f,metal);
+            Drum("Habitat",Vector3.up*2.7f,10,5.1f,body);
+            Drum("Service collar",Vector3.up*4.75f,10.45f,.46f,metal);
+            Drum("Roof rim",Vector3.up*5.36f,11.4f,.55f,metal);
+            Drum("Roof",Vector3.up*5.83f,9.7f,.55f,body);
+            Drum("Cooling ring",Vector3.up*6.3f,7.8f,.42f,metal);
+            Drum("Signal band",Vector3.up*4.95f,10.48f,.08f,signal);
+            for(int i=0;i<12;i++)
+            {
+                var radial=Quaternion.Euler(0,i*30,0)*Vector3.forward;
+                var vent=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                vent.name="Vent grille";
+                vent.transform.SetParent(group.transform,false);
+                vent.transform.localPosition=radial*5.04f+Vector3.up*3.86f;
+                vent.transform.localRotation=Quaternion.Euler(0,i*30,0);
+                vent.transform.localScale=new Vector3(1.7f,.54f,.18f);
+                vent.GetComponent<MeshRenderer>().sharedMaterial=metal;
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Drum("Storage tank",new Vector3(side*5.65f,1.25f,2.35f),1.85f,2.9f,body);
+                Drum("Tank cap",new Vector3(side*5.65f,2.75f,2.35f),1.91f,.18f,metal);
+                for(int j=0;j<3;j++)
+                    Drum("Tank bands",new Vector3(side*5.65f,.7f+j*.64f,2.35f),1.93f,.1f,metal);
+                Part("Utility cabinet",new Vector3(side*3.5f,.77f,-4.65f),new Vector3(1.55f,1.5f,1.25f),metal);
+                Part("Cabinet lid",new Vector3(side*3.5f,1.54f,-4.65f),new Vector3(1.64f,.11f,1.31f),body);
+            }
+            Part("Service entry",new Vector3(0,1.7f,-5.03f),new Vector3(2.65f,3.2f,.38f),metal);
+            Part("Door light",new Vector3(0,3.12f,-5.25f),new Vector3(2.4f,.11f,.12f),signal);
+            Part("Canopy",new Vector3(0,3.5f,-5.9f),new Vector3(4.4f,.27f,2.1f),body);
             float mast=variant==1?13:24;
             Part("Mast",new Vector3(0,mast*.5f,0),new Vector3(.8f,mast,.8f),metal);
             Part("Navigation light",new Vector3(0,mast,0),new Vector3(1,.7f,1),signal);
@@ -483,7 +560,9 @@ namespace FarAwayHome.Gameplay
                 Add(origin+side,blade*.52f);
                 Add(middle-side*.62f,blade);
                 Add(middle+side*.62f,blade);
-                Add(tip,blade*1.35f);
+                var bladeTip = blade*1.35f;
+                bladeTip.a=.18f;
+                Add(tip,bladeTip);
                 indices.Add(start); indices.Add(start+1); indices.Add(start+2);
                 indices.Add(start+2); indices.Add(start+1); indices.Add(start+3);
                 indices.Add(start+2); indices.Add(start+3); indices.Add(start+4);

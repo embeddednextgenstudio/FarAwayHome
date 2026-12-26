@@ -9,6 +9,7 @@ namespace FarAwayHome.Gameplay
         public bool Seated,Exercise=true;
         internal bool Cardio, HandWeights, NormalizeHeight;
         internal bool Spectating, SpectatorCheering;
+        internal bool MarketGesture;
         internal Material EquipmentMaterial;
         internal AnimationClip ActivityClip;
         internal bool FloorExercise;
@@ -206,6 +207,17 @@ namespace FarAwayHome.Gameplay
                     if(name.Contains("Arm Front-Back")) v=SpectatorCheering? .48f+clap*.16f:.03f;
                     if(name.Contains("Forearm Stretch")) v=SpectatorCheering?-.54f-clap*.21f:-.28f;
                 }
+                if (MarketGesture)
+                {
+                    float gesture = Mathf.Pow(Mathf.Max(0, Mathf.Sin((Time.time + Phase) * .83f)), 4);
+                    if (name.Contains("Head Nod Down-Up")) v = .08f + .11f * gesture;
+                    if (name.Contains("Spine Front-Back")) v = Seated ? .13f + .07f * cycle : .04f * cycle;
+                    if (name.StartsWith("Right", System.StringComparison.Ordinal))
+                    {
+                        if (name.Contains("Arm Front-Back")) v = .1f + .24f * gesture;
+                        if (name.Contains("Forearm Stretch")) v = -.26f - .43f * gesture;
+                    }
+                }
                 if(Exercise && !Seated && !Cardio && !HandWeights && name.Contains("Arm Front-Back")) v=.08f+cycle*.18f;
                 pose.muscles[i]=v;
             }
@@ -214,7 +226,30 @@ namespace FarAwayHome.Gameplay
             transform.SetPositionAndRotation(basePosition,baseRotation);
             handler.SetHumanPose(ref pose);
             if(animator.transform!=transform)animator.transform.localPosition=Vector3.zero;
-            if(Seated&&hips)transform.position+=basePosition+Vector3.up*.08f-hips.position;
+            if (MarketGesture && hips && leftFoot && rightFoot)
+            {
+                var forward = baseRotation * Vector3.forward;
+                var side = baseRotation * Vector3.right;
+                var seat = basePosition + Vector3.up * .15f;
+                if (Seated) transform.position += seat - hips.position;
+                for (int i = 0; i < 2; i++)
+                {
+                    var leg = i == 0 ? leftLeg : rightLeg;
+                    var thigh = leg.Upper.Bone;
+                    var knee = leg.Lower.Bone;
+                    var ankle = leg.End.Bone;
+                    var length = Vector3.Distance(thigh.position, knee.position)
+                        + Vector3.Distance(knee.position, ankle.position);
+                    var offset = Vector3.Dot(thigh.position - hips.position, side);
+                    var target = Seated
+                        ? thigh.position + forward * (length * .48f) - Vector3.up * (length * .48f)
+                        : thigh.position - Vector3.up * (length * .995f) + side * (offset * .25f);
+                    leg.Reach(target, forward, true);
+                }
+                if (!Seated)
+                    transform.position += Vector3.up * (basePosition.y + .065f - Mathf.Min(leftFoot.position.y, rightFoot.position.y));
+            }
+            else if(Seated&&hips)transform.position+=basePosition+Vector3.up*.08f-hips.position;
             else if(leftFoot&&rightFoot)
             {
                 Vector3 feet=(leftFoot.position+rightFoot.position)*.5f;

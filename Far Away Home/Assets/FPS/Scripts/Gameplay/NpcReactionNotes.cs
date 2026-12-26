@@ -114,6 +114,16 @@ namespace FarAwayHome.Gameplay
                         race.IndexOf("female", System.StringComparison.OrdinalIgnoreCase) >= 0);
             }
             string path = key + (female ? "_f" : "_m");
+            if (key == "hurt")
+            {
+                string variant = path + "_" + Random.Range(1, 5);
+                if (!voices.TryGetValue(variant, out var effort))
+                {
+                    effort = Resources.Load<AudioClip>("NpcReactions/" + variant);
+                    if (effort) voices.Add(variant, effort);
+                }
+                if (effort) return civilian.PlayReactionClip(effort, volume, false);
+            }
             if (!voices.TryGetValue(path, out var clip))
             {
                 clip = Resources.Load<AudioClip>("NpcReactions/" + path);

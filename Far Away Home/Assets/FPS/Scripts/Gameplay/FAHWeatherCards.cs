@@ -12,6 +12,8 @@ namespace FarAwayHome.Gameplay
         readonly List<Light> localLights=new();
         readonly List<MeshRenderer> lightCards=new();
         readonly List<Material> lightMaterials=new();
+        readonly Light[] mistSources=new Light[8];
+        readonly float[] mistBlend=new float[8];
         Mesh localMistMesh;
         float nextLightScan;
         public bool Valid => root && fog && rain && snow;
@@ -88,7 +90,7 @@ namespace FarAwayHome.Gameplay
                         localLights.Add(light);
                 localLights.Sort((a,b)=>(a.transform.position-target.position).sqrMagnitude.CompareTo((b.transform.position-target.position).sqrMagnitude));
             }
-            int count=Mathf.Min(8,localLights.Count);
+            int count=Mathf.Min(mistSources.Length,localLights.Count);
             while(lightCards.Count<count)
             {
                 var material=new Material(fog);lightMaterials.Add(material);
@@ -96,8 +98,24 @@ namespace FarAwayHome.Gameplay
             }
             for(int i=0;i<lightCards.Count;i++)
             {
-                var card=lightCards[i];var light=i<count?localLights[i]:null;
-                card.enabled=light && light.isActiveAndEnabled && amount>.01f;
+                var card=lightCards[i];
+                var light=mistSources[i];
+                int sourceIndex=light?localLights.IndexOf(light):-1;
+                bool keep=sourceIndex>=0 && sourceIndex<count && light.isActiveAndEnabled;
+                mistBlend[i]=Mathf.MoveTowards(mistBlend[i],keep?1f:0f,Time.deltaTime*2.5f);
+                if(!keep && mistBlend[i]<=0f)
+                {
+                    light=null;
+                    for(int j=0;j<count;j++)
+                    {
+                        var candidate=localLights[j];
+                        if(!candidate||!candidate.isActiveAndEnabled||System.Array.IndexOf(mistSources,candidate)>=0)continue;
+                        light=candidate;
+                        break;
+                    }
+                    mistSources[i]=light;
+                }
+                card.enabled=light && mistBlend[i]>0f && amount>.01f;
                 if(!card.enabled)continue;
                 bool campfire=light.name.ToLowerInvariant().Contains("campfire");
                 float radius=Mathf.Clamp(light.range*.55f,1.5f,6f);
@@ -105,7 +123,7 @@ namespace FarAwayHome.Gameplay
                 card.transform.rotation=Quaternion.identity;
                 card.transform.localScale=campfire?new Vector3(radius*.55f,radius*.8f,radius*.55f):Vector3.one*radius;
                 Color tint=Color.Lerp(light.color,Color.white,campfire?.55f:.12f);
-                tint.a=amount*Mathf.Clamp01(light.intensity*.5f)*(campfire?Mathf.Lerp(.3f,.9f,rainAmount):.65f);
+                tint.a=mistBlend[i]*amount*Mathf.Clamp01(light.intensity*.5f)*(campfire?Mathf.Lerp(.3f,.9f,rainAmount):.65f);
                 lightMaterials[i].SetColor("_Tint",tint);
             }
         }

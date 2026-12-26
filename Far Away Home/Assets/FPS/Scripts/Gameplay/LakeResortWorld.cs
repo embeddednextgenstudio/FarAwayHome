@@ -515,6 +515,7 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
 }
 
 public sealed partial class LakeResortWorld:MonoBehaviour {
+ public static event System.Action<Light> TowerLightCreated;
  public GameObject[] Fish;public GameObject Dolphin,PlayerAvatar,FemalePatron;public AnimationClip[] FishSwim;public AnimationClip DolphinSwim;public Material WallMaterial,FloorMaterial;
  [Tooltip("Fishing rod prefab with its grip at the origin, pointing along +Z. Add a RodTip transform to attach the fishing line.")]
  public GameObject FishingRodPrefab;
@@ -535,37 +536,22 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
  System.Collections.IEnumerator DressResortTower()
  {
      var dressed=new HashSet<Transform>();
-     var active=new List<Transform>();
      var accents=new List<Material>();
-     var lamps=new List<Light>();
      float nextScan=0;
      while(true){
          if(Time.unscaledTime>=nextScan){
              nextScan=Time.unscaledTime+8f;
              dressed.RemoveWhere(t=>!t);
-             active.RemoveAll(t=>!t);
-             lamps.RemoveAll(l=>!l);
              accents.RemoveAll(m=>!m);
              foreach(var t in FindObjectsByType<Transform>(FindObjectsSortMode.None)){
                  if(!t || t.name!="Tower core"||!t.GetComponent<Renderer>()||!dressed.Add(t))continue;
-                 var root=DressCityTower(t,accents);
-                 if(root){
-                     active.Add(root);
-                     lamps.AddRange(root.GetComponentsInChildren<Light>());
-                 }
+                 DressCityTower(t,accents);
                  yield return null;
              }
          }
-         var player=FindAnyObjectByType<Unity.FPS.Gameplay.PlayerCharacterController>();
-         var camera=Camera.main;
-         if(player||camera){
-             Vector3 eye=player?player.transform.position:camera.transform.position;
-             foreach(var lamp in lamps)if(lamp)lamp.enabled=(lamp.transform.position-eye).sqrMagnitude<45f*45f;
-         }
          for(int i=0;i<accents.Count;i++){
              if(!accents[i])continue;
-             float phase=Mathf.Repeat(Time.unscaledTime+i*2.731f,7f+(i%5));
-             float glow=phase<.12f||phase>.24f&&phase<.36f?.08f:1f;
+             float glow=1f;
              if(towerDamage.TryGetValue(accents[i],out float until)&&Time.time<until)glow=Time.time<until-8f?0f:Mathf.PingPong(Time.time*5f,1f);
              accents[i].SetColor("_EmissionColor",new Color(3f,.55f,.08f)*glow);
          }
@@ -635,6 +621,7 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
          }
          var light=Point("Service bank cyan illumination",new Vector3(side*(x+1.5f),serviceY,0),root).gameObject.AddComponent<Light>();
          light.type=LightType.Point;light.color=new Color(.12f,.72f,1f);light.range=9f;light.intensity=2.2f;light.shadows=LightShadows.None;
+         TowerLightCreated?.Invoke(light);
      }
      // Merge static geometry by material to avoid hundreds of draw calls per tower.
      var groups=new Dictionary<Material,List<CombineInstance>>();
