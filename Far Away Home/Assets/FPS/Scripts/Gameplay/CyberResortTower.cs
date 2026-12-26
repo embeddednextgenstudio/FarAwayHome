@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 // Replaces the look of "Tower core Beach Resort Building" with a tall cyberpunk landmark.
-// Only renderers are hidden; the authored colliders, podium and interiors stay as they are.
+// The generated shell carries its own collision above the occupied podium.
 public class CyberResortTower : MonoBehaviour
 {
     const string TargetName = "Tower core Beach Resort Building";
@@ -26,8 +26,13 @@ public class CyberResortTower : MonoBehaviour
 
     readonly Dictionary<Material, Geo> geo = new();
     readonly List<Object> owned = new();
-    Material glass, alloy, dark, cyan, magenta, orange;
-    Light beacon;
+    Material glass, alloy, dark, cyan, orange;
+    readonly List<Renderer> hidden = new();
+    readonly List<Collider> replaced = new();
+    Transform clubEffects;
+    Vector3 originalEffectsPosition;
+    [SerializeField] Light beacon;
+    [SerializeField] bool baked;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Register() { SceneManager.sceneLoaded -= Loaded; SceneManager.sceneLoaded += Loaded; }
@@ -40,6 +45,11 @@ public class CyberResortTower : MonoBehaviour
 
     IEnumerator Start()
     {
+        if (baked)
+        {
+            PositionClubEffects(transform.parent);
+            yield break;
+        }
         Debug.Log("[CyberTower] Script is running, looking for " + TargetName);
         GameObject core = null;
         for (int tries = 0; !core; tries++)
@@ -77,17 +87,6 @@ public class CyberResortTower : MonoBehaviour
             new Vector2(x + hx - cut, z + hz), new Vector2(x - hx + cut, z + hz),
             new Vector2(x - hx, z + hz - cut), new Vector2(x - hx, z - hz + cut),
             new Vector2(x - hx + cut, z - hz), new Vector2(x + hx - cut, z - hz) };
-    }
-
-    static Vector2[] Circle(float x, float z, float r, int sides = 24)
-    {
-        var p = new Vector2[sides];
-        for (int i = 0; i < sides; i++)
-        {
-            float a = i * Mathf.PI * 2f / sides;
-            p[i] = new Vector2(x + Mathf.Cos(a) * r, z + Mathf.Sin(a) * r);
-        }
-        return p;
     }
 
     // Faceted solid between two outlines with the same number of points.
@@ -140,13 +139,10 @@ public class CyberResortTower : MonoBehaviour
         Loft(m, p, c.y - s.y * .5f, p, c.y + s.y * .5f);
     }
 
-    void Drum(Material m, float x, float z, float r, float y0, float y1) =>
-        Loft(m, Circle(x, z, r), y0, Circle(x, z, r), y1);
-
-    void Build(Transform core, Bounds b)
+    public void Build(Transform core, Bounds b)
     {
-        var shader = Resources.Load<Shader>("CyberTower/CyberTowerGlass");
-        if (!shader) { Debug.LogError("[CyberTower] CyberTowerGlass.shader is missing from Assets/Resources/CyberTower."); return; }
+        var shader = Resources.Load<Shader>("CyberTowerGlass");
+        if (!shader || !shader.isSupported) { Debug.LogError("[CyberTower] CyberTowerGlass.shader is missing from Assets/Resources."); return; }
 
         var building = core.parent;
         transform.SetParent(building, false);
@@ -167,168 +163,191 @@ public class CyberResortTower : MonoBehaviour
             m.SetFloat("_Smoothness", .6f);
         }
         cyan = Make("Universal Render Pipeline/Unlit", "Tower cyan neon", new Color(.1f, 2.6f, 3f));
-        magenta = Make("Universal Render Pipeline/Unlit", "Tower magenta neon", new Color(3.2f, .2f, 2.2f));
         orange = Make("Universal Render Pipeline/Unlit", "Tower orange neon", new Color(3.4f, .9f, .08f));
 
-        float X = b.extents.x, Z = b.extents.z, H = b.size.y;
+        // The entire replacement starts above the occupied two-storey podium.
+        float x = b.extents.x, z = b.extents.z;
+        var bronze = Make("Universal Render Pipeline/Lit", "Helix bronze · glass frame", new Color(.52f,.29f,.14f));
+        bronze.SetTexture("_BaseMap", panel);
+        bronze.SetFloat("_Metallic", .62f);
+        bronze.SetFloat("_Smoothness", .44f);
+        glass.SetColor("_Tint", new Color(.065f,.15f,.21f));
+        glass.SetFloat("_LitRatio", .31f);
+        glass.SetFloat("_Glow", 1.65f);
 
-        // Stepped base and shoulders.
-        Loft(dark, Oct(0, 0, X + .5f, Z + .5f, 6), 0, Oct(0, 0, X + .5f, Z + .5f, 6), 1.4f);
-        Loft(glass, Oct(0, 0, X * .9f, Z * .86f, 6), 1.4f, Oct(0, 0, X * .86f, Z * .82f, 6), H * .36f);
-        Loft(alloy, Oct(0, 0, X * .9f, Z * .86f, 6), H * .36f, Oct(0, 0, X * .64f, Z * .66f, 5), H * .5f);
-        Loft(cyan, Oct(0, 0, X * .91f, Z * .87f, 6), H * .36f, Oct(0, 0, X * .91f, Z * .87f, 6), H * .36f + .18f, false);
+        Loft(dark, Oct(0,0,x,z,4), 0, Oct(0,0,x,z,4), 1.6f);
+        Loft(alloy, Oct(0,0,x-.2f,z-.2f,4), 1.6f, Oct(0,0,11.3f,9.2f,3), 14);
+        Loft(glass, Oct(0,0,10.8f,8.7f,3), 14, Oct(0,0,9.3f,7.6f,2.4f), 76);
+        Loft(dark, Oct(0,0,9.5f,7.8f,2.4f), 76, Oct(0,0,17.8f,14.4f,4.2f), 84);
+        Loft(alloy, Oct(0,0,17.8f,14.4f,4.2f), 84, Oct(0,0,17.8f,14.4f,4.2f), 85.4f);
+        Loft(glass, Oct(0,0,16.9f,13.5f,4), 85.4f, Oct(0,0,16.9f,13.5f,4), 94);
+        Loft(dark, Oct(0,0,18.3f,14.8f,4.2f), 94, Oct(0,0,18.3f,14.8f,4.2f), 95.6f);
 
-        // Central spine, narrowing in two steps.
-        Loft(glass, Oct(0, 0, X * .46f, Z * .52f, 4), H * .5f, Oct(0, 0, X * .43f, Z * .48f, 4), H * 1.3f);
-        Loft(alloy, Oct(0, 0, X * .48f, Z * .54f, 4), H * 1.3f, Oct(0, 0, X * .36f, Z * .4f, 4), H * 1.38f);
-        Loft(glass, Oct(0, 0, X * .36f, Z * .4f, 3), H * 1.38f, Oct(0, 0, X * .33f, Z * .36f, 3), H * 1.72f);
-
-        // Two unequal pylons with slanted tips.
-        Pylon(-X * .57f, X * .13f, Z * .48f, H * 1.82f, magenta);
-        Pylon(X * .52f, X * .14f, Z * .6f, H * 2.08f, cyan);
-
-        // Sloped buttresses bracing the pylons.
-        foreach (int side in new[] { -1, 1 })
+        // A recessed, illuminated band wraps the observation lounge.
+        foreach (float y in new[]{85.5f,93.65f})
+            Loft(orange, Oct(0,0,17.06f,13.66f,4), y, Oct(0,0,17.06f,13.66f,4), y+.15f, false);
+        for (int i=0;i<3;i++)
         {
-            Loft(dark, Oct(side * X * .82f, 0, X * .17f, Z * .5f, 1.5f), 1.4f,
-                       Oct(side * X * .62f, 0, X * .05f, Z * .3f, .6f), H * .82f);
-            // Short outer blades.
-            Loft(alloy, Oct(side * X * .97f, Z * .35f, 1.3f, 2.6f, .6f), 1.4f,
-                        Oct(side * X * .97f, Z * .35f, .7f, 1.6f, .4f), H * (side < 0 ? .72f : .58f));
-            Box(magenta, new Vector3(side * X * .97f, H * .3f, Z * .35f - 2.65f), new Vector3(.22f, H * .42f, .1f));
+            float y=81.8f+i*.65f;
+            float hx=16.5f+i*.52f, hz=13.2f+i*.44f;
+            Loft(bronze, Oct(0,0,hx,hz,4), y, Oct(0,0,hx,hz,4), y+.23f);
         }
 
-        // Front shaft: stacked drums with collars and light rings.
-        float sx = -X * .08f, sz = -Z * .66f, r = X * .23f;
-        Drum(glass, sx, sz, r, 1.4f, H * 1.42f);
-        int ring = 0;
-        for (float y = H * .14f; y < H * 1.42f; y += H * .16f, ring++)
+        foreach (int side in new[]{-1,1})
         {
-            Drum(alloy, sx, sz, r + .45f, y, y + 1.1f);
-            var neon = ring % 3 == 0 ? magenta : ring % 3 == 1 ? orange : cyan;
-            Loft(neon, Circle(sx, sz, r + .5f), y + .35f, Circle(sx, sz, r + .5f), y + .65f, false);
-        }
-        for (int i = -1; i <= 1; i += 2)
-            Box(dark, new Vector3(sx + i * r * .75f, H * .72f, sz - r * .72f), new Vector3(.55f, H * 1.4f, .55f));
-        Loft(alloy, Circle(sx, sz, r + .3f), H * 1.42f, Circle(sx, sz, r * .6f), H * 1.5f);
-        Drum(cyan, sx, sz, r * .45f, H * 1.5f, H * 1.58f);
-        Drum(alloy, sx, sz, r * .55f, H * 1.58f, H * 1.61f);
-
-        // Rounded towers at the front corners of the base.
-        foreach (int side in new[] { -1, 1 })
-        {
-            float x = side * X * .74f, z = -Z * .7f, rr = X * .15f, top = H * (side < 0 ? .46f : .54f);
-            Drum(glass, x, z, rr, 1.4f, top);
-            Drum(dark, x, z, rr + .35f, top, top + 1.2f);
-            Loft(orange, Circle(x, z, rr + .4f), top + .45f, Circle(x, z, rr + .4f), top + .7f, false);
-            for (float y = H * .12f; y < top; y += H * .12f)
-                Loft(magenta, Circle(x, z, rr + .08f), y, Circle(x, z, rr + .08f), y + .16f, false);
-        }
-
-        // Crown: glowing reactor inside a glass dome, held by ribs.
-        float crown = H * 1.72f, cr = X * .31f;
-        Drum(alloy, 0, 0, cr + .8f, crown, crown + 1.3f);
-        Drum(cyan, 0, 0, cr * .28f, crown + 1.3f, crown + 10f);
-        for (int i = 0; i < 4; i++)
-        {
-            float y = crown + 2.4f + i * 2.1f;
-            Loft(alloy, Circle(0, 0, cr * .5f), y, Circle(0, 0, cr * .5f), y + .45f, false);
-            Loft(cyan, Circle(0, 0, cr * .52f), y + .15f, Circle(0, 0, cr * .52f), y + .28f, false);
-        }
-        for (int i = 0; i < 6; i++)
-        {
-            float a = i * Mathf.PI / 3f;
-            Box(alloy, new Vector3(Mathf.Cos(a) * cr, crown + 5f, Mathf.Sin(a) * cr), new Vector3(.45f, 7.4f, .45f));
-        }
-        Drum(alloy, 0, 0, cr + .35f, crown + 8.6f, crown + 9.4f);
-        Dome(0, 0, cr, crown + 1.3f, crown + 9.2f);
-
-        // Orange sign strip of abstract glyphs on the tall pylon.
-        float signX = X * .52f, front = -Z * .6f - .35f;
-        float y0 = H * .56f, y1 = H * 1.78f;
-        Box(dark, new Vector3(signX, (y0 + y1) * .5f, front + .1f), new Vector3(3.6f, y1 - y0 + 1f, .5f));
-        foreach (int side in new[] { -1, 1 })
-            Box(orange, new Vector3(signX + side * 1.95f, (y0 + y1) * .5f, front), new Vector3(.2f, y1 - y0 + 1f, .2f));
-        var rng = new System.Random(2077);
-        for (float y = y0 + 1.8f; y < y1 - 1.5f; y += 3.6f)
-        {
-            for (int row = 0; row < 4; row++)
-                Box(orange, new Vector3(signX + (rng.Next(3) - 1) * .35f, y - 1.05f + row * .7f, front - .2f),
-                    new Vector3(1.2f + rng.Next(3) * .55f, .24f, .12f));
-            Box(orange, new Vector3(signX + (rng.Next(3) - 1) * .8f, y, front - .2f), new Vector3(.24f, 2.3f, .12f));
-        }
-
-        // Named signs.
-        float leftFront = -Z * .48f - .5f;
-        Text("H\nE\nL\nI\nX", new Vector3(-X * .57f, H * 1.05f, leftFront), new Vector2(X * .22f, H * .6f), new Color(.4f, 1f, 1f));
-        var marquee = new Vector3(0, 6f, -(Z + .8f));
-        Box(dark, marquee, new Vector3(X * 1.1f, 3f, .4f));
-        Box(cyan, marquee + new Vector3(0, -1.6f, -.2f), new Vector3(X * 1.1f, .14f, .14f));
-        Box(magenta, marquee + new Vector3(0, 1.6f, -.2f), new Vector3(X * 1.1f, .14f, .14f));
-        Text("BEACH RESORT", marquee + Vector3.back * .25f, new Vector2(X, 2.4f), new Color(1f, .5f, .85f));
-
-        foreach (var pair in geo) Attach(pair.Key, pair.Value);
-        geo.Clear();
-
-        beacon = Lamp("Roof beacon", new Vector3(X * .52f, H * 2.08f + 10f, 0), new Color(1f, .1f, .2f), 20f);
-        Lamp("Crown glow", new Vector3(0, crown + 5f, 0), new Color(.15f, .9f, 1f), 28f);
-        Lamp("Cyan wash", new Vector3(-X * .5f, 5f, -(Z + 4f)), new Color(.1f, .75f, 1f), 18f);
-        Lamp("Magenta wash", new Vector3(X * .5f, 8f, -(Z + 4f)), new Color(1f, .15f, .65f), 18f);
-
-        // Hide the old box and its window blocks, only after the new tower exists.
-        int hidden = 0;
-        foreach (var old in building.GetComponentsInChildren<Renderer>(true))
-        {
-            if (old.transform.IsChildOf(transform)) continue;
-            var t = old.transform;
-            if (t == core || t.name == "Crown cap" || t.parent && t.parent.name == "Batched facade")
+            // Parallel load-bearing blades run from the flared base to the deck.
+            foreach (int face in new[]{-1,1})
             {
-                old.enabled = false;
-                hidden++;
+                var heel = new Vector3(side*15.3f,1.3f,face*10.4f);
+                var joint = new Vector3(side*9.1f,19,face*7.2f);
+                var shoulder = new Vector3(side*8.15f,75,face*6.4f);
+                Beam(dark, heel, joint, 2.8f, 2.4f);
+                Beam(alloy, joint, shoulder, 2.6f, 2.1f);
+                Beam(bronze, shoulder, new Vector3(side*14.8f,84,face*11.8f), 2.1f, 1.8f);
+                Beam(bronze, heel+Vector3.right*side*1.6f, joint+Vector3.right*side*1.5f, .55f,.65f);
+                Beam(orange, joint+Vector3.right*side*1.38f, shoulder+Vector3.right*side*1.38f, .13f,.26f);
+                for (int j=0;j<5;j++)
+                {
+                    var p=Vector3.Lerp(joint,shoulder,(j+.35f)/5);
+                    Box(dark,p,new Vector3(3.2f,.72f,2.55f));
+                }
+            }
+            // Recessed service shafts and louvres on the narrow elevations.
+            Beam(dark,new Vector3(side*10.7f,14,0),new Vector3(side*9.2f,76,0),1.3f,5.4f);
+            for (int i=0;i<18;i++)
+            {
+                float y=17+i*3.2f;
+                float px=side*Mathf.Lerp(11.45f,9.95f,(y-14)/62);
+                Box(i%5==0?bronze:alloy,new Vector3(px,y,0),new Vector3(.35f,.48f,5.3f));
+            }
+            // Panoramic window mullions and recessed edge lights.
+            for (int i=-4;i<=4;i++)
+                Box(alloy,new Vector3(i*3.2f,89.7f,side*13.58f),new Vector3(.36f,8.6f,.46f));
+            for (int i=-3;i<=3;i++)
+                Box(alloy,new Vector3(side*16.98f,89.7f,i*3.15f),new Vector3(.46f,8.6f,.36f));
+            for (int i=-4;i<=4;i++)
+                Box(dark,new Vector3(i*3.5f,96.2f,side*14.36f),new Vector3(.23f,1.2f,.23f));
+            Box(bronze,new Vector3(0,96.8f,side*14.36f),new Vector3(29,.16f,.2f));
+            Box(bronze,new Vector3(side*17.84f,96.8f,0),new Vector3(.2f,.16f,21.5f));
+            for (int i=-3;i<=3;i++)
+                Box(dark,new Vector3(side*17.84f,96.2f,i*3.5f),new Vector3(.23f,1.2f,.23f));
+        }
+
+        // Offset upper tower, with a split crown visible from the lake.
+        Loft(glass,Oct(-2,0,8.4f,7.2f,2),95.6f,Oct(-2,0,6.7f,5.8f,2),119);
+        Loft(dark,Oct(-2,0,7,6,2),119,Oct(-2,0,7,6,2),120.6f);
+        foreach (int side in new[]{-1,1})
+        {
+            float tip=side<0?137:128;
+            Loft(alloy,Oct(-2+side*7.8f,0,1.75f,5.8f,1),95.6f,
+                Oct(-2+side*6.4f,0,1.05f,3.8f,.55f),tip);
+            Box(orange,new Vector3(-2+side*6.4f,tip+.14f,0),new Vector3(2,.28f,7.3f));
+            Beam(bronze,new Vector3(-2+side*7.8f,96,-5.85f),new Vector3(-2+side*6.4f,tip,-3.85f),.65f,.7f);
+            Beam(cyan,new Vector3(-2+side*7.8f,96,-6.23f),new Vector3(-2+side*6.4f,tip,-4.23f),.14f,.1f);
+        }
+        Box(dark,new Vector3(-2,126,0),new Vector3(1.2f,11,1.2f));
+        Box(alloy,new Vector3(-2,137,0),new Vector3(.5f,12,.5f));
+        Box(orange,new Vector3(-2,143.3f,0),new Vector3(.65f,.6f,.65f));
+
+        // Continuous parapet and inset maintenance panels on the walkable roof.
+        var railing = Oct(0,0,17.85f,14.36f,4.2f);
+        var inset=Oct(0,0,17.63f,14.14f,4.1f);
+        for (int i=0;i<railing.Length;i++)
+        {
+            int j=(i+1)%railing.Length;
+            Vector2[] segment={railing[i],railing[j],inset[j],inset[i]};
+            Loft(dark,segment,95.6f,segment,96.12f);
+        }
+        for (int i=0;i<railing.Length;i++)
+        {
+            var a=railing[i];
+            var end=railing[(i+1)%railing.Length];
+            if (Mathf.Abs(a.x-end.x)<.1f || Mathf.Abs(a.y-end.y)<.1f) continue;
+            Vector2 middle=(a+end)*.5f;
+            float length=Vector2.Distance(a,end);
+            float angle=-Mathf.Atan2(end.y-a.y,end.x-a.x)*Mathf.Rad2Deg;
+            var rail=Oct(0,0,length*.5f,.09f,.025f);
+            for (int j=0;j<rail.Length;j++)
+                rail[j]=middle+Rotate(rail[j],angle);
+            Loft(bronze,rail,96.72f,rail,96.88f);
+            Box(dark,new Vector3(a.x,96.2f,a.y),new Vector3(.23f,1.2f,.23f));
+            Box(dark,new Vector3(end.x,96.2f,end.y),new Vector3(.23f,1.2f,.23f));
+        }
+        foreach(int side in new[]{-1,1})
+        {
+            for(int i=-3;i<=3;i++)
+            {
+                Box(alloy,new Vector3(i*3.3f,95.625f,side*11.9f),new Vector3(3.12f,.05f,2.4f));
+                Box(orange,new Vector3(i*3.3f,95.66f,side*13.2f),new Vector3(1.03f,.06f,.09f));
+            }
+            for(int i=-3;i<=3;i++)
+                Box(alloy,new Vector3(side*14.1f,95.625f,i*2.85f),new Vector3(2.4f,.05f,2.7f));
+        }
+
+        // The resort name faces the city and the lake.
+        foreach (int side in new[]{-1,1})
+        {
+            Box(dark,new Vector3(0,89.5f,side*13.92f),new Vector3(23,3.2f,.32f));
+            Text("HELIX   /   BEACH RESORT",new Vector3(0,89.5f,side*14.15f),
+                new Vector2(22,2.65f),new Color(1f,.77f,.44f));
+            if(side>0) transform.GetChild(transform.childCount-1).localRotation=Quaternion.Euler(0,180,0);
+        }
+        foreach (int side in new[]{-1,1})
+        {
+            var sign = new Vector3(side*11.62f,44,0);
+            Box(dark,sign,new Vector3(.6f,27,5));
+            Text("H\nE\nL\nI\nX",sign+Vector3.right*side*.37f,new Vector2(4,25),new Color(.44f,.98f,1f));
+            transform.GetChild(transform.childCount-1).localRotation=Quaternion.Euler(0,-side*90,0);
+        }
+
+        foreach (var pair in geo) Attach(pair.Key,pair.Value);
+        geo.Clear();
+        beacon = Lamp("Roof beacon",new Vector3(-2,144,0),new Color(1,.14f,.08f),12);
+        Lamp("Deck illumination",new Vector3(0,89,-15),new Color(1,.58f,.26f),15);
+
+        PositionClubEffects(building);
+
+        // Retire only the old shell. The podium, club, lifts and street remain active.
+        foreach (Transform child in building)
+        {
+            if (child != core && child.name is not ("Crown cap" or "Batched facade" or
+                "Tower structural frame" or "Roof plant" or "Louver bank" or "Illuminated crown")) continue;
+            foreach (var renderer in child.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.enabled) continue;
+                hidden.Add(renderer);
+                renderer.enabled=false;
+            }
+            foreach (var collider in child.GetComponentsInChildren<Collider>(true))
+            {
+                if (!collider.enabled) continue;
+                replaced.Add(collider);
+                collider.enabled=false;
             }
         }
-        Debug.Log($"[CyberTower] Built the new tower and hid {hidden} old renderers.");
     }
 
-    void Pylon(float x, float hx, float hz, float top, Material neon)
+    void PositionClubEffects(Transform building)
     {
-        float shoulder = top - 6f;
-        Loft(dark, Oct(x, 0, hx, hz, 1.6f), 1.4f, Oct(x, 0, hx * .86f, hz * .88f, 1.4f), shoulder);
-        float side = Mathf.Sign(x);
-        Loft(alloy, Oct(x, 0, hx * .86f, hz * .88f, 1.4f), shoulder, Oct(x + side * hx * .35f, 0, hx * .35f, hz * .5f, .6f), top);
-        float height = shoulder - 1.4f;
-        foreach (int f in new[] { -1, 1 })
-        {
-            Box(neon, new Vector3(x + side * (hx + .12f), 1.4f + height * .5f, f * hz * .45f), new Vector3(.16f, height, .22f));
-            Box(alloy, new Vector3(x + side * (hx + .4f), 1.4f + height * .42f, f * hz * .15f), new Vector3(.8f, height * .84f, .35f));
-        }
-        for (float y = 6f; y < shoulder; y += 8.25f)
-            Loft(alloy, Oct(x, 0, hx + .2f, hz + .2f, 1.7f), y, Oct(x, 0, hx + .2f, hz + .2f, 1.7f), y + .35f);
-        Box(alloy, new Vector3(x + side * hx * .35f, top + 4.5f, 0), new Vector3(.3f, 9f, .3f));
-        Box(neon, new Vector3(x + side * hx * .35f, top + 9f, 0), Vector3.one * .6f);
+        if (!building || clubEffects) return;
+        clubEffects = building.Find("RED SHIFT/Landmark lasers and dancer/Exterior visible effects");
+        if (!clubEffects) return;
+        originalEffectsPosition = clubEffects.localPosition;
+        var core = building.Find(TargetName);
+        if (core && core.TryGetComponent<Renderer>(out var shell))
+            clubEffects.position += Vector3.up * (transform.position.y + 144f - shell.bounds.max.y);
     }
 
-    // See-through dome, using the same transparent particle shader as the tower steam.
-    void Dome(float x, float z, float r, float y0, float y1)
+    static Vector2 Rotate(Vector2 p,float degrees)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-        if (!shader) return;
-        var m = Make("Universal Render Pipeline/Particles/Unlit", "Tower dome glass", new Color(.2f, .85f, 1f, .2f));
-        m.SetFloat("_Surface", 1);
-        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-        m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-        m.SetFloat("_ZWrite", 0);
-        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        m.renderQueue = (int)RenderQueue.Transparent;
-        float wall = y0 + (y1 - y0) * .62f;
-        Loft(m, Circle(x, z, r), y0, Circle(x, z, r), wall, false);
-        const int steps = 6;
-        for (int i = 0; i < steps; i++)
-        {
-            float a = i * Mathf.PI * .5f / steps, c = (i + 1) * Mathf.PI * .5f / steps;
-            Loft(m, Circle(x, z, r * Mathf.Cos(a)), wall + (y1 - wall) * Mathf.Sin(a),
-                    Circle(x, z, Mathf.Max(.05f, r * Mathf.Cos(c))), wall + (y1 - wall) * Mathf.Sin(c), false);
-        }
+        float a=degrees*Mathf.Deg2Rad;
+        return new Vector2(p.x*Mathf.Cos(a)+p.y*Mathf.Sin(a),p.y*Mathf.Cos(a)-p.x*Mathf.Sin(a));
+    }
+
+    void Beam(Material material, Vector3 bottom, Vector3 top, float width, float depth)
+    {
+        Vector2[] Section(Vector3 p) => Oct(p.x,p.z,width*.5f,depth*.5f,Mathf.Min(width,depth)*.12f);
+        Loft(material,Section(bottom),bottom.y,Section(top),top.y);
     }
 
     void Attach(Material m, Geo g)
@@ -347,6 +366,7 @@ public class CyberResortTower : MonoBehaviour
         part.AddComponent<MeshFilter>().sharedMesh = mesh;
         var r = part.AddComponent<MeshRenderer>();
         r.sharedMaterial = m;
+        if (m != cyan && m != orange) part.AddComponent<MeshCollider>().sharedMesh = mesh;
         if (m.renderQueue >= (int)RenderQueue.Transparent) r.shadowCastingMode = ShadowCastingMode.Off;
     }
 
@@ -408,6 +428,11 @@ public class CyberResortTower : MonoBehaviour
 
     void OnDestroy()
     {
+        if (clubEffects) clubEffects.localPosition = originalEffectsPosition;
+        foreach (var renderer in hidden) if (renderer) renderer.enabled = true;
+        foreach (var collider in replaced) if (collider) collider.enabled = true;
         foreach (var o in owned) if (o) Destroy(o);
     }
 }
+
+

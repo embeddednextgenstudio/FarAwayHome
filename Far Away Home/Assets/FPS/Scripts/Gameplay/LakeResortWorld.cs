@@ -567,8 +567,7 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
              float phase=Mathf.Repeat(Time.unscaledTime+i*2.731f,7f+(i%5));
              float glow=phase<.12f||phase>.24f&&phase<.36f?.08f:1f;
              if(towerDamage.TryGetValue(accents[i],out float until)&&Time.time<until)glow=Time.time<until-8f?0f:Mathf.PingPong(Time.time*5f,1f);
-             accents[i].SetColor("_EmissionColor",accents[i].HasProperty("_ServiceColor")
-                 ? Color.white*2.6f*glow : new Color(3f,.55f,.08f)*glow);
+             accents[i].SetColor("_EmissionColor",new Color(3f,.55f,.08f)*glow);
          }
          yield return new WaitForSecondsRealtime(.1f);
      }
@@ -581,31 +580,6 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      root.localScale=new Vector3(1f/transform.lossyScale.x,1f/transform.lossyScale.y,1f/transform.lossyScale.z);
      float x=bounds.extents.x,z=bounds.extents.z,h=bounds.extents.y;
      if(x<1||z<1||h<2){Destroy(root.gameObject);return null;}
-     if(core.root.name=="Glass Meridian Integration")
-     {
-         var shader=Resources.Load<Shader>("MeridianArchitecture");
-         if(shader && shader.isSupported)
-         {
-             var material=new Material(shader);
-             material.SetColor("_EmissionColor",Color.white*2.6f);
-             material.SetColor("_ServiceColor",Color.white*2.2f);
-             var mesh=new MeridianArchitecture().Build(bounds);
-             owned.Add(mesh);
-             owned.Add(material);
-             root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-             root.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
-             var facade=core.parent.Find("Batched facade");
-             if(facade) foreach(var renderer in facade.GetComponentsInChildren<MeshRenderer>())
-             {
-                 if(!renderer.enabled) continue;
-                 renderer.enabled=false;
-                 hiddenFacades.Add(renderer);
-             }
-             accents.Add(material);
-             towerSites.Add(new TowerSite{Root=root,Bounds=bounds,Amber=material,Cyan=material});
-             return root;
-         }
-     }
      var pipe=Mat("Helix weathered titanium",new Color(.23f,.27f,.29f),.65f,.85f);
      var flange=Mat("Helix dark pipe joints",new Color(.075f,.09f,.1f),.42f,.7f);
      var brass=Mat("Helix oxidized copper",new Color(.38f,.19f,.09f),.55f,.7f);
@@ -688,7 +662,6 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      public Transform Root; public Bounds Bounds; public Material Amber,Cyan; public float Until;
  }
  readonly List<TowerSite> towerSites=new();
- readonly List<MeshRenderer> hiddenFacades=new();
  readonly Dictionary<Material,float> towerDamage=new();
  internal static void ReactToCombatImpact(Vector3 at){
      var resort=FindAnyObjectByType<LakeResortWorld>();
@@ -707,10 +680,8 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      }
  }
  System.Collections.IEnumerator TowerDamageEffect(TowerSite site,Vector3 hit){
-     bool custom=site.Cyan.HasProperty("_ServiceColor");
-     var circuit=custom?"_ServiceColor":"_EmissionColor";
-     var cyanGlow=custom?Color.white*2.2f:new Color(.04f,1.8f,3.2f);
-     site.Cyan.SetColor(circuit,Color.black);
+     var cyanGlow=new Color(.04f,1.8f,3.2f);
+     site.Cyan.SetColor("_EmissionColor",Color.black);
      var root=Point("Temporary battle damage",Vector3.zero,site.Root);
      var vents=site.Root.GetComponentsInChildren<ParticleSystem>();
      Vector3 at=hit;float best=float.PositiveInfinity;
@@ -729,10 +700,10 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
      while(root&&Time.time<site.Until){
          float remaining=site.Until-Time.time;
          light.intensity=Random.Range(.2f,2f);
-         if(remaining<8f)site.Cyan.SetColor(circuit,cyanGlow*(Random.value>.4f?1f:.05f));
+         if(remaining<8f)site.Cyan.SetColor("_EmissionColor",cyanGlow*(Random.value>.4f?1f:.05f));
          yield return new WaitForSeconds(.16f);
      }
-     if(site.Cyan)site.Cyan.SetColor(circuit,cyanGlow);
+     if(site.Cyan)site.Cyan.SetColor("_EmissionColor",cyanGlow);
      if(root)Destroy(root.gameObject);
  }
  void TowerDamageParticles(Transform root,bool sparks){
@@ -1330,7 +1301,7 @@ public sealed partial class LakeResortWorld:MonoBehaviour {
  }
  void Wildlife(){for(int i=0;i<18;i++){bool dolphin=i>=16;var prefab=dolphin?Dolphin:Fish!=null&&Fish.Length>0?Fish[i%Fish.Length]:null;if(!prefab)continue;var root=Point(dolphin?"Lake dolphin":"Lake schooling fish",Vector3.zero);var model=Instantiate(prefab,root);var bounds=new Bounds();bool first=true;foreach(var r in model.GetComponentsInChildren<Renderer>()){if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);r.shadowCastingMode=ShadowCastingMode.Off;}float length=Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);float scale=(dolphin?2.5f:.38f)/Mathf.Max(.01f,length);model.transform.localScale=Vector3.one*scale;model.transform.localPosition=-root.InverseTransformPoint(bounds.center)*scale;foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;var w=root.gameObject.AddComponent<LakeResortWildlife>();w.Lake=lake;w.Dolphin=dolphin;w.Phase=i*2.399f;w.SwimClip=dolphin?DolphinSwim:FishSwim!=null&&FishSwim.Length>0?FishSwim[i%FishSwim.Length]:null;}}
  void BakeNavigation(){var sources=new List<NavMeshBuildSource>();foreach(var c in GetComponentsInChildren<BoxCollider>())if(c.enabled)sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Box,transform=c.transform.localToWorldMatrix*Matrix4x4.Translate(c.center),size=c.size});foreach(var c in GetComponentsInChildren<MeshCollider>())sources.Add(new NavMeshBuildSource{shape=NavMeshBuildSourceShape.Mesh,transform=c.transform.localToWorldMatrix,sourceObject=c.sharedMesh});var settings=NavMesh.GetSettingsByIndex(0);settings.overrideVoxelSize=true;settings.voxelSize=.15f;var data=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(transform.TransformPoint(new Vector3(-116,2,-62)),new Vector3(70,15,146)),Vector3.zero,Quaternion.identity);if(data){owned.Add(data);navigation.Add(NavMesh.AddNavMeshData(data));links.Add(NavMesh.AddLink(new NavMeshLinkData{startPosition=transform.TransformPoint(new Vector3(-123,.72f,-4)),endPosition=transform.TransformPoint(new Vector3(-123,.54f,-10)),width=2,bidirectional=true,agentTypeID=settings.agentTypeID,costModifier=-1,area=0}));}}
- void OnDestroy(){foreach(var renderer in hiddenFacades)if(renderer)renderer.enabled=true;foreach(var link in links)NavMesh.RemoveLink(link);foreach(var n in navigation)if(n.valid)n.Remove();foreach(var o in owned)if(o)Destroy(o);}
+ void OnDestroy(){foreach(var link in links)NavMesh.RemoveLink(link);foreach(var n in navigation)if(n.valid)n.Remove();foreach(var o in owned)if(o)Destroy(o);}
 }
 public sealed class ResortSwimPanel:MonoBehaviour {
  public CommunalPool Pool;float next;Unity.FPS.Gameplay.PlayerCharacterController player;bool near,invited;
