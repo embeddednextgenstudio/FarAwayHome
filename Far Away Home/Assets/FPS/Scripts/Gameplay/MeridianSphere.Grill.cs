@@ -25,9 +25,9 @@ namespace FarAwayHome.Gameplay
         void BuildGrillMaterials()
         {
             if (coal) return;
-            charred = FoodMaterial("Seared beef", FoodKind.Steak, .52f);
-            pork = FoodMaterial("Roast pork", FoodKind.Pork, .58f);
-            fishSkin = FoodMaterial("Grilled bream", FoodKind.Fish, .62f);
+            charred = FoodMaterial("Seared beef", FoodKind.Steak, .72f);
+            pork = FoodMaterial("Roast pork", FoodKind.Pork, .74f);
+            fishSkin = FoodMaterial("Grilled bream", FoodKind.Fish, .72f);
             fin = Finish("Crisped fin", new Color(.2f, .13f, .07f), 0, .35f);
             eyeWhite = Finish("Cooked eye", new Color(.82f, .8f, .7f), 0, .6f);
             eyeBlack = Finish("Pupil", new Color(.02f, .02f, .02f), 0, .7f);
@@ -81,8 +81,8 @@ namespace FarAwayHome.Gameplay
                     else
                     {
                         bool beef = kind == FoodKind.Steak;
-                        c = Color.Lerp(beef ? new Color(.2f, .055f, .025f) : new Color(.52f, .23f, .08f),
-                            beef ? new Color(.46f, .17f, .065f) : new Color(.83f, .5f, .22f), patch);
+                        c = Color.Lerp(beef ? new Color(.36f, .11f, .045f) : new Color(.66f, .32f, .11f),
+                            beef ? new Color(.68f, .29f, .11f) : new Color(.96f, .63f, .3f), patch);
                         float vein = Band(Noise(u * 9 + 17, v * 13 + 2) * 5, .08f) * Mathf.InverseLerp(.35f, .6f, Noise(u * 4, v * 4));
                         c = Color.Lerp(c, beef ? new Color(.78f, .55f, .35f) : new Color(.94f, .76f, .5f), vein * .8f);
                         h += vein * .25f + patch * .5f;
@@ -91,9 +91,9 @@ namespace FarAwayHome.Gameplay
                         c = Color.Lerp(c, new Color(.83f, .6f, .28f), fat);
                         mark = Band((u * 1.25f + v * 1.9f) * 3.4f + (grain - .5f) * .12f, .13f);
                     }
-                    c = Color.Lerp(c, new Color(.045f, .022f, .012f), mark * .92f);
-                    c = Color.Lerp(c, new Color(.08f, .035f, .012f), Mathf.InverseLerp(.62f, .82f, Noise(u * 17 + 9, v * 17)));
-                    c *= .82f + grain * .36f;
+                    c = Color.Lerp(c, new Color(.09f, .04f, .018f), mark * .82f);
+                    c = Color.Lerp(c, new Color(.08f, .035f, .012f), Mathf.InverseLerp(.68f, .9f, Noise(u * 17 + 9, v * 17)) * .7f);
+                    c *= .9f + grain * .3f;
                     c.a = 1;
                     colors[y * size + x] = c;
                     height[y * size + x] = h - mark * .45f;
@@ -174,7 +174,7 @@ namespace FarAwayHome.Gameplay
                 {
                     float edge = Mathf.Pow(Mathf.Max(0, 1 - Mathf.Pow(Mathf.Abs(2 * u - 1), 3.2f)), .5f);
                     width = (kind == FoodKind.Steak ? .095f : .08f + .025f * u) * edge;
-                    thick = .027f * Mathf.Pow(edge, .5f) * (edge > 0 ? 1 : 0);
+                    thick = (.038f + seed % 3 * .004f) * Mathf.Pow(edge, .5f) * (edge > 0 ? 1 : 0);
                 }
                 for (int j = 0; j <= sides; j++)
                 {
@@ -219,7 +219,7 @@ namespace FarAwayHome.Gameplay
 
         void AddFood(Transform parent, Vector3 grill, FoodKind kind, float x, float z, int seed)
         {
-            var at = grill + new Vector3(x, GrateTop + (kind == FoodKind.Fish ? .028f : .024f), z);
+            var at = grill + new Vector3(x, GrateTop + (kind == FoodKind.Fish ? .028f : .034f), z);
             var item = MeshPart(parent, kind.ToString(), at, FoodMesh(kind, seed),
                 kind == FoodKind.Fish ? fishSkin : kind == FoodKind.Steak ? charred : pork);
             float turn = (seed % 5 - 2) * 4;
@@ -239,10 +239,28 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
-                item.localRotation = Quaternion.Euler(0, turn * 4, 0);
+                item.localRotation = Quaternion.Euler(0, turn * 4 + seed * 37 % 23 - 11, 0);
+                item.localScale = Vector3.one * (.9f + seed * 13 % 7 * .03f);
                 if (kind == FoodKind.Pork)
                     Part(item, "Bone", new Vector3(-.13f, 0, .035f), new Vector3(.024f, .045f, .024f), bone,
                         PrimitiveType.Capsule).localRotation = Quaternion.Euler(0, 20, 90);
+            }
+        }
+
+        // Thin round rods in a frame. A cylinder is 2 units tall, so y scale is half the length.
+        void AddGrate(Transform parent, Vector3 origin)
+        {
+            var across = Quaternion.Euler(90, 0, 0);
+            var along = Quaternion.Euler(0, 0, 90);
+            for (int i = -16; i <= 16; i++)
+                Part(parent, "Grate rod", origin + new Vector3(i * .045f, .278f, 0), new Vector3(.009f, .27f, .009f),
+                    steel, PrimitiveType.Cylinder).localRotation = across;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part(parent, "Grate rail", origin + new Vector3(0, .274f, side * .27f), new Vector3(.018f, .74f, .018f),
+                    steel, PrimitiveType.Cylinder).localRotation = along;
+                Part(parent, "Grate end", origin + new Vector3(side * .74f, .274f, 0), new Vector3(.018f, .27f, .018f),
+                    steel, PrimitiveType.Cylinder).localRotation = across;
             }
         }
 
@@ -262,8 +280,8 @@ namespace FarAwayHome.Gameplay
         void AddSmoke(Transform parent, Vector3 origin)
         {
             if (!smoke) return;
-            Emitter(parent, "Grill smoke", origin + Vector3.up * .4f, 9, 2.6f, 3.4f, .1f, .18f, .16f, .26f, 48,
-                new Color(.72f, .7f, .68f), new Color(.45f, .46f, .48f), .3f, 3.6f, .07f);
+            Emitter(parent, "Grill smoke", origin + Vector3.up * .4f, 30, 2.4f, 3.2f, .06f, .11f, .2f, .28f, 110,
+                new Color(.72f, .7f, .68f), new Color(.5f, .51f, .53f), .11f, 3.8f, .05f);
             Emitter(parent, "Grill sparks", origin + Vector3.up * .27f, 5, .4f, .9f, .006f, .012f, .35f, .8f, 12,
                 new Color(1, .75f, .25f), new Color(1, .25f, .02f), 1, .4f, .25f);
         }
@@ -291,7 +309,7 @@ namespace FarAwayHome.Gameplay
 
             var shape = particles.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(1.2f, .02f, .34f);
+            shape.scale = new Vector3(1.1f, .02f, .28f);
 
             var velocity = particles.velocityOverLifetime;
             velocity.enabled = true;

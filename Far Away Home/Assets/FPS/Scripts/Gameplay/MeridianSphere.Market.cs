@@ -63,7 +63,6 @@ namespace FarAwayHome.Gameplay
             foodWaste.RemoveAll(t=>!t);
             var paper=Finish("Faded receipts",new Color(.72f,.67f,.54f),0,.1f);
             var clay=Finish("Chipped terracotta",new Color(.43f,.24f,.16f),0,.08f);
-            var ink=Finish("Oxide turquoise",new Color(.04f,.46f,.43f),0,.14f);
             int roles=0;
             var cast=GetComponent<LongwaveResidents>();
             foreach(var box in FindObjectsByType<BoxCollider>(FindObjectsSortMode.None))
@@ -82,19 +81,7 @@ namespace FarAwayHome.Gameplay
                     var normal=box.transform.forward*(box.name=="Street facade"?-1:
                         box.name=="Tunnel wall"?-Mathf.Sign(box.transform.localPosition.z):1);
                     if(!box.Raycast(new Ray(at+normal*2,-normal),out var hit,3)) continue;
-                    var mark=new GameObject("Painted orbital sigil").transform;
-                    mark.SetParent(transform,false);
-                    mark.SetPositionAndRotation(hit.point+normal*.035f,Quaternion.LookRotation(normal));
-                    mark.localScale=Vector3.one*1.52f;
-                    int count=rng.Next(5,10);
-                    for(int i=0;i<count;i++)
-                    {
-                        var q=Quaternion.Euler(0,0,i*360f/count);
-                        Part(mark,"Paint",q*Vector3.up*.62f,new Vector3(1.34f*Mathf.Tan(Mathf.PI/count),.09f,.004f),ink).localRotation=q;
-                    }
-                    Part(mark,"Slash",Vector3.forward*.005f,new Vector3(2.4f,.12f,.004f),paper).localRotation=Quaternion.Euler(0,0,rng.Next(15,42));
-                    for(int i=0;i<4;i++)
-                        Part(mark,"Drip",new Vector3(i*.11f-.21f,-.65f,.002f),new Vector3(.018f,.12f+(float)rng.NextDouble()*.4f,.003f),ink);
+                    AddGraffitiSpot(box,hit.point,normal);
                 }
                 if(!box.name.StartsWith("Sidewalk") || papers.Count>=28 || rng.Next(3)!=0) continue;
                 var edge=at+box.transform.forward*.81f;
@@ -116,6 +103,7 @@ namespace FarAwayHome.Gameplay
                 var sheet=Part(patch,"Receipt",new Vector3(0,.01f,-.4f),new Vector3(.19f,.003f,.12f),paper);
                 papers.Add((sheet,sheet.localPosition));
             }
+            PaintGraffiti();
         }
 
         void Wind()
@@ -249,14 +237,13 @@ namespace FarAwayHome.Gameplay
         {
             Part(parent,"Firebox",origin+Vector3.up*.1f,new Vector3(1.55f,.2f,.56f),steel);
             AddCoals(parent,origin);
-            for(int i=-8;i<=8;i++)
-                Part(parent,"Grate",origin+new Vector3(i*.088f,.27f,0),new Vector3(.027f,.033f,.54f),steel);
+            AddGrate(parent,origin);
             if(fire)
             {
                 for(int row=-1;row<=1;row++)
                 {
-                    var sheet=Part(parent,"Flame front",origin+new Vector3(0,.34f,row*.154f),
-                        new Vector3(1.42f,.26f,1),fire,PrimitiveType.Quad);
+                    var sheet=Part(parent,"Flame front",origin+new Vector3(0,.3f,row*.154f),
+                        new Vector3(1.42f,.17f,1),fire,PrimitiveType.Quad);
                     sheet.localRotation=Quaternion.Euler(row*10,0,0);
                     sheet.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
