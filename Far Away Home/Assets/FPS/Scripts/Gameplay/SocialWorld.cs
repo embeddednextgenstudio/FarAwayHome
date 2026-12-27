@@ -135,12 +135,11 @@ namespace FarAwayHome.Gameplay.Social
         public void ObserveDamage(SocialIdentity victim,GameObject source)
         {
             if (!victim) return;
-            victim.ReactToDamage();
             if(!source||!source.GetComponentInParent<PlayerCharacterController>())return;
             Ledger.Record(victim.Id,"player",SocialAct.Aggression,"you attacked "+victim.DisplayName);
             foreach(var witness in People.Values.Where(p=>p&&p.Female&&p.Available&&(p.transform.position-victim.transform.position).sqrMagnitude<144))
                 Ledger.Record(witness.Id,"player",SocialAct.Aggression,"I saw you attack "+victim.DisplayName);
-            Subtitle(victim.DisplayName+": Stay away from me.",5);Save();
+            Save();
         }
         void OnApplicationPause(bool paused){if(paused)Save();}
         void OnApplicationQuit()=>Save();

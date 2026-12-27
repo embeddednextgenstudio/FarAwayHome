@@ -42,7 +42,7 @@ namespace FarAwayHome.Gameplay
 
             cityMotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
             entranceDoor = transform.parent.Find("Passenger door");
-            SpawnShopper("Cut & Weave clerk", "HelixResidents/Valentine", At(-3.45f, .03f, 12.72f),
+            SpawnShopper("Cut & Weave clerk", "Amelia · streetwear", At(-3.45f, .03f, 12.72f),
                 180f, ref clerkAvatar);
             yield return new WaitForSeconds(5);
             int visits = 0;
@@ -57,13 +57,13 @@ namespace FarAwayHome.Gameplay
 
         PenalColonyActor SpawnShopper(string label, string model, Vector3 position, float facing, ref Avatar avatar)
         {
-            var prefab = Resources.Load<GameObject>(model);
+            var prefab = ResortHumanMotion.ClothedModel(model);
             if (!prefab || !cityMotion) return null;
             var root = Child(label, position);
             root.transform.localRotation = Quaternion.Euler(0, facing, 0);
             var visual = Instantiate(prefab, root.transform, false);
             foreach (var shape in visual.GetComponentsInChildren<Collider>()) shape.enabled = false;
-            if (!avatar)
+            if (!avatar && !visual.GetComponentInChildren<Animator>())
             {
                 avatar = HelixResidentDialogue.BuildMakeHumanAvatar(visual, visual.GetComponentsInChildren<Transform>(true));
                 if (avatar) owned.Add(avatar);
@@ -85,7 +85,7 @@ namespace FarAwayHome.Gameplay
 
         IEnumerator VisitStore(PlayerCharacterController player, int visit)
         {
-            var motion = SpawnShopper("Cut & Weave customer", "HelixResidents/Gio",
+            var motion = SpawnShopper("Cut & Weave customer", "Alleyana · streetwear",
                 At(-2.2f, -.18f, -23.6f), 76f, ref shopperAvatar);
             if (!motion) yield break;
             float side = visit % 2 == 0 ? -1 : 1;

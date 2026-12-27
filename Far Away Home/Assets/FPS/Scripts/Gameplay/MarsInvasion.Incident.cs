@@ -7,17 +7,12 @@ namespace FarAwayHome.Gameplay
     {
 
         MarsDayNightWeather raidWeather;
-        Light playerVisorLight, allyVisorLight, reflectionLight;
-        Transform visorAlly, allyVisorHead, reflectionRig;
-        Camera reflectionCamera;
-        GameObject reflectionAvatar;
-        float nextReflectionCheck;
-        RenderTexture reflectionTexture;
+        Light playerVisorLight, allyVisorLight;
+        Transform visorAlly, allyVisorHead;
         Texture2D raidVisorGlass;
         GUIStyle raidVisorCaption;
         bool blackoutRequested, visorActive;
         float blackoutStrength, visorStarted, impactAt = -10f, nextContactCheck;
-        int reflectionFrame = -1;
         Combatant visorContact;
         LineRenderer contactProjection;
         Material opticsProjectionMaterial;
@@ -136,7 +131,6 @@ namespace FarAwayHome.Gameplay
                 if (active)
                 {
                     InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
-                    if (!reflectionRig) BuildVisorReflection();
                 }
             }
             if (phase == Phase.Cutscene && blackoutStrength > .05f && sceneSky && !orbitalView)
@@ -182,7 +176,6 @@ namespace FarAwayHome.Gameplay
             }
             if (playerVisorLight) playerVisorLight.enabled = active && view;
             UpdateContactProjection(active && !cinema);
-            TickReflectionCapture(active);
         }
 
         Material ProjectionMaterial()
@@ -270,75 +263,6 @@ namespace FarAwayHome.Gameplay
         {
             if (!visorActive || damage <= 0f || !source || Time.unscaledTime - impactAt < .22f) return;
             impactAt = Time.unscaledTime;
-            if (!reflectionRig) BuildVisorReflection();
-        }
-
-        void BuildVisorReflection()
-        {
-            var model = player.GetComponent<PlayerCompanionActivities>()?.Avatar;
-            if (!model) return;
-            var stage = new GameObject("Impact reflection stage");
-            stage.SetActive(false);
-            reflectionRig = stage.transform;
-            reflectionRig.SetParent(transform, false);
-            reflectionRig.position = new Vector3(0f, -2500f, 0f);
-            reflectionAvatar = Instantiate(model, reflectionRig, false);
-            reflectionAvatar.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            foreach (var behaviour in reflectionAvatar.GetComponentsInChildren<MonoBehaviour>(true))
-            {
-                var scope = behaviour.GetType().Namespace;
-                if (scope != null && (scope == "UMA" || scope.StartsWith("UMA.", System.StringComparison.Ordinal))) continue;
-                behaviour.enabled = false;
-            }
-            foreach (var collider in reflectionAvatar.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-            foreach (var body in reflectionAvatar.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
-            reflectionTexture = new RenderTexture(320, 160, 16, RenderTextureFormat.ARGB32)
-                { name = "Visor impact reflection", useMipMap = false };
-            reflectionCamera = new GameObject("Visor reflection camera").AddComponent<Camera>();
-            reflectionCamera.transform.SetParent(reflectionRig, true);
-            reflectionCamera.enabled = false;
-            reflectionCamera.fieldOfView = 26f;
-            reflectionCamera.nearClipPlane = .08f;
-            reflectionCamera.farClipPlane = 1.15f;
-            reflectionCamera.clearFlags = CameraClearFlags.SolidColor;
-            reflectionCamera.backgroundColor = Color.clear;
-            reflectionCamera.allowHDR = false;
-            reflectionCamera.allowMSAA = false;
-            reflectionCamera.targetTexture = reflectionTexture;
-            var data = reflectionCamera.GetUniversalAdditionalCameraData();
-            data.renderPostProcessing = false;
-            data.renderShadows = false;
-            reflectionLight = CreateVisorSpot("Reflection fill", 1.1f, 62f, 3f);
-            reflectionLight.transform.SetParent(reflectionRig, true);
-            reflectionLight.enabled = false;
-            stage.SetActive(true);
-        }
-
-        void TickReflectionCapture(bool active)
-        {
-            if (!reflectionRig) return;
-            if (!active || reflectionFrame >= 0)
-            {
-                if (Time.frameCount != reflectionFrame) reflectionRig.gameObject.SetActive(false);
-                return;
-            }
-            if (!reflectionRig.gameObject.activeSelf) reflectionRig.gameObject.SetActive(true);
-            if (Time.unscaledTime - impactAt > .32f || Time.unscaledTime < nextReflectionCheck) return;
-            nextReflectionCheck = Time.unscaledTime + .06f;
-            bool ready = false;
-            foreach (var skin in reflectionAvatar.GetComponentsInChildren<SkinnedMeshRenderer>())
-                if (skin.sharedMesh && skin.sharedMesh.vertexCount > 0) { ready = true; break; }
-            if (!ready) return;
-            var animator = reflectionAvatar.GetComponentInChildren<Animator>();
-            if (!TryGetReflectionPose(animator, out var position, out var rotation)) return;
-            reflectionCamera.transform.SetPositionAndRotation(position, rotation);
-            reflectionLight.transform.SetPositionAndRotation(position, rotation);
-            reflectionLight.enabled = true;
-            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = reflectionTexture };
-            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(reflectionCamera, request);
-            reflectionLight.enabled = false;
-            reflectionFrame = Time.frameCount;
-            reflectionRig.gameObject.SetActive(false);
         }
 
         internal static bool TryGetReflectionPose(Animator animator, out Vector3 position, out Quaternion rotation)
@@ -389,12 +313,6 @@ namespace FarAwayHome.Gameplay
             float impact = Mathf.Clamp01(1f - (Time.unscaledTime - impactAt) / .36f);
             if (impact > 0f)
             {
-                if (reflectionTexture && reflectionFrame >= 0 && Time.frameCount > reflectionFrame)
-                {
-                    GUI.color = new Color(.69f, .87f, 1f, .48f * impact);
-                    GUI.DrawTexture(new Rect(w * .19f, h * .25f, w * .62f, h * .50f),
-                        reflectionTexture, ScaleMode.ScaleToFit, true);
-                }
                 VisorStroke(new Rect(0, h * .11f, w * .018f, h * .77f), new Color(1f, .34f, .14f, impact * .26f));
                 VisorStroke(new Rect(w * .982f, h * .11f, w * .018f, h * .77f), new Color(1f, .34f, .14f, impact * .26f));
             }
@@ -472,8 +390,6 @@ namespace FarAwayHome.Gameplay
             blackoutStrength = 0f;
             if (playerVisorLight) Destroy(playerVisorLight.gameObject);
             if (allyVisorLight) Destroy(allyVisorLight.gameObject);
-            if (reflectionRig) Destroy(reflectionRig.gameObject);
-            if (reflectionTexture) Destroy(reflectionTexture);
             if (raidVisorGlass) Destroy(raidVisorGlass);
             if (allyOpticIndicator) Destroy(allyOpticIndicator.gameObject);
             if (contactProjection) Destroy(contactProjection.gameObject);

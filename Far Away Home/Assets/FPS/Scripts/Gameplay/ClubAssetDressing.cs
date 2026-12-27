@@ -159,7 +159,7 @@ namespace FarAwayHome.Gameplay
 
     internal sealed class NightclubVenuePatrons : MonoBehaviour
     {
-        static readonly string[] Cast = { "Diana", "Freya", "Adventurer 1" };
+        static readonly string[] Cast = { "Nora", "Freya", "Kate" };
         Bounds floor;
         GameObject crowd;
         MarsDayNightWeather clock;

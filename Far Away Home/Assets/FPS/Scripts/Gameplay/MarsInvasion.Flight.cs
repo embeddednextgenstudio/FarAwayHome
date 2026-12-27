@@ -36,6 +36,16 @@ namespace FarAwayHome.Gameplay
         const float FlightShieldMax = 150f;
         int burstRemaining;
         bool fighterDestroyed;
+        readonly Stack<FlightBolt> idleBolts = new();
+        float bankAngle;
+        void Recycle(FlightBolt bolt)
+        {
+            if(!bolt.Line) return;
+            if(idleBolts.Count>=64) {Destroy(bolt.Line.gameObject); return;}
+            bolt.Line.gameObject.SetActive(false);
+            idleBolts.Push(bolt);
+        }
+
         class FlightBolt
         {
             internal LineRenderer Line, Glow;
@@ -1205,6 +1215,7 @@ namespace FarAwayHome.Gameplay
 
         void ResetDogfight()
         {
+            bankAngle=0;
             ClearFlightCinematics();
             if (phase == Phase.Dogfight) BeginFlightChaos(1f);
             ClearBolts();
@@ -1301,7 +1312,9 @@ namespace FarAwayHome.Gameplay
                 travel.y = Mathf.Clamp(travel.y, 69f, 118f);
             }
             leadJet.localPosition = travel;
-            leadJet.rotation = heading * Quaternion.Euler(0f, 0f, Mathf.Clamp(-steer.x * 16f - m.x * .08f, -24, 24) + (flightTime-rollAt < .65f ? rollDirection*360f*Mathf.SmoothStep(0,1,(flightTime-rollAt)/.65f) : 0f));
+            float desiredBank=Mathf.Clamp(-steer.x*22f-m.x*.09f/Mathf.Max(.4f,dt*60),-30,30);
+            bankAngle=Mathf.Lerp(bankAngle,desiredBank,1-Mathf.Exp(-8f*dt));
+            leadJet.rotation = heading * Quaternion.Euler(0f, 0f, bankAngle + (flightTime-rollAt < .65f ? rollDirection*360f*Mathf.SmoothStep(0,1,(flightTime-rollAt)/.65f) : 0f));
 
             SetFlightCamera(heading);
             if (phase == Phase.OrbitCruise)
@@ -1324,13 +1337,13 @@ namespace FarAwayHome.Gameplay
                 finalThreatPlayed = true;
                 Speak("norman_final", "Commander", "I'll kill you all.");
             }
-            SelectFlightAim(leadJet.position);
+            var muzzle=leadJet.position + leadJet.forward * 4.9f + leadJet.up * .66f;
+            var cannonAim=SelectFlightAim(muzzle);
             bool shoot = mouse?.leftButton.isPressed == true || keys?.spaceKey.isPressed == true || pad?.rightTrigger.ReadValue() > .35f;
             if (shoot && t >= ownFire)
             {
                 ownFire = t + .14f;
-                var launch = leadJet.position + leadJet.forward * 4.9f + leadJet.up * .66f;
-                FireBolt(launch, SelectFlightAim(launch), true, Mathf.Max(BoltSpeed, 420f), 24f, playerShot: true);
+                FireBolt(muzzle, cannonAim, true, Mathf.Max(BoltSpeed, 420f), 24f, playerShot: true);
             }
 
             if (enemyHull > 0f)
@@ -1453,10 +1466,12 @@ namespace FarAwayHome.Gameplay
         {
             PlayEnemySound(SciFiSoundBank.Get(SciFiSoundBank.Cue.Cannon, shipCannon), position,
                 playerShot ? .44f : .14f, friendly ? 1.15f : .84f, playerShot ? 0f : 1f);
-            var pulse = new GameObject(friendly ? "Interceptor cannon pulse" : "Earth fighter cannon pulse");
+            while(idleBolts.Count>0 && !idleBolts.Peek().Line) idleBolts.Pop();
+            var bolt=idleBolts.Count>0?idleBolts.Pop():new FlightBolt();
+            var pulse = bolt.Line ? bolt.Line.gameObject : new GameObject(friendly ? "Interceptor cannon pulse" : "Earth fighter cannon pulse");
             pulse.layer = urbanSortie ? 0 : OrbitalLayer;
             pulse.transform.SetParent(orbit.transform, false);
-            var line = pulse.AddComponent<LineRenderer>();
+            var line = bolt.Line ? bolt.Line : pulse.AddComponent<LineRenderer>();
             if (!flightBeam)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -1475,10 +1490,10 @@ namespace FarAwayHome.Gameplay
             LineRenderer glow = null;
             if (EnsureIncidentParticleMaterials())
             {
-                var halo = new GameObject("Cannon pulse glow");
+                var halo = bolt.Glow ? bolt.Glow.gameObject : new GameObject("Cannon pulse glow");
                 halo.layer = pulse.layer;
                 halo.transform.SetParent(pulse.transform, false);
-                glow = halo.AddComponent<LineRenderer>();
+                glow = bolt.Glow ? bolt.Glow : halo.AddComponent<LineRenderer>();
                 glow.sharedMaterial = flameMaterial;
                 glow.startColor = new Color(tint.r, tint.g, tint.b, .85f);
                 glow.endColor = new Color(tint.r, tint.g, tint.b, 0f);
@@ -1489,9 +1504,18 @@ namespace FarAwayHome.Gameplay
                 glow.SetPosition(0, position);
                 glow.SetPosition(1, position);
             }
-            bolts.Add(new FlightBolt { Line = line, Glow = glow, Position = position, Direction = direction, Speed = speed,
-                Expires = flightTime + 1.65f, Friendly = friendly, PlayerShot = playerShot, Damage = damage });
-            PlayEnemySound(friendly ? soldierShot : commanderShot, position, .54f, friendly ? 1.27f : .8f);
+            bolt.Line=line;
+            bolt.Glow=glow;
+            bolt.Position=position;
+            bolt.Direction=direction;
+            bolt.Speed=speed;
+            bolt.Distance=0;
+            bolt.Expires=flightTime+1.65f;
+            bolt.Friendly=friendly;
+            bolt.PlayerShot=playerShot;
+            bolt.Damage=damage;
+            pulse.SetActive(true);
+            bolts.Add(bolt);
         }
 
         void TickBolts(float dt)
@@ -1524,7 +1548,7 @@ namespace FarAwayHome.Gameplay
                 }
                 if (hit || flightTime >= bolt.Expires)
                 {
-                    if (bolt.Line) Destroy(bolt.Line.gameObject);
+                    Recycle(bolt);
                     bolts.RemoveAt(i);
                 }
                 else
@@ -1657,7 +1681,7 @@ namespace FarAwayHome.Gameplay
 
         void ClearBolts()
         {
-            foreach (var bolt in bolts) if (bolt.Line) Destroy(bolt.Line.gameObject);
+            foreach (var bolt in bolts) Recycle(bolt);
             bolts.Clear();
         }
 

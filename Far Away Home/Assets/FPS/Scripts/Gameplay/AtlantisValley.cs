@@ -82,6 +82,26 @@ namespace FarAwayHome.Gameplay
             return Color.Lerp(color,Stone,Mathf.SmoothStep(0,1,(elevation-10)/22));
         }
 
+        internal bool PlantGarden(int side)
+        {
+            if(!land)
+            {
+                var shader=Resources.Load<Shader>("AtlantisValley");
+                if(!shader || !shader.isSupported) return false;
+                land=new Material(shader);
+                owned.Add(land);
+            }
+            for(int i=0;i<4;i++)
+                Tree(new Vector3(side*Range(4.6f,7),.15f,-6+i*2.7f),Range(3.1f,5.6f));
+            for(int i=0;i<480;i++)
+            {
+                var p=new Vector3(side*Range(2.7f,8),.16f,Range(-7.1f,3.15f));
+                Tuft(p,Range(.13f,.46f),i%21==0);
+            }
+            Batch("Garden grove",land,false);
+            return true;
+        }
+
         void Road()
         {
             var plateau=GameObject.Find("East Meridional Plateau")?.GetComponent<MeshCollider>();
@@ -177,6 +197,13 @@ namespace FarAwayHome.Gameplay
                 }
             }
             Batch("Ridge road and banks",land,true);
+            for(int k=32;k<path.Count-24;k+=48)
+            {
+                var bank=Vector3.Cross(Vector3.up,path[k+1]-path[k-1]).normalized;
+                var point=path[k]+bank*((k/48)%2==0?8:-8);
+                if(DesertRatSpawner.Ground(point+Vector3.up*4,9,out var foot))
+                    DesertRatSpawner.Habitat(transform,foot,false);
+            }
             var road = transform.Find("Ridge road and banks").GetComponent<MeshCollider>();
             var detailRandom = new System.Random(121);
             float Scatter(float a,float b) => Mathf.Lerp(a,b,(float)detailRandom.NextDouble());
@@ -216,14 +243,14 @@ namespace FarAwayHome.Gameplay
                 var right=Vector3.Cross(Vector3.up,path[i+1]-path[i-1]).normalized;
                 for(int side=-1;side<=1;side+=2)
                 {
-                    for(int j=0;j<14;j++)
+                    for(int j=0;j<21;j++)
                     {
                         float w=Range(6,38);
                         Vector3 point=p+right*(w*side);
                         point.y+=Mathf.SmoothStep(0,1,(w-5)/65)*(Mathf.PerlinNoise(point.x*.014f,point.z*.014f)-.45f)*28;
                         if(p.x>1970) continue;
                         if(p.z<700) point.y=RoadsideHeight(point, w, plateau);
-                        if(j==0 && i%7==0) Tree(point,Range(3,8));
+                        if(j==0 && i%5==0 && w>9) Tree(point,Range(3,8));
                         else if(j==1 && i%3==0) Rock(point,Range(.35f,1.8f));
                         else Tuft(point,Range(.55f,1.3f),i%7==0);
                     }

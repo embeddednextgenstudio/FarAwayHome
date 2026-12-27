@@ -35,6 +35,15 @@ namespace FarAwayHome.Gameplay
             (!character.DevelopmentOnly && !RestrictedIdentity(character.Label) && !RestrictedIdentity(character.ResourceName) &&
              (!character.Model || !RestrictedIdentity(character.Model.name))));
 
+        internal static bool ReservedForStory(string value)
+        {
+            if(string.IsNullOrEmpty(value)) return false;
+            var id=value.ToLowerInvariant();
+            return id.Contains("maxime") || id.Contains("civilian_girl") || id.Contains("realistic-nude-female")
+                || id.Contains("maximus") || id.Contains("valentine") || id.Contains("dr. voss")
+                || id=="kai" || id=="gio" || id.StartsWith("gio ") || id.Contains("helixresidents/gio");
+        }
+
         internal static bool RestrictedIdentity(string value) => !string.IsNullOrEmpty(value) &&
             value.IndexOf("Undressed", StringComparison.OrdinalIgnoreCase) >= 0;
     }

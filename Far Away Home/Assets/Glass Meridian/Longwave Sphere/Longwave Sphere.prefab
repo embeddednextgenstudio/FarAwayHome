@@ -1700,6 +1700,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7895b2c0c10dd4d4a8636ce4cbd71f33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.MeridianSphere
+  flamePrefab: {fileID: 1433785353859274, guid: b62dfcfd3c5f1934aa61c3c462ee104a, type: 3}
+  fishPrefab: {fileID: 919132149155446097, guid: 240ef53a8b79700468ed3ba0ce870a71, type: 3}
 --- !u!114 &6022849638660332343
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1714,8 +1716,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.LongwaveResidents
   marketCast:
   - {fileID: 919132149155446097, guid: 36874f1f57b6bdf4eae42eabd728c416, type: 3}
-  - {fileID: 919132149155446097, guid: aa9572570c5d8034a99f2def8d926a36, type: 3}
+  - {fileID: 919132149155446097, guid: 62373f7676d0a3744b0c5fca5ce6b7bf, type: 3}
   - {fileID: 919132149155446097, guid: 1dc97e3efae81774992dac744a3311d2, type: 3}
+  - {fileID: 919132149155446097, guid: 576238d73bcc1ca48a6a5f45a6f0b1fc, type: 3}
+  - {fileID: 919132149155446097, guid: 3cb8f0ce401d61042a642ecf8ecebef6, type: 3}
+  - {fileID: 919132149155446097, guid: 9898dceddd5112841a96a7039c25c461, type: 3}
 --- !u!1 &451897399431543745
 GameObject:
   m_ObjectHideFlags: 0

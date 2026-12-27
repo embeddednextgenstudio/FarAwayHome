@@ -120,7 +120,7 @@ namespace FarAwayHome.Gameplay
                     negotiationChoice = new GuardExchange(speaker + ": " + exchange.Objection,
                         exchange.Appeal, exchange.Counteroffer, exchange.Refusal);
                     negotiationAppealFirst = ((i + (int)guard.Section) % 2) == 1;
-                    negotiationSelection = -1;
+                    negotiationSelection = 0;
                     int response = -1;
                     float remaining = 45f;
                     while (remaining > 0f && CanFinishNegotiation(guard))
@@ -139,7 +139,7 @@ namespace FarAwayHome.Gameplay
                             negotiationSelection = 1;
                         if (keys?.digit1Key.wasPressedThisFrame == true) response = 0;
                         if (keys?.digit2Key.wasPressedThisFrame == true) response = 1;
-                        if (keys?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true)
+                        if (response<0 && (keys?.enterKey.wasPressedThisFrame == true || keys?.numpadEnterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true))
                             response = negotiationSelection;
                         if (response >= 0) break;
                     }

@@ -1055,7 +1055,7 @@ namespace FarAwayHome.Gameplay
                 if (key?.upArrowKey.wasPressedThisFrame == true || key?.downArrowKey.wasPressedThisFrame == true ||
                     pad?.dpad.up.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
                     choice = prompt == null ? 0 : 1 - choice;
-                if (key?.enterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true) Choose(choice);
+                if (key?.enterKey.wasPressedThisFrame == true || key?.numpadEnterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true) Choose(choice);
                 else if (flightPaused && (key?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)) Choose(0);
                 return;
             }
@@ -1133,7 +1133,7 @@ namespace FarAwayHome.Gameplay
             }
             Vector3 step = Vector3.ProjectOnPlane(ally.position - previous, Vector3.up);
             if (ally.TryGetComponent<PenalColonyActor>(out var motion))
-                motion.SetLocomotion(step.sqrMagnitude > .00001f ? 3f : 0f);
+                motion.SetLocomotion(step.magnitude / Mathf.Max(.0001f, Time.deltaTime));
             if (step.sqrMagnitude > .00001f)
                 ally.rotation = Quaternion.RotateTowards(ally.rotation, Quaternion.LookRotation(step), 360f * Time.deltaTime);
         }
@@ -1361,8 +1361,13 @@ namespace FarAwayHome.Gameplay
                 float phase = Time.time*.24f+item.offset;
                 float t = .5f+.5f*Mathf.Sin(phase);
                 item.actor.localPosition = Vector3.Lerp(item.start,item.end,t);
-                item.actor.localRotation = Quaternion.LookRotation((item.end-item.start)*Mathf.Sign(Mathf.Cos(phase)));
-                if (item.actor.TryGetComponent<PenalColonyActor>(out var motion)) motion.SetLocomotion(Mathf.Abs(Mathf.Cos(phase))*1.6f);
+                var path=item.end-item.start;
+                float speed=.12f*Mathf.Cos(phase);
+                if(path.sqrMagnitude>.0001f)
+                    item.actor.localRotation=Quaternion.RotateTowards(item.actor.localRotation,
+                        Quaternion.LookRotation(path*Mathf.Sign(speed)),Time.deltaTime*172f);
+                if(item.actor.TryGetComponent<PenalColonyActor>(out var motion))
+                    motion.SetLocomotion(path.magnitude*Mathf.Abs(speed));
             }
         }
 

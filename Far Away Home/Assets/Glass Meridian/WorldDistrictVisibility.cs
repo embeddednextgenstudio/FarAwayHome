@@ -26,7 +26,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         public bool InitiallyEnabled;
         public float Brightness;
         public float Blend = 1f;
-        public bool Selected;
+        public float Target;
         public float Applied = -1f;
     }
     readonly List<Cell> cells=new();
@@ -49,7 +49,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
 
     void TrackLight(Light lamp,bool fadeIn)
     {
-        if(!lamp||lamp.type==LightType.Directional||!lamp.enabled||!knownLights.Add(lamp))return;
+        if(!lamp || (lamp.name!="Local light" && lamp.name!="Service bank cyan illumination" && lamp.name!="Fitness ceiling light") || lamp.type==LightType.Directional||!lamp.enabled||!knownLights.Add(lamp))return;
         var entry=new LocalLight{Light=lamp,InitiallyEnabled=true,Brightness=lamp.intensity};
         if(fadeIn)
         {
@@ -63,16 +63,18 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     {
         if(!Application.isPlaying||!camera||camera.targetTexture||camera.name=="WeaponCamera")return;
         if(DisableBakedOcclusion)camera.useOcclusionCulling=false;
-        if(camera!=Camera.main)return;
+    }
+
+    void DiscoverFixtures()
+    {
         if(Time.unscaledTime>=nextLightScan){nextLightScan=Time.unscaledTime+3;
             lights.RemoveAll(entry=>!entry.Light);
             knownLights.RemoveWhere(lamp=>!lamp);
             foreach(var lamp in Object.FindObjectsByType<Light>())
-                if(lamp.intensity>0)TrackLight(lamp,true);
+                if(lamp.intensity>0)TrackLight(lamp,false);
         }
         // Lighting is updated once by the visibility tick, not for every camera.
     }
-    readonly List<LocalLight> nearbyLights=new();
     void Start()
     {
         foreach(var root in Environments)
@@ -167,30 +169,31 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             foreach(var renderer in cell.Renderers)
                 if(renderer)renderer.forceRenderingOff=hidden;
         }
-        SelectLights(at);
+        DiscoverFixtures();
     }
 
     void SelectLights(Vector3 at)
     {
-        nearbyLights.Clear();
+        float load=0;
         foreach(var entry in lights)
         {
             if(!entry.Light||!entry.InitiallyEnabled)continue;
             float distance=Vector3.Distance(entry.Light.transform.position,at);
-            // Retain a light until another is appreciably closer.
-            entry.Distance=distance-(entry.Selected?5f:0f);
-            entry.Selected=false;
-            if(entry.Light.gameObject.activeInHierarchy&&entry.Distance<LightDistance&&
-                (entry.Brightness>0||entry.Light.intensity>0))
-                nearbyLights.Add(entry);
+            // Fixtures whose influence reaches the viewer stay at full power.
+            entry.Distance=Mathf.Max(0,distance-entry.Light.range);
+            entry.Target=entry.Light.gameObject.activeInHierarchy
+                ? 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,Mathf.Max(10,LightDistance),entry.Distance)) : 0;
+            load+=entry.Target;
         }
-        nearbyLights.Sort((a,b)=>a.Distance.CompareTo(b.Distance));
-        for(int i=0;i<nearbyLights.Count;i++)
-            nearbyLights[i].Selected=i<MaximumLocalLights;
+        // A soft budget avoids the visible swap when two lamps trade rank.
+        float pressure=Mathf.Clamp01(1-MaximumLocalLights/Mathf.Max(1f,load));
+        foreach(var entry in lights)
+            entry.Target*=1-pressure*Mathf.InverseLerp(3,18,entry.Distance);
     }
     void LateUpdate()
     {
         if(!view)return;
+        SelectLights(view.transform.position);
         FadeLights(Time.unscaledDeltaTime);
     }
 
@@ -202,8 +205,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             if(!lamp||!entry.InitiallyEnabled)continue;
             if(entry.Applied<0||!Mathf.Approximately(lamp.intensity,entry.Applied))
                 entry.Brightness=lamp.intensity;
-            float target=entry.Selected?1f:0f;
-            entry.Blend=Mathf.MoveTowards(entry.Blend,target,elapsed*1.6f);
+            entry.Blend=Mathf.MoveTowards(entry.Blend,entry.Target,Mathf.Min(elapsed,.05f)*2);
             entry.Applied=entry.Brightness*Mathf.SmoothStep(0,1,entry.Blend);
             lamp.intensity=entry.Applied;
             lamp.enabled=entry.Blend>0;

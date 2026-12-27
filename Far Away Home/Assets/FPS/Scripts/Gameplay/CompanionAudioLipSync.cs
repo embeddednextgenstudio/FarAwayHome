@@ -42,7 +42,29 @@ namespace FarAwayHome.Gameplay
         bool m_RoseyRig;
         readonly float[] m_Samples = new float[256];
         int m_ShapeIndex = -1;
-        float m_Amount;
+        float m_Amount, articulation;
+        int roundIndex=-1, wideIndex=-1;
+        float roundRest, wideRest;
+
+        // A short-term spectral tilt estimate distinguishes sustained vowels
+        // from noisy consonants. Compare adjacent samples on the same channel.
+        static float Brightness(float[] samples,int stride,float energy)
+        {
+            float change=0;
+            for(int i=stride;i<samples.Length;i++)
+            {
+                float d=samples[i]-samples[i-stride];
+                change+=d*d;
+            }
+            return Mathf.InverseLerp(.003f,.13f,change/Mathf.Max(.000001f,energy));
+        }
+
+        void ShapeVowel(float amount)
+        {
+            if(!MouthRenderer) return;
+            if(roundIndex>=0) MouthRenderer.SetBlendShapeWeight(roundIndex,roundRest+amount*(1-articulation)*24);
+            if(wideIndex>=0) MouthRenderer.SetBlendShapeWeight(wideIndex,wideRest+amount*articulation*32);
+        }
         [Header("Debug (Play Mode)")]
         [SerializeField] float m_LiveAudioLevel;
         [SerializeField] float m_LiveMouthAmount;
@@ -150,7 +172,10 @@ namespace FarAwayHome.Gameplay
                 Vector3 baseline = lip.Bone.localPosition;
                 if (lip.Applied && (baseline-lip.LastResult).sqrMagnitude < .0000000001f)
                     baseline -= lip.LastOffset;
-                Vector3 world = transform.TransformDirection(lip.Direction) * Mathf.Abs(transform.lossyScale.y) * amount;
+                var direction=lip.Direction;
+                direction.x*=articulation*2.6f-.7f;
+                direction.z+=.0018f*(1-articulation);
+                Vector3 world = transform.TransformDirection(direction) * Mathf.Abs(transform.lossyScale.y) * amount;
                 lip.LastOffset = lip.Bone.parent.InverseTransformVector(world);
                 lip.LastResult = baseline + lip.LastOffset;
                 lip.Bone.localPosition = lip.LastResult;
@@ -187,7 +212,17 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (MouthRenderer != null && m_ShapeIndex >= 0)
+            {
                 m_OriginalShapeWeight = MouthRenderer.GetBlendShapeWeight(m_ShapeIndex);
+                var mesh=MouthRenderer.sharedMesh;
+                roundIndex=mesh.GetBlendShapeIndex("viseme_O");
+                if(roundIndex<0) roundIndex=mesh.GetBlendShapeIndex("mouthPucker");
+                wideIndex=mesh.GetBlendShapeIndex("viseme_E");
+                if(roundIndex==m_ShapeIndex) roundIndex=-1;
+                if(wideIndex==m_ShapeIndex) wideIndex=-1;
+                if(roundIndex>=0) roundRest=MouthRenderer.GetBlendShapeWeight(roundIndex);
+                if(wideIndex>=0) wideRest=MouthRenderer.GetBlendShapeWeight(wideIndex);
+            }
         }
 
         int ShapeIndex(SkinnedMeshRenderer renderer)
@@ -237,6 +272,7 @@ namespace FarAwayHome.Gameplay
                 source.GetOutputData(m_Samples, 0);
                 float sum = 0f;
                 for (int i = 0; i < m_Samples.Length; i++) sum += m_Samples[i] * m_Samples[i];
+                float brightness=Brightness(m_Samples,1,sum);
                 float rms = Mathf.Sqrt(sum / m_Samples.Length);
                 m_LiveAudioLevel = rms;
                 target = rms <= MinimumAudibleLevel ? 0f :
@@ -251,15 +287,19 @@ namespace FarAwayHome.Gameplay
                     {
                         float energy = 0f;
                         foreach (float value in m_ClipSamples) energy += value * value;
+                        brightness=Brightness(m_ClipSamples,clip.channels,energy);
                         m_LiveAudioLevel = Mathf.Sqrt(energy / m_ClipSamples.Length);
                         target = Mathf.Clamp01((m_LiveAudioLevel - MinimumAudibleLevel) * AudioSensitivity);
                     }
                 }
+                articulation=Mathf.Lerp(articulation,brightness,1-Mathf.Exp(-22*Time.unscaledDeltaTime));
+                target*=1-.48f*articulation;
             }
             m_Amount = Mathf.MoveTowards(m_Amount, voiceActive ? target : m_GumMouth ?? 0f, SmoothingSpeed * Time.unscaledDeltaTime);
             m_LiveMouthAmount = m_Amount;
             if (m_SuiteFace != null && !m_SuiteFace.Apply(m_Amount)) EndSuiteExpression();
             UpdateFacialLips(m_Amount);
+            ShapeVowel(m_Amount);
 
             if (MouthRenderer != null && m_ShapeIndex >= 0)
             {
@@ -285,6 +325,7 @@ namespace FarAwayHome.Gameplay
         {
             EndSuiteExpression();
             RestoreFacialLips();
+            ShapeVowel(0);
             if (MouthRenderer != null && m_ShapeIndex >= 0)
                 MouthRenderer.SetBlendShapeWeight(m_ShapeIndex, m_OriginalShapeWeight);
             if (Jaw != null && m_HasAppliedJaw && Quaternion.Angle(Jaw.localRotation, m_LastJawResult) < .05f)

@@ -19,23 +19,60 @@ namespace FarAwayHome.Gameplay
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
-        Material fur, skin, eye;
+        internal bool Perch;
+        internal static void Habitat(Transform parent,Vector3 position,bool roof)
+        {
+            var host=new GameObject(roof?"Rooftop roost":"Ridge road burrow");
+            host.transform.SetParent(parent,false);
+            host.transform.position=position;
+            var pack=host.AddComponent<DesertRatSpawner>();
+            pack.Perch=roof;
+            pack.Count=roof?2:3;
+            pack.Radius=roof?2.6f:6;
+            pack.Crows=roof?1:0;
+            pack.SpotDistance=0;
+            foreach(var other in All)
+                if(other && other!=pack && other.RatModel)
+                {
+                    pack.RatModel=other.RatModel;
+                    pack.RatScale=other.RatScale;
+                    pack.Caw=other.Caw;
+                    pack.Squeak=other.Squeak;
+                    break;
+                }
+        }
+
+        Material fur, skin, eye, black, beak;
+        void OnDestroy()
+        {
+            if(fur && fur.mainTexture) Destroy(fur.mainTexture);
+            foreach(var mat in new[]{fur,skin,eye,black,beak}) if(mat) Destroy(mat);
+        }
         internal PlayerCharacterController Player;
         internal float NextPackBite;
 
         IEnumerator Start()
         {
+            if(SpotDistance==0)
+            {
+                while(!Camera.main || (Camera.main.transform.position-transform.position).sqrMagnitude>145*145)
+                    yield return new WaitForSeconds(1.5f);
+            }
             fur = Paint(new Color(.34f, .27f, .2f));
             skin = Paint(new Color(.5f, .33f, .31f));
             fur.SetTexture("_BaseMap", FurTexture());
             eye = Paint(new Color(.09f, .01f, .01f));
             yield return new WaitForSeconds(1f); // let the terrain load
             for (int i = 0; i < Count; i++) Spawn();
-            var black = Paint(new Color(.015f, .015f, .022f));
+            black = Paint(new Color(.015f, .015f, .022f));
             black.SetFloat("_Smoothness", .45f);
-            var beak = Paint(new Color(.07f, .065f, .06f));
+            beak = Paint(new Color(.07f, .065f, .06f));
             for (int i = 0; i < Crows; i++)
-                new GameObject("Crow").AddComponent<DesertCrow>().Setup(this, black, beak);
+            {
+                var crow=new GameObject("Crow");
+                crow.transform.SetParent(transform,false);
+                crow.AddComponent<DesertCrow>().Setup(this, black, beak);
+            }
         }
 
         static Material Paint(Color color)
@@ -217,6 +254,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (dead) return;
+            if(home.SpotDistance==0 && home.Player && (home.Player.transform.position-transform.position).sqrMagnitude>110*110) return;
             if (!home.Player) home.Player = FindAnyObjectByType<PlayerCharacterController>();
             var player = home.Player;
             bool hunting = player && !player.IsDead
@@ -228,6 +266,8 @@ namespace FarAwayHome.Gameplay
             {
                 var offset = Random.insideUnitCircle * home.Radius;
                 goal = home.transform.position + new Vector3(offset.x, 0, offset.y);
+                if(Random.value<.65f)
+                    MeridianSphere.SeekScraps(home.transform.position,home.Radius,ref goal);
                 nextGoal = Time.time + Random.Range(2f, 6f);
             }
 

@@ -140,22 +140,26 @@ namespace FarAwayHome.Gameplay
             var population = FindAnyObjectByType<MarsUmaPopulation>();
             var women = new[]
             {
-                ResortHumanMotion.ClothedModel("Joy"), ResortHumanMotion.ClothedModel("Molly"),
-                ResortHumanMotion.ClothedModel("Diana"), ResortHumanMotion.ClothedModel("Adventurer 1"),
-                ResortHumanMotion.ClothedModel("Adventurer 2"), ResortHumanMotion.ClothedModel("Lili")
+                ResortHumanMotion.ClothedModel("Molly"), ResortHumanMotion.ClothedModel("Adventurer 3"),
+                ResortHumanMotion.ClothedModel("Gloria"), ResortHumanMotion.ClothedModel("Johannah"),
+                ResortHumanMotion.ClothedModel("Adventurer 2"), ResortHumanMotion.ClothedModel("Heidi"),
+                ResortHumanMotion.ClothedModel("Abena"), ResortHumanMotion.ClothedModel("Anne")
             };
             for(int i=0;i<1;i++) singers[i]=SpawnActor(leadSingerModel,
                 new Vector3(i==0?-3:3,.36f,0),Quaternion.Euler(0,180,0),i==0?"Vesper Vale":"Nova Sol",true,i,true);
+            var booked=new System.Collections.Generic.HashSet<GameObject>{leadSingerModel};
             int femaleIndex = 0;
             for(int i=0;i<AudienceCount;i++)
             {
                 bool female = i % 3 != 0;
-                var prefab = female ? women[femaleIndex++ % women.Length] :
+                if(i==4) continue;
+                var prefab = female ? (femaleIndex<women.Length ? women[femaleIndex++] : null) :
                     (MaleAudienceModel ? MaleAudienceModel : ResortHumanMotion.PopulationModel(population, false, i / 3));
-                if (!prefab) prefab = leadSingerModel;
+                if(!female && (!prefab || booked.Contains(prefab)))
+                    prefab=ResortHumanMotion.PopulationModel(population,false,i/3);
+                if(!prefab || HomeCompanionImports.ReservedForStory(prefab.name) || !booked.Add(prefab)) continue;
                 string label = prefab && (prefab.name == "Joy" || prefab.name == "Molly")
                     ? prefab.name : "Shore fan " + (i + 1).ToString("00");
-                if (i == 4) continue; // Shore fan 05 intentionally removed.
                 var actor=SpawnActor(prefab,new Vector3((i%4-1.5f)*2.1f,-.12f,-13.5f-(i/4)*2.8f),Quaternion.identity,
                     label,false,i,female);
                 if(actor)AudienceSpawned++;

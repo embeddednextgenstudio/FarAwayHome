@@ -9,7 +9,8 @@ namespace FarAwayHome.Gameplay
         public bool Seated,Exercise=true;
         internal bool Cardio, HandWeights, NormalizeHeight;
         internal bool Spectating, SpectatorCheering;
-        internal bool MarketGesture;
+        internal bool MarketGesture, CounterLean, Sweeping;
+        Transform broom, brush;
         internal Material EquipmentMaterial;
         internal AnimationClip ActivityClip;
         internal bool FloorExercise;
@@ -31,10 +32,11 @@ namespace FarAwayHome.Gameplay
         public float GroundingError {get;private set;}
         internal static GameObject ClothedModel(string label)
         {
+            if(HomeCompanionImports.ReservedForStory(label)) return null;
             var options = Resources.Load<HomeCompanionImports>("CompanionDesigner/Imported Options");
             if (!options || options.Characters == null) return null;
             foreach (var entry in options.Characters)
-                if (entry != null && HomeCompanionImports.IsCharacterAvailable(entry, false) && entry.Label == label && !entry.PreviewOnly && !entry.HologramOnly && !entry.Stationary)
+                if (entry != null && HomeCompanionImports.IsCharacterAvailable(entry, false) && entry.Label == label && !HomeCompanionImports.ReservedForStory(entry.ResourceName) && !entry.PreviewOnly && !entry.HologramOnly && !entry.Stationary)
                     return entry.Model ? entry.Model : string.IsNullOrEmpty(entry.ResourceName)
                         ? null : Resources.Load<GameObject>(entry.ResourceName);
             return null;
@@ -46,7 +48,7 @@ namespace FarAwayHome.Gameplay
             var matches = new System.Collections.Generic.List<GameObject>();
             foreach (var model in population.CharacterPrefabs)
             {
-                if (!model || HomeCompanionImports.RestrictedIdentity(model.name)) continue;
+                if (!model || HomeCompanionImports.ReservedForStory(model.name) || HomeCompanionImports.RestrictedIdentity(model.name)) continue;
                 var avatar = model.GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>(true);
                 string race = avatar ? avatar.activeRace.name : null;
                 if (!string.IsNullOrEmpty(race) &&
@@ -209,7 +211,8 @@ namespace FarAwayHome.Gameplay
                 }
                 if (MarketGesture)
                 {
-                    float gesture = Mathf.Pow(Mathf.Max(0, Mathf.Sin((Time.time + Phase) * .83f)), 4);
+                    float gesture = Mathf.Pow(Mathf.Max(0, Mathf.Sin((Time.time + Phase) * (.55f + .18f * Mathf.Cos(Phase)))), 4);
+                    if (name.Contains("Head Turn")) v = .17f * Mathf.Sin(Time.time*.57f + Phase);
                     if (name.Contains("Head Nod Down-Up")) v = .08f + .11f * gesture;
                     if (name.Contains("Spine Front-Back")) v = Seated ? .13f + .07f * cycle : .04f * cycle;
                     if (name.StartsWith("Right", System.StringComparison.Ordinal))
@@ -217,6 +220,21 @@ namespace FarAwayHome.Gameplay
                         if (name.Contains("Arm Front-Back")) v = .1f + .24f * gesture;
                         if (name.Contains("Forearm Stretch")) v = -.26f - .43f * gesture;
                     }
+                }
+                if(Sweeping)
+                {
+                    float stroke=Mathf.Sin(Time.time*3.1f+.35f*Mathf.Sin(Time.time));
+                    if(name.Contains("Spine Front-Back")) v=.23f+.04f*stroke;
+                    if(name.Contains("Spine Twist")) v=.18f*stroke;
+                    if(name.Contains("Head Nod Down-Up")) v=.26f;
+                    if(name.Contains("Right Arm Front-Back")) v=.32f+.17f*stroke;
+                    if(name.Contains("Right Forearm Stretch")) v=-.16f+.13f*stroke;
+                }
+                if(CounterLean)
+                {
+                    if(name.Contains("Spine Front-Back")) v=.29f+.035f*cycle;
+                    if(name.Contains("Arm Front-Back")) v=.34f+.055f*cycle;
+                    if(name.Contains("Forearm Stretch")) v=-.36f+.045f*cycle;
                 }
                 if(Exercise && !Seated && !Cardio && !HandWeights && name.Contains("Arm Front-Back")) v=.08f+cycle*.18f;
                 pose.muscles[i]=v;
@@ -245,9 +263,35 @@ namespace FarAwayHome.Gameplay
                         ? thigh.position + forward * (length * .48f) - Vector3.up * (length * .48f)
                         : thigh.position - Vector3.up * (length * .995f) + side * (offset * .25f);
                     leg.Reach(target, forward, true);
+                    var toe = animator.GetBoneTransform(i == 0 ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+                    if (toe && (toe.position - ankle.position).sqrMagnitude > .0001f)
+                    {
+                        var footDirection = forward + side * (i == 0 ? -.09f : .09f) - Vector3.up * .26f;
+                        ankle.rotation = Quaternion.FromToRotation(toe.position - ankle.position, footDirection) * ankle.rotation;
+                    }
                 }
                 if (!Seated)
                     transform.position += Vector3.up * (basePosition.y + .065f - Mathf.Min(leftFoot.position.y, rightFoot.position.y));
+                if(Sweeping)
+                {
+                    var grip=animator.GetBoneTransform(HumanBodyBones.RightHand);
+                    if(!grip) return;
+                    if(!broom)
+                    {
+                        broom=new GameObject("Broom shaft").transform;
+                        brush=new GameObject("Brush").transform;
+                        broom.SetParent(transform,false);
+                        brush.SetParent(transform,false);
+                        WeightPart(broom,Vector3.zero,new Vector3(.025f,1,.025f));
+                        WeightPart(brush,Vector3.zero,new Vector3(.43f,.09f,.1f));
+                    }
+                    float t=Time.time*3.1f+.35f*Mathf.Sin(Time.time);
+                    var tip=basePosition+forward*(.75f+.16f*Mathf.Cos(t))+side*(.18f+.36f*Mathf.Sin(t))+Vector3.up*.05f;
+                    var shaft=grip.position-tip;
+                    broom.SetPositionAndRotation(tip+shaft*.63f,Quaternion.FromToRotation(Vector3.up,shaft));
+                    broom.localScale=new Vector3(1,shaft.magnitude*1.26f,1);
+                    brush.SetPositionAndRotation(tip,baseRotation*Quaternion.Euler(0,20*Mathf.Sin(t),0));
+                }
             }
             else if(Seated&&hips)transform.position+=basePosition+Vector3.up*.08f-hips.position;
             else if(leftFoot&&rightFoot)

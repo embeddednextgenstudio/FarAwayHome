@@ -7,9 +7,8 @@ namespace FarAwayHome.Gameplay.Social
         public string Id, DisplayName;
         public bool Female;
         public SocialResidentActor Resident;
-        AudioSource dialogueVoice, reactionVoice;
+        AudioSource dialogueVoice;
         CompanionAudioLipSync lipSync;
-        float nextReaction;
 
         internal void Speak(string text, AudioClip clip, bool phone)
         {
@@ -31,18 +30,6 @@ namespace FarAwayHome.Gameplay.Social
             if (lipSync) lipSync.SetStoryVoice(dialogueVoice);
         }
 
-        internal void ReactToDamage()
-        {
-            if (Time.unscaledTime < nextReaction || !isActiveAndEnabled) return;
-            var camera = Camera.main;
-            if (!camera || (camera.transform.position - transform.position).sqrMagnitude > 24f * 24f) return;
-            var clip = NpcVoice.Line("reaction", Female);
-            if (!clip) return;
-            nextReaction = Time.unscaledTime + 2.5f;
-            if (!reactionVoice) reactionVoice = AddVoice("NPC pain reaction");
-            reactionVoice.PlayOneShot(clip, .64f);
-        }
-
         AudioSource AddVoice(string label)
         {
             var emitter = new GameObject(label);
@@ -62,7 +49,6 @@ namespace FarAwayHome.Gameplay.Social
         {
             if (lipSync && dialogueVoice) lipSync.ClearStoryVoice(dialogueVoice);
             if (dialogueVoice) dialogueVoice.Stop();
-            if (reactionVoice) reactionVoice.Stop();
         }
 
         public bool Available

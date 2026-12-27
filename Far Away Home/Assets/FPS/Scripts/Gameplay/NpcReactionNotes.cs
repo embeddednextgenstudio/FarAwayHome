@@ -26,6 +26,15 @@ namespace FarAwayHome.Gameplay
 
         static NpcReactionNotes active;
         static readonly Dictionary<string, AudioClip> voices = new();
+        static readonly HashSet<string> spokenReactions = new();
+        static float nextCrowdVoice;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCrowdVoices()
+        {
+            spokenReactions.Clear();
+            nextCrowdVoice = 0;
+        }
         readonly float[] cooldowns = new float[6];
         readonly Vector3[] alarmPoint = new Vector3[1];
         Transform speaker;
@@ -93,6 +102,7 @@ namespace FarAwayHome.Gameplay
             if (!witness) return;
             reaction.NoticeIncident(position);
             float spoken = PlayVoice(reaction, note.VoiceKey, .92f);
+            if (spoken <= 0) return;
             speaker = witness;
             line = FAHQuality.Civilian(label) + "  ·  " + note.Line;
             priority = note.Priority;
@@ -101,7 +111,8 @@ namespace FarAwayHome.Gameplay
 
         internal static float PlayVoice(CivilianMedicalResponse civilian, string key, float volume)
         {
-            if (!civilian || !Application.isPlaying) return 0f;
+            if (!civilian || !Application.isPlaying || Time.time < nextCrowdVoice ||
+                spokenReactions.Contains(key) || key == "hurt" || key == "cry") return 0f;
             bool female;
             if (civilian.TryGetComponent<SocialIdentity>(out var identity)) female = identity.Female;
             else
@@ -114,22 +125,18 @@ namespace FarAwayHome.Gameplay
                         race.IndexOf("female", System.StringComparison.OrdinalIgnoreCase) >= 0);
             }
             string path = key + (female ? "_f" : "_m");
-            if (key == "hurt")
-            {
-                string variant = path + "_" + Random.Range(1, 5);
-                if (!voices.TryGetValue(variant, out var effort))
-                {
-                    effort = Resources.Load<AudioClip>("NpcReactions/" + variant);
-                    if (effort) voices.Add(variant, effort);
-                }
-                if (effort) return civilian.PlayReactionClip(effort, volume, false);
-            }
             if (!voices.TryGetValue(path, out var clip))
             {
                 clip = Resources.Load<AudioClip>("NpcReactions/" + path);
                 if (clip) voices.Add(path, clip);
             }
-            return civilian.PlayReactionClip(clip, volume, key == "hurt");
+            float duration = civilian.PlayReactionClip(clip, volume, false);
+            if (duration > 0)
+            {
+                spokenReactions.Add(key);
+                nextCrowdVoice = Time.time + duration + 12f;
+            }
+            return duration;
         }
 
         void OnGUI()

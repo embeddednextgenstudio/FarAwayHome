@@ -178,6 +178,9 @@ namespace FarAwayHome.Gameplay
             for(int side=-1;side<=1;side+=2)
             {
                 Part(park,"Irrigated grass bed",PrimitiveType.Cube,new Vector3(side*5,.11f,-2),new Vector3(6.3f,.12f,10.7f),lawn);
+                var grove=park.GetComponent<AtlantisValley>();
+                if(!grove) grove=park.gameObject.AddComponent<AtlantisValley>();
+                if(!grove.PlantGarden(side))
                 for(int i=0;i<3;i++)
                 {
                     Vector3 point=new Vector3(side*(4.7f+i%2*1.45f),.16f,-5f+i*3.35f);

@@ -249,6 +249,29 @@ namespace FarAwayHome.Gameplay
             else agent.isStopped = !simulate;
         }
 
+        float nextRatScan;
+        void NoticeVermin()
+        {
+            if(inConversation || Time.time<dangerUntil || Time.time<nextRatScan) return;
+            nextRatScan=Time.time+.35f+.05f*(RandomOffset&7);
+            foreach(var rat in DesertRat.Alive)
+            {
+                if(!rat || !rat.isActiveAndEnabled) continue;
+                var away=transform.position-rat.transform.position;
+                if(Mathf.Abs(away.y)>1 || away.sqrMagnitude>5+(RandomOffset&7)) continue;
+                away.y=0;
+                if(away.sqrMagnitude>2 && Vector3.Dot(transform.forward,away)>0) continue;
+                if(Physics.Linecast(transform.position+Vector3.up*1.45f,rat.transform.position+Vector3.up*.24f,
+                    out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
+                    && !hit.transform.IsChildOf(rat.transform) && !hit.transform.IsChildOf(transform)) continue;
+                nextRatScan=Time.time+24+(RandomOffset&15);
+                if((RandomOffset&3)==0 && away.sqrMagnitude>2)
+                    transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(-away),35);
+                else AlertAndFlee(Quaternion.Euler(0,(RandomOffset%5)*12-24,0)*away.normalized);
+                return;
+            }
+        }
+
         void Update()
         {
             if(locomotion && locomotion.Traversing)return;
@@ -256,6 +279,7 @@ namespace FarAwayHome.Gameplay
             if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
             if (CivilianEvacuation.Tick(transform, agent, out _)) return;
             if (!simulate) return;
+            NoticeVermin();
             if (PrivateResidence.MoveOutside(transform, agent))
             {
                 walkingTo = null;

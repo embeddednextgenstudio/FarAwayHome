@@ -51,6 +51,7 @@ namespace FarAwayHome.Gameplay
             hungryAt = Time.time + Random.Range(3f, 6f);
             flapPhase = Random.Range(0f, 6f);
             NewGoal();
+            if(home.Perch) Perch();
         }
 
         static void Feather(Transform parent, Material material, Vector3 at, float yaw, float length, float width)
@@ -62,16 +63,39 @@ namespace FarAwayHome.Gameplay
             feather.localRotation = Quaternion.Euler(0, yaw, 0);
         }
 
+        float perchedUntil,returnAt;
+        bool landing;
+        void Perch()
+        {
+            transform.position=home.transform.position+Vector3.up*.17f;
+            transform.rotation=Quaternion.Euler(0,Random.Range(0,360),0);
+            perchedUntil=Time.time+Random.Range(12,28);
+            landing=false;
+            Fold();
+        }
+
         void NewGoal()
         {
             var all = DesertRatSpawner.All;
-            var area = all.Count > 0 ? all[Random.Range(0, all.Count)] : home;
+            var area = !home.Perch && all.Count > 0 ? all[Random.Range(0, all.Count)] : home;
             var offset = Random.insideUnitCircle * area.Radius;
             goal = area.transform.position + new Vector3(offset.x, Height + Random.Range(-2f, 2f), offset.y);
         }
 
         void Update()
         {
+            if(home.Perch && perchedUntil>0)
+            {
+                if(Time.time<perchedUntil && (!home.Player || (home.Player.transform.position-transform.position).sqrMagnitude>36))
+                {
+                    body.localRotation=Quaternion.Euler(6+6*Mathf.Sin(Time.time*2+flapPhase),0,0);
+                    return;
+                }
+                perchedUntil=0;
+                returnAt=Time.time+Random.Range(12,21);
+                goal=transform.position+Vector3.up*6+transform.forward*4;
+                hungryAt=Time.time+4;
+            }
             if (Time.time < eatUntil)
             {
                 // Standing over the rat and pecking.
@@ -82,7 +106,13 @@ namespace FarAwayHome.Gameplay
             }
             body.localRotation = Quaternion.identity;
 
-            if (!prey && Time.time > hungryAt && Time.time > nextScan)
+            if(home.Perch && !prey && Time.time>returnAt)
+            {
+                landing=true;
+                goal=home.transform.position+Vector3.up*.17f;
+                if((transform.position-goal).sqrMagnitude<.08f){Perch();return;}
+            }
+            if (!landing && !prey && Time.time > hungryAt && Time.time > nextScan)
             {
                 nextScan = Time.time + .5f;
                 float best = Detect;
@@ -106,7 +136,7 @@ namespace FarAwayHome.Gameplay
             var target = prey ? prey.transform.position + Vector3.up * .2f : goal;
             var to = target - transform.position;
             float speed = prey ? 9f : 5f;
-            if (to.magnitude < (prey ? .5f : 1.5f))
+            if (!landing && to.magnitude < (prey ? .5f : 1.5f))
             {
                 if (prey)
                 {
@@ -121,7 +151,7 @@ namespace FarAwayHome.Gameplay
             }
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(to), (prey ? 360f : 120f) * Time.deltaTime);
-            var move = prey ? to.normalized : transform.forward;
+            var move = landing || prey ? to.normalized : transform.forward;
             transform.position += move * Mathf.Min(speed * Time.deltaTime, to.magnitude);
             Wings(prey ? 20f : Mathf.Sin(Time.time * 11f + flapPhase) * 38f);
         }

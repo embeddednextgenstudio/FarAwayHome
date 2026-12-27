@@ -178,7 +178,7 @@ namespace FarAwayHome.Gameplay
             StopAtCarBody();
 
             bool wasHit = m_Health.CurrentHealth < m_LastHealth;
-            if (wasHit) PlayRandom(HitVoiceClips);
+
             m_LastHealth = m_Health.CurrentHealth;
 
             bool hadTarget = m_CurrentTarget != null;

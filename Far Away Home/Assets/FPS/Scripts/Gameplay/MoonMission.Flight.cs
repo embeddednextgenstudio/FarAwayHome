@@ -24,7 +24,7 @@ namespace FarAwayHome.Gameplay
         int flightWeaponSlot;
         float flightCameraFar;
         float flightCameraNear, flightCameraFov;
-        float shipHull, shipYaw, shipPitch, nextLaser, flightClock;
+        float shipHull, shipYaw, shipPitch, nextLaser, flightClock, lunarBank;
         float cinematicTime;
         bool flightIntro, flightLanding;
         Vector3 cinematicStart;
@@ -117,7 +117,7 @@ namespace FarAwayHome.Gameplay
             wingKai = Fighter("Kai · wingmate", new Vector3(7,0,-6), steel);
             wingMaxime = Fighter("Maxime · wingmate", new Vector3(-7,0,-6), steel);
             flightPosition = FlightOrigin;
-            shipYaw = shipPitch = flightClock = nextLaser = 0f;
+            shipYaw = shipPitch = flightClock = nextLaser = lunarBank = 0f;
             shipHull = 150f;
             beacon = BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
             if (phase == Phase.Patrol)
@@ -244,9 +244,17 @@ namespace FarAwayHome.Gameplay
                 shipPitch = heading.eulerAngles.x > 180f ? heading.eulerAngles.x-360f : heading.eulerAngles.x;
             }
             flightClock += Time.deltaTime;
-            ship.SetPositionAndRotation(flightPosition, facing);
-            wingKai.SetPositionAndRotation(flightPosition+facing*new Vector3(8,0,-7), facing);
-            wingMaxime.SetPositionAndRotation(flightPosition+facing*new Vector3(-8,0,-7), facing);
+            lunarBank=Mathf.Lerp(lunarBank,-Mathf.Clamp(steer.x,-1,1)*24,1-Mathf.Exp(-7*Time.deltaTime));
+            var attitude=facing*Quaternion.AngleAxis(lunarBank,Vector3.forward);
+            ship.SetPositionAndRotation(flightPosition, attitude);
+            float follow=1-Mathf.Exp(-6*Time.deltaTime);
+            void Formation(Transform wing,float flank)
+            {
+                var station=flightPosition+facing*new Vector3(flank*8,.42f*Mathf.Sin(flightClock*1.35f+flank),-7);
+                wing.SetPositionAndRotation(Vector3.Lerp(wing.position,station,follow),Quaternion.Slerp(wing.rotation,attitude,follow));
+            }
+            Formation(wingKai,1);
+            Formation(wingMaxime,-1);
             foreach (var enemy in interceptors)
             {
                 if (!enemy.craft) continue;
@@ -354,7 +362,7 @@ namespace FarAwayHome.Gameplay
         {
             // Do not strand an approach when the gameplay clock is slowed.
             if (Time.timeScale<=0 && !skip) return;
-            cinematicTime += Mathf.Min(.15f,Time.unscaledDeltaTime);
+            cinematicTime += Time.unscaledDeltaTime;
             float duration = flightLanding ? 6.8f : pursuit ? 3f : 4.5f;
             float t = skip ? 1f : Mathf.Clamp01(cinematicTime/duration);
             float eased = Mathf.SmoothStep(0f,1f,t);

@@ -1,3 +1,5 @@
+Before adding or changing characters, dialogue, population, or street activities, read [NPC casting and performance rules](NPC_CASTING.md). Check the whole scene for repeated identities.
+
 <!-- BEGIN CONVAI UNITY SDK -->
 For Convai scene setup, configuration, or diagnosis, use the installed `convai-unity-sdk` skill, then only references relevant to the task.
 Use Unity MCP for generic Editor operations and Convai tools for SDK scene configuration and diagnosis; inspect targets and use returned instance IDs. Repository code and documentation work can use file and shell tools without an Editor inspection.

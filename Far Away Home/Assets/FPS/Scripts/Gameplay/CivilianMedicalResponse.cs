@@ -20,7 +20,7 @@ namespace FarAwayHome.Gameplay
         readonly List<Vector3> supportVertices = new();
         readonly Vector3[] surfaceContacts = new Vector3[5];
         Vector3 floorAnchor;
-        float poseAt, lastFallBlend = -1f, hitAt = -10f, nextHurtVoice, nextHitVolumeFit;
+        float poseAt, lastFallBlend = -1f, hitAt = -10f, nextHitVolumeFit;
         bool hasFloor;
         CapsuleCollider hitVolume;
         AudioSource reactionVoice;
@@ -303,11 +303,6 @@ namespace FarAwayHome.Gameplay
 
         void ReactToHit()
         {
-            if (Time.time >= nextHurtVoice)
-            {
-                nextHurtVoice = Time.time + Random.Range(5f, 9f);
-                NpcReactionNotes.PlayVoice(this, "hurt", .91f);
-            }
             if (Time.time < hitAt + .15f) return;
             var animator = GetComponentInChildren<Animator>();
             if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman) return;

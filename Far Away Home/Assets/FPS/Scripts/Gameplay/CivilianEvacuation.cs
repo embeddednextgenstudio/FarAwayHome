@@ -11,15 +11,13 @@ namespace FarAwayHome.Gameplay
         const float RunningSpeed = 4.5f;
         static readonly Dictionary<Transform, Escape> Active = new();
         static readonly List<Transform> Expired = new();
-        static float nextCry;
         static readonly float[] ExitAngles = { 0f, -32f, 32f, -67f, 67f, -100f, 100f };
 
         sealed class Escape
         {
             public Vector3 threat, destination;
             public float expires, nextRoute, originalSpeed;
-            public bool hasDestination, destinationHasCover, hiding, changedSpeed, cried;
-            public float cryAt;
+            public bool hasDestination, destinationHasCover, hiding, changedSpeed;
             public NavMeshAgent agent;
             public readonly NavMeshPath path = new();
         }
@@ -29,7 +27,6 @@ namespace FarAwayHome.Gameplay
         {
             Active.Clear();
             Expired.Clear();
-            nextCry = 0f;
         }
 
         internal static void RaiseAlarm(IReadOnlyList<Vector3> threats, float radius, float duration = 30f)
@@ -76,7 +73,7 @@ namespace FarAwayHome.Gameplay
                 if (!inRange) return;
                 if (!Active.TryGetValue(actor.transform, out var state))
                 {
-                    Active[actor.transform] = state = new Escape { cryAt = Time.time + Random.Range(.035f,.75f) };
+                    Active[actor.transform] = state = new Escape();
                 }
                 state.threat = threat;
                 state.expires = Mathf.Max(state.expires, Time.time + duration);
@@ -103,17 +100,6 @@ namespace FarAwayHome.Gameplay
                 return false;
             }
 
-            if (!state.cried && Time.time >= state.cryAt && Time.time >= nextCry)
-            {
-                var view = Camera.main;
-                if (view && (view.transform.position - actor.position).sqrMagnitude < 40f * 40f)
-                {
-                    if (actor.TryGetComponent<CivilianMedicalResponse>(out var civilian))
-                        NpcReactionNotes.PlayVoice(civilian, "cry", .8f);
-                    nextCry = Time.time + 1.2f;
-                    state.cried = true;
-                }
-            }
 
             if (onNav && !state.changedSpeed)
             {

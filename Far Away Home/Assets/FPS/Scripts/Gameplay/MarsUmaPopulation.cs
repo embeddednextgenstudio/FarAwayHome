@@ -50,7 +50,7 @@ namespace FarAwayHome.Gameplay
             }
             var available = new List<GameObject>();
             foreach (GameObject prefab in CharacterPrefabs)
-                if (prefab != null) available.Add(prefab);
+                if (prefab && !HomeCompanionImports.ReservedForStory(prefab.name) && !available.Contains(prefab)) available.Add(prefab);
             if (available.Count == 0) yield break;
 
             if (EnableStreaming || gameObject.scene.name == "Main_Scene")

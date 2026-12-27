@@ -116,7 +116,7 @@ namespace FarAwayHome.Gameplay
                 if (fallback)
                 {
                     if (!stand.isHumanMotion) stand = fallback.Idle;
-                    if (!stride.isHumanMotion) stride = fallback.Run ? fallback.Run : fallback.Walk;
+                    if (!stride.isHumanMotion) stride = fallback.Walk ? fallback.Walk : fallback.Run;
                 }
                 // Generic bone-position curves cannot be retargeted to another human skeleton.
                 if (!stand || !stride || !stand.isHumanMotion || !stride.isHumanMotion) return;
@@ -164,25 +164,28 @@ namespace FarAwayHome.Gameplay
 
         internal void Hold() => SetLocomotion(0f);
 
+        float gait;
         void Update()
         {
             if (!graph.IsValid()) return;
-            weight = Mathf.MoveTowards(weight, motion > .05f ? 1f : 0f, Time.deltaTime * 5f);
+            gait=Mathf.Lerp(gait,motion,1f-Mathf.Exp(-14f*Time.deltaTime));
+            weight = Mathf.MoveTowards(weight, Mathf.SmoothStep(0,1,Mathf.InverseLerp(.025f,.48f,gait)), Time.deltaTime * 6f);
             mixer.SetInputWeight(0, 1f - weight);
-            float sprintWeight = run.IsValid() ? Mathf.InverseLerp(2.5f, 4.2f, motion) * weight : 0f;
+            float sprintWeight = run.IsValid() ? Mathf.InverseLerp(2.5f, 4.2f, gait) * weight : 0f;
             mixer.SetInputWeight(1, weight - sprintWeight);
             if (run.IsValid())
             {
                 mixer.SetInputWeight(2, sprintWeight);
+                run.SetSpeed(Mathf.Clamp(gait/4.2f,.74f,1.42f));
                 Loop(run);
             }
             Loop(idle);
-            walk.SetSpeed(Mathf.Clamp(motion/1.6f,.45f,1.65f));
+            walk.SetSpeed(Mathf.Clamp(gait/1.6f,.28f,1.65f));
             Loop(walk);
-            if (!speaker || weight < .55f) { footstepTimer = .1f; return; }
+            if (!speaker || motion<.1f || weight < .55f) { footstepTimer = .1f; return; }
             footstepTimer -= Time.deltaTime;
             if (footstepTimer > 0f) return;
-            footstepTimer = Mathf.Clamp(.76f / motion, .29f, .85f);
+            footstepTimer = Mathf.Clamp(.76f / Mathf.Max(.1f,gait), .29f, .85f);
             speaker.pitch = Random.Range(.88f, 1.04f);
             speaker.PlayOneShot(footstep, FootstepVolume);
         }

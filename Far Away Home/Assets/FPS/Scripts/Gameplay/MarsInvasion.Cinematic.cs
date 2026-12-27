@@ -78,6 +78,8 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform surfaceCombatAudio;
+        readonly System.Collections.Generic.List<AudioSource> combatChannels=new(24);
+        Transform combatBus;
 
         void StopSurfaceCombatAudio()
         {
@@ -91,7 +93,27 @@ namespace FarAwayHome.Gameplay
             float surfaceRange = 0f)
         {
             if (!clip || (surfaceRange > 0f && SuppressSurfaceWeather)) return;
-            var source = new GameObject("Invasion audio");
+            if(!combatBus)
+            {
+                combatBus=new GameObject("Mission effects").transform;
+                combatBus.SetParent(transform,false);
+            }
+            AudioSource audio=null;
+            for(int i=combatChannels.Count-1;i>=0;i--)
+            {
+                var channel=combatChannels[i];
+                if(!channel){combatChannels.RemoveAt(i);continue;}
+                if(!channel.isPlaying && channel.gameObject.activeInHierarchy){audio=channel;break;}
+            }
+            if(!audio)
+            {
+                if(combatChannels.Count>=24 && spatialBlend>0) return;
+                if(combatChannels.Count>=28) return;
+                audio=new GameObject("Invasion audio").AddComponent<AudioSource>();
+                audio.playOnAwake=false;
+                combatChannels.Add(audio);
+            }
+            var source=audio.gameObject;
             if (surfaceRange > 0f)
             {
                 if (!surfaceCombatAudio)
@@ -102,14 +124,15 @@ namespace FarAwayHome.Gameplay
                 source.transform.SetParent(surfaceCombatAudio, false);
             }
             source.transform.position = position;
-            var audio = source.AddComponent<AudioSource>();
+            if(surfaceRange<=0f) source.transform.SetParent(combatBus,true);
             audio.spatialBlend = surfaceRange > 0f ? 1f : spatialBlend;
             audio.minDistance = surfaceRange > 100f ? 16f : 5f;
             audio.maxDistance = surfaceRange > 0f ? surfaceRange : 75f;
-            if (surfaceRange > 0f) audio.rolloffMode = AudioRolloffMode.Linear;
+            audio.rolloffMode = surfaceRange>0f ? AudioRolloffMode.Linear : AudioRolloffMode.Logarithmic;
+            audio.dopplerLevel=0;
             audio.pitch = pitch;
             audio.PlayOneShot(clip, volume);
-            Destroy(source, clip.length / pitch + .2f);
+
         }
 
         void PrepareLanding()

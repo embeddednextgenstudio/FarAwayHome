@@ -66,7 +66,9 @@ namespace FarAwayHome.Gameplay
             if (!budget) previous=QualitySettings.renderPipeline;
             var config=FAHQuality.Current;
             bool high=FAHQuality.Level>=FAHQuality.Tier.High && SystemInfo.supportsComputeShaders;
-            var source=high ? config.clusteredPipeline : config.economyPipeline;
+            // Avoid Forward's per-renderer light swaps on busy streets.
+            bool clustered=FAHQuality.Level>=FAHQuality.Tier.Medium && SystemInfo.supportsComputeShaders && config.clusteredPipeline;
+            var source=clustered ? config.clusteredPipeline : config.economyPipeline;
             if(!source) source=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if(!source)return;
             var old=budget;

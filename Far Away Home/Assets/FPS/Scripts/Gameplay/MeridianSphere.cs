@@ -6,7 +6,7 @@ using Unity.FPS.Gameplay;
 namespace FarAwayHome.Gameplay
 {
     [DisallowMultipleComponent]
-    public sealed class MeridianSphere : MonoBehaviour
+    public sealed partial class MeridianSphere : MonoBehaviour
     {
         static readonly string[] Levels = { "Food court", "Fashion", "Print gallery" };
         static readonly string[] Entrances = { "East", "West", "North", "South" };
@@ -26,6 +26,7 @@ namespace FarAwayHome.Gameplay
             if (input)
             {
                 if (SelectingFloor()) ReadDestination();
+                UpdateDoors();
                 return;
             }
             player = FieldTerminal.Instance ? FieldTerminal.Instance.Player : FindAnyObjectByType<PlayerCharacterController>();
@@ -49,18 +50,21 @@ namespace FarAwayHome.Gameplay
                 input.RegisterContextInteraction(this, cabin.Find(Levels[i]), "Ride to " + Levels[i],
                     3.4f, 66, () => Ready && current != level && InsideCabin(), () => Ride(level), true, true);
             }
+            BuildMarket();
             foreach (var side in Entrances)
             {
                 var street = transform.Find("Street/" + side);
                 var lobby = transform.Find("Food court/" + side);
                 if (!street || !lobby) continue;
+                AddDoor(street, lobby);
+                AddDoor(lobby, street);
                 input.RegisterContextInteraction(this, street.Find("Door"), "Enter Longwave Mall · " + side,
-                    3.3f, 72, () => Ready, () => Transfer(lobby.Find("Arrival")), false, true);
+                    3.3f, 72, () => Ready, () => BeginCrossing(lobby.Find("Arrival")), false, true);
                 input.RegisterContextInteraction(this, lobby.Find("Door"), "Exit to " + side + " street",
-                    3.3f, 72, () => Ready, () => Transfer(street.Find("Arrival")), false, true);
+                    3.3f, 72, () => Ready, () => BeginCrossing(street.Find("Arrival")), false, true);
             }
             Register("Food court/Noodle bar", "Noodle bowl · 12 credits", () => Meal(12));
-            Register("Food court/Market grill", "Grilled vegetables · 12 credits", () => Meal(12));
+            Register("Food court/Market grill", "Grilled steak · 12 credits", () => Meal(12));
             Register("Food court/Juice bar", "Fresh juice · 4 credits", Juice);
             Register("Fashion/Cut and Weave", "Browse clothing", () => FieldTerminal.Instance?.OpenCommerceBrowser(atCounter: true));
             Register("Fashion/Field outfitter", "Field jacket · 38 credits or switch owned outfit",
@@ -97,6 +101,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            ReleaseMarket();
             if (input && input.LiftFloorSelectionActive == SelectingFloor)
                 input.LiftFloorSelectionActive = null;
         }
@@ -181,6 +186,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
+            if(shade>0){var c=GUI.color;GUI.color=new Color(0,0,0,shade);GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=c;return;}
             if (SelectingFloor())
             {
                 var pad = Gamepad.current != null && Keyboard.current == null;
