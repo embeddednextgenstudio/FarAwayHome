@@ -13,6 +13,11 @@ namespace FarAwayHome.Gameplay
         public float RatHealth = 25f, RespawnSeconds = 45f, RatScale = 1f;
         public GameObject RatModel; // optional imported rat model, facing +Z, feet at zero
         public AudioClip Squeak;
+        public int Crows = 2;
+        public AudioClip Caw;
+        internal static readonly System.Collections.Generic.List<DesertRatSpawner> All = new();
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
 
         Material fur, skin, eye;
         internal PlayerCharacterController Player;
@@ -26,6 +31,11 @@ namespace FarAwayHome.Gameplay
             eye = Paint(new Color(.09f, .01f, .01f));
             yield return new WaitForSeconds(1f); // let the terrain load
             for (int i = 0; i < Count; i++) Spawn();
+            var black = Paint(new Color(.015f, .015f, .022f));
+            black.SetFloat("_Smoothness", .45f);
+            var beak = Paint(new Color(.07f, .065f, .06f));
+            for (int i = 0; i < Crows; i++)
+                new GameObject("Crow").AddComponent<DesertCrow>().Setup(this, black, beak);
         }
 
         static Material Paint(Color color)
@@ -49,13 +59,15 @@ namespace FarAwayHome.Gameplay
             return t;
         }
 
-        internal void Spawn()
+        internal void Spawn(Vector3? diedAt = null)
         {
-            for (int attempt = 0; attempt < 20; attempt++)
+            for (int attempt = 0; attempt < 40; attempt++)
             {
                 var offset = Random.insideUnitCircle * Radius;
                 var from = transform.position + new Vector3(offset.x, 3f, offset.y); // low start avoids roofs
                 if (!Ground(from, 12f, out var point)) continue;
+                if (Mathf.Abs(point.y - transform.position.y) > 1.2f) continue; // no ledges or canopies
+                if (diedAt.HasValue && Vector3.Distance(point, diedAt.Value) < Radius * .6f) continue;
                 if (Player && Vector3.Distance(point, Player.transform.position) < 10f) continue;
 
                 var rat = new GameObject("Desert rat");
@@ -91,6 +103,8 @@ namespace FarAwayHome.Gameplay
 
     public sealed class DesertRat : MonoBehaviour
     {
+        internal static readonly System.Collections.Generic.List<DesertRat> Alive = new();
+        internal DesertCrow Hunter;
         DesertRatSpawner home;
         Health health;
         Transform body;
@@ -102,6 +116,7 @@ namespace FarAwayHome.Gameplay
         internal void Setup(DesertRatSpawner spawner, Material fur, Material skin, Material eye)
         {
             home = spawner;
+            Alive.Add(this);
             goal = transform.position;
             body = new GameObject("Body").transform;
             body.SetParent(transform, false);
@@ -115,7 +130,7 @@ namespace FarAwayHome.Gameplay
         }
 
         // Each ring is (z, centre height, half width, half height).
-        static Transform Loft(Transform parent, Material material, params Vector4[] rings)
+        internal static Transform Loft(Transform parent, Material material, params Vector4[] rings)
         {
             const int sides = 18;
             var v = new Vector3[rings.Length * (sides + 1)];
@@ -195,6 +210,10 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal void Eaten() => health.Kill();
+
+        void OnDestroy() => Alive.Remove(this);
+
         void Update()
         {
             if (dead) return;
@@ -266,6 +285,7 @@ namespace FarAwayHome.Gameplay
         void Die()
         {
             dead = true;
+            Alive.Remove(this);
             GetComponent<Collider>().enabled = false;
             body.localRotation = Quaternion.Euler(0, 0, 180);
             body.localPosition = Vector3.up * (.38f * home.RatScale);
@@ -276,8 +296,9 @@ namespace FarAwayHome.Gameplay
         IEnumerator Replace()
         {
             var spawner = home;
+            var diedAt = transform.position;
             yield return new WaitForSeconds(spawner.RespawnSeconds);
-            spawner.Spawn();
+            spawner.Spawn(diedAt);
         }
     }
 }
