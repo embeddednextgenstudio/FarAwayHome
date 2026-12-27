@@ -137,9 +137,10 @@ namespace FarAwayHome.Gameplay
             strip = Finish("Amber running lights", new Color(1,.66f,.28f), .1f,.5f);
             strip.EnableKeyword("_EMISSION");
             strip.SetColor("_EmissionColor", new Color(1,.42f,.11f)*1.6f);
-            charred = Finish("Seared beef",new Color(.31f,.095f,.04f),0,.38f);
-            pork = Finish("Roast pork",new Color(.69f,.31f,.14f),0,.49f);
-            fishSkin = Finish("Silver bream",new Color(.47f,.56f,.54f),.34f,.47f);
+            BuildGrillMaterials();
+            // Load the flame shader first so the food court grill gets it too.
+            var shader=Resources.Load<Shader>("GrillHeat");
+            if(shader && shader.isSupported){fire=new Material(shader);finishes.Add(fire);}
             var wood = Finish("Oiled walnut",new Color(.29f,.126f,.065f),0,.46f);
             foreach (Transform booth in transform.Find("Food court"))
                 if (booth.name=="Dining booth")
@@ -147,8 +148,6 @@ namespace FarAwayHome.Gameplay
             BuildGrill(transform.Find("Food court/Market grill"),new Vector3(-.74f,1.16f,-.21f));
             StartCoroutine(BeachMarkets());
             DressStreets();
-            var shader=Resources.Load<Shader>("GrillHeat");
-            if(shader && shader.isSupported){fire=new Material(shader);finishes.Add(fire);}
             if (transform.parent)
             {
                 foreach (var name in new[]{"LONGWAVE CLINIC","Street canopy","Canopy light","Sign face"})
@@ -249,18 +248,15 @@ namespace FarAwayHome.Gameplay
         void BuildGrill(Transform parent,Vector3 origin,int menu=-1)
         {
             Part(parent,"Firebox",origin+Vector3.up*.1f,new Vector3(1.55f,.2f,.56f),steel);
-            var embers=Finish("Charcoal",new Color(.18f,.035f,.009f),0,.12f);
-            embers.EnableKeyword("_EMISSION");
-            embers.SetColor("_EmissionColor",new Color(.8f,.065f,.003f));
-            Part(parent,"Coals",origin+Vector3.up*.21f,new Vector3(1.46f,.04f,.47f),embers);
+            AddCoals(parent,origin);
             for(int i=-8;i<=8;i++)
                 Part(parent,"Grate",origin+new Vector3(i*.088f,.27f,0),new Vector3(.027f,.033f,.54f),steel);
             if(fire)
             {
                 for(int row=-1;row<=1;row++)
                 {
-                    var sheet=Part(parent,"Flame front",origin+new Vector3(0,.51f,row*.154f),
-                        new Vector3(1.42f,.6f,1),fire,PrimitiveType.Quad);
+                    var sheet=Part(parent,"Flame front",origin+new Vector3(0,.34f,row*.154f),
+                        new Vector3(1.42f,.26f,1),fire,PrimitiveType.Quad);
                     sheet.localRotation=Quaternion.Euler(row*10,0,0);
                     sheet.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
@@ -277,22 +273,22 @@ namespace FarAwayHome.Gameplay
                     particles.Play();
                 }
             }
-            for(int i=0;menu!=0 && i<2;i++)
+            if(menu==0)
+                for(int i=0;i<5;i++) AddFood(parent,origin,FoodKind.Fish,-.5f+i*.25f,0,i+1);
+            else if(menu==1)
             {
-                var pos=origin+new Vector3(-.53f+i*.42f,.321f,0);
-                Part(parent,i==0?"Steak":"Pork chop",pos,new Vector3(.36f,.104f,.4f),i==0?charred:pork,PrimitiveType.Sphere);
-                for(int j=-2;j<=2;j++)
-                    Part(parent,"Sear",pos+new Vector3(j*.05f,.05f-j*j*.002f,0),new Vector3(.014f,.007f,.21f),steel);
+                for(int i=0;i<4;i++) AddFood(parent,origin,FoodKind.Steak,-.48f+i*.32f,-.11f,i+3);
+                for(int i=0;i<4;i++) AddFood(parent,origin,FoodKind.Pork,-.46f+i*.32f,.13f,i+11);
             }
-            if (menu==1 || !fishPrefab) return;
-            var fish=Instantiate(fishPrefab,parent,false);
-            fish.transform.localPosition=origin+new Vector3(menu==0?0:.42f,.34f,0);
-            fish.transform.localRotation=Quaternion.Euler(0,90,90);
-            var skin=fish.GetComponentInChildren<Renderer>();
-            if (!skin || skin.bounds.size.magnitude<.001f) return;
-            skin.sharedMaterial=fishSkin;
-            fish.transform.localScale*=.55f/skin.bounds.size.magnitude;
-            fish.transform.position+=parent.TransformPoint(origin+new Vector3(menu==0?0:.42f,.35f,0))-skin.bounds.center;
+            else
+            {
+                AddFood(parent,origin,FoodKind.Steak,-.52f,0,3);
+                AddFood(parent,origin,FoodKind.Pork,-.19f,0,8);
+                AddFood(parent,origin,FoodKind.Fish,.16f,0,2);
+                AddFood(parent,origin,FoodKind.Fish,.43f,0,4);
+            }
+            AddSmoke(parent,origin);
+            AddFireLight(parent,origin);
         }
 
         void AddDoor(Transform frame, Transform destination)
@@ -365,6 +361,7 @@ namespace FarAwayHome.Gameplay
         {
             foodWaste.RemoveAll(t=>!t || t.IsChildOf(transform));
             foreach(var material in finishes) Destroy(material);
+            ReleaseGrillAssets();
         }
     }
 }
