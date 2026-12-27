@@ -151,7 +151,9 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     {
         if(Time.unscaledTime<next)return;
         next=Time.unscaledTime+.15f;
-        view=Camera.main;
+        bool combat=FarAwayHome.Gameplay.FAHFrameMeter.CombatVisibility;
+        view=FarAwayHome.Gameplay.FAHFrameMeter.MissionCamera;
+        if(!view)view=Camera.main;
         if(!view || !view.isActiveAndEnabled)
             foreach(var camera in Camera.allCameras)if(camera && camera.isActiveAndEnabled && !camera.targetTexture && camera.name!="WeaponCamera" && (!view || !view.isActiveAndEnabled || camera.depth>view.depth))view=camera;
         if(!view)return;
@@ -161,9 +163,14 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         if(Interiors!=null)foreach(var interior in Interiors)if(interior&&interior.bounds.Contains(at)){inside=true;break;}
         foreach(var cell in cells)
         {
-            var delta=cell.Center-at;delta.y=0;
+            var delta=cell.Center-at;
+            if(!combat)delta.y=0;
             float distance=cell.Skyline?Mathf.Max(SkylineDistance,view.farClipPlane):(inside?55:DetailDistance);
-            bool hidden=CullStaticGeometry && delta.sqrMagnitude>(distance+23)*(distance+23);
+            if(combat && !cell.Skyline)distance=Mathf.Min(distance,75f);
+            // Keep the skyline, but discard whole cells beyond the view volume in orbit.
+            if(combat && cell.Skyline)distance=Mathf.Min(distance,view.farClipPlane*1.75f+64);
+            float edge=distance+28+(cell.Hidden?0:12);
+            bool hidden=(CullStaticGeometry || combat) && delta.sqrMagnitude>edge*edge;
             if(hidden==cell.Hidden)continue;
             cell.Hidden=hidden;
             foreach(var renderer in cell.Renderers)

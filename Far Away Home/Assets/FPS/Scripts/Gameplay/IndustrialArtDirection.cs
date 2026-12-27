@@ -160,6 +160,21 @@ namespace FarAwayHome.Gameplay
             if (!volume.enabled) RestoreCameras();
         }
 
+        readonly Dictionary<UniversalAdditionalLightData,int> originalShadowTiers = new();
+        void BudgetLocalShadows()
+        {
+            // A point light needs six atlas tiles. Fixed 256px tiles fit two points
+            // and four spots without the atlas changing resolution as the view rotates.
+            foreach (var lamp in FindObjectsByType<Light>())
+            {
+                if (lamp.shadows == LightShadows.None || lamp.type == LightType.Directional) continue;
+                var data = lamp.GetUniversalAdditionalLightData();
+                if (originalShadowTiers.ContainsKey(data)) continue;
+                originalShadowTiers.Add(data,data.additionalLightsShadowResolutionTier);
+                data.additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+            }
+        }
+
         void LateUpdate()
         {
             ApplyBudget();
@@ -184,6 +199,7 @@ namespace FarAwayHome.Gameplay
             if (Time.unscaledTime >= nextWeatherScan)
             {
                 nextWeatherScan = Time.unscaledTime + 2f;
+                BudgetLocalShadows();
                 if (!mars) mars = FindAnyObjectByType<MarsDayNightWeather>();
                 if (!earth) earth = FindAnyObjectByType<EarthDistrict>();
             }
@@ -230,6 +246,9 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (Application.isPlaying)
+                foreach (var entry in originalShadowTiers)
+                    if (entry.Key) entry.Key.additionalLightsShadowResolutionTier = entry.Value;
             SceneManager.activeSceneChanged -= SceneChanged;
             if (budget && QualitySettings.renderPipeline==budget) QualitySettings.renderPipeline=previous;
             if (budget && !InvasionGraphicsBudget.Reduced) Destroy(budget);

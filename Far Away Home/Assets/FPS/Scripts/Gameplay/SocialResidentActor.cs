@@ -152,6 +152,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void Update()
         {
+            if (FarAwayHome.Gameplay.MarsInvasion.RemoteBattle) return;
             if(CityStreet.Hopping(transform))return;
             if(Time.frameCount>=applyAfterFrame)
             {
@@ -207,6 +208,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void LateUpdate()
         {
+            if (FarAwayHome.Gameplay.MarsInvasion.RemoteBattle) return;
             // Some reused clips key the avatar root's local Y. Navigation owns the wrapper;
             // keep those animation curves from lifting the rendered body off the floor.
             if(visual)visual.transform.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);

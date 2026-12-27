@@ -101,13 +101,10 @@ namespace FarAwayHome.Gameplay
             gunmetal.SetFloat("_Metallic", 0.65f);
             gunmetal.SetFloat("_Smoothness", 0.5f);
 
-            var report = new StringBuilder("Skybreaker renderers and materials:\n");
             foreach (var renderer in weapon.WeaponRoot.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer is not MeshRenderer && renderer is not SkinnedMeshRenderer) continue;
                 var materials = renderer.sharedMaterials;
-                foreach (var m in materials)
-                    if (m) report.AppendLine($"{renderer.name} | {m.name} | {m.shader.name}");
 
                 string n = renderer.name;
                 bool hull = n == "Secondary_Weapon" || n == "Mesh_Weapon_Secondary" || n == "Secondary_Weapon_Disc_Frame";
@@ -120,7 +117,6 @@ namespace FarAwayHome.Gameplay
                 renderer.sharedMaterials = materials;
                 hulls.Add(renderer);
             }
-            Debug.Log(report.ToString(), this);
         }
 
         // How far the launcher sticks out past the muzzle point, so the rings sit in front of it.

@@ -47,7 +47,7 @@ namespace FarAwayHome.Gameplay
             public float life;
             public Action<float> step;
             float age;
-            void Update()
+            void LateUpdate()
             {
                 age += Time.deltaTime;
                 if (age >= life) { Destroy(gameObject); return; }
@@ -74,7 +74,9 @@ namespace FarAwayHome.Gameplay
             glow = new GameObject("Muzzle light").AddComponent<Light>();
             glow.transform.SetParent(anchor, false);
             glow.type = LightType.Point;
-            glow.range = 6f;
+            glow.shadows = LightShadows.None;
+            glow.enabled = false;
+            glow.range = 3.5f;
             glow.intensity = 0f;
 
             weapon.OnInstantShotResolved += OnResolved;
@@ -135,26 +137,22 @@ namespace FarAwayHome.Gameplay
             go.name = name;
             go.layer = layer;
             if (parent) go.transform.SetParent(parent, false);
-            var filter = go.GetComponent<MeshFilter>();
-            var mesh = filter.mesh;
-            mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
             renderer = go.GetComponent<Renderer>();
             renderer.sharedMaterial = dot;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            go.AddComponent<OwnedMesh>().mesh = mesh;
             return go.transform;
         }
 
-        internal sealed class OwnedMesh : MonoBehaviour
-        {
-            public Mesh mesh;
-            void OnDestroy() { if (mesh) Destroy(mesh); }
-        }
+        static MaterialPropertyBlock tintBlock;
+        static readonly int TintId = Shader.PropertyToID("_Color");
 
         internal static void Tint(Transform quad, Color color)
         {
-            var mesh = quad.GetComponent<OwnedMesh>().mesh;
-            mesh.colors = new[] { color, color, color, color };
+            if (!quad || !quad.TryGetComponent<Renderer>(out var target)) return;
+            tintBlock ??= new MaterialPropertyBlock();
+            target.GetPropertyBlock(tintBlock);
+            tintBlock.SetColor(TintId, color);
+            target.SetPropertyBlock(tintBlock);
         }
 
         internal static void Colour(LineRenderer l, Color color) { l.startColor = l.endColor = color; }
@@ -194,7 +192,8 @@ namespace FarAwayHome.Gameplay
             core.localScale = Vector3.one * (0.05f + heat * 0.04f + flash * 0.22f);
             Tint(core, Color.Lerp(colour, Color.white, flash));
             glow.color = colour;
-            glow.intensity = flash * 2.5f + heat * 0.4f;
+            glow.enabled = flash > .01f;
+            glow.intensity = flash * flash * 1.65f;
         }
 
         void OnFired()
@@ -229,9 +228,18 @@ namespace FarAwayHome.Gameplay
             wide.SetPosition(0, from); wide.SetPosition(1, to);
             thin.SetPosition(0, from); thin.SetPosition(1, to);
             var burst = wide.gameObject.AddComponent<Burst>();
-            burst.life = 0.11f;
+            burst.life = .075f;
+            var muzzle = weapon.WeaponMuzzle;
             burst.step = t =>
             {
+                if (!muzzle || !muzzle.gameObject.activeInHierarchy ||
+                    Vector3.Dot(muzzle.forward, to - muzzle.position) <= 0f)
+                {
+                    wide.enabled = thin.enabled = false;
+                    return;
+                }
+                wide.SetPosition(0, muzzle.position);
+                thin.SetPosition(0, muzzle.position);
                 Colour(wide, new Color(Cool.r, Cool.g, Cool.b, 0.7f * (1 - t)));
                 Colour(thin, new Color(0.85f, 1f, 1f, 1 - t));
                 wide.widthMultiplier = 0.11f * (1 - t);
@@ -244,24 +252,11 @@ namespace FarAwayHome.Gameplay
             var root = new GameObject("Lattice impact").transform;
             root.SetPositionAndRotation(point + normal * 0.02f, Quaternion.LookRotation(normal));
 
-            // A grid that snaps onto the surface and fades.
-            var grid = new List<LineRenderer>();
-            for (int i = -2; i <= 2; i++)
-                for (int axis = 0; axis < 2; axis++)
-                {
-                    var l = Line("Grid", root, 0, 0.012f, 2);
-                    l.useWorldSpace = false;
-                    float o = i * 0.11f, reach = i == 0 ? 0.3f : 0.24f;
-                    l.SetPosition(0, axis == 0 ? new Vector3(o, -reach) : new Vector3(-reach, o));
-                    l.SetPosition(1, axis == 0 ? new Vector3(o, reach) : new Vector3(reach, o));
-                    grid.Add(l);
-                }
-
             var flare = Quad("Flare", root, 0, out _);
             flare.localPosition = new Vector3(0, 0, 0.03f);
 
-            var sparks = new LineRenderer[9];
-            var velocity = new Vector3[9];
+            var sparks = new LineRenderer[5];
+            var velocity = new Vector3[sparks.Length];
             for (int i = 0; i < sparks.Length; i++)
             {
                 sparks[i] = Line("Spark", root, 0, 0.015f, 2);
@@ -274,7 +269,6 @@ namespace FarAwayHome.Gameplay
             {
                 float seconds = t * 0.55f, fade = 1 - t;
                 root.localScale = Vector3.one * Mathf.Lerp(0.35f, 1f, 1 - fade * fade * fade);
-                foreach (var l in grid) Colour(l, new Color(Cool.r, Cool.g, Cool.b, fade * fade));
                 flare.localScale = Vector3.one * (0.6f * Mathf.Clamp01(1 - t * 4));
                 Tint(flare, new Color(0.7f, 1f, 1f, Mathf.Clamp01(1 - t * 4)));
                 for (int i = 0; i < sparks.Length; i++)

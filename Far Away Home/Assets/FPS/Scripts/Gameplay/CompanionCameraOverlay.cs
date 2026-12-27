@@ -170,7 +170,9 @@ namespace FarAwayHome.Gameplay
                 Destroy(m_Backdrop);
                 m_Backdrop = null;
             }
-            m_ShowFeed = !(MarsInvasion.ShadowsOutsideMeridian && MarsInvasion.HasStoryCaption) &&
+            // During combat, keep the radio audio and leave the main view unobstructed.
+            m_ShowFeed = !(IsOrbitalComms && MarsInvasion.CombatProfile != null) &&
+                !(MarsInvasion.ShadowsOutsideMeridian && MarsInvasion.HasStoryCaption) &&
                 (!MarsInvasion.CapturesInput || IsOrbitalComms) && !MarsInvasion.FreeFlightActive &&
                 selected == this && (IsOrbitalComms || (ShowCamera && CompanionDialogue.Current)) && !PhotoMode.CapturesInput &&
                 !FieldTerminal.CapturesInput && !HomeCompanionComputer.CapturesInput &&

@@ -57,6 +57,7 @@ namespace FarAwayHome.LivingWorld
 
         void Update()
         {
+            if (FarAwayHome.Gameplay.MarsInvasion.RemoteBattle) return;
             if (FarAwayHome.Gameplay.CivilianEvacuation.Tick(transform, nav, out float escapeSpeed))
             {
                 SetWalking(escapeSpeed > .12f);

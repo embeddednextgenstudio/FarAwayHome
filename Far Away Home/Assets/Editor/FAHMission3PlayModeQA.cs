@@ -393,6 +393,14 @@ public static class FAHMission3PlayModeQA
         var before = Field<Vector3>(mission,"flightPosition");
         yield return new WaitForSecondsRealtime(.2f);
         Require((Field<Vector3>(mission,"flightPosition")-before).sqrMagnitude > .01f,"Flight integrates movement " + phase);
+        if (phase == MoonMission.Phase.MarsLanding)
+        {
+            Require(!Field<Transform>(mission,"beacon"),"Spaceport approach has no lunar ring");
+            yield return Until(()=>IsPhase(mission,MoonMission.Phase.Debrief),30f);
+            Require(IsPhase(mission,MoonMission.Phase.Debrief) && GameObject.Find("Meridian • arrived fighter"),
+                "Meridian berth touchdown and disembarkation");
+            yield break;
+        }
         var enemies = Field<IList>(mission,"interceptors");
         float timeout = Time.realtimeSinceStartup+30f;
         keyboard.MakeCurrent();
@@ -667,7 +675,11 @@ public static class FAHMission3PlayModeQA
             yield return PressChoice(mission,0);
             Require(IsPhase(mission,MoonMission.Phase.Departure),"Briefing accepted");
             Snapshot(session,mission);
-            Require(Interact(session,"Board the fighter and launch",Field<Transform>(mission,"objective")),"Actual Voss departure interaction");
+            var apron=Field<Transform>(mission,"objective");
+            Call(session,"MoveMoonPlayer",apron.position-new Vector3(0,.65f,1.6f),Quaternion.identity);
+            yield return null;
+            yield return Tap(Key.E);
+            Require(IsPhase(mission,MoonMission.Phase.Patrol),"E boards Maximus's fighter from the apron");
             yield return null;
             Require(IsPhase(mission,MoonMission.Phase.Patrol),"Patrol hail reached");
             Require(Field<Transform>(mission,"patrolLead"),"Customs fighter present for hail");
@@ -703,32 +715,25 @@ public static class FAHMission3PlayModeQA
             Require(Interact(session,"Finish training",Field<Transform>(mission,"objective")),"Training optional exit");
             yield return null;
             yield return CheckNaomiPresentation(mission);
-            Require(Interact(session,"Review Naomi's ledger",Field<Transform>(mission,"objective")),"Ledger terminal");
+            Require(Interact(session,"Locate the signed ledger",Field<Transform>(mission,"objective")),"Ledger terminal");
             yield return PressChoice(mission,0);
-            Require(State(mission).ledgerReceived,"Evidence captured");
+            Require(State(mission).inviteNaomi && !State(mission).ledgerReceived,"Naomi invited before the signed record is recovered");
             yield return Ground(session,mission,MoonMission.Phase.Guards,null);
             yield return Ground(session,mission,MoonMission.Phase.Bots,null);
-            yield return Ground(session,mission,MoonMission.Phase.Mech,"Restore landing pad power");
-            Require(IsPhase(mission,MoonMission.Phase.Launch),"Freight corridor resolved");
-            Snapshot(session,mission);
-            if (route == 0)
+            yield return Until(()=>!Field<bool>(mission,"breachPending"),30f);
+            Require(!Field<bool>(mission,"breachPending"),"Mech breach animation completes");
+            yield return Ground(session,mission,MoonMission.Phase.Mech,"Rescue Naomi and exit to Kepler");
+            foreach (var phase in new[] { MoonMission.Phase.Survey, MoonMission.Phase.Uplink, MoonMission.Phase.Power })
             {
-                var market = Field<Transform>(mission,"district").Find("Market airlock");
-                if (MenuReplay) yield return UseGate(session,mission);
-                else Require(Interact(session,"Cycle the pressure gate",market),"Market remains accessible before departure");
-                yield return Until(()=>IsPhase(mission,MoonMission.Phase.MarketReturn),6f);
-                Require(IsPhase(mission,MoonMission.Phase.MarketReturn) && Field<IList>(mission,"hostiles").Count == 0,
-                    "Secured market re-entry does not restart combat");
-                yield return CheckNaomiPresentation(mission);
-                Require(Interact(session,"Review Naomi's ledger",Field<Transform>(mission,"objective")), "Revisit Naomi at the market counter");
-                yield return PressChoice(mission,0);
-                Require(IsPhase(mission,MoonMission.Phase.MarketReturn),"Review preserves secured market");
-                Require(Interact(session,"Return to the landing apron"),
-                    "Return airlock interaction");
-                yield return null;
-                Require(IsPhase(mission,MoonMission.Phase.Launch) && State(mission).ledgerReceived &&
-                    State(mission).giftReceived,"Return to the apron preserves the evidence and weapon");
+                Require(IsPhase(mission,phase),"Lunar raid leg "+phase);
+                var siteMarker=Field<Transform>(mission,"objective");
+                Call(session,"MoveMoonPlayer",siteMarker.position-Vector3.forward*3,Quaternion.identity);
+                yield return Until(()=>Field<bool>(mission,"defendersDeployed"),8f);
+                yield return Ground(session,mission,phase,siteMarker.name);
             }
+            Require(IsPhase(mission,MoonMission.Phase.Evacuation) && State(mission).ledgerReceived &&
+                State(mission).giftReceived,"Kepler record secured and Faraday jammer disabled");
+            Snapshot(session,mission);
             Require(Interact(session,"Board the formation and launch",Field<Transform>(mission,"objective")),"Return launch interaction");
             yield return null;
             yield return Flight(session,mission,MoonMission.Phase.Escape);

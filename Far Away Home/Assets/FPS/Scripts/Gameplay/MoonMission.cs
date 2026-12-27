@@ -84,7 +84,7 @@ namespace FarAwayHome.Gameplay
         internal Checkpoint SavedCheckpoint => checkpoint;
         internal Vector3 ReturnPosition => checkpoint.marsPosition;
         internal Quaternion ReturnRotation => checkpoint.marsRotation;
-        bool OnMars => checkpoint.phase is Phase.Briefing or Phase.Departure or Phase.Debrief;
+        bool OnMars => checkpoint.phase is Phase.Briefing or Phase.Departure or Phase.Debrief or Phase.MarsLanding;
 
         internal void Begin(FreeRoamSession owner, Transform entrance, Checkpoint saved)
         {
@@ -162,7 +162,21 @@ namespace FarAwayHome.Gameplay
             {
                 Vector3 landing = new(-168.5f,-13.2f,60f);
                 if (CityStreet.LocalGround(player.transform, landing, 3f, 6f, out var surface)) landing = surface;
-                session.TravelOnMars(landing, Quaternion.identity);
+                var port = MarsInvasion.MeridianDeck();
+                if (port)
+                {
+                    landing = port.bounds.center + port.transform.rotation * new Vector3(12,0,-8);
+                    landing.y = port.bounds.max.y + .12f;
+                }
+                session.TravelOnMars(landing, port ? port.transform.rotation * Quaternion.Euler(0,-90,0) : Quaternion.identity);
+                if (port)
+                {
+                    district = new GameObject("Meridian • arrived fighter").transform;
+                    district.SetParent(transform,false);
+                    district.SetPositionAndRotation(port.bounds.center + Vector3.up*port.bounds.extents.y, port.transform.rotation);
+                    steel = MakeMaterial("Fighter steel", new Color(.30f,.39f,.48f));
+                    ParkJet("Maximus's craft", new Vector3(14,0,0));
+                }
                 var entrance = PrisonVossOutpost.Build(session.gameObject.scene, player, session);
                 objective = entrance ? entrance.parent.Find("Briefing Anchor/Dr. Voss") : null;
                 if (!objective) objective = entrance;
@@ -616,7 +630,7 @@ namespace FarAwayHome.Gameplay
                     point.y = ground.y - pad.y;
                 ParkJet(new[] { "Maxime's craft", "Maximus's craft", "Kai's craft" }[i], point);
             }
-            objective = new GameObject("Fly to the Moon to meet Naomi").transform;
+            objective = new GameObject("Board Maximus’s fighter at the lunar beacon").transform;
             objective.SetParent(district, false);
             objective.localPosition = new Vector3(0, .65f, -4);
             moonProjection = Block("Lunar route projection", new Vector3(0, 5, -4), Vector3.one * 2.4f,
@@ -1445,7 +1459,8 @@ namespace FarAwayHome.Gameplay
             var objectiveText = checkpoint.phase switch
             {
                 Phase.Departure => "Board your jet",
-                Phase.Survey => "Kepler / Secure the archive",
+                Phase.Survey => defendersDeployed ? "Kepler / Secure the archive" :
+                    "Launch locked / Reach Kepler on foot or by EVA pack",
                 Phase.Uplink => "Tycho / Jetpack to the roof",
                 Phase.Power => "Faraday / Cut the jammer",
                 Phase.Evacuation => "Return to your fighter",
@@ -1510,6 +1525,8 @@ namespace FarAwayHome.Gameplay
             {
                 float distance = Vector3.Distance(player.transform.position, objective.position);
                 string label=Raid(checkpoint.phase) && hostiles.Count>0 ? "Clear the perimeter" : objective.name;
+                if (checkpoint.phase == Phase.Departure && input && input.OwnsContextInteraction(this))
+                    label = "[" + input.BindingName(UnifiedControl.Interact,input.UsesGamepad) + "] Board and launch";
                 GUI.Label(new Rect(28, objRect.yMax+4, 470, 50), label + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);
                 Vector3 marker = player.PlayerCamera.WorldToScreenPoint(objective.position + Vector3.up);
                 if (marker.z > 0 && marker.x >= 0 && marker.x <= Screen.width && marker.y >= 0 && marker.y <= Screen.height)

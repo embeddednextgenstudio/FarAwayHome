@@ -14,6 +14,24 @@ namespace FarAwayHome.Gameplay
         CarrierApproachPath carrierApproach;
         BoxCollider carrierSurfaceHull;
 
+        internal static Renderer MeridianDeck()
+        {
+            var port = GameObject.Find("Spaceport 2");
+            var deck = port ? port.GetComponent<Renderer>() : null;
+            float best = float.PositiveInfinity;
+            foreach (var collider in FindObjectsByType<BoxCollider>())
+            {
+                if (!collider.enabled || collider.name != "Vesper landing deck" ||
+                    !collider.TryGetComponent<Renderer>(out var surface) || !surface.enabled) continue;
+                if (!port && !collider.transform.parent.name.Contains("Meridian")) continue;
+                float distance = port ? (collider.transform.position-port.transform.position).sqrMagnitude : 0;
+                if (distance >= best) continue;
+                best = distance;
+                deck = surface;
+            }
+            return deck && deck.enabled ? deck : null;
+        }
+
         bool BeginCarrierLanding()
         {
             if (!pilotedHull || !freeJet || carrierLanding || carrierLanded) return false;
@@ -21,18 +39,7 @@ namespace FarAwayHome.Gameplay
             bool mars = !freeInSpace && lunarPhase == LunarPhase.None;
             if (mars)
             {
-                var spaceport = GameObject.Find("Spaceport 2");
-                var padRenderer = spaceport ? spaceport.GetComponent<Renderer>() : null;
-                if (!padRenderer || !padRenderer.enabled)
-                {
-                    float nearest = float.PositiveInfinity;
-                    foreach (var renderer in FindObjectsByType<Renderer>())
-                    {
-                        if (renderer.name != "Vesper landing deck" || !renderer.enabled) continue;
-                        float distance = (renderer.bounds.center - (spaceport ? spaceport.transform.position : freeJet.position)).sqrMagnitude;
-                        if (distance < nearest) { nearest = distance; padRenderer = renderer; }
-                    }
-                }
+                var padRenderer = MeridianDeck();
                 if (!padRenderer || !padRenderer.enabled)
                 {
                     GetComponent<FreeRoamSession>()?.Notify("Mars spaceport landing pad unavailable.");

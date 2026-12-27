@@ -274,6 +274,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (FarAwayHome.Gameplay.MarsInvasion.RemoteBattle) return;
             if(locomotion && locomotion.Traversing)return;
             if (PassiveDialogue) return;
             if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
@@ -548,6 +549,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            if (FarAwayHome.Gameplay.MarsInvasion.RemoteBattle) return;
             if (PassiveDialogue) return;
             if (CivilianEvacuation.IsAlarmed(transform) && inConversation) EndConversation();
             if (CivilianEvacuation.IsAlarmed(transform)) return;

@@ -37,6 +37,7 @@ namespace FarAwayHome.Gameplay
         Renderer[] exterior;
         WeaponController hiddenWeapon;
 
+        Quaternion portHeading;
         bool pursuit;
         readonly List<Canvas> hiddenFlightHUD=new();
         void BeginFlight(Phase phase)
@@ -52,8 +53,17 @@ namespace FarAwayHome.Gameplay
             if (cast) ApplySurface(steel,cast.SteelAlbedo,cast.SteelNormal,6);
             if (phase == Phase.MarsLanding)
             {
-                BuildLunarTerrain(new Vector3(0,-170,300),1800,120,new Vector2(2600,0),false,dark,false);
-                Block("Mars research base",new Vector3(0,-160,480),new Vector3(65,20,36),steel);
+                var deck = MarsInvasion.MeridianDeck();
+                if (!deck)
+                {
+                    Debug.LogWarning("Meridian deck unavailable. Returning to the Voss outpost.");
+                    Enter(Phase.Debrief);
+                    return;
+                }
+                portHeading = deck.transform.rotation;
+                landingTarget = deck.bounds.center + Vector3.up * deck.bounds.extents.y +
+                    portHeading * new Vector3(14,0,0);
+                district.position = landingTarget;
             }
             else if (phase is Phase.Patrol or Phase.PatrolFight)
             {
@@ -99,11 +109,14 @@ namespace FarAwayHome.Gameplay
                     AddLunarTraffic(new Vector3(0,-102,540),95,3);
                 }
             }
+            if (phase != Phase.MarsLanding)
+            {
             var sun = new GameObject("Lunar sunlight").AddComponent<Light>();
             sun.transform.SetParent(district, false);
             sun.transform.rotation = Quaternion.Euler(35,-35,0);
             sun.type = LightType.Directional;
             sun.intensity = 1.7f;
+            }
             ship = Fighter("Maximus · fighter", Vector3.zero, steel);
             exterior = ship.GetComponentsInChildren<Renderer>(true);
             var cockpitPrefab = Resources.Load<GameObject>("WorldAdditions/invasion-wasp-cockpit");
@@ -119,13 +132,13 @@ namespace FarAwayHome.Gameplay
             flightPosition = FlightOrigin;
             shipYaw = shipPitch = flightClock = nextLaser = lunarBank = 0f;
             shipHull = 150f;
-            beacon = BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
+            beacon = phase == Phase.MarsLanding ? null : BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
             if (phase == Phase.Patrol)
             {
                 beacon.gameObject.SetActive(false);
                 patrolLead = Fighter("Lunar customs · patrol lead", new Vector3(44, 9, 86), amber, true);
             }
-            if (phase is Phase.Landing or Phase.MarsLanding)
+            if (phase == Phase.Landing)
             {
                 var location = new Vector3(beacon.localPosition.x,-163,390);
                 landingTarget = FlightOrigin + location + Vector3.up*.32f;
@@ -180,11 +193,33 @@ namespace FarAwayHome.Gameplay
                 }
             }
             flyingMission = true;
-            flightIntro = phase is Phase.Patrol or Phase.Escape or Phase.MarsLanding;
-            flightLanding = false;
+            flightIntro = phase is Phase.Patrol or Phase.Escape;
+            flightLanding = phase == Phase.MarsLanding;
+            if (flightLanding)
+            {
+                // Use the east berth, clear of the Vesper and the passenger shelter.
+                var bounds = new Bounds();
+                bool first = true;
+                foreach (var part in exterior)
+                {
+                    if (!part.enabled || part is not MeshRenderer) continue;
+                    if (first) bounds = part.bounds; else bounds.Encapsulate(part.bounds);
+                    first = false;
+                }
+                if (!first)
+                {
+                    float scale = Mathf.Min(1,7.5f/Mathf.Max(.01f,bounds.size.x),6f/Mathf.Max(.01f,bounds.size.z));
+                    ship.localScale *= scale;
+                    landingTarget -= portHeading * (new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)-ship.position)*scale;
+                }
+                flightPosition = landingTarget + portHeading * new Vector3(0,84,-128);
+                ship.SetPositionAndRotation(flightPosition, portHeading);
+                player.transform.SetPositionAndRotation(flightPosition,portHeading);
+                SetCockpit(false);
+            }
             cinematicTime = 0f;
             cinematicStart = flightPosition;
-            Say(phase == Phase.MarsLanding ? "VOSS  Welcome back. The Mars landing corridor is clear." : phase == Phase.Patrol ? "Formation arriving at the Moon. Incoming security hail." : phase == Phase.Landing ? (checkpoint.highAlert ? "VOSS  Emergency service pad. Align with the outer docking beacon." : "VOSS  Civilian clearance granted. Align with the commercial docking beacon.") :
+            Say(phase == Phase.MarsLanding ? "MERIDIAN TOWER  Welcome home, Maximus. East berth cleared for touchdown." : phase == Phase.Patrol ? "Formation arriving at the Moon. Incoming security hail." : phase == Phase.Landing ? (checkpoint.highAlert ? "VOSS  Emergency service pad. Align with the outer docking beacon." : "VOSS  Civilian clearance granted. Align with the commercial docking beacon.") :
                 phase == Phase.PatrolFight ? "KAI  Disable the patrol and reach the emergency landing beacon." :
                 "MAXIME  Stay in formation. Clear Kron's interceptors and reach the escape corridor.");
             PositionFlightCamera();
@@ -319,7 +354,7 @@ namespace FarAwayHome.Gameplay
             if (shipHull <= 0f) { RetryCheckpoint(); return; }
             if (interceptors.Count == 0 && Vector3.Distance(beacon.position, flightPosition) < 11f)
             {
-                if (checkpoint.phase is Phase.Landing or Phase.MarsLanding)
+                if (checkpoint.phase == Phase.Landing)
                 {
                     flightLanding = true;
                     cinematicTime = 0;
@@ -363,6 +398,23 @@ namespace FarAwayHome.Gameplay
             // Do not strand an approach when the gameplay clock is slowed.
             if (Time.timeScale<=0 && !skip) return;
             cinematicTime += Time.unscaledDeltaTime;
+            if (checkpoint.phase == Phase.MarsLanding)
+            {
+                float u = skip ? 1f : Mathf.Clamp01(cinematicTime / 8.5f);
+                float brake = Mathf.Pow(1-u, 3);
+                float descent = (1-u)*(1-u);
+                flightPosition = landingTarget + portHeading * new Vector3(0,84*descent,-128*brake);
+                var rotation = portHeading * Quaternion.Euler(12*brake,0,-8*Mathf.Sin(u*Mathf.PI));
+                ship.SetPositionAndRotation(flightPosition,rotation);
+                wingKai.SetPositionAndRotation(flightPosition+portHeading*new Vector3(-16,6+u*u*50,8+u*u*180),portHeading);
+                wingMaxime.SetPositionAndRotation(flightPosition+portHeading*new Vector3(16,6+u*u*50,8+u*u*180),portHeading);
+                player.transform.SetPositionAndRotation(flightPosition,portHeading);
+                var view = player.PlayerCamera.transform;
+                view.localPosition = Vector3.Lerp(new Vector3(5,5,-15),new Vector3(7,2,-6),Mathf.SmoothStep(0,1,u));
+                view.localRotation = Quaternion.LookRotation(Vector3.forward*(5*brake)-view.localPosition);
+                if (u >= 1) Enter(Phase.Debrief);
+                return;
+            }
             float duration = flightLanding ? 6.8f : pursuit ? 3f : 4.5f;
             float t = skip ? 1f : Mathf.Clamp01(cinematicTime/duration);
             float eased = Mathf.SmoothStep(0f,1f,t);

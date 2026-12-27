@@ -46,15 +46,21 @@ namespace FarAwayHome.Gameplay
 
             previousPipeline = QualitySettings.renderPipeline;
             var source = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            // Keep the Forward+ light list in constrained missions too. Forward swaps
+            // the four lights assigned to each surface as combat lights move.
+            if (SystemInfo.supportsComputeShaders && FAHQuality.Current.clusteredPipeline)
+                source = FAHQuality.Current.clusteredPipeline;
             if (source)
             {
                 invasionPipeline = Object.Instantiate(source);
                 invasionPipeline.name = shadowsProfile ? "Mission 2 rendering budget" : "Mission 1 reduced GPU memory";
                 invasionPipeline.hideFlags = HideFlags.HideAndDontSave;
                 invasionPipeline.renderScale = Mathf.Min(source.renderScale, .72f);
-                invasionPipeline.mainLightShadowmapResolution = Mathf.Min(source.mainLightShadowmapResolution, 512);
+                invasionPipeline.mainLightShadowmapResolution = Mathf.Min(source.mainLightShadowmapResolution, 1024);
+                invasionPipeline.shadowCascadeCount = 1;
+                invasionPipeline.msaaSampleCount = 1;
                 invasionPipeline.shadowDistance = Mathf.Min(source.shadowDistance, 35f);
-                invasionPipeline.additionalLightsShadowmapResolution = Mathf.Min(source.additionalLightsShadowmapResolution, 512);
+                invasionPipeline.additionalLightsShadowmapResolution = Mathf.Min(source.additionalLightsShadowmapResolution, 1024);
                 QualitySettings.renderPipeline = invasionPipeline;
             }
             Debug.Log($"[Mission graphics] Reduced GPU memory profile active ({SystemInfo.graphicsMemorySize} MB reported VRAM).");

@@ -609,10 +609,29 @@ namespace FarAwayHome.Gameplay
         void ParkJet(string title, Vector3 point)
         {
             var craft = Fighter(title, point, steel);
+            // Imported craft use different pivots and aspect ratios. Keep the apron aisle clear.
+            var bounds = new Bounds();
+            bool found = false;
+            foreach (var part in craft.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!part.enabled) continue;
+                if (!found) bounds = part.bounds;
+                else bounds.Encapsulate(part.bounds);
+                found = true;
+            }
+            if (found)
+            {
+                float scale = Mathf.Min(1f, 7.5f / Mathf.Max(.01f, bounds.size.x),
+                    6f / Mathf.Max(.01f, bounds.size.z));
+                var foot = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                craft.localScale *= scale;
+                craft.position = district.TransformPoint(point) - (foot - craft.position) * scale;
+            }
             foreach (var filter in craft.GetComponentsInChildren<MeshFilter>())
             {
                 if (!filter.sharedMesh || !filter.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.enabled) continue;
                 // The imported fighter is one static mesh. Preserve the open space underneath its wings.
+                if (filter.TryGetComponent<Collider>(out var existing) && existing.enabled) continue;
                 var hull = filter.gameObject.AddComponent<MeshCollider>();
                 hull.sharedMesh = filter.sharedMesh;
             }

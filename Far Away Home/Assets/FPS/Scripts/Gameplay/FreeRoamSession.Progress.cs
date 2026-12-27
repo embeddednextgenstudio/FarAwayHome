@@ -124,11 +124,13 @@ namespace FarAwayHome.Gameplay
             var entrance = PrisonVossOutpost.Build(mars, Player, this);
             var pad = new Vector3(-168.5f, -13.2f, 60f);
             if (CityStreet.LocalGround(Player.transform, pad, 2f, 4f, out var surface)) pad = surface;
+            var berth = MarsInvasion.MeridianDeck();
+            if (berth) pad = berth.bounds.center + Vector3.up*berth.bounds.extents.y;
             yield return departure.PlayVossLanding(pad, mars);
             if (PrisonMission != departure || !Player) { loadingPrison = false; yield break; }
             PrisonMission = null;
             SceneManager.SetActiveScene(prisonReturnScene.isLoaded ? prisonReturnScene : gameObject.scene);
-            Vector3 arrival = pad + Vector3.left * 10f;
+            Vector3 arrival = pad + (berth ? berth.transform.rotation*new Vector3(-12,0,-8) : Vector3.left*10f);
             if (CityStreet.LocalGround(Player.transform, arrival, 2f, 4f, out var ground)) arrival = ground;
             else arrival = pad;
             Vector3 facing = entrance ? entrance.position - arrival : Vector3.forward;

@@ -26,6 +26,18 @@ namespace FarAwayHome.Gameplay
             ("Redstone", new Vector3(192, -12.31f, -93))
         };
         internal static bool CapturesInput { get; private set; }
+        internal static bool RemoteBattle => streetDirector && streetDirector.isActiveAndEnabled &&
+            (streetDirector.phase is Phase.Boarding or Phase.CarrierDeck ||
+             streetDirector.phase == Phase.Dogfight && streetDirector.orbitalView);
+        public static bool CombatVisibility => CombatProfile != null;
+        internal static string CombatProfile => streetDirector && streetDirector.isActiveAndEnabled
+            ? streetDirector.phase switch
+            {
+                Phase.Dogfight => streetDirector.orbitalView ? "OrbitalDogfight" : "AtmosphericDogfight",
+                Phase.Battle => "StreetBattle",
+                Phase.CarrierDeck => "CarrierDeck",
+                _ => null
+            } : null;
         internal static bool OnShadowsEarth => streetDirector && streetDirector.shadowsEarthActive;
         internal static bool ShadowsOutsideMeridian => streetDirector && streetDirector.ShadowsActive &&
             (streetDirector.phase == Phase.Shadows || streetDirector.phase == Phase.Dogfight) &&
@@ -246,9 +258,33 @@ namespace FarAwayHome.Gameplay
             since = next == Phase.Battle || next == Phase.Patrol ? Time.time : Time.unscaledTime;
         }
 
+        readonly System.Collections.Generic.List<ParticleSystem> pausedCityEffects = new();
+        bool citySuspended;
+        void SetCityEffectsPaused(bool paused)
+        {
+            if (paused == citySuspended) return;
+            citySuspended = paused;
+            if (paused)
+            {
+                foreach (var fx in FindObjectsByType<ParticleSystem>())
+                {
+                    if (!fx.isPlaying || !fx.main.loop || fx.gameObject.scene != gameObject.scene ||
+                        fx.transform.IsChildOf(transform) || fx.transform.IsChildOf(player.transform) ||
+                        Mathf.Abs(fx.transform.position.y) > 400f) continue;
+                    fx.Pause(false);
+                    pausedCityEffects.Add(fx);
+                }
+                return;
+            }
+            foreach (var fx in pausedCityEffects)
+                if (fx && fx.isPaused && fx.gameObject.activeInHierarchy) fx.Play(false);
+            pausedCityEffects.Clear();
+        }
+
         void Update()
         {
             if (!player || OrbitalPrisonWalkthrough.CampaignTransportActive) return;
+            SetCityEffectsPaused(RemoteBattle && !freeJet);
             if (chapter != FreeRoamSession.MissionChapter.FullMission &&
                 (Keyboard.current?.f7Key.wasPressedThisFrame == true ||
                  !ShadowsActive && Gamepad.current?.startButton.wasPressedThisFrame == true))
@@ -1302,6 +1338,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            SetCityEffectsPaused(false);
             ClearFlightCinematics();
             if (freeJet) EndFreeJet();
             else ClearFreeOrbit();

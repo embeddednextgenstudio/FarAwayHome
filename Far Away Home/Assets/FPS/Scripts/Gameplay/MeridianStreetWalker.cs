@@ -41,6 +41,7 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
+            if (FarAwayHome.Gameplay.MarsInvasion.RemoteBattle) return;
             if (CivilianEvacuation.Tick(transform, nav, out float escapeSpeed))
             {
                 animation?.SetLocomotion(escapeSpeed);

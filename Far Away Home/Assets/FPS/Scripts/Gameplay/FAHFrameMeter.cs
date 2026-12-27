@@ -21,6 +21,8 @@ namespace FarAwayHome.Gameplay
         long drawTotal, gcTotal, mainTotal, shadowTotal, batchTotal, scriptTotal, canvasTotal;
         double gpu;
         int gpuFrames;
+        public static bool CombatVisibility => MarsInvasion.CombatVisibility;
+        public static Camera MissionCamera => MarsInvasion.EnvironmentCamera;
         public static string Zone
         {
             get
@@ -62,10 +64,12 @@ namespace FarAwayHome.Gameplay
                 frames=0;elapsed=0;
             }
 #if UNITY_EDITOR
-            if (!UnityEditor.SessionState.GetBool("FAH.AAA.Profile",false)) return;
-            if(zone!=Zone)
+            var encounter = MarsInvasion.CombatProfile;
+            if (encounter == null && !UnityEditor.SessionState.GetBool("FAH.AAA.Profile",false) && !UnityEditor.SessionState.GetBool("FAH.Mission3.QA.Running",false)) return;
+            string profile = encounter ?? Zone;
+            if(zone!=profile)
             {
-                zone=Zone;warm=Time.realtimeSinceStartup+2;
+                zone=profile;warm=Time.realtimeSinceStartup+2;
                 sample.Clear();drawTotal=gcTotal=mainTotal=shadowTotal=batchTotal=scriptTotal=canvasTotal=0;
                 gpu=0;gpuFrames=0;
             }
