@@ -31,12 +31,21 @@ public static class LongwaveWineBottles
             MeshFilter filter = null;
             foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
                 if (f.name == Target) filter = f;
-            if (!filter || filter.sharedMesh.name.EndsWith("no bottles"))
+            if (!filter)
             {
-                Debug.LogWarning("Target not found, or bottles already upgraded.");
+                Debug.LogError("Could not find " + Target + " in the prefab.");
                 return;
             }
+
             if (!AssetDatabase.IsValidFolder(Out)) AssetDatabase.CreateFolder(Root, "Wine");
+            bool capsRemoved = RemoveOldCaps(root);
+            if (filter.sharedMesh.name.EndsWith("no bottles"))
+            {
+                if (capsRemoved) PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                AssetDatabase.SaveAssets();
+                Debug.Log("Bottles were already upgraded. Old caps removed: " + capsRemoved);
+                return;
+            }
 
             // Copy the mesh and drop only the low triangles (the bottles). The sails stay.
             var trimmed = Object.Instantiate(filter.sharedMesh);
@@ -90,6 +99,39 @@ public static class LongwaveWineBottles
             Debug.Log("Upgraded " + Spots.Length + " wine bottles.");
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    // The old caps are baked into a second mesh, "Market copper Market hall".
+    static bool RemoveOldCaps(GameObject root)
+    {
+        foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.name != "Market copper Market hall" || filter.sharedMesh.name.EndsWith("no caps")) continue;
+            var mesh = Object.Instantiate(filter.sharedMesh);
+            mesh.name = filter.name + " no caps";
+            var v = mesh.vertices;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var source = mesh.GetTriangles(s);
+                var keep = new List<int>();
+                for (int i = 0; i < source.Length; i += 3)
+                    if (!(IsCap(v[source[i]]) && IsCap(v[source[i + 1]]) && IsCap(v[source[i + 2]])))
+                        keep.AddRange(new[] { source[i], source[i + 1], source[i + 2] });
+                mesh.SetTriangles(keep, s);
+            }
+            AssetDatabase.CreateAsset(mesh, Out + "/CopperWithoutCaps.asset");
+            filter.sharedMesh = mesh;
+            return true;
+        }
+        return false;
+    }
+
+    static bool IsCap(Vector3 p)
+    {
+        foreach (var s in Spots)
+            if (Mathf.Abs(p.x - s.x) < .06f && Mathf.Abs(p.z - s.z) < .06f
+                && p.y > s.y + s.w - .03f && p.y < s.y + s.w + .02f) return true;
+        return false;
     }
 
     static void Part(GameObject parent, Mesh mesh, Material material)
