@@ -188,7 +188,8 @@ namespace FarAwayHome.Gameplay
         internal void Flinch() => Flinch(.12f,Vector3.back);
         internal void Flinch(float fraction,Vector3 direction)
         {
-            impact=Mathf.Clamp(.65f+fraction*4f,.65f,2.1f);
+            float variation = 1f+.075f*Mathf.Sin(transform.position.x*.37f + Time.time*21f);
+            impact=Mathf.Clamp((.28f+fraction*4f)*variation,.28f,2.1f);
             hitDirection=direction;
             if (!reactions) reactions=GetComponent<FAHEnemyCombatReactions>();
         }

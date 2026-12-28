@@ -166,6 +166,15 @@ namespace FarAwayHome.Gameplay
                 setup.startLifetime=new ParticleSystem.MinMaxCurve(.15f,.55f);
                 setup.startSize=new ParticleSystem.MinMaxCurve(.035f,.12f);
                 setup.gravityModifier=.9f;
+                var collision = ps.collision;
+                collision.type = ParticleSystemCollisionType.World;
+                collision.quality = ParticleSystemCollisionQuality.Low;
+                collision.enableDynamicColliders = false;
+                collision.maxCollisionShapes = 12;
+                collision.dampen = .45f;
+                collision.bounce = .32f;
+                collision.lifetimeLoss = .45f;
+                collision.enabled = FAHQuality.Enabled && FAHQuality.Level >= FAHQuality.Tier.High;
                 setup.maxParticles=64;
                 var emission=ps.emission;
                 emission.enabled=false;

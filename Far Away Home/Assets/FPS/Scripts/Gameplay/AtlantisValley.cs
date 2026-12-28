@@ -453,6 +453,7 @@ namespace FarAwayHome.Gameplay
             Batch("River",water,false);
             var river=transform.GetChild(transform.childCount-1).GetComponent<MeshRenderer>();
             river.shadowCastingMode=ShadowCastingMode.Off;
+            if (riverShader) river.gameObject.AddComponent<RiverMirror>().Init(water,river);
             for (int i=0;i<32;i++)
             {
                 float x=-244+i*2;
@@ -722,6 +723,77 @@ namespace FarAwayHome.Gameplay
                 modifiedPlateau.sharedMesh=originalPlateau;
             }
             foreach(var asset in owned) if(asset) Destroy(asset);
+        }
+    }
+}
+
+namespace FarAwayHome.Gameplay
+{
+    internal sealed class RiverMirror : MonoBehaviour
+    {
+        Camera mirror;
+        RenderTexture image;
+        Material water;
+        Renderer river;
+        float next;
+        public void Init(Material m, Renderer r) { water=m; river=r; }
+
+        void LateUpdate()
+        {
+            if (!river || !water) return;
+            var eye=Camera.main;
+            if (!eye || !river.isVisible || !FAHQuality.Enabled || FAHQuality.Level<FAHQuality.Tier.High ||
+                river.bounds.SqrDistance(eye.transform.position)>14400f || eye.transform.position.y<=river.bounds.center.y+.1f)
+            {
+                water.SetFloat("_Live",0);
+                return;
+            }
+            if (Time.unscaledTime<next) return;
+            next=Time.unscaledTime+.066f;
+            if (!mirror)
+            {
+                mirror=new GameObject("River reflection").AddComponent<Camera>();
+                mirror.enabled=false;
+                image=new RenderTexture(512,288,16);
+                var data=mirror.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                data.renderShadows=false;
+                data.renderPostProcessing=false;
+                data.requiresColorTexture=false;
+                data.requiresDepthTexture=false;
+            }
+            mirror.CopyFrom(eye);
+            mirror.enabled=false;
+            mirror.targetTexture=image;
+            mirror.allowMSAA=false;
+            mirror.useOcclusionCulling=false;
+            mirror.farClipPlane=Mathf.Min(eye.farClipPlane,220);
+            float h=river.bounds.center.y;
+            var flip=Matrix4x4.Scale(new Vector3(1,-1,1));
+            flip.m13=2*h;
+            mirror.transform.position=flip.MultiplyPoint3x4(eye.transform.position);
+            mirror.worldToCameraMatrix=eye.worldToCameraMatrix*flip;
+            var normal=mirror.worldToCameraMatrix.MultiplyVector(Vector3.up);
+            var point=mirror.worldToCameraMatrix.MultiplyPoint3x4(Vector3.up*(h+.04f));
+            mirror.ResetProjectionMatrix();
+            mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new Vector4(normal.x,normal.y,normal.z,-Vector3.Dot(point,normal)));
+            bool prior=GL.invertCulling;
+            try
+            {
+                river.forceRenderingOff=true;
+                GL.invertCulling=!prior;
+                mirror.Render();
+            }
+            finally { GL.invertCulling=prior; river.forceRenderingOff=false; }
+            water.SetMatrix("_MirrorVP",GL.GetGPUProjectionMatrix(mirror.projectionMatrix,true)*mirror.worldToCameraMatrix);
+            water.SetTexture("_Mirror",image);
+            water.SetFloat("_Live",1);
+        }
+
+        void OnDisable()
+        {
+            if(water) water.SetFloat("_Live",0);
+            if(mirror) Destroy(mirror.gameObject);
+            if(image) Destroy(image);
         }
     }
 }

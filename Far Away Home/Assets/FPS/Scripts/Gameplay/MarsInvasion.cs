@@ -813,6 +813,7 @@ namespace FarAwayHome.Gameplay
             reactions.EnableFinisher = !robot;
             health.OnDamaged += (amount, source) =>
             {
+                if (!friendly && player) player.CombatHit(health,amount,source);
                 motion?.Flinch(amount / Mathf.Max(1f,hp),
                     source ? root.transform.InverseTransformDirection(root.transform.position - source.transform.position).normalized : Vector3.back);
             };
@@ -839,7 +840,7 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
                 motion?.Fall();
-                if (friendly && motion && motion.HasRig) motion.BeginRagdoll();
+                if (motion && motion.HasRig && (friendly || (player && (player.transform.position-root.transform.position).sqrMagnitude < 225f))) motion.BeginRagdoll();
             };
             return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Friendly = friendly, Commander = commander, Motion = motion, Reactions = reactions };
         }

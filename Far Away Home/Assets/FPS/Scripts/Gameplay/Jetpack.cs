@@ -153,9 +153,12 @@ namespace Unity.FPS.Gameplay
                     emission.rateOverTimeMultiplier;
 
                 emission.rateOverTimeMultiplier = 0f;
+                // Distance emission also runs during walking, cutscenes and warps.
+                emission.rateOverDistance = 0f;
                 emission.enabled = true;
-
-                JetpackVfx[i].Play();
+                var main = JetpackVfx[i].main;
+                main.playOnAwake = false;
+                JetpackVfx[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
         }
 
@@ -332,8 +335,14 @@ namespace Unity.FPS.Gameplay
                     ? m_BaseEmissionRates[i]
                     : MaxEmissionRate;
 
-                emission.rateOverTimeMultiplier =
-                    baseRate * m_VisualThrust;
+                var trail = JetpackVfx[i];
+                if (m_VisualThrust > .025f && m_Player.enabled && !m_Player.IsDead)
+                {
+                    emission.rateOverTimeMultiplier = baseRate * m_VisualThrust;
+                    if (!trail.isPlaying) trail.Play();
+                }
+                else if (trail.isPlaying || trail.particleCount > 0)
+                    trail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
 
             // Smooth engine volume.

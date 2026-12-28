@@ -47,6 +47,8 @@ namespace FarAwayHome.Gameplay
         internal static bool HasInteraction => active && active.interacting;
 
         internal static bool IsActive => active;
+        internal static float EyeDepth => active && active.head && active.view
+            ? Mathf.Max(.35f,active.view.transform.InverseTransformPoint(active.head.position).z) : 1.8f;
         internal static bool OwnsView(Camera camera) => active && active.view == camera;
         internal static Vector3 ViewOrigin(Camera camera)
         {

@@ -22,7 +22,11 @@ Shader "Far Away Home/Lake Waves"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
-                        CBUFFER_START(UnityPerMaterial)
+                        TEXTURE2D(_Mirror);
+            SAMPLER(sampler_Mirror);
+            CBUFFER_START(UnityPerMaterial)
+            float4x4 _MirrorVP;
+            float _Live;
             half4 _Shallow;half4 _Deep;float4 _Lake;float _Amplitude;float4 _Wake0,_Wake1,_Wake2,_Wake3;half4 _Turquoise,_Abyss;float _Clarity,_Ripple,_Foam;half4 _Sand;float _PaleSand;
             CBUFFER_END
             struct A {float4 positionOS:POSITION;};
@@ -99,6 +103,13 @@ Shader "Far Away Home/Lake Waves"
                 float3 bounce=reflect(-view,n);bounce.y=abs(bounce.y);
                 half3 sky=GlossyEnvironmentReflection(bounce,.08,1);
                 sky=lerp(sky,dot(sky,half3(.2126,.7152,.0722))*half3(.8,.95,1.1),.7);
+                if (_Live > .5)
+                {
+                    float4 clip = mul(_MirrorVP,float4(i.positionWS,1));
+                    float2 mirrorUV = clip.xy/max(.001,clip.w)*.5+.5+n.xz*.032;
+                    float2 edge = saturate(min(mirrorUV,1-mirrorUV)*24);
+                    sky = lerp(sky,SAMPLE_TEXTURE2D(_Mirror,sampler_Mirror,mirrorUV).rgb,edge.x*edge.y*.85);
+                }
                 color=lerp(color,sky,saturate(fresnel));
 
                 float glint=pow(saturate(dot(n,SafeNormalize(light.direction+view))),350);

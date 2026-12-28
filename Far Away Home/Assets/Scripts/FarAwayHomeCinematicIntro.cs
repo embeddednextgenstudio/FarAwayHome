@@ -34,6 +34,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     float m_StudioPrepareDeadline;
     VideoPlayer m_Video;
     AudioSource m_TitleMusic;
+    AudioSource m_StudioSound;
     bool m_UseTitleLoop;
     bool m_TitleLoopStarted;
     Texture2D m_White;
@@ -153,6 +154,11 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void UpdateTitleMedia()
     {
         if (!m_StudioFinished || m_Loading) return;
+        if (m_StudioSound && m_StudioSound.enabled)
+        {
+            m_StudioSound.Stop();
+            m_StudioSound.enabled = false;
+        }
         if (m_UseTitleLoop && !m_TitleLoopStarted)
         {
             m_TitleLoopStarted = true;
@@ -363,7 +369,15 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         m_StudioVideo.source = VideoSource.Url;
         m_StudioVideo.url = path;
         m_StudioVideo.renderMode = VideoRenderMode.APIOnly;
-        m_StudioVideo.audioOutputMode = VideoAudioOutputMode.Direct;
+        // Route only the first studio track through Unity. Retire this channel
+        // before starting title music, including the skip path.
+        m_StudioSound = gameObject.AddComponent<AudioSource>();
+        m_StudioSound.playOnAwake = false;
+        m_StudioSound.spatialBlend = 0;
+        m_StudioVideo.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        m_StudioVideo.controlledAudioTrackCount = 1;
+        m_StudioVideo.EnableAudioTrack(0, true);
+        m_StudioVideo.SetTargetAudioSource(0, m_StudioSound);
         m_StudioVideo.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
         m_StudioVideo.waitForFirstFrame = true;
         m_StudioVideo.prepareCompleted += OnStudioPrepared;
@@ -375,12 +389,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void OnStudioPrepared(VideoPlayer player)
     {
         if (!m_UseStudioVideo) return;
-        if (player.audioTrackCount > 0)
-        {
-            player.controlledAudioTrackCount = 1;
-            player.EnableAudioTrack(0, true);
-            player.SetDirectAudioVolume(0, 1f);
-        }
+        if (m_StudioFinished || m_Loading || !isActiveAndEnabled) return;
         m_StudioPrepared = true;
         m_Elapsed = 0f;
         player.Play();

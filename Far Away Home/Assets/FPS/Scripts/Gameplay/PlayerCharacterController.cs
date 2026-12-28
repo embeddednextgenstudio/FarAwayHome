@@ -100,8 +100,57 @@ namespace Unity.FPS.Gameplay
             return sprintRequested && !m_SprintExhausted;
         }
 
+        float roll, pitchPulse, rollPulse, holdUntil, chainUntil, combatUntil;
+        int chain, style, step;
+        string reward;
+        internal bool ImpactHold => Time.time < holdUntil;
+        internal bool InCombat => Time.time < combatUntil;
+        internal float Pace => Mathf.Clamp01(new Vector2(CharacterVelocity.x,CharacterVelocity.z).magnitude /
+            Mathf.Max(.1f, MaxSpeedOnGround * SprintSpeedModifier));
+
+        internal void Impulse(float strength, float side)
+        {
+            pitchPulse = Mathf.Clamp(pitchPulse + strength, -1.6f, 1.6f);
+            rollPulse = Mathf.Clamp(rollPulse + strength * side, -2f, 2f);
+        }
+
+        void Hurt(float amount, GameObject source)
+        {
+            chain = style = 0;
+            reward = null;
+            if (source && source != gameObject) combatUntil = Time.time + 6f;
+            float side = source ? Vector3.Dot(transform.right,(source.transform.position-transform.position).normalized) : 0f;
+            Impulse(Mathf.Min(1.3f,4f*amount/Mathf.Max(1f,m_Health.MaxHealth)),side);
+        }
+
+        internal void CombatHit(Health target, float damage, GameObject source)
+        {
+            if (!source || damage <= 0 || !target || IsDead) return;
+            if (source.TryGetComponent<WeaponController>(out var gun) && gun.Owner) source = gun.Owner;
+            if (!source.transform.IsChildOf(transform)) return;
+            combatUntil = Time.time + 6f;
+            float force = Mathf.Clamp01(damage / Mathf.Max(1f,target.MaxHealth));
+            bool lethal = target.CurrentHealth <= 0;
+            Impulse(-force * .32f, Mathf.Sin(Time.time*39f));
+            if (lethal || force > .28f) holdUntil = Time.time + .018f + .035f*force;
+            if (!lethal) return;
+            if (Time.time >= chainUntil) chain = style = 0;
+            chainUntil = Time.time + 4f;
+            bool risk = m_Health.GetRatio() < .3f || Pace > .86f;
+            float multiplier = Mathf.Min(3f, 1f + .25f*chain++ + (risk ? .5f : 0));
+            style += Mathf.RoundToInt(100*multiplier);
+            reward = (risk ? "EDGE" : "CHAIN") + $"  {chain}   x{multiplier:0.##}    {style} STYLE";
+        }
+
         void OnGUI()
         {
+            if (reward != null && Time.time < chainUntil && m_InputHandler && m_InputHandler.CanProcessInput())
+            {
+                Color old = GUI.color;
+                GUI.color = new Color(1f, Mathf.Clamp(1f-.08f*chain,.52f,1f),.5f,Mathf.Clamp01((chainUntil-Time.time)*2));
+                GUI.Box(new Rect(Screen.width*.5f-112,Screen.height*.65f+8*Mathf.Exp(-12*(Time.time-chainUntil+4)),224,25),reward);
+                GUI.color = old;
+            }
             if (!UseSprintStamina || m_InputHandler == null || !m_InputHandler.CanProcessInput() ||
                 FarAwayHome.Gameplay.CompanionBedSleep.IsRomanceActive ||
                 Mathf.Approximately(Stamina, MaxStamina)) return;
@@ -238,6 +287,7 @@ namespace Unity.FPS.Gameplay
             m_Controller.enableOverlapRecovery = true;
 
             m_Health.OnDie += OnDie;
+            m_Health.OnDamaged += Hurt;
 
             // force the crouch state to false when starting
             SetCrouchingState(false, true);
@@ -406,7 +456,9 @@ namespace Unity.FPS.Gameplay
                 else if (fallSpeed > .5f && Time.time >= suppressLandingUntil)
                 {
                     // land SFX
-                    AudioSource.PlayOneShot(LandSfx);
+                    float weight = Mathf.Clamp01(fallSpeed/12f);
+                    Impulse(weight, .32f*Mathf.Sin(Time.time*15f));
+                    AudioSource.PlayOneShot(LandSfx, .26f + .74f*weight);
                 }
             }
 
@@ -509,7 +561,12 @@ namespace Unity.FPS.Gameplay
 
             transform.Rotate(0f, look.x, 0f, Space.Self);
             m_CameraVerticalAngle = Mathf.Clamp(m_CameraVerticalAngle + look.y, -89f, 89f);
-            PlayerCamera.transform.localEulerAngles = new Vector3(m_CameraVerticalAngle, 0f, 0f);
+            float strafe = Vector3.Dot(CharacterVelocity,transform.right)/Mathf.Max(1f,MaxSpeedOnGround);
+            roll = Mathf.Lerp(roll, Mathf.Clamp(-strafe,-1.25f,1.25f),1f-Mathf.Exp(-10f*Time.deltaTime));
+            float decay = Mathf.Exp(-17f*Time.deltaTime);
+            pitchPulse *= decay;
+            rollPulse *= decay;
+            PlayerCamera.transform.localEulerAngles = new Vector3(m_CameraVerticalAngle + pitchPulse, 0f, roll + rollPulse);
         }
 
         void HandleCharacterMovement()
@@ -549,7 +606,9 @@ namespace Unity.FPS.Gameplay
 
                     // smoothly interpolate between our current velocity and the target velocity based on acceleration speed
                     CharacterVelocity = Vector3.Lerp(CharacterVelocity, targetVelocity,
-                        MovementSharpnessOnGround * Time.deltaTime);
+                        1f - Mathf.Exp(-MovementSharpnessOnGround * Time.deltaTime *
+                            (targetVelocity.sqrMagnitude < .001f ? 1.45f :
+                            Vector3.Dot(CharacterVelocity,targetVelocity)<0f ? 1.85f : isSprinting ? .83f : 1.15f)));
 
                     // jumping
                     if (IsGrounded && m_InputHandler.GetJumpInputDown())
@@ -582,7 +641,7 @@ namespace Unity.FPS.Gameplay
                     if (m_FootstepDistanceCounter >= 1f / chosenFootstepSfxFrequency)
                     {
                         m_FootstepDistanceCounter = 0f;
-                        AudioSource.PlayOneShot(FootstepSfx);
+                        AudioSource.PlayOneShot(FootstepSfx, .45f + .48f*Pace + .06f*Mathf.Sin(++step*2.7f));
                     }
 
                     // keep track of distance traveled for footsteps sound

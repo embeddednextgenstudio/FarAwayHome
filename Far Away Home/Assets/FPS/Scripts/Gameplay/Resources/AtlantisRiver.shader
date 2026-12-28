@@ -19,6 +19,10 @@ Shader "Far Away Home/Atlantis River"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_Mirror);
+            SAMPLER(sampler_Mirror);
+            float4x4 _MirrorVP;
+            float _Live;
             TEXTURE2D(_Grain);
             SAMPLER(sampler_Grain);
             struct Varyings
@@ -55,6 +59,13 @@ Shader "Far Away Home/Atlantis River"
                 float3 sky = GlossyEnvironmentReflection(reflect(-v,n),i.world,.24,1);
                 sky = min(sky,float3(.28,.48,.68));
                 sky = lerp(sky,float3(.06,.19,.28),.48);
+                if (_Live > .5)
+                {
+                    float4 clip = mul(_MirrorVP,float4(i.world,1));
+                    float2 uv = clip.xy/max(.001,clip.w)*.5+.5+slope*.023;
+                    float2 edge = saturate(min(uv,1-uv)*24);
+                    sky = lerp(sky,SAMPLE_TEXTURE2D(_Mirror,sampler_Mirror,uv).rgb,edge.x*edge.y*.85);
+                }
                 float3 tint = lerp(float3(.075,.37,.31),float3(.012,.11,.14),saturate(i.depth*.42));
                 float3 lit = sun.color*sun.shadowAttenuation*.55+SampleSH(float3(0,1,0))*.55;
                 float3 water = tint*(lit+.14)*(.65+.45*a.r+.25*b.r);

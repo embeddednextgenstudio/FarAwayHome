@@ -253,6 +253,7 @@ namespace Unity.FPS.Gameplay
                     LastFiredAt = Time.time;
                     m_Impulse=FarAwayHome.Gameplay.FAHArmoryPresentation.Impulse(activeWeapon.WeaponName);
                     float kick=m_Impulse*(IsAiming ? .54f : 1f);
+                    m_PlayerCharacterController.Impulse(-.22f*kick,Mathf.Sin(shotSequence*2.4f));
                     m_KickRoll=kick*(++shotSequence%2==0 ? .98f : -.68f);
                     m_RecoilPitch=Mathf.Min(7f,m_RecoilPitch+kick*(1.55f+Mathf.Min(1.2f,activeWeapon.RecoilForce*3)));
                     float travel=activeWeapon.UsesCleanPresentation ? activeWeapon.RecoilForce*.115f : activeWeapon.RecoilForce;
@@ -435,10 +436,10 @@ namespace Unity.FPS.Gameplay
 
             UpdateWeaponAiming();
             UpdateWeaponBob();
-            UpdateWeaponRecoil();
+            if (!m_PlayerCharacterController.ImpactHold) UpdateWeaponRecoil();
             UpdateReceiver(GetActiveWeapon());
             m_KickRoll*=Mathf.Exp(-Time.deltaTime*14f);
-            if (Time.time-LastFiredAt>.035f) m_RecoilPitch *= Mathf.Exp(-Time.deltaTime * 15f);
+            if (!m_PlayerCharacterController.ImpactHold && Time.time-LastFiredAt>.035f) m_RecoilPitch *= Mathf.Exp(-Time.deltaTime * 15f);
             UpdateWeaponSwitching();
 
             ApplyWeaponBashPose(m_WeaponMainLocalPosition + m_WeaponBobLocalPosition + m_WeaponRecoilLocalPosition);
@@ -584,13 +585,14 @@ namespace Unity.FPS.Gameplay
                 {
                     m_WeaponMainLocalPosition = Vector3.Lerp(m_WeaponMainLocalPosition,
                         DefaultWeaponPosition.localPosition, AimingAnimationSpeed * Time.deltaTime);
-                    SetFov(Mathf.Lerp(m_PlayerCharacterController.PlayerCamera.fieldOfView, DefaultFov,
+                    SetFov(Mathf.Lerp(m_PlayerCharacterController.PlayerCamera.fieldOfView, DefaultFov + 5f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,1,m_PlayerCharacterController.Pace)),
                         AimingAnimationSpeed * Time.deltaTime));
                 }
             }
         }
 
         // Updates the weapon bob animation based on character speed
+        float stride;
         void UpdateWeaponBob()
         {
             if (Time.deltaTime > 0f)
@@ -614,8 +616,9 @@ namespace Unity.FPS.Gameplay
                 // Calculate vertical and horizontal weapon bob values based on a sine function
                 float bobAmount = IsAiming ? AimingBobAmount : DefaultBobAmount;
                 float frequency = BobFrequency;
-                float hBobValue = Mathf.Sin(Time.time * frequency) * bobAmount * m_WeaponBobFactor;
-                float vBobValue = ((Mathf.Sin(Time.time * frequency * 2f) * 0.5f) + 0.5f) * bobAmount *
+                stride = Mathf.Repeat(stride + Time.deltaTime*frequency*m_PlayerCharacterController.Pace,2*Mathf.PI);
+                float hBobValue = Mathf.Sin(stride) * bobAmount * m_WeaponBobFactor;
+                float vBobValue = ((Mathf.Sin(stride * 2f) * 0.5f) + 0.5f) * bobAmount *
                                   m_WeaponBobFactor;
 
                 // Apply weapon bob

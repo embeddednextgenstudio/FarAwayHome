@@ -483,8 +483,11 @@ namespace FarAwayHome.Gameplay
         void BuildLunarSurface(bool departure)
         {
             var (gate,panel) = BuildSurfaceGeometry(departure);
-            SetInteraction("Cycle the pressure gate", () => StartCoroutine(CycleGate(gate)), panel, 7f,
-                () => !cyclingGate);
+            if (!departure)
+            {
+                marketGate = gate;
+                SetInteraction("Cycle the pressure gate", OpenMarketGate, panel, 15f, () => !cyclingGate);
+            }
 
             if (departure)
             {
@@ -585,10 +588,26 @@ namespace FarAwayHome.Gameplay
 #endif
 
         bool cyclingGate;
+        Transform marketGate;
+
+        void OpenMarketGate()
+        {
+            if (marketGate && !cyclingGate && !player.IsDead && checkpoint.phase == Phase.Surface)
+                StartCoroutine(CycleGate(marketGate));
+        }
+
+        void CheckMarketApproach(Vector3 local)
+        {
+            if (checkpoint.phase != Phase.Surface || !marketGate || cyclingGate || !input || !input.CanProcessInput()) return;
+            Vector3 offset = local - marketGate.localPosition;
+            if (Mathf.Abs(offset.x) < 5f && Mathf.Abs(offset.z) < 9f && offset.y > -1f && offset.y < 6f)
+                OpenMarketGate();
+        }
 
         System.Collections.IEnumerator CycleGate(Transform gate)
         {
             cyclingGate = true;
+            Physics.SyncTransforms();
             Say("Pressure equalizing · industrial market");
             Vector3 closed = gate.localPosition;
             for (float time = 0; time < 1.6f; time += Time.deltaTime)
@@ -627,6 +646,23 @@ namespace FarAwayHome.Gameplay
                 var foot = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
                 craft.localScale *= scale;
                 craft.position = district.TransformPoint(point) - (foot - craft.position) * scale;
+            }
+            if (checkpoint?.phase == Phase.Departure && found)
+            {
+                // One smooth, grounded hull. Concave landing gear and low wing meshes
+                // otherwise leave a crouch-height trap between the apron and the belly.
+                var hull=craft.gameObject.AddComponent<BoxCollider>();
+                var body=new Bounds();
+                bool first=true;
+                foreach (var part in craft.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!part.enabled) continue;
+                    if (first) body=part.bounds; else body.Encapsulate(part.bounds);
+                    first=false;
+                }
+                hull.center=craft.InverseTransformPoint(body.center);
+                hull.size=body.size/craft.lossyScale.x;
+                return;
             }
             foreach (var filter in craft.GetComponentsInChildren<MeshFilter>())
             {

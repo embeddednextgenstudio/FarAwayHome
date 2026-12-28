@@ -177,10 +177,47 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        Vector3 lastEye;
+        float speed;
+        UniversalAdditionalCameraData depthOwner;
+        CameraOverrideOption oldDepth;
+        void SetMistDepth(Camera cam)
+        {
+            if (depthOwner && depthOwner.GetComponent<Camera>()==cam) return;
+            if (depthOwner) depthOwner.requiresDepthOption=oldDepth;
+            depthOwner=cam ? cam.GetUniversalAdditionalCameraData() : null;
+            if (!depthOwner) return;
+            oldDepth=depthOwner.requiresDepthOption;
+            depthOwner.requiresDepthTexture=true;
+        }
+        GameObject mist;
+        Material mistMaterial;
+        void SunMist(Camera eye,bool visible)
+        {
+            SetMistDepth(visible ? eye : null);
+            if (mist) mist.SetActive(visible);
+            if (!visible) return;
+            if (!mist)
+            {
+                var shader = Resources.Load<Shader>("FAHSunMist");
+                if (!shader) return;
+                mist = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                mist.name = "Canopy scattering";
+                mist.GetComponent<Collider>().enabled=false;
+                var mesh=mist.GetComponent<MeshRenderer>();
+                mesh.shadowCastingMode=ShadowCastingMode.Off;
+                mesh.sharedMaterial=mistMaterial=new Material(shader);
+            }
+            mistMaterial.SetVector("_MistEye",eye.transform.position);
+            var tr=mist.transform;
+            tr.SetPositionAndRotation(eye.transform.position+eye.transform.forward*(eye.nearClipPlane+.1f),eye.transform.rotation);
+            tr.localScale=Vector3.one*8;
+        }
+
         void LateUpdate()
         {
             ApplyBudget();
-            if (!volume.enabled) return;
+            if (!volume.enabled) { SunMist(null,false); return; }
             if (Time.unscaledTime >= nextCameraScan)
             {
                 nextCameraScan = Time.unscaledTime + .25f;
@@ -213,13 +250,27 @@ namespace FarAwayHome.Gameplay
                 pair.Value.weight=Mathf.MoveTowards(pair.Value.weight,enhance && pair.Key==region?1f:0f,Time.unscaledDeltaTime*2);
             tone.mode.Override(enhance ? (tier>=FAHQuality.Tier.High ? TonemappingMode.ACES : TonemappingMode.Neutral) : TonemappingMode.None);
             tone.active=enhance;
-            blur.active=enhance && tier>=FAHQuality.Tier.High && region!="Space";
+            var eye = Camera.main;
+            bool cinematic = enhance && tier>=FAHQuality.Tier.High && eye && !eye.orthographic;
+            float travel = eye ? Vector3.Distance(eye.transform.position,lastEye) : 0;
+            if (eye) lastEye=eye.transform.position;
+            float pace=travel/Mathf.Max(.001f,Time.unscaledDeltaTime);
+            speed = pace>150 ? 0 : Mathf.Lerp(speed,pace,1-Mathf.Exp(-8*Time.unscaledDeltaTime));
+            blur.active=cinematic && !DialogueCloseUp.IsActive && speed>.75f;
+            blur.intensity.Override(.16f*Mathf.InverseLerp(.75f,22f,speed));
             grain.active=enhance && tier==FAHQuality.Tier.Ultra;
             focus.active=enhance && tier>=FAHQuality.Tier.High && (DialogueCloseUp.IsActive || FAHStreetSlice.InDialogue);
             bool earthSurface = scene == "Earth" || MarsInvasion.OnShadowsEarth;
             bool surface = earthSurface || (scene is "Main_Scene" or "FAHStreetSlice") && region!="Moon" && region!="Space" && !MarsInvasion.SuppressSurfaceWeather;
             float hour = earthSurface && earth ? earth.Hour : mars ? mars.TimeOfDay : 12f;
             float day = surface ? Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.12f,.25f,Mathf.Sin((hour-6f)*Mathf.PI/12f))) : .65f;
+            SunMist(eye, cinematic && surface && day>.1f && !DialogueCloseUp.IsActive);
+            if (focus.active)
+            {
+                float depth = DialogueCloseUp.EyeDepth;
+                focus.gaussianStart.Override(depth+.38f);
+                focus.gaussianEnd.Override(depth+4.8f);
+            }
             color.postExposure.Override(surface ? Mathf.Lerp(.16f,-.08f,day) : .08f);
             color.contrast.Override(surface ? 18f : 13f);
             color.saturation.Override(surface ? -18f : -13f);
@@ -248,6 +299,9 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            SetMistDepth(null);
+            if (mist) Destroy(mist);
+            if (mistMaterial) Destroy(mistMaterial);
             if (Application.isPlaying)
                 foreach (var entry in originalShadowTiers)
                     if (entry.Key) entry.Key.additionalLightsShadowResolutionTier = entry.Value;

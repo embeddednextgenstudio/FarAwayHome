@@ -185,10 +185,33 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
             map.Add((side.Human + "Toes", "toe1-1" + side.Bone));
         }
 
+        // Repaired community variants keep the Character Creator skeleton.
+        bool cc = FindBone(bones,"CC_Base_Hip");
+        if (cc)
+        {
+            map.Clear();
+            map.AddRange(new[] {("Hips","CC_Base_Hip"), ("Spine","CC_Base_Waist"),
+                ("Chest","CC_Base_Spine01"), ("UpperChest","CC_Base_Spine02"),
+                ("Neck","CC_Base_NeckTwist01"), ("Head","CC_Base_Head")});
+            foreach (var side in new[] {"Left","Right"})
+            {
+                string prefix = side=="Left" ? "CC_Base_L_" : "CC_Base_R_";
+                foreach (var pair in new[] {("Shoulder","Clavicle"),("UpperArm","Upperarm"),
+                    ("LowerArm","Forearm"),("Hand","Hand"),("UpperLeg","Thigh"),
+                    ("LowerLeg","Calf"),("Foot","Foot"),("Toes","ToeBase")})
+                    map.Add((side+pair.Item1,prefix+pair.Item2));
+            }
+        }
         // MakeHuman supplies an A-pose. Build the humanoid reference with straight T-pose arms.
         var originalRotations = bones.Select(bone => bone.localRotation).ToArray();
-        foreach (var arm in new[] { FindArm(bones, ".L"), FindArm(bones, ".R") })
+        foreach (var sideName in new[] {"Left","Right"})
         {
+            var arm = FindArm(bones, sideName=="Left" ? ".L" : ".R");
+            if (cc)
+            {
+                string prefix = sideName=="Left" ? "CC_Base_L_" : "CC_Base_R_";
+                arm = (FindBone(bones,prefix+"Upperarm"),FindBone(bones,prefix+"Forearm"),FindBone(bones,prefix+"Hand"));
+            }
             if (!arm.Shoulder || !arm.Elbow || !arm.Wrist) continue;
             float side = Mathf.Sign(actor.transform.InverseTransformPoint(arm.Shoulder.position).x);
             Vector3 lateral = actor.transform.right * side;
@@ -196,7 +219,7 @@ internal sealed class HelixResidentDialogue : MonoBehaviour
             AimBone(arm.Elbow, arm.Wrist, lateral);
         }
 
-        if (normalizeLegStance)
+        if (normalizeLegStance && !cc)
         {
             foreach (string side in new[] { ".L", ".R" })
             {

@@ -1,11 +1,246 @@
 using System.Collections;
 using Unity.FPS.Game;
+using Unity.FPS.Gameplay;
+using UnityEngine.InputSystem;
 using UnityEngine;
 
 namespace FarAwayHome.Gameplay
 {
     public sealed partial class MoonMission
     {
+        enum SceneShot { None, Market, Thanks, Breach, Aftermath }
+        SceneShot sceneShot;
+        float sceneTime, nextSceneFire;
+        int lineIndex;
+        Vector3 savedView, blastPoint;
+        Quaternion savedLook;
+        float savedLens;
+        bool savedMovement, savedWeapons, savedWeaponView;
+        PlayerWeaponsManager sceneWeapons;
+        Transform sceneMaximus;
+        Light blastLight;
+        bool returnShot;
+
+        void StartScene(SceneShot shot)
+        {
+            if (!player || player.IsDead || !rescue || naomiDown || !player.PlayerCamera) return;
+            EndScene();
+            sceneShot = shot;
+            sceneTime = nextSceneFire = 0;
+            lineIndex = -1;
+            var view = player.PlayerCamera;
+            savedView = view.transform.localPosition;
+            savedLook = view.transform.localRotation;
+            savedLens = view.fieldOfView;
+            savedMovement = player.enabled;
+            player.enabled = false;
+            sceneWeapons = player.GetComponent<PlayerWeaponsManager>();
+            if (sceneWeapons)
+            {
+                savedWeapons = sceneWeapons.enabled;
+                sceneWeapons.enabled = false;
+                savedWeaponView = sceneWeapons.WeaponCamera && sceneWeapons.WeaponCamera.enabled;
+                if (sceneWeapons.WeaponCamera) sceneWeapons.WeaponCamera.enabled = false;
+            }
+            dialogueActor = rescue;
+            StopNarration();
+            subtitleUntil = 0;
+            if (shot == SceneShot.Market) UpdateRescue();
+            if (shot == SceneShot.Thanks)
+            {
+                var toward = Vector3.ProjectOnPlane(player.transform.position - rescue.position, Vector3.up);
+                if (toward.sqrMagnitude < .01f) toward = Vector3.back;
+                rescue.forward = toward.normalized;
+                sceneMaximus = StagePilot(rescue.position + rescue.forward * 1.65f, -rescue.forward);
+                if (rescueCombat) rescueCombat.Reload();
+            }
+            if (shot == SceneShot.Breach)
+            {
+                flank = 1;
+                tactic = Tactic.Withdraw;
+                Block("Freight blast shield",new Vector3(6,1.35f,-8.7f),new Vector3(3.2f,2.7f,.45f),steel);
+            }
+            if (shot == SceneShot.Aftermath)
+            {
+                blastLight = new GameObject("Reactor flash").AddComponent<Light>();
+                blastLight.transform.SetParent(district,false);
+                blastLight.transform.position = blastPoint;
+                blastLight.color = new Color(1,.44f,.13f);
+                blastLight.range = 18;
+                var clip = Resources.Load<AudioClip>("FAHSoundFX/explosion");
+                if (clip) AudioSource.PlayClipAtPoint(clip,blastPoint,1);
+                for (int i=0;i<5;i++)
+                    FAHProceduralCombatFX.EmitSparks(blastPoint,Quaternion.Euler(0,72*i,0)*new Vector3(1,.6f,0),
+                        new Color(1,.48f,.1f),48,14f);
+            }
+        }
+
+        Transform StagePilot(Vector3 point, Vector3 direction)
+        {
+            var avatar = CarrierSuiteConversation.ResolveMaximusAvatar(player);
+            return avatar ? CarrierSuiteConversation.StageMaximus(avatar,district,point,
+                Quaternion.LookRotation(direction),"Maximus · cinematic") : null;
+        }
+
+        void EndScene()
+        {
+            if (sceneShot == SceneShot.None) return;
+            sceneShot = SceneShot.None;
+            StopNarration();
+            subtitleUntil = 0;
+            dialogueActor = null;
+            if (sceneMaximus) Destroy(sceneMaximus.gameObject);
+            sceneMaximus = null;
+            if (blastLight) Destroy(blastLight.gameObject);
+            if (player)
+            {
+                player.enabled = savedMovement;
+                if (player.PlayerCamera)
+                {
+                    player.PlayerCamera.transform.SetLocalPositionAndRotation(savedView,savedLook);
+                    player.PlayerCamera.fieldOfView = savedLens;
+                }
+            }
+            if (sceneWeapons)
+            {
+                sceneWeapons.enabled = savedWeapons;
+                if (sceneWeapons.WeaponCamera) sceneWeapons.WeaponCamera.enabled = savedWeaponView;
+            }
+        }
+
+        void SceneLine(int index, string line)
+        {
+            if (lineIndex == index) return;
+            lineIndex = index;
+            Say(line);
+        }
+
+        void FrameShot(Vector3 eye, Vector3 focusPoint, float lens)
+        {
+            var view = player.PlayerCamera;
+            view.fieldOfView = lens;
+            view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(focusPoint-eye));
+        }
+
+        static Vector3 Face(Transform actor)
+        {
+            var rig = actor.GetComponentInChildren<Animator>();
+            var head = rig && rig.isHuman ? rig.GetBoneTransform(HumanBodyBones.Head) : null;
+            return head ? head.position + Vector3.up*.07f : actor.position + Vector3.up*1.58f;
+        }
+
+        void Portrait(Transform actor, float side, float travel)
+        {
+            Vector3 face = Face(actor);
+            Vector3 eye = face + actor.forward*(1.16f-travel*.08f) + actor.right*side - Vector3.up*.09f;
+            FrameShot(eye,face,36);
+        }
+
+        void UpdateScene()
+        {
+            if (player.IsDead || !rescue || !district || !player.PlayerCamera) { EndScene(); return; }
+            if (Time.timeScale <= 0 || FieldTerminal.CapturesInput) return;
+            bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true || Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
+            sceneTime += Time.deltaTime;
+            float t = sceneTime;
+            if (sceneShot == SceneShot.Breach && breachPending)
+            {
+                if (skip) breachTime = 4.35f;
+                UpdateBreach();
+            }
+            if (skip) { EndScene(); return; }
+            Vector3 face = Face(rescue);
+            switch (sceneShot)
+            {
+                case SceneShot.Market:
+                    if (t < 1.4f)
+                        FrameShot(LunarOrigin+new Vector3(-3,2.1f,-14+t), LunarOrigin+new Vector3(1,1.4f,1),54);
+                    else
+                    {
+                        FrameShot(face-rescue.forward*1.45f-rescue.right*.58f, LunarOrigin+new Vector3(0,1.65f,4),48);
+                        if (t >= nextSceneFire && hostiles.Count > 0)
+                        {
+                            nextSceneFire = t+.36f;
+                            var target = hostiles[(int)(t*3)%hostiles.Count];
+                            if (target && target.Alive)
+                            {
+                                rescueAim = target;
+                                if (rescueCombat) rescueCombat.Fire();
+                                if (rescueRifle && rescueRifle.clip) rescueRifle.PlayOneShot(rescueRifle.clip,.55f);
+                                var muzzle = rescueGrip ? rescueGrip.TransformPoint(Vector3.forward*.53f) : rescue.position+Vector3.up*1.35f;
+                                HellraizerPulse.DrawArc(muzzle,target.AimPoint);
+                                FAHProceduralCombatFX.EmitSparks(target.AimPoint,Vector3.back,Color.yellow,8,4f);
+                            }
+                        }
+                    }
+                    if (!armed && (!naomiAppearance || naomiAppearance.Ready)) UpdateRescue();
+                    if (t>=3.8f) EndScene();
+                    break;
+                case SceneShot.Thanks:
+                    if (t<2.8f)
+                    {
+                        SceneLine(0,"NAOMI  Thank you... You saved me.");
+                        FrameShot(face+rescue.forward*1.95f+rescue.right*.46f,face,33);
+                    }
+                    else if (t<5.4f)
+                    {
+                        SceneLine(1,"MAXIMUS  Who sent those men?");
+                        if (sceneMaximus) Portrait(sceneMaximus,-.4f,t-2.8f);
+                        else Portrait(rescue,.45f,0);
+                    }
+                    else
+                    {
+                        SceneLine(2,"NAOMI  Kron. Come inside. I’ll show you what he bought.");
+                        Portrait(rescue,.32f,t-5.4f);
+                        if (t>=8.6f) EndScene();
+                    }
+                    break;
+                case SceneShot.Breach:
+                    if (t<4.4f)
+                    {
+                        MoveNaomi(new Vector3(6,0,-10.25f));
+                        FrameShot(LunarOrigin+new Vector3(-2,1.35f,12+t),breacher.transform.position+Vector3.up*1.9f,48);
+                        if (t>=2.6f && nextSceneFire==0)
+                        {
+                            nextSceneFire = t;
+                            var impact = LunarOrigin+new Vector3(5.5f,1.5f,-8.45f);
+                            HellraizerPulse.DrawArc(breacher.AimPoint,impact);
+                            FAHProceduralCombatFX.EmitSparks(impact,Vector3.forward,Color.yellow,42,9f);
+                            var report = FAHArmoryPresentation.CombatReport(false);
+                            if (report) AudioSource.PlayClipAtPoint(report,impact);
+                        }
+                    }
+                    else
+                    {
+                        rescue.rotation = Quaternion.LookRotation(new Vector3(-1,0,-.4f));
+                        SceneLine(0,"NAOMI  They want to kill me, please help me!");
+                        Portrait(rescue,-.48f,t-4.4f);
+                        if (t>=7.4f) EndScene();
+                    }
+                    break;
+                case SceneShot.Aftermath:
+                    blastLight.intensity = 140*Mathf.Exp(-3*t);
+                    FrameShot(blastPoint+new Vector3(-4+t,0,-9-t),blastPoint,54);
+                    SceneLine(0,"NAOMI  It’s down. The freight lift is clear!");
+                    if (t>=3f) EndScene();
+                    break;
+            }
+        }
+
+        void DrawScene()
+        {
+            var old = GUI.color;
+            GUI.color = Color.black;
+            float bar = Screen.height*.095f;
+            GUI.DrawTexture(new Rect(0,0,Screen.width,bar),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0,Screen.height-bar,Screen.width,bar),Texture2D.whiteTexture);
+            GUI.color = old;
+            var caption = new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=Mathf.Clamp(Screen.height/36,16,34),wordWrap=true };
+            if (Time.unscaledTime < subtitleUntil)
+                GUI.Label(new Rect(0,Screen.height-bar,Screen.width,bar),subtitle,caption);
+            GUI.Label(new Rect(Screen.width-205,8,200,30),"Enter / A   Skip",GUI.skin.label);
+        }
+
         Transform dialogueActor;
         AudioSource dialogueSource;
         Coroutine narration;

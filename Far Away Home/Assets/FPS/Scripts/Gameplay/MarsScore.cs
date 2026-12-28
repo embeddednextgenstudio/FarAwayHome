@@ -177,6 +177,8 @@ namespace FarAwayHome.Gameplay
         Cue DecideCue()
         {
             if (invasion && invasion.TryGetScoreCue(out var cue)) return cue;
+            if (MoonMission.AirCombat) return Cue.Dogfight;
+            if (session.Player.InCombat && !MoonMission.InFlight) return Cue.Combat;
             if (session.Campaign && session.Campaign.InPrison) return Cue.Approach;
             var center = session.Player.gameObject.activeInHierarchy || !Camera.main
                 ? session.Player.transform.position : Camera.main.transform.position;

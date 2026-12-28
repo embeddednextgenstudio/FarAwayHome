@@ -525,6 +525,8 @@ namespace FarAwayHome.Gameplay
                     if (!camerasOffline && source && source.transform.IsChildOf(player.transform))
                         RaisePrisonAlarm("Security camera tampered with. Guards alerted.");
                 };
+            if (kind != SecurityKind.Camera)
+                health.OnDamaged += (amount,source) => { if (!unit.Defected && player) player.CombatHit(health,amount,source); };
             prisonSecurity.Add(unit);
             health.OnDie += () =>
             {

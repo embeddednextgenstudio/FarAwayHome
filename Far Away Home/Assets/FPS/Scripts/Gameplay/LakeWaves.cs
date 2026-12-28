@@ -224,12 +224,24 @@ namespace FarAwayHome.Gameplay
             UpdateCameraTextures();
         }
 
+        bool checkedMirror;
         private void UpdateWaterMaterial()
         {
             if (!Water)
                 return;
 
             Vector3 pos = transform.position;
+
+            if (!checkedMirror && Application.isPlaying && Water.shader.name=="Far Away Home/Lake Waves")
+            {
+                checkedMirror=true;
+                foreach(var surface in GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (surface.sharedMaterial!=Water) continue;
+                    surface.gameObject.AddComponent<RiverMirror>().Init(Water,surface);
+                    break;
+                }
+            }
 
             Water.SetVector(
                 "_Lake",

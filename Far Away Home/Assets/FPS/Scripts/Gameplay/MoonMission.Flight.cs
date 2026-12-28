@@ -134,6 +134,7 @@ namespace FarAwayHome.Gameplay
             shipYaw = shipPitch = flightClock = nextLaser = lunarBank = 0f;
             shipHull = 150f;
             beacon = phase == Phase.MarsLanding ? null : BuildBeaconRing("Approach beacon", phase == Phase.Landing && checkpoint.highAlert ? new Vector3(35,-10,180) : new Vector3(0,0,180), 9f);
+            if (phase == Phase.AirDefense) BuildDefenseRun();
             if (phase == Phase.Patrol)
             {
                 beacon.gameObject.SetActive(false);
@@ -195,6 +196,7 @@ namespace FarAwayHome.Gameplay
             }
             flyingMission = true;
             flightIntro = phase is Phase.Patrol or Phase.Escape;
+            if (phase == Phase.Escape) { lineIndex = -1; PrepareReturnShots(); }
             flightLanding = phase == Phase.MarsLanding;
             if (flightLanding)
             {
@@ -221,8 +223,10 @@ namespace FarAwayHome.Gameplay
             cinematicTime = 0f;
             cinematicStart = flightPosition;
             Say(phase == Phase.MarsLanding ? "MERIDIAN TOWER  Welcome home, Maximus. East berth cleared for touchdown." : phase == Phase.Patrol ? "Formation arriving at the Moon. Incoming security hail." : phase == Phase.Landing ? (checkpoint.highAlert ? "VOSS  Emergency service pad. Align with the outer docking beacon." : "VOSS  Civilian clearance granted. Align with the commercial docking beacon.") :
+                phase == Phase.AirDefense ? "Air defense active. Destroy the amber relays to open the descent route." :
                 phase == Phase.PatrolFight ? "KAI  Disable the patrol and reach the emergency landing beacon." :
                 "MAXIME  Stay in formation. Clear Kron's interceptors and reach the escape corridor.");
+            if (returnShot) { StopNarration(); subtitleUntil = 0; }
             PositionFlightCamera();
         }
 
@@ -275,6 +279,173 @@ namespace FarAwayHome.Gameplay
             if (drive) { drive.loop=true; drive.pitch=.78f; drive.Play(); }
         }
 
+        readonly Vector3[] relaySites = {
+            new(-14,6,205), new(15,-9,435), new(-6,11,665)
+        };
+        readonly Transform[] relayCores = new Transform[3];
+        readonly Transform[] barriers = new Transform[3];
+        int relayIndex, relayHits;
+        float lockAt, bankAngle;
+        Vector3 lockPoint;
+        bool trackingShot;
+
+        void BuildDefenseRun()
+        {
+            relayIndex=relayHits=0;
+            bankAngle=0;
+            trackingShot=false;
+            lockAt=2;
+            beacon.localPosition=Vector3.forward*805;
+            var titanium=MakeMaterial("Lunar defense ceramic",new Color(.49f,.54f,.56f));
+            var warning=MakeMaterial("Targeting array",new Color(1,.08f,.025f),true);
+            // Separate culling bounds per span. No primitive physics on the flight lanes.
+            for(int span=0; span<8; span++)
+            {
+                var rib=new Fittings(this,new Vector3(0,0,45+span*92));
+                for(int face=0;face<8;face++)
+                {
+                    float angle=face*45;
+                    Vector3 radial=Quaternion.Euler(0,0,angle)*Vector3.up;
+                    Vector3 tangent=Vector3.Cross(radial,Vector3.forward);
+                    if (face!=0 || span%3==1)
+                    {
+                        rib.Panel(dark,radial*34,new Vector3(28,2,92),angle);
+                        for(int j=0;j<4;j++)
+                            rib.Panel((j+face+span)%3==0?titanium:steel,radial*32.9f+Vector3.forward*(j*23-34.5f),
+                                new Vector3(23,.65f,22.4f),angle);
+                    }
+                    for(int j=-1;j<=1;j++)
+                    {
+                        var basePoint=radial*32+Vector3.forward*(j*30);
+                        rib.Panel(steel,basePoint,new Vector3(27,2,2.4f),angle);
+                        rib.Panel(face%2==0?cyan:amber,basePoint-radial*1.1f,new Vector3(12,.21f,.54f),angle);
+                    }
+                    var conduit=radial*31+tangent*11;
+                    rib.Tube(titanium,conduit-Vector3.forward*46,conduit+Vector3.forward*46,1.3f);
+                    rib.Tube(dark,conduit-tangent*1.6f-Vector3.forward*46,conduit-tangent*1.6f+Vector3.forward*46,1);
+                }
+                rib.Finish("Orbital battery / span "+(span+1));
+            }
+            for(int i=0;i<relaySites.Length;i++)
+            {
+                var p=relaySites[i];
+                var mount=new Fittings(this,p);
+                for(int j=0;j<12;j++)
+                {
+                    float angle=j*30;
+                    Vector3 r=Quaternion.Euler(0,0,angle)*Vector3.up;
+                    mount.Panel(titanium,r*6,new Vector3(3,1.3f,4),angle);
+                    mount.Panel(amber,r*5.8f-Vector3.forward*2.1f,new Vector3(2,.35f,.2f),angle);
+                }
+                mount.Finish("Fire control / "+i);
+                var core=Block("Exposed capacitor",p,Vector3.one*9,amber,PrimitiveType.Sphere);
+                core.GetComponent<Collider>().enabled=false;
+                relayCores[i]=core;
+                var curtain=new GameObject("Defense grid").transform;
+                curtain.SetParent(district,false);
+                curtain.localPosition=p;
+                barriers[i]=curtain;
+                for(int row=-5;row<=5;row++)
+                {
+                    Transform beam=Block("Interlock",new Vector3(0,row*5,p.z+4),
+                        new Vector3(60,.24f,.24f),warning);
+                    beam.GetComponent<Collider>().enabled=false;
+                    beam.SetParent(curtain,true);
+                }
+            }
+        }
+
+        void FlyDefenseRun(Vector2 steer,Keyboard keys,Gamepad pad)
+        {
+            float dt=Time.deltaTime;
+            flightClock+=dt;
+            bool braking=keys?.leftCtrlKey.isPressed==true || pad?.leftShoulder.isPressed==true;
+            bool boost=keys?.leftShiftKey.isPressed==true || pad?.leftTrigger.isPressed==true;
+            float speed=braking?12:boost?52:32;
+            Vector3 p=flightPosition-FlightOrigin;
+            Vector2 lateral=Vector2.ClampMagnitude(new Vector2(p.x,p.y)+Vector2.ClampMagnitude(steer,1)*24*dt,22);
+            p=new Vector3(lateral.x,lateral.y,p.z+speed*dt);
+            bool active=relayIndex<relaySites.Length;
+            Vector3 site=active?relaySites[relayIndex]:beacon.localPosition;
+            // Keep the pilot in the attack window while a live grid blocks the tunnel.
+            if(active) p.z=Mathf.Min(p.z,site.z-36);
+            flightPosition=FlightOrigin+p;
+            bankAngle=Mathf.Lerp(bankAngle,-steer.x*21,1-Mathf.Exp(-5*dt));
+            ship.SetPositionAndRotation(flightPosition,Quaternion.Euler(0,0,bankAngle));
+            PositionFlightCamera();
+            player.PlayerCamera.transform.localRotation=Quaternion.Euler(0,0,bankAngle*.45f);
+            wingKai.localPosition=new Vector3(p.x*.62f+8,p.y*.65f,p.z-12);
+            wingMaxime.localPosition=new Vector3(p.x*.62f-8,p.y*.65f,p.z-12);
+            if(drive) drive.pitch=Mathf.MoveTowards(drive.pitch,.7f+speed*.01f,dt);
+            if(!active)
+            {
+                if(p.z>=site.z && lateral.magnitude<9) Enter(Phase.Landing);
+                else if(p.z>=site.z-12 && lateral.magnitude>=9) flightPosition=FlightOrigin+new Vector3(p.x,p.y,site.z-12);
+                return;
+            }
+            var delta=site-p;
+            if(flightClock>=lockAt && delta.z<180)
+            {
+                if(!trackingShot)
+                {
+                    trackingShot=true;
+                    lockPoint=p;
+                    lockAt=flightClock+1.6f-relayIndex*.23f;
+                }
+                else
+                {
+                    trackingShot=false;
+                    lockAt=flightClock+1.25f;
+                    var strike=new Vector3(lockPoint.x,lockPoint.y,p.z);
+                    HellraizerPulse.DrawArc(FlightOrigin+site,FlightOrigin+strike);
+                    if((p-strike).sqrMagnitude<36)
+                    {
+                        if(hullImpact) hullImpact.Play();
+                        shipHull-=30;
+                        if(shipHull<=0) { RetryCheckpoint(); return; }
+                    }
+                }
+            }
+            bool fire=keys?.spaceKey.isPressed==true || Mouse.current?.leftButton.isPressed==true || pad?.rightTrigger.isPressed==true;
+            if(!fire || flightClock<nextLaser) return;
+            nextLaser=flightClock+.19f;
+            if(guns) guns.Play();
+            bool hit=delta.z<180 && delta.x*delta.x+delta.y*delta.y<=25;
+            var end=hit?FlightOrigin+site:flightPosition+Vector3.forward*Mathf.Min(delta.z,180);
+            HellraizerPulse.DrawArc(flightPosition+Vector3.down+Vector3.forward*2,end);
+            if(!hit) return;
+            FAHProceduralCombatFX.EmitSparks(end-Vector3.forward*4.6f,Vector3.back,amber.color,15,12);
+            if(++relayHits<4+relayIndex) return;
+            if(killCue) killCue.Play();
+            relayCores[relayIndex].gameObject.SetActive(false);
+            barriers[relayIndex].gameObject.SetActive(false);
+            FAHProceduralCombatFX.EmitSparks(end,Vector3.back,amber.color,72,35);
+            relayIndex++;
+            relayHits=0;
+            trackingShot=false;
+            lockAt=flightClock+1.2f;
+        }
+
+        void DrawDefenseRun()
+        {
+            bool active=relayIndex<relaySites.Length;
+            var target=active?relaySites[relayIndex]:beacon.localPosition;
+            var delta=target-(flightPosition-FlightOrigin);
+            var point=player.PlayerCamera.WorldToScreenPoint(FlightOrigin+target);
+            string label=active?"RELAY "+(relayIndex+1)+"   "+relayHits+"/"+(4+relayIndex):"EXIT";
+            GUI.Box(new Rect(18,100,380,100),"LUNAR DEFENSE   /   "+relayIndex+" of 3 offline\nHull "+shipHull+"   /   "+Mathf.RoundToInt(delta.z)+" m",panelStyle);
+            GUI.Label(new Rect(24,205,600,60),"WASD / Right stick   Move    Space / RT   Fire\nCtrl / LB   Brake    Shift / LT   Boost",labelStyle);
+            GUI.Label(new Rect(Mathf.Clamp(point.x-66,8,Screen.width-185),Mathf.Clamp(Screen.height-point.y-54,8,Screen.height-60),180,44),label,labelStyle);
+            float x=Screen.width*.5f,y=Screen.height*.5f;
+            GUI.Label(new Rect(x-7,y-14,35,35),"+",labelStyle);
+            if(trackingShot)
+            {
+                var local=flightPosition-FlightOrigin;
+                bool danger=new Vector2(local.x-lockPoint.x,local.y-lockPoint.y).sqrMagnitude<36;
+                GUI.Box(new Rect(x-155,y+68,310,48),danger?"BREAK LOCK   /   "+(lockAt-flightClock).ToString("F1")+" s":"CLEAR OF FIRE",panelStyle);
+            }
+        }
+
         void UpdateFlight()
         {
             if (Time.timeScale <= 0f || player.IsDead) return;
@@ -298,6 +469,11 @@ namespace FarAwayHome.Gameplay
                 steer.y += (key.wKey.isPressed || key.upArrowKey.isPressed ? 1f : 0f) -
                     (key.sKey.isPressed || key.downArrowKey.isPressed ? 1f : 0f);
             }
+            if (checkpoint.phase == Phase.AirDefense)
+            {
+                FlyDefenseRun(steer,key,pad);
+                return;
+            }
             shipYaw += Mathf.Clamp(steer.x,-1,1)*90f*Time.deltaTime;
             shipPitch = Mathf.Clamp(shipPitch - Mathf.Clamp(steer.y,-1,1)*70f*Time.deltaTime,-65f,65f);
             var facing = Quaternion.Euler(shipPitch,shipYaw,0);
@@ -307,6 +483,7 @@ namespace FarAwayHome.Gameplay
                 drive.pitch = Mathf.MoveTowards(drive.pitch,.69f+.012f*throttle,Time.deltaTime*.74f);
                 drive.volume = Mathf.MoveTowards(drive.volume,.12f+.003f*throttle,Time.deltaTime*.32f);
             }
+            flightSpeed = throttle;
             flightPosition += facing*Vector3.forward*throttle*Time.deltaTime;
             if ((flightPosition-FlightOrigin).magnitude > 320f)
             {
@@ -410,7 +587,7 @@ namespace FarAwayHome.Gameplay
                     cinematicStart = flightPosition;
                     CreateTouchdownDust();
                 }
-                else Enter(checkpoint.phase == Phase.PatrolFight ? Phase.Landing : Phase.MarsLanding);
+                else Enter(checkpoint.phase == Phase.PatrolFight ? Phase.AirDefense : Phase.MarsLanding);
             }
         }
 
@@ -442,11 +619,88 @@ namespace FarAwayHome.Gameplay
             dust.Play();
         }
 
+        Transform[] returnCrew;
+        Transform cabin;
+
+        void PrepareReturnShots()
+        {
+            returnShot = true;
+            var mars = Block("Mars · return vector",new Vector3(150,-100,720),Vector3.one*580,dark,PrimitiveType.Sphere);
+            mars.GetComponent<Collider>().enabled = false;
+            var texture = Resources.Load<Texture2D>("MarsTravel/MarsSurface");
+            if (texture)
+            {
+                var surface = MakeMaterial("Mars · orbital view",Color.white);
+                surface.SetTexture("_BaseMap",texture);
+                mars.GetComponent<Renderer>().sharedMaterial = surface;
+            }
+            cabin = new GameObject("Return flight · crew").transform;
+            cabin.SetParent(district,false);
+            cabin.localPosition = new Vector3(0,40,-65);
+            BuildParty();
+            var passenger = PlaceNaomi(Vector3.zero);
+            returnCrew = new[] { passenger, max, StagePilot(cabin.position, Vector3.forward), kai };
+            for (int i=0;i<returnCrew.Length;i++)
+            {
+                var actor = returnCrew[i];
+                if (!actor) continue;
+                actor.SetParent(cabin,false);
+                actor.SetLocalPositionAndRotation(new Vector3(i*4,0,0),Quaternion.identity);
+                var panel = Block("Cockpit bulkhead",Vector3.zero,new Vector3(3.9f,3.8f,.25f),dark);
+                panel.SetParent(cabin,false);
+                panel.localPosition = new Vector3(i*4,1.5f,-.8f);
+                var strip = Block("Instrument light",Vector3.zero,new Vector3(.06f,2.4f,.12f),cyan);
+                strip.SetParent(cabin,false);
+                strip.localPosition = new Vector3(i*4-.65f,1.1f,-.62f);
+                var light = new GameObject("Instrument spill").AddComponent<Light>();
+                light.transform.SetParent(cabin,false);
+                light.transform.localPosition = new Vector3(i*4+.55f,1.7f,1.2f);
+                light.range = 3;
+                light.intensity = 2.4f;
+                light.color = new Color(.56f,.76f,1);
+            }
+            dialogueActor = passenger;
+        }
+
+        void ShowReturnShot()
+        {
+            int index = Mathf.Min(3,(int)(cinematicTime/1.8f));
+            var actor = returnCrew[index];
+            if (actor) Portrait(actor, index%2==0 ? -.48f : .45f, cinematicTime%1.8f);
+            else FrameShot(ship.position+new Vector3(6,3,-8),ship.position,50);
+            if (index==0) SceneLine(0,"NAOMI  Is that Mars?");
+            if (index==1) SceneLine(1,"MAXIME  That’s home.");
+            if (index==2) SceneLine(2,"MAXIMUS  Stay close. We’re almost clear.");
+            if (index==3) SceneLine(3,"KAI  Contacts behind us. Here they come.");
+        }
+
+        void ClearReturnShots()
+        {
+            if (!returnShot) return;
+            returnShot=false;
+            StopNarration();
+            subtitleUntil=0;
+            dialogueActor=null;
+            if (cabin) { cabin.gameObject.SetActive(false); Destroy(cabin.gameObject); }
+            returnCrew=null;
+            kai=max=null;
+        }
+
         void UpdateFlightCinematic(bool skip)
         {
             // Do not strand an approach when the gameplay clock is slowed.
             if (Time.timeScale<=0 && !skip) return;
             cinematicTime += Time.unscaledDeltaTime;
+            if (returnShot && !skip && cinematicTime < 7.2f)
+            {
+                ShowReturnShot();
+                return;
+            }
+            if (returnShot)
+            {
+                ClearReturnShots();
+                cinematicTime = 0;
+            }
             if (checkpoint.phase == Phase.MarsLanding)
             {
                 float u = skip ? 1f : Mathf.Clamp01(cinematicTime / 8.5f);
@@ -503,6 +757,8 @@ namespace FarAwayHome.Gameplay
                 offset=new Vector3(-11+15*t,4,36);
                 focus=new Vector3(0,2,85);
             }
+            else if (checkpoint.phase == Phase.Escape)
+                offset = Vector3.Lerp(new Vector3(-18,3,-10),new Vector3(-6,2,-23),eased);
             else offset=t<.5f ? new Vector3(15,4,10-28*t) : new Vector3(-8,3,-22+10*t);
             player.PlayerCamera.transform.localPosition = offset;
             player.PlayerCamera.transform.localRotation = Quaternion.LookRotation(focus-offset);
@@ -520,6 +776,7 @@ namespace FarAwayHome.Gameplay
                     "Lie — independent salvage crew", "Fight — clear the landing approach");
         }
 
+        float flightSpeed = 24f;
         void PositionFlightCamera()
         {
             player.transform.SetPositionAndRotation(flightPosition, Quaternion.Euler(shipPitch,shipYaw,0));
@@ -533,12 +790,14 @@ namespace FarAwayHome.Gameplay
             if (cockpit) cockpit.SetActive(visible);
             if (exterior != null) foreach (var renderer in exterior) if (renderer) renderer.enabled = !visible;
             player.PlayerCamera.nearClipPlane = visible ? .044f : flightCameraNear;
-            player.PlayerCamera.fieldOfView = visible ? 72f : 63f;
+            float targetAngle = visible ? 72f + Mathf.Clamp((flightSpeed-24f)*.24f,-4f,5f) : 63f;
+            player.PlayerCamera.fieldOfView = Mathf.Lerp(player.PlayerCamera.fieldOfView,targetAngle,1f-Mathf.Exp(-7f*Time.deltaTime));
         }
 
         void StopFlight()
         {
             if (!flyingMission) return;
+            ClearReturnShots();
             foreach (var canvas in hiddenFlightHUD) if (canvas) canvas.enabled=true;
             hiddenFlightHUD.Clear();
             flyingMission = false;
@@ -572,6 +831,7 @@ namespace FarAwayHome.Gameplay
 
         void DrawFlightHud()
         {
+            if (checkpoint.phase == Phase.AirDefense) { DrawDefenseRun(); return; }
             if (flightIntro || flightLanding)
             {
                 GUI.Label(new Rect(Screen.width*.65f,Screen.height-50,Screen.width*.32f,40),"Enter / A · Skip cinematic",labelStyle);

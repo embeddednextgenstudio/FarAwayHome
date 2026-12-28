@@ -456,7 +456,7 @@ namespace FarAwayHome.Gameplay
             RenderSettings.ambientLight = Color.Lerp(Color.Lerp(NightAmbient,DayAmbient,daylight) * Mathf.Lerp(1f,.7f,cloud) * (1f-.55f*storm), new Color(.052f,.074f,.12f),blackout);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Color.Lerp(Color.Lerp(Color.Lerp(NightFog,DayFog,daylight),StormFog,storm),NightFog,blackout);
+            RenderSettings.fogColor = Color.Lerp(Color.Lerp(Color.Lerp(NightFog,Color.Lerp(DayFog,new Color(.49f,.64f,.8f),.48f),daylight),StormFog,storm),NightFog,blackout);
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor,new Color(.34f,.39f,.46f)*Mathf.Lerp(.3f,1f,daylight),cloud*.65f*(1f-storm));
             RenderSettings.fogDensity = Mathf.Max(Mathf.Lerp(ClearFogDensity,StormFogDensity,storm),ClearFogDensity+cloud*.004f);
         }

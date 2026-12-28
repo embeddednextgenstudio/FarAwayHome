@@ -60,8 +60,14 @@ namespace Unity.FPS.UI
                 Time.deltaTime * CrosshairUpdateshrpness) * Vector2.one;
         }
 
+        void OnDestroy()
+        {
+            if (m_WeaponsManager) m_WeaponsManager.OnSwitchedToWeapon -= OnWeaponChanged;
+        }
+
         void OnWeaponChanged(WeaponController newWeapon)
         {
+            if (!CrosshairImage) return;
             if (newWeapon)
             {
                 CrosshairImage.enabled = true;
