@@ -359,6 +359,7 @@ namespace FarAwayHome.Gameplay
         {
             foreach (var collider in rider.GetComponentsInChildren<Collider>()) collider.enabled = false;
             MaximusDialogueIdle.Attach(rider, false);
+            MaximusLook.Attach(rider);
             var properties = new MaterialPropertyBlock();
             foreach (var skin in rider.GetComponentsInChildren<SkinnedMeshRenderer>())
             {

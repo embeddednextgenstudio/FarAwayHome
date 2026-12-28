@@ -978,6 +978,7 @@ namespace FarAwayHome.Gameplay
             prisonMaximus.name = "Maximus · cinematic avatar";
             PreparePrisonFilmModel(prisonMaximus);
             MaximusDialogueIdle.Attach(prisonMaximus);
+            MaximusLook.Attach(prisonMaximus);
             ParkPrisonMaximus();
         }
 
@@ -1118,6 +1119,7 @@ namespace FarAwayHome.Gameplay
                 portrait.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 PreparePrisonFilmModel(portrait);
                 MaximusDialogueIdle.Attach(portrait);
+                MaximusLook.Attach(portrait);
             }
             var parallax=set.GetComponentInChildren<PrisonCockpitParallax>(true);
             if(parallax)parallax.enabled=true;

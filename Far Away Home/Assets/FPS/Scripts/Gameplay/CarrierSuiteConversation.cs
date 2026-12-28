@@ -156,6 +156,7 @@ namespace FarAwayHome.Gameplay
                 body.detectCollisions = false;
             }
             configureActor?.Invoke(actor);
+            MaximusLook.Attach(actor);
             stage.SetActive(true);
             return stage.transform;
         }
