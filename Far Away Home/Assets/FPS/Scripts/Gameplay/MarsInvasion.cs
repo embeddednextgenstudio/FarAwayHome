@@ -149,6 +149,7 @@ namespace FarAwayHome.Gameplay
             if (phase == Phase.Shadows) return ShadowsObjective(out point, out label);
             if (phase == Phase.Battle)
             {
+                if (heliStep != HeliStep.Off) return HeliObjective(out point, out label);
                 if (rooftopStarted) return RooftopObjective(out point, out label);
                 if (approachingMeridian)
                 {
@@ -869,9 +870,14 @@ namespace FarAwayHome.Gameplay
                     may.SetPositionAndRotation(wing, assaultHeading);
             }
             TickCityAssault();
+            if (heliStep != HeliStep.Off)
+            {
+                if (TickHelicopter()) CompleteStreetBattle();
+                return;
+            }
             if (rooftopStarted)
             {
-                if (TickRooftopAssault()) CompleteStreetBattle();
+                if (TickRooftopAssault() && !BeginHelicopterAssault()) CompleteStreetBattle();
                 return;
             }
             TickCityWaves();
@@ -1338,6 +1344,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            EndHelicopter();
             SetCityEffectsPaused(false);
             ClearFlightCinematics();
             if (freeJet) EndFreeJet();
