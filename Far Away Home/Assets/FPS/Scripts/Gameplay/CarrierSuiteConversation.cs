@@ -422,12 +422,14 @@ namespace FarAwayHome.Gameplay
                 var center = new Vector3(side*.035f,0,.006f);
                 Plate(shades,center,new Vector3(.066f,.041f,.007f),graphite,side*12f);
                 Plate(shades,center+Vector3.forward*.004f,new Vector3(.059f,.034f,.003f),lens,side*12f);
-                Plate(shades,new Vector3(side*.069f,.011f,-.05f),new Vector3(.006f,.009f,.108f),graphite,0);
+                Plate(shades,new Vector3(side*.069f,.021f,-.056f),new Vector3(.006f,.009f,.12f),graphite,0);
+                // Angle the side arm up so it rests on top of the ear.
+                shades.GetChild(shades.childCount-1).localRotation = Quaternion.Euler(10f,0f,0f);
                 Plate(shades,new Vector3(side*.065f,.013f,.003f),new Vector3(.007f,.004f,.006f),gold,0);
             }
             Plate(shades,new Vector3(0,.009f,.012f),new Vector3(.018f,.006f,.006f),graphite,0);
             // Sit the sunglasses over the eyes rather than above them.
-            foreach (Transform piece in shades) piece.localPosition += new Vector3(0f, -.01f, -.008f);
+            foreach (Transform piece in shades) piece.localPosition += new Vector3(0f, -.01f, .006f);
             var chest = rig.GetBoneTransform(HumanBodyBones.UpperChest) ?? rig.GetBoneTransform(HumanBodyBones.Chest);
             if (!chest) chest = rig.GetBoneTransform(HumanBodyBones.Spine);
             if (!chest) return;
