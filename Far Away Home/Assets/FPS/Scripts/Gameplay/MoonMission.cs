@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
         public sealed class Checkpoint
         {
             public Phase phase;
+            public bool encounterCleared;
             public bool highAlert, giftReceived, ledgerReceived, inviteNaomi;
             public Vector3 marsPosition;
             public Quaternion marsRotation;
@@ -146,6 +147,8 @@ namespace FarAwayHome.Gameplay
         void Enter(Phase phase)
         {
             CloseModal();
+            bool recovering = checkpoint.phase == phase;
+            if (!recovering) checkpoint.encounterCleared = false;
             checkpoint.phase = phase;
             fadeStarted = Time.unscaledTime;
             ClearDistrict();
@@ -155,6 +158,12 @@ namespace FarAwayHome.Gameplay
             if (phase == Phase.Departure)
             {
                 BuildMarsDeparture();
+                if (recovering)
+                {
+                    Vector3 approach = district.position + Vector3.back * 5.6f;
+                    if (CityStreet.LocalGround(player.transform, approach, 3f, 6f, out var floor)) approach = floor;
+                    session.MoveMoonPlayer(approach + Vector3.up * .12f, Quaternion.identity);
+                }
                 session.SaveNow();
                 return;
             }
@@ -205,6 +214,8 @@ namespace FarAwayHome.Gameplay
                     Phase.Power => HabitatSite(1) + Vector3.back*17,
                     _ => HabitatSite(2) + Vector3.back*17
                 };
+                if (checkpoint.encounterCleared && phase != Phase.Evacuation)
+                    start = HabitatSite(phase == Phase.Survey ? 0 : phase == Phase.Uplink ? 1 : 2) + Vector3.back * 18;
                 Physics.SyncTransforms();
                 session.MoveMoonPlayer(LunarOrigin + start + Vector3.up*.2f, Quaternion.LookRotation(RaidPoint(phase)-start));
                 BuildParty();
@@ -233,8 +244,11 @@ namespace FarAwayHome.Gameplay
                     Merchant("Review Naomi's ledger", () => ShowModal(LedgerBriefing, "Close ledger"));
                     break;
                 case Phase.Market:
-                    Say("KAI  Someone paid for extra security. Keep the residents out of this.");
-                    SpawnWave(checkpoint.highAlert ? 5 : 2, "Private security", false);
+                    if (!checkpoint.encounterCleared)
+                    {
+                        Say("KAI  Someone paid for extra security. Keep the residents out of this.");
+                        SpawnWave(checkpoint.highAlert ? 5 : 2, "Private security", false);
+                    }
                     Terminal("Enter Naomi's workshop", Phase.Naomi);
                     break;
                 case Phase.Naomi:
@@ -351,6 +365,7 @@ namespace FarAwayHome.Gameplay
 
         void BeginFreightWave(Phase phase)
         {
+            if (checkpoint.phase != phase) checkpoint.encounterCleared = false;
             checkpoint.phase = phase;
             reinforcementAt = 0f;
             if (phase == Phase.Guards)
@@ -365,6 +380,13 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
+                if (checkpoint.encounterCleared)
+                {
+                    foreach (var door in shutters) door.gameObject.SetActive(false);
+                    breachLight.intensity = 0;
+                    Terminal("Rescue Naomi and exit to Kepler", Phase.Survey);
+                    return;
+                }
                 Say("MAXIME  Get clear of the freight doors!");
                 Spawn("Security mech",new Vector3(0,0,31),false,false,true);
                 breacher=hostiles[hostiles.Count-1];
@@ -680,7 +702,14 @@ namespace FarAwayHome.Gameplay
                 ApplySurface(dark,cast.SteelAlbedo,cast.SteelNormal,3f);
                 ApplySurface(stone,cast.ConcreteAlbedo,cast.ConcreteNormal,7f);
             }
-            Block("Pressure floor", new Vector3(0,-.5f,0), new Vector3(34,1,55), steel);
+            var floor = MakeMaterial("Scuffed deck",new Color(.38f,.37f,.35f));
+            if(cast) ApplySurface(floor,cast.ConcreteAlbedo,cast.ConcreteNormal,1f);
+            floor.SetTextureScale("_BaseMap",new Vector2(8,13));
+            floor.SetTextureScale("_BumpMap",new Vector2(8,13));
+            floor.SetFloat("_Metallic",.17f);
+            floor.SetFloat("_Smoothness",.27f);
+            Block("Pressure floor", new Vector3(0,-.5f,0), new Vector3(34,1,55), floor);
+            FitConcourse(phase,cast);
             Block("Roof", new Vector3(0,8.5f,0), new Vector3(34,.6f,55), dark);
             Block("Port lower hull", new Vector3(-17,1.2f,0), new Vector3(.8f,2.5f,55), dark);
             Block("Port upper hull", new Vector3(-17,6.9f,0), new Vector3(.8f,3.8f,55), dark);
@@ -702,22 +731,21 @@ namespace FarAwayHome.Gameplay
             key.type=LightType.Directional;
             key.transform.rotation=Quaternion.Euler(38,28,0);
             key.color=new Color(.91f,.94f,1);
-            key.intensity=1.15f;
+            key.intensity=.62f;
+            key.shadows=LightShadows.Soft;
+            key.shadowStrength=.64f;
             SurfaceLight(new Vector3(0,3.8f,17.4f),new Color(1,.74f,.52f),12,16);
             for (int z = -22; z <= 22; z += 11)
             {
                 Block("Overhead service beam", new Vector3(0,7.8f,z), new Vector3(33,.6f,.55f), steel);
-                Block("Deck marker", new Vector3(0,.01f,z), new Vector3(1,.035f,3.8f), cyan);
                 var light = new GameObject("Ceiling luminaire").AddComponent<Light>();
                 light.transform.SetParent(district, false);
                 light.transform.localPosition = new Vector3(0,7.1f,z);
                 light.type = LightType.Point;
-                light.color = Color.Lerp(Color.white, checkpoint.highAlert ? Color.red : Color.cyan,.25f);
-                light.range = 18; light.intensity = 24;
+                light.color = z==0 || z==22 ? new Color(1,.74f,.51f) : new Color(.65f,.82f,1f);
+                light.range = 14; light.intensity = 21;
                 for (int side=-1;side<=1;side+=2)
                 {
-                    Block("Recessed lighting",new Vector3(side*6,7.46f,z),new Vector3(8,.08f,.22f),cyan);
-                    Block("Lane edge",new Vector3(side*3,.01f,z),new Vector3(.075f,.018f,10.8f),steel);
                     if (Mathf.Abs(z)==22) OrbitalAirlock.FitVisual(district,"Wall12",new Vector3(side*10,3.8f,z<0 ? -26.4f : 26.4f),
                         new Vector3(11,7.5f,.32f),Quaternion.Euler(0,z<0 ? 180 : 0,0));
                 }
@@ -798,6 +826,166 @@ namespace FarAwayHome.Gameplay
             Physics.SyncTransforms();
         }
 
+        // Static trim shares meshes by material. Collision stays on the structural hull.
+        sealed class Fittings
+        {
+            readonly MoonMission owner;
+            readonly Vector3 origin;
+            readonly Dictionary<Material,List<CombineInstance>> groups = new();
+            readonly Mesh box, pipe;
+            public Fittings(MoonMission mission, Vector3 at)
+            {
+                owner=mission;
+                origin=at;
+                box=Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+                pipe=Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            }
+            public void Panel(Material m, Vector3 p, Vector3 size, float roll=0) =>
+                Add(m,box,p,Quaternion.Euler(0,0,roll),size);
+            public void Tube(Material m, Vector3 a, Vector3 b, float diameter)
+            {
+                Vector3 d=b-a;
+                Add(m,pipe,(a+b)*.5f,Quaternion.FromToRotation(Vector3.up,d),
+                    new Vector3(diameter,d.magnitude*.5f,diameter));
+            }
+            void Add(Material m,Mesh shape,Vector3 p,Quaternion q,Vector3 size)
+            {
+                if (!shape || !m) return;
+                if(!groups.TryGetValue(m,out var list))groups.Add(m,list=new List<CombineInstance>());
+                list.Add(new CombineInstance {mesh=shape,transform=Matrix4x4.TRS(p,q,size)});
+            }
+            public void Finish(string title)
+            {
+                foreach(var group in groups)
+                {
+                    var mesh=new Mesh{name=title+" / "+group.Key.name};
+                    mesh.CombineMeshes(group.Value.ToArray());
+                    mesh.UploadMeshData(true);
+                    owner.terrainMeshes.Add(mesh);
+                    var go=new GameObject(mesh.name,typeof(MeshFilter),typeof(MeshRenderer));
+                    go.transform.SetParent(owner.district,false);
+                    go.transform.localPosition=origin;
+                    go.GetComponent<MeshFilter>().sharedMesh=mesh;
+                    go.GetComponent<MeshRenderer>().sharedMaterial=group.Key;
+                }
+            }
+        }
+
+        void FitConcourse(Phase phase, PenalColonyCast cast)
+        {
+            bool shop=phase is Phase.Naomi or Phase.Gift or Phase.Intel;
+            bool bazaar=phase is Phase.Market or Phase.MarketReturn;
+            var trim=MakeMaterial("Brushed aluminium",new Color(.57f,.57f,.53f));
+            var enamel=MakeMaterial("Enamel",shop?new Color(.19f,.44f,.42f):
+                bazaar?new Color(.6f,.22f,.095f):new Color(.64f,.43f,.12f));
+            if(cast){
+                ApplySurface(trim,cast.SteelAlbedo,cast.SteelNormal,1);
+                ApplySurface(enamel,cast.SteelAlbedo,cast.SteelNormal,1);
+            }
+            var lamps=MakeMaterial("Porcelain diffusers",new Color(1,.8f,.55f),true);
+            var f=new Fittings(this,Vector3.zero);
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int n=0;n<3;n++)
+                {
+                    float x=side*(11.2f+n*.65f);
+                    f.Tube(n==1?enamel:steel,new Vector3(x,7,-26),new Vector3(x,7,26),n==1?.46f:.29f);
+                    for(int z=-24;z<=24;z+=6)
+                        f.Tube(trim,new Vector3(x,7,z-.08f),new Vector3(x,7,z+.08f),n==1?.55f:.38f);
+                }
+                for(int z=-22;z<=22;z+=11)
+                {
+                    f.Panel(steel,new Vector3(side*14.75f,6.42f,z),new Vector3(4.4f,.42f,.66f),side*35);
+                    f.Panel(enamel,new Vector3(side*16.36f,3.8f,z),new Vector3(.38f,5.5f,.64f));
+                    f.Panel(trim,new Vector3(side*16.25f,.54f,z),new Vector3(.64f,1.08f,1));
+                    f.Panel(dark,new Vector3(side*5.5f,7.36f,z),new Vector3(7,.25f,.77f));
+                    f.Panel(lamps,new Vector3(side*5.5f,7.21f,z),new Vector3(6.7f,.06f,.32f));
+                    for(int i=-1;i<=1;i++)
+                        f.Panel(enamel,new Vector3(side*(2.2f+i*.21f),.009f,z),new Vector3(.13f,.016f,.8f));
+                }
+                for(int z=-24;z<=24;z+=3)
+                {
+                    f.Panel(dark,new Vector3(side*8.3f,.004f,z),new Vector3(16.45f,.008f,.034f));
+                    f.Panel(trim,new Vector3(side*3.23f,.008f,z+1.5f),new Vector3(.09f,.016f,2.88f));
+                    f.Panel(enamel,new Vector3(side*3.42f,.01f,z+1.5f),new Vector3(.15f,.02f,2.6f));
+                    f.Panel(dark,new Vector3(side*9.5f,8.13f,z),new Vector3(12,.1f,.12f));
+                }
+            }
+            if(phase==Phase.Market)
+            {
+                string[] names={"SALT   /   PROVISIONS","APOGEE   /   OPTICS","RIFT   /   PARTS","POLAR   /   OXYGEN"};
+                for(int j=0;j<4;j++)
+                {
+                    int z=-17+11*j;
+                    var stripe=j%2==0?enamel:trim;
+                    f.Panel(stripe,new Vector3(-9.94f,.65f,z),new Vector3(.15f,.86f,2.04f));
+                    f.Panel(dark,new Vector3(-9.53f,3.13f,z),new Vector3(.13f,.51f,3));
+                    var sign=Sign(names[j],new Vector3(-9.44f,3.14f,z));
+                    sign.localRotation=Quaternion.Euler(0,-90,0);
+                    sign.localScale=Vector3.one*.32f;
+                    for(int n=0;n<4;n++)
+                    {
+                        float x=-10.64f-n*.58f;
+                        f.Panel(stripe,new Vector3(x,1.25f,z),new Vector3(.49f,.1f,1.88f));
+                        for(int i=0;i<5;i++)
+                        {
+                            float h=.18f+.07f*((j*3+i+n)%4)+.09f*j;
+                            Vector3 p=new Vector3(x,1.3f,z-.72f+i*.36f);
+                            f.Tube((n+i)%2==0?dark:trim,p,p+Vector3.up*h,.26f);
+                            f.Tube(i==2?cyan:stripe,p+Vector3.up*h,p+Vector3.up*(h+.034f),.28f);
+                        }
+                    }
+                    f.Panel(lamps,new Vector3(-11,3.32f,z),new Vector3(.32f,.08f,2.4f));
+                }
+            }
+            f.Finish("Colony service spine");
+        }
+
+        void FitStation(Vector3 site,int index)
+        {
+            var f=new Fittings(this,site);
+            var paint=MakeMaterial("Station livery",index==0?new Color(.62f,.34f,.13f):
+                index==1?new Color(.12f,.4f,.52f):new Color(.64f,.13f,.065f));
+            for(int s=-1;s<=1;s+=2)
+            {
+                f.Panel(paint,new Vector3(s*10,4.62f,-12.1f),new Vector3(15.7f,.62f,.19f));
+                for(int n=0;n<4;n++)
+                {
+                    float x=s*(4+n*3.9f);
+                    f.Panel(dark,new Vector3(x,4.09f,-12.55f),new Vector3(3.55f,.13f,1.1f));
+                    f.Panel(index==2?amber:cyan,new Vector3(x,3.99f,-12.96f),new Vector3(2.56f,.06f,.08f));
+                }
+                if(index==0)
+                {
+                    for(int i=0;i<5;i++){
+                        float x=s*(4+i*1.95f);
+                        f.Tube(steel,new Vector3(x,6,6),new Vector3(x,10,6),1.75f);
+                        f.Tube(paint,new Vector3(x,8.6f,6),new Vector3(x,9.3f,6),1.8f);
+                        f.Tube(dark,new Vector3(x,10,6),new Vector3(x,10.36f,6),1.16f);
+                    }
+                }
+                else if(index==1)
+                {
+                    var pin=new Vector3(s*10,6,7);
+                    f.Tube(steel,pin,pin+Vector3.up*15,.5f);
+                    for(int i=0;i<7;i++)
+                    {
+                        var cross=pin+Vector3.up*(4+i*1.48f);
+                        f.Panel(paint,cross,new Vector3(6-i*.6f,.24f,.45f));
+                        f.Tube(steel,cross-Vector3.up*1.35f,cross+Vector3.right*s*(3-i*.3f),.14f);
+                    }
+                    f.Tube(amber,pin+Vector3.up*15,pin+Vector3.up*15.6f,.38f);
+                }
+                else
+                {
+                    for(int i=0;i<12;i++)
+                        f.Panel(i%4==0?paint:dark,new Vector3(s*(5+i*.62f),8.65f,3),new Vector3(.33f,5,12),s*14);
+                    f.Tube(steel,new Vector3(s*4,7.5f,-3.3f),new Vector3(s*13,7.5f,-3.3f),.84f);
+                }
+            }
+            f.Finish("Outpost systems");
+        }
+
         Material MakeMaterial(string title, Color color, bool glow = false)
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = title };
@@ -831,7 +1019,7 @@ namespace FarAwayHome.Gameplay
             return obj.transform;
         }
 
-        void Sign(string title, Vector3 point)
+        Transform Sign(string title, Vector3 point)
         {
             var obj = new GameObject(title);
             obj.transform.SetParent(district, false);
@@ -846,7 +1034,8 @@ namespace FarAwayHome.Gameplay
                 letters.sharedMaterial=sign;
             }
             text.text = title; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
-            text.fontSize = 48; text.characterSize = .09f; text.color = Color.cyan;
+            text.fontSize = 48; text.characterSize = .09f; text.color = new Color(.78f,.94f,1f);
+            return obj.transform;
         }
 
         GameObject DisplayModel(GameObject prefab, string title, Vector3 position, float height)
@@ -1028,11 +1217,42 @@ namespace FarAwayHome.Gameplay
         internal void Defeated(MoonHostile hostile)
         {
             if (!hostiles.Remove(hostile) || hostiles.Count != 0) return;
+            if (checkpoint.phase is Phase.Market or Phase.Mech or Phase.Survey or Phase.Uplink or Phase.Power)
+            {
+                checkpoint.encounterCleared = true;
+                session.SaveNow();
+            }
             if (checkpoint.phase is Phase.Guards or Phase.Bots)
             {
                 reinforcementAt = Time.time + 3f;
                 Say(checkpoint.phase == Phase.Guards ? "Incoming drones · take cover" : "Heavy lift active · clear the central aisle");
             }
+        }
+
+        Vector3 apronAnchor;
+        float blockedSince, offerUntil;
+
+        // Only offer assistance when the pilot is trying to move but making no progress.
+        // Never teleport on a timer or bypass a fight, airlock or launch requirement.
+        void CheckApronMovement(Vector3 local)
+        {
+            if (checkpoint.phase != Phase.Surface || !input || player.IsDead || cyclingGate ||
+                Mathf.Abs(local.x)>38 || local.z < -38 || local.z>48 || Mathf.Abs(local.y)>3)
+            {
+                blockedSince = offerUntil = 0;
+                return;
+            }
+            if ((local-apronAnchor).sqrMagnitude > .16f || input.GetMoveInput().sqrMagnitude < .25f)
+            {
+                apronAnchor = local;
+                blockedSince = 0;
+            }
+            else if (blockedSince == 0) blockedSince = Time.time;
+            else if (Time.time-blockedSince > 2f) offerUntil = Time.time+3f;
+            if (offerUntil <= Time.time || !input.Pressed(UnifiedControl.Interact)) return;
+            offerUntil = blockedSince = 0;
+            // Flat, rock-free aisle just outside the pad, facing the pressure gate.
+            session.MoveMoonPlayer(LunarOrigin+new Vector3(0,.25f,49),Quaternion.identity);
         }
 
         internal void RetryCheckpoint()
@@ -1089,6 +1309,7 @@ namespace FarAwayHome.Gameplay
                 var local = player.transform.position - LunarOrigin;
                 if (outdoors)
                 {
+                    CheckApronMovement(local);
                     float edge = Mathf.Max(Mathf.Abs(local.x), Mathf.Abs(local.z));
                     if (edge > 700 && Time.unscaledTime >= subtitleUntil)
                         Say("Survey boundary ahead. Turn back toward the colony.");
@@ -1315,6 +1536,7 @@ namespace FarAwayHome.Gameplay
             StopFlight();
             dialogueActor = null;
             reinforcementAt = 0f;
+            blockedSince = offerUntil = 0;
             breachPending=false;
             breacher=null;
             rescueCombat=null;
@@ -1525,6 +1747,8 @@ namespace FarAwayHome.Gameplay
             {
                 float distance = Vector3.Distance(player.transform.position, objective.position);
                 string label=Raid(checkpoint.phase) && hostiles.Count>0 ? "Clear the perimeter" : objective.name;
+                if (checkpoint.phase == Phase.Surface && offerUntil > Time.time && input)
+                    label = "[" + input.BindingName(UnifiedControl.Interact,input.UsesGamepad) + "] Regain footing outside pad";
                 if (checkpoint.phase == Phase.Departure && input && input.OwnsContextInteraction(this))
                     label = "[" + input.BindingName(UnifiedControl.Interact,input.UsesGamepad) + "] Board and launch";
                 GUI.Label(new Rect(28, objRect.yMax+4, 470, 50), label + " · " + Mathf.RoundToInt(distance) + " m", labelStyle);

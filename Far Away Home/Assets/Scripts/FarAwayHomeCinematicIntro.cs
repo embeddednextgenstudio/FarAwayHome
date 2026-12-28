@@ -60,10 +60,20 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     };
     bool m_Loading;
     bool m_MoonReplay, m_MoonCheckpoint;
-    float m_LoadProgress;
     bool m_Homecoming;
     void Awake()
     {
+        // The studio video may not have a frame yet. Never expose the default sky behind it.
+        if (gameObject.scene.name == "IntroMenu")
+        {
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            foreach (var camera in root.GetComponentsInChildren<Camera>(true))
+            {
+                if (!camera.CompareTag("MainCamera")) continue;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(.006f, .018f, .044f, 1f);
+            }
+        }
         // Hidden template menus still receive keyboard and controller Submit events.
         foreach (var root in gameObject.scene.GetRootGameObjects())
         {
@@ -426,11 +436,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             yield return null;
             var loading = SceneManager.LoadSceneAsync(StartScene,LoadSceneMode.Single);
             FreeRoamSession.TrackMoonReplayLoad(loading);
-            while (!loading.isDone)
-            {
-                m_LoadProgress = Mathf.Clamp01(loading.progress/.9f);
-                yield return null;
-            }
+            yield return loading;
             yield break;
         }
         if (m_Video)
@@ -500,6 +506,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void OnGUI()
     {
+        // The persistent lunar presentation owns the entire scene handoff.
+        if (m_Loading && m_MoonReplay) return;
         EnsureStyles();
         float w = Screen.width, h = Screen.height;
         Fill(new Rect(0, 0, w, h), new Color(.006f, .018f, .044f));
@@ -575,8 +583,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
                 fontSize = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(w*.03f,h*.05f)),12,38) };
             float y = h * (showTitleLoop ? .76f : .63f);
             GUI.Label(new Rect(0,y,w,loading.fontSize*1.65f),
-                (m_MoonReplay ? "LUNAR APPROACH" : "LOADING MARS") + "    " + Mathf.RoundToInt(m_LoadProgress*100f) + "%", loading);
-            Fill(new Rect(w*.32f,y+loading.fontSize*1.8f,w*.36f*Mathf.Clamp01(m_LoadProgress),2),Color.cyan);
+                "LOADING MARS", loading);
             return;
         }
 

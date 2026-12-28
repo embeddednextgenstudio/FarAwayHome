@@ -421,8 +421,9 @@ namespace FarAwayHome.Gameplay
         bool defendersDeployed;
         void StartRaidLeg(Phase phase)
         {
+            if (checkpoint.phase != phase) checkpoint.encounterCleared = false;
             checkpoint.phase=phase;
-            defendersDeployed=phase==Phase.Evacuation;
+            defendersDeployed=checkpoint.encounterCleared || phase==Phase.Evacuation;
             if (phase==Phase.Evacuation && raidGate && raidPanel)
                 SetInteraction("Cycle the pressure gate",()=>StartCoroutine(CycleGate(raidGate)),raidPanel,7f,()=>!cyclingGate);
             if (objective) Destroy(objective.gameObject);
@@ -710,6 +711,7 @@ namespace FarAwayHome.Gameplay
             // One continuous walkable floor per facility, with a threshold flush to the graded site.
             Transform Part(string name, float x, float y, float z, float w, float h, float d, Material skin) =>
                 Block(name, site + new Vector3(x,y,z), new Vector3(w,h,d), skin);
+            FitStation(site,index);
             Part("Foundation",0,-1.45f,0,36,3,24,dark);
             Part("Rear bulkhead",0,3,11.7f,36,6,.6f,steel);
             Part("Ceiling",0,6.1f,0,36,.4f,24,dark);

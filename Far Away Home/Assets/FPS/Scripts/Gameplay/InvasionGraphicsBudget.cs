@@ -60,7 +60,7 @@ namespace FarAwayHome.Gameplay
                 invasionPipeline.shadowCascadeCount = 1;
                 invasionPipeline.msaaSampleCount = 1;
                 invasionPipeline.shadowDistance = Mathf.Min(source.shadowDistance, 35f);
-                invasionPipeline.additionalLightsShadowmapResolution = Mathf.Min(source.additionalLightsShadowmapResolution, 1024);
+                invasionPipeline.additionalLightsShadowmapResolution = 2048;
                 QualitySettings.renderPipeline = invasionPipeline;
             }
             Debug.Log($"[Mission graphics] Reduced GPU memory profile active ({SystemInfo.graphicsMemorySize} MB reported VRAM).");

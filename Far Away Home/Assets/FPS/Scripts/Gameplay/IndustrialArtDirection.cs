@@ -89,6 +89,8 @@ namespace FarAwayHome.Gameplay
             QualitySettings.renderPipeline=budget;
             if(old)Destroy(old);
             var b=FAHQuality.Current.Limits;
+            // The rescue ship can expose 24 point-light faces in one view.
+            budget.additionalLightsShadowmapResolution=2048;
             budget.shadowDistance=Mathf.Clamp(b.shadows,10,120);
             budget.shadowCascadeCount=Mathf.Clamp(b.cascades,1,4);
             lastTier=FAHQuality.Level;

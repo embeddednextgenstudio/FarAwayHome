@@ -1430,6 +1430,7 @@ namespace FarAwayHome.Gameplay
                 Phase.Cutscene when cutsceneTime < OpeningStreetAt + 3.5f => "MERIDIAN EMERGENCY BROADCAST\nIncoming objects. Take shelter immediately.",
                 Phase.Cutscene => "MERIDIAN EMERGENCY BROADCAST\nMultiple landings confirmed. Stay off the streets.",
                 Phase.Battle when reinforcementsIncoming => "EARTH DROPSHIP INBOUND · Take cover.",
+                Phase.Battle when heliStep != HeliStep.Off => $"DOOR GUN   /   ROOF {heliSegment+1} OF {rooftopPositions.Count}\n{(turretOverheated ? "COOLING" : $"Heat {Mathf.RoundToInt(turretHeat*100)}%")}   ·   {attackers.Count(a=>a.Alive)} targets".Trim(),
                 Phase.Battle when rooftopStarted => $"ROOFTOP ASSAULT · {attackers.Count(a => a.Alive)} paratroopers remaining\nJets down {cityJetsDown}",
                 Phase.Battle when approachingMeridian => "GLASS MERIDIAN UNDER ATTACK\nReach the city with Maxime",
                 Phase.Battle => $"EARTH ASSAULT FORCE · {attackers.Count(a => a.Alive)} ground troops remaining\n{SurvivorReport()} · Jets down {cityJetsDown}",

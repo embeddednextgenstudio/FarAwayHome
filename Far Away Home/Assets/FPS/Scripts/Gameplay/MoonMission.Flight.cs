@@ -45,6 +45,7 @@ namespace FarAwayHome.Gameplay
             district = new GameObject("Mission 03 · Lunar approach and flight").transform;
             district.SetParent(transform, false);
             district.position = FlightOrigin;
+            StartCockpitAudio();
             steel = MakeMaterial("Fighter steel", new Color(.30f,.39f,.48f));
             dark = MakeMaterial("Planet surface", phase == Phase.MarsLanding ? new Color(.55f,.19f,.095f) : new Color(.27f,.28f,.29f));
             cyan = MakeMaterial("Landing marker", new Color(.05f,.85f,.95f), true);
@@ -243,6 +244,37 @@ namespace FarAwayHome.Gameplay
             return Block(title, position, new Vector3(4,1,7), fallback);
         }
 
+        AudioSource drive, guns, hullImpact, killCue;
+        float nextHullCue;
+
+        void StartCockpitAudio()
+        {
+            var bank = Resources.Load<GameObject>("WorldAdditions/spaceship-audio");
+            if (!bank) return;
+            AudioSource Channel(string cue, float gain, float cutoff)
+            {
+                var clip = bank.transform.Find(cue)?.GetComponent<AudioSource>()?.clip;
+                if (!clip) return null;
+                var node = new GameObject("Cockpit / " + cue);
+                node.transform.SetParent(district,false);
+                var source = node.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.clip = clip;
+                source.spatialBlend = 0;
+                source.priority = 48;
+                source.volume = gain;
+                node.AddComponent<AudioLowPassFilter>().cutoffFrequency = cutoff;
+                return source;
+            }
+            // Structure-borne engine, cannon and impacts. Distant kills use a muted cockpit cue.
+            drive = Channel("Interceptor",.18f,1800);
+            guns = Channel("Cannon",.64f,6200);
+            hullImpact = Channel("Explosion",.43f,1400);
+            killCue = Channel("Explosion",.27f,950);
+            nextHullCue = 0;
+            if (drive) { drive.loop=true; drive.pitch=.78f; drive.Play(); }
+        }
+
         void UpdateFlight()
         {
             if (Time.timeScale <= 0f || player.IsDead) return;
@@ -270,6 +302,11 @@ namespace FarAwayHome.Gameplay
             shipPitch = Mathf.Clamp(shipPitch - Mathf.Clamp(steer.y,-1,1)*70f*Time.deltaTime,-65f,65f);
             var facing = Quaternion.Euler(shipPitch,shipYaw,0);
             float throttle = key?.leftCtrlKey.isPressed == true || pad?.leftShoulder.isPressed == true ? 6f : key?.leftShiftKey.isPressed == true || pad?.leftTrigger.isPressed == true ? 43f : 24f;
+            if (drive)
+            {
+                drive.pitch = Mathf.MoveTowards(drive.pitch,.69f+.012f*throttle,Time.deltaTime*.74f);
+                drive.volume = Mathf.MoveTowards(drive.volume,.12f+.003f*throttle,Time.deltaTime*.32f);
+            }
             flightPosition += facing*Vector3.forward*throttle*Time.deltaTime;
             if ((flightPosition-FlightOrigin).magnitude > 320f)
             {
@@ -302,6 +339,12 @@ namespace FarAwayHome.Gameplay
                 {
                     enemy.nextAttack = flightClock + 3.2f;
                     shipHull -= 5f;
+                    if (hullImpact && flightClock >= nextHullCue)
+                    {
+                        nextHullCue = flightClock+.38f;
+                        hullImpact.pitch=1.28f;
+                        hullImpact.Play();
+                    }
                     HellraizerPulse.DrawArc(enemy.craft.position,flightPosition);
                 }
             }
@@ -310,6 +353,11 @@ namespace FarAwayHome.Gameplay
             if (fire && flightClock >= nextLaser)
             {
                 nextLaser = flightClock+.22f;
+                if (guns)
+                {
+                    guns.pitch = 1.04f+.045f*Mathf.Sin(flightClock*13);
+                    guns.Play();
+                }
                 Interceptor target = null;
                 float best = .92f;
                 foreach (var item in interceptors)
@@ -327,6 +375,7 @@ namespace FarAwayHome.Gameplay
                     target.hull -= 30f;
                     if (target.hull <= 0f)
                     {
+                        if (killCue) { killCue.pitch=.89f; killCue.Play(); }
                         Destroy(target.craft.gameObject);
                         interceptors.Remove(target);
                     }

@@ -289,7 +289,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!ready || resetting || returnAt >= 0f || PrisonMission) return;
             returnAt = Time.unscaledTime + 1.4f;
-            Notify(OpeningInProgress ? (InNewEden ? "Recovering at the New Eden checkpoint…" : "Recovering at the mission checkpoint…")
+            Notify(MoonMission ? "Recovering at the lunar mission checkpoint…" : OpeningInProgress ? (InNewEden ? "Recovering at the New Eden checkpoint…" : "Recovering at the mission checkpoint…")
                 : "Recovering at the clinic…");
             Save();
         }

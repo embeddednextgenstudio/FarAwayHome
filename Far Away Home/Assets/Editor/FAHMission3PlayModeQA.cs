@@ -126,6 +126,7 @@ public static class FAHMission3PlayModeQA
             if (MenuReplay) EditorApplication.update += StartAtMenu;
             else EditorApplication.update += StartWhenSessionExists;
         }
+        else if (state == PlayModeStateChange.ExitingPlayMode) RestoreTestInput();
         else if (state == PlayModeStateChange.EnteredEditMode)
         {
             EditorApplication.update -= StartAtMenu;
@@ -168,6 +169,9 @@ public static class FAHMission3PlayModeQA
     static IEnumerator Navigate(FarAwayHomeCinematicIntro intro)
     {
         InstallInput();
+        var menuCamera=Camera.main;
+        Record(menuCamera && menuCamera.clearFlags==CameraClearFlags.SolidColor &&
+            menuCamera.backgroundColor.maxColorComponent<.06f,"IntroMenu clears dark before video");
         yield return Until(()=>Field<bool>(intro,"m_Menu"),60f);
         Require(Field<bool>(intro,"m_Menu"),"IntroMenu title appeared");
         yield return Tap(Key.Enter);
@@ -181,6 +185,8 @@ public static class FAHMission3PlayModeQA
         yield return Tap(Key.Enter);
         Require(Field<bool>(intro,"m_MoonReplay") && Field<bool>(intro,"m_Loading"),"Replay Mission 03 loading");
         EditorApplication.update += StartWhenSessionExists;
+        yield return new WaitForSecondsRealtime(1.5f);
+        ScreenCapture.CaptureScreenshot(Path.Combine(Path.GetDirectoryName(Report),"lunar-loading.png"));
         // The title scene unloads this coroutine. Continue on the campaign session.
         yield return new WaitForSecondsRealtime(180);
         Require(false,"Title scene failed to unload");
@@ -226,6 +232,7 @@ public static class FAHMission3PlayModeQA
         if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
         if (mouse != null && mouse.added) InputSystem.RemoveDevice(mouse);
         if (pad != null && pad.added) InputSystem.RemoveDevice(pad);
+        RestoreTestInput();
         Time.timeScale = 1f;
         File.AppendAllText(Report, $"COMPLETE {passes} passed, {failures} failed\n");
         SessionState.SetInt(Running + ".result", failures == 0 ? 0 : 1);
@@ -269,7 +276,7 @@ public static class FAHMission3PlayModeQA
         var saved = valid ? Field<MoonMission.Checkpoint>(args[1], "moon") : null;
         Require(valid && saved != null && saved.phase == State(mission).phase &&
             saved.highAlert == State(mission).highAlert && saved.giftReceived == State(mission).giftReceived &&
-            saved.ledgerReceived == State(mission).ledgerReceived, "Valid checkpoint roundtrip: " + State(mission).phase);
+            saved.encounterCleared == State(mission).encounterCleared && saved.ledgerReceived == State(mission).ledgerReceived, "Valid checkpoint roundtrip: " + State(mission).phase);
     }
 
     static void CheckLegacySnapshot()
@@ -402,6 +409,19 @@ public static class FAHMission3PlayModeQA
             yield break;
         }
         var enemies = Field<IList>(mission,"interceptors");
+        var drive = Field<AudioSource>(mission,"drive");
+        var guns = Field<AudioSource>(mission,"guns");
+        var kill = Field<AudioSource>(mission,"killCue");
+        var buffer = new float[1024];
+        float motorPeak=0, gunPeak=0, killPeak=0;
+        float Peak(AudioSource source)
+        {
+            if (!source || !source.isPlaying) return 0;
+            source.GetOutputData(buffer,0);
+            float peak=0;
+            foreach (float sample in buffer) peak=Mathf.Max(peak,Mathf.Abs(sample));
+            return peak;
+        }
         float timeout = Time.realtimeSinceStartup+30f;
         keyboard.MakeCurrent();
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
@@ -409,10 +429,19 @@ public static class FAHMission3PlayModeQA
         {
             var craft = Field<Transform>(enemies[0],"craft");
             if (craft) Aim(mission,craft.position);
+            motorPeak=Mathf.Max(motorPeak,Peak(drive));
+            gunPeak=Mathf.Max(gunPeak,Peak(guns));
+            killPeak=Mathf.Max(killPeak,Peak(kill));
             yield return null;
         }
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());
-        Require(enemies.Count == 0,"Scripted aiming and actual keyboard lasers disable all interceptors in "+phase);
+        if (phase==MoonMission.Phase.Landing)
+        {
+            yield return Until(()=>Peak(drive)>.00001f,1f);
+            Record(drive && drive.isPlaying && Peak(drive)>.00001f,"Engine output on noncombat approach");
+        }
+        else Record(motorPeak>.00001f && gunPeak>.00001f && killPeak>.00001f,$"Audio {phase} drive={motorPeak:F5} cannon={gunPeak:F5} kill={killPeak:F5} listener={AudioListener.volume} paused={AudioListener.pause}");
+        if (phase!=MoonMission.Phase.Landing) Require(enemies.Count == 0,"Scripted aiming and actual keyboard lasers disable all interceptors in "+phase);
         // Use the ordinary integration/arrival condition, aiming the ship at the beacon.
         timeout = Time.realtimeSinceStartup+25f;
         while (mission && IsPhase(mission,phase) && Time.realtimeSinceStartup < timeout)
@@ -455,6 +484,18 @@ public static class FAHMission3PlayModeQA
                 "Freight reinforcements arrive without a room reset " + next);
             yield break;
         }
+        if (MenuReplay && phase != MoonMission.Phase.Training)
+        {
+            Require(State(mission).encounterCleared,"Post-combat checkpoint "+phase);
+            Snapshot(session,mission);
+            Call(mission,"Enter",phase);
+            yield return null;
+            // Availability requires a player on the roof. Restoring puts them at the safe ground approach.
+            if (phase==MoonMission.Phase.Uplink)
+                Call(session,"MoveMoonPlayer",Field<Transform>(mission,"objective").position-Vector3.forward*3,Quaternion.identity);
+            Require(IsPhase(mission,phase) && Field<IList>(mission,"hostiles").Count==0,
+                "Rebuilding cleared sector retains victory "+phase);
+        }
         if (MenuReplay && phase == MoonMission.Phase.Market)
         {
             var marker=Field<Transform>(mission,"objective");
@@ -474,7 +515,13 @@ public static class FAHMission3PlayModeQA
         Cursor.lockState = CursorLockMode.Locked;
         keyboard.MakeCurrent();
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift));
-        yield return Until(()=>player.transform.position.z-start.z>30f,15f);
+        float sprintEnd=Time.realtimeSinceStartup+15f;
+        while(player.transform.position.z-start.z<=30f && Time.realtimeSinceStartup<sprintEnd)
+        {
+            if (!keyboard.wKey.isPressed) InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift));
+            yield return null;
+        }
+        File.AppendAllText(Report,$"Walk {start} -> {player.transform.position}, velocity={player.CharacterVelocity}, W={keyboard.wKey.isPressed}\n");
         Record(player.transform.position.z-start.z>30f,"Keyboard navigation crosses the landed craft apron");
         var health = player.GetComponent<Health>();
         float before = health.CurrentHealth;
@@ -483,7 +530,18 @@ public static class FAHMission3PlayModeQA
         yield return Until(()=>pack && pack.IsThrusting,1f);
         Record(pack && pack.IsThrusting,"Single held jump engages the EVA pack");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
-        yield return Until(()=>player.transform.position.z-start.z>65f,20f);
+        float walkEnd=Time.realtimeSinceStartup+20f;
+        while (player.transform.position.z-start.z<=65f && Field<float>(mission,"offerUntil")<=Time.time && Time.realtimeSinceStartup<walkEnd)
+        {
+            if (!keyboard.wKey.isPressed) InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+            yield return null;
+        }
+        File.AppendAllText(Report,$"Edge position={player.transform.position} forward={player.transform.forward} W={keyboard.wKey.isPressed} vel={player.CharacterVelocity} focus={Application.isFocused} timeScale={Time.timeScale}\n");
+        if (Field<float>(mission,"offerUntil")>Time.time)
+        {
+            Record(false,"Pad walk required recovery");
+            yield return Tap(Key.E);
+        }
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());
         yield return new WaitForSecondsRealtime(.2f);
         Require(player.transform.position.z-start.z>65f,"Player crosses the pad edge and can continue on lunar terrain");
@@ -611,8 +669,40 @@ public static class FAHMission3PlayModeQA
 
     }
 
+    static InputSettings savedSettings, testSettings;
+    static HideFlags originalFlags;
+
+    static void RestoreTestInput()
+    {
+        if (!testSettings) return;
+        if (savedSettings)
+        {
+            InputSystem.settings = savedSettings;
+            savedSettings.hideFlags = originalFlags;
+        }
+        if (InputSystem.settings != testSettings) Object.Destroy(testSettings);
+        testSettings = null;
+    }
+
     static void InstallInput()
     {
+        // Keep synthetic input in Play Mode when the editor loses Game view focus.
+        savedSettings = InputSystem.settings;
+        // The default settings need not be a project asset. Preserve them across
+        // UnloadUnusedAssets when IntroMenu hands off to Main_Scene.
+        if (!savedSettings)
+        {
+            savedSettings = ScriptableObject.CreateInstance<InputSettings>();
+            savedSettings.hideFlags = HideFlags.HideAndDontSave;
+            InputSystem.settings = savedSettings;
+        }
+        originalFlags = savedSettings.hideFlags;
+        if (!EditorUtility.IsPersistent(savedSettings)) savedSettings.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        testSettings = Object.Instantiate(savedSettings);
+        testSettings.hideFlags = HideFlags.HideAndDontSave;
+        testSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        testSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        InputSystem.settings = testSettings;
         keyboard=InputSystem.AddDevice<Keyboard>(); keyboard.MakeCurrent();
         mouse=InputSystem.AddDevice<Mouse>(); mouse.MakeCurrent();
         pad=InputSystem.AddDevice<Gamepad>();
@@ -624,6 +714,15 @@ public static class FAHMission3PlayModeQA
     {
         if (!MenuReplay) InstallInput();
         CheckLegacySnapshot();
+        var fx = typeof(MoonMission).Assembly.GetType("FarAwayHome.Gameplay.LatticeCarbineFx");
+        fx.GetMethod("MakeMaterials",Static).Invoke(null,null);
+        var original=(Transform)fx.GetMethod("Quad",Static).Invoke(null,new object[]{"QA flare",null,0,null});
+        var clone=Object.Instantiate(original);
+        Object.Destroy(original.gameObject);
+        yield return null;
+        fx.GetMethod("Tint",Static).Invoke(null,new object[]{clone,Color.white});
+        Require(clone.GetComponent<MeshFilter>().sharedMesh && clone.GetComponent<Renderer>().HasPropertyBlock(),"Cloned flare remains tintable after original destruction");
+        Object.Destroy(clone.gameObject);
         var session = Object.FindAnyObjectByType<FreeRoamSession>();
         yield return Until(()=>session && session.Player && Field<bool>(session,"ready"),30f);
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
@@ -676,10 +775,51 @@ public static class FAHMission3PlayModeQA
             Require(IsPhase(mission,MoonMission.Phase.Departure),"Briefing accepted");
             Snapshot(session,mission);
             var apron=Field<Transform>(mission,"objective");
-            Call(session,"MoveMoonPlayer",apron.position-new Vector3(0,.65f,1.6f),Quaternion.identity);
+            if (!MenuReplay && route==0)
+            {
+                string path=Path.GetFullPath("Temp/FAH-Moon-recovery-test.json");
+                File.WriteAllText(path,JsonUtility.ToJson(Call(session,"Capture")));
+                object[] data={File.ReadAllText(path),null};
+                File.Delete(path);
+                Require((bool)typeof(FreeRoamSession).GetMethod("TryDecode",Static).Invoke(null,data),"Decode isolated departure save");
+                var resume=Field<MoonMission.Checkpoint>(data[1],"moon");
+                Object.Destroy(mission);
+                yield return null;
+                Call(session,"StartMoonMission",resume);
+                mission=Mission(session);
+                Require(IsPhase(mission,MoonMission.Phase.Departure),"Recreate mission at saved departure");
+            }
+            else if (!MenuReplay)
+            {
+                var vitals=session.Player.GetComponent<Health>();
+                vitals.Invincible=false;
+                vitals.TakeDamage(100000,null);
+                Require(session.Player.IsDead,"Lethal damage at launch");
+                yield return Until(()=>!session.Player.IsDead,10f);
+                Require(!session.Player.IsDead && IsPhase(mission,MoonMission.Phase.Departure),"Death restores departure checkpoint");
+                vitals.Invincible=true;
+            }
+            else Call(session,"MoveMoonPlayer",apron.position-new Vector3(0,.65f,1.6f),Quaternion.identity);
             yield return null;
-            yield return Tap(Key.E);
-            Require(IsPhase(mission,MoonMission.Phase.Patrol),"E boards Maximus's fighter from the apron");
+            var controls=session.Player.GetComponent<PlayerInputHandler>();
+            yield return Until(()=>controls.OwnsContextInteraction(mission),4f);
+            var marker=Field<Transform>(mission,"objective");
+            File.AppendAllText(Report,$"Boarding player={session.Player.transform.position} marker={marker.position} owns={controls.OwnsContextInteraction(mission)} input={controls.CanProcessInput()} captured={controls.ActivityCapturesInput} pad={controls.BindingName(UnifiedControl.Interact,true)}\n");
+            if (route==1 || MenuReplay)
+            {
+                pad.MakeCurrent();
+                var interact=InputSystem.actions.FindAction("Player/Interact",true);
+                var button=Enumerable.Range(0,16).Select(n=>(GamepadButton)n)
+                    .First(b=>interact.controls.Contains(pad[b]));
+                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(button));
+                yield return Until(()=>IsPhase(mission,MoonMission.Phase.Patrol),1f);
+                File.AppendAllText(Report,$"{button} pressed={pad[button].isPressed} action={controls.Held(UnifiedControl.Interact)} phase={State(mission).phase}\n");
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                yield return null;
+            }
+            if (route==1 || MenuReplay) Record(IsPhase(mission,MoonMission.Phase.Patrol),"Bound Xbox interaction boards at departure");
+            if (IsPhase(mission,MoonMission.Phase.Departure)) yield return Tap(Key.E);
+            Require(IsPhase(mission,MoonMission.Phase.Patrol),"Board Maximus's fighter from the apron");
             yield return null;
             Require(IsPhase(mission,MoonMission.Phase.Patrol),"Patrol hail reached");
             Require(Field<Transform>(mission,"patrolLead"),"Customs fighter present for hail");

@@ -1827,7 +1827,7 @@ namespace FarAwayHome.Gameplay
             if (campaignSession)
             {
                 FreeRoamSession.Progress.vossBriefed = true;
-                input.RegisterContextInteraction(helm, helm, "Land at Dr. Voss's base", 2.4f, 66,
+                input.RegisterContextInteraction(helm, helm, "Dock at Meridian Spaceport", 2.4f, 66,
                     () => carrierBriefed && !scanning && !landingAtVoss, campaignSession.ReturnFromPrisonCarrier, requiresFocus: false, useOnPress: true);
                 campaignSession.SaveNow();
             }
@@ -1840,7 +1840,7 @@ namespace FarAwayHome.Gameplay
         {
             if (extractionComplete)
             {
-                label = carrierBriefed ? "Land at Dr. Voss's base" : "Talk to Kai on the bridge";
+                label = carrierBriefed ? "Dock at Meridian Spaceport" : "Talk to Kai on the bridge";
                 return carrierBriefed ? transform : kai;
             }
             if (kaiFreed)
@@ -1949,7 +1949,7 @@ namespace FarAwayHome.Gameplay
             bool weaponView = weapons.WeaponCamera && weapons.WeaponCamera.enabled;
             bool playerEnabled = player.enabled;
             bool weaponsEnabled = weapons.enabled;
-            var stage = new GameObject("Voss base landing sequence").transform;
+            var stage = new GameObject("Meridian rescue carrier arrival").transform;
             SceneManager.MoveGameObjectToScene(stage.gameObject, mars);
             SceneManager.SetActiveScene(mars);
             stage.position = pad;

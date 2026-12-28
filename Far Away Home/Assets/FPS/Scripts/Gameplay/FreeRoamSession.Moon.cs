@@ -91,8 +91,16 @@ namespace FarAwayHome.Gameplay
         {
             yield return null;
             float deadline = Time.unscaledTime + 10f;
-            while (!CanLaunchMoon && Time.unscaledTime < deadline && Player && !Player.IsDead)
+            while (!CanLaunchMoon && !MoonMission && !PrisonMission && MissionThreeUnlocked)
+            {
+                if (Time.unscaledTime >= deadline)
+                {
+                    MoonReplayPresentation.Close();
+                    Notify("Ghosts of the Moon will resume when you are ready on foot.");
+                    deadline = float.PositiveInfinity;
+                }
                 yield return null;
+            }
             try
             {
                 if (CanLaunchMoon)
@@ -102,7 +110,11 @@ namespace FarAwayHome.Gameplay
                     if (moonRequested) LaunchMissionThreeFromProgress();
                     else StartMoonMission(moonCheckpoint);
                 }
-                else Notify("Mission 03 is ready in Progress when the current activity ends.");
+                else if (!MoonMission)
+                {
+                    moonRequested = false;
+                    Notify("Mission 03 is ready in Progress when the current activity ends.");
+                }
             }
             finally { MoonReplayPresentation.Close(); }
         }
@@ -199,6 +211,14 @@ namespace FarAwayHome.Gameplay
         Texture2D lunarMap;
         AsyncOperation load;
         float loadedAt;
+        static readonly string[] Notes =
+        {
+            "Kai brought a lead back from prison. Dr. Voss is tracing the shipments from her research outpost on Mars.",
+            "Three pilots, three fighters. Look for the lunar projection beside the middle craft and use Interact to board.",
+            "Lunar customs patrols the approach. Bluff to keep a low profile or fight through and expect heavier security.",
+            "On the Moon, hold Jump to engage your suit thrusters. Release early to leave enough room to land.",
+            "The pressure gate connects the apron to the market. Kai knows a weapons dealer there who can read the shipment records."
+        };
 
         internal static void Track(AsyncOperation operation)
         {
@@ -263,19 +283,28 @@ namespace FarAwayHome.Gameplay
                 GUI.color = Color.white;
             }
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
-            float x = screen.width*.075f, y = screen.height*.62f;
-            float width = screen.width*.4f;
+            float elapsed = Time.realtimeSinceStartup - opened;
+            float x = screen.width*.065f, y = screen.height*.59f;
+            float width = screen.width*.47f;
+            style.wordWrap = true;
             style.fontSize = Mathf.Clamp(Mathf.RoundToInt(screen.width*.026f), 16, 54);
             GUI.Label(new Rect(x,y,width,style.fontSize*1.6f),"Ghosts of the Moon",style);
             y += style.fontSize*1.9f;
             style.fontSize = Mathf.Clamp(Mathf.RoundToInt(screen.width*.013f), 11, 25);
-            GUI.Label(new Rect(x,y,width,style.fontSize*2f), load != null && load.isDone ?
-                "Connecting to Dr. Voss" : "Loading Voss Research Outpost  /  Mars",style);
-            y += style.fontSize*2.7f;
+            int note = (int)(elapsed/7f)%Notes.Length;
+            GUI.color = new Color(.83f,.90f,.96f);
+            GUI.Label(new Rect(x,y,width,style.fontSize*4.8f), Notes[note],style);
+            y += style.fontSize*5.2f;
+            GUI.color = new Color(.48f,.89f,1);
+            string stage = load == null ? "PREPARING FLIGHT RECORD" :
+                load.isDone ? "CONNECTING TO DR. VOSS" :
+                load.progress >= .9f ? "INITIALIZING MARS COLONY" : "LOADING VOSS RESEARCH OUTPOST";
+            GUI.Label(new Rect(x,y,width,style.fontSize*1.6f),stage,style);
+            y += style.fontSize*2f;
             GUI.color = new Color(.17f,.29f,.35f);
             GUI.DrawTexture(new Rect(x,y,width,3),Texture2D.whiteTexture);
             GUI.color = new Color(.35f,.86f,1);
-            GUI.DrawTexture(new Rect(x,y,width*(load?.progress ?? 0f),3),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x+width*.84f*Mathf.PingPong(elapsed*.44f,1f),y,width*.16f,3),Texture2D.whiteTexture);
             GUI.color = old;
             GUI.depth = previousDepth;
         }
