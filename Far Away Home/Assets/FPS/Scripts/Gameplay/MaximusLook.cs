@@ -17,6 +17,11 @@ namespace FarAwayHome.Gameplay
         MaterialPropertyBlock block;
         float nextRefresh;
 
+        // Lets other characters' portrait lights keep off his face.
+        internal static readonly List<MaximusLook> Active = new();
+        void OnEnable() => Active.Add(this);
+        void OnDisable() => Active.Remove(this);
+
         internal static void Attach(GameObject actor)
         {
             if (!actor) return;
@@ -40,9 +45,14 @@ namespace FarAwayHome.Gameplay
                 {
                     var material = materials[i];
                     if (!material) continue;
-                    block.Clear();
-                    if (material.shader.name == HairShader)
+                    // Keep what other scripts set; only override the colours.
+                    skin.GetPropertyBlock(block, i);
+                    bool hair = material.shader.name == HairShader ||
+                        (material.name + " " + material.shader.name).ToLowerInvariant().Contains("hair") ||
+                        material.name.ToLowerInvariant().Contains("beard");
+                    if (hair)
                     {
+                        block.SetColor("_Color", new Color(.015f, .017f, .021f));
                         block.SetColor("_BaseColor", new Color(.018f, .019f, .022f));
                         block.SetColor("_RootColor", new Color(.008f, .009f, .012f));
                         block.SetColor("_Tip_Color", new Color(.025f, .027f, .032f));

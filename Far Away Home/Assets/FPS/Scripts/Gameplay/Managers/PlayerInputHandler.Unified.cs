@@ -99,9 +99,26 @@ namespace Unity.FPS.Gameplay
             foreach(var action in unified) action?.Enable();
         }
 
-        public bool Pressed(UnifiedControl action) => !IsRebinding && unified[(int)action]?.WasPressedThisFrame()==true;
-        public bool Released(UnifiedControl action) => !IsRebinding && unified[(int)action]?.WasReleasedThisFrame()==true;
-        public bool Held(UnifiedControl action) => !IsRebinding && unified[(int)action]?.IsPressed()==true;
+        public bool Pressed(UnifiedControl action) => !IsRebinding &&
+            (unified[(int)action]?.WasPressedThisFrame()==true || XboxInteract(action)?.wasPressedThisFrame==true);
+        public bool Released(UnifiedControl action) => !IsRebinding &&
+            (unified[(int)action]?.WasReleasedThisFrame()==true || XboxInteract(action)?.wasReleasedThisFrame==true);
+        public bool Held(UnifiedControl action) => !IsRebinding &&
+            (unified[(int)action]?.IsPressed()==true || XboxInteract(action)?.isPressed==true);
+
+        // X always interacts, even if a saved rebind replaced the default gamepad binding,
+        // unless the player has given X to one of the other shortcuts.
+        ButtonControl XboxInteract(UnifiedControl action)
+        {
+            if(action!=UnifiedControl.Interact || Gamepad.current==null) return null;
+            foreach(var other in unified)
+            {
+                if(other==null || other==unified[(int)action]) continue;
+                foreach(var binding in other.bindings)
+                    if(string.Equals(binding.effectivePath,"<Gamepad>/buttonWest",StringComparison.OrdinalIgnoreCase)) return null;
+            }
+            return Gamepad.current.buttonWest;
+        }
 
         public bool UsesGamepad => Gamepad.current!=null && (Mouse.current==null ||
             Gamepad.current.lastUpdateTime>Math.Max(Keyboard.current?.lastUpdateTime??0,Mouse.current.lastUpdateTime));

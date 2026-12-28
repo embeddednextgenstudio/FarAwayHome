@@ -86,6 +86,12 @@ namespace FarAwayHome.Gameplay
             float near = Mathf.InverseLerp(7f, 3f, Vector3.Distance(view.transform.position, face));
             key.intensity = keyIntensity * near;
             rim.intensity = rimIntensity * near;
+            // These lights are for Maxime only: beside Maximus they bleach his face and hair.
+            foreach (var other in MaximusLook.Active)
+                if (other && Vector3.ProjectOnPlane(other.transform.position - face, Vector3.up).sqrMagnitude < 9f)
+                    near = 0f;
+            key.intensity = keyIntensity * near;
+            rim.intensity = rimIntensity * near;
             key.enabled = rim.enabled = near > 0f;
 
             if (Time.unscaledTime >= nextRefresh)
