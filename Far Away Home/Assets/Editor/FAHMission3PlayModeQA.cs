@@ -332,7 +332,8 @@ public static class FAHMission3PlayModeQA
         yield return null;
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());
         yield return null;
-        Require(!Field<bool>(mission,"modal") || option == 0 && State(mission).phase == MoonMission.Phase.Patrol,
+        Require(!Field<bool>(mission,"modal") || option == 0 && (State(mission).phase == MoonMission.Phase.Patrol ||
+            Field<Transform>(mission,"projectedVoss") && !Field<bool>(mission,"incomingVoss")),
             "Keyboard confirms dialogue choice");
     }
 
@@ -407,7 +408,12 @@ public static class FAHMission3PlayModeQA
     {
         Require(IsPhase(mission,phase) && Field<bool>(mission,"flyingMission"), "Flight entry " + phase);
         Snapshot(session,mission);
-        if (phase == MoonMission.Phase.Escape) yield return Until(()=>!Field<bool>(mission,"returnShot"),10f);
+        if (phase == MoonMission.Phase.Escape)
+        {
+            yield return new WaitForSecondsRealtime(.7f);
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Naomi-return.png");
+            yield return Until(()=>!Field<bool>(mission,"returnShot"),10f);
+        }
         var before = Field<Vector3>(mission,"flightPosition");
         yield return new WaitForSecondsRealtime(.2f);
         Require((Field<Vector3>(mission,"flightPosition")-before).sqrMagnitude > .01f,"Flight integrates movement " + phase);
@@ -482,6 +488,8 @@ public static class FAHMission3PlayModeQA
         if (phase == MoonMission.Phase.Market || phase == MoonMission.Phase.Mech)
         {
             Require(Field<object>(mission,"sceneShot").ToString() == (phase == MoonMission.Phase.Market ? "Market" : "Breach"),"Opening cinematic "+phase);
+            if (phase == MoonMission.Phase.Mech)
+                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Naomi-cover.png");
             yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",12f);
             Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"Control restored "+phase);
         }
@@ -499,6 +507,10 @@ public static class FAHMission3PlayModeQA
         if (phase == MoonMission.Phase.Market || phase == MoonMission.Phase.Mech)
         {
             Require(Field<object>(mission,"sceneShot").ToString() == (phase == MoonMission.Phase.Market ? "Thanks" : "Aftermath"),"Victory cinematic "+phase);
+            if (phase == MoonMission.Phase.Mech)
+                Require(Field<Transform>(mission,"damagedMech"),"Mech remains visible during the explosion");
+            yield return new WaitForSecondsRealtime(.42f);
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/"+phase+"-victory.png");
             yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",12f);
             Require(session.Player.enabled,"Victory returns control "+phase);
         }
@@ -835,6 +847,25 @@ public static class FAHMission3PlayModeQA
             yield return Until(()=>Mission(session),12f);
             var mission=Mission(session);
             Require(mission&&IsPhase(mission,MoonMission.Phase.Briefing),"Mission 3 Progress entry route "+route);
+            if (Field<bool>(mission,"incomingVoss"))
+            {
+                Require(Field<IList>(mission,"vossSurfaces").Count>0,"Incoming call projects Dr. Voss");
+                yield return new WaitForSecondsRealtime(.5f);
+                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Voss-call.png");
+                if (MenuReplay)
+                {
+                    yield return PressChoice(mission,1);
+                    Require(!Mission(session),"Declining the call restores free roam");
+                    Require(Interact(session,"Talk to Dr. Voss"),"In-person briefing after declining");
+                    mission = Mission(session);
+                    Require(mission && Field<IList>(mission,"vossSurfaces").Count==0,"In-person Voss retains regular materials");
+                    yield return PressChoice(mission,1);
+                    Call(session,"LaunchMissionThreeFromProgress");
+                    mission = Mission(session);
+                    Require(mission && Field<bool>(mission,"incomingVoss"),"Progress can request a new call");
+                }
+                yield return PressChoice(mission,0);
+            }
             if (!MenuReplay && route == 0)
             {
                 yield return PressChoice(mission,1);
@@ -845,8 +876,11 @@ public static class FAHMission3PlayModeQA
                 Require(mission&&IsPhase(mission,MoonMission.Phase.Briefing),"Natural Voss re-entry opens briefing");
             }
             yield return CheckLipSync(mission,"Dr. Voss");
+            Require(Field<IList>(mission,"vossSurfaces").Count>0 || !MenuReplay,"Answered call keeps Voss projected");
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Voss-briefing.png");
             yield return PressChoice(mission,0);
             Require(IsPhase(mission,MoonMission.Phase.Departure),"Briefing accepted");
+            Require(Field<IList>(mission,"vossSurfaces").Count==0,"Voss materials restored after briefing");
             Snapshot(session,mission);
             var apron=Field<Transform>(mission,"objective");
             if (!MenuReplay && route==0)
@@ -970,10 +1004,20 @@ public static class FAHMission3PlayModeQA
             yield return Flight(session,mission,MoonMission.Phase.MarsLanding);
             Require(IsPhase(mission,MoonMission.Phase.Debrief),"Enter debrief after Mars landing");
             Snapshot(session,mission);
+            yield return Until(()=>Field<bool>(mission,"incomingVoss"),5f);
+            Require(Field<bool>(mission,"incomingVoss"),"Incoming debrief call after landing");
+            yield return PressChoice(mission,1);
+            Require(IsPhase(mission,MoonMission.Phase.Debrief) && !Field<bool>(mission,"modal"),"Declining preserves the debrief objective");
             Require(Interact(session,"Deliver Naomi's ledger to Voss",Field<Transform>(mission,"objective")),"Voss debrief interaction");
+            Require(Field<IList>(mission,"vossSurfaces").Count==0,"In-person debrief uses regular materials");
+            yield return new WaitForSecondsRealtime(.45f);
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Voss-debrief.png");
             yield return PressChoice(mission,0);
             yield return null;
             Require(!Mission(session)&&FreeRoamSession.MissionThreeComplete,"Route "+route+" completes and restores free roam");
+            Require(Interact(session,"Talk to Dr. Voss"),"Post-mission Voss conversation available");
+            yield return null;
+            Require(!Mission(session) && FreeRoamSession.MissionThreeComplete,"Voss acknowledges completion without restarting");
             yield return CheckWeapon(session,"After Mission 3 route "+route);
         }
     }

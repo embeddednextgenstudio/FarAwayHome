@@ -1117,6 +1117,7 @@ namespace FarAwayHome.Gameplay
                 portrait.transform.SetParent(set, false);
                 portrait.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 PreparePrisonFilmModel(portrait);
+                MaximusDialogueIdle.Attach(portrait);
             }
             var parallax=set.GetComponentInChildren<PrisonCockpitParallax>(true);
             if(parallax)parallax.enabled=true;
@@ -1598,6 +1599,7 @@ namespace FarAwayHome.Gameplay
                 model.transform.SetParent(boardMaximus, false);
                 model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 PreparePrisonFilmModel(model);
+                MaximusDialogueIdle.Attach(model, false);
                 var rig = CinematicHumanRig(model);
                 if (rig && rig.isHuman && prisonCast)
                     boardMaximus.gameObject.AddComponent<PenalColonyActor>().Bind(rig,

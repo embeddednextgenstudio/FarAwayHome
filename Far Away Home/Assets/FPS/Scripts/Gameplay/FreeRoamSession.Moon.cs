@@ -14,6 +14,7 @@ namespace FarAwayHome.Gameplay
             Progress.moonLead || MissionThreeComplete ||
             Progress.hellraizer;
         internal MoonMission MoonMission { get; private set; }
+        internal bool VossMeetingPending { get; set; }
         static bool moonRequested;
         MoonMission.Checkpoint moonCheckpoint;
         WeaponController hellraizerTemplate;
@@ -119,9 +120,10 @@ namespace FarAwayHome.Gameplay
             finally { MoonReplayPresentation.Close(); }
         }
 
-        internal void LaunchMissionThreeFromProgress() => StartMoonMission(null);
+        internal void LaunchMissionThreeFromProgress() => StartMoonMission(null, true);
+        internal void MeetVossAtOutpost() => StartMoonMission(null, false);
 
-        void StartMoonMission(MoonMission.Checkpoint resume)
+        void StartMoonMission(MoonMission.Checkpoint resume, bool incomingCall = false)
         {
             if (!CanLaunchMoon)
             {
@@ -129,17 +131,18 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             moonRequested = false;
+            VossMeetingPending = false;
             var entrance = PrisonVossOutpost.Build(gameObject.scene, Player, this);
             if (!entrance) { Notify("Voss's outpost is unavailable."); return; }
             PhotoMode.CloseForCinematic();
-            if (resume == null && Vector3.Distance(Player.transform.position, entrance.position) > 25f)
+            if (resume == null && !incomingCall && Vector3.Distance(Player.transform.position, entrance.position) > 25f)
             {
                 Vector3 point = entrance.position - entrance.forward * 3f;
                 if (CityStreet.LocalGround(Player.transform, point, 4f, 8f, out var surface)) point = surface;
                 TravelOnMars(point, Quaternion.LookRotation(Vector3.forward));
             }
             MoonMission = gameObject.AddComponent<MoonMission>();
-            MoonMission.Begin(this, entrance, resume);
+            MoonMission.Begin(this, entrance, resume, incomingCall);
             if (resume != null) moonCheckpoint = null;
         }
 

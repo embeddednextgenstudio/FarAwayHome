@@ -68,7 +68,7 @@ namespace FarAwayHome.Gameplay
             {
                 attempted = true;
                 Debug.LogWarning("The carrier suite conversation could not find Maximus's cinematic avatar.", this);
-                if (PreviewMode) FindAnyObjectByType<FreeRoamSession>()?.Notify("Preview unavailable · Maximus’s avatar could not load.");
+                if (PreviewMode) FindAnyObjectByType<FreeRoamSession>()?.Notify("Preview unavailable Â· Maximusâ€™s avatar could not load.");
                 return false;
             }
 
@@ -82,7 +82,7 @@ namespace FarAwayHome.Gameplay
             Vector3 between = (maximeMark - maximusMark).normalized;
             ally.ArriveWithPlayer(maximeMark, Quaternion.LookRotation(-between + cameraSide, transform.up));
             maximus = StageMaximus(prefab, transform, maximusMark,
-                Quaternion.LookRotation(between + cameraSide, transform.up), "Maximus · suite dialogue portrait",
+                Quaternion.LookRotation(between + cameraSide, transform.up), "Maximus Â· suite dialogue portrait",
                 MaximusDialogueIdle.Attach);
             maximusLip = CaptureLipSync(maximus);
             maximeLip = CaptureLipSync(ally.transform);
@@ -315,44 +315,194 @@ namespace FarAwayHome.Gameplay
                 var cue = Lines[line];
                 ReadableGameText.DrawSubtitle(cue.Text, cue.Maxime ? "Maxime" : "Maximus", .98f);
             }
-            if (Time.unscaledTime > startedAt + 1.2f) ReadableGameText.DrawNotice("Enter / A · Skip", .075f);
+            if (Time.unscaledTime > startedAt + 1.2f) ReadableGameText.DrawNotice("Enter / A Â· Skip", .075f);
         }
     }
 
+    [DefaultExecutionOrder(1100)]
     internal sealed class MaximusDialogueIdle : MonoBehaviour
     {
         AnimatorOverrideController dialogueController;
+        Animator rig;
+        Transform head, collar, shades;
+        Quaternion steadyHead;
+        bool dialogue, poseBound;
+        readonly System.Collections.Generic.List<Material> finishes = new();
+        readonly System.Collections.Generic.List<Mesh> panels = new();
 
-        internal static void Attach(GameObject actor) => actor.AddComponent<MaximusDialogueIdle>();
+        internal static void Attach(GameObject actor) => Attach(actor, true);
+
+        internal static void Attach(GameObject actor, bool speaking)
+        {
+            if (!actor.TryGetComponent<MaximusDialogueIdle>(out var look))
+                look = actor.AddComponent<MaximusDialogueIdle>();
+            look.dialogue = speaking;
+            look.enabled = true;
+        }
 
         void LateUpdate()
         {
-            var animator = GetComponentInChildren<Animator>();
-            if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman ||
-                !animator.runtimeAnimatorController) return;
-
-            // UMA generates a separate jacket atlas for this actor at runtime.
-            foreach (var renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            foreach (var material in renderer.sharedMaterials)
-                if (material && material.name.Contains("male_jacket_hive") && material.HasProperty("_BumpScale"))
-                    material.SetFloat("_BumpScale", .22f);
-
-            enabled = false;
-            var locomotion = Resources.Load<CityLocomotionProfile>("CityLocomotion");
-            if (!locomotion || !locomotion.Idle || !locomotion.Idle.isHumanMotion) return;
-            var controller = animator.runtimeAnimatorController;
-            foreach (var clip in controller.animationClips)
+            if (!rig || !rig.isHuman || !rig.avatar || !rig.avatar.isValid)
+                rig = GetComponentInChildren<Animator>();
+            if (!rig || !rig.avatar || !rig.avatar.isValid || !rig.isHuman) return;
+            var currentHead = rig.GetBoneTransform(HumanBodyBones.Head);
+            if (!currentHead) return;
+            if (head != currentHead || !shades || !collar)
             {
-                if (!clip || clip.name != "Chal_Idle") continue;
-                dialogueController = new AnimatorOverrideController(controller) { name = "Maximus dialogue idle" };
-                dialogueController[clip] = locomotion.Idle;
-                animator.runtimeAnimatorController = dialogueController;
-                break;
+                ClearLook();
+                head = currentHead;
+                poseBound = false;
+                ApplyUniform();
             }
+            if (!dialogue) return;
+            if (!poseBound)
+            {
+                poseBound = true;
+                steadyHead = Quaternion.Inverse(rig.transform.rotation) * head.rotation;
+                var profile = Resources.Load<CityLocomotionProfile>("CityLocomotion");
+                var controller = rig.runtimeAnimatorController;
+                if (controller && profile && profile.Idle && profile.Idle.isHumanMotion && !dialogueController)
+                {
+                    foreach (var clip in controller.animationClips)
+                    {
+                        if (!clip || clip.name != "Chal_Idle") continue;
+                        dialogueController = new AnimatorOverrideController(controller);
+                        dialogueController[clip] = profile.Idle;
+                        rig.runtimeAnimatorController = dialogueController;
+                        break;
+                    }
+                }
+            }
+            // Keep the head steady relative to the actor while the jaw and lips animate independently.
+            head.rotation = rig.transform.rotation * steadyHead;
+        }
+
+        void ApplyUniform()
+        {
+            var properties = new MaterialPropertyBlock();
+            foreach (var renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    var material = slots[i];
+                    if (!material) continue;
+                    bool hair = material.name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        material.shader.name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool jacket = material.name.Contains("male_jacket_hive");
+                    if (!hair && !jacket) continue;
+                    renderer.GetPropertyBlock(properties,i);
+                    var color = hair ? new Color(.015f,.017f,.021f) : new Color(.045f,.075f,.125f);
+                    if (jacket && !dialogue) color = FreeRoamEconomy.PlayerJacketColor(color);
+                    properties.SetColor("_Color",color);
+                    properties.SetColor("_BaseColor",color);
+                    properties.SetColor("_RootColor",color*.65f);
+                    properties.SetColor("_Tip_Color",color*1.25f);
+                    properties.SetColor("_SpecularTint",new Color(.035f,.04f,.05f));
+                    properties.SetFloat("_Smoothness",hair ? .16f : .27f);
+                    properties.SetFloat("_BumpScale",.28f);
+                    renderer.SetPropertyBlock(properties,i);
+                }
+            }
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) return;
+            var navy = Finish(shader,"Fleet navy",new Color(.035f,.065f,.105f),.16f,.32f);
+            var graphite = Finish(shader,"Graphite",new Color(.018f,.022f,.027f),.42f,.38f);
+            var gold = Finish(shader,"Brushed brass",new Color(.78f,.51f,.18f),.72f,.42f);
+            var lens = Finish(shader,"Smoked polarised glass",new Color(.009f,.016f,.023f),.35f,.74f);
+            var signal = Finish(shader,"Command insignia",new Color(.14f,.62f,.72f),.32f,.45f);
+            shades = new GameObject("Maximus · tactical sunglasses").transform;
+            shades.SetParent(head,false);
+            var fit = shades.gameObject.AddComponent<HeadWearMount>();
+            fit.Bind(rig,head,false,Vector3.one);
+            fit.Fit();
+            for (int side=-1;side<=1;side+=2)
+            {
+                var center = new Vector3(side*.035f,0,.006f);
+                Plate(shades,center,new Vector3(.066f,.041f,.007f),graphite,side*12f);
+                Plate(shades,center+Vector3.forward*.004f,new Vector3(.059f,.034f,.003f),lens,side*12f);
+                Plate(shades,new Vector3(side*.069f,.011f,-.039f),new Vector3(.006f,.009f,.084f),graphite,0);
+                Plate(shades,new Vector3(side*.065f,.013f,.003f),new Vector3(.007f,.004f,.006f),gold,0);
+            }
+            Plate(shades,new Vector3(0,.009f,.012f),new Vector3(.018f,.006f,.006f),graphite,0);
+            var chest = rig.GetBoneTransform(HumanBodyBones.UpperChest) ?? rig.GetBoneTransform(HumanBodyBones.Chest);
+            if (!chest) chest = rig.GetBoneTransform(HumanBodyBones.Spine);
+            if (!chest) return;
+            collar = new GameObject("Maximus · fleet command uniform").transform;
+            collar.SetParent(chest,false);
+            var neck = rig.GetBoneTransform(HumanBodyBones.Neck);
+            var anchor = neck ? neck.position : head.position - rig.transform.up*.11f;
+            collar.SetPositionAndRotation(anchor,rig.transform.rotation);
+            float scale = Mathf.Max(.001f,rig.transform.TransformVector(Vector3.up).magnitude);
+            var parentScale = chest.lossyScale;
+            collar.localScale = new Vector3(scale/Mathf.Max(.001f,Mathf.Abs(parentScale.x)),
+                scale/Mathf.Max(.001f,Mathf.Abs(parentScale.y)),scale/Mathf.Max(.001f,Mathf.Abs(parentScale.z)));
+            for (int side=-1;side<=1;side+=2)
+            {
+                Plate(collar,new Vector3(side*.108f,-.105f,.098f),new Vector3(.157f,.135f,.024f),navy,side*22f);
+                Plate(collar,new Vector3(side*.112f,-.048f,.104f),new Vector3(.157f,.009f,.016f),gold,side*22f);
+                Plate(collar,new Vector3(side*.09f,-.18f,.118f),new Vector3(.145f,.07f,.018f),graphite,side*16f);
+            }
+            Plate(collar,new Vector3(0,-.116f,.128f),new Vector3(.052f,.155f,.015f),graphite,0);
+            Plate(collar,new Vector3(0,-.088f,.138f),new Vector3(.018f,.045f,.006f),signal,0);
+            for (int i=0;i<3;i++)
+                Plate(collar,new Vector3(-.104f+i*.023f,-.1f,.122f+i*.007f),new Vector3(.017f,.036f,.006f),gold,-18);
+            Plate(collar,new Vector3(.096f,-.095f,.125f),new Vector3(.065f,.023f,.009f),graphite,18);
+            Plate(collar,new Vector3(.096f,-.095f,.13f),new Vector3(.049f,.006f,.004f),signal,18);
+        }
+
+        Material Finish(Shader shader,string title,Color color,float metal,float smoothness)
+        {
+            var material = new Material(shader) { name=title, color=color };
+            material.SetFloat("_Metallic",metal);
+            material.SetFloat("_Smoothness",smoothness);
+            finishes.Add(material);
+            return material;
+        }
+
+        void Plate(Transform parent,Vector3 center,Vector3 size,Material finish,float yaw)
+        {
+            var piece = new GameObject(finish.name);
+            piece.layer = gameObject.layer;
+            piece.transform.SetParent(parent,false);
+            piece.transform.SetLocalPositionAndRotation(center,Quaternion.Euler(0,yaw,0));
+            var mesh = new Mesh { name="Bevelled uniform panel" };
+            panels.Add(mesh);
+            float x=size.x*.5f, y=size.y*.5f, z=size.z*.5f;
+            float corner=Mathf.Min(x,y)*.35f;
+            var outline = new[] { new Vector2(-x+corner,-y),new Vector2(x-corner,-y),
+                new Vector2(x,-y+corner),new Vector2(x,y-corner),new Vector2(x-corner,y),
+                new Vector2(-x+corner,y),new Vector2(-x,y-corner),new Vector2(-x,-y+corner) };
+            var points = new Vector3[16];
+            var indices = new System.Collections.Generic.List<int>(84);
+            for (int i=0;i<8;i++)
+            {
+                points[i] = new Vector3(outline[i].x,outline[i].y,z);
+                points[i+8] = new Vector3(outline[i].x,outline[i].y,-z);
+                int next=(i+1)%8;
+                indices.AddRange(new[]{i,i+8,next,next,i+8,next+8});
+                if (i>=2) indices.AddRange(new[]{0,i-1,i,8,i+8,i+7});
+            }
+            mesh.vertices=points;
+            mesh.triangles=indices.ToArray();
+            mesh.RecalculateNormals();
+            piece.AddComponent<MeshFilter>().sharedMesh=mesh;
+            piece.AddComponent<MeshRenderer>().sharedMaterial=finish;
+        }
+
+        void ClearLook()
+        {
+            if (shades) Destroy(shades.gameObject);
+            if (collar) Destroy(collar.gameObject);
+            foreach (var mesh in panels) if (mesh) Destroy(mesh);
+            foreach (var finish in finishes) if (finish) Destroy(finish);
+            panels.Clear();
+            finishes.Clear();
         }
 
         void OnDestroy()
         {
+            ClearLook();
             if (dialogueController) Destroy(dialogueController);
         }
     }

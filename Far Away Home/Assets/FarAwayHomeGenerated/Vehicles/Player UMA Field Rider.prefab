@@ -196,7 +196,7 @@ MonoBehaviour:
       _compatibleRaces:
       - Human Male 3.0
       ForceLoad: 0
-    - _recipeName: Hair_MessyPomp_Recipe
+    - _recipeName: bb_Male_Military_Hair_Recipe
       _enabledInDefaultWardrobe: 1
       _compatibleRaces:
       - Human Male 3.0
@@ -220,7 +220,7 @@ MonoBehaviour:
     _colors:
     - name: Hair
       channelMask:
-      - {r: 0.17, g: 0.102, b: 0.069, a: 1}
+      - {r: 0.018, g: 0.019, b: 0.022, a: 1}
       - {r: 1, g: 1, b: 1, a: 1}
       - {r: 1, g: 1, b: 1, a: 1}
       channelAdditiveMask:
@@ -245,7 +245,7 @@ MonoBehaviour:
       showSelectFromFoldout: 0
       displayColor: {r: 1, g: 1, b: 1, a: 1}
       _name: 
-      _color: {r: 0.17, g: 0.102, b: 0.069, a: 1}
+      _color: {r: 0.018, g: 0.019, b: 0.022, a: 1}
       _metallicGloss: {r: 0, g: 0, b: 0, a: 0}
       Raw: 0
       valuesConverted: 0
@@ -313,7 +313,7 @@ MonoBehaviour:
       valuesConverted: 0
     - name: Pants1
       channelMask:
-      - {r: 0.3529412, g: 0.4156863, b: 0.6392157, a: 1}
+      - {r: 0.075, g: 0.095, b: 0.125, a: 1}
       - {r: 1, g: 1, b: 1, a: 1}
       - {r: 1, g: 1, b: 1, a: 1}
       channelAdditiveMask:
@@ -338,7 +338,7 @@ MonoBehaviour:
       showSelectFromFoldout: 0
       displayColor: {r: 1, g: 1, b: 1, a: 1}
       _name: 
-      _color: {r: 0.3529412, g: 0.4156863, b: 0.6392157, a: 1}
+      _color: {r: 0.075, g: 0.095, b: 0.125, a: 1}
       _metallicGloss: {r: 0, g: 0, b: 0, a: 0}
       Raw: 0
       valuesConverted: 0

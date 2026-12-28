@@ -141,6 +141,15 @@ namespace FarAwayHome.Gameplay
             if (carrier.isLoaded) yield return SceneManager.UnloadSceneAsync(carrier);
             loadingPrison = false;
             FinishOrbitalPrison();
+            if (!MissionThreeComplete && !MoonMission)
+                StartCoroutine(OfferVossCallAfterLanding());
+        }
+
+        IEnumerator OfferVossCallAfterLanding()
+        {
+            yield return new WaitForSeconds(2f);
+            if (CanLaunchMoon && !FieldTerminal.CapturesInput && !MissionThreeComplete)
+                LaunchMissionThreeFromProgress();
         }
 
         internal void ResumeFreeRoamAfterShadows()

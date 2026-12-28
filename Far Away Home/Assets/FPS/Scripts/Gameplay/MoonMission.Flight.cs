@@ -373,7 +373,7 @@ namespace FarAwayHome.Gameplay
             bankAngle=Mathf.Lerp(bankAngle,-steer.x*21,1-Mathf.Exp(-5*dt));
             ship.SetPositionAndRotation(flightPosition,Quaternion.Euler(0,0,bankAngle));
             PositionFlightCamera();
-            player.PlayerCamera.transform.localRotation=Quaternion.Euler(0,0,bankAngle*.45f);
+            // The camera is already aligned with the banking cockpit.
             wingKai.localPosition=new Vector3(p.x*.62f+8,p.y*.65f,p.z-12);
             wingMaxime.localPosition=new Vector3(p.x*.62f-8,p.y*.65f,p.z-12);
             if(drive) drive.pitch=Mathf.MoveTowards(drive.pitch,.7f+speed*.01f,dt);
@@ -625,7 +625,7 @@ namespace FarAwayHome.Gameplay
         void PrepareReturnShots()
         {
             returnShot = true;
-            var mars = Block("Mars · return vector",new Vector3(150,-100,720),Vector3.one*580,dark,PrimitiveType.Sphere);
+            var mars = Block("Mars · return vector",new Vector3(150,145,720),Vector3.one*450,dark,PrimitiveType.Sphere);
             mars.GetComponent<Collider>().enabled = false;
             var texture = Resources.Load<Texture2D>("MarsTravel/MarsSurface");
             if (texture)
@@ -654,9 +654,9 @@ namespace FarAwayHome.Gameplay
                 strip.localPosition = new Vector3(i*4-.65f,1.1f,-.62f);
                 var light = new GameObject("Instrument spill").AddComponent<Light>();
                 light.transform.SetParent(cabin,false);
-                light.transform.localPosition = new Vector3(i*4+.55f,1.7f,1.2f);
+                light.transform.localPosition = new Vector3(i*4+.45f,2.1f,1.1f);
                 light.range = 3;
-                light.intensity = 2.4f;
+                light.intensity = i == 0 ? 6f : 2.8f;
                 light.color = new Color(.56f,.76f,1);
             }
             dialogueActor = passenger;
@@ -664,9 +664,19 @@ namespace FarAwayHome.Gameplay
 
         void ShowReturnShot()
         {
-            int index = Mathf.Min(3,(int)(cinematicTime/1.8f));
+            int index = lineIndex;
+            if (index < 0 || (cinematicTime >= 1.8f && narration == null))
+            {
+                index++;
+                cinematicTime = 0;
+            }
             var actor = returnCrew[index];
-            if (actor) Portrait(actor, index%2==0 ? -.48f : .45f, cinematicTime%1.8f);
+            if (actor)
+            {
+                Vector3 face = Face(actor);
+                float side = index%2==0 ? -.38f : .38f;
+                FrameShot(face+Vector3.forward*(1.15f-.06f*cinematicTime)+Vector3.right*side-Vector3.up*.08f,face,36);
+            }
             else FrameShot(ship.position+new Vector3(6,3,-8),ship.position,50);
             if (index==0) SceneLine(0,"NAOMI  Is that Mars?");
             if (index==1) SceneLine(1,"MAXIME  That’s home.");
@@ -691,7 +701,7 @@ namespace FarAwayHome.Gameplay
             // Do not strand an approach when the gameplay clock is slowed.
             if (Time.timeScale<=0 && !skip) return;
             cinematicTime += Time.unscaledDeltaTime;
-            if (returnShot && !skip && cinematicTime < 7.2f)
+            if (returnShot && !skip && (lineIndex < 3 || cinematicTime < 1.8f || narration != null))
             {
                 ShowReturnShot();
                 return;
@@ -779,7 +789,7 @@ namespace FarAwayHome.Gameplay
         float flightSpeed = 24f;
         void PositionFlightCamera()
         {
-            player.transform.SetPositionAndRotation(flightPosition, Quaternion.Euler(shipPitch,shipYaw,0));
+            player.transform.SetPositionAndRotation(flightPosition, ship.rotation);
             SetCockpit(!flightIntro && !flightLanding);
             player.PlayerCamera.transform.localPosition = cockpit && cockpit.activeSelf ? cockpit.transform.localPosition : new Vector3(0,1.19f,.48f);
             player.PlayerCamera.transform.localRotation = Quaternion.identity;

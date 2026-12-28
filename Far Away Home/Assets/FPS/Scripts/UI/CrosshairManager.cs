@@ -28,8 +28,22 @@ namespace Unity.FPS.UI
             m_WeaponsManager.OnSwitchedToWeapon += OnWeaponChanged;
         }
 
+        bool hiddenForCinematic;
         void Update()
         {
+            if (!CrosshairImage || !m_WeaponsManager) return;
+            if (FarAwayHome.Gameplay.MoonMission.CinematicActive)
+            {
+                if (CrosshairImage.enabled) hiddenForCinematic = true;
+                CrosshairImage.enabled = false;
+                return;
+            }
+            if (hiddenForCinematic)
+            {
+                CrosshairImage.enabled = m_WeaponsManager.GetActiveWeapon() || NullCrosshairSprite;
+                hiddenForCinematic = false;
+            }
+            if (!CrosshairImage.enabled) return;
             UpdateCrosshairPointingAtEnemy(false);
             m_WasPointingAtEnemy = m_WeaponsManager.IsPointingAtEnemy;
         }

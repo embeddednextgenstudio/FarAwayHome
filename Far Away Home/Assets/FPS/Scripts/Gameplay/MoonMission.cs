@@ -80,6 +80,7 @@ namespace FarAwayHome.Gameplay
             current && current.player == actor && current.checkpoint != null && Exterior(current.checkpoint.phase);
 
         internal static bool AirCombat => InFlight && current.checkpoint.phase is Phase.PatrolFight or Phase.Escape or Phase.AirDefense;
+        public static bool CinematicActive => current && (current.projectedVoss || current.sceneShot != SceneShot.None || current.returnShot || current.flightIntro || current.flightLanding);
         public static bool InFlight => current && current.flyingMission;
         internal static bool AwayFromMars => current && current.checkpoint != null && !current.OnMars;
         public static bool CapturesInput => current && (current.modal || current.flyingMission || current.cyclingGate || current.sceneShot != SceneShot.None);
@@ -88,7 +89,7 @@ namespace FarAwayHome.Gameplay
         internal Quaternion ReturnRotation => checkpoint.marsRotation;
         bool OnMars => checkpoint.phase is Phase.Briefing or Phase.Departure or Phase.Debrief or Phase.MarsLanding;
 
-        internal void Begin(FreeRoamSession owner, Transform entrance, Checkpoint saved)
+        internal void Begin(FreeRoamSession owner, Transform entrance, Checkpoint saved, bool incomingCall = false)
         {
             session = owner;
             player = owner.Player;
@@ -111,7 +112,8 @@ namespace FarAwayHome.Gameplay
                 objective = voss ? voss : entrance;
                 dialogueActor = voss;
                 SetInteraction("Talk to Dr. Voss", OpenBriefing, objective, 5f);
-                OpenBriefing();
+                if (incomingCall && voss) OfferVossCall();
+                else OpenBriefing();
             }
             else Enter(checkpoint.phase);
         }
@@ -134,6 +136,12 @@ namespace FarAwayHome.Gameplay
             if (checkpoint.phase != Phase.Briefing) return;
             ShowModal("VOSS  The decrypted files link Kron's shipments to a lunar supplier. His position is unknown.\n\nKAI  The supplier is Naomi. She'll know what he bought.\n\nMAXIME  We're going for answers, Maxim.\n\nVOSS  Take three craft. I'll guide you over the com-link. The survivors are safe here.",
                 "Investigate the lunar lead", "Return to free roam");
+        }
+
+        void OpenDebrief()
+        {
+            pendingVossCall = 0;
+            ShowModal("VOSS  The signatures match. Kron bought guidance systems for an entire fleet. I can trace their calibration signals from orbit.\n\nMAXIMUS  Come aboard, Doctor. I need a tech engineer and someone who will tell me when I am wrong.\n\nVOSS  Then give me a bench in Engineering and a seat at your briefings. I'm in.", "Welcome Dr. Voss aboard");
         }
 
         void SetInteraction(string title, Action action, Transform anchor, float range = 3.5f, Func<bool> ready = null)
@@ -191,8 +199,8 @@ namespace FarAwayHome.Gameplay
                 objective = entrance ? entrance.parent.Find("Briefing Anchor/Dr. Voss") : null;
                 if (!objective) objective = entrance;
                 dialogueActor = objective != entrance ? objective : null;
-                SetInteraction("Deliver Naomi's ledger to Voss", () =>
-                    ShowModal("VOSS  The signatures match. Kron bought guidance systems for an entire fleet. I can trace their calibration signals from orbit.\n\nMAXIMUS  Come aboard, Doctor. I need a tech engineer and someone who will tell me when I am wrong.\n\nVOSS  Then give me a bench in Engineering and a seat at your briefings. I'm in.", "Welcome Dr. Voss aboard"), objective, 5f);
+                SetInteraction("Deliver Naomi's ledger to Voss", OpenDebrief, objective, 5f);
+                if (!recovering && dialogueActor) pendingVossCall = Time.time + 1.5f;
                 Say("Safe landing on Mars. Deliver the evidence to Voss.");
                 session.SaveNow();
                 return;
@@ -361,6 +369,7 @@ namespace FarAwayHome.Gameplay
             }
             float approach=Mathf.SmoothStep(31,28.6f,t/2);
             breacher.transform.localPosition=Vector3.forward*Mathf.Lerp(approach,18,Mathf.Clamp01((t-2)/2.35f));
+            breacher.StepMech(t < 2f ? 1.2f : 4.5f);
             if(t<4.35f)return;
             breachPending=false;
             breachLight.intensity=0;
@@ -1230,8 +1239,8 @@ namespace FarAwayHome.Gameplay
                 var core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 core.name = "Exposed power core";
                 core.transform.SetParent(obj.transform,false);
-                core.transform.localPosition = new Vector3(0f,1.8f,1.35f);
-                core.transform.localScale = Vector3.one*.55f;
+                core.transform.localPosition = new Vector3(0f,1.8f,.78f);
+                core.transform.localScale = Vector3.one*.38f;
                 core.GetComponent<Renderer>().sharedMaterial = cyan;
                 core.AddComponent<Damageable>();
             }
@@ -1247,7 +1256,11 @@ namespace FarAwayHome.Gameplay
 
         internal void Defeated(MoonHostile hostile)
         {
-            if (hostile.Heavy) blastPoint = hostile.AimPoint;
+            if (hostile.Heavy)
+            {
+                blastPoint = hostile.AimPoint;
+                if (checkpoint.phase == Phase.Mech) damagedMech = hostile.transform;
+            }
             if (!hostiles.Remove(hostile) || hostiles.Count != 0) return;
             if (checkpoint.phase is Phase.Market or Phase.Mech or Phase.Survey or Phase.Uplink or Phase.Power)
             {
@@ -1328,6 +1341,12 @@ namespace FarAwayHome.Gameplay
                 Enter(Phase.Patrol);
                 return;
             }
+            if (pendingVossCall > 0 && Time.time >= pendingVossCall && !modal && !player.IsDead &&
+                !FieldTerminal.CapturesInput && !player.PickupSeat && !player.IsSwimming)
+            {
+                pendingVossCall = 0;
+                OfferVossCall();
+            }
             if (modal)
             {
                 var key = Keyboard.current; var pad = Gamepad.current;
@@ -1335,6 +1354,7 @@ namespace FarAwayHome.Gameplay
                     pad?.dpad.up.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
                     choice = prompt == null ? 0 : 1 - choice;
                 if (key?.enterKey.wasPressedThisFrame == true || key?.numpadEnterKey.wasPressedThisFrame == true || pad?.buttonSouth.wasPressedThisFrame == true) Choose(choice);
+                else if (incomingVoss && (key?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)) Choose(1);
                 else if (flightPaused && (key?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)) Choose(0);
                 return;
             }
@@ -1527,6 +1547,24 @@ namespace FarAwayHome.Gameplay
         void Choose(int index)
         {
             if (!modal) return;
+            if (incomingVoss)
+            {
+                incomingVoss = false;
+                if (index == 0)
+                {
+                    if (checkpoint.phase == Phase.Briefing) OpenBriefing();
+                    else OpenDebrief();
+                    return;
+                }
+                CloseModal();
+                if (checkpoint.phase == Phase.Briefing)
+                {
+                    session.VossMeetingPending = true;
+                    Finish(false);
+                }
+                else Say("Deliver Naomi’s ledger to Dr. Voss at her research outpost.");
+                return;
+            }
             CloseModal();
             if (flightPaused)
             {
@@ -1581,11 +1619,13 @@ namespace FarAwayHome.Gameplay
             EndScene();
             StopNarration();
             StopFlight();
+            pendingVossCall = 0;
             dialogueActor = null;
             reinforcementAt = 0f;
             blockedSince = offerUntil = 0;
             breachPending=false;
             breacher=null;
+            damagedMech=null;
             rescueCombat=null;
             rescueGrip=null;
             rescueAim=null;
@@ -1827,10 +1867,10 @@ namespace FarAwayHome.Gameplay
                 ReadableGameText.DrawSubtitle(subtitle);
             }
             if (!modal) { DrawFade(); return; }
-            bool cinematic = !string.IsNullOrEmpty(spokenLine) && !flightPaused;
+            bool cinematic = incomingVoss || (!string.IsNullOrEmpty(spokenLine) && !flightPaused);
             float w = Mathf.Min(Screen.width*.85f, 800);
             int buttons = prompt == null ? 1 : 2;
-            var content = new GUIContent(cinematic ? spokenLine : dialogue);
+            var content = new GUIContent(incomingVoss ? dialogue : cinematic ? spokenLine : dialogue);
             float h = Mathf.Min(Screen.height - 32, labelStyle.CalcHeight(content, w-48) + buttons*52 + 46);
             var rect = new Rect((Screen.width-w)/2, cinematic ? Screen.height-h-16f : (Screen.height-h)/2, w, h);
             GUI.Box(rect, GUIContent.none, panelStyle);
@@ -1869,6 +1909,40 @@ namespace FarAwayHome.Gameplay
         int burst;
         readonly RaycastHit[] sight = new RaycastHit[16];
         bool Soldier => !Heavy && !flying && !training;
+        Transform[] legs;
+        Quaternion[] legRest;
+        float stridePhase, strideWeight;
+
+        internal void StepMech(float speed)
+        {
+            if (legs == null)
+            {
+                legs = new Transform[4];
+                legRest = new Quaternion[4];
+                foreach (var joint in GetComponentsInChildren<Transform>())
+                {
+                    int i = joint.name switch
+                    {
+                        "UpperLeg_L" => 0, "LowerLeg_L" => 1,
+                        "UpperLeg_R" => 2, "LowerLeg_R" => 3, _ => -1
+                    };
+                    if (i < 0) continue;
+                    legs[i] = joint;
+                    legRest[i] = joint.localRotation;
+                }
+            }
+            stridePhase += Time.deltaTime*speed*3.1f;
+            strideWeight = Mathf.MoveTowards(strideWeight, Mathf.Clamp01(speed),Time.deltaTime*6);
+            for (int i=0;i<legs.Length;i++)
+            {
+                if (!legs[i]) continue;
+                float swing = Mathf.Sin(stridePhase + (i<2 ? 0 : Mathf.PI));
+                float angle = i%2==0 ? 23*swing : -32*Mathf.Max(0,swing);
+                var axis = legs[i].InverseTransformDirection(transform.right);
+                legs[i].localRotation = legRest[i]*Quaternion.AngleAxis(angle*strideWeight,axis);
+            }
+        }
+
         bool entering;
         internal void BeginBreach()
         {
@@ -1926,6 +2000,12 @@ namespace FarAwayHome.Gameplay
         void OnDefeat()
         {
             if (mission) mission.Defeated(this);
+            if (Heavy && mission && mission.KeepWreck(transform))
+            {
+                foreach (var shape in GetComponentsInChildren<Collider>()) shape.enabled = false;
+                if (powerCore) powerCore.gameObject.SetActive(false);
+                return;
+            }
             if (combat && combat.enabled)
             {
                 combat.Fall();
@@ -1993,6 +2073,7 @@ namespace FarAwayHome.Gameplay
                     speed = stride;
                 }
             }
+            if (Heavy) StepMech(speed);
             if (combat && speed>0) combat.Step(InvasionCombatMotion.Pose.Walk);
             if (motion) motion.SetLocomotion(speed);
             if (flying)
@@ -2004,7 +2085,7 @@ namespace FarAwayHome.Gameplay
             if (Heavy)
             {
                 health.Invincible = Time.time >= exposedUntil;
-                if (powerCore) powerCore.localScale = Vector3.one*(health.Invincible ? .42f : .65f);
+                if (powerCore) powerCore.localScale = Vector3.one*(health.Invincible ? .32f : .48f);
             }
             if (Time.time < nextShot || delta.magnitude > 30f || Soldier && (seenFor<InvasionCombatMotion.AcquireTime ||
                 Vector3.Dot(transform.forward,flat.normalized)<.85f)) return;

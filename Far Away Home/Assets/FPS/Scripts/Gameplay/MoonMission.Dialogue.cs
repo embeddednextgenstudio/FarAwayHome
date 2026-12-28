@@ -18,7 +18,9 @@ namespace FarAwayHome.Gameplay
         bool savedMovement, savedWeapons, savedWeaponView;
         PlayerWeaponsManager sceneWeapons;
         Transform sceneMaximus;
-        Light blastLight;
+        Light blastLight, portraitLight;
+        Transform damagedMech;
+        internal bool KeepWreck(Transform target) => damagedMech == target;
         bool returnShot;
 
         void StartScene(SceneShot shot)
@@ -46,6 +48,15 @@ namespace FarAwayHome.Gameplay
             StopNarration();
             subtitleUntil = 0;
             if (shot == SceneShot.Market) UpdateRescue();
+            if (shot is SceneShot.Thanks or SceneShot.Breach)
+            {
+                portraitLight = new GameObject("Dialogue key light").AddComponent<Light>();
+                portraitLight.transform.SetParent(district,false);
+                portraitLight.color = new Color(1f,.88f,.76f);
+                portraitLight.range = 3.2f;
+                portraitLight.intensity = 2.2f;
+                if (rescueGrip) rescueGrip.gameObject.SetActive(false);
+            }
             if (shot == SceneShot.Thanks)
             {
                 var toward = Vector3.ProjectOnPlane(player.transform.position - rescue.position, Vector3.up);
@@ -79,7 +90,7 @@ namespace FarAwayHome.Gameplay
         {
             var avatar = CarrierSuiteConversation.ResolveMaximusAvatar(player);
             return avatar ? CarrierSuiteConversation.StageMaximus(avatar,district,point,
-                Quaternion.LookRotation(direction),"Maximus · cinematic") : null;
+                Quaternion.LookRotation(direction),"Maximus · cinematic",MaximusDialogueIdle.Attach) : null;
         }
 
         void EndScene()
@@ -92,6 +103,13 @@ namespace FarAwayHome.Gameplay
             if (sceneMaximus) Destroy(sceneMaximus.gameObject);
             sceneMaximus = null;
             if (blastLight) Destroy(blastLight.gameObject);
+            if (portraitLight) Destroy(portraitLight.gameObject);
+            if (rescueGrip) rescueGrip.gameObject.SetActive(true);
+            if (damagedMech)
+            {
+                Destroy(damagedMech.gameObject);
+                damagedMech = null;
+            }
             if (player)
             {
                 player.enabled = savedMovement;
@@ -112,6 +130,7 @@ namespace FarAwayHome.Gameplay
         {
             if (lineIndex == index) return;
             lineIndex = index;
+            sceneTime = 0f;
             Say(line);
         }
 
@@ -119,6 +138,8 @@ namespace FarAwayHome.Gameplay
         {
             var view = player.PlayerCamera;
             view.fieldOfView = lens;
+            if (portraitLight)
+                portraitLight.transform.position = focusPoint + Vector3.up*.56f + (eye-focusPoint).normalized*.85f;
             view.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(focusPoint-eye));
         }
 
@@ -177,26 +198,26 @@ namespace FarAwayHome.Gameplay
                     if (t>=3.8f) EndScene();
                     break;
                 case SceneShot.Thanks:
-                    if (t<2.8f)
+                    if (lineIndex < 0 || (lineIndex == 0 && (t < 2.8f || narration != null)))
                     {
                         SceneLine(0,"NAOMI  Thank you... You saved me.");
-                        FrameShot(face+rescue.forward*1.95f+rescue.right*.46f,face,33);
+                        FrameShot(face+rescue.forward*1.95f+rescue.right*.46f,face-Vector3.up*.12f,33);
                     }
-                    else if (t<5.4f)
+                    else if (lineIndex == 0 || (lineIndex == 1 && (t < 2.6f || narration != null)))
                     {
                         SceneLine(1,"MAXIMUS  Who sent those men?");
-                        if (sceneMaximus) Portrait(sceneMaximus,-.4f,t-2.8f);
+                        if (sceneMaximus) Portrait(sceneMaximus,-.4f,sceneTime);
                         else Portrait(rescue,.45f,0);
                     }
                     else
                     {
                         SceneLine(2,"NAOMI  Kron. Come inside. I’ll show you what he bought.");
-                        Portrait(rescue,.32f,t-5.4f);
-                        if (t>=8.6f) EndScene();
+                        Portrait(rescue,.32f,sceneTime);
+                        if (sceneTime >= 3.2f && narration == null) EndScene();
                     }
                     break;
                 case SceneShot.Breach:
-                    if (t<4.4f)
+                    if (lineIndex < 0 && t < 4.4f)
                     {
                         MoveNaomi(new Vector3(6,0,-10.25f));
                         FrameShot(LunarOrigin+new Vector3(-2,1.35f,12+t),breacher.transform.position+Vector3.up*1.9f,48);
@@ -214,15 +235,29 @@ namespace FarAwayHome.Gameplay
                     {
                         rescue.rotation = Quaternion.LookRotation(new Vector3(-1,0,-.4f));
                         SceneLine(0,"NAOMI  They want to kill me, please help me!");
-                        Portrait(rescue,-.48f,t-4.4f);
-                        if (t>=7.4f) EndScene();
+                        Portrait(rescue,-.48f,sceneTime);
+                        if (sceneTime >= 3f && narration == null) EndScene();
                     }
                     break;
                 case SceneShot.Aftermath:
                     blastLight.intensity = 140*Mathf.Exp(-3*t);
+                    if (damagedMech)
+                    {
+                        float collapse = Mathf.SmoothStep(0,1,t/1.35f);
+                        damagedMech.localRotation = Quaternion.Euler(18*collapse,180,66*collapse);
+                        var position = damagedMech.localPosition;
+                        position.y = -.52f*collapse;
+                        damagedMech.localPosition = position;
+                        if (t > .28f && nextSceneFire == 0)
+                        {
+                            nextSceneFire = t;
+                            FAHProceduralCombatFX.EmitSparks(blastPoint+Vector3.up*.65f,Vector3.up,
+                                new Color(1,.32f,.06f),60,9f);
+                        }
+                    }
                     FrameShot(blastPoint+new Vector3(-4+t,0,-9-t),blastPoint,54);
                     SceneLine(0,"NAOMI  It’s down. The freight lift is clear!");
-                    if (t>=3f) EndScene();
+                    if (sceneTime >= 3f && narration == null) EndScene();
                     break;
             }
         }
@@ -247,8 +282,136 @@ namespace FarAwayHome.Gameplay
         CompanionAudioLipSync speakingActor;
         string spokenLine;
 
+        readonly System.Collections.Generic.List<(Renderer renderer, Material[] original,
+            UnityEngine.Rendering.ShadowCastingMode shadows)> vossSurfaces = new();
+        readonly System.Collections.Generic.List<Material> vossSignal = new();
+        GameObject vossEmitter;
+
+        bool incomingVoss;
+        float pendingVossCall;
+        Vector3 vossPosition, vossScale;
+        Quaternion vossRotation;
+        Transform projectedVoss;
+        Camera callWeaponView;
+        bool callWeaponViewEnabled;
+
+        void OfferVossCall()
+        {
+            if (!dialogueActor || !player.PlayerCamera || player.IsDead) return;
+            var shader = Shader.Find("Far Away Home/City Hologram");
+            if (!shader || !shader.isSupported)
+            {
+                if (checkpoint.phase == Phase.Briefing)
+                {
+                    session.VossMeetingPending = true;
+                    Finish(false);
+                }
+                return;
+            }
+            var view = player.PlayerCamera.transform;
+            float distance = 1.65f;
+            if (Physics.SphereCast(view.position,.16f,view.forward,out var obstruction,distance,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                distance = obstruction.distance - .12f;
+            if (distance < .55f)
+            {
+                if (checkpoint.phase == Phase.Briefing)
+                {
+                    session.VossMeetingPending = true;
+                    Finish(false);
+                }
+                return;
+            }
+            projectedVoss = dialogueActor;
+            if (player.TryGetComponent<PlayerWeaponsManager>(out var weapons) && weapons.WeaponCamera)
+            {
+                callWeaponView = weapons.WeaponCamera;
+                callWeaponViewEnabled = callWeaponView.enabled;
+                callWeaponView.enabled = false;
+            }
+            vossPosition = projectedVoss.localPosition;
+            vossRotation = projectedVoss.localRotation;
+            vossScale = projectedVoss.localScale;
+            float scale = distance * .38f;
+            projectedVoss.localScale = vossScale * scale;
+            var position = view.position + view.forward * distance - Vector3.up * (1.22f * scale);
+            var front = Vector3.ProjectOnPlane(-view.forward,Vector3.up);
+            if (front.sqrMagnitude < .01f) front = -player.transform.forward;
+            projectedVoss.SetPositionAndRotation(position,Quaternion.LookRotation(front));
+            foreach (var renderer in projectedVoss.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer is not (SkinnedMeshRenderer or MeshRenderer)) continue;
+                var originals = renderer.sharedMaterials;
+                var projected = new Material[originals.Length];
+                for (int i = 0; i < originals.Length; i++)
+                {
+                    var source = originals[i];
+                    if (!source) continue;
+                    var signal = new Material(shader) { name = "Dr. Voss · incoming call" };
+                    signal.SetColor("_Tint",new Color(.12f,.8f,1f,.68f));
+                    if (source.HasProperty("_BaseMap") && source.GetTexture("_BaseMap"))
+                        signal.SetTexture("_BaseMap",source.GetTexture("_BaseMap"));
+                    else if (source.HasProperty("_MainTex") && source.GetTexture("_MainTex"))
+                        signal.SetTexture("_BaseMap",source.GetTexture("_MainTex"));
+                    vossSignal.Add(signal);
+                    projected[i] = signal;
+                }
+                vossSurfaces.Add((renderer,originals,renderer.shadowCastingMode));
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.sharedMaterials = projected;
+            }
+            if (vossSurfaces.Count == 0) { EndVossProjection(); return; }
+            vossEmitter = new GameObject("Voss · signal ring");
+            vossEmitter.transform.SetParent(projectedVoss,false);
+            var ring = vossEmitter.AddComponent<LineRenderer>();
+            ring.useWorldSpace = false;
+            ring.loop = true;
+            ring.widthMultiplier = .018f;
+            ring.positionCount = 64;
+            ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var edge = new Material(shader);
+            edge.SetColor("_Tint",new Color(.2f,.95f,1f,1f));
+            vossSignal.Add(edge);
+            ring.sharedMaterial = edge;
+            for (int i = 0; i < ring.positionCount; i++)
+            {
+                float angle = i * 2f * Mathf.PI / ring.positionCount;
+                ring.SetPosition(i,new Vector3(Mathf.Cos(angle)*.48f,.035f,Mathf.Sin(angle)*.48f));
+            }
+            incomingVoss = true;
+            ShowModal("Incoming call   /   Dr. Voss", "Answer", "Decline · Meet at the outpost");
+        }
+
+        void EndVossProjection()
+        {
+            foreach (var surface in vossSurfaces)
+            {
+                if (!surface.renderer) continue;
+                surface.renderer.sharedMaterials = surface.original;
+                surface.renderer.shadowCastingMode = surface.shadows;
+            }
+            vossSurfaces.Clear();
+            if (projectedVoss)
+            {
+                projectedVoss.SetLocalPositionAndRotation(vossPosition,vossRotation);
+                projectedVoss.localScale = vossScale;
+            }
+            projectedVoss = null;
+            if (callWeaponView) callWeaponView.enabled = callWeaponViewEnabled;
+            callWeaponView = null;
+            incomingVoss = false;
+            if (vossEmitter) Destroy(vossEmitter);
+            foreach (var material in vossSignal) if (material) Destroy(material);
+            vossSignal.Clear();
+        }
+
         void BeginSceneDialogue(string text)
         {
+            if (projectedVoss)
+            {
+                PlayNarration(text);
+                return;
+            }
             if (!flyingMission && dialogueActor &&
                 checkpoint.phase is Phase.Briefing or Phase.Naomi or Phase.Gift or Phase.Intel or Phase.MarketReturn or Phase.Debrief)
                 DialogueCloseUp.Begin(this, dialogueActor);
@@ -290,7 +453,8 @@ namespace FarAwayHome.Gameplay
                 if (clip)
                 {
                     Transform speakerActor = speaker == "KAI" ? kai : speaker == "MAXIME" ? max :
-                        speaker is "NAOMI" or "VOSS" ? dialogueActor : null;
+                        speaker is "NAOMI" or "VOSS" ? dialogueActor :
+                        speaker == "MAXIMUS" ? (returnShot ? returnCrew[2] : sceneMaximus) : null;
                     if (speakerActor)
                     {
                         speakingActor = speakerActor.GetComponent<CompanionAudioLipSync>();
@@ -327,6 +491,7 @@ namespace FarAwayHome.Gameplay
         void EndSceneDialogue()
         {
             DialogueCloseUp.End(this);
+            EndVossProjection();
             subtitleUntil = 0f;
             StopNarration();
         }

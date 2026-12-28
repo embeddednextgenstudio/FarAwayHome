@@ -111,7 +111,10 @@ namespace FarAwayHome.Gameplay
                     () => voss && voss.gameObject.activeInHierarchy,
                     () =>
                     {
-                        if (session.CanLaunchMoon) session.LaunchMissionThreeFromProgress();
+                        if (FreeRoamSession.MissionThreeComplete && !session.VossMeetingPending)
+                            session.Notify("Dr. Voss: The signed ledger is secure. Engineering is tracing Kron’s shipments.");
+                        else if (session.CanLaunchMoon)
+                            session.MeetVossAtOutpost();
                         else session.Notify("Dr. Voss: Welcome back. I'll review Kai's files. The evacuees can get food and medical care here.");
                     },
                     requiresFocus: false, useOnPress: true);

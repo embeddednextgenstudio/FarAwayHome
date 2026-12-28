@@ -1,0 +1,15 @@
+{
+  "provider": "ElevenLabs",
+  "flow_id": "TVHAj1tl9nH46L89JFrD",
+  "recordings": [
+    {
+      "speaker": "NAOMI",
+      "line": "Thank you... You saved me.",
+      "file": "NAOMI/07afd868669ae779b64b514a7aeab664c89cf4d95b13bb83d53dc8a7ccd8ad70.mp3",
+      "voice_id": "fsl9wxwCbGk0XzqV61Fj",
+      "voice": "Carlose",
+      "generation_id": "uB7mMtFM5vlQSi7EsDJA",
+      "duration_seconds": 2.8
+    }
+  ]
+}

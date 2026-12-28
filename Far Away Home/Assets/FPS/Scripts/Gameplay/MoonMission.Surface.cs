@@ -683,6 +683,14 @@ namespace FarAwayHome.Gameplay
             if (!OrbitalAirlock.FitVisual(root, "Door", Vector3.up*(height*.5f), new Vector3(width,height,.32f),upright))
                 Block("Pressure seal", foot + Vector3.up*height*.5f, new Vector3(width,height,.25f),steel).SetParent(root,true);
             OrbitalAirlock.FitVisual(district,"DoorFrame",foot + Vector3.up*(height*.5f),new Vector3(width*1.1f,height*1.09f,.65f),upright);
+            // Cover the reversed lettering on the inside with an upright interior sign.
+            var back = Block("Interior pressure seal",foot + new Vector3(0,height*.5f,.19f),
+                new Vector3(width-.08f,height-.08f,.06f),steel);
+            back.GetComponent<Collider>().enabled = false;
+            back.SetParent(root,true);
+            var label = Sign("THE ARK",foot + new Vector3(0,height*.5f,.235f));
+            label.localRotation = Quaternion.Euler(0,180,0);
+            label.SetParent(root,true);
             var barrier = root.gameObject.AddComponent<BoxCollider>();
             barrier.center = Vector3.up * (height * .5f);
             barrier.size = new Vector3(width,height,.32f);
@@ -751,10 +759,18 @@ namespace FarAwayHome.Gameplay
             Part("Foundation",0,-1.45f,0,36,3,24,dark);
             Part("Rear bulkhead",0,3,11.7f,36,6,.6f,steel);
             Part("Ceiling",0,6.1f,0,36,.4f,24,dark);
+            if (index == 1)
+            {
+                Sign("TYCHO   /   ROOF RELAY", site + new Vector3(0,4.4f,11.25f));
+                Sign("EVA PACK   /   ASCEND OUTSIDE", site + new Vector3(0,3.45f,11.25f));
+                SurfaceLight(site + new Vector3(0,4.7f,-6),new Color(.72f,.88f,1f),18,7);
+                SurfaceLight(site + new Vector3(0,4.7f,7),new Color(.72f,.88f,1f),18,7);
+            }
             Part("Entrance lintel",0,4.7f,-11.7f,4,2.6f,.6f,steel);
             Part("Airlock awning",0,4.2f,-13,7,.28f,4,dark);
             Part("Entry light",0,4,-14.8f,6,.12f,.1f,cyan);
             Sign(label,site + new Vector3(0,5.15f,-12.1f));
+            if (index == 1) Sign("ROOF RELAY   /   EVA PACK",site + new Vector3(0,4.65f,-12.26f));
             var door = PressureDoor(label + " airlock", site + new Vector3(0,.05f,-11.7f),4,3.4f);
             surfaceDoors.Add((door,door.localPosition));
             SurfaceLight(site + new Vector3(0,3.7f,-14),new Color(.44f,.83f,1),12,3);

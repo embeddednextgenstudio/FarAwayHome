@@ -603,7 +603,7 @@ namespace FarAwayHome.Gameplay
         PlayerCharacterController player;
         Material shell, glove;
         static readonly Color SuitSleeveColor = new(.78f, .73f, .64f);
-        static readonly Color StandardSleeveColor = new(.39f, .35f, .32f);
+        static readonly Color StandardSleeveColor = new(.055f, .085f, .13f);
         static readonly Color JacketSleeveColor = new(.18f, .40f, .43f);
 
         internal static void Attach(PlayerWeaponsManager manager)
