@@ -20,7 +20,8 @@ namespace FarAwayHome.Gameplay
                 Phase.Battle or Phase.Portals or Phase.Runway or Phase.Dogfight or Phase.CarrierDeck or Phase.OrbitCruise or Phase.Debrief or Phase.Recovery;
             // Default uses first-person on foot and the existing vehicle chase cameras.
             // Never enable the on-foot tactical third-person camera.
-            SelectedView = MissionView.Default;
+            if (phase != Phase.Dogfight && phase != Phase.OrbitCruise)
+                SelectedView = MissionView.Default;
         }
 
         static GUIStyle objectiveMarkerStyle;

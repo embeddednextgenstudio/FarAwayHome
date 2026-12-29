@@ -40,7 +40,8 @@ namespace FarAwayHome.Gameplay.Social
         }
         void DrawResidentGuidance(float w,float h)
         {
-            if(MarsInvasion.HideMarsTravelHud||FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive||HomeFoodStation.CapturesInput)return;
+            if(MoonMission.CapturesInput||MoonMission.CinematicActive||MarsInvasion.HideMarsTravelHud||
+                FieldTerminal.CapturesInput||HomeCompanionComputer.CapturesInput||DialogueCloseUp.IsActive||HomeFoodStation.CapturesInput)return;
             var nearest=People.Values.Where(x=>x&&x.Available&&(x.transform.position-Player.transform.position).sqrMagnitude<16)
                 .OrderBy(x=>(x.transform.position-Player.transform.position).sqrMagnitude).FirstOrDefault();
             if(nearest)

@@ -102,6 +102,7 @@ namespace FarAwayHome.Gameplay
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             RefreshGroundClearance();
+            if (name=="FAH Mars Exploration Rover") gameObject.AddComponent<HelixRoverFinish>();
             bool restoreEffects = false;
             VehicleIntegrity.Attach(gameObject, 460f, () =>
             {
@@ -176,7 +177,14 @@ namespace FarAwayHome.Gameplay
                 Vector3 origin = new Vector3(position.x,TerrainCollider.bounds.max.y+100f,position.z);
                 if (!TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
                 { forwardSpeed = 0f; return; }
-                position.y = DrivingSurfaceHeight(position, hit.point.y) + effectiveGroundClearance;
+                var floor=DrivingSurfaceHeight(position,hit.point.y);
+                var delta=floor+effectiveGroundClearance-body.position.y-(thrusters ? thrusters.HopHeight : 0f);
+                if (delta>.65f)
+                {
+                    forwardSpeed=0;
+                    return;
+                }
+                position.y = floor + effectiveGroundClearance;
             }
             if (thrusters != null)
             {
@@ -189,7 +197,7 @@ namespace FarAwayHome.Gameplay
                     horizontalMotion.magnitude + .08f, QueryTriggerInteraction.Ignore) && obstacle.normal.y < .55f)
             {
                 forwardSpeed = 0f;
-                position -= horizontalMotion;
+                position = body.position;
             }
             body.MoveRotation(rotation);
             body.MovePosition(position);
@@ -202,13 +210,16 @@ namespace FarAwayHome.Gameplay
         {
             // Sample locally to stay on the lower level when driving under an overpass.
             var origin = new Vector3(position.x, body.position.y - effectiveGroundClearance + 1.2f, position.z);
-            int count = Physics.RaycastNonAlloc(origin, Vector3.down, m_RoadHits, 2.6f,
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, m_RoadHits, 3.8f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var hit = m_RoadHits[i];
+                if (hit.transform.IsChildOf(transform) || (Player && hit.transform.IsChildOf(Player))) continue;
                 if (hit.point.y > terrainHeight && hit.normal.y > .65f &&
-                    hit.collider.TryGetComponent<CinderRoadSurface>(out _))
+                    (hit.collider.TryGetComponent<CinderRoadSurface>(out _) ||
+                    hit.collider.GetComponentInParent<FarAwayHome.World.FAHFuturisticRoad>() ||
+                    hit.collider.name.Contains("street") || hit.collider.name.Contains("Road Surface")))
                     terrainHeight = hit.point.y;
             }
             return terrainHeight;
@@ -329,7 +340,7 @@ namespace FarAwayHome.Gameplay
             if (TerrainCollider.Raycast(new Ray(origin,Vector3.down),out hit,TerrainCollider.bounds.size.y+500f))
             {
                 Vector3 corrected = transform.position;
-                corrected.y = hit.point.y + effectiveGroundClearance;
+                corrected.y = DrivingSurfaceHeight(corrected,hit.point.y) + effectiveGroundClearance;
                 body.position = corrected;
             }
         }

@@ -288,7 +288,7 @@ namespace FarAwayHome.Gameplay
             SetCityEffectsPaused(RemoteBattle && !freeJet);
             if (chapter != FreeRoamSession.MissionChapter.FullMission &&
                 (Keyboard.current?.f7Key.wasPressedThisFrame == true ||
-                 !ShadowsActive && Gamepad.current?.startButton.wasPressedThisFrame == true))
+                 !ShadowsActive && !FlightToolsActive && Gamepad.current?.startButton.wasPressedThisFrame == true))
             {
                 if (ShadowsActive) FreeRoamSession.ReturnToMissionMenu();
                 else FreeRoamSession.ReturnToChapterMenu();
@@ -530,6 +530,7 @@ namespace FarAwayHome.Gameplay
             cinema.enabled = true;
             cinema.tag = "MainCamera";
             cinema.transform.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
+            PhotoMode.BeginMounted(cinema,player);
             shot.AddComponent<AudioListener>();
             camera.enabled = false;
             screenCanvases = FindObjectsByType<Canvas>().Where(c => c.enabled && c.renderMode != RenderMode.WorldSpace).ToArray();
@@ -540,6 +541,7 @@ namespace FarAwayHome.Gameplay
         {
             if (cinema)
             {
+                PhotoMode.EndMounted(cinema);
                 cinema.enabled = false;
                 var listener = cinema.GetComponent<AudioListener>();
                 if (listener) listener.enabled = false;
@@ -1388,7 +1390,8 @@ namespace FarAwayHome.Gameplay
                 GUI.Box(new Rect((Screen.width - 250f) * .5f, Screen.height - 30f, 250f, 25f),
                     ShadowsActive ? "F7 · Return to title" : "F7 / Menu · Return to chapters");
             if (freeJet) { DrawFreeJet(); return; }
-            if (!PhotoMode.IsActive && !FieldTerminal.CapturesInput && AtMarsLaunchPad())
+            if (!PhotoMode.IsActive && !FieldTerminal.CapturesInput && !MoonMission.AtDebrief &&
+                !MoonMission.CinematicActive && !MoonMission.CapturesInput && AtMarsLaunchPad())
                 ReadableGameText.DrawNotice("SPACEPORT 2 · I / Y to launch", .83f);
             if (phase == Phase.Shadows) { DrawShadowsMission(); return; }
             if (squadArrivalRoot)

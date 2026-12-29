@@ -39,7 +39,8 @@ namespace FarAwayHome.Gameplay
         internal static void Flush()
         {
             if (Event.current.type!=EventType.Repaint || displayed.priority==0 ||
-                FieldTerminal.CapturesInput || PhotoMode.IsActive || CompanionDialogue.Current) return;
+                FieldTerminal.CapturesInput || PhotoMode.IsActive || CompanionDialogue.Current ||
+                MoonMission.CinematicActive || (MoonMission.CapturesInput && !MoonMission.InFlight)) return;
             DrawCaption(displayed.text,displayed.speaker,displayed.priority>1 ? .91f : .68f,true);
         }
 

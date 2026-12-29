@@ -39,6 +39,10 @@ namespace FarAwayHome.Gameplay
 
         Quaternion portHeading;
         bool pursuit;
+        bool chaseFlight;
+        PlayerJet.Steering flightSteering;
+        internal static bool FlightToolsActive => InFlight && !current.flightIntro && !current.flightLanding && !current.modal;
+        float returnWait;
         readonly List<Canvas> hiddenFlightHUD=new();
         void BeginFlight(Phase phase)
         {
@@ -183,6 +187,7 @@ namespace FarAwayHome.Gameplay
             if (flightMotor) flightMotor.enabled = false;
             player.enabled = false;
             pursuit=false;
+            chaseFlight=false;
             foreach (var canvas in FindObjectsByType<Canvas>())
             {
                 if (!canvas.enabled || !canvas.isRootCanvas || canvas.renderMode==RenderMode.WorldSpace) continue;
@@ -195,6 +200,8 @@ namespace FarAwayHome.Gameplay
                 }
             }
             flyingMission = true;
+            flightSteering=default;
+            PhotoMode.BeginMounted(player.PlayerCamera,player);
             flightIntro = phase is Phase.Patrol or Phase.Escape;
             if (phase == Phase.Escape) { lineIndex = -1; PrepareReturnShots(); }
             flightLanding = phase == Phase.MarsLanding;
@@ -219,6 +226,13 @@ namespace FarAwayHome.Gameplay
                 ship.SetPositionAndRotation(flightPosition, portHeading);
                 player.transform.SetPositionAndRotation(flightPosition,portHeading);
                 SetCockpit(false);
+                CreateTouchdownDust();
+                var approachLight=new GameObject("Meridian berth floodlight").AddComponent<Light>();
+                approachLight.transform.SetParent(district,false);
+                approachLight.transform.position=landingTarget+portHeading*new Vector3(3,6,-3);
+                approachLight.color=new Color(.83f,.93f,1f);
+                approachLight.range=17;
+                approachLight.intensity=36;
             }
             cinematicTime = 0f;
             cinematicStart = flightPosition;
@@ -448,7 +462,7 @@ namespace FarAwayHome.Gameplay
 
         void UpdateFlight()
         {
-            if (Time.timeScale <= 0f || player.IsDead) return;
+            if (Time.timeScale <= 0f || player.IsDead || PlayerJet.PauseChangedFrame==Time.frameCount || PhotoMode.CapturesInput) return;
             var key = Keyboard.current; var pad = Gamepad.current;
             if (flightIntro || flightLanding)
             {
@@ -474,8 +488,10 @@ namespace FarAwayHome.Gameplay
                 FlyDefenseRun(steer,key,pad);
                 return;
             }
-            shipYaw += Mathf.Clamp(steer.x,-1,1)*90f*Time.deltaTime;
-            shipPitch = Mathf.Clamp(shipPitch - Mathf.Clamp(steer.y,-1,1)*70f*Time.deltaTime,-65f,65f);
+            if (key?.vKey.wasPressedThisFrame==true || pad?.buttonNorth.wasPressedThisFrame==true)
+                chaseFlight=!chaseFlight;
+            flightSteering.Turn(ref shipYaw,ref shipPitch,steer,
+                Vector2.ClampMagnitude(Mouse.current?.delta.ReadValue() ?? Vector2.zero,120f),Time.deltaTime,65f);
             var facing = Quaternion.Euler(shipPitch,shipYaw,0);
             float throttle = key?.leftCtrlKey.isPressed == true || pad?.leftShoulder.isPressed == true ? 6f : key?.leftShiftKey.isPressed == true || pad?.leftTrigger.isPressed == true ? 43f : 24f;
             if (drive)
@@ -493,7 +509,7 @@ namespace FarAwayHome.Gameplay
                 shipPitch = heading.eulerAngles.x > 180f ? heading.eulerAngles.x-360f : heading.eulerAngles.x;
             }
             flightClock += Time.deltaTime;
-            lunarBank=Mathf.Lerp(lunarBank,-Mathf.Clamp(steer.x,-1,1)*24,1-Mathf.Exp(-7*Time.deltaTime));
+            lunarBank=flightSteering.bank;
             var attitude=facing*Quaternion.AngleAxis(lunarBank,Vector3.forward);
             ship.SetPositionAndRotation(flightPosition, attitude);
             float follow=1-Mathf.Exp(-6*Time.deltaTime);
@@ -600,10 +616,10 @@ namespace FarAwayHome.Gameplay
             var main = dust.main;
             main.loop = false;
             main.duration = 3.5f;
-            main.startDelay = 3.9f;
+            main.startDelay = checkpoint.phase == Phase.MarsLanding ? 6.35f : 3.9f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f,2f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(3f,9f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.25f,.9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.55f,1.8f);
             main.startColor = checkpoint.phase == Phase.MarsLanding ? new Color(.82f,.42f,.25f,.6f) : new Color(.76f,.75f,.72f,.55f);
             main.gravityModifier = .035f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -612,7 +628,13 @@ namespace FarAwayHome.Gameplay
             shape.radius = 1.5f;
             shape.rotation = new Vector3(90,0,0);
             var emission = dust.emission;
-            emission.rateOverTime = 85;
+            emission.rateOverTime = 60;
+            var fade=dust.colorOverLifetime;
+            fade.enabled=true;
+            var gradient=new Gradient();
+            gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
+                new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(.72f,.15f),new GradientAlphaKey(0,1)});
+            fade.color=new ParticleSystem.MinMaxGradient(gradient);
             var vapor=Resources.Load<Material>("LunarVapor");
             if (!vapor) { Destroy(dust.gameObject); return; }
             dust.GetComponent<ParticleSystemRenderer>().sharedMaterial=vapor;
@@ -625,6 +647,7 @@ namespace FarAwayHome.Gameplay
         void PrepareReturnShots()
         {
             returnShot = true;
+            returnWait=0;
             var mars = Block("Mars · return vector",new Vector3(150,145,720),Vector3.one*450,dark,PrimitiveType.Sphere);
             mars.GetComponent<Collider>().enabled = false;
             var texture = Resources.Load<Texture2D>("MarsTravel/MarsSurface");
@@ -637,7 +660,12 @@ namespace FarAwayHome.Gameplay
             cabin = new GameObject("Return flight · crew").transform;
             cabin.SetParent(district,false);
             cabin.localPosition = new Vector3(0,40,-65);
-            BuildParty();
+            portraitLight=new GameObject("Return cabin · key").AddComponent<Light>();
+            portraitLight.transform.SetParent(cabin,false);
+            portraitLight.range=3.8f;
+            portraitLight.intensity=2.4f;
+            portraitLight.color=new Color(1f,.89f,.78f);
+            BuildParty(true);
             var passenger = PlaceNaomi(Vector3.zero);
             returnCrew = new[] { passenger, max, StagePilot(cabin.position, Vector3.forward), kai };
             for (int i=0;i<returnCrew.Length;i++)
@@ -651,19 +679,36 @@ namespace FarAwayHome.Gameplay
                 panel.localPosition = new Vector3(i*4,1.5f,-.8f);
                 var strip = Block("Instrument light",Vector3.zero,new Vector3(.06f,2.4f,.12f),cyan);
                 strip.SetParent(cabin,false);
-                strip.localPosition = new Vector3(i*4-.65f,1.1f,-.62f);
+                strip.localPosition = new Vector3(i*4-.85f,1.1f,-.62f);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var rail=Block("Seat frame",Vector3.zero,new Vector3(.14f,2.4f,.18f),dark);
+                    rail.SetParent(cabin,false);
+                    rail.localPosition=new Vector3(i*4+side*.56f,1.2f,-.53f);
+                    var trim=Block("Cabin rim",Vector3.zero,new Vector3(.024f,1.45f,.04f),amber);
+                    trim.SetParent(cabin,false);
+                    trim.localPosition=new Vector3(i*4+side*.52f,1.55f,-.42f);
+                }
                 var light = new GameObject("Instrument spill").AddComponent<Light>();
                 light.transform.SetParent(cabin,false);
                 light.transform.localPosition = new Vector3(i*4+.45f,2.1f,1.1f);
                 light.range = 3;
-                light.intensity = i == 0 ? 6f : 2.8f;
+                light.intensity = 1.65f;
                 light.color = new Color(.56f,.76f,1);
             }
             dialogueActor = passenger;
+            // Hold the opening exterior shot until the passenger's generated rig is visible.
+            FrameShot(ship.position+new Vector3(8,3,-12),ship.position,48);
         }
 
         void ShowReturnShot()
         {
+            if (lineIndex<0 && naomiAppearance && !naomiAppearance.Ready && returnWait<30f)
+            {
+                returnWait+=Time.unscaledDeltaTime;
+                cinematicTime=0;
+                return;
+            }
             int index = lineIndex;
             if (index < 0 || (cinematicTime >= 1.8f && narration == null))
             {
@@ -671,11 +716,15 @@ namespace FarAwayHome.Gameplay
                 cinematicTime = 0;
             }
             var actor = returnCrew[index];
-            if (actor)
+            if (actor && (index!=0 || !naomiAppearance || naomiAppearance.Ready))
             {
                 Vector3 face = Face(actor);
-                float side = index%2==0 ? -.38f : .38f;
-                FrameShot(face+Vector3.forward*(1.15f-.06f*cinematicTime)+Vector3.right*side-Vector3.up*.08f,face,36);
+                // The four marks share a cabin axis. Animated shoulder bones can turn
+                // independently, so they cannot define the camera side of the bulkhead.
+                var facing=cabin.forward;
+                float side = index==0 ? -.26f : index==1 ? .32f : index==2 ? -.16f : .19f;
+                var eye=face+facing*(1.25f-.04f*Mathf.Min(cinematicTime,2f))+Vector3.Cross(Vector3.up,facing)*side;
+                FrameShot(eye+Vector3.up*(index==2 ? .03f : -.06f),face-Vector3.up*.06f,35);
             }
             else FrameShot(ship.position+new Vector3(6,3,-8),ship.position,50);
             if (index==0) SceneLine(0,"NAOMI  Is that Mars?");
@@ -688,6 +737,7 @@ namespace FarAwayHome.Gameplay
         {
             if (!returnShot) return;
             returnShot=false;
+            portraitLight=null;
             StopNarration();
             subtitleUntil=0;
             dialogueActor=null;
@@ -719,8 +769,10 @@ namespace FarAwayHome.Gameplay
                 flightPosition = landingTarget + portHeading * new Vector3(0,84*descent,-128*brake);
                 var rotation = portHeading * Quaternion.Euler(12*brake,0,-8*Mathf.Sin(u*Mathf.PI));
                 ship.SetPositionAndRotation(flightPosition,rotation);
-                wingKai.SetPositionAndRotation(flightPosition+portHeading*new Vector3(-16,6+u*u*50,8+u*u*180),portHeading);
-                wingMaxime.SetPositionAndRotation(flightPosition+portHeading*new Vector3(16,6+u*u*50,8+u*u*180),portHeading);
+                wingKai.SetPositionAndRotation(flightPosition+portHeading*new Vector3(-16-25*u,6+u*u*50,8+u*u*180),
+                    portHeading*Quaternion.Euler(-8*u,-14*u,-22*u));
+                wingMaxime.SetPositionAndRotation(flightPosition+portHeading*new Vector3(16+42*u,4+u*u*34,-4+u*u*143),
+                    portHeading*Quaternion.Euler(-5*u,19*u,28*u));
                 player.transform.SetPositionAndRotation(flightPosition,portHeading);
                 var view = player.PlayerCamera.transform;
                 view.localPosition = Vector3.Lerp(new Vector3(5,5,-15),new Vector3(7,2,-6),Mathf.SmoothStep(0,1,u));
@@ -790,7 +842,13 @@ namespace FarAwayHome.Gameplay
         void PositionFlightCamera()
         {
             player.transform.SetPositionAndRotation(flightPosition, ship.rotation);
-            SetCockpit(!flightIntro && !flightLanding);
+            SetCockpit(!flightIntro && !flightLanding && !chaseFlight);
+            if (chaseFlight && !flightIntro && !flightLanding)
+            {
+                player.PlayerCamera.transform.localPosition=new Vector3(0,3.3f,-11f);
+                player.PlayerCamera.transform.localRotation=Quaternion.LookRotation(new Vector3(0,-3.3f,64f));
+                return;
+            }
             player.PlayerCamera.transform.localPosition = cockpit && cockpit.activeSelf ? cockpit.transform.localPosition : new Vector3(0,1.19f,.48f);
             player.PlayerCamera.transform.localRotation = Quaternion.identity;
         }
@@ -807,6 +865,7 @@ namespace FarAwayHome.Gameplay
         void StopFlight()
         {
             if (!flyingMission) return;
+            PhotoMode.EndMounted(player ? player.PlayerCamera : null);
             ClearReturnShots();
             foreach (var canvas in hiddenFlightHUD) if (canvas) canvas.enabled=true;
             hiddenFlightHUD.Clear();
@@ -841,6 +900,7 @@ namespace FarAwayHome.Gameplay
 
         void DrawFlightHud()
         {
+            if (PhotoMode.IsActive || Time.timeScale<=0f) return;
             if (checkpoint.phase == Phase.AirDefense) { DrawDefenseRun(); return; }
             if (flightIntro || flightLanding)
             {
@@ -849,7 +909,7 @@ namespace FarAwayHome.Gameplay
             }
             string target = interceptors.Count == 0 ? "Fly through the cyan beacon" : "Disable interceptors · " + interceptors.Count + " remaining";
             GUI.Box(new Rect(18,110,410,105),"GHOSTS OF THE MOON  /  FORMATION\nHull " + Mathf.CeilToInt(shipHull) + " / 150\n" + target,panelStyle);
-            GUI.Label(new Rect(22,225,475,55),"WASD / Right stick · Steer    Space / RT · Fire\nShift / LT · Boost    Ctrl / LB · Brake",labelStyle);
+            GUI.Label(new Rect(22,225,475,78),"WASD / Right stick · Steer    Space / RT · Fire\nShift / LT · Boost    Ctrl / LB · Brake\nV / Y · Change view",labelStyle);
             var center = new Vector2(Screen.width/2f,Screen.height/2f);
             GUI.Label(new Rect(center.x-9,center.y-13,30,30),"+",labelStyle);
             if (beacon)

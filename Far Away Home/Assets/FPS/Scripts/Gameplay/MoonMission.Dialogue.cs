@@ -379,6 +379,8 @@ namespace FarAwayHome.Gameplay
                 ring.SetPosition(i,new Vector3(Mathf.Cos(angle)*.48f,.035f,Mathf.Sin(angle)*.48f));
             }
             incomingVoss = true;
+            subtitleUntil=0;
+            subtitle=null;
             ShowModal("Incoming call   /   Dr. Voss", "Answer", "Decline · Meet at the outpost");
         }
 

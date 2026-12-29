@@ -105,9 +105,18 @@ public static class FAHMission3PlayModeQA
     [MenuItem("Tools/Far Away Home/QA/Call Naomi")]
     public static void RunCallNaomi() => BeginTest(false, false, false, false, true);
 
+    [MenuItem("Tools/Far Away Home/QA/Mission 3 Return")]
+    public static void RunReturn() => BeginTest(false, ending:true);
+
+    [MenuItem("Tools/Far Away Home/QA/Jet Controls")]
+    public static void RunJets() => BeginTest(false, jets:true);
+
+    [MenuItem("Tools/Far Away Home/QA/Helix City")]
+    public static void RunHelix() => BeginTest(false, helix:true);
+
     static bool MenuReplay => SessionState.GetBool(Running + ".menu", false);
 
-    static void BeginTest(bool menu, bool sandboard = false, bool mech = false, bool naomi = false, bool callNaomi = false)
+    static void BeginTest(bool menu, bool sandboard = false, bool mech = false, bool naomi = false, bool callNaomi = false, bool ending = false, bool jets = false, bool helix = false)
     {
         if (EditorApplication.isPlaying) { Debug.LogError("Start this QA from Edit Mode."); return; }
         Directory.CreateDirectory(Path.GetDirectoryName(Report));
@@ -116,7 +125,10 @@ public static class FAHMission3PlayModeQA
         SessionState.SetBool(Running, true);
         SessionState.SetBool(Running + ".menu", menu);
         SessionState.SetBool(Running + ".sandboard", sandboard);
-        SessionState.SetBool(Running + ".mech", mech || naomi || callNaomi);
+        SessionState.SetBool(Running + ".mech", mech || naomi || callNaomi || ending || jets || helix);
+        SessionState.SetBool(Running + ".helix", helix);
+        SessionState.SetBool(Running + ".jets", jets);
+        SessionState.SetBool(Running + ".ending", ending);
         SessionState.SetBool(Running + ".callNaomi", callNaomi);
         SessionState.SetBool(Running + ".naomi", naomi);
         SessionState.SetString(Running + ".previousStart", AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
@@ -163,6 +175,9 @@ public static class FAHMission3PlayModeQA
             SessionState.SetBool(Running + ".mech", false);
             SessionState.SetBool(Running + ".naomi", false);
             SessionState.SetBool(Running + ".callNaomi", false);
+            SessionState.SetBool(Running + ".ending", false);
+            SessionState.SetBool(Running + ".jets", false);
+            SessionState.SetBool(Running + ".helix", false);
             foreach (var key in Prefs)
             {
                 if (SessionState.GetBool(Running + "." + key + ".present", false))
@@ -993,6 +1008,235 @@ public static class FAHMission3PlayModeQA
         yield return new WaitForSecondsRealtime(.4f);
     }
 
+    static IEnumerator CheckHelix(FreeRoamSession session)
+    {
+        var exchange=GameObject.Find("Cinder Exchange District");
+        var rover=GameObject.Find("FAH Mars Exploration Rover").GetComponent<MarsTwoSeatRover>();
+        yield return Until(()=>exchange.transform.Find("Cinder Exchange · living terraces"),20f);
+        Require(exchange.transform.Find("Cinder Exchange · living terraces"),"Cinder Exchange planting built");
+        var signs=exchange.GetComponentsInChildren<TextMesh>();
+        Require(signs.Length>0 && signs.All(t=>t.GetComponent<Renderer>().sharedMaterial.shader.name=="FarAwayHome/Depth sign"),"Signs respect occlusion");
+        var roads=exchange.GetComponentsInChildren<CinderRoadSurface>(true);
+        File.AppendAllText(Report,"Network: "+string.Join(" | ",exchange.GetComponentsInChildren<Transform>(true)
+            .Where(t=>t.name.Contains("asphalt")||t.name=="Street Network"||t.name=="Sinter Bypass"||t.name=="Road surface")
+            .Select(t=>t.name+" "+t.gameObject.activeInHierarchy))+"\n");
+        foreach(var road in roads)
+        {
+            var m=road.GetComponent<Renderer>().sharedMaterial;
+            File.AppendAllText(Report,road.name+" "+m.name+" "+m.shader.name+" "+m.GetTexture("_DetailAlbedoMap")+"\n");
+        }
+        Record(roads.Length>0 && roads.All(r=>r.gameObject.activeInHierarchy && r.GetComponent<Renderer>().sharedMaterial.GetTexture("_DetailAlbedoMap")),"Asphalt detail on every Cinder lane");
+        var camera=session.Player.PlayerCamera;
+        var player=session.Player;
+        var origin=exchange.transform.position;
+        player.enabled=false;
+        foreach(var weapon in camera.GetComponentsInChildren<Renderer>()) weapon.enabled=false;
+        IEnumerator Capture(string label,Vector3 position,Vector3 target)
+        {
+            camera.transform.SetPositionAndRotation(position,Quaternion.LookRotation(target-position));
+            yield return new WaitForSecondsRealtime(.35f);
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/"+label+".png");
+            yield return new WaitForSecondsRealtime(.35f);
+        }
+        yield return Capture("HelixExchange",origin+new Vector3(-19,3,-10),origin+new Vector3(-5,2,-10));
+        yield return Capture("HelixFlowers",origin+new Vector3(-8.1f,1.05f,-7.3f),origin+new Vector3(-6.3f,.6f,-7.3f));
+        var park=GameObject.Find("Helix Commons");
+        if (park)
+        {
+            var point=park.transform.position;
+            yield return Capture("HelixPark",point+new Vector3(1,1.5f,-6.8f),point+new Vector3(3.4f,.55f,-4.5f));
+        }
+        Require(rover.transform.Find("Enamel bodywork and wheel arches"),"Upgraded rover trim installed");
+        var basePoint=rover.transform.position;
+        yield return Capture("HelixRover",basePoint+new Vector3(5,2.1f,5.6f),basePoint+Vector3.up*.62f);
+        player.enabled=true;
+        player.transform.position=basePoint+rover.transform.right*2.7f;
+        Physics.SyncTransforms();
+        Cursor.lockState=CursorLockMode.Locked;
+        yield return Tap(Key.F);
+        Require(rover.IsDriving && rover.CockpitCamera.enabled,"F boards the rover");
+        var start=rover.transform.position;
+        keyboard.MakeCurrent();
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+        yield return new WaitForSecondsRealtime(1.25f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        Require(Vector3.Distance(start,rover.transform.position)>1f,"Rover moves under keyboard input");
+        yield return Tap(Key.F);
+        Require(!rover.IsDriving && player.enabled,"Rover exit returns control");
+    }
+
+    static IEnumerator JetButton(GamepadButton button)
+    {
+        pad.MakeCurrent();
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(button));
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+    }
+
+    static IEnumerator CheckJetTools(Transform craft)
+    {
+        Require(PlayerJet.FlightToolsActive,"Player controls flight");
+        var menu=Object.FindAnyObjectByType<Unity.FPS.UI.InGameMenuManager>();
+        yield return Tap(Key.Escape);
+        Require(menu && menu.MenuRoot.activeSelf && Time.timeScale==0,"Escape opens the pause menu");
+        var position=craft.position;
+        yield return new WaitForSecondsRealtime(.25f);
+        Require(craft.position==position,"Pause freezes the aircraft");
+        yield return Tap(Key.Escape);
+        Require(!menu.MenuRoot.activeSelf && Time.timeScale>0,"Escape resumes flight");
+        yield return Tap(Key.P);
+        var mounted=typeof(PhotoMode).GetField("s_Mounted",Static).GetValue(null) as PhotoMode;
+        Require(PhotoMode.CapturesInput && Time.timeScale==0,"P opens flight Photo Mode: "+mounted+
+            " active="+(mounted && mounted.isActiveAndEnabled)+" camera="+(mounted && mounted.GetComponent<Camera>().enabled)+
+            " flight="+PlayerJet.FlightToolsActive+" cursor="+Cursor.lockState+" time="+Time.timeScale);
+        yield return Tap(Key.P);
+        Require(Time.timeScale>0,"Closing Photo Mode restores flight");
+        yield return null;
+        yield return JetButton(GamepadButton.Start);
+        Require(menu.MenuRoot.activeSelf && Time.timeScale==0,"Xbox Menu pauses flight");
+        yield return JetButton(GamepadButton.East);
+        Require(!menu.MenuRoot.activeSelf && Time.timeScale>0,"Xbox B resumes flight");
+        yield return JetButton(GamepadButton.RightStick);
+        Require(PhotoMode.CapturesInput && Time.timeScale==0,"Xbox R3 opens Photo Mode");
+        yield return JetButton(GamepadButton.RightStick);
+        Require(Time.timeScale>0,"Xbox R3 restores flight");
+    }
+
+    static IEnumerator CheckJets(FreeRoamSession session)
+    {
+        var type=typeof(MoonMission).Assembly.GetType("FarAwayHome.Gameplay.MarsInvasion");
+        var director=session.GetComponent(type);
+        Require(director,"Mars flight director present");
+        Require((bool)Call(director,"TryCallFreeJet",false,false),"Free-roam launch");
+        yield return Until(()=>PlayerJet.FlightToolsActive,12f);
+        var craft=Field<Transform>(director,"freeJet");
+        var camera=Field<Camera>(director,"cinema");
+        yield return CheckJetTools(craft);
+        yield return Tap(Key.V);
+        Require(Field<bool>(director,"freeCockpitActive") && Field<GameObject>(director,"freeCockpit").activeSelf,"Free-roam cockpit");
+        yield return new WaitForSecondsRealtime(.3f);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/JetCockpit.png");
+        yield return JetButton(GamepadButton.North);
+        Require(!Field<bool>(director,"freeCockpitActive"),"Return to chase view");
+        keyboard.MakeCurrent();
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.D));
+        yield return new WaitForSecondsRealtime(.45f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        Require(Field<float>(director,"freeJetPitch")<0 && Mathf.Abs(Mathf.DeltaAngle(0,craft.eulerAngles.z))>5,"Turn and climb with bank");
+        yield return Until(()=>Mathf.Abs(Mathf.DeltaAngle(0,craft.eulerAngles.z))<2,3f);
+        Require(Mathf.Abs(Mathf.DeltaAngle(0,craft.eulerAngles.z))<2,"Bank recovers after release: "+craft.eulerAngles);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/JetChase.png");
+        yield return new WaitForSecondsRealtime(.35f);
+        var surfaces=Field<IList>(director,"flightSurfaces");
+        File.AppendAllText(Report,"Hull "+Field<Bounds>(director,"flightHull")+" / mesh candidates "+surfaces.Count+"\n");
+        var renderers=Object.FindObjectsByType<MeshRenderer>().Where(r=>r.bounds.size.y>20 && r.enabled);
+        foreach (var group in renderers.GroupBy(r=>r.name).OrderByDescending(g=>g.Count()).Take(20))
+            File.AppendAllText(Report,group.Key+" "+group.Count()+" colliders "+group.Count(r=>r.GetComponent<Collider>())+"\n");
+        foreach (var surface in renderers.Where(r=>r.name.ToLowerInvariant().Contains("mountain") ||
+            r.name.ToLowerInvariant().Contains("tower core")).Take(6))
+            File.AppendAllText(Report,"Obstacle "+surface.name+" "+surface.bounds+" "+surface.GetComponent<Collider>()+"\n");
+        foreach (var r in Object.FindObjectsByType<MeshRenderer>().Where(r=>r.bounds.size.y>45 && r.bounds.size.x>40).Take(20))
+            File.AppendAllText(Report,"Large "+r.name+" "+r.bounds+" "+r.GetComponent<Collider>()+"\n");
+        foreach (string name in new[]{"Tower core","Sandstone outcrop","MarsDetailChunk_","Terraces","Mesa"})
+        {
+            var surface=Object.FindObjectsByType<MeshRenderer>().FirstOrDefault(r=>r.name.StartsWith(name,StringComparison.Ordinal) && r.bounds.size.y>20);
+            if (!surface)
+            {
+                File.AppendAllText(Report,"Unavailable in this scene: "+name+"\n");
+                continue;
+            }
+            if (!surface.enabled) surface.enabled=true;
+            var bounds=surface.bounds;
+            craft.SetPositionAndRotation(bounds.center+Vector3.up*(bounds.extents.y+12),Quaternion.identity);
+            Physics.SyncTransforms();
+            object[] args={craft,Vector3.down*(bounds.size.y+25),null};
+            Require((bool)Call(director,"SweepFlight",args),"Flight collision against "+name+" at "+((RaycastHit)args[2]).collider);
+        }
+        var tower=renderers.First(r=>r.name=="Tower core" && r.GetComponent<BoxCollider>());
+        var target=tower.bounds;
+        craft.SetPositionAndRotation(target.center-Vector3.forward*(target.extents.z+8f),Quaternion.identity);
+        Set(director,"freeJetPitch",0f);
+        Set(director,"freeJetYaw",0f);
+        Set(director,"freeJetSpeed",55f);
+        Physics.SyncTransforms();
+        var health=craft.GetComponent<Health>();
+        float initial=health.CurrentHealth;
+        yield return Until(()=>health.CurrentHealth<initial,2f);
+        Require(health.CurrentHealth<initial && craft.position.z<target.min.z,"Live tower impact stops the jet and damages the hull");
+        Call(director,"EndFreeJet",false,true,false);
+        yield return null;
+        var battle=new GameObject("Isolated mission flight");
+        Set(director,"group",battle);
+        Call(director,"PreparePursuit");
+        Call(director,"TakeCamera");
+        Call(director,"BeginDogfight");
+        yield return null;
+        yield return CheckJetTools(Field<Transform>(director,"leadJet"));
+        yield return JetButton(GamepadButton.North);
+        Require(Field<bool>(director,"cockpitView"),"Mission 1 cockpit persists across frames");
+        yield return Tap(Key.V);
+        Require(!Field<bool>(director,"cockpitView"),"Mission 1 exterior view");
+        Call(director,"ReleaseCamera");
+        Set(director,"group",null);
+        Object.Destroy(battle);
+        director.GetType().GetMethod("SetPhase",Instance).Invoke(director,
+            new[]{Enum.Parse(Field<object>(director,"phase").GetType(),"Patrol")});
+        yield return null;
+        var mission=session.gameObject.AddComponent<MoonMission>();
+        typeof(FreeRoamSession).GetProperty("MoonMission",Instance).SetValue(session,mission);
+        Call(mission,"Begin",session,null,new MoonMission.Checkpoint {phase=MoonMission.Phase.PatrolFight},false);
+        yield return null;
+        yield return CheckJetTools(Field<Transform>(mission,"ship"));
+        yield return Tap(Key.V);
+        Require(Field<bool>(mission,"chaseFlight"),"Mission 3 exterior view");
+        yield return JetButton(GamepadButton.North);
+        Require(Field<GameObject>(mission,"cockpit").activeSelf,"Mission 3 cockpit view");
+    }
+
+    static IEnumerator CheckReturn(FreeRoamSession session)
+    {
+        var mission=session.gameObject.AddComponent<MoonMission>();
+        typeof(FreeRoamSession).GetProperty("MoonMission",Instance).SetValue(session,mission);
+        Call(mission,"Begin",session,null,new MoonMission.Checkpoint {phase=MoonMission.Phase.Escape,
+            giftReceived=true,ledgerReceived=true,inviteNaomi=true},false);
+        for(int i=0;i<4;i++)
+        {
+            int shot=i;
+            yield return Until(()=>Field<int>(mission,"lineIndex")==shot,35f);
+            Require(Field<int>(mission,"lineIndex")==shot,"Crew portrait "+shot);
+            yield return new WaitForSecondsRealtime(.42f);
+            var camera=session.Player.PlayerCamera;
+            var subject=Field<Transform[]>(mission,"returnCrew")[shot];
+            var face=(Vector3)typeof(MoonMission).GetMethod("Face",Static).Invoke(null,new object[]{subject});
+            var visible=subject.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.enabled && r.sharedMesh);
+            Require(visible
+                && camera.WorldToViewportPoint(face).z>0 &&
+                !Physics.RaycastAll(camera.transform.position,face-camera.transform.position,
+                    Vector3.Distance(face,camera.transform.position),~0,QueryTriggerInteraction.Ignore)
+                    .Any(h=>h.collider.name=="Cockpit bulkhead"),"Portrait "+shot+" has a clear sightline (visible "+visible+
+                    ", wait "+Field<float>(mission,"returnWait")+", view "+camera.WorldToViewportPoint(face)+")");
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Return-"+shot+".png");
+        }
+        yield return Until(()=>!Field<bool>(mission,"flightIntro"),10f);
+        yield return Tap(Key.V);
+        Require(Field<bool>(mission,"chaseFlight") && session.Player.PlayerCamera.transform.localPosition.z<0,"Keyboard exterior camera");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Return-chase.png");
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.North));
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Require(!Field<bool>(mission,"chaseFlight") && Field<GameObject>(mission,"cockpit").activeSelf,"Xbox cockpit camera");
+        yield return Flight(session,mission,MoonMission.Phase.Escape);
+        yield return Flight(session,mission,MoonMission.Phase.MarsLanding);
+        yield return Until(()=>Field<bool>(mission,"incomingVoss"),8f);
+        Require(Field<bool>(mission,"incomingVoss"),"Voss debrief offered after arrival");
+        yield return new WaitForSecondsRealtime(.5f);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Return-call.png");
+        yield return new WaitForSecondsRealtime(.35f);
+    }
+
     static IEnumerator CheckMech(FreeRoamSession session)
     {
         var mission=session.gameObject.AddComponent<MoonMission>();
@@ -1109,7 +1353,13 @@ public static class FAHMission3PlayModeQA
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
         if (SessionState.GetBool(Running + ".mech", false))
         {
-            if (SessionState.GetBool(Running + ".callNaomi", false))
+            if (SessionState.GetBool(Running + ".helix", false))
+                yield return CheckHelix(session);
+            else if (SessionState.GetBool(Running + ".jets", false))
+                yield return CheckJets(session);
+            else if (SessionState.GetBool(Running + ".ending", false))
+                yield return CheckReturn(session);
+            else if (SessionState.GetBool(Running + ".callNaomi", false))
                 yield return CheckCallNaomi(session);
             else if (SessionState.GetBool(Running + ".naomi", false))
                 yield return CheckNaomi(session);

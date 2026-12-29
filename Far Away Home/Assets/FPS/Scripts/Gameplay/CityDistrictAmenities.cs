@@ -50,6 +50,8 @@ namespace FarAwayHome.Gameplay
             lightStrip.EnableKeyword("_EMISSION");
             lightStrip.SetColor("_EmissionColor",new Color(.10f,.33f,.43f));
             BuildIntercitySigns();
+            var exchange=GameObject.Find("Cinder Exchange District");
+            if (exchange) exchange.AddComponent<HelixGardens>().PlantExchange();
             var helixGate=MeridianStadium.InstallHelix(gameObject.scene);
             if (helixGate)
                 entries.Add(new FieldTerminal.Location { Name="Helix Stadium - Women's football", Point=helixGate });
@@ -194,6 +196,7 @@ namespace FarAwayHome.Gameplay
                 Part(park,"Park wayfinding light",PrimitiveType.Cube,new Vector3(side*1.3f,.72f,-6.9f),new Vector3(.12f,1.40f,.12f),lightStrip);
             }
             BuildPavilion(park,label);
+            if (label=="Helix Commons") park.gameObject.AddComponent<HelixGardens>().PlantCommons();
         }
 
         void BuildPavilion(Transform park,string label)

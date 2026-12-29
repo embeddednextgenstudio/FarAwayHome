@@ -133,7 +133,7 @@ namespace Unity.FPS.UI
             if (FarAwayHome.Gameplay.Social.SocialWorld.CapturesInput ||
                 HomeCompanionComputer.CapturesInput || PhotoMode.CapturesInput || FieldTerminal.CapturesInput ||
                 FieldTerminal.ClosedThisFrame || m_PlayerInputsHandler.ControlContext == GameplayControlContext.RadialMenu ||
-                m_PlayerInputsHandler.ActivityCapturesInput) return;
+                (m_PlayerInputsHandler.ActivityCapturesInput && !PlayerJet.FlightToolsActive)) return;
 
             // Lock cursor when clicking outside of menu
             if (!MenuRoot.activeSelf && Mouse.current?.leftButton.wasPressedThisFrame == true)
@@ -148,7 +148,9 @@ namespace Unity.FPS.UI
                 Cursor.visible = true;
             }
 
-            if ((!FieldTerminal.Instance && m_MenuAction.WasPressedThisFrame()) ||
+            if ((PlayerJet.FlightToolsActive && !MenuRoot.activeSelf &&
+                 (Keyboard.current?.escapeKey.wasPressedThisFrame==true || Gamepad.current?.startButton.wasPressedThisFrame==true)) ||
+                (!FieldTerminal.Instance && m_MenuAction.WasPressedThisFrame()) ||
                 (MenuRoot.activeSelf && (m_CancelAction.WasPressedThisFrame() ||
                     m_PlayerInputsHandler.Pressed(UnifiedControl.Hub))))
             {
@@ -181,10 +183,26 @@ namespace Unity.FPS.UI
             SetPauseMenuActivation(false);
         }
 
+        Canvas flightPauseCanvas;
         void SetPauseMenuActivation(bool active)
         {
             if (MenuRoot.activeSelf == active) return;
+            if (PlayerJet.FlightToolsActive) PlayerJet.PauseChangedFrame=Time.frameCount;
             MenuRoot.SetActive(active);
+            if (active && PlayerJet.FlightToolsActive)
+            {
+                var canvas=MenuRoot.GetComponentInParent<Canvas>();
+                if (canvas && !canvas.enabled)
+                {
+                    flightPauseCanvas=canvas;
+                    canvas.enabled=true;
+                }
+            }
+            else if (!active && flightPauseCanvas)
+            {
+                flightPauseCanvas.enabled=false;
+                flightPauseCanvas=null;
+            }
 
             if (MenuRoot.activeSelf)
             {

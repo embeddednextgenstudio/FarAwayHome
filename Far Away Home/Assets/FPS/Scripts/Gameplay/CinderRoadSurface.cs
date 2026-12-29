@@ -45,9 +45,14 @@ namespace FarAwayHome.Gameplay
             return map;
         }
 
-        void Awake()
+        void Start()
         {
-            if(name is not ("Carriageway" or "Shared bridge driving surface" or "Parking apron")) return;
+            DetailSurface();
+            BuildSoffit();
+        }
+
+        void DetailSurface()
+        {
             var surface=GetComponent<MeshRenderer>();
             if(!surface || !surface.sharedMaterial || !surface.sharedMaterial.HasProperty("_DetailAlbedoMap")) return;
             var source=surface.sharedMaterial;
@@ -56,7 +61,15 @@ namespace FarAwayHome.Gameplay
                 if(!grit) grit=Aggregate();
                 variant=new Material(source){name=source.name+" · aggregate"};
                 variant.SetTexture("_DetailAlbedoMap",grit);
-                variant.SetTextureScale("_DetailAlbedoMap",Vector2.one*1.85f);
+                var span=surface.bounds.size;
+                variant.SetTextureScale("_DetailAlbedoMap",new Vector2(Mathf.Max(1f,span.x/6f),Mathf.Max(1f,span.z/6f)));
+                if (!source.GetTexture("_BaseMap"))
+                {
+                    variant.SetTexture("_BaseMap",grit);
+                    variant.SetTextureScale("_BaseMap",new Vector2(4f,4f));
+                    variant.SetColor("_BaseColor",new Color(.44f,.47f,.49f));
+                    variant.SetFloat("_Smoothness",.27f);
+                }
                 variant.DisableKeyword("_DETAIL_SCALED");
                 variant.EnableKeyword("_DETAIL_MULX2");
                 variant.SetFloat("_BumpScale",1.14f);
@@ -66,9 +79,9 @@ namespace FarAwayHome.Gameplay
             detailed=true;
             users++;
         }
-        void Start()
+        void BuildSoffit()
         {
-            if(name!="Shared bridge driving surface" || !TryGetComponent<MeshFilter>(out var filter)) return;
+            if(!TryGetComponent<MeshFilter>(out var filter) || !TryGetComponent<MeshCollider>(out _)) return;
             var top=filter.sharedMesh;
             if(!top || !top.isReadable) return;
             var v=top.vertices;
@@ -99,6 +112,7 @@ namespace FarAwayHome.Gameplay
                 indices.AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
             }
             soffit=new Mesh{name="Viaduct soffit and edge beams"};
+            if (points.Count>65535) soffit.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             soffit.SetVertices(points);soffit.SetUVs(0,uv);soffit.SetTriangles(indices,0);
             soffit.RecalculateNormals();soffit.RecalculateTangents();
             var underside=new GameObject(soffit.name);

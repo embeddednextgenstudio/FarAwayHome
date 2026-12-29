@@ -82,6 +82,7 @@ namespace FarAwayHome.Gameplay
         internal static bool AirCombat => InFlight && current.checkpoint.phase is Phase.PatrolFight or Phase.Escape or Phase.AirDefense;
         public static bool CinematicActive => current && (current.projectedVoss || current.sceneShot != SceneShot.None || current.returnShot || current.flightIntro || current.flightLanding);
         public static bool InFlight => current && current.flyingMission;
+        internal static bool AtDebrief => current && current.checkpoint?.phase == Phase.Debrief;
         internal static bool AwayFromMars => current && current.checkpoint != null && !current.OnMars;
         public static bool CapturesInput => current && (current.modal || current.flyingMission || current.cyclingGate || current.sceneShot != SceneShot.None);
         internal Checkpoint SavedCheckpoint => checkpoint;
@@ -160,7 +161,7 @@ namespace FarAwayHome.Gameplay
             if (!recovering) checkpoint.encounterCleared = false;
             checkpoint.phase = phase;
             fadeStarted = Time.unscaledTime;
-            ClearDistrict();
+            ClearDistrict(phase == Phase.Escape && naomiRoot && naomiRoot.parent == transform);
             player.RequiresSpacesuit = Exterior(phase) || savedSpacesuitRequirement;
             SetLunarPresentation(!OnMars);
             if (phase == Phase.Briefing) { OpenBriefing(); return; }
@@ -201,7 +202,7 @@ namespace FarAwayHome.Gameplay
                 dialogueActor = objective != entrance ? objective : null;
                 SetInteraction("Deliver Naomi's ledger to Voss", OpenDebrief, objective, 5f);
                 if (!recovering && dialogueActor) pendingVossCall = Time.time + 1.5f;
-                Say("Safe landing on Mars. Deliver the evidence to Voss.");
+                if (pendingVossCall<=0) Say("Safe landing on Mars. Deliver the evidence to Voss.");
                 session.SaveNow();
                 return;
             }
@@ -236,6 +237,10 @@ namespace FarAwayHome.Gameplay
             if (phase is Phase.Surface or Phase.Launch)
             {
                 BuildLunarSurface(phase == Phase.Launch);
+                // Generate the passenger while the player crosses the apron. The
+                // same instance moves to the cabin when the formation launches.
+                if (phase == Phase.Launch)
+                    PlaceNaomi(Vector3.down*250f);
                 session.SaveNow();
                 return;
             }
@@ -1204,7 +1209,7 @@ namespace FarAwayHome.Gameplay
             return body;
         }
 
-        void BuildParty()
+        void BuildParty(bool cabinPortraits=false)
         {
             kai = Actor("Kai", new Vector3(2,0,-19), "HelixResidents/Gio", cyan);
             if (kai && kai.childCount > 0)
@@ -1223,7 +1228,7 @@ namespace FarAwayHome.Gameplay
                 foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     skin.updateWhenOffscreen = true;
             }
-            if (checkpoint.giftReceived || checkpoint.phase==Phase.Market)
+            if (!cabinPortraits && (checkpoint.giftReceived || checkpoint.phase==Phase.Market))
             {
                 EquipAlly(kai);
                 EquipAlly(max);
@@ -1784,7 +1789,7 @@ namespace FarAwayHome.Gameplay
             Destroy(this);
         }
 
-        void ClearDistrict()
+        void ClearDistrict(bool keepPassenger=false)
         {
             EndDuel();
             EndScene();
@@ -1812,7 +1817,7 @@ namespace FarAwayHome.Gameplay
             terrainMeshes.Clear();
             lunarTraffic.Clear();
             marketResidents.Clear();
-            if (naomiRoot)
+            if (naomiRoot && !keepPassenger)
             {
                 naomiRoot.gameObject.SetActive(false);
                 Destroy(naomiRoot.gameObject);
@@ -1966,7 +1971,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (checkpoint == null || !player || FieldTerminal.CapturesInput) return;
+            if (checkpoint == null || !player || FieldTerminal.CapturesInput || PhotoMode.IsActive) return;
             if (sceneShot != SceneShot.None || returnShot)
             {
                 DrawScene();

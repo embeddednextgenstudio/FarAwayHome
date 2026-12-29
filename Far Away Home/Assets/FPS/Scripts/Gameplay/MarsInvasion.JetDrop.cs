@@ -102,8 +102,7 @@ namespace FarAwayHome.Gameplay
                 steer.y += (keys.wKey.isPressed ? 1f : 0f) - (keys.sKey.isPressed ? 1f : 0f);
             }
             Vector2 mouse = Mouse.current != null ? Vector2.ClampMagnitude(Mouse.current.delta.ReadValue(), 120f) : Vector2.zero;
-            freeJetYaw += Mathf.Clamp(steer.x, -1f, 1f) * (carrierPiloting ? 48f : 100f) * dt + mouse.x * (carrierPiloting ? .055f : .11f);
-            freeJetPitch = Mathf.Clamp(freeJetPitch - Mathf.Clamp(steer.y, -1f, 1f) * (carrierPiloting ? 42f : 76f) * dt - mouse.y * (carrierPiloting ? .055f : .1f), -55f, 55f);
+            freeSteering.Turn(ref freeJetYaw,ref freeJetPitch,steer,mouse,dt,55f,carrierPiloting);
             bool boost = keys?.leftShiftKey.isPressed == true || pad?.leftShoulder.isPressed == true;
             bool brake = keys?.leftCtrlKey.isPressed == true || pad?.leftTrigger.ReadValue() > .35f;
             freeJetSpeed = Mathf.MoveTowards(freeJetSpeed, brake ? 12f : boost ? 110f : 55f, 65f * dt);
@@ -115,9 +114,10 @@ namespace FarAwayHome.Gameplay
                 next.y = Mathf.Max(next.y, ground.point.y + (carrierPiloting ? 28f : 15f));
                 freeJet.position = next;
             }
-            freeJet.rotation = heading * Quaternion.Euler(0f, 0f, -Mathf.Clamp(steer.x, -1f, 1f) * 22f);
+            freeJet.rotation = heading * Quaternion.Euler(0f, 0f, freeSteering.bank);
             if (freeJet.TryGetComponent<FreeJetThrusters>(out var thrusters)) thrusters.Throttle = freeJetSpeed / 110f;
             SetLunarCamera();
+            UpdateFreeCamera(keys,pad,cinema.transform.position,cinema.transform.rotation);
         }
     }
 }

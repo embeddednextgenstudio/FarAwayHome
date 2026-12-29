@@ -8,6 +8,27 @@ namespace FarAwayHome.Gameplay
 {
     public static class PlayerJet
     {
+        public static bool FlightToolsActive => MarsInvasion.FlightToolsActive || MoonMission.FlightToolsActive;
+        public static int PauseChangedFrame { get; set; } = -1;
+
+        internal struct Steering
+        {
+            Vector2 rates;
+            internal float bank;
+
+            internal void Turn(ref float yaw, ref float pitch, Vector2 stick, Vector2 mouse, float dt,
+                float pitchLimit, bool carrier=false)
+            {
+                if (dt<=0) return;
+                var target=Vector2.Scale(Vector2.ClampMagnitude(stick,1f),
+                    carrier ? new Vector2(48,42) : new Vector2(100,76));
+                target+=Vector2.Scale(mouse,carrier ? new Vector2(.055f,.055f) : new Vector2(.11f,.1f))/dt;
+                rates=Vector2.Lerp(rates,Vector2.ClampMagnitude(target,180f),1f-Mathf.Exp(-dt*12f));
+                yaw+=rates.x*dt;
+                pitch=Mathf.Clamp(pitch-rates.y*dt,-pitchLimit,pitchLimit);
+                bank=Mathf.Lerp(bank,Mathf.Clamp(-rates.x*.32f,-34f,34f),1f-Mathf.Exp(-dt*5.5f));
+            }
+        }
         public static GameObject LoadPrefab() =>
             Resources.Load<GameObject>("WorldAdditions/invasion-artifacts-fighter");
     }
@@ -56,6 +77,14 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform freeJet;
+        PlayerJet.Steering freeSteering, missionSteering;
+        internal static bool FlightToolsActive => streetDirector && streetDirector.cinema &&
+            (streetDirector.freeJet ? !streetDirector.carrierPiloting && !streetDirector.aboardShip &&
+                !streetDirector.shuttleOnDeck && !streetDirector.freeTurning && streetDirector.freeTransition==0 &&
+                streetDirector.freeDepartureAt<0 && streetDirector.freeDockAt<0 && streetDirector.padLaunchStarted<0 &&
+                (streetDirector.lunarPhase==LunarPhase.None || streetDirector.lunarPhase==LunarPhase.EarthFreeFlight) :
+                (streetDirector.phase==Phase.Dogfight || streetDirector.phase==Phase.OrbitCruise) && !streetDirector.firstOrbitStage &&
+                !streetDirector.fighterDestroyed);
         VehicleIntegrity freeJetIntegrity;
         internal static bool FreeFlightActive => streetDirector && streetDirector.freeJet &&
             streetDirector.lunarPhase != LunarPhase.OnFoot && !streetDirector.carrierSurfaceWalk;
@@ -202,6 +231,9 @@ namespace FarAwayHome.Gameplay
             freeJet.SetPositionAndRotation(freeJetOrigin+Vector3.up*75f,Quaternion.Euler(0,freeJetYaw,0));
             SetFreeFlightAudio(shipEngine, .14f, true, .55f);
             TakeCamera();
+            freeSteering=default;
+            SetupFreeCockpit();
+            CacheFlightObstacles();
             cinema.farClipPlane=Mathf.Max(cinema.farClipPlane,4200f);
             freeSurfaceMask=cinema.cullingMask;freeSurfaceClear=cinema.clearFlags;
             freeSurfaceColor=cinema.backgroundColor;freeSurfaceFar=cinema.farClipPlane;
@@ -238,6 +270,7 @@ namespace FarAwayHome.Gameplay
         {
             if(!freeJet||!cinema)return;
             if(player.IsDead){EndFreeJet();return;}
+            if (PhotoMode.CapturesInput || Time.timeScale<=0f || PlayerJet.PauseChangedFrame==Time.frameCount) return;
             if (freeJetIntegrity && freeJetIntegrity.Wrecked) return;
             if(padLaunchStarted>=0f){TickMarsPadLaunch();return;}
             if(freeDepartureAt>=0f){TickFreeDeparture();return;}
@@ -319,8 +352,7 @@ namespace FarAwayHome.Gameplay
                 steer.y+=(keys.wKey.isPressed?1:0)-(keys.sKey.isPressed?1:0);
             }
             var mouse=Mouse.current!=null?Vector2.ClampMagnitude(Mouse.current.delta.ReadValue(),120f):Vector2.zero;
-            freeJetYaw+=Mathf.Clamp(steer.x,-1,1)*(carrierPiloting ? 48f : 100f)*dt+mouse.x*(carrierPiloting ? .055f : .11f);
-            freeJetPitch=Mathf.Clamp(freeJetPitch-Mathf.Clamp(steer.y,-1,1)*(carrierPiloting ? 42f : 76f)*dt-mouse.y*(carrierPiloting ? .055f : .1f),-65f,65f);
+            freeSteering.Turn(ref freeJetYaw,ref freeJetPitch,steer,mouse,dt,65f,carrierPiloting);
             bool boost=keys?.leftShiftKey.isPressed==true||pad?.leftShoulder.isPressed==true;
             bool brake=keys?.leftCtrlKey.isPressed==true||pad?.leftTrigger.ReadValue()>.35f;
             freeJetSpeed=Mathf.MoveTowards(freeJetSpeed,brake?12f:boost?110f:55f,65f*dt);
@@ -328,10 +360,7 @@ namespace FarAwayHome.Gameplay
             var heading=Quaternion.Euler(freeJetPitch,freeJetYaw,0);
             Vector3 next=freeJet.position+heading*Vector3.forward*freeJetSpeed*dt;
             Vector3 travel = next - freeJet.position;
-            if (!freeInSpace && travel.sqrMagnitude > .0001f &&
-                Physics.SphereCast(freeJet.position, carrierPiloting ? 5f : .65f, travel.normalized, out var obstruction,
-                    travel.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                !obstruction.transform.IsChildOf(freeJet))
+            if (!freeInSpace && SweepFlight(freeJet,travel,out var obstruction))
             {
                 next = freeJet.position + travel.normalized * Mathf.Max(0f, obstruction.distance - .12f);
                 freeJetIntegrity?.HitObstacle(freeJetSpeed * Mathf.Abs(Vector3.Dot(travel.normalized, obstruction.normal)),
@@ -339,7 +368,7 @@ namespace FarAwayHome.Gameplay
                 if (!freeJet || (freeJetIntegrity && freeJetIntegrity.Wrecked)) return;
                 freeJetSpeed *= .5f;
             }
-            if(!freeInSpace&&Physics.Raycast(next+Vector3.up*500f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            if(!freeInSpace&&Physics.Raycast(next+Vector3.up*2f,Vector3.down,out var ground,1000f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 next.y=Mathf.Max(next.y,ground.point.y+(carrierPiloting ? 28f : 15f));
             if(!freeInSpace&&freeBoundaryReady&&!InsideFreeBoundary(next)){
                 BeginFreeBoundaryTurn();return;
@@ -365,13 +394,13 @@ namespace FarAwayHome.Gameplay
             }
             if(freeInSpace&&freeAsteroids)next=freeAsteroids.AvoidCollision(freeJet.position,next);
             if (freeInSpace) next = BlockOrbitalStructures(freeJet.position, next);
-            freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*22f));
+            freeJet.SetPositionAndRotation(next,heading*Quaternion.Euler(0,0,freeSteering.bank));
             if(freeInSpace&&freeAsteroids&&(Mouse.current?.leftButton.isPressed==true||pad?.rightTrigger.ReadValue()>.35f))freeAsteroids.Fire(next+heading*Vector3.forward*(carrierPiloting ? CarrierFlightLength*.55f : 5f),heading*Vector3.forward,carrierPiloting);
             Vector3 cameraPoint=next-heading*Vector3.forward*(carrierPiloting ? 64f : 16f)+Vector3.up*(carrierPiloting ? 22f : 6.3f);
             if(freeInSpace){cameraPoint+=heading*Vector3.forward*2f;cameraPoint=Vector3.Lerp(cinema.transform.position,cameraPoint-heading*Vector3.forward*(boost?4f:0),1-Mathf.Exp(-dt*9));cinema.fieldOfView=Mathf.Lerp(cinema.fieldOfView,boost?72f:60f,1-Mathf.Exp(-dt*4));}
             var chaseRotation=Quaternion.LookRotation(next+heading*Vector3.forward*42f-cameraPoint);
             if(freeInSpace)chaseRotation*=Quaternion.Euler(0,0,-Mathf.Clamp(steer.x,-1,1)*5f);
-            cinema.transform.SetPositionAndRotation(cameraPoint,chaseRotation);
+            UpdateFreeCamera(keys,pad,cameraPoint,chaseRotation);
             RefreshCarrierSensor();
         }
         bool InsideFreeBoundary(Vector3 p)
@@ -824,6 +853,8 @@ namespace FarAwayHome.Gameplay
 
         void EndFreeJet(bool docked=false, bool returnToBoardingPoint=true, bool leaveWreck=false)
         {
+            SetFreeCockpit(false);
+            ClearFlightObstacles();
             LeaveShipInterior();
             padLaunchStarted = -1f;
             if(docked){orbitalReturnOrigin=freeJetOrigin;orbitalReturnFacing=freeJetFacing;orbitalReturnEntry=freeEntry;orbitalReturnSaved=true;Debug.Log("[Airlock] Mars return coordinates saved: "+orbitalReturnOrigin);}
@@ -864,6 +895,7 @@ namespace FarAwayHome.Gameplay
         }
         void DrawFreeJet()
         {
+            if (PhotoMode.IsActive || Time.timeScale<=0f) return;
             if (DrawCarrierLanding()) return;
             if (DrawShipInterior()) return;
             if (padLaunchStarted >= 0f)
@@ -929,7 +961,8 @@ namespace FarAwayHome.Gameplay
                 if (carrierPiloting) controls = freeInSpace
                     ? "CARRIER · I / Y stand · V / R3 bridge view · J Earth · N destinations · L arm approach"
                     : "CARRIER · I / Y stand · V / R3 bridge view · Shift boost · Ctrl brake · E / A land at spaceport";
-                ReadableGameText.DrawNotice(controls, .92f);
+                if (!carrierPiloting) controls += freeInSpace ? "   |   V / D-pad Left: view" : "   |   V / Y: view";
+                GUI.Box(new Rect(Screen.width*.06f,Screen.height-49f,Screen.width*.88f,42f),controls);
             }
         }
 
@@ -1251,7 +1284,8 @@ namespace FarAwayHome.Gameplay
 
         void TickDogfight()
         {
-            if (!cinema || PhotoMode.IsActive || FieldTerminal.CapturesInput || Time.timeScale <= 0f) return;
+            if (!cinema || PhotoMode.IsActive || FieldTerminal.CapturesInput || Time.timeScale <= 0f ||
+                PlayerJet.PauseChangedFrame==Time.frameCount) return;
             if (TickFirstOrbitCloseup()) return;
             var keys = Keyboard.current;
             var pad = Gamepad.current;
@@ -1262,6 +1296,9 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            if (keys?.vKey.wasPressedThisFrame==true || (phase==Phase.OrbitCruise ?
+                pad?.dpad.left.wasPressedThisFrame==true : pad?.buttonNorth.wasPressedThisFrame==true))
+                SelectedView=SelectedView==MissionView.FirstPerson ? MissionView.ThirdPerson : MissionView.FirstPerson;
             bool firstPerson = SelectedView == MissionView.FirstPerson;
             if (cockpitView != (firstPerson && cockpitAvailable)) SetCockpitMode(firstPerson);
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
@@ -1276,8 +1313,7 @@ namespace FarAwayHome.Gameplay
             }
             var mouse = Mouse.current;
             var m = mouse != null ? Vector2.ClampMagnitude(mouse.delta.ReadValue(), 120f) : Vector2.zero;
-            turnYaw += Mathf.Clamp(steer.x, -1f, 1f) * 100f * dt + m.x * .11f;
-            turnPitch = Mathf.Clamp(turnPitch - Mathf.Clamp(steer.y, -1f, 1f) * 76f * dt - m.y * .1f, -74f, 74f);
+            missionSteering.Turn(ref turnYaw,ref turnPitch,steer,m,dt,74f);
             if (phase == Phase.Dogfight)
             {
                 if (flightTime > rollAt + 1.5f && (keys?.qKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true))
@@ -1312,8 +1348,7 @@ namespace FarAwayHome.Gameplay
                 travel.y = Mathf.Clamp(travel.y, 69f, 118f);
             }
             leadJet.localPosition = travel;
-            float desiredBank=Mathf.Clamp(-steer.x*22f-m.x*.09f/Mathf.Max(.4f,dt*60),-30,30);
-            bankAngle=Mathf.Lerp(bankAngle,desiredBank,1-Mathf.Exp(-8f*dt));
+            bankAngle=missionSteering.bank;
             leadJet.rotation = heading * Quaternion.Euler(0f, 0f, bankAngle + (flightTime-rollAt < .65f ? rollDirection*360f*Mathf.SmoothStep(0,1,(flightTime-rollAt)/.65f) : 0f));
 
             SetFlightCamera(heading);
