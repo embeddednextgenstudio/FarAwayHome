@@ -99,9 +99,15 @@ public static class FAHMission3PlayModeQA
     [MenuItem("Tools/Far Away Home/QA/Mission 3 Mech Duel")]
     public static void RunMechDuel() => BeginTest(false, false, true);
 
+    [MenuItem("Tools/Far Away Home/QA/Mission 3 Naomi")]
+    public static void RunNaomi() => BeginTest(false, false, false, true);
+
+    [MenuItem("Tools/Far Away Home/QA/Call Naomi")]
+    public static void RunCallNaomi() => BeginTest(false, false, false, false, true);
+
     static bool MenuReplay => SessionState.GetBool(Running + ".menu", false);
 
-    static void BeginTest(bool menu, bool sandboard = false, bool mech = false)
+    static void BeginTest(bool menu, bool sandboard = false, bool mech = false, bool naomi = false, bool callNaomi = false)
     {
         if (EditorApplication.isPlaying) { Debug.LogError("Start this QA from Edit Mode."); return; }
         Directory.CreateDirectory(Path.GetDirectoryName(Report));
@@ -110,7 +116,9 @@ public static class FAHMission3PlayModeQA
         SessionState.SetBool(Running, true);
         SessionState.SetBool(Running + ".menu", menu);
         SessionState.SetBool(Running + ".sandboard", sandboard);
-        SessionState.SetBool(Running + ".mech", mech);
+        SessionState.SetBool(Running + ".mech", mech || naomi || callNaomi);
+        SessionState.SetBool(Running + ".callNaomi", callNaomi);
+        SessionState.SetBool(Running + ".naomi", naomi);
         SessionState.SetString(Running + ".previousStart", AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
         SessionState.SetBool(Running + ".batch", Application.isBatchMode);
         SessionState.SetBool(Running + ".previousSaveGuard", SessionState.GetBool(SaveGuard, false));
@@ -153,6 +161,8 @@ public static class FAHMission3PlayModeQA
             SessionState.SetBool(Running + ".menu", false);
             SessionState.SetBool(Running + ".sandboard", false);
             SessionState.SetBool(Running + ".mech", false);
+            SessionState.SetBool(Running + ".naomi", false);
+            SessionState.SetBool(Running + ".callNaomi", false);
             foreach (var key in Prefs)
             {
                 if (SessionState.GetBool(Running + "." + key + ".present", false))
@@ -375,8 +385,8 @@ public static class FAHMission3PlayModeQA
     static IEnumerator CheckLipSync(MoonMission mission, string label)
     {
         var actor = Field<Transform>(mission,"dialogueActor");
-        yield return Until(()=>actor && actor.GetComponent<CompanionAudioLipSync>() && actor.GetComponent<CompanionAudioLipSync>().HasMouthRig,3f);
-        var lip = actor ? actor.GetComponent<CompanionAudioLipSync>() : null;
+        yield return Until(()=>actor && actor.GetComponentInChildren<CompanionAudioLipSync>() && actor.GetComponentInChildren<CompanionAudioLipSync>().HasMouthRig,3f);
+        var lip = actor ? actor.GetComponentInChildren<CompanionAudioLipSync>() : null;
         Record(lip && lip.HasMouthRig,label+" voice-driven mouth rig is available");
     }
 
@@ -896,6 +906,93 @@ public static class FAHMission3PlayModeQA
         Require(!Field<bool>(course,"riding") && session.Player.enabled,"Keyboard exit restores walking");
     }
 
+    static IEnumerator CheckCallNaomi(FreeRoamSession session)
+    {
+        var terminal=Object.FindAnyObjectByType<FieldTerminal>();
+        var progress=typeof(FreeRoamSession).GetField("progress",Static);
+        var state=progress.GetValue(null);
+        Set(state,"moon",false);
+        progress.SetValue(null,state);
+        var unlocked=typeof(FieldTerminal).GetProperty("CanCallNaomi",Instance);
+        Require(!(bool)unlocked.GetValue(terminal),"No call before Mission 3");
+        Set(state,"moon",true);
+        Set(state,"naomiCrew",false);
+        progress.SetValue(null,state);
+        Require((bool)unlocked.GetValue(terminal),"Completion unlocks Naomi without a prior invitation");
+        Call(terminal,"OpenCompanionMenu");
+        yield return Tap(Key.N);
+        CompanionBedSleep[] Allies() => Object.FindObjectsByType<CompanionBedSleep>().Where(a=>a.CompanionName=="Naomi").ToArray();
+        yield return Until(()=>Allies().Length==1,35f);
+        var post=Object.FindObjectsByType<MeridianRecruitable>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault(c=>c.ResidentId=="Naomi");
+        var wardrobe=post ? post.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(c=>c && c.GetType().Name=="HomeUmaCompanion") : null;
+        Require(Allies().Length==1,"Keyboard summons a single Naomi on Mars: "+Field<string>(session,"message")+
+            " / post "+post+" / template "+post?.HomeTemplate+" / wardrobe "+wardrobe?.GetType().GetProperty("Ready",Instance).GetValue(wardrobe));
+        var ally=Allies()[0];
+        var appearance=ally.GetComponentsInChildren<MonoBehaviour>(true).First(c=>c && c.GetType().Name=="HomeUmaCompanion");
+        bool Ready() => (bool)appearance.GetType().GetProperty("Ready",Instance).GetValue(appearance);
+        yield return Until(Ready,30f);
+        Require(Ready() && ally.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.enabled && r.sharedMesh),
+            "Summoned Naomi wears the generated outfit");
+        Require(Vector3.Distance(ally.transform.position,session.Player.transform.position)<3f,"Naomi arrives nearby");
+        yield return SceneManager.LoadSceneAsync("Assets/ShipInterior.unity",LoadSceneMode.Additive);
+        var root=SceneManager.GetSceneByPath("Assets/ShipInterior.unity").GetRootGameObjects().First(g=>g.name=="Ship Interior").transform;
+        var entry=root.Find("Boarding Airlock/Inbound arrival") ?? root.Find("Helm");
+        var crew=typeof(FreeRoamSession).Assembly.GetType("FarAwayHome.Gameplay.CarrierCrewContact");
+        crew.GetMethod("BoardAll",Static).Invoke(null,new object[]{session.transform,root,session.Player});
+        yield return null;
+        Require(Object.FindObjectsByType<MeridianRecruitable>(FindObjectsInactive.Include,FindObjectsSortMode.None)
+            .Count(c=>c.ResidentId=="Naomi")==1 && Allies().Length==1,"Carrier boarding reuses Naomi's original post");
+        typeof(FreeRoamSession).GetMethod("TravelOnMars",Instance,null,new[]{typeof(Vector3),typeof(Quaternion)},null)
+            .Invoke(session,new object[]{entry.position,entry.rotation});
+        yield return null;
+        Call(terminal,"OpenCompanionMenu");
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.North));
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Require(Allies().Length==1 && Allies()[0]==ally && Vector3.Distance(ally.transform.position,session.Player.transform.position)<3f,
+            "Xbox Y recalls the same Naomi inside the ship: "+Field<string>(terminal,"companionMenuMessage"));
+    }
+
+    static IEnumerator CheckNaomi(FreeRoamSession session)
+    {
+        var mission=session.gameObject.AddComponent<MoonMission>();
+        typeof(FreeRoamSession).GetProperty("MoonMission",Instance).SetValue(session,mission);
+        Call(mission,"Begin",session,null,new MoonMission.Checkpoint {phase=MoonMission.Phase.Naomi},false);
+        yield return CheckNaomiPresentation(mission);
+        var actor=Field<Transform>(mission,"dialogueActor");
+        var rig=actor.GetComponentInChildren<Animator>();
+        var head=rig.GetBoneTransform(HumanBodyBones.Head);
+        var camera=session.Player.PlayerCamera;
+        session.Player.enabled=false;
+        foreach(var weapon in camera.GetComponentsInChildren<Renderer>()) weapon.enabled=false;
+        var eyes=head.position+Vector3.up*.08f;
+        var lip=actor.GetComponentInChildren<CompanionAudioLipSync>();
+        Require(lip && lip.HasMouthRig,"Naomi has a facial rig before speaking");
+        camera.transform.SetPositionAndRotation(eyes+actor.forward*.62f,Quaternion.LookRotation(-actor.forward));
+        camera.fieldOfView=33;
+        yield return new WaitForSecondsRealtime(.35f);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiPortrait.png");
+        Call(mission,"PlayNarration","NAOMI  Kai. Last time I saw you, you were in trouble.");
+        yield return CheckLipSync(mission,"Naomi");
+        var source=Field<AudioSource>(mission,"dialogueSource");
+        Require(source && source.isPlaying && lip,"Naomi's recorded line starts");
+        float peak=0;
+        while(source.isPlaying)
+        {
+            if (peak<.45f && lip.MouthAmount>=.45f)
+                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiSpeech.png");
+            peak=Mathf.Max(peak,lip.MouthAmount);
+            yield return null;
+        }
+        Require(peak>.1f,"Mouth responds to recorded dialogue");
+        camera.transform.position=eyes+actor.forward*1.45f-Vector3.up*.81f;
+        camera.fieldOfView=84;
+        yield return new WaitForSecondsRealtime(.4f);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiOutfit.png");
+        yield return new WaitForSecondsRealtime(.4f);
+    }
+
     static IEnumerator CheckMech(FreeRoamSession session)
     {
         var mission=session.gameObject.AddComponent<MoonMission>();
@@ -911,7 +1008,27 @@ public static class FAHMission3PlayModeQA
         Require(hatch && Interact(session,"Board freight walker",hatch),"Board walker");
         yield return null;
         Require(Field<bool>(duel,"mounted") && !session.Player.enabled,"Mounted controls");
+        Require(((IList)Field<object>(mission,"squad")).Count==2,"Kai and Maxime both have combat rigs");
+        yield return Tap(Key.Escape);
+        Require(Field<object>(mission,"duel")==duel && Field<bool>(duel,"mounted"),"A short cancel tap cannot restart the duel");
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.RightStick));
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Require(!(bool)typeof(PhotoMode).GetProperty("IsActive",Static).GetValue(null),"Photo mode stays closed during combat");
         Require(Field<AudioClip>(duel,"cannon") && Field<AudioClip>(duel,"repeater"),"Cannon recordings loaded");
+        Require(Field<AudioSource>(duel,"drive").isPlaying && Field<AudioClip>(duel,"lockCue") &&
+            Field<AudioClip>(duel,"ventCue"),"Engine, lock and vent audio");
+        var pilotHealth=session.Player.GetComponent<Health>();
+        float hp=pilotHealth.CurrentHealth;
+        var armor=Field<float>(duel,"armor");
+        Call(mission,"HitWalkerFromEscort",hatch.position);
+        Require(Field<float>(duel,"armor")<armor && pilotHealth.CurrentHealth==hp,"Escort hit damages armor only");
+        Call(mission,"Say","KAI  Bots overhead. Something big is coming through the freight gate.");
+        var voice=Field<AudioSource>(mission,"dialogueSource");
+        Require(voice && voice.isPlaying && voice.GetComponent<AudioHighPassFilter>().enabled,"Recorded Kai radio call");
+        Call(mission,"StopNarration");
+        Require(Field<Light>(duel,"coreLight") && Field<Light>(duel,"muzzleLight"),"Walker lighting installed");
         yield return new WaitForSecondsRealtime(.35f);
         var view=session.Player.PlayerCamera;
         var ray=new Ray(view.transform.position,view.transform.forward);
@@ -923,6 +1040,18 @@ public static class FAHMission3PlayModeQA
         yield return new WaitForSecondsRealtime(.35f);
         Require(Field<bool>(duel,"chase"),"Chase camera");
         ScreenCapture.CaptureScreenshot("Logs/Mission3QA/WalkerChase.png");
+        var walker=Field<Transform>(duel,"walker");
+        var start=walker.localPosition;
+        walker.localPosition=new Vector3(0,0,-23.5f);
+        Physics.SyncTransforms();
+        Call(mission,"UpdateMechCamera",true);
+        Require(Field<Transform>(duel,"cockpit").gameObject.activeSelf,"Blocked chase camera switches to cockpit at the rear wall");
+        walker.localPosition=start;
+        Physics.SyncTransforms();
+        Call(mission,"UpdateMechCamera",true);
+        Require(!Field<Transform>(duel,"cockpit").gameObject.activeSelf,"Chase view returns when clear");
+        var security=Field<MoonHostile>(mission,"breacher");
+        Require(!(bool)Call(mission,"CanOccupy",security.transform.localPosition,1.15f,false),"Walkers cannot overlap");
         pad.MakeCurrent();
         InputSystem.QueueStateEvent(pad,new GamepadState{leftStick=new Vector2(0,1)}.WithButton(GamepadButton.LeftStick));
         yield return new WaitForSecondsRealtime(.4f);
@@ -980,7 +1109,11 @@ public static class FAHMission3PlayModeQA
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
         if (SessionState.GetBool(Running + ".mech", false))
         {
-            yield return CheckMech(session);
+            if (SessionState.GetBool(Running + ".callNaomi", false))
+                yield return CheckCallNaomi(session);
+            else if (SessionState.GetBool(Running + ".naomi", false))
+                yield return CheckNaomi(session);
+            else yield return CheckMech(session);
             yield break;
         }
         if (SessionState.GetBool(Running + ".sandboard", false))

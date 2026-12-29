@@ -40,6 +40,8 @@ namespace FarAwayHome.Gameplay
         }
         LipBone[] m_FacialLips;
         bool m_RoseyRig;
+        bool m_UmaSpeech;
+        bool m_Naomi;
         readonly float[] m_Samples = new float[256];
         int m_ShapeIndex = -1;
         float m_Amount, articulation;
@@ -121,6 +123,7 @@ namespace FarAwayHome.Gameplay
 
         void Awake()
         {
+            m_Naomi = GetComponentInChildren<HomeUmaCompanion>() is { IsNaomi: true };
             if (VoiceSource == null)
             {
                 CompanionDialogue dialogue = GetComponent<CompanionDialogue>();
@@ -149,6 +152,22 @@ namespace FarAwayHome.Gameplay
                     FacialLip("lipCorner.R", new Vector3(.001f,-.0006f,0))
                 };
             }
+            if (Jaw && Jaw.name == "Mandible" && !m_UmaSpeech && m_Naomi)
+            {
+                m_UmaSpeech = true;
+                JawLocalAxis = Jaw.InverseTransformDirection(transform.right);
+                MaxJawDegrees = 10f;
+                SmoothingSpeed = 12f;
+                AudioSensitivity = 9f;
+                MinimumAudibleLevel = .008f;
+                m_FacialLips = new[]
+                {
+                    FacialLip("LipsSuperior", new Vector3(0,.0018f,0)),
+                    FacialLip("LipsInferior", new Vector3(0,-.0012f,0)),
+                    FacialLip("LeftLips", new Vector3(-.003f,.0005f,0)),
+                    FacialLip("RightLips", new Vector3(.003f,.0005f,0))
+                };
+            }
             if (!Jaw)
             {
                 var animator = GetComponentInChildren<Animator>();
@@ -175,7 +194,12 @@ namespace FarAwayHome.Gameplay
                 var direction=lip.Direction;
                 direction.x*=articulation*2.6f-.7f;
                 direction.z+=.0018f*(1-articulation);
-                Vector3 world = transform.TransformDirection(direction) * Mathf.Abs(transform.lossyScale.y) * amount;
+                if (m_UmaSpeech && lip.Bone.name == "LipsInferior")
+                    direction.y += .002f * articulation;
+                direction *= amount;
+                if (m_UmaSpeech && lip.Bone.name == "LipsSuperior")
+                    direction.y -= .002f * (1f - amount);
+                Vector3 world = transform.TransformDirection(direction) * Mathf.Abs(transform.lossyScale.y);
                 lip.LastOffset = lip.Bone.parent.InverseTransformVector(world);
                 lip.LastResult = baseline + lip.LastOffset;
                 lip.Bone.localPosition = lip.LastResult;
@@ -260,7 +284,7 @@ namespace FarAwayHome.Gameplay
             var source = storyActive ? m_StoryVoice : VoiceSource;
             var clip = storyActive ? source.clip : m_CurrentClip;
             bool voiceActive = source && source.isPlaying;
-            if ((voiceActive || m_GumMouth.HasValue) && !Jaw &&
+            if ((voiceActive || m_GumMouth.HasValue || m_Naomi) && !Jaw &&
                 (m_ShapeIndex < 0 || !MouthRenderer) && Time.unscaledTime >= m_NextRigCheck)
             {
                 m_ShapeIndex = -1;
@@ -294,6 +318,12 @@ namespace FarAwayHome.Gameplay
                 }
                 articulation=Mathf.Lerp(articulation,brightness,1-Mathf.Exp(-22*Time.unscaledDeltaTime));
                 target*=1-.48f*articulation;
+                if (m_UmaSpeech)
+                {
+                    // Soft consonants close the lips faster than sustained vowels.
+                    target = Mathf.Sqrt(target) * (1f - .55f * articulation);
+                    if (m_LiveAudioLevel < MinimumAudibleLevel) target = 0f;
+                }
             }
             m_Amount = Mathf.MoveTowards(m_Amount, voiceActive ? target : m_GumMouth ?? 0f, SmoothingSpeed * Time.unscaledDeltaTime);
             m_LiveMouthAmount = m_Amount;
@@ -314,7 +344,9 @@ namespace FarAwayHome.Gameplay
                 if (m_HasAppliedJaw && Quaternion.Angle(baseRotation, m_LastJawResult) < .05f)
                     baseRotation = baseRotation * Quaternion.Inverse(m_LastAppliedJawOffset);
                 Vector3 axis = JawLocalAxis.sqrMagnitude > .001f ? JawLocalAxis.normalized : Vector3.right;
-                m_LastAppliedJawOffset = Quaternion.AngleAxis(m_Amount * MaxJawDegrees, axis);
+                float degrees = m_Amount * MaxJawDegrees;
+                if (m_UmaSpeech) degrees -= 8f;
+                m_LastAppliedJawOffset = Quaternion.AngleAxis(degrees, axis);
                 m_LastJawResult = baseRotation * m_LastAppliedJawOffset;
                 Jaw.localRotation = m_LastJawResult;
                 m_HasAppliedJaw = true;

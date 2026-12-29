@@ -80,6 +80,8 @@ namespace FarAwayHome.Gameplay
             var identity=go.GetComponent<Social.SocialIdentity>();if(!identity)identity=go.AddComponent<Social.SocialIdentity>();
             identity.Id=Social.SocialWorld.FemaleId(ResidentId);identity.DisplayName=ResidentId;identity.Female=true;
             var animator=go.GetComponent<Animator>();
+            if (ManagedByCarrier && ResidentId == "Naomi")
+                CarrierCrewContact.ConfigureNaomi(go, Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options"));
             animator.runtimeAnimatorController=CompanionController;animator.applyRootMotion=false;animator.fireEvents=false;
             // A source may currently be dancing or exercising. Do not clone that
             // evaluated pose into the companion's initial locomotion state.

@@ -12,17 +12,34 @@ namespace FarAwayHome.Gameplay
             d.nextFire=Time.time+.135f;
             d.heat=Mathf.Min(100,d.heat+9);
             d.overheated=d.heat>=100;
+            if (d.overheated)
+            {
+                d.ventUntil=Time.time+1.4f;
+                if (d.ventCue) d.warningAudio.PlayOneShot(d.ventCue,.45f);
+            }
             var muzzle=(++d.shots%2==0 ? d.leftGun : d.rightGun).position;
+            d.muzzleLight.transform.position=muzzle;
+            d.muzzleLight.intensity=9f;
             var view=player.PlayerCamera.transform;
             Vector3 target=view.position+view.forward*65;
-            if (MechRay(view.position,view.forward,65,d.walker,out var sightHit))
+            var toCore=d.core.position-view.position;
+            if (Vector3.Angle(view.forward,toCore)<4f &&
+                MechRay(view.position,toCore.normalized,toCore.magnitude+.3f,d.walker,out var lockHit) &&
+                lockHit.transform.IsChildOf(breacher.transform))
+                target=d.core.position;
+            else if (MechRay(view.position,view.forward,65,d.walker,out var sightHit))
                 target=sightHit.point;
             var ray=target-muzzle;
             if (MechRay(muzzle,ray.normalized,ray.magnitude+.3f,d.walker,out var hit))
             {
                 target=hit.point;
                 var enemy=hit.collider.GetComponentInParent<MoonHostile>();
-                if (enemy && enemy!=breacher) enemy.Hit(32,player.gameObject);
+                if (enemy && enemy!=breacher)
+                {
+                    enemy.Hit(32,player.gameObject);
+                    d.hitUntil=Time.time+.14f;
+                    d.landedHit=true;
+                }
                 if (enemy==breacher)
                 {
                     bool weak=Vector3.Distance(hit.point,d.core.position)<.72f;
@@ -32,7 +49,11 @@ namespace FarAwayHome.Gameplay
             }
             HellraizerPulse.DrawArc(muzzle,target);
             FAHProceduralCombatFX.EmitSparks(muzzle,ray.normalized,Color.yellow,7,5f,shortFlash:true);
-            if (d.repeater) d.audio.PlayOneShot(d.repeater,.5f);
+            if (d.repeater)
+            {
+                d.audio.pitch=1f+(d.shots%2==0 ? -.035f : .035f);
+                d.audio.PlayOneShot(d.repeater,.5f);
+            }
             d.recoil=.14f;
         }
 
@@ -56,8 +77,15 @@ namespace FarAwayHome.Gameplay
         {
             var d=duel;
             if (d==null || !breacher || !breacher.Alive) return;
-            if (Time.time<d.exposedUntil && weak) damage*=1.6f;
-            else if (Time.time>=d.exposedUntil) damage*=.25f;
+            bool open=Time.time<d.exposedUntil;
+            d.landedHit=open && weak;
+            d.hitUntil=Time.time+.15f;
+            if (d.landedHit) damage*=1.6f;
+            else if (!open)
+            {
+                damage*=.25f;
+                d.shieldUntil=Time.time+.22f;
+            }
             var health=breacher.GetComponent<Health>();
             health.Invincible=false;
             breacher.Hit(damage,player.gameObject);
@@ -77,8 +105,15 @@ namespace FarAwayHome.Gameplay
                 rocket.GetComponent<Collider>().enabled=false;
                 rocket.position=d.walker.TransformPoint(new Vector3((i-1)*.34f,3.55f,-.2f));
                 rocket.rotation=d.walker.rotation;
+                var trail=rocket.gameObject.AddComponent<TrailRenderer>();
+                trail.sharedMaterial=amber;
+                trail.time=.18f;
+                trail.startWidth=.09f;
+                trail.endWidth=.008f;
+                trail.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 d.rockets[i]=rocket;
             }
+            d.audio.pitch=.94f;
             if (d.cannon) d.audio.PlayOneShot(d.cannon,.78f);
             d.recoil=.22f;
         }
@@ -105,7 +140,11 @@ namespace FarAwayHome.Gameplay
                 FAHProceduralCombatFX.EmitSparks(blast,Vector3.up,new Color(1,.4f,.1f),32,9f);
                 Destroy(rocket.gameObject);
                 d.rockets[i]=null;
-                if (hit && contact.transform.IsChildOf(breacher.transform)) DamageWalker(26,true);
+                if (hit && contact.transform.IsChildOf(breacher.transform))
+                {
+                    if (d.impact) d.enemyAudio.PlayOneShot(d.impact,.62f);
+                    DamageWalker(26,Vector3.Distance(blast,d.core.position)<.8f);
+                }
                 if (duel==null) return;
             }
         }
@@ -136,8 +175,18 @@ namespace FarAwayHome.Gameplay
         {
             var d=duel;
             d.heat=Mathf.Max(0,d.heat-dt*(d.overheated ? 37 : 18));
+            d.muzzleLight.intensity=Mathf.MoveTowards(d.muzzleLight.intensity,0,dt*110f);
+            d.coreLight.intensity=Mathf.MoveTowards(d.coreLight.intensity,Time.time<d.exposedUntil ? 3f : .25f,dt*12f);
             if (d.heat<31) d.overheated=false;
-            d.phase=breacher.HullRatio>.66f ? 1 : breacher.HullRatio>.33f ? 2 : 3;
+            int phase=breacher.HullRatio>.66f ? 1 : breacher.HullRatio>.33f ? 2 : 3;
+            if (phase!=d.phase)
+            {
+                d.phase=phase;
+                d.warning=phase==2 ? "SALVO ONLINE   ·   Watch the floor" : "OVERDRIVE   ·   Expect a charge";
+                d.attackTime=Time.time+1.6f;
+                if (d.lockCue) d.warningAudio.PlayOneShot(d.lockCue,.45f);
+                FAHProceduralCombatFX.EmitSparks(d.core.position,breacher.transform.forward,Color.yellow,24,7f);
+            }
             var enemy=breacher.transform;
             var delta=d.walker.position-enemy.position;
             delta.y=0;
@@ -177,6 +226,7 @@ namespace FarAwayHome.Gameplay
                     d.strikeAt=Time.time+(d.attack==2 ? 1.15f : .92f);
                     d.warning=d.attack==0 ? "CANNON LOCK   ·   Strafe" : d.attack==1 ? "MISSILE SALVO   ·   Boost clear" : "RAM   ·   Dodge sideways";
                     d.sight.enabled=true;
+                    if (d.lockCue) d.warningAudio.PlayOneShot(d.lockCue,.54f);
                     d.sight.SetPosition(0,breacher.AimPoint);
                     d.sight.SetPosition(1,d.target);
                     if (d.attack==1)
@@ -212,7 +262,8 @@ namespace FarAwayHome.Gameplay
                 {
                     HellraizerPulse.DrawArc(breacher.AimPoint,d.target);
                     FAHProceduralCombatFX.EmitSparks(d.target,Vector3.up,Color.yellow,d.attack==1 ? 38 : 14,9f);
-                    if (Vector3.Distance(d.walker.position+Vector3.up*1.65f,d.target)<(d.attack==1 ? 3.8f : 1.65f))
+                    if ((!blocked || wall.transform.IsChildOf(d.walker)) &&
+                        Vector3.Distance(d.walker.position+Vector3.up*1.65f,d.target)<(d.attack==1 ? 3.8f : 1.65f))
                         DamageArmor(d.attack==1 ? 48 : 34);
                 }
                 if (d.cannon) d.enemyAudio.PlayOneShot(d.cannon,.7f);

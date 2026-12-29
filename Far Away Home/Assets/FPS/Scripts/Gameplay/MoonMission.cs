@@ -414,6 +414,9 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal static bool LunarCombatActive => current && current.checkpoint != null &&
+            (current.duel != null || current.hostiles.Exists(enemy => enemy && enemy.Alive));
+
         static bool IsCombat(Phase phase) => Raid(phase) || phase is Phase.PatrolFight or Phase.Market or Phase.Training or
             Phase.Guards or Phase.Bots or Phase.Mech or Phase.Escape;
 
@@ -467,6 +470,16 @@ namespace FarAwayHome.Gameplay
         // Align the generated rig to the conversation axis once the avatar has finished building.
         void LateUpdate()
         {
+            foreach (var member in squad)
+            {
+                if (!member.grip || !member.actor) continue;
+                var hand=member.grip.parent.position;
+                var aim=member.target && member.target.Alive ? member.target.AimPoint-hand :
+                    member.actor.forward-Vector3.up*.25f;
+                if (aim.sqrMagnitude<.001f) continue;
+                var orientation=Quaternion.LookRotation(aim);
+                member.grip.SetPositionAndRotation(hand-orientation*FAHArmoryPresentation.HandGrip,orientation);
+            }
             if (!naomiRoot || !naomiRoot.gameObject.activeInHierarchy || !naomiAppearance.Ready) return;
             if (rescue && armed)
             {
@@ -491,6 +504,14 @@ namespace FarAwayHome.Gameplay
         }
 
         Transform rescue, rescueGrip;
+        sealed class SquadMember
+        {
+            internal Transform actor, grip;
+            internal MoonHostile target;
+            internal InvasionCombatMotion motion;
+            internal AudioSource rifle;
+        }
+        readonly List<SquadMember> squad = new();
         MoonHostile rescueAim;
         int rescueHealth;
         bool naomiDown, armed;
@@ -540,9 +561,13 @@ namespace FarAwayHome.Gameplay
 
         bool MoveNaomi(Vector3 goal)
         {
+            Vector3 away=Vector3.ProjectOnPlane(rescue.position-player.transform.position,Vector3.up);
+            if (away.sqrMagnitude<2.25f && away.sqrMagnitude>.001f)
+                goal=rescue.localPosition+away.normalized*1.6f;
             Vector3 delta=goal-rescue.localPosition;
             if (delta.sqrMagnitude<.015f) return true;
             Vector3 step=Vector3.ClampMagnitude(delta,Time.deltaTime*4.1f);
+            if (!CityStreet.ClearBody(rescue,rescue.position+step)) return false;
             rescue.localPosition+=step;
             if (rescueCombat)
             {
@@ -957,6 +982,62 @@ namespace FarAwayHome.Gameplay
                     f.Panel(lamps,new Vector3(-11,3.32f,z),new Vector3(.32f,.08f,2.4f));
                 }
             }
+            if (phase is Phase.Guards or Phase.Bots or Phase.Mech or Phase.Market)
+            {
+                for(int z=-22;z<=22;z+=11)
+                {
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        float x=side<0 ? -6f : 7f;
+                        float length=side<0 ? 2.4f : 2f;
+                        float height=side<0 ? 2f : 2.6f;
+                        float width=side<0 ? 4f : 5f;
+                        float center=side<0 ? z : z+3;
+                        var crate=new Vector3(x,height*.5f,center);
+                        for(int end=-1;end<=1;end+=2)
+                        {
+                            float face=center+end*(length*.5f+.045f);
+                            f.Panel(steel,new Vector3(x,height*.5f,face),new Vector3(width-.26f,height-.24f,.1f));
+                            for(int rib=-3;rib<=3;rib++)
+                                f.Panel(dark,new Vector3(x+rib*width*.13f,height*.5f,face+end*.07f),
+                                    new Vector3(.075f,height-.35f,.08f));
+                            f.Panel(enamel,new Vector3(x,height-.35f,face+end*.125f),new Vector3(width-.35f,.18f,.035f));
+                            f.Panel(amber,new Vector3(x+side*width*.36f,.25f,face+end*.125f),new Vector3(.24f,.09f,.04f));
+                        }
+                        for(int edge=-1;edge<=1;edge+=2)
+                        {
+                            f.Panel(trim,crate+Vector3.right*edge*(width*.5f+.035f),new Vector3(.1f,height,.16f));
+                            f.Panel(dark,crate+Vector3.up*edge*(height*.5f+.025f),new Vector3(width+.1f,.08f,length+.12f));
+                            f.Panel(enamel,crate+Vector3.right*edge*(width*.5f+.062f)+Vector3.up*(height*.5f-.35f),
+                                new Vector3(.07f,.18f,length+.12f));
+                        }
+                    }
+                }
+            }
+            if (shop)
+            {
+                for (int z=-14;z<17;z+=9)
+                {
+                    for(int i=0;i<5;i++)
+                    {
+                        var pos=new Vector3(-11.5f+i*.71f,1.31f,z-.55f);
+                        f.Tube(dark,pos,pos+Vector3.up*(.28f+i*.08f),.31f);
+                        f.Tube(trim,pos+Vector3.up*.21f,pos+Vector3.up*.25f,.34f);
+                        f.Tube(cyan,pos+Vector3.up*.25f,pos+Vector3.up*.28f,.29f);
+                    }
+                    for(int j=0;j<5;j++)
+                    {
+                        f.Panel(dark,new Vector3(10.77f,.39f+j*.52f,z),new Vector3(.12f,.44f,1.58f));
+                        f.Panel(trim,new Vector3(10.68f,.39f+j*.52f,z),new Vector3(.09f,.08f,.58f));
+                    }
+                }
+                f.Panel(steel,new Vector3(0,1.1f,19),new Vector3(5.1f,.09f,1.6f));
+                f.Panel(enamel,new Vector3(0,.71f,18.22f),new Vector3(4.85f,.48f,.05f));
+                f.Panel(cyan,new Vector3(0,.94f,18.18f),new Vector3(4.65f,.025f,.03f));
+                for(int i=-2;i<=2;i++)
+                    f.Panel(dark,new Vector3(i*.94f,.7f,18.16f),new Vector3(.07f,.48f,.08f));
+                SurfaceLight(new Vector3(0,2.9f,18),new Color(.83f,.92f,1),5f,5f);
+            }
             f.Finish("Colony service spine");
         }
 
@@ -1142,7 +1223,7 @@ namespace FarAwayHome.Gameplay
                 foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     skin.updateWhenOffscreen = true;
             }
-            if (checkpoint.giftReceived)
+            if (checkpoint.giftReceived || checkpoint.phase==Phase.Market)
             {
                 EquipAlly(kai);
                 EquipAlly(max);
@@ -1189,8 +1270,22 @@ namespace FarAwayHome.Gameplay
             grip.localPosition = new Vector3(.02f,-.04f,.08f);
             var scale = hand.lossyScale;
             grip.localScale = new Vector3(1f/Mathf.Max(.001f,Mathf.Abs(scale.x)),1f/Mathf.Max(.001f,Mathf.Abs(scale.y)),1f/Mathf.Max(.001f,Mathf.Abs(scale.z)));
-            FAHArmoryPresentation.Build(grip, "Hellraizer");
+            FAHArmoryPresentation.Build(grip, checkpoint.giftReceived ? "Hellraizer" : "Blaster");
             if (ally==rescue) rescueGrip=grip;
+            else if (IsCombat(checkpoint.phase))
+            {
+                var previous=ally.GetComponent<PenalColonyActor>();
+                if (previous) previous.enabled=false;
+                var motion=InvasionCombatMotion.Attach(ally.gameObject,rig.transform);
+                if (previous && (!motion || !motion.HasRig)) previous.enabled=true;
+                var rifle=grip.gameObject.AddComponent<AudioSource>();
+                rifle.spatialBlend=1f;
+                rifle.minDistance=2f;
+                rifle.maxDistance=23f;
+                rifle.playOnAwake=false;
+                rifle.clip=FAHArmoryPresentation.CombatReport(false);
+                squad.Add(new SquadMember { actor=ally, grip=grip, motion=motion, rifle=rifle });
+            }
         }
 
         readonly Dictionary<Material,Material> lunarArmor=new();
@@ -1343,7 +1438,12 @@ namespace FarAwayHome.Gameplay
             if (duel != null && !breachPending && !modal && !FieldTerminal.CapturesInput && Time.timeScale>0f)
             {
                 TickDuel();
-                if (duel != null && duel.mounted) return;
+                if (duel != null && duel.mounted)
+                {
+                    if (rescue && !naomiDown) UpdateRescue();
+                    UpdateSquad(true);
+                    return;
+                }
             }
             UpdateLunarLife();
             if (OnLunarSurface(player)) UpdateSurfaceDoors();
@@ -1403,14 +1503,33 @@ namespace FarAwayHome.Gameplay
                 }
                 else if (local.sqrMagnitude > 85f*85f)
                     session.MoveMoonPlayer(LunarOrigin + new Vector3(0,.1f,-21), Quaternion.identity);
-                Follow(kai, 1.8f); Follow(max, -1.8f);
-                if (checkpoint.phase != Phase.Training && Time.time >= allyShotAt)
+                UpdateSquad(false);
+            }
+        }
+
+        void UpdateSquad(bool mounted)
+        {
+            if (mounted)
+            {
+                // Keep the escorts beside the freight lanes instead of chasing a moving hull.
+                foreach (var member in squad)
                 {
-                    allyShotAt = Time.time + 1.4f;
-                    SupportFire(kai);
-                    SupportFire(max);
+                    if (!member.actor) continue;
+                    var target=member.target && member.target.Alive ? member.target : breacher;
+                    if (!target) continue;
+                    var facing=Vector3.ProjectOnPlane(target.AimPoint-member.actor.position,Vector3.up);
+                    if (facing.sqrMagnitude>.001f)
+                        member.actor.rotation=Quaternion.RotateTowards(member.actor.rotation,Quaternion.LookRotation(facing),Time.deltaTime*220f);
                 }
             }
+            else
+            {
+                Follow(kai,1.8f);
+                Follow(max,-1.8f);
+            }
+            if (checkpoint.phase==Phase.Training || Time.time<allyShotAt) return;
+            allyShotAt=Time.time+1.4f;
+            foreach (var member in squad) SupportFire(member);
         }
 
         // Boarding must never soft-lock: standing near the craft and pressing E or X is enough,
@@ -1435,18 +1554,21 @@ namespace FarAwayHome.Gameplay
             // Maintain a stable position while the player turns or jumps. Only move toward
             // a grounded, unobstructed target; avoid walking through counters and walls.
             Vector3 offset = Vector3.ProjectOnPlane(player.transform.position - ally.position, Vector3.up);
-            if (offset.sqrMagnitude < 3.5f * 3.5f)
+            var other = ally == kai ? max : kai;
+            bool crowded=offset.sqrMagnitude<2.15f*2.15f ||
+                (other && (other.position-ally.position).sqrMagnitude<1.6f*1.6f);
+            if (!crowded && offset.sqrMagnitude < 3.5f * 3.5f)
             {
                 if (ally.TryGetComponent<PenalColonyActor>(out var idle)) idle.SetLocomotion(0f);
                 return;
             }
             // Follow the direction of travel, independent of camera yaw. Try short detours
             // around stalls and keep both companions on their own side of the path.
-            var other = ally == kai ? max : kai;
             var previous = ally.position;
-            Vector3 direction = offset.normalized;
+            Vector3 direction = offset.sqrMagnitude>.001f ? offset.normalized : player.transform.forward;
             Vector3 lateral = Vector3.Cross(Vector3.up, direction);
-            Vector3 goal = offset - direction * 2.5f + lateral * side;
+            Vector3 goal = offset - direction * 2.8f + lateral * side;
+            if (crowded) goal=-direction*2.4f+lateral*side;
             if (other && (other.position - previous).sqrMagnitude < 1.5f)
                 goal += lateral * side;
             float stride = Mathf.Min(goal.magnitude, (offset.magnitude > 9 ? 8f : 3.8f) * Time.deltaTime);
@@ -1454,6 +1576,9 @@ namespace FarAwayHome.Gameplay
             {
                 float angle = ((i+1)/2) * 42f * (i%2 == 0 ? -1 : 1) * Mathf.Sign(side);
                 Vector3 next = previous + Quaternion.AngleAxis(angle, Vector3.up) * goal.normalized * stride;
+                if (other && (other.position-next).sqrMagnitude<(other.position-previous).sqrMagnitude &&
+                    (other.position-next).sqrMagnitude<2.56f) continue;
+                if (rescue && (rescue.position-next).sqrMagnitude<2.25f) continue;
                 if (!CityStreet.LocalGround(ally, next, .4f, .8f, out var grounded) || !CityStreet.ClearBody(ally, grounded)) continue;
                 ally.position = grounded;
                 break;
@@ -1461,20 +1586,39 @@ namespace FarAwayHome.Gameplay
             Vector3 step = Vector3.ProjectOnPlane(ally.position - previous, Vector3.up);
             if (ally.TryGetComponent<PenalColonyActor>(out var motion))
                 motion.SetLocomotion(step.magnitude / Mathf.Max(.0001f, Time.deltaTime));
+            var member=squad.Find(s=>s.actor==ally);
+            if (member!=null && member.motion && step.sqrMagnitude>.00001f)
+            {
+                var local=ally.InverseTransformDirection(step);
+                member.motion.Step(Mathf.Abs(local.x)>Mathf.Abs(local.z) ?
+                    (local.x>0 ? InvasionCombatMotion.Pose.Right : InvasionCombatMotion.Pose.Left) :
+                    (local.z>0 ? InvasionCombatMotion.Pose.Walk : InvasionCombatMotion.Pose.Back));
+            }
+            if (member!=null && member.target && member.target.Alive)
+                step=Vector3.ProjectOnPlane(member.target.AimPoint-ally.position,Vector3.up);
             if (step.sqrMagnitude > .00001f)
                 ally.rotation = Quaternion.RotateTowards(ally.rotation, Quaternion.LookRotation(step), 360f * Time.deltaTime);
         }
 
-        void SupportFire(Transform ally)
+        void SupportFire(SquadMember member)
         {
+            var ally=member.actor;
             if (!ally || player.IsDead || !IsCombat(checkpoint.phase)) return;
-            Vector3 start = ally.position + Vector3.up * 1.3f;
-            foreach (var target in hostiles.ToArray())
+            member.target=null;
+            Vector3 start = member.grip.position+member.grip.forward*.53f;
+            foreach (var target in hostiles)
             {
-                if (!target || !target.Alive) continue;
+                if (!target || !target.Alive || target.Shielded) continue;
                 Vector3 delta = target.AimPoint - start;
+                var pilot=player.transform.position+Vector3.up*1.3f;
+                float fraction=Mathf.Clamp01(Vector3.Dot(pilot-start,delta)/Mathf.Max(.01f,delta.sqrMagnitude));
+                if ((pilot-start-delta*fraction).sqrMagnitude<.81f) continue;
                 if (delta.magnitude > 19f || !HellraizerPulse.FirstHit(start, delta.normalized, delta.magnitude + .3f,
                     ally.gameObject, out var hit) || hit.collider.GetComponentInParent<MoonHostile>() != target) continue;
+                member.target=target;
+                if (Vector3.Dot(ally.forward,Vector3.ProjectOnPlane(delta,Vector3.up).normalized)<.8f) break;
+                if (member.motion) member.motion.Fire();
+                if (member.rifle.clip) member.rifle.PlayOneShot(member.rifle.clip,.38f);
                 HellraizerPulse.DrawArc(start, hit.point);
                 target.Hit(checkpoint.giftReceived ? 13f : 7f, player.gameObject);
                 break;
@@ -1658,6 +1802,7 @@ namespace FarAwayHome.Gameplay
             rescueAim=null;
             rescueRifle=null;
             rescue = null; naomiDown = false;
+            squad.Clear();
             hostiles.Clear();
             surfaceDoors.Clear();
             marketGate = raidGate=raidPanel=null;
@@ -1765,10 +1910,37 @@ namespace FarAwayHome.Gameplay
             }
             else if (phase is Phase.Guards or Phase.Bots or Phase.Mech)
             {
+                var fittings=new Fittings(this,Vector3.zero);
+                var painted=MakeMaterial("Freight · enamel",new Color(.31f,.39f,.42f));
+                var cast=Resources.Load<PenalColonyCast>("PenalColonyCast");
+                if (cast) ApplySurface(painted,cast.SteelAlbedo,cast.SteelNormal,2f);
+                for (int z=-22;z<=22;z+=11)
+                {
+                    for (int side=-1;side<=1;side+=2)
+                    {
+                        float x=side<0 ? -6 : 7;
+                        float depth=side<0 ? 1.2f : 1f;
+                        float half=side<0 ? 2f : 2.5f;
+                        float height=side<0 ? 2f : 2.6f;
+                        float center=z+(side<0 ? 0 : 3);
+                        var face=new Vector3(x,height*.5f,center-depth-.032f);
+                        fittings.Panel(painted,face,new Vector3(half*2-.12f,height-.16f,.06f));
+                        for (int i=-3;i<=3;i++)
+                            fittings.Panel(dark,face+new Vector3(i*half*.27f,0,-.045f),new Vector3(.085f,height-.24f,.08f));
+                        for (int i=-1;i<=1;i+=2)
+                        {
+                            fittings.Panel(steel,face+new Vector3(i*(half-.13f),0,-.07f),new Vector3(.19f,height,.15f));
+                            fittings.Panel(amber,face+new Vector3(i*(half-.27f),height*.35f,-.08f),new Vector3(.11f,.22f,.075f));
+                        }
+                        fittings.Panel(dark,face+new Vector3(0,-height*.35f,-.095f),new Vector3(half*1.94f,.16f,.12f));
+                        fittings.Panel(cyan,face+new Vector3(0,-height*.35f,-.16f),new Vector3(.46f,.036f,.02f));
+                        fittings.Panel(steel,new Vector3(x,height+.05f,center),new Vector3(half*2,.1f,depth*2));
+                        fittings.Panel(steel,new Vector3(x-side*half,height*.5f,center),new Vector3(.07f,height-.16f,depth*1.9f));
+                    }
+                }
+                fittings.Finish("Freight armor and tie-downs");
                 for (int z = -18; z < 20; z += 9)
                 {
-                    if (cargo) DisplayModel(cargo,"Freight cargo",new Vector3(-6,2,z),1.2f);
-                    if (cargo) DisplayModel(cargo,"Freight cargo",new Vector3(7,2.6f,z+3),1f);
                     Block("Drone charging station",new Vector3(13,1.4f,z),new Vector3(2.4f,2.8f,1.5f),steel);
                 }
                 if (computer) DisplayModel(computer,"Freight gate controls",new Vector3(3,0,22),1.3f);
@@ -2067,8 +2239,10 @@ namespace FarAwayHome.Gameplay
         {
             if (entering || !Alive || training || !player || player.IsDead || MoonMission.CapturesInput || FieldTerminal.CapturesInput) return;
             if (mission && mission.HandlesMechCombat(this)) return;
-            var defender = mission.RescueTarget(AimPoint,gameObject);
-            Vector3 target = defender ? defender.position + Vector3.up*1.25f : player.PlayerCamera.transform.position;
+            bool walkerTarget = mission.TargetWalker(out var hull);
+            var defender = walkerTarget ? null : mission.RescueTarget(AimPoint,gameObject);
+            Vector3 target = walkerTarget ? hull.position + Vector3.up*1.65f :
+                defender ? defender.position + Vector3.up*1.25f : player.PlayerCamera.transform.position;
             Vector3 delta = target - AimPoint;
             Vector3 flat = Vector3.ProjectOnPlane(delta, Vector3.up);
             float speed = 0f;
@@ -2150,7 +2324,7 @@ namespace FarAwayHome.Gameplay
                 if (delta.magnitude>30) return;
                 contact=HellraizerPulse.FirstHit(AimPoint,delta.normalized,delta.magnitude+.3f,gameObject,out hit);
             }
-            if (!defender && (!contact || !hit.collider.transform.IsChildOf(player.transform))) return;
+            if (!defender && (!contact || !hit.collider.transform.IsChildOf(walkerTarget ? hull : player.transform))) return;
             nextShot = Time.time + (Heavy ? 4.5f : 1.8f);
             if (Soldier)
             {
@@ -2162,6 +2336,11 @@ namespace FarAwayHome.Gameplay
             if (Heavy) exposedUntil = Time.time + 2.5f;
             HellraizerPulse.DrawArc(AimPoint, defender ? target : hit.point);
             if (defender) { mission.HitNaomi(Heavy ? 14 : 5); return; }
+            if (walkerTarget)
+            {
+                mission.HitWalkerFromEscort(hit.point);
+                return;
+            }
             player.GetComponent<Health>().TakeDamage(Heavy ? 18f : 8f, gameObject);
         }
     }

@@ -16,6 +16,8 @@ namespace FarAwayHome.Gameplay
         Transform interaction;
         string displayName;
         bool merchant, advisor, restoreAttempted;
+        bool callingNaomi;
+        float callDeadline;
         int nextAdvice;
         AudioSource voice;
         readonly List<PlayerInputHandler.ContextInteraction> options = new();
@@ -55,10 +57,15 @@ namespace FarAwayHome.Gameplay
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
             if (!model.TryGetComponent<HomeUmaCompanion>(out var appearance))
                 appearance=model.AddComponent<HomeUmaCompanion>();
+            appearance.enabled = true;
             appearance.Configure(settings,cast ? cast.CarrierIdle : null,false,hideUntilReady:true);
+            appearance.UseNaomiWardrobe();
+            if (!model.TryGetComponent<CompanionAudioLipSync>(out var lip))
+                lip = model.AddComponent<CompanionAudioLipSync>();
+            lip.enabled = true;
             appearance.Queue(new HomeCompanionDesign
             {
-                Name="Naomi", UmaSkin=6, UmaHair=1, UmaFace=2, HairColor=0,
+                Name="Naomi", UmaSkin=3, UmaHair=1, UmaFace=2, HairColor=0,
                 Outfit=0, Height=.98f, Build=1.04f, ShapeVersion=1
             },null);
             return appearance;
@@ -77,6 +84,11 @@ namespace FarAwayHome.Gameplay
             var name = "Carrier crew · " + person;
             var previous = owner.Find(name);
             var contact = previous ? previous.GetComponent<CarrierCrewContact>() : null;
+            if (!contact && person == "Naomi")
+            {
+                contact = FindNaomiPost(player);
+                if (contact) contact.transform.SetParent(owner, true);
+            }
             if (!contact)
             {
                 var group = new GameObject(name);
@@ -240,10 +252,116 @@ namespace FarAwayHome.Gameplay
             });
         }
 
-        bool Available() => !Following || (follower.transform.position - transform.position).sqrMagnitude < 900f;
+        static CarrierCrewContact FindNaomiPost(PlayerCharacterController player) =>
+            FindObjectsByType<CarrierCrewContact>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(c => c.traveler == player && c.displayName == "Naomi");
+
+        internal static bool CallNaomi(FreeRoamSession session, out string message)
+        {
+            message = "Naomi is unavailable during the mission.";
+            if (!session || !session.Player || !FreeRoamSession.MissionThreeComplete || session.MoonMission)
+                return false;
+            var player = session.Player;
+            var contact = FindNaomiPost(player);
+            var ally = CompanionBedSleep.ActiveResidents.FirstOrDefault(a => a && a.CompanionName == "Naomi");
+            if (ally && (ally.IsSeparated || ally.VehicleSeated))
+            {
+                message = "Naomi is unavailable right now.";
+                return false;
+            }
+            if (!ally && !CompanionRecruitmentRules.HasCapacity(out message)) return false;
+            if (!FindArrival(player, ally ? ally.transform : contact ? contact.transform : null, out var point))
+            {
+                message = "Move to a clear spot and call Naomi again.";
+                return false;
+            }
+            if (ally)
+            {
+                message = "Naomi cannot move right now.";
+                if (!ally.TryGetComponent<MainHubFemaleSoldierCompanion>(out var actor)) return false;
+                actor.ArriveWithPlayer(point, Quaternion.LookRotation(Vector3.ProjectOnPlane(
+                    player.transform.position - point, Vector3.up)));
+                if (contact) contact.gameObject.SetActive(true);
+                ally.SelectForCommands();
+                message = "Naomi is here.";
+                return true;
+            }
+            if (!contact)
+            {
+                var settings = Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options");
+                var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
+                message = "Naomi's equipment is unavailable.";
+                if (!settings || !settings.FemaleModel || !cast) return false;
+                Board(session.transform, session.transform, player, cast, settings.FemaleModel, "Naomi",
+                    session.transform.InverseTransformPoint(point), 0);
+                contact = FindNaomiPost(player);
+            }
+            if (!contact || !contact.recruitable.gameObject.activeSelf)
+            {
+                message = "Naomi is unavailable right now.";
+                return false;
+            }
+            contact.callingNaomi = true;
+            contact.callDeadline = Time.unscaledTime + 30f;
+            contact.gameObject.SetActive(true);
+            message = "Calling Naomi…";
+            return true;
+        }
+
+        static bool FindArrival(PlayerCharacterController player, Transform ignore, out Vector3 point)
+        {
+            var origin = player.transform.position;
+            var forward = Vector3.ProjectOnPlane(player.transform.forward, Vector3.up).normalized;
+            for (int i = 0; i < 8; i++)
+            {
+                var offset = Quaternion.AngleAxis(45f * i, Vector3.up) * forward * 1.65f;
+                if (!Physics.Raycast(origin + offset + Vector3.up, Vector3.down, out var floor, 2.4f,
+                    ~0, QueryTriggerInteraction.Ignore) || floor.normal.y < .74f) continue;
+                if (Physics.Linecast(origin + Vector3.up, floor.point + Vector3.up, ~0,
+                    QueryTriggerInteraction.Ignore)) continue;
+                if (Physics.OverlapCapsule(floor.point + Vector3.up * .37f, floor.point + Vector3.up * 1.52f,
+                    .32f, ~0, QueryTriggerInteraction.Ignore).Any(c => !ignore || !c.transform.IsChildOf(ignore)))
+                    continue;
+                point = floor.point + Vector3.up * .03f;
+                return true;
+            }
+            point = default;
+            return false;
+        }
+
+        bool Available() => !callingNaomi && (!Following || (follower.transform.position - transform.position).sqrMagnitude < 900f);
 
         void Update()
         {
+            if (callingNaomi)
+            {
+                if (!traveler || traveler.IsDead || Time.unscaledTime >= callDeadline)
+                {
+                    callingNaomi = false;
+                    FindAnyObjectByType<FreeRoamSession>()?.Notify("Naomi couldn't reach you. Try again.");
+                    return;
+                }
+                if (recruitable.GetComponentInChildren<HomeUmaCompanion>() is not { Ready:true } ||
+                    !TryPrepareRecruit()) return;
+                callingNaomi = false;
+                restoreAttempted = true;
+                if (FindArrival(traveler, transform, out var point))
+                {
+                    follower = recruitable.RestoreCarrierRecruit();
+                    if (follower && follower.TryGetComponent<MainHubFemaleSoldierCompanion>(out var actor))
+                    {
+                        actor.ArriveWithPlayer(point, Quaternion.LookRotation(Vector3.ProjectOnPlane(
+                            traveler.transform.position - point, Vector3.up)));
+                        follower.SelectForCommands();
+                        FreeRoamSession.Progress.naomiCrew = true;
+                        SaveRecruit();
+                        FindAnyObjectByType<FreeRoamSession>()?.Notify("Naomi is here.");
+                        return;
+                    }
+                }
+                FindAnyObjectByType<FreeRoamSession>()?.Notify("Naomi couldn't reach you. Try again.");
+                return;
+            }
             Vector3 position = Following ? follower.transform.position : transform.position;
             interaction.position = position + Vector3.up * 1.3f;
             var economy = FreeRoamEconomy.Instance;
@@ -265,8 +383,11 @@ namespace FarAwayHome.Gameplay
             if (recruitable.HomeTemplate && recruitable.CompanionController) return true;
             var template = CompanionBedSleep.ActiveResidents.FirstOrDefault(x => x && x.isActiveAndEnabled &&
                 x.GetComponent<MainHubFemaleSoldierCompanion>() && x.GetComponentInChildren<Animator>()?.runtimeAnimatorController);
+            if (!template && displayName == "Naomi")
+                template = FindObjectsByType<CompanionBedSleep>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(x => x.GetComponentInChildren<Animator>(true)?.runtimeAnimatorController);
             if (!template) return false;
-            var controller = template.GetComponentInChildren<Animator>().runtimeAnimatorController;
+            var controller = template.GetComponentInChildren<Animator>(true).runtimeAnimatorController;
             recruitable.HomeTemplate = template;
             recruitable.CompanionController = controller;
             return true;
@@ -288,15 +409,21 @@ namespace FarAwayHome.Gameplay
             }
             follower = restoring ? recruitable.RestoreCarrierRecruit() : recruitable.Recruit();
             if (!follower) return;
-            var economy = FreeRoamEconomy.Instance;
-            if (economy && !restoring)
+            if (FreeRoamEconomy.Instance && !restoring)
             {
-                var joined = economy.Data.carrierRecruits ??= new();
-                if (!joined.Contains(displayName)) joined.Add(displayName);
-                economy.Commit();
+                SaveRecruit();
                 follower.SelectForCommands();
                 Say("I'm with you, Maximus.", "Join");
             }
+        }
+
+        void SaveRecruit()
+        {
+            var economy = FreeRoamEconomy.Instance;
+            if (!economy) return;
+            var joined = economy.Data.carrierRecruits ??= new();
+            if (!joined.Contains(displayName)) joined.Add(displayName);
+            economy.Commit();
         }
 
         void RestorePost()

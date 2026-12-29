@@ -24,6 +24,12 @@ namespace FarAwayHome.Gameplay
             internal MainHubPlayerShield shield;
             internal bool shieldHud;
             internal AudioSource audio, enemyAudio;
+            internal AudioSource drive, warningAudio;
+            internal AudioClip lockCue, ventCue;
+            internal Light muzzleLight, coreLight;
+            internal float hitUntil, shieldUntil, ventUntil;
+            internal bool landedHit;
+            internal Material armorFinish;
             internal AudioClip cannon, repeater, stride, impact;
             internal Vector3 cameraOffset, velocity, target, attackOrigin, cameraVelocity;
             internal Quaternion cameraRotation;
@@ -36,11 +42,26 @@ namespace FarAwayHome.Gameplay
             internal Transform[] rockets = new Transform[3];
             internal float rocketAge;
             internal Transform rocketTarget;
+            internal float retryHeld;
+            internal readonly RaycastHit[] cameraHits = new RaycastHit[24];
         }
 
         FreightDuel duel;
         internal bool HandlesMechCombat(MoonHostile target) => duel != null && target == breacher;
         public static bool PilotingMech => current && current.duel != null && current.duel.mounted;
+
+        internal bool TargetWalker(out Transform hull)
+        {
+            hull=duel != null && duel.mounted ? duel.walker : null;
+            return hull;
+        }
+
+        internal void HitWalkerFromEscort(Vector3 point)
+        {
+            if (duel == null || !duel.mounted) return;
+            FAHProceduralCombatFX.EmitSparks(point,Vector3.up,Color.yellow,9,4f);
+            DamageArmor(7f);
+        }
 
         void PrepareDuel()
         {
@@ -57,6 +78,15 @@ namespace FarAwayHome.Gameplay
             d.impact = Resources.Load<AudioClip>("FAHSoundFX/impact");
             d.audio = MechAudio(d.walker);
             d.enemyAudio = MechAudio(breacher.transform);
+            d.drive=MechAudio(d.walker);
+            d.drive.clip=Resources.Load<AudioClip>("FAHSoundFX/engine");
+            d.drive.loop=true;
+            d.drive.spatialBlend=.25f;
+            d.drive.volume=0;
+            d.warningAudio=MechAudio(d.walker);
+            d.warningAudio.spatialBlend=0;
+            d.lockCue=Resources.Load<AudioClip>("FAHSoundFX/menu");
+            d.ventCue=Resources.Load<AudioClip>("FAHSoundFX/close");
             d.armor = 360f;
             d.fuel = 100f;
             d.phase = 1;
@@ -100,6 +130,9 @@ namespace FarAwayHome.Gameplay
                 d.shield.ShowStatusHUD=false;
             }
             d.mounted=true;
+            subtitleUntil=0;
+            StopNarration();
+            if (d.drive.clip) d.drive.Play();
             player.enabled=d.guns.enabled=d.motor.enabled=false;
             input.SetMountedControl(this,GameplayControlContext.GroundVehicle);
             player.CharacterVelocity=Vector3.zero;
@@ -107,7 +140,7 @@ namespace FarAwayHome.Gameplay
             d.nextAttack=Time.time+1.6f;
             d.exposedUntil=Time.time+2f;
             d.yaw=d.walker.eulerAngles.y;
-            d.pitch=-3f;
+            d.pitch=Quaternion.LookRotation(d.core.position-d.walker.position-Vector3.up*2.65f).eulerAngles.x;
             d.walker.gameObject.SetActive(true);
             SetWalkerView(false);
             d.warning="Target the illuminated core";
@@ -146,6 +179,8 @@ namespace FarAwayHome.Gameplay
             player.ResetEarthGrounding();
             if (d.audio) d.audio.Stop();
             if (d.enemyAudio) d.enemyAudio.Stop();
+            if (d.drive) d.drive.Stop();
+            if (d.warningAudio) d.warningAudio.Stop();
         }
 
         void TickDuel()
@@ -162,7 +197,9 @@ namespace FarAwayHome.Gameplay
                     BoardWalker();
                 return;
             }
-            if (keys?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
+            d.retryHeld = keys?.escapeKey.isPressed==true || pad?.buttonEast.isPressed==true ?
+                d.retryHeld+Time.unscaledDeltaTime : 0f;
+            if (d.retryHeld >= 1.1f)
             {
                 RetryDuel();
                 return;
@@ -172,11 +209,15 @@ namespace FarAwayHome.Gameplay
             float dt=Mathf.Min(.06f,Time.deltaTime);
             var look=input.GetLookInput();
             d.yaw+=look.x;
-            d.pitch=Mathf.Clamp(d.pitch-look.y,-42f,33f);
+            d.pitch=Mathf.Clamp(d.pitch-look.y,-24f,33f);
             var move=input.GetMoveInput();
             bool boost=input.GetSprintInputHeld() || pad?.leftStickButton.isPressed==true;
             bool hop=input.GetJumpInputDown() || pad?.buttonSouth.wasPressedThisFrame==true;
             MoveWalker(move,boost,hop,dt);
+            float gain=narration!=null ? .55f : 1f;
+            d.drive.volume=Mathf.MoveTowards(d.drive.volume,gain*(d.boosted ? .32f : .07f+.012f*d.velocity.magnitude),dt*.9f);
+            d.drive.pitch=Mathf.MoveTowards(d.drive.pitch,d.boosted ? 1.45f : .68f+.045f*d.velocity.magnitude,dt*1.8f);
+            d.audio.volume=d.enemyAudio.volume=gain;
             UpdateMechCamera(false);
             if (input.GetFireInputHeld() || pad?.rightTrigger.isPressed==true) FireRepeater();
             if (duel==null) return;
@@ -247,6 +288,9 @@ namespace FarAwayHome.Gameplay
         bool CanOccupy(Vector3 local,float radius,bool enemy=false)
         {
             var point=LunarOrigin+local;
+            var opposite=enemy ? duel.walker : breacher.transform;
+            if (Vector3.ProjectOnPlane(point-opposite.position,Vector3.up).sqrMagnitude<3.6f*3.6f)
+                return false;
             int count=Physics.OverlapCapsuleNonAlloc(point+Vector3.up*1.25f,point+Vector3.up*2.65f,
                 radius,mechObstacles,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             for (int i=0;i<count;i++)

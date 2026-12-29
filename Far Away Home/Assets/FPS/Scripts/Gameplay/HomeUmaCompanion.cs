@@ -36,6 +36,29 @@ namespace FarAwayHome.Gameplay
         Color m_DefaultSkin;
         bool m_ReadSkin;
         HomeCompanionDesign m_Design;
+        bool m_Naomi;
+        internal bool IsNaomi => m_Naomi;
+
+        internal void UseNaomiWardrobe()
+        {
+            if (m_Naomi) return;
+            m_Naomi = true;
+            m_Avatar.OnCharacterBegun += DressNaomi;
+        }
+
+        static void DressNaomi(UMAData data)
+        {
+            void Apply(int tile, string finish)
+            {
+                var slot = data.umaRecipe.GetSlot("UMA30_Body_UDIM" + tile + "_slot");
+                var overlay = Resources.Load<OverlayDataAsset>("Naomi/Naomi" + finish);
+                if (slot != null && overlay && !slot.hasOverlay(overlay.overlayName))
+                    slot.AddOverlay(new OverlayData(overlay));
+            }
+            Apply(1001, "Makeup");
+            Apply(1002, "Jacket");
+            Apply(1004, "Trousers");
+        }
         Material m_Hologram;
         SkinnedMeshRenderer[] m_Shown;
         Material[][] m_OriginalMaterials;
@@ -97,6 +120,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (m_Naomi && m_Avatar) m_Avatar.OnCharacterBegun -= DressNaomi;
             if (m_CoveredTops != null)
                 foreach (var recipe in m_CoveredTops) if (recipe) Destroy(recipe);
         }
@@ -281,7 +305,12 @@ namespace FarAwayHome.Gameplay
             m_Avatar.ClearSlot("Legs");
             m_Avatar.ClearSlot("Feet");
             m_Avatar.ClearSlot("Hair");
-            if (!m_CarrierShower)
+            if (m_Naomi)
+            {
+                m_Avatar.ClearSlot("TopUnderlayer");
+                m_Avatar.ClearSlot("BottomUnderlayer");
+            }
+            else if (!m_CarrierShower)
             {
                 m_Avatar.SetSlot(CoveredTop(outfit, m_Design.Outfit));
                 m_Avatar.SetSlot(outfit.Bottom);
@@ -392,6 +421,20 @@ namespace FarAwayHome.Gameplay
             bool hair = source.name.IndexOf("Hair", System.StringComparison.OrdinalIgnoreCase) >= 0;
             bool lashes = source.name.IndexOf("Eyelashes", System.StringComparison.OrdinalIgnoreCase) >= 0;
             surface.SetColor("_BaseColor", hair ? Color.Lerp(HairColors[m_Design.HairColor], Color.white, .2f) : Color.white);
+            if (m_Naomi)
+            {
+                bool suit = source.name.Contains("UDIM1002") || source.name.Contains("UDIM1004");
+                surface.SetFloat("_Smoothness", suit ? .57f : .26f);
+                surface.SetFloat("_Metallic", suit ? .12f : 0f);
+                if (hair || lashes)
+                {
+                    surface.SetColor("_BaseColor", new Color(.075f,.058f,.049f));
+                    surface.SetFloat("_Smoothness", .14f);
+                    surface.DisableKeyword("_EMISSION");
+                }
+                if (source.name.Contains("Fem_Eyes"))
+                    surface.SetColor("_BaseColor", new Color(.83f,.77f,.7f));
+            }
             if (hair || lashes)
             {
                 surface.SetFloat("_AlphaClip", 1f);

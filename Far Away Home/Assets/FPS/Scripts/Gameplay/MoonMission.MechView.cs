@@ -22,9 +22,34 @@ namespace FarAwayHome.Gameplay
             var d=duel;
             d.core=breacher.transform.Find("Exposed power core");
             d.core.localPosition=new Vector3(0,1.95f,1.34f);
+            d.coreLight=d.core.gameObject.AddComponent<Light>();
+            d.coreLight.range=2.2f;
+            d.coreLight.color=new Color(.1f,.83f,1f);
+            d.coreLight.intensity=0;
+            d.muzzleLight=new GameObject("Repeater discharge").AddComponent<Light>();
+            d.muzzleLight.transform.SetParent(d.walker,false);
+            d.muzzleLight.range=3.4f;
+            d.muzzleLight.color=new Color(1f,.58f,.24f);
+            d.muzzleLight.intensity=0;
+            d.armorFinish=MakeMaterial("Lunar walker · worn ceramic",new Color(.47f,.54f,.58f));
+            var surfaces=Resources.Load<PenalColonyCast>("PenalColonyCast");
+            if (surfaces) ApplySurface(d.armorFinish,surfaces.SteelAlbedo,surfaces.SteelNormal,2f);
             var frame=MakeMaterial("Lunar walker · ceramic plating",new Color(.72f,.73f,.70f));
             var rubber=MakeMaterial("Lunar walker · graphite tread",new Color(.055f,.06f,.065f));
             var thruster=MakeMaterial("Lunar walker · thrust",new Color(.15f,.7f,1f),true);
+            var enemyFinish=MakeMaterial("Security walker · oxidized red",new Color(.47f,.16f,.09f));
+            if (surfaces) ApplySurface(enemyFinish,surfaces.SteelAlbedo,surfaces.SteelNormal,2f);
+            foreach(var root in new[]{d.walker,breacher.transform})
+            {
+                foreach(var renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (renderer.transform==d.core || renderer.name=="Damageable hull") continue;
+                    var parts=renderer.sharedMaterials;
+                    for(int i=0;i<parts.Length;i++)
+                        parts[i]=root==d.walker ? d.armorFinish : enemyFinish;
+                    renderer.sharedMaterials=parts;
+                }
+            }
             var hull=d.walker.gameObject.AddComponent<BoxCollider>();
             hull.center=Vector3.up*1.77f;
             hull.size=new Vector3(2.6f,3.54f,2.1f);
@@ -41,6 +66,7 @@ namespace FarAwayHome.Gameplay
                 for (int j=-1;j<=1;j+=2)
                 {
                     Vector3 pos=new Vector3(side*.82f,.24f,j*.32f);
+                    MechPart(d.walker,"Roller spindle",pos-Vector3.right*side*.28f,new Vector3(.46f,.14f,.15f),steel);
                     var roller=MechPart(d.walker,"Traction roller",pos,new Vector3(.5f,.14f,.5f),rubber,PrimitiveType.Cylinder);
                     roller.localRotation=Quaternion.Euler(0,0,90);
                     d.rollers.Add(roller);
@@ -48,6 +74,9 @@ namespace FarAwayHome.Gameplay
                     hub.localRotation=roller.localRotation;
                     MechPart(roller,"Tread marker",new Vector3(.36f,0,0),new Vector3(.16f,1.05f,.06f),frame);
                 }
+                MechPart(d.walker,"Suspension carrier",new Vector3(side*.55f,.52f,0),new Vector3(.29f,.58f,.91f),d.armorFinish);
+                MechPart(d.walker,"Suspension brace",new Vector3(side*.55f,.95f,0),new Vector3(.17f,.52f,.35f),steel);
+                MechPart(d.walker,"Side identification",new Vector3(side*1.14f,2.55f,-.58f),new Vector3(.09f,.16f,.69f),cyan);
                 var thrusterHousing=MechPart(d.walker,"Boost nozzle",new Vector3(side*.79f,2.1f,-1.14f),
                     new Vector3(.36f,.25f,.36f),steel,PrimitiveType.Cylinder);
                 thrusterHousing.localRotation=Quaternion.Euler(90,0,0);
@@ -74,7 +103,9 @@ namespace FarAwayHome.Gameplay
                     vent.localRotation=Quaternion.Euler(90,0,0);
                 }
                 var plate=MechPart(breacher.transform,"Reactive armor",new Vector3(side*.61f,1.95f,1.41f),
-                    new Vector3(.64f,.9f,.16f),steel);
+                    new Vector3(.64f,.9f,.16f),d.armorFinish);
+                for (int j=0;j<3;j++)
+                    MechPart(plate,"Armor vent",new Vector3(0,-.3f+j*.14f,.54f),new Vector3(.72f,.06f,.12f),rubber);
                 d.shutters.Add(plate);
             }
             d.sight=new GameObject("Security mech targeting beam").AddComponent<LineRenderer>();
@@ -104,6 +135,8 @@ namespace FarAwayHome.Gameplay
                     MechPart(d.cockpit,"Indicator",new Vector3(side*(.21f+.027f*i),-.305f,.49f),new Vector3(.016f,.012f,.02f),i==0 ? amber : cyan);
             }
             MechPart(d.cockpit,"Instrument sill",new Vector3(0,-.39f,.55f),new Vector3(1.3f,.15f,.28f),dark);
+            for (int i=0;i<7;i++)
+                MechPart(d.cockpit,"Console channel",new Vector3(-.12f+.04f*i,-.308f,.55f),new Vector3(.026f,.009f,.065f),i==3 ? amber : steel);
             foreach (var r in d.cockpit.GetComponentsInChildren<Renderer>())
                 r.shadowCastingMode=ShadowCastingMode.Off;
             d.cockpit.gameObject.SetActive(false);
@@ -170,17 +203,37 @@ namespace FarAwayHome.Gameplay
             var eye=focus+rotation*Vector3.forward*1.24f;
             if (d.chase)
             {
-                var offset=rotation*new Vector3(1.65f,1.3f,-6.5f);
-                if (MechRay(focus,offset.normalized,offset.magnitude,d.walker,out var hit))
-                    offset=offset.normalized*Mathf.Max(.35f,hit.distance-.3f);
-                eye=focus+offset;
+                // Keep the boom above the shoulders even when the pilot looks up.
+                var heading=Quaternion.Euler(0,d.yaw,0);
+                var offset=heading*new Vector3(1.8f,1.65f,-6.2f);
+                float clearance=offset.magnitude;
+                int count=Physics.SphereCastNonAlloc(focus,.25f,offset.normalized,d.cameraHits,clearance,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                for(int i=0;i<count;i++)
+                {
+                    var hit=d.cameraHits[i];
+                    if (!hit.collider || hit.transform.IsChildOf(d.walker) || hit.transform.IsChildOf(player.transform)) continue;
+                    clearance=Mathf.Min(clearance,hit.distance-.12f);
+                }
+                bool blocked=clearance<(d.cockpit.gameObject.activeSelf ? 4.25f : 3.75f);
+                if (d.cockpit.gameObject.activeSelf!=blocked)
+                {
+                    d.cockpit.gameObject.SetActive(blocked);
+                    foreach(var mesh in d.walker.GetComponentsInChildren<Renderer>(true)) mesh.enabled=!blocked;
+                    immediate=true;
+                }
+                if (!blocked) eye=focus+offset.normalized*clearance;
+                if (clearance<offset.magnitude) immediate=true;
             }
             float dt=Time.deltaTime;
             d.recoil=Mathf.MoveTowards(d.recoil,0,dt*1.3f);
             d.shock=Mathf.MoveTowards(d.shock,0,dt*.7f);
             eye+=Vector3.up*(Mathf.Sin(d.gait*2)*.026f*Mathf.Clamp01(d.velocity.magnitude/4f));
             view.transform.position=immediate ? eye : Vector3.SmoothDamp(view.transform.position,eye,ref d.cameraVelocity,.065f);
-            view.transform.rotation=rotation*Quaternion.Euler(-d.recoil*4f,d.shock*Mathf.Sin(Time.time*35f)*4f,0);
+            var aim=focus+rotation*Vector3.forward*18f;
+            if (d.chase && !d.cockpit.gameObject.activeSelf)
+                rotation=Quaternion.LookRotation(aim-view.transform.position);
+            view.transform.rotation=rotation*Quaternion.Euler(-d.recoil*2f,d.shock*Mathf.Sin(Time.time*35f)*3f,0);
             view.fieldOfView=Mathf.Lerp(view.fieldOfView,d.boosted ? 80f : 69f,1f-Mathf.Exp(-dt*7f));
         }
 
@@ -209,7 +262,7 @@ namespace FarAwayHome.Gameplay
                 (Time.time<d.exposedUntil ? "CORE EXPOSED" : "ARMOR SEALED"),instruments);
             GUI.Box(new Rect(12,h-174,172,111),$"HULL   {d.armor:0} / 360\nBOOST   {d.fuel:0}%\nHEAT   {d.heat:0}%",panelStyle);
             GUI.Box(new Rect(w-198,h-174,186,111),$"{d.velocity.magnitude*3.6f:0} km/h\nMISSILES  {Mathf.Max(0,d.missileAt-Time.time):0.0}s\n{(d.overheated ? "VENTING" : "REPEATER")}",panelStyle);
-            GUI.color=warm;
+            GUI.color=Time.time<d.hitUntil ? (d.landedHit ? Color.cyan : Color.white) : warm;
             float x=w*.5f,y=h*.5f;
             for (int i=-1;i<=1;i+=2)
             {
@@ -217,6 +270,12 @@ namespace FarAwayHome.Gameplay
                 GUI.DrawTexture(new Rect(x-1,y+i*15-4,2,8),Texture2D.whiteTexture);
             }
             GUI.color=tint;
+            if (Time.time<d.shieldUntil)
+                GUI.Label(new Rect(x-110,y+22,220,32),"ARMOR DEFLECTED",label);
+            else if (Time.time<d.ventUntil)
+                GUI.Label(new Rect(x-110,y+22,220,32),"VENTING HEAT",label);
+            if (Time.unscaledTime<subtitleUntil && !string.IsNullOrEmpty(subtitle))
+                GUI.Box(new Rect(x-250,h-113,500,58),subtitle,instruments);
             if (d.strikeAt>0 || d.attackTime>Time.time)
                 GUI.Box(new Rect(x-200,90,400,38),d.warning,panelStyle);
             var target=player.PlayerCamera.WorldToViewportPoint(d.core.position);
@@ -227,8 +286,8 @@ namespace FarAwayHome.Gameplay
                 GUI.color=tint;
             }
             GUI.Label(new Rect(0,h-42,w,34),input.UsesGamepad ?
-                "RT cannon   ·   LB missiles   ·   RB strike   ·   LS boost   ·   A hop   ·   Y camera   ·   B retry" :
-                "LMB cannon   ·   Q missiles   ·   F strike   ·   Shift boost   ·   Space hop   ·   V camera   ·   Esc retry",label);
+                "RT cannon   ·   LB missiles   ·   RB strike   ·   LS boost   ·   A hop   ·   Y camera   ·   Hold B to retry" :
+                "LMB cannon   ·   Q missiles   ·   F strike   ·   Shift boost   ·   Space hop   ·   V camera   ·   Hold Esc to retry",label);
             GUI.matrix=matrix;
         }
     }

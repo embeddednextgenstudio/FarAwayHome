@@ -429,7 +429,10 @@ namespace FarAwayHome.Gameplay
                 dialogueSource = sound.AddComponent<AudioSource>();
                 dialogueSource.playOnAwake = false;
                 dialogueSource.spatialBlend = 0f;
+                dialogueSource.priority = 12;
                 dialogueSource.volume = .92f;
+                sound.AddComponent<AudioHighPassFilter>().cutoffFrequency = 145f;
+                sound.AddComponent<AudioLowPassFilter>().cutoffFrequency = 4500f;
                 if (FindAnyObjectByType<AudioManager>())
                     dialogueSource.outputAudioMixerGroup = AudioUtility.GetAudioGroup(AudioUtility.AudioGroups.HUDObjective);
             }
@@ -453,11 +456,18 @@ namespace FarAwayHome.Gameplay
                 if (clip)
                 {
                     Transform speakerActor = speaker == "KAI" ? kai : speaker == "MAXIME" ? max :
-                        speaker is "NAOMI" or "VOSS" ? dialogueActor :
+                        speaker == "NAOMI" ? (rescue ? rescue : dialogueActor) :
+                        speaker == "VOSS" ? dialogueActor :
                         speaker == "MAXIMUS" ? (returnShot ? returnCrew[2] : sceneMaximus) : null;
+                    bool radio = flyingMission || PilotingMech ||
+                        (sceneShot == SceneShot.None && !modal && speaker is "KAI" or "MAXIME");
+                    dialogueSource.GetComponent<AudioHighPassFilter>().enabled = radio;
+                    dialogueSource.GetComponent<AudioLowPassFilter>().enabled = radio;
+                    dialogueSource.volume = radio ? .98f : .92f;
                     if (speakerActor)
                     {
-                        speakingActor = speakerActor.GetComponent<CompanionAudioLipSync>();
+                        speakingActor = speaker == "NAOMI" ? speakerActor.GetComponentInChildren<CompanionAudioLipSync>() :
+                            speakerActor.GetComponent<CompanionAudioLipSync>();
                         if (!speakingActor) speakingActor = speakerActor.gameObject.AddComponent<CompanionAudioLipSync>();
                         speakingActor.NotifyVoiceStarted(dialogueSource,clip);
                     }

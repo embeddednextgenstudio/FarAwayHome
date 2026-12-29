@@ -178,7 +178,7 @@ namespace FarAwayHome.Gameplay
 
         void Open()
         {
-            if (IsActive || DriverUnavailable || FieldTerminal.CapturesInput || FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput ||
+            if (MoonMission.LunarCombatActive || IsActive || DriverUnavailable || FieldTerminal.CapturesInput || FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput ||
                 (!m_MountedCamera && (!m_Input || !m_Input.CanProcessInput() || m_Input.ActivityCapturesInput)) ||
                 Time.timeScale <= 0f || DialogueCloseUp.IsActive || CompanionBedSleep.IsRomanceActive)
                 return;

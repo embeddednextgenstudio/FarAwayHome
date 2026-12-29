@@ -165,6 +165,10 @@ namespace FarAwayHome.Gameplay
 
             void Damage(float amount)
             {
+                var start = transform.position + Vector3.up*.45f;
+                var direction = player.transform.position + Vector3.up - start;
+                if (HellraizerPulse.FirstHit(start,direction.normalized,direction.magnitude,
+                    source ? source.gameObject : null,out var hit) && !hit.transform.IsChildOf(player.transform)) return;
                 var health = player.GetComponent<Unity.FPS.Game.Health>();
                 if (health) health.TakeDamage(amount, source ? source.gameObject : null);
             }

@@ -20,6 +20,16 @@ namespace FarAwayHome.Gameplay
         float companionPreviewYaw, rebuildCompanionAt;
         string companionMenuMessage;
         bool companionRefreshPending;
+        bool CanCallNaomi => FreeRoamSession.MissionThreeComplete &&
+            FindAnyObjectByType<FreeRoamSession>() is { MoonMission: null };
+
+        void CallNaomi()
+        {
+            var session = FindAnyObjectByType<FreeRoamSession>();
+            if (!CarrierCrewContact.CallNaomi(session, out companionMenuMessage)) return;
+            SetPage(Page.Closed);
+            session.Notify(companionMenuMessage);
+        }
         CompanionBedSleep ViewedCompanion => companionIndex >= 0 && companionIndex < visibleCompanions.Count
             ? visibleCompanions[companionIndex] : null;
 
@@ -52,6 +62,11 @@ namespace FarAwayHome.Gameplay
         {
             var pad = Gamepad.current;
             var keys = Keyboard.current;
+            if (CanCallNaomi && (pad?.buttonNorth.wasPressedThisFrame == true || keys?.nKey.wasPressedThisFrame == true))
+            {
+                CallNaomi();
+                return;
+            }
             if (pad?.buttonEast.wasPressedThisFrame == true || keys?.escapeKey.wasPressedThisFrame == true)
             {
                 SetPage(Page.Hub);
@@ -131,6 +146,8 @@ namespace FarAwayHome.Gameplay
                     break;
                 }
             GUI.Label(new Rect(560, 494, 389, 69), companionMenuMessage ?? "Left / right · Companion\nUp / down · Options     A / Enter · Select", body);
+            if (CanCallNaomi && GUI.Button(new Rect(557, 573, 380, 44), "Call Naomi    ·    N / Y", button))
+                CallNaomi();
         }
 
         void RequestCompanionPreview(float delay)
