@@ -138,6 +138,7 @@ namespace FarAwayHome.Gameplay
             gold=Finish(new Color(1f,.52f,.09f),.26f);
             blue=Finish(new Color(.035f,.46f,.84f),.35f);
             BuildDunes(surface);
+            ringSource = surface;
             BuildCourse();
             BuildAudio();
             Physics.SyncTransforms();
@@ -294,6 +295,7 @@ namespace FarAwayHome.Gameplay
             track.endColor=Color.clear;
             track.emitting=false;
             BuildSandEffects();
+            BuildDesert(ringSource);
             for (int index=0;index<gatePositions.Length;index++)
             {
                 float gate=gatePositions[index];
@@ -399,8 +401,8 @@ namespace FarAwayHome.Gameplay
             texture.SetPixels(pixels);
             texture.Apply(true,true);
             material.SetTexture("_BaseMap",texture);
-            spray = MakeSpray("Sand plume",material,96,.4f);
-            grains = MakeSpray("Ejected grains",material,240,1f);
+            spray = MakeSpray("Sand plume",material,300,.4f);
+            grains = MakeSpray("Ejected grains",material,650,1f);
             var drift=MakeSpray("Windblown sand",material,105,0);
             drift.transform.SetParent(transform,false);
             var driftMain=drift.main;
@@ -476,9 +478,9 @@ namespace FarAwayHome.Gameplay
                     position = tail + board.right*(side*.16f) + board.forward*Random.Range(-.15f,.23f),
                     velocity = board.forward*(speed*Random.Range(.05f,.24f)) +
                         board.right*(side*(1f+carve*5f+impact*4f)) + board.up*(lift*Random.Range(.35f,1.3f)),
-                    startSize = fine ? Random.Range(.32f,.79f) : Random.Range(.018f,.055f),
-                    startLifetime = fine ? Random.Range(.32f,.68f) : Random.Range(.15f,.44f),
-                    startColor = fine ? new Color(.96f,.66f,.42f,.27f) : new Color(1f,.78f,.51f,.88f),
+                    startSize = fine ? Random.Range(.55f,1.6f) : Random.Range(.018f,.055f),
+                    startLifetime = fine ? Random.Range(.6f,1.3f) : Random.Range(.15f,.44f),
+                    startColor = fine ? new Color(.95f,.77f,.54f,.34f) : new Color(1f,.78f,.51f,.88f),
                     rotation = Random.Range(0f,360f)
                 };
                 (fine ? spray : grains).Emit(particle,1);
@@ -540,6 +542,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             UpdateWindSand();
+            StreamSand();
             AnimateCourse();
             if (!riding) return;
             if (!player || player.IsDead || !view || !session) { Dismount(false); return; }
@@ -682,6 +685,8 @@ namespace FarAwayHome.Gameplay
 
         void Dismount(bool complete)
         {
+            // Restore fog and hills before anything else.
+            UpdateDesertHaze(false);
             if (!riding) return;
             riding=false;
             EndRace(complete);

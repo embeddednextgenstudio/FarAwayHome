@@ -6,8 +6,8 @@ namespace FarAwayHome.Gameplay
     {
         [Header("Red Dunes · motion")]
         [SerializeField, Range(3f,15f)] float gravity = 9.81f;
-        [SerializeField, Range(.01f,.25f)] float friction = .047f;
-        [SerializeField, Range(.001f,.02f)] float airDrag = .0032f;
+        [SerializeField, Range(.01f,.25f)] float friction = .03f;
+        [SerializeField, Range(.001f,.02f)] float airDrag = .0022f;
         [SerializeField, Range(2f,20f)] float edgeGrip = 8f;
         [SerializeField, Range(2f,10f)] float ollieSpeed = 5.3f;
         [SerializeField, Range(10f,25f)] float crashSpeed = 16f;
@@ -58,9 +58,13 @@ namespace FarAwayHome.Gameplay
                 float resistance=gravity*friction/norm*(1f+slip*1.6f);
                 float drag=airDrag*speed*speed*(1f-.52f*tuckAmount);
                 float brake=Mathf.Max(0,-throttle)*5f;
-                // A short push gets a stopped rider moving, even on flat sand.
-                float push=throttle>0 && speed<4f && slope<.12f ? 3f*throttle : 0;
+                // Holding forward keeps pumping the board up to a good pace.
+                float push=throttle>0 && speed<24f ? 4f*throttle : 0;
                 speed=Mathf.Clamp(speed+dt*(-gravity*slope/norm-resistance-drag-brake+push),0,34f);
+                // Never stall on a climb: unless braking, keep enough speed to clear every rise.
+                const float cruise=10f;
+                if (brake<=0f && speed<cruise)
+                    speed=Mathf.MoveTowards(speed,cruise,dt*(8f+gravity*Mathf.Max(0f,slope)));
                 float turn=Mathf.Sin(edgeAngle*Mathf.Deg2Rad)*speed*.76f;
                 float grip=drifting ? edgeGrip*.28f : edgeGrip;
                 lateral+=dt*((turn-lateral)*grip-gravity*cross/norm);
@@ -84,7 +88,13 @@ namespace FarAwayHome.Gameplay
             else
             {
                 speed=Mathf.Max(0,speed-dt*airDrag*speed*speed);
-                spinRate=Mathf.MoveTowards(spinRate,steer*305f,dt*920f);
+                // Spin only while doing a trick, so ordinary steering can't twist the landing.
+                spinRate=Mathf.MoveTowards(spinRate,grabbing ? steer*305f : 0f,dt*920f);
+                if (!grabbing)
+                {
+                    trick=Mathf.MoveTowardsAngle(trick,Mathf.Round(trick/180f)*180f,dt*300f);
+                    flip=Mathf.MoveTowardsAngle(flip,0f,dt*300f);
+                }
                 flipRate=Mathf.MoveTowards(flipRate,grabbing ? throttle*320f : 0,dt*1000f);
                 trick+=spinRate*dt;
                 flip+=flipRate*dt;
@@ -136,7 +146,8 @@ namespace FarAwayHome.Gameplay
         {
             float yawError=Mathf.Abs(Mathf.DeltaAngle(trick,Mathf.Round(trick/180f)*180f));
             float flipError=Mathf.Abs(Mathf.DeltaAngle(flip,0));
-            if (impact>crashSpeed || (airTime>.4f && (flipError>74f || yawError>79f)))
+            // Only landing on your head after a flip is a fall. Hard or crooked landings just cost speed.
+            if (airTime>.4f && flipError>110f)
             {
                 Crash();
                 return;
@@ -146,7 +157,7 @@ namespace FarAwayHome.Gameplay
             bool perfect=impact<9f && yawError<23f && flipError<25f;
             int value=spins*125+flips*450+(grabTime>.15f ? 160 : 0);
             if (value>0) Award(perfect ? "Perfect landing" : "Landing",value+(perfect ? 125 : 0));
-            speed*=Mathf.Clamp01(1f-.009f*impact-.002f*(yawError+flipError));
+            speed*=Mathf.Clamp(1f-.004f*impact-.001f*(yawError+flipError),.75f,1f);
             compression=Mathf.Clamp01(impact/9f);
             shake=compression;
             landingImpact=impact;
