@@ -30,7 +30,7 @@ namespace FarAwayHome.Gameplay
 
         static readonly int[] DirectionJoint = { 1, 2, -1, 4, 5, -1, 7, 8, -1, 10, 11, -1, 13, 14, -1 };
         static GameObject source;
-        readonly Transform[] rig = new Transform[Joints.Length];
+        [SerializeField] Transform[] rig = new Transform[Joints.Length];
         readonly Transform[] suit = new Transform[Joints.Length];
         Renderer[] original;
         SkinnedMeshRenderer[] fitted;

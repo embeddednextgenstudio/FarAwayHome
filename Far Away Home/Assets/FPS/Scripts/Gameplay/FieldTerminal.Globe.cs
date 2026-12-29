@@ -30,7 +30,8 @@ namespace FarAwayHome.Gameplay
             new("Lake Helix", "Resort", new Vector3(-130, .65f, -18), new Vector2(46, 19)),
             new("Aurora Relay", "Surface outpost", new Vector3(-88, -12.2f, -264), new Vector2(-108, 24), true),
             new("Redstone Survey Camp", "Surface outpost", new Vector3(251, -12.3f, -111), new Vector2(127, -24), true),
-            new(AtlantisCityRuntime.CityName, "City", AtlantisCityRuntime.Arrival, new Vector2(-71, 30))
+            new(AtlantisCityRuntime.CityName, "City", AtlantisCityRuntime.Arrival, new Vector2(-71, 30)),
+            new(MarsSandboard.Destination, "Sandboarding", new Vector3(-450, 80, 200), new Vector2(-135, 8))
         };
 
         static readonly Color GlobeBackground = new(.025f, .044f, .066f, 1f);
@@ -262,7 +263,7 @@ namespace FarAwayHome.Gameplay
             }
             else
             {
-                string blocked = MarsTravelBlock();
+                string blocked = MarsTravelBlock(MarsStops[marsStop].Name == MarsSandboard.Destination);
                 if (blocked == null && GUI.Button(new Rect(612, destinationBottom + 53, 344, 40), "Travel to " + MarsStops[marsStop].Name, selected))
                     TravelToMarsStop();
                 if (GUI.Button(new Rect(612, destinationBottom + 99, 344, 39), "Inspect on district map", button))
@@ -292,21 +293,39 @@ namespace FarAwayHome.Gameplay
             ToggleGlobe();
         }
 
-        string MarsTravelBlock()
+        string MarsTravelBlock(bool sandboarding = false)
         {
             if (!Player || !Player.isActiveAndEnabled || Player.IsDead || UsingMountedView || Player.PickupSeat)
                 return "Disembark before travelling.";
             var session = FindAnyObjectByType<FreeRoamSession>();
             if (!session || session.Player != Player) return "Travel is unavailable here.";
-            if (session.OpeningInProgress) return "Complete Invasion before using planetary travel.";
+            if (!sandboarding && session.OpeningInProgress) return "Complete Invasion before using planetary travel.";
             return null;
         }
 
         void TravelToMarsStop()
         {
-            travelStatus = MarsTravelBlock();
+            TravelToMarsStop(marsStop);
+        }
+
+        void TravelToMarsStop(int index)
+        {
+            MarsStop stop = MarsStops[index];
+            travelStatus = MarsTravelBlock(stop.Name == MarsSandboard.Destination);
             if (travelStatus != null) return;
-            MarsStop stop = MarsStops[marsStop];
+            if (stop.Name == MarsSandboard.Destination)
+            {
+                if (!MarsSandboard.Visit(FindAnyObjectByType<FreeRoamSession>()))
+                {
+                    travelStatus = "Red Dunes unavailable. Check that you are on foot on Mars.";
+                    return;
+                }
+                destination = null;
+                trackIncursion = trackMission = false;
+                routePoints = null;
+                SetPage(Page.Closed);
+                return;
+            }
             bool atlantis = stop.Name == AtlantisCityRuntime.CityName;
             if (atlantis && !AtlantisCityRuntime.EnsureReady())
             {

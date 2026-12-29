@@ -196,7 +196,20 @@ namespace FarAwayHome.Gameplay
                     if(i>0 && j>0) Grid(widths.Length);
                 }
             }
+            var banks = vertices.ToArray();
             Batch("Ridge road and banks",land,true);
+            for (int side = 0; side < 2; side++)
+            {
+                var edge = new List<Vector3>();
+                int column = side == 0 ? 0 : widths.Length - 1;
+                for (int i = 0; i < path.Count; i++)
+                {
+                    if (path[i].z < 685 || path[i].x >= 2030) continue;
+                    edge.Add(banks[i * widths.Length + column]);
+                }
+                if (side == 1) edge.Reverse();
+                GuardEdge(edge);
+            }
             for(int k=32;k<path.Count-24;k+=48)
             {
                 var bank=Vector3.Cross(Vector3.up,path[k+1]-path[k-1]).normalized;
@@ -433,6 +446,26 @@ namespace FarAwayHome.Gameplay
                     if (i>0 && j>0) Grid(size+1);
                 }
             Batch("Rolling grassland",land,true);
+            // Leave the western approach open where the road joins the valley.
+            var rim = new List<Vector3>();
+            for (int side = 0; side < 4; side++)
+            {
+                for (int i = 0; i <= size; i++)
+                {
+                    if (side > 0 && i == 0) continue;
+                    float t = i * 3f - 420f;
+                    float x = side == 0 ? t : side == 1 ? 420f : side == 2 ? -t : -420f;
+                    float z = side == 0 ? -420f : side == 1 ? t : side == 2 ? 420f : -t;
+                    if (side == 3 && Mathf.Abs(z) < 258f)
+                    {
+                        GuardEdge(rim);
+                        rim.Clear();
+                        continue;
+                    }
+                    rim.Add(new Vector3(x, Surface(x,z), z));
+                }
+            }
+            GuardEdge(rim);
             var riverShader=Resources.Load<Shader>("AtlantisRiver");
             var water=new Material(riverShader ? riverShader : land.shader);
             owned.Add(water);
@@ -695,6 +728,33 @@ namespace FarAwayHome.Gameplay
             ridge.transform.localScale=new Vector3(size,size*.85f,size*.65f);
             ridge.AddComponent<MeshFilter>().sharedMesh=mesa.GetComponent<MeshFilter>().sharedMesh;
             ridge.AddComponent<MeshRenderer>().sharedMaterial=mesa.sharedMaterial;
+            ridge.AddComponent<MeshCollider>().sharedMesh=ridge.GetComponent<MeshFilter>().sharedMesh;
+        }
+
+        void GuardEdge(List<Vector3> edge)
+        {
+            if (edge.Count < 2) return;
+            var barrier = new GameObject("Desert perimeter");
+            barrier.transform.SetParent(transform, false);
+            var wall = new Mesh { name = "Desert edge collision" };
+            owned.Add(wall);
+            var points = new Vector3[edge.Count * 2];
+            var faces = new int[(edge.Count - 1) * 12];
+            for (int i = 0; i < edge.Count; i++)
+            {
+                points[i * 2] = edge[i] - Vector3.up * 30f;
+                points[i * 2 + 1] = edge[i] + Vector3.up * 350f;
+                if (i == 0) continue;
+                int a = (i - 1) * 2;
+                int f = (i - 1) * 12;
+                // Both directions must stop a flying player, including at the bends.
+                faces[f] = a; faces[f+1] = a+1; faces[f+2] = a+2;
+                faces[f+3] = a+2; faces[f+4] = a+1; faces[f+5] = a+3;
+                for (int j = 0; j < 6; j++) faces[f+6+j] = faces[f+5-j];
+            }
+            wall.vertices = points;
+            wall.triangles = faces;
+            barrier.AddComponent<MeshCollider>().sharedMesh = wall;
         }
 
         void Batch(string label,Material material,bool collision)

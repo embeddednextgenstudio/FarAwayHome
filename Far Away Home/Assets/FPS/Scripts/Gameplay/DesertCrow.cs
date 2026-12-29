@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
         const float Detect = 45f, Height = 9f, EatSeconds = 3.5f, RestSeconds = 15f;
 
         DesertRatSpawner home;
-        readonly Transform[] wings = new Transform[2], tips = new Transform[2];
+        [SerializeField] Transform[] wings = new Transform[2], tips = new Transform[2];
         Transform body;
         DesertRat prey;
         Vector3 goal, meal;
@@ -84,6 +84,19 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
+            if (!home || !body) return;
+            if (!wings[0] || !wings[1] || !tips[0] || !tips[1])
+            {
+                // Rebind a crow created before a script reload to its existing wing meshes.
+                foreach (Transform child in body)
+                {
+                    if (child.name != "Wing") continue;
+                    int index = child.localPosition.x < 0 ? 0 : 1;
+                    wings[index] = child;
+                    tips[index] = child.Find("Wing tip");
+                }
+                if (!wings[0] || !wings[1] || !tips[0] || !tips[1]) { enabled = false; return; }
+            }
             if(home.Perch && perchedUntil>0)
             {
                 if(Time.time<perchedUntil && (!home.Player || (home.Player.transform.position-transform.position).sqrMagnitude>36))

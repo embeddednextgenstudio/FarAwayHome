@@ -374,7 +374,7 @@ namespace FarAwayHome.Gameplay
             breachPending=false;
             breachLight.intensity=0;
             breacher.FinishBreach();
-            if (sceneShot != SceneShot.Breach) Say("MAXIME  The core is exposed. Hit it now!");
+            if (sceneShot != SceneShot.Breach) Say("MAXIME  Take the cargo walker. I'll cover Naomi.");
         }
 
         void BeginFreightWave(Phase phase)
@@ -406,6 +406,7 @@ namespace FarAwayHome.Gameplay
                 breacher=hostiles[hostiles.Count-1];
                 breacher.transform.localRotation=Quaternion.Euler(0,180,0);
                 breacher.BeginBreach();
+                PrepareDuel();
                 breachTime=0;
                 breachPending=true;
                 StartScene(SceneShot.Breach);
@@ -1256,6 +1257,13 @@ namespace FarAwayHome.Gameplay
 
         internal void Defeated(MoonHostile hostile)
         {
+            if (hostile == breacher && duel != null)
+            {
+                EndDuel();
+                // The escorts lose their command signal with the security walker.
+                foreach (var escort in hostiles.ToArray())
+                    if (escort && escort != hostile && escort.Alive) escort.Hit(1000f,player.gameObject);
+            }
             if (hostile.Heavy)
             {
                 blastPoint = hostile.AimPoint;
@@ -1332,11 +1340,15 @@ namespace FarAwayHome.Gameplay
                 UpdateScene();
                 return;
             }
+            if (duel != null && !breachPending && !modal && !FieldTerminal.CapturesInput && Time.timeScale>0f)
+            {
+                TickDuel();
+                if (duel != null && duel.mounted) return;
+            }
             UpdateLunarLife();
             if (OnLunarSurface(player)) UpdateSurfaceDoors();
             if (moonProjection) moonProjection.Rotate(Vector3.up, 16f * Time.deltaTime);
-            if (checkpoint.phase == Phase.Departure && !player.IsDead && input &&
-                input.Held(UnifiedControl.Interact) && input.OwnsContextInteraction(this))
+            if (BoardingRequested())
             {
                 Enter(Phase.Patrol);
                 return;
@@ -1399,6 +1411,20 @@ namespace FarAwayHome.Gameplay
                     SupportFire(max);
                 }
             }
+        }
+
+        // Boarding must never soft-lock: standing near the craft and pressing E or X is enough,
+        // even if the shared prompt system or the cursor lock is in a bad state.
+        bool BoardingRequested()
+        {
+            if (checkpoint.phase != Phase.Departure || modal || !objective || player.IsDead ||
+                FieldTerminal.CapturesInput || PhotoMode.CapturesInput || Time.timeScale <= 0f) return false;
+            if (Vector3.ProjectOnPlane(player.transform.position - objective.position, Vector3.up).magnitude > 8f)
+                return false;
+            if (Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
+            return Keyboard.current?.eKey.wasPressedThisFrame == true ||
+                Gamepad.current?.buttonWest.wasPressedThisFrame == true ||
+                input && input.Pressed(UnifiedControl.Interact);
         }
 
         void Follow(Transform ally, float side)
@@ -1616,6 +1642,7 @@ namespace FarAwayHome.Gameplay
 
         void ClearDistrict()
         {
+            EndDuel();
             EndScene();
             StopNarration();
             StopFlight();
@@ -1773,6 +1800,11 @@ namespace FarAwayHome.Gameplay
                 DrawScene();
                 return;
             }
+            if (duel != null && duel.mounted)
+            {
+                DrawDuel();
+                return;
+            }
             panelStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 20, alignment = TextAnchor.UpperLeft, wordWrap = true, padding = new RectOffset(14,14,10,10) };
             labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true, normal = { textColor = Color.white } };
             var objectiveText = checkpoint.phase switch
@@ -1801,6 +1833,7 @@ namespace FarAwayHome.Gameplay
             };
             if (flyingMission && !modal) { DrawFlightHud(); DrawFade(); return; }
             if (breachPending) objectiveText="Freight gate breach · Take cover";
+            else if (duel != null) objectiveText="Board the cargo walker · " + Mathf.CeilToInt(Vector3.Distance(player.transform.position,duel.hatch.position)) + " m";
             else if (naomiDown) objectiveText = "Revive Naomi at the freight lift";
             else if (reinforcementAt > 0) objectiveText = "Reinforcements inbound";
             else if (IsCombat(checkpoint.phase) && hostiles.Count > 0) objectiveText += "  [" + hostiles.Count + "]";
@@ -1826,7 +1859,7 @@ namespace FarAwayHome.Gameplay
             }
             if (!modal && rescue && (naomiDown || hostiles.Count>0 || reinforcementAt>0))
                 GUI.Box(new Rect(18,180,340,44),naomiDown ? "NAOMI   /   MEDICAL ASSIST" : $"NAOMI   /   Suit {rescueHealth}%",labelStyle);
-            if (!modal && checkpoint.phase is Phase.Mech or Phase.Power)
+            if (!modal && duel == null && checkpoint.phase is Phase.Mech or Phase.Power)
             {
                 var mech = hostiles.Find(target => target && target.Heavy);
                 if (mech)
@@ -1839,6 +1872,19 @@ namespace FarAwayHome.Gameplay
                 GUI.Label(new Rect(20,215,420,42),$"Naomi  /  {Vector3.Distance(player.transform.position,rescue.position):F0} m  ·  {key} to revive",labelStyle);
                 var point=player.PlayerCamera.WorldToScreenPoint(rescue.position+Vector3.up);
                 if (point.z>0) GUI.Label(new Rect(point.x-12,Screen.height-point.y-16,40,36),"✚",labelStyle);
+            }
+            if (duel != null && !modal)
+            {
+                var marker=player.PlayerCamera.WorldToScreenPoint(duel.hatch.position+Vector3.up*1.1f);
+                string key=input.UsesGamepad ? "X" : "E";
+                string label=$"[{key}]  Board freight walker";
+                if (marker.z>0 && marker.x>0 && marker.x<Screen.width)
+                    GUI.Box(ReadableGameText.Marker(marker.x, Screen.height-marker.y,250,42,Screen.width,Screen.height),label,labelStyle);
+                else
+                {
+                    var local=player.transform.InverseTransformPoint(duel.hatch.position);
+                    GUI.Label(new Rect(22,objRect.yMax+12,410,40),label+"   "+(local.x<0 ? "←" : "→"),labelStyle);
+                }
             }
             if (objective && !modal && !naomiDown && (Raid(checkpoint.phase) || !IsCombat(checkpoint.phase) || hostiles.Count == 0 || checkpoint.phase == Phase.Training))
             {
@@ -1891,7 +1937,7 @@ namespace FarAwayHome.Gameplay
         }
     }
 
-    public sealed class MoonHostile : MonoBehaviour
+    public sealed partial class MoonHostile : MonoBehaviour
     {
         MoonMission mission;
         PlayerCharacterController player;
@@ -1953,7 +1999,7 @@ namespace FarAwayHome.Gameplay
         internal void FinishBreach()
         {
             entering=false;
-            health.Invincible=false;
+            health.Invincible=mission && mission.HandlesMechCombat(this);
             exposedUntil=Time.time+3;
             nextShot=Time.time+2.7f;
         }
@@ -2020,6 +2066,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (entering || !Alive || training || !player || player.IsDead || MoonMission.CapturesInput || FieldTerminal.CapturesInput) return;
+            if (mission && mission.HandlesMechCombat(this)) return;
             var defender = mission.RescueTarget(AimPoint,gameObject);
             Vector3 target = defender ? defender.position + Vector3.up*1.25f : player.PlayerCamera.transform.position;
             Vector3 delta = target - AimPoint;
@@ -2047,15 +2094,17 @@ namespace FarAwayHome.Gameplay
             }
             if (flat.sqrMagnitude>.01f) transform.rotation=Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(flat),Time.deltaTime*(sees ? 540 : 300));
-            bool blocked = Physics.Raycast(AimPoint,flat.normalized,.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-            if (flat.magnitude > (Heavy ? 9f : !sees ? .15f : 5f))
+            var heading = TacticalMove(flat, sees);
+            bool blocked = heading.sqrMagnitude > .01f && Physics.Raycast(AimPoint,heading,.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            var wish = heading;
+            if (wish.sqrMagnitude > .01f)
             {
                 float stride=Heavy ? 1.6f : Soldier ? (Time.time<alertUntil ? 2f : 1.25f) : 2.8f;
-                Vector3 move = flat.normalized * stride * Time.deltaTime;
+                Vector3 move = wish * stride * Time.deltaTime;
                 if (blocked && !Heavy && !flying)
                 {
                     // Try both sides of cover without crossing an obstruction or walking off a ledge.
-                    var side=Vector3.Cross(Vector3.up,flat.normalized);
+                    var side=Vector3.Cross(Vector3.up,wish);
                     if (Physics.Raycast(AimPoint,side,1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) side=-side;
                     blocked=Physics.Raycast(AimPoint,side,1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
                         !Physics.Raycast(AimPoint+side,Vector3.down,3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -2073,6 +2122,7 @@ namespace FarAwayHome.Gameplay
                     speed = stride;
                 }
             }
+            TickSpecial(sees, delta.magnitude);
             if (Heavy) StepMech(speed);
             if (combat && speed>0) combat.Step(InvasionCombatMotion.Pose.Walk);
             if (motion) motion.SetLocomotion(speed);
@@ -2088,7 +2138,8 @@ namespace FarAwayHome.Gameplay
                 if (powerCore) powerCore.localScale = Vector3.one*(health.Invincible ? .32f : .48f);
             }
             if (Time.time < nextShot || delta.magnitude > 30f || Soldier && (seenFor<InvasionCombatMotion.AcquireTime ||
-                Vector3.Dot(transform.forward,flat.normalized)<.85f)) return;
+                Vector3.Dot(transform.forward,flat.normalized)<.85f)) { aimUntil = 0f; return; }
+            if (!Telegraph(ref target, defender)) return;
             nextShot = Time.time + .18f;
             bool contact = HellraizerPulse.FirstHit(AimPoint,delta.normalized,delta.magnitude+(defender ? -.05f : .3f),gameObject,out var hit);
             if (defender && contact)
@@ -2111,7 +2162,7 @@ namespace FarAwayHome.Gameplay
             if (Heavy) exposedUntil = Time.time + 2.5f;
             HellraizerPulse.DrawArc(AimPoint, defender ? target : hit.point);
             if (defender) { mission.HitNaomi(Heavy ? 14 : 5); return; }
-            player.GetComponent<Health>().TakeDamage(Heavy ? 13f : 5f, gameObject);
+            player.GetComponent<Health>().TakeDamage(Heavy ? 18f : 8f, gameObject);
         }
     }
 }

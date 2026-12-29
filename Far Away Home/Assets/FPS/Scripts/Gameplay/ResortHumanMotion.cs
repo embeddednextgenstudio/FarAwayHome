@@ -122,6 +122,13 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            // A domain reload can preserve the ready flag but discard the native pose handler.
+            if (ready && (handler == null || pose.muscles == null))
+            {
+                handler?.Dispose();
+                handler = null;
+                ready = false;
+            }
             if(!ready)
             {
                 if(Time.time<next)return;

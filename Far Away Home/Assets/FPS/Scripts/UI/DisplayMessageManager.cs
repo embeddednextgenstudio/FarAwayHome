@@ -11,10 +11,10 @@ namespace Unity.FPS.UI
 
         List<(float timestamp, float delay, string message, NotificationToast notification)> m_PendingMessages;
 
-        void Awake()
+        void OnEnable()
         {
             EventManager.AddListener<DisplayMessageEvent>(OnDisplayMessageEvent);
-            m_PendingMessages = new List<(float, float, string, NotificationToast)>();
+            m_PendingMessages ??= new List<(float, float, string, NotificationToast)>();
         }
 
         void OnDisplayMessageEvent(DisplayMessageEvent evt)
@@ -45,7 +45,7 @@ namespace Unity.FPS.UI
             //StartCoroutine(MessagePrefab.ReturnWithDelay(notification.gameObject, notification.TotalRunTime));
         }
 
-        void OnDestroy()
+        void OnDisable()
         {
             EventManager.RemoveListener<DisplayMessageEvent>(OnDisplayMessageEvent);
         }

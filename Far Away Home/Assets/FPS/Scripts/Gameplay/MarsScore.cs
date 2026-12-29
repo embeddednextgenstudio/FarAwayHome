@@ -146,7 +146,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!session || !session.Player || !library) return;
-            if (!MusicEnabled || CarrierViewport.Active || OrbitalPrisonWalkthrough.CampaignTransportActive)
+            if (!MusicEnabled || MarsSandboard.Riding || CarrierViewport.Active || OrbitalPrisonWalkthrough.CampaignTransportActive)
             {
                 if (hasCue)
                 {

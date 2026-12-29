@@ -61,14 +61,24 @@ namespace FarAwayHome.Gameplay
                     else if (material.name.Contains(JacketMaterial))
                     {
                         var economy = FreeRoamEconomy.Instance;
-                        block.SetColor("_Color", FreeRoamEconomy.PlayerJacketColor(economy && economy.Data.playerOutfit == 1
-                            ? new Color(.18f, .40f, .43f) : new Color(.055f, .085f, .13f)));
+                        var jacket = FreeRoamEconomy.PlayerJacketColor(economy && economy.Data.playerOutfit == 1
+                            ? new Color(.18f, .40f, .43f) : new Color(.055f, .085f, .13f));
+                        block.SetColor("_Color", jacket);
+                        block.SetColor("_BaseColor", jacket);
+                        block.SetFloat("_Smoothness",.27f);
+                        block.SetFloat("_BumpScale",.28f);
                         Inflate(skin, i);
                     }
                     else continue;
                     skin.SetPropertyBlock(block, i);
                 }
             }
+        }
+
+        void OnDestroy()
+        {
+            foreach (var mesh in fitted.Values) if (mesh) Destroy(mesh);
+            fitted.Clear();
         }
 
         void Inflate(SkinnedMeshRenderer skin, int subMesh)

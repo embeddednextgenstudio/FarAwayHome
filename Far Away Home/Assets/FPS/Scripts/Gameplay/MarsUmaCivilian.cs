@@ -542,6 +542,7 @@ namespace FarAwayHome.Gameplay
 
         float NextIdle()
         {
+            random ??= new System.Random(RandomOffset);
             float min = Mathf.Max(0f, MinIdleSeconds);
             float max = Mathf.Max(min, MaxIdleSeconds);
             return min + (float)random.NextDouble() * (max - min);

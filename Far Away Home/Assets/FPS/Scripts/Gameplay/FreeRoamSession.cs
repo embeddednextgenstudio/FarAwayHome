@@ -840,6 +840,7 @@ namespace FarAwayHome.Gameplay
             };
             if (playerBedroom) playerBedroom.ExistingSaveLocation(ref snapshot.position, ref snapshot.rotation);
             Social.FamilyUnitInterior.ExistingSaveLocation(Player, ref snapshot.position, ref snapshot.rotation);
+            MarsSandboard.SaveAnchor(ref snapshot.position, ref snapshot.rotation);
             if (MeridianTrafficCar.ActiveStolenVehicle is { } stolen && stolen)
             {
                 snapshot.position = MountedVehicleCrew.GroundOutsideVehicle(stolen, stolen.TransformPoint(new Vector3(-2.2f,0,.2f)), Player.transform);
@@ -1066,7 +1067,7 @@ namespace FarAwayHome.Gameplay
         {
             if (PhotoMode.IsActive) return;
             if (FieldTerminal.Instance) FieldTerminal.Instance.DrawMountedMap();
-            if (FieldTerminal.CapturesInput) return;
+            if (FieldTerminal.CapturesInput || MarsSandboard.Riding) return;
             if(Time.unscaledTime<messageUntil) ReadableGameText.DrawNotice(message,.68f);
             else if (ready && !resetting && !MoonMission && !PrisonMission && !homecomingRun && !Campaign &&
                      playTime<3600 && Time.timeScale>0 && !DialogueCloseUp.IsActive && !CompanionDialogue.Current)

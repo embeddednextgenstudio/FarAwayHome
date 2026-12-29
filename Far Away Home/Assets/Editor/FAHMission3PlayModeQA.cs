@@ -70,6 +70,7 @@ public static class FAHMission3PlayModeQA
     const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
     static readonly string[] Prefs = {
+        "FAH.MusicEnabled",
         "FAH.Campaign.OrbitalPrison.Complete", "FAH.Campaign.GhostsOfTheMoon.Complete",
         "FAH.Campaign.GhostsOfTheMoon.Hellraizer", "FAH.Mission02.VossBriefed", "FAH.Mission02.MoonLead"
     };
@@ -92,9 +93,15 @@ public static class FAHMission3PlayModeQA
     [MenuItem("Tools/Far Away Home/QA/Mission 3 Start Menu Replay")]
     public static void RunMenuReplay() => BeginTest(true);
 
+    [MenuItem("Tools/Far Away Home/QA/Red Dunes Sandboarding")]
+    public static void RunSandboard() => BeginTest(false, true);
+
+    [MenuItem("Tools/Far Away Home/QA/Mission 3 Mech Duel")]
+    public static void RunMechDuel() => BeginTest(false, false, true);
+
     static bool MenuReplay => SessionState.GetBool(Running + ".menu", false);
 
-    static void BeginTest(bool menu)
+    static void BeginTest(bool menu, bool sandboard = false, bool mech = false)
     {
         if (EditorApplication.isPlaying) { Debug.LogError("Start this QA from Edit Mode."); return; }
         Directory.CreateDirectory(Path.GetDirectoryName(Report));
@@ -102,6 +109,8 @@ public static class FAHMission3PlayModeQA
         File.WriteAllText(Report, "Mission 3 Play Mode integration QA\n");
         SessionState.SetBool(Running, true);
         SessionState.SetBool(Running + ".menu", menu);
+        SessionState.SetBool(Running + ".sandboard", sandboard);
+        SessionState.SetBool(Running + ".mech", mech);
         SessionState.SetString(Running + ".previousStart", AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
         SessionState.SetBool(Running + ".batch", Application.isBatchMode);
         SessionState.SetBool(Running + ".previousSaveGuard", SessionState.GetBool(SaveGuard, false));
@@ -122,7 +131,8 @@ public static class FAHMission3PlayModeQA
         if (state == PlayModeStateChange.EnteredPlayMode)
         {
             // Import workers can request a reload while the batch coroutine owns the session.
-            if (Application.isBatchMode) EditorApplication.LockReloadAssemblies();
+            if (Application.isBatchMode || SessionState.GetBool(Running + ".sandboard", false) || SessionState.GetBool(Running + ".mech", false))
+                EditorApplication.LockReloadAssemblies();
             passes = failures = 0;
             quitting = false;
             if (MenuReplay) EditorApplication.update += StartAtMenu;
@@ -131,7 +141,8 @@ public static class FAHMission3PlayModeQA
         else if (state == PlayModeStateChange.ExitingPlayMode)
         {
             RestoreTestInput();
-            if (Application.isBatchMode) EditorApplication.UnlockReloadAssemblies();
+            if (Application.isBatchMode || SessionState.GetBool(Running + ".sandboard", false) || SessionState.GetBool(Running + ".mech", false))
+                EditorApplication.UnlockReloadAssemblies();
         }
         else if (state == PlayModeStateChange.EnteredEditMode)
         {
@@ -140,6 +151,8 @@ public static class FAHMission3PlayModeQA
             string previousStart = SessionState.GetString(Running + ".previousStart", "");
             EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(previousStart) ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(previousStart);
             SessionState.SetBool(Running + ".menu", false);
+            SessionState.SetBool(Running + ".sandboard", false);
+            SessionState.SetBool(Running + ".mech", false);
             foreach (var key in Prefs)
             {
                 if (SessionState.GetBool(Running + "." + key + ".present", false))
@@ -780,6 +793,175 @@ public static class FAHMission3PlayModeQA
             else Require(IsPhase(mission,MoonMission.Phase.Landing),"Bluff skips the defense array");
     }
 
+    static IEnumerator CheckSandboard(FreeRoamSession session)
+    {
+        Cursor.lockState = CursorLockMode.Locked;
+        var type = typeof(FreeRoamSession).Assembly.GetType("FarAwayHome.Gameplay.MarsSandboard");
+        type.GetProperty("IsolatedTest",Static).SetValue(null,true);
+        var terminal = Object.FindAnyObjectByType<FieldTerminal>();
+        Require(terminal && type != null,"Mars map and sandboarding available");
+        var city = typeof(FreeRoamSession).Assembly.GetType("FarAwayHome.Gameplay.AtlantisCityRuntime");
+        Require((bool)city.GetMethod("EnsureReady",Static).Invoke(null,null),"Atlantis valley initialized");
+        Physics.SyncTransforms();
+        var valley = GameObject.Find("Atlantis river valley");
+        Require(valley && valley.GetComponentsInChildren<MeshCollider>().Any(c=>c.name=="Sandstone outcrop"),"Rock collision present");
+        var wall = valley.GetComponentsInChildren<MeshCollider>().First(c=>c.name=="Desert perimeter");
+        var center = valley.transform.TransformPoint(new Vector3(0,100,-410));
+        Require(wall.Raycast(new Ray(center,Vector3.back),out _,20),"South perimeter stops flight");
+        Call(terminal,"SetPage",Enum.Parse(terminal.GetType().GetNestedType("Page",BindingFlags.NonPublic),"Map"));
+        keyboard.MakeCurrent();
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        var course = Object.FindAnyObjectByType(type);
+        Require(course && !FieldTerminal.CapturesInput,"District map shortcut reaches Red Dunes");
+        GameMusic.Enabled = true;
+        Require(course && Interact(session,"Ride sandboard"),"Sandboard interaction");
+        Require(Field<bool>(course,"riding"),"Mounted board");
+        var stage = Field<Transform>(course,"rider");
+        Require(stage,"Rider created");
+        yield return Until(()=>Field<Animator>(course,"rig") || !Field<bool>(course,"riding"),60f);
+        File.AppendAllText(Report,$"Rider active {stage && stage.gameObject.activeInHierarchy}, riding {Field<bool>(course,"riding")}, distance {Field<float>(course,"progress")}, time {Time.timeScale}\n");
+        if (stage)
+            foreach (var actor in stage.GetComponentsInChildren<Animator>(true))
+                File.AppendAllText(Report,$"{actor.name} active {actor.gameObject.activeInHierarchy} human {actor.isHuman} avatar {actor.avatar}\n");
+        var rig = Field<Animator>(course,"rig");
+        Require(rig && rig.isHuman,"Maximus rider rig");
+        var look = rig.GetComponentsInParent<MonoBehaviour>().FirstOrDefault(c=>c.GetType().Name=="MaximusDialogueIdle");
+        Require(look && Field<Transform>(look,"shades") && Field<Transform>(look,"collar"),"Commander outfit and sunglasses attached");
+        yield return new WaitForSecondsRealtime(.4f);
+        Record(Vector3.Distance(session.Player.PlayerCamera.transform.position,stage.position)>3f,"Chase camera clears rider");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Sandboard.png");
+        var dust = Field<ParticleSystem>(course,"spray");
+        var grains = Field<ParticleSystem>(course,"grains");
+        Require(dust && grains && dust.GetComponent<ParticleSystemRenderer>().sharedMaterial.GetTexture("_BaseMap"),
+            "Textured sand and grains");
+        pad.MakeCurrent();
+        InputSystem.QueueStateEvent(pad,new GamepadState{leftStick=new Vector2(.85f,1)});
+        yield return new WaitForSecondsRealtime(.55f);
+        Record(dust.particleCount>0 && grains.particleCount>0,"Carving emits both sand layers");
+        Record(Field<AudioSource>(course,"score").isPlaying && Field<AudioSource>(course,"wind").isPlaying &&
+            Field<AudioSource>(course,"scrape").isPlaying && Field<AudioClip>(course,"landing"),"Ride score, wind, scrape and landing audio available");
+        Record(Field<ParticleSystem>(course,"windSand").particleCount>0,"Windblown sand present");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Carve.png");
+        pad.MakeCurrent();
+        InputSystem.QueueStateEvent(pad,new GamepadState{leftStick=new Vector2(.5f,1)}.WithButton(GamepadButton.South));
+        yield return new WaitForSecondsRealtime(.4f);
+        Record(Field<float>(course,"across")>.05f && Field<float>(course,"height")>.05f,"Xbox carving and jump");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.East));
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Require(!Field<bool>(course,"riding") && session.Player.enabled,"Dismount restores player");
+        Record(!Field<AudioSource>(course,"score").isPlaying && !Field<AudioSource>(course,"wind").isPlaying,"Ride audio stops on dismount");
+        Require(Interact(session,"Ride sandboard"),"Second run starts");
+        yield return Until(()=>Field<Animator>(course,"rig"),60f);
+        Require(Field<Animator>(course,"rig"),"Second rider ready");
+        keyboard.MakeCurrent();
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.LeftCtrl));
+        yield return new WaitForSecondsRealtime(.35f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return new WaitForSecondsRealtime(.25f);
+        Require(Field<float>(course,"height")>.1f,"Crouch release ollie");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.R));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        Require(Field<float>(course,"progress")<10f && Field<bool>(course,"grounded"),"Instant restart");
+        Call(course,"Land",22f);
+        Require(Field<bool>(course,"crashing") && Field<Transform>(course,"crashFocus").GetComponent<Rigidbody>(),"Ragdoll crash");
+        yield return Until(()=>!Field<bool>(course,"crashing") && Field<Animator>(course,"rig"),60f);
+        Require(Field<Animator>(course,"rig") && Field<bool>(course,"riding"),"Respawn and remount");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+        yield return Until(()=>!Field<bool>(course,"riding"),165f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        Require(!Field<bool>(course,"riding") && Field<int>(course,"gates")>=10,"Finish and at least ten gates");
+        Require(Field<bool>(course,"newRecord"),"Personal best recorded");
+        Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"Movement and weapons restored");
+        Require(Interact(session,"Ride sandboard"),"Personal best rematch");
+        var ghost = Field<Transform>(course,"ghost");
+        Require(ghost && ghost.gameObject.activeSelf,"Personal best ghost visible");
+        yield return Until(()=>Field<Animator>(course,"rig"),60f);
+        Require(Field<Animator>(course,"rig"),"Rematch rider ready");
+        yield return new WaitForSecondsRealtime(.8f);
+        Record(Field<int>(course,"ghostFrame")>0,"Ghost advances with race time");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Rematch.png");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Escape));
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        Require(!Field<bool>(course,"riding") && session.Player.enabled,"Keyboard exit restores walking");
+    }
+
+    static IEnumerator CheckMech(FreeRoamSession session)
+    {
+        var mission=session.gameObject.AddComponent<MoonMission>();
+        typeof(FreeRoamSession).GetProperty("MoonMission",Instance).SetValue(session,mission);
+        Call(mission,"Begin",session,null,new MoonMission.Checkpoint {phase=MoonMission.Phase.Mech,giftReceived=true,ledgerReceived=true},false);
+        yield return null;
+        Require(IsPhase(mission,MoonMission.Phase.Mech),"Freight checkpoint loads");
+        yield return Tap(Key.Enter);
+        yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",12f);
+        Require(!Field<bool>(mission,"breachPending"),"Breach completes");
+        var duel=Field<object>(mission,"duel");
+        var hatch=Field<Transform>(duel,"hatch");
+        Require(hatch && Interact(session,"Board freight walker",hatch),"Board walker");
+        yield return null;
+        Require(Field<bool>(duel,"mounted") && !session.Player.enabled,"Mounted controls");
+        Require(Field<AudioClip>(duel,"cannon") && Field<AudioClip>(duel,"repeater"),"Cannon recordings loaded");
+        yield return new WaitForSecondsRealtime(.35f);
+        var view=session.Player.PlayerCamera;
+        var ray=new Ray(view.transform.position,view.transform.forward);
+        File.AppendAllText(Report,$"Camera {view.transform.position} forward {view.transform.forward} near {view.nearClipPlane} far {view.farClipPlane}\n");
+        foreach (var renderer in Object.FindObjectsByType<Renderer>().Where(x=>x.enabled && x.bounds.IntersectRay(ray,out var distance) && distance<25f).Take(20))
+            File.AppendAllText(Report,$"View: {renderer.name} {renderer.sharedMaterial?.name} {renderer.bounds.center} {renderer.bounds.size}\n");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/WalkerCockpit.png");
+        yield return Tap(Key.V);
+        yield return new WaitForSecondsRealtime(.35f);
+        Require(Field<bool>(duel,"chase"),"Chase camera");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/WalkerChase.png");
+        pad.MakeCurrent();
+        InputSystem.QueueStateEvent(pad,new GamepadState{leftStick=new Vector2(0,1)}.WithButton(GamepadButton.LeftStick));
+        yield return new WaitForSecondsRealtime(.4f);
+        Require(Field<float>(duel,"fuel")<99f,"Xbox boost consumes fuel");
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+        yield return null;
+        Require(Field<float>(duel,"height")>0,"Xbox hop");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.LeftShoulder));
+        yield return null;
+        Require(Field<float>(duel,"missileAt")>Time.time,"Missile volley launched");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return Tap(Key.V);
+        var boss=Field<MoonHostile>(mission,"breacher");
+        float timeout=Time.realtimeSinceStartup+42f;
+        int maxPhase=1;
+        while (boss && boss.Alive && Time.realtimeSinceStartup<timeout)
+        {
+            var core=Field<Transform>(duel,"core");
+            var eye=session.Player.PlayerCamera.transform.position;
+            var angles=Quaternion.LookRotation(core.position-eye).eulerAngles;
+            Set(duel,"yaw",angles.y);
+            Set(duel,"pitch",angles.x>180 ? angles.x-360 : angles.x);
+            maxPhase=Mathf.Max(maxPhase,Field<int>(duel,"phase"));
+            if (Time.time>=Field<float>(duel,"missileAt")) Call(mission,"LaunchRockets");
+            if (Vector3.Distance(boss.transform.position,session.Player.transform.position)<4.5f) Call(mission,"Strike");
+            Call(mission,"FireRepeater");
+            yield return null;
+        }
+        Require(maxPhase>=2,"Boss escalates combat");
+        Require(State(mission).encounterCleared,"Mech defeated with mounted weapons");
+        yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",12f);
+        Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"FPS controls restored");
+        Require(Interact(session,"Rescue Naomi and exit to Kepler"),"Exit to Kepler");
+        yield return null;
+        Require(IsPhase(mission,MoonMission.Phase.Survey),"Kepler phase reached");
+    }
+
     static IEnumerator Run()
     {
         if (!MenuReplay) InstallInput();
@@ -796,6 +978,16 @@ public static class FAHMission3PlayModeQA
         var session = Object.FindAnyObjectByType<FreeRoamSession>();
         yield return Until(()=>session && session.Player && Field<bool>(session,"ready"),30f);
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
+        if (SessionState.GetBool(Running + ".mech", false))
+        {
+            yield return CheckMech(session);
+            yield break;
+        }
+        if (SessionState.GetBool(Running + ".sandboard", false))
+        {
+            yield return CheckSandboard(session);
+            yield break;
+        }
         if (Environment.GetCommandLineArgs().Contains("-fahFlightOnly"))
         {
             Require(!Mission(session),"Isolated flight entry");

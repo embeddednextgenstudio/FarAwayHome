@@ -380,31 +380,6 @@ namespace FarAwayHome.Gameplay
 
         void ApplyUniform()
         {
-            var properties = new MaterialPropertyBlock();
-            foreach (var renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                var slots = renderer.sharedMaterials;
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    var material = slots[i];
-                    if (!material) continue;
-                    bool hair = material.name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        material.shader.name.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0;
-                    bool jacket = material.name.Contains("male_jacket_hive");
-                    if (!hair && !jacket) continue;
-                    renderer.GetPropertyBlock(properties,i);
-                    var color = hair ? new Color(.015f,.017f,.021f) : new Color(.045f,.075f,.125f);
-                    if (jacket && !dialogue) color = FreeRoamEconomy.PlayerJacketColor(color);
-                    properties.SetColor("_Color",color);
-                    properties.SetColor("_BaseColor",color);
-                    properties.SetColor("_RootColor",color*.65f);
-                    properties.SetColor("_Tip_Color",color*1.25f);
-                    properties.SetColor("_SpecularTint",new Color(.035f,.04f,.05f));
-                    properties.SetFloat("_Smoothness",hair ? .16f : .27f);
-                    properties.SetFloat("_BumpScale",.28f);
-                    renderer.SetPropertyBlock(properties,i);
-                }
-            }
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader) return;
             var navy = Finish(shader,"Fleet navy",new Color(.035f,.065f,.105f),.16f,.32f);

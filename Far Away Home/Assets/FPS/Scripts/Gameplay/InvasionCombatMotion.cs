@@ -200,11 +200,18 @@ namespace FarAwayHome.Gameplay
         {
             yield return new WaitForSeconds(.4f);
             if (!animator || !animator.isHuman || !HasRig) yield break;
+            graph.Destroy();
+            var bodies = ReleaseRagdoll(animator, transform.TransformDirection(hitDirection)*Mathf.Clamp(impact+1f,1f,3f));
+            yield return new WaitForSeconds(7f);
+            foreach(var body in bodies.Values) if(body) body.isKinematic=true;
+        }
+
+        internal static System.Collections.Generic.Dictionary<Transform,Rigidbody> ReleaseRagdoll(Animator animator, Vector3 velocity)
+        {
             var bones = new[]{ HumanBodyBones.Hips,HumanBodyBones.Chest,HumanBodyBones.Head,
                 HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,
                 HumanBodyBones.LeftUpperLeg,HumanBodyBones.LeftLowerLeg,HumanBodyBones.RightUpperLeg,HumanBodyBones.RightLowerLeg };
             var bodies=new System.Collections.Generic.Dictionary<Transform,Rigidbody>();
-            graph.Destroy();
             animator.enabled=false;
             foreach(var id in bones)
             {
@@ -226,10 +233,9 @@ namespace FarAwayHome.Gameplay
                     link.enableProjection=true;
                 }
                 bodies[joint]=body;
-                body.AddForce(transform.TransformDirection(hitDirection)*Mathf.Clamp(impact+1f,1f,3f),ForceMode.VelocityChange);
+                body.AddForce(velocity,ForceMode.VelocityChange);
             }
-            yield return new WaitForSeconds(7f);
-            foreach(var body in bodies.Values) if(body) body.isKinematic=true;
+            return bodies;
         }
         internal void Fire()
         {

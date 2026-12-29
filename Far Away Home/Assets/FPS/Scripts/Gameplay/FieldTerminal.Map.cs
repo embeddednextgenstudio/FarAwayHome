@@ -7,7 +7,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class FieldTerminal
     {
-        const float AtlasMinX = -460f, AtlasMinZ = -660f, AtlasWidth = 2160f, AtlasHeight = 1350f;
+        const float AtlasMinX = -700f, AtlasMinZ = -700f, AtlasWidth = 3600f, AtlasHeight = 2850f;
         static readonly Vector2 AtlasCenter = new(620f, 15f);
         static readonly Color MapInk = new(.33f, .76f, .92f);
         static readonly Color RouteInk = new(.26f, .96f, .73f);
@@ -76,6 +76,7 @@ namespace FarAwayHome.Gameplay
             mapZoom = 9f;
             routeRefresh = 0;
             controllerRow = 0;
+            travelStatus = null;
             revealControllerRow = false;
         }
 
@@ -256,8 +257,14 @@ namespace FarAwayHome.Gameplay
 
         void UpdateAtlasSelection(Gamepad pad)
         {
-            if (page != Page.Map || globeOpen || pad == null || FreeRoamSession.InNewEden ||
+            if (page != Page.Map || globeOpen || FreeRoamSession.InNewEden ||
                 OrbitalPrisonWalkthrough.CampaignTransportActive) return;
+            if (Keyboard.current?.rKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true)
+            {
+                TravelToMarsStop(MarsStops.Length - 1);
+                return;
+            }
+            if (pad == null) return;
             // Right stick pans in screen space, using the same inverse projection as mouse drag.
             Vector2 pan = pad.rightStick.ReadValue();
             if (pan.sqrMagnitude > .04f)
@@ -391,6 +398,16 @@ namespace FarAwayHome.Gameplay
             FillMap(chart, new Color(.015f, .075f, .10f));
             Vector2 At(Vector3 p) => chart.center + IsoProject(p.x-mapCenter.x,p.z-mapCenter.y) * factor;
             DrawHologram(chart, factor);
+            foreach (var stop in MarsStops)
+            {
+                if (stop.Outpost) continue;
+                var location = At(stop.Point);
+                if (chart.Contains(location) && Pin(location, stop.Name, RouteInk, true))
+                {
+                    if (stop.Name == MarsSandboard.Destination) TravelToMarsStop(MarsStops.Length - 1);
+                    else PointTo(stop.Point, stop.Name);
+                }
+            }
             if (missionAnchor && Pin(At(missionAnchor.position), "OBJECTIVE", MissionInk, true)) TrackActiveMission();
             if (incursion && Pin(At(incursion.position), "INCURSION", MissionInk, true)) TrackActiveIncursion();
             var playerAt = At(position);
@@ -439,7 +456,9 @@ namespace FarAwayHome.Gameplay
             }
             GUI.EndGroup();
 
-            var list = new Rect(744f, 90f, 237f, 510f);
+            if (GUI.Button(new Rect(744f, 90f, 237f, 42f), "Red Dunes · Ride   [R / Y]", selected))
+                TravelToMarsStop(MarsStops.Length - 1);
+            var list = new Rect(744f, 138f, 237f, 462f);
             FillMap(list, new Color(.045f, .082f, .112f));
             float row = 0;
             int missionCount = (missionAnchor ? 1 : 0) + (incursion ? 1 : 0);
@@ -493,7 +512,7 @@ namespace FarAwayHome.Gameplay
                 GUI.Label(new Rect(745, 65, 237, 22), FitMapLabel("D-pad · A route · LT/RT",body,230f), body);
             string mapHint=!string.IsNullOrEmpty(destinationName) && destination.HasValue
                 ? "Waypoint set · " + destinationName : "Drag/RS · Pan   Scroll/LT/RT · Zoom   RMB · Pin";
-            GUI.Label(new Rect(22, 612, 510, 30), FitMapLabel(mapHint,body,505f),body);
+            GUI.Label(new Rect(22, 612, 510, 30), FitMapLabel(travelStatus ?? mapHint,body,505f),body);
             if (GUI.Button(new Rect(544, 608, 177, 32), "Center on player", button))
                 { mapCenter = new Vector2(position.x, position.z); mapZoom = 9f; InterfaceAudio.Play(InterfaceAudio.Cue.Navigate); }
             if (GUI.Button(new Rect(746, 608, 233, 32), "Clear custom waypoint", button))

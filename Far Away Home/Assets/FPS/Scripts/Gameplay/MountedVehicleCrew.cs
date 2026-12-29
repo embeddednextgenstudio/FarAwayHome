@@ -360,32 +360,6 @@ namespace FarAwayHome.Gameplay
             foreach (var collider in rider.GetComponentsInChildren<Collider>()) collider.enabled = false;
             MaximusDialogueIdle.Attach(rider, false);
             MaximusLook.Attach(rider);
-            var properties = new MaterialPropertyBlock();
-            foreach (var skin in rider.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                var materials = skin.sharedMaterials;
-                for (int i = 0; i < materials.Length; i++)
-                {
-                    var material = materials[i];
-                    if (!material) continue;
-                    properties.Clear();
-                    if (material.shader.name == "Shader Graphs/UMA3_HairShader_URP")
-                    {
-                        properties.SetColor("_BaseColor", new Color(.018f,.019f,.022f));
-                        properties.SetColor("_RootColor", new Color(.008f,.009f,.012f));
-                        properties.SetColor("_Tip_Color", new Color(.025f,.027f,.032f));
-                        properties.SetColor("_SpecularTint", new Color(.04f,.045f,.055f));
-                    }
-                    else if (material.name.Contains("male_jacket_hive"))
-                    {
-                        var economy = FreeRoamEconomy.Instance;
-                        properties.SetColor("_Color", FreeRoamEconomy.PlayerJacketColor(economy && economy.Data.playerOutfit == 1
-                            ? new Color(.18f,.40f,.43f) : new Color(.055f,.085f,.13f)));
-                    }
-                    else continue;
-                    skin.SetPropertyBlock(properties, i);
-                }
-            }
         }
 
         internal static bool CanBoard(MainHubFemaleSoldierCompanion companion, bool invited=false)
