@@ -59,7 +59,7 @@ namespace FarAwayHome.Gameplay
         {
             if(!carrierPiloting)return false;
             if(!controls)return false;
-            if(keys?.vKey.wasPressedThisFrame==true || pad?.rightStickButton.wasPressedThisFrame==true)
+            if(keys?.vKey.wasPressedThisFrame==true || pad?.leftStickButton.wasPressedThisFrame==true)
                 SetCarrierCockpit(!carrierCockpit);
             if(keys?.iKey.wasPressedThisFrame==true || pad?.buttonNorth.wasPressedThisFrame==true)
             {

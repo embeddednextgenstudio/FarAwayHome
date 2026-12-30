@@ -49,7 +49,8 @@ namespace FarAwayHome.Gameplay
                     skin.GetPropertyBlock(block, i);
                     bool hair = material.shader.name == HairShader ||
                         (material.name + " " + material.shader.name).ToLowerInvariant().Contains("hair") ||
-                        material.name.ToLowerInvariant().Contains("beard");
+                        material.name.ToLowerInvariant().Contains("beard") ||
+                        material.name.ToLowerInvariant().Contains("brow");
                     if (hair)
                     {
                         block.SetColor("_Color", new Color(.015f, .017f, .021f));

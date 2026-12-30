@@ -38,7 +38,8 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!Access || !traveler || CarrierSuiteShower.CapturesInput) return;
+            if (!Access || !traveler || CarrierSuiteShower.CapturesInput || RoseyKissCutscene.IsActive ||
+                PhotoMode.CapturesInput) return;
             if (briefingConversation && briefingConversation.PreviewMode)
             {
                 if (guest)
@@ -68,6 +69,20 @@ namespace FarAwayHome.Gameplay
             }
 
             wasHosting = true;
+            var selected = CompanionBedSleep.CommandOwner;
+            if (selected && !selected.IsSeparated && !selected.VehicleSeated &&
+                selected.TryGetComponent<MainHubFemaleSoldierCompanion>(out var visitor) &&
+                !FreeRoamSession.IsMaxime(visitor, selected))
+            {
+                if (guest) ReleaseCompany();
+                if (!selected.IsResting && !Access.IsInside(visitor.transform.position) &&
+                    !CarrierSuiteAccess.CapturesInput && Time.timeScale > 0f &&
+                    Access.RequestAllyAccess(visitor, false, requirePortrait: true))
+                {
+                    visitor.ArriveWithPlayer(GuestMark.position, GuestMark.rotation);
+                }
+                return;
+            }
             if (guest && !Available(guest)) ReleaseCompany();
             if (guest && Access.IsInside(guest.transform.position))
             {
@@ -105,7 +120,7 @@ namespace FarAwayHome.Gameplay
             if (!Access.IsInside(companion.transform.position))
             {
                 if (Leisure) Leisure.PrepareSuiteArrival(companion);
-                if (!Access.RequestMaximeAccess(companion, fromInside: false, requirePortrait: true)) return;
+                if (!Access.RequestAllyAccess(companion, fromInside: false, requirePortrait: true)) return;
                 Vector3 arrival = transform.TransformPoint(new Vector3(-7.65f, .05f, .90f));
                 Vector3 facePlayer = Vector3.ProjectOnPlane(traveler.transform.position - arrival, transform.up);
                 Quaternion facing = facePlayer.sqrMagnitude > .05f ? Quaternion.LookRotation(facePlayer, transform.up) : transform.rotation;
@@ -227,12 +242,17 @@ namespace FarAwayHome.Gameplay
         {
             if (IsHosting && !PhotoMode.IsActive && Time.unscaledTime < entranceSubtitleUntil)
                 ReadableGameText.DrawNotice("MAXIME  ·  " + EntranceLine, .86f);
-            if (!CanUseIntercom() || (guest && Access.IsInside(guest.transform.position))) return;
+            if (!CanUseIntercom() || (guest && Access.IsInside(guest.transform.position)) ||
+                (CompanionBedSleep.CommandOwner && !MaximeVoice.IsMaxime(CompanionBedSleep.CommandOwner))) return;
             ReadableGameText.DrawNotice(Time.unscaledTime < intercomMessageUntil
                 ? intercomMessage
                 : "E / X  ·  Call Maxime to the private suite", .78f);
         }
 
-        void OnDisable() => EndVisit();
+        void OnDisable()
+        {
+            if (Active == this) Active = null;
+            EndVisit();
+        }
     }
 }

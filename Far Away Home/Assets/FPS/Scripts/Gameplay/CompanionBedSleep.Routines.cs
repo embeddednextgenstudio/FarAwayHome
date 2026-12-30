@@ -65,7 +65,7 @@ namespace FarAwayHome.Gameplay
                         m_RoutineEnds = Time.time + Random.Range(12f, 20f);
                     break;
                 case HomeRoutine.Sleep:
-                    if (PlayHomeActivity(SleepingStateName, HomeSleepAnchor))
+                    if (RestInHomeBed())
                         m_RoutineEnds = Time.time + Random.Range(15f, 22f);
                     break;
                 case HomeRoutine.Kiss:

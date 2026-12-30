@@ -86,6 +86,11 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            if (IsResting)
+            {
+                MaintainRestPose();
+                return;
+            }
             if (!VehicleSeated && !PhotoMode.IsStaged(this))
             {
                 PlaceLyingPoseOnBed();

@@ -73,6 +73,7 @@ namespace FarAwayHome.Gameplay
         float actionUntil, recoil, impact, charge, movingUntil;
         bool fallen, previousFireEvents, ownsAnimationEvents;
         internal bool HasRig => graph.IsValid();
+        internal float FilmSpeed { get; set; } = 1f;
 
         internal static InvasionCombatMotion Attach(GameObject host, Transform model = null)
         {
@@ -254,7 +255,7 @@ namespace FarAwayHome.Gameplay
         void Action(Pose next, float duration)
         {
             pose = next;
-            actionUntil = Time.time + duration;
+            actionUntil = Time.time + duration / FilmSpeed;
             if (!HasRig) return;
             var node = nodes[(int)next];
             node.SetTime(0);
@@ -265,9 +266,10 @@ namespace FarAwayHome.Gameplay
         {
             Pose locomotion = Time.time < movingUntil ? movementPose : Pose.Aim;
             if (!fallen && Time.time >= actionUntil) pose = locomotion;
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime * FilmSpeed;
             if (HasRig)
             {
+                layers.SetSpeed(FilmSpeed);
                 bool upper = pose is Pose.Shoot or Pose.Reload;
                 int active = (int)(fallen ? Pose.Fall : locomotion);
                 float blend = 1f - Mathf.Exp(-13f * dt);

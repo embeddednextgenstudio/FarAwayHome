@@ -264,11 +264,17 @@ namespace FarAwayHome.Gameplay
             };
         }
 
+        internal static bool ShipPhotoAvailable => CarrierViewport.Active ||
+            (streetDirector && (streetDirector.aboardShip || streetDirector.carrierPiloting ||
+                streetDirector.shuttleOnDeck || streetDirector.carrierSurfaceWalk));
+
         void SetShipWalkView(bool walking)
         {
             if (cinema)
             {
                 cinema.enabled = !walking;
+                if (walking) PhotoMode.EndMounted(cinema);
+                else if (carrierPiloting) PhotoMode.BeginMounted(cinema, player);
                 if (cinema.TryGetComponent<AudioListener>(out var listener)) listener.enabled = !walking;
             }
             if (player && player.PlayerCamera)

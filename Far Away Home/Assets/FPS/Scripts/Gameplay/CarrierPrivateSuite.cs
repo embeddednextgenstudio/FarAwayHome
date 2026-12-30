@@ -39,6 +39,10 @@ namespace FarAwayHome.Gameplay
 
         readonly List<AquariumFish> fish = new();
         internal Transform MaximeBerth { get; private set; }
+        internal static CarrierPrivateSuite Active { get; private set; }
+        internal BoxCollider Mattress { get; private set; }
+        internal BoxCollider Room { get; private set; }
+        internal Transform GuestMark { get; private set; }
         internal CarrierSuiteAccess Access { get; private set; }
 
         internal static CarrierPrivateSuite Install(Transform ship, PlayerCharacterController traveler, bool applySaved = true, bool hideHull = true)
@@ -51,6 +55,7 @@ namespace FarAwayHome.Gameplay
             suite.briefingConversation = suite.gameObject.AddComponent<CarrierSuiteConversation>();
             suite.briefingConversation.Install(suite, traveler);
             suite.Build(traveler);
+            if (traveler) Active = suite;
             if (hideHull) crew.Find("Outboard hull").gameObject.SetActive(false);
             if (applySaved) CarrierSuiteLayout.ApplySaved(suite.transform);
             return suite;
@@ -92,7 +97,15 @@ namespace FarAwayHome.Gameplay
             Access.Install(traveler, left, right, lens.transform, scanner);
 
             Box("King bed platform", new(-11.15f, .24f, -3.72f), new(2.68f, .46f, 2.58f), trim);
-            Box("King mattress", new(-11.15f, .51f, -3.72f), new(2.54f, .19f, 2.44f), cloth);
+            Mattress = Box("King mattress", new(-11.15f, .51f, -3.72f), new(2.54f, .19f, 2.44f), cloth).GetComponent<BoxCollider>();
+            Room = gameObject.AddComponent<BoxCollider>();
+            Room.isTrigger = true;
+            Room.center = new Vector3(-10.8f, 1.9f, 0f);
+            Room.size = new Vector3(11.8f, 4.8f, 10.8f);
+            GuestMark = new GameObject("Suite activity mark").transform;
+            GuestMark.SetParent(transform, false);
+            GuestMark.localPosition = new Vector3(-9.45f, .04f, .35f);
+            GuestMark.localRotation = Quaternion.Euler(0, 90, 0);
             Box("Upholstered headboard", new(-11.15f, .94f, -5.02f), new(3.2f, 1.47f, .21f), duvet);
             Box("Duvet", new(-11.15f, .62f, -3.50f), new(2.55f, .08f, 1.77f), duvet, false);
             foreach (int side in new[] { -1, 1 })

@@ -160,7 +160,7 @@ namespace FarAwayHome.Gameplay
             graph.Connect(femaleIdle, 0, femaleMixer, 0); graph.Connect(kiss, 0, femaleMixer, 1);
             femaleMixer.SetInputWeight(0, 1); femaleMixer.SetInputWeight(1, 0);
             AnimationPlayableOutput.Create(graph, "Maximus", maleAnimator).SetSourcePlayable(maleIdle);
-            AnimationPlayableOutput.Create(graph, "Rosey", femaleAnimator).SetSourcePlayable(femaleMixer);
+            AnimationPlayableOutput.Create(graph, owner.CompanionName, femaleAnimator).SetSourcePlayable(femaleMixer);
             graph.Play(); graph.Evaluate(0);
             MountedVehicleCrew.ConfigurePlayerVisual(male);
             HeroCelLighting.Attach(male);
@@ -206,8 +206,14 @@ namespace FarAwayHome.Gameplay
             graph.Evaluate(Time.deltaTime);
         }
 
-        static float Embrace(float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 6, t)) *
-            (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(25, 29, t)));
+        float Embrace(float t)
+        {
+            float approach = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 6, t));
+            if (owner.CompanionName != "Naomi")
+                return approach * (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(25, 29, t)));
+            return approach * (1f - .42f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(10, 13, t)) *
+                (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(14, 17, t))));
+        }
 
         void LateUpdate()
         {
@@ -228,7 +234,14 @@ namespace FarAwayHome.Gameplay
             var left = femaleAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             var right = femaleAnimator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             leftArm.Restore(); rightArm.Restore();
-            if (left && right && embrace > .01f)
+            var pelvis = femaleAnimator.GetBoneTransform(HumanBodyBones.Hips);
+            if (owner.CompanionName == "Naomi" && pelvis && embrace > .01f)
+            {
+                Vector3 contact = pelvis.position - female.transform.forward * .095f + Vector3.up * .025f;
+                HoldHip(leftArm, contact - male.transform.right * .18f, true, embrace);
+                HoldHip(rightArm, contact + male.transform.right * .18f, false, embrace);
+            }
+            else if (left && right && embrace > .01f)
             {
                 leftArm.Reach(Vector3.Lerp(leftArm.End.Bone.position, ShoulderPoint(left, femaleAnimator), embrace),
                     -male.transform.right + Vector3.down, true, ShoulderGrip(maleAnimator,leftArm.End.Bone,true,left,femaleAnimator));
@@ -248,6 +261,14 @@ namespace FarAwayHome.Gameplay
             Vector3 focus = (maleHead.position + femaleHead.position) * .5f - Vector3.up * .25f;
             float yaw = Mathf.Lerp(-8f, 12f, elapsed / profile.Duration);
             Vector3 offset = facing * Quaternion.Euler(0, yaw, 0) * new Vector3(2.1f, .35f, .4f);
+            if (owner.CompanionName == "Naomi")
+            {
+                float close = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 8f, elapsed));
+                float reverse = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(13f, 19f, elapsed));
+                focus += Vector3.up * (.19f * close);
+                offset = facing * Quaternion.Euler(0f, Mathf.Lerp(-12f, 15f, reverse), 0f) *
+                    Vector3.Lerp(new Vector3(-2.1f, .3f, .4f), new Vector3(-1.22f, .06f, .12f), close);
+            }
             Vector3 camera = ClearCamera(focus, offset);
             view.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(focus - camera));
             view.fieldOfView = 48f;
@@ -283,6 +304,15 @@ namespace FarAwayHome.Gameplay
 
         static float FeetY(Animator a) => Mathf.Min(a.GetBoneTransform(HumanBodyBones.LeftFoot).position.y,
             a.GetBoneTransform(HumanBodyBones.RightFoot).position.y);
+        void HoldHip(CompanionRinseMotion.Limb arm, Vector3 contact, bool left, float blend)
+        {
+            Vector3 outward = male.transform.right * (left ? -1f : 1f);
+            var hand = arm.End.Bone;
+            var rotation = MountedVehicleCrew.HandOrientation(maleAnimator, hand, left,
+                male.transform.forward - Vector3.up * .4f, -outward);
+            arm.Reach(Vector3.Lerp(hand.position, contact, blend), outward + Vector3.down, true, rotation);
+        }
+
         static Vector3 ShoulderPoint(Transform shoulder, Animator partner)
         {
             var outward = Vector3.ProjectOnPlane(shoulder.position-partner.GetBoneTransform(HumanBodyBones.Spine).position,Vector3.up).normalized;
@@ -321,6 +351,21 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (PhotoMode.IsActive) return;
+            if (ready && owner && owner.CompanionName == "Naomi")
+            {
+                float fade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 27f, elapsed));
+                if (fade > 0f)
+                {
+                    int depth = GUI.depth;
+                    GUI.depth = -10000;
+                    var tint = GUI.color;
+                    GUI.color = new Color(0f, 0f, 0f, fade);
+                    GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                    GUI.color = tint;
+                    GUI.depth = depth;
+                }
+                return;
+            }
             GUI.Box(new Rect((Screen.width - 360) * .5f, Screen.height - 58, 360, 30),
                 ready ? (owner ? owner.CompanionName : "Companion") + " · Esc / B to skip" : "Preparing companion cutscene…");
         }

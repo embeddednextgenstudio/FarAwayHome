@@ -205,6 +205,7 @@ namespace FarAwayHome.Gameplay
         internal void CopyHomeSetup(CompanionBedSleep template)
         {
             HomeInterior = template.HomeInterior;
+            AssignedHomeMattress = template.AssignedHomeMattress;
             HomeWaitAnchor = template.HomeWaitAnchor;
             HomeSleepAnchor = template.HomeSleepAnchor;
             HomeActivityAnchor = template.HomeActivityAnchor;
@@ -224,6 +225,7 @@ namespace FarAwayHome.Gameplay
             if (index >= ActivityCommandCount) return "Switch to " + AlternateCompanion.CompanionName;
             index = DisplayedCommandIndex(index);
             if (m_AtHome && index == 14 && CanReachFromBehind()) return "Touch shoulder from behind";
+            if (m_AtHome && index == 12 && m_Suite) return "Kiss · 30-second scene";
             if (!m_AtHome || !m_UmaWardrobe) return labels[index];
             return index switch
             {
@@ -272,7 +274,7 @@ namespace FarAwayHome.Gameplay
         internal bool UsesStaticModel { get; set; }
         static readonly int[] StaticHomeCommands = { 1, 4 };
         static readonly int[] StaticFieldCommands = { 0, 3 };
-        static readonly int[] PublicHomeCommands = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 18, 19, 20, 21, 22, 25 };
+        static readonly int[] PublicHomeCommands = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 18, 19, 20, 21, 22, 25 };
         int ActivityCommandCount => UsesStaticModel ? StaticHomeCommands.Length :
             !m_AtHome ? FieldCommands.Length :
             HomeCompanionComputer.DevelopmentUnlocked ? HomeCommands.Length : PublicHomeCommands.Length;
@@ -298,7 +300,7 @@ namespace FarAwayHome.Gameplay
                 previous.PauseForAlternate();
             s_CommandOwner = this;
 
-            if (m_Companion != null) m_Companion.enabled = !UsesStaticModel && !MarsInvasion.IsCarrierResident(this);
+            if (m_Companion != null) m_Companion.enabled = !m_Sleeping && !UsesStaticModel && !MarsInvasion.IsCarrierResident(this);
             if (m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh)
                 m_Agent.isStopped = false;
         }
@@ -306,6 +308,7 @@ namespace FarAwayHome.Gameplay
         void PauseForAlternate()
         {
             m_Dialogue?.Close();
+            if (IsResting) return;
             EndHomeVisit();
             if (m_Sleeping) WakeUp(false);
             if (m_Approaching) CancelApproach();
@@ -343,12 +346,13 @@ namespace FarAwayHome.Gameplay
             if (HomeInterior == null || HomeSleepAnchor == null || HomeActivityAnchor == null)
                 return;
 
-            bool inside = IsInsideHome(m_PlayerInput.transform.position);
+            bool inside = IsInsideHome(m_PlayerInput.transform.position) &&
+                (!m_Suite || IsInsideHome(transform.position));
             if (inside != m_AtHome)
             {
                 m_AtHome = inside;
                 m_MenuOpen = false;
-                if (inside && !UsesStaticModel)
+                if (inside && !UsesStaticModel && !IsResting)
                     PlayHomeActivity("Home Standing Pose", HomeWaitAnchor);
                 else if (!inside)
                     EndHomeVisit();
@@ -360,7 +364,7 @@ namespace FarAwayHome.Gameplay
             UpdateShower();
             UpdateGesture();
             UpdateImportedRomance();
-            UpdateHomeRoutine();
+            if (!IsResting && !m_Suite) UpdateHomeRoutine();
             if (m_Gum && m_Gum.IsChewing && (!m_HomeActivity || !CanSpendTimeTogether() || !IsInsideHome(transform.position) ||
                 (m_Dialogue != null && m_Dialogue.IsOpen)))
                 m_Gum.StopChewing();
@@ -875,6 +879,7 @@ namespace FarAwayHome.Gameplay
             m_SharedSleepShift = Vector3.zero;
             m_SeatHipY = float.NegativeInfinity;
             Quaternion rotation = inPlace ? transform.rotation : anchor.rotation;
+            ReleaseRestPose();
             if (m_HomeActivity)
             {
                 transform.SetPositionAndRotation(position, rotation);
@@ -893,13 +898,14 @@ namespace FarAwayHome.Gameplay
                 m_WakeRotation = HomeActivityAnchor.rotation;
             }
             m_HomeActivity = true;
-            m_StowedWeapon = m_Companion.VisibleWeapon;
+            m_StowedWeapon = m_Companion ? m_Companion.VisibleWeapon : null;
             if (m_StowedWeapon != null) m_StowedWeapon.SetActive(false);
             return true;
         }
 
         void RestoreHomeWeapon()
         {
+            ReleaseRestPose();
             ClearBedHandOffsets();
             ReleaseShower();
             StopHomeMusic();
@@ -991,9 +997,14 @@ namespace FarAwayHome.Gameplay
 
         bool StartCinematicRoseyKiss()
         {
+            if (CompanionName == "Naomi" && (!FreeRoamSession.MissionThreeComplete || !m_Suite || !m_Suite.IsHosting))
+            {
+                ShowHomeMessage("Meet Naomi in the captain’s quarters after Mission 3.");
+                return false;
+            }
             if (!RoseyKissCutscene.CanUseCompanion(this) || !CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
             EndGesture();
-            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: !IsInHomeBed && !IsInSeatedPose)) return false;
+            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: !m_Suite && !IsInHomeBed && !IsInSeatedPose)) return false;
             m_MenuOpen = false;
             return RoseyKissCutscene.TryBegin(this);
         }

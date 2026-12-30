@@ -282,7 +282,7 @@ namespace FarAwayHome.Gameplay
                     Terminal("Finish training", Phase.Intel, true);
                     break;
                 case Phase.Intel:
-                    Merchant("Locate the signed ledger", () => ShowModal("NAOMI  This is a copy. The signed ledger is in Kepler. I can open the vault, but Kron has the freight lift surrounded.\n\nMAXIMUS  Stay on my flank. Once we get you out, there's a berth on my ship if you want it.", "Invite Naomi aboard after the rescue", "Help Naomi stay with the colony"));
+                    Merchant("Locate the signed ledger", () => ShowModal("NAOMI  This is a copy. The signed ledger is in Kepler. I can open the vault, but Kron has the freight lift surrounded.\n\nMAXIMUS  Stay on my flank. Once we get you out, there's a berth on my ship if you want it.", "Invite Naomi aboard after the rescue"));
                     break;
                 case Phase.Guards:
                 case Phase.Bots:
@@ -602,6 +602,7 @@ namespace FarAwayHome.Gameplay
                 rescueRifle.clip=FAHArmoryPresentation.CombatReport(true);
                 armed=true;
             }
+            if (sceneShot == SceneShot.Market) return;
             // Each pair shares a clear lateral lane just behind a container's near edge.
             Vector3 covered=flank>0 ? new Vector3(6,0,-10.25f) : new Vector3(-5.65f,0,-13.1f);
             Vector3 corner=flank>0 ? new Vector3(3.35f,0,-10.25f) : new Vector3(-2.95f,0,-13.1f);
@@ -1769,11 +1770,10 @@ namespace FarAwayHome.Gameplay
                     if (session.GrantHellraizer(true)) { checkpoint.giftReceived = true; Enter(Phase.Training); }
                     break;
                 case Phase.Intel:
-                    checkpoint.inviteNaomi = index == 0; Enter(Phase.Guards); break;
+                    checkpoint.inviteNaomi = true; Enter(Phase.Guards); break;
                 case Phase.Debrief:
                     if (checkpoint.ledgerReceived && checkpoint.giftReceived)
                     {
-                        if (checkpoint.inviteNaomi) FreeRoamSession.Progress.naomiCrew = true;
                         Finish(true);
                     }
                     break;

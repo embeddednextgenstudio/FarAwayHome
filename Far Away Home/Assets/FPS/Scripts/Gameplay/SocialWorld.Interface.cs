@@ -28,7 +28,7 @@ namespace FarAwayHome.Gameplay.Social
         public void Subtitle(string line,float seconds=5){subtitle=line;subtitleUntil=Time.unscaledTime+seconds;}
         void TickInterface()
         {
-            if(!Player||Player.IsDead||PhotoMode.IsActive){if(panelOpen)ClosePanel();return;}
+            if(!Player||Player.IsDead||PhotoMode.IsActive||RoseyKissCutscene.IsActive){if(panelOpen)ClosePanel();return;}
             var k=Keyboard.current;
             if(helpSubject!=null)
             {
@@ -44,7 +44,7 @@ namespace FarAwayHome.Gameplay.Social
                 }
             }
             var pad = Gamepad.current;
-            if (!panelOpen && pad?.rightStickButton.wasPressedThisFrame == true && !Unity.FPS.Gameplay.PlayerInputHandler.IsWeaponBashChordDown && CanUseNurseryShortcut())
+            if (!MarsInvasion.ShipPhotoAvailable && !panelOpen && pad?.rightStickButton.wasPressedThisFrame == true && !Unity.FPS.Gameplay.PlayerInputHandler.IsWeaponBashChordDown && CanUseNurseryShortcut())
             {
                 ToggleNursery();
                 return;
@@ -107,7 +107,7 @@ namespace FarAwayHome.Gameplay.Social
         }
         void OnGUI()
         {
-            if(!Player||PhotoMode.IsActive||MarsInvasion.CapturesInput||CarrierSuiteShower.CapturesInput)return;
+            if(!Player||RoseyKissCutscene.IsActive||PhotoMode.IsActive||MarsInvasion.CapturesInput||CarrierSuiteShower.CapturesInput)return;
             EnsureStyles();var matrix=GUI.matrix;
             if (!panelOpen && subtitle != null && Time.unscaledTime < subtitleUntil && !FieldTerminal.CapturesInput &&
                 !CompanionDialogue.Current && !MarsInvasion.HasStoryCaption && !PoliceOfficerVoice.HasCaption && !RoseyGameplayVoice.HasCaption)
@@ -118,7 +118,7 @@ namespace FarAwayHome.Gameplay.Social
             {
                 if(helpSubject!=null)GUI.Box(new Rect(w*.25f,h-210,w*.5f,36),"Helping · "+Mathf.Max(0,Mathf.CeilToInt(helpUntil-Time.time))+" seconds remaining");
                 DrawResidentGuidance(w,h);
-                if (Gamepad.current != null && CanUseNurseryShortcut())
+                if (Gamepad.current != null && !MarsInvasion.ShipPhotoAvailable && CanUseNurseryShortcut())
                     GUI.Box(new Rect((w - 320f) * .5f, h - 235f, 320f, 34f),
                         FamilyUnitInterior.NurseryFor(Player) ? "Press RS · Return home" : "Press RS · Visit nursery");
                 GUI.matrix=matrix;return;

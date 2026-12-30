@@ -28,6 +28,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     public VideoClip FlythroughVideo;
     float LogoEnd => m_UseStudioVideo ? StudioIntroSeconds : FirstLogoSeconds + SecondLogoSeconds;
     VideoPlayer m_StudioVideo;
+    Texture2D m_StudioMark;
+    Texture2D m_StudioDial, m_PosterTitle;
+    float m_PosterTime;
+    bool m_GamepadPrompt;
+    int m_NextFilm;
+    readonly string[] m_Films = { "IntroMenu/TitleAssault" };
     bool m_UseStudioVideo;
     bool m_StudioPrepared;
     bool m_StudioFinished;
@@ -44,6 +50,8 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     static readonly Color MenuCyan = new(.28f, .91f, 1f);
     static readonly Color MenuAmber = new(1f, .66f, .32f);
     float m_Elapsed;
+    TitleAssault m_Assault;
+    bool m_AssaultPlayed;
     bool m_Menu;
     bool m_ModeSelection, m_ChapterMenu, m_EuropaSelected;
     int ProgressEntries => Chapters.Length + 3;
@@ -159,12 +167,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             m_StudioSound.Stop();
             m_StudioSound.enabled = false;
         }
-        if (m_UseTitleLoop && !m_TitleLoopStarted)
+        if (m_UseTitleLoop && !m_TitleLoopStarted && (!m_Assault || m_ModeSelection))
         {
             m_TitleLoopStarted = true;
             m_Video.Play();
         }
-        if (!m_TitleMusic) return;
+        if (!m_TitleMusic || !m_Menu) return;
         if (!m_TitleMusic.isPlaying)
         {
             m_TitleMusic.volume = 0f;
@@ -175,12 +183,45 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void OnDisable()
     {
+        EndAssault();
         if (m_TitleMusic) m_TitleMusic.Stop();
         if (m_UseTitleLoop && m_Video)
         {
             m_Video.Pause();
             m_TitleLoopStarted = false;
         }
+    }
+
+    void EndAssault()
+    {
+        if (!m_Assault) return;
+        m_Assault.gameObject.SetActive(false);
+        Destroy(m_Assault.gameObject);
+        m_Assault = null;
+    }
+
+    void StartFilm()
+    {
+        m_AssaultPlayed = true;
+        if (m_StudioVideo)
+        {
+            m_StudioVideo.Stop();
+            m_StudioVideo.audioOutputMode = VideoAudioOutputMode.None;
+        }
+        if (m_StudioSound)
+        {
+            m_StudioSound.Stop();
+            m_StudioSound.mute = true;
+            m_StudioSound.enabled = false;
+        }
+        if (m_TitleMusic) m_TitleMusic.Stop();
+        if (m_Video) m_Video.Pause();
+        m_TitleLoopStarted = false;
+        m_PosterTime = 0;
+        m_Menu = false;
+        var sequence = Resources.Load<TitleAssault>(m_Films[m_NextFilm]);
+        m_NextFilm = (m_NextFilm + 1) % m_Films.Length;
+        if (sequence) m_Assault = Instantiate(sequence);
     }
 
     void OnDestroy()
@@ -204,10 +245,49 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
             else return; // Give the decoder time to prepare; never cut off the first frames.
         }
         m_Elapsed += Time.unscaledDeltaTime;
+        if (Keyboard.current?.anyKey.wasPressedThisFrame == true || Mouse.current?.leftButton.wasPressedThisFrame == true)
+            m_GamepadPrompt = false;
+        if (Gamepad.current != null && (Gamepad.current.buttonSouth.wasPressedThisFrame ||
+            Gamepad.current.startButton.wasPressedThisFrame || Gamepad.current.leftStick.ReadValue().sqrMagnitude > .2f))
+            m_GamepadPrompt = true;
         if (!m_StudioFinished && m_Elapsed >= LogoEnd)
         {
             if (m_StudioVideo) m_StudioVideo.Stop();
             m_StudioFinished = true;
+        }
+        if (m_StudioFinished && !m_Menu && !m_AssaultPlayed)
+        {
+            StartFilm();
+        }
+        if (m_Assault && !m_Assault.Poster)
+        {
+            var keys = Keyboard.current;
+            var controller = Gamepad.current;
+            bool skip = AllowSkip && (keys?.enterKey.wasPressedThisFrame == true ||
+                keys?.spaceKey.wasPressedThisFrame == true || controller?.buttonSouth.wasPressedThisFrame == true ||
+                controller?.startButton.wasPressedThisFrame == true);
+            if (!skip && m_Assault.Advance(Time.unscaledDeltaTime))
+            {
+                m_Elapsed = LogoEnd;
+                return;
+            }
+            m_Assault.ShowPoster();
+            m_Elapsed = LogoEnd + TitleRevealSeconds;
+            m_Menu = true;
+            m_PosterTime = 0;
+            UpdateTitleMedia();
+            return;
+        }
+        if (m_Assault && m_Assault.Poster && !m_ModeSelection && !m_Loading)
+        {
+            m_PosterTime += Time.unscaledDeltaTime;
+            if (m_PosterTime >= 20f && Keyboard.current?.anyKey.wasPressedThisFrame != true &&
+                Gamepad.current?.buttonSouth.wasPressedThisFrame != true && Gamepad.current?.startButton.wasPressedThisFrame != true)
+            {
+                EndAssault();
+                StartFilm();
+                return;
+            }
         }
         UpdateTitleMedia();
         float introEnd = LogoEnd + TitleRevealSeconds;
@@ -334,6 +414,7 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
     void OpenModeSelection()
     {
         m_ModeSelection = true;
+        EndAssault();
         InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
     }
 
@@ -359,6 +440,18 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
 
     void BeginStudioIntro()
     {
+        m_GamepadPrompt = Gamepad.current != null;
+        m_PosterTitle = Resources.Load<Texture2D>("IntroMenu/PosterTitle");
+        m_StudioDial = Resources.Load<Texture2D>("IntroMenu/ENXDial");
+        if (StudioIntroFileName == "ENX_Studio_Intro")
+            m_StudioMark = Resources.Load<Texture2D>("IntroMenu/ENXMark");
+        // The animated mark replaces the studio movie, including its embedded score.
+        if (m_StudioMark && m_StudioDial)
+        {
+            m_UseStudioVideo = true;
+            m_StudioPrepared = true;
+            return;
+        }
         string path = StudioIntroPath();
         if (string.IsNullOrEmpty(path) || (!path.Contains("://") && !File.Exists(path))) return;
         m_UseStudioVideo = true;
@@ -520,6 +613,23 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         EnsureStyles();
         float w = Screen.width, h = Screen.height;
         Fill(new Rect(0, 0, w, h), new Color(.006f, .018f, .044f));
+        if (m_Assault)
+        {
+            if (m_Assault.Frame) GUI.DrawTexture(new Rect(0,0,w,h), m_Assault.Frame, ScaleMode.ScaleAndCrop);
+            float opacity = m_Assault.Poster ? Mathf.Clamp01(1-m_PosterTime/.65f) :
+                Mathf.Max(Mathf.Clamp01(1-m_Assault.Elapsed/.45f),Mathf.Clamp01((m_Assault.Elapsed-29.4f)/.6f));
+            if (m_Assault.Poster)
+            {
+                Fill(new Rect(w*.3f,0,w*.4f,h),new Color(.005f,.016f,.035f,.46f));
+                if (m_PosterTitle) GUI.DrawTexture(new Rect(w*.29f,h*.24f,w*.42f,h*.25f),m_PosterTitle,ScaleMode.ScaleToFit);
+                m_Prompt.fontSize = Mathf.Clamp(Mathf.RoundToInt(h*.036f),16,48);
+                m_Small.fontSize = Mathf.Clamp(Mathf.RoundToInt(h*.023f),12,32);
+                if (MenuButton(new Rect(w*.39f,h*.66f,w*.22f,h*.075f),"PRESS START",m_Prompt,MenuCyan,true)) OpenModeSelection();
+                GUI.Label(new Rect(w*.3f,h*.75f,w*.4f,h*.06f),m_GamepadPrompt ? "A  /  MENU" : "ENTER  /  SPACE",m_Small);
+            }
+            Fill(new Rect(0,0,w,h),new Color(0,0,0,opacity));
+            return;
+        }
         float logoEnd = FirstLogoSeconds + SecondLogoSeconds;
         if (m_EndlessFloor && m_Elapsed >= logoEnd)
         {
@@ -534,7 +644,23 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         if (m_UseStudioVideo && m_Elapsed < LogoEnd)
         {
             Fill(new Rect(0, 0, w, h), Color.black);
-            if (m_StudioPrepared && m_StudioVideo != null && m_StudioVideo.texture != null)
+            if (m_StudioMark)
+            {
+                float fade = Mathf.Clamp01(Mathf.Min(m_Elapsed * 3f, (LogoEnd - m_Elapsed) * 2f));
+                float size = Mathf.Min(w,h) * Mathf.Lerp(.83f,.94f,Mathf.SmoothStep(0f,1f,m_Elapsed/LogoEnd));
+                var previous = GUI.color;
+                GUI.color = new Color(1,1,1,fade);
+                if (m_StudioDial)
+                {
+                    var matrix = GUI.matrix;
+                    GUIUtility.RotateAroundPivot(m_Elapsed*42f,new Vector2(w*.5f,h*.5f));
+                    GUI.DrawTexture(new Rect((w-size)*.5f,(h-size)*.5f,size,size),m_StudioDial);
+                    GUI.matrix = matrix;
+                }
+                GUI.DrawTexture(new Rect((w-size)*.5f,(h-size)*.5f,size,size),m_StudioMark);
+                GUI.color = previous;
+            }
+            else if (m_StudioPrepared && m_StudioVideo != null && m_StudioVideo.texture != null)
                 GUI.DrawTexture(new Rect(0, 0, w, h), m_StudioVideo.texture, ScaleMode.ScaleToFit);
             return;
         }

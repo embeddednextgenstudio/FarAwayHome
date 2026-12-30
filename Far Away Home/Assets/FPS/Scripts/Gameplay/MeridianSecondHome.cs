@@ -46,7 +46,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if(Time.time<next)return;
+            if(CarrierPrivateSuite.Active || Time.time<next)return;
             next=Time.time+.5f;
             if(OriginalHome&&SecondHome&&OriginalHome.GetComponent<CompanionResidenceRooms>()&&SecondHome.GetComponent<CompanionResidenceRooms>())return;
             if(!player)player=FindAnyObjectByType<PlayerCharacterController>();

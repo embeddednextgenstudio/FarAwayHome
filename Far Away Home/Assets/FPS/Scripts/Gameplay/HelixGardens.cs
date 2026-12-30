@@ -62,7 +62,10 @@ namespace FarAwayHome.Gameplay
             Prepare();
             foreach(var surface in GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (!surface.sharedMaterial || !surface.sharedMaterial.name.StartsWith("Carbon Asphalt")) continue;
+                if (!surface.sharedMaterial || !surface.sharedMaterial.name.StartsWith("Carbon Asphalt") ||
+                    surface.name=="Sign board") continue;
+                for(var path=surface.transform;path!=transform;path=path.parent)
+                    if(!path.gameObject.activeSelf) path.gameObject.SetActive(true);
                 if (!surface.TryGetComponent<CinderRoadSurface>(out _)) surface.gameObject.AddComponent<CinderRoadSurface>();
                 surface.enabled=true;
                 if (surface.TryGetComponent<Collider>(out var road)) road.enabled=true;

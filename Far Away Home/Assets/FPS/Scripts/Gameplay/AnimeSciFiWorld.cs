@@ -93,6 +93,7 @@ namespace FarAwayHome.Gameplay
 
         void Style(Renderer renderer)
         {
+            if (renderer.GetComponentInParent<TitleAssault>(true)) return;
             if (renderer is not MeshRenderer && renderer is not SkinnedMeshRenderer) return;
             if (renderer is SkinnedMeshRenderer && renderer.GetComponentInParent<HeroCelLighting>(true)) return;
             // Static billboards and projector screens can carry live textures supplied by other systems.

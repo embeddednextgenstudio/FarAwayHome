@@ -47,7 +47,7 @@ namespace FarAwayHome.Gameplay
             dialogueActor = rescue;
             StopNarration();
             subtitleUntil = 0;
-            if (shot == SceneShot.Market) UpdateRescue();
+            if (shot == SceneShot.Market) BeginMarketFilm();
             if (shot is SceneShot.Thanks or SceneShot.Breach)
             {
                 portraitLight = new GameObject("Dialogue key light").AddComponent<Light>();
@@ -96,6 +96,7 @@ namespace FarAwayHome.Gameplay
         void EndScene()
         {
             if (sceneShot == SceneShot.None) return;
+            if (sceneShot == SceneShot.Market) EndMarketFilm();
             sceneShot = SceneShot.None;
             StopNarration();
             subtitleUntil = 0;
@@ -174,28 +175,7 @@ namespace FarAwayHome.Gameplay
             switch (sceneShot)
             {
                 case SceneShot.Market:
-                    if (t < 1.4f)
-                        FrameShot(LunarOrigin+new Vector3(-3,2.1f,-14+t), LunarOrigin+new Vector3(1,1.4f,1),54);
-                    else
-                    {
-                        FrameShot(face-rescue.forward*1.45f-rescue.right*.58f, LunarOrigin+new Vector3(0,1.65f,4),48);
-                        if (t >= nextSceneFire && hostiles.Count > 0)
-                        {
-                            nextSceneFire = t+.36f;
-                            var target = hostiles[(int)(t*3)%hostiles.Count];
-                            if (target && target.Alive)
-                            {
-                                rescueAim = target;
-                                if (rescueCombat) rescueCombat.Fire();
-                                if (rescueRifle && rescueRifle.clip) rescueRifle.PlayOneShot(rescueRifle.clip,.55f);
-                                var muzzle = rescueGrip ? rescueGrip.TransformPoint(Vector3.forward*.53f) : rescue.position+Vector3.up*1.35f;
-                                HellraizerPulse.DrawArc(muzzle,target.AimPoint);
-                                FAHProceduralCombatFX.EmitSparks(target.AimPoint,Vector3.back,Color.yellow,8,4f);
-                            }
-                        }
-                    }
-                    if (!armed && (!naomiAppearance || naomiAppearance.Ready)) UpdateRescue();
-                    if (t>=3.8f) EndScene();
+                    UpdateMarketFilm(t);
                     break;
                 case SceneShot.Thanks:
                     if (lineIndex < 0 || (lineIndex == 0 && (t < 2.8f || narration != null)))

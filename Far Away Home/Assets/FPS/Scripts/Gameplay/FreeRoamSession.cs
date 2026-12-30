@@ -1065,7 +1065,7 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (PhotoMode.IsActive) return;
+            if (RoseyKissCutscene.IsActive || PhotoMode.IsActive) return;
             if (FieldTerminal.Instance) FieldTerminal.Instance.DrawMountedMap();
             if (FieldTerminal.CapturesInput || MarsSandboard.Riding) return;
             if(Time.unscaledTime<messageUntil) ReadableGameText.DrawNotice(message,.68f);

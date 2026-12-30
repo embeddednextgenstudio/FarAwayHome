@@ -198,7 +198,83 @@ public static class FAHMission3PlayModeQA
         var intro = Object.FindAnyObjectByType<FarAwayHomeCinematicIntro>();
         if (!intro || !EditorApplication.isPlaying) return;
         EditorApplication.update -= StartAtMenu;
-        intro.StartCoroutine(Guard(Navigate(intro)));
+        intro.StartCoroutine(Guard(SessionState.GetBool("TitlePreview",false) ? PreviewTitle(intro) : Navigate(intro)));
+    }
+
+    static IEnumerator PreviewTitle(FarAwayHomeCinematicIntro intro)
+    {
+        SessionState.SetBool("TitlePreview",false);
+        InstallInput();
+        yield return Until(()=>Field<float>(intro,"m_Elapsed")>1f,25f);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/TitleLogo.png");
+        yield return Until(()=>Object.FindAnyObjectByType<TitleAssault>(),25f);
+        var sequence=Object.FindAnyObjectByType<TitleAssault>();
+        Require(sequence,"Assault started");
+        foreach (float time in new[]{2f,4f,5.55f,7.5f,8.5f,11f,15f,17f,21f,24f,27.1f,28f})
+        {
+            yield return Until(()=>sequence && sequence.Elapsed>=time,30f);
+            if(time==2f)
+            {
+                foreach(var rig in sequence.GetComponentsInChildren<Animator>())
+                    File.AppendAllText(Report,rig.name+" human="+rig.isHuman+" ready="+rig.isInitialized+" layer="+rig.gameObject.layer+"\n");
+                Record(sequence.CastReady && sequence.GetComponentsInChildren<Animator>().Count(a=>a.isHuman)>=4,"All four actors built");
+            }
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Title"+time+".png");
+            if(time==2f) Record(sequence.RupturedPipes==0 && sequence.WaterDrops==0,"Dry until first impact");
+            if(time==8.5f) Record(sequence.RupturedPipes==2,"Two punctured pipes");
+            if(time==17f)
+            {
+                Record(sequence.RupturedPipes==4 && sequence.WaterDrops>0,"All four breaches still spraying");
+                Record(sequence.WetRunners==3,"Water contacts both leads");
+                Record(sequence.HeadContacts==3,"Water reaches both heads");
+                Record(sequence.ShoulderContacts==3,"Water reaches both shoulders");
+                Record(sequence.FloorImpacts>0,"Splash contacts on the deck");
+                File.AppendAllText(Report,$"Water {sequence.RupturedPipes} ruptures, {sequence.WaterDrops} drops, {sequence.WetRunners} contacts, {sequence.FloorImpacts} floor hits\n");
+            }
+            yield return null;
+        }
+        yield return Until(()=>Field<bool>(intro,"m_Menu"),10f);
+        Require(sequence.Poster && Field<bool>(intro,"m_Menu"),"Title restored");
+        yield return new WaitForSecondsRealtime(1.2f);
+        yield return new WaitForEndOfFrame();
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Poster.png");
+        float bootHeight=sequence.PosterBootHeight;
+        File.AppendAllText(Report,$"Maximus sole height at rest {bootHeight:F4} m\n");
+        foreach(var rig in sequence.GetComponentsInChildren<Animator>())
+        {
+            if(!rig.isHuman) continue;
+            var head=rig.GetBoneTransform(HumanBodyBones.Head);
+            Record(head.position.y>1.3f && head.position.y<2f && rig.GetComponentsInChildren<Renderer>().Any(r=>r.isVisible),rig.name+" in poster frame");
+            File.AppendAllText(Report,rig.name+" "+head.position+" "+rig.transform.forward+" "+rig.GetComponentsInChildren<Renderer>().Count(r=>r.isVisible)+" visible\n");
+        }
+        var sources=Object.FindObjectsByType<AudioSource>().Where(a=>a.isPlaying && !a.mute && a.clip).ToArray();
+        Record(sources.Length==1 && sources[0].clip.name=="TitleIntoTheAbyss","Single title track");
+        var lead=sequence.GetComponentsInChildren<Animator>().First(a=>a.name=="Maximus");
+        var wrist=lead.GetBoneTransform(HumanBodyBones.RightHand);
+        var start=wrist.position;
+        yield return new WaitForSecondsRealtime(2.6f);
+        yield return new WaitForEndOfFrame();
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/PosterReady.png");
+        float readyHeight=sequence.PosterBootHeight;
+        File.AppendAllText(Report,$"Maximus sole height at ready pose {readyHeight:F4} m\n");
+        Record(Mathf.Abs(bootHeight-.032f)<.005f && Mathf.Abs(readyHeight-bootHeight)<.002f,"Maximus boots planted through idle pose");
+        Record(Vector3.Distance(start,wrist.position)>.12f,"Animated ready pose");
+        Record(sequence.Discharges>0,"Live cable discharges on title screen");
+        yield return Until(()=>sequence.GetComponentsInChildren<LineRenderer>().Any(l=>l.name=="Electrical discharge" && l.enabled),3f);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/PosterArc.png");
+        yield return Until(()=>!sequence,23f);
+        yield return null;
+        var replay=Object.FindAnyObjectByType<TitleAssault>();
+        Require(replay && !replay.Poster && !Field<bool>(intro,"m_Menu"),"Idle replay after 20 seconds");
+        Record(!Object.FindObjectsByType<AudioSource>().Any(a=>a.isPlaying && a.clip && !a.mute),"No title music during replay");
+        pad.MakeCurrent();
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Require(replay.Poster && Field<bool>(intro,"m_GamepadPrompt"),"Xbox skip and prompt");
+        yield return Tap(Key.Enter);
+        Require(Field<bool>(intro,"m_ModeSelection"),"Start Menu");
     }
 
     static IEnumerator Tap(Key key)
@@ -528,7 +604,7 @@ public static class FAHMission3PlayModeQA
             Require(Field<object>(mission,"sceneShot").ToString() == (phase == MoonMission.Phase.Market ? "Market" : "Breach"),"Opening cinematic "+phase);
             if (phase == MoonMission.Phase.Mech)
                 ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Naomi-cover.png");
-            yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",12f);
+            yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",phase==MoonMission.Phase.Market?43f:12f);
             Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"Control restored "+phase);
         }
         Snapshot(session,mission);
@@ -967,6 +1043,69 @@ public static class FAHMission3PlayModeQA
         yield return null;
         Require(Allies().Length==1 && Allies()[0]==ally && Vector3.Distance(ally.transform.position,session.Player.transform.position)<3f,
             "Xbox Y recalls the same Naomi inside the ship: "+Field<string>(terminal,"companionMenuMessage"));
+        var assembly = typeof(FreeRoamSession).Assembly;
+        var suiteType = assembly.GetType("FarAwayHome.Gameplay.CarrierPrivateSuite");
+        var suite = (Component)suiteType.GetMethod("Install",Static).Invoke(null,new object[]{root,session.Player,false,true});
+        Require(suite,"Captain’s quarters installed");
+        var viewport = root.gameObject.AddComponent(assembly.GetType("FarAwayHome.Gameplay.CarrierViewport"));
+        Call(viewport,"Connect",session.Player.PlayerCamera);
+        yield return Tap(Key.P);
+        Require(PhotoMode.CapturesInput && Time.timeScale==0,"Ship Photo Mode opens with P");
+        yield return Tap(Key.Escape);
+        Require(Time.timeScale>0,"Ship Photo Mode closes");
+        var mark = (Transform)suiteType.GetProperty("GuestMark",Instance).GetValue(suite);
+        typeof(FreeRoamSession).GetMethod("TravelOnMars",Instance,null,new[]{typeof(Vector3),typeof(Quaternion)},null)
+            .Invoke(session,new object[]{mark.position + suite.transform.right * 2f,Quaternion.LookRotation(-suite.transform.right)});
+        var access = suiteType.GetProperty("Access",Instance).GetValue(suite);
+        var actor = ally.GetComponent<MainHubFemaleSoldierCompanion>();
+        yield return Until(()=>Field<bool>(ally,"m_AtHome"),12f);
+        Require((bool)Call(access,"HasGuestClearance",actor),"Naomi passed her own eye scan");
+        Require(Field<bool>(ally,"m_AtHome"),"Naomi reached the captain's room: "+suite.transform.InverseTransformPoint(ally.transform.position)+
+            " player "+suite.transform.InverseTransformPoint(session.Player.transform.position)+" door "+Field<float>(access,"opening")+
+            " selected "+ally.GetType().GetProperty("CommandOwner",Static).GetValue(null)+" room "+ally.HomeInterior);
+        var anim = ally.GetComponent<Animator>();
+        File.AppendAllText(Report,$"Naomi controller {anim.runtimeAnimatorController.name} position {ally.transform.position} human {anim.isHuman}\n");
+        yield return Tap(Key.Q);
+        Require(Field<bool>(ally,"m_MenuOpen"),"Q opens companion commands");
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiCommands.png");
+        yield return null;
+        yield return Tap(Key.Escape);
+        int kiss = Enumerable.Range(0,(int)ally.GetType().GetProperty("ActivityCommandCount",Instance).GetValue(ally))
+            .First(i=>(int)Call(ally,"DisplayedCommandIndex",i)==12);
+        Call(ally,"RunCommand",kiss);
+        yield return Until(()=>RoseyKissCutscene.IsActive,3f);
+        Require(RoseyKissCutscene.IsActive,"Naomi and Maximus cinematic started");
+        var scene = Object.FindAnyObjectByType<RoseyKissCutscene>();
+        yield return Until(()=>Field<bool>(scene,"ready"),10f);
+        Require(Field<bool>(scene,"ready"),"Both cinematic rigs bound");
+        foreach (float time in new[]{3f,8f,16f,22f,28f})
+        {
+            yield return Until(()=>Field<float>(scene,"elapsed")>=time,10f);
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiScene"+time+".png");
+            yield return null;
+        }
+        yield return Until(()=>!RoseyKissCutscene.IsActive,5f);
+        Require(!RoseyKissCutscene.IsActive && session.Player.enabled,"Cinematic returned player control after 30 seconds");
+        ally.CommandRest();
+        yield return new WaitForEndOfFrame();
+        Require(Field<bool>(ally,"m_Sleeping") && anim.speed == 0,"Rest command holds one pose");
+        var head = anim.GetBoneTransform(HumanBodyBones.Head);
+        var before = head.position;
+        var bed = ally.AssignedHomeMattress;
+        var view = session.Player.PlayerCamera;
+        var oldRotation = view.transform.localRotation;
+        view.transform.rotation = Quaternion.LookRotation(bed.bounds.center - view.transform.position);
+        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiBed.png");
+        yield return null;
+        view.transform.localRotation = oldRotation;
+        Require(bed && bed.bounds.SqrDistance(before)<.25f,"Naomi is on the king bed: head "+suite.transform.InverseTransformPoint(before)+
+            " hips "+suite.transform.InverseTransformPoint(anim.GetBoneTransform(HumanBodyBones.Hips).position)+
+            " target "+suite.transform.InverseTransformPoint(Field<Vector3>(ally,"m_RestPelvis")));
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForEndOfFrame();
+        Require(Vector3.Distance(before,head.position)<.02f,"Naomi stayed in the same position");
+        ally.WakeUp();
+        Require(!Field<bool>(ally,"m_Sleeping") && anim.speed>0,"Wake restores locomotion");
     }
 
     static IEnumerator CheckNaomi(FreeRoamSession session)
@@ -988,6 +1127,23 @@ public static class FAHMission3PlayModeQA
         camera.fieldOfView=33;
         yield return new WaitForSecondsRealtime(.35f);
         ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiPortrait.png");
+        var jaw = lip.Jaw;
+        var upper = rig.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="LipsSuperior");
+        var lower = rig.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="LipsInferior");
+        File.AppendAllText(Report,$"Jaw {jaw} pose {jaw?.localEulerAngles} amount {lip.MouthAmount} uma {Field<bool>(lip,"m_UmaSpeech")} upper {upper} lower {lower} shape {Field<int>(lip,"m_ShapeIndex")}\n");
+        if (jaw && upper && lower)
+        {
+            var rotation = jaw.localRotation;
+            var axis = jaw.InverseTransformDirection(actor.right);
+            foreach (int angle in new[] { -8, -16, -24, 8 })
+            {
+                jaw.localRotation = rotation * Quaternion.AngleAxis(angle,axis);
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Jaw"+angle+".png");
+                yield return null;
+            }
+            jaw.localRotation = rotation;
+        }
         Call(mission,"PlayNarration","NAOMI  Kai. Last time I saw you, you were in trouble.");
         yield return CheckLipSync(mission,"Naomi");
         var source=Field<AudioSource>(mission,"dialogueSource");
@@ -1016,6 +1172,7 @@ public static class FAHMission3PlayModeQA
         Require(exchange.transform.Find("Cinder Exchange · living terraces"),"Cinder Exchange planting built");
         var signs=exchange.GetComponentsInChildren<TextMesh>();
         Require(signs.Length>0 && signs.All(t=>t.GetComponent<Renderer>().sharedMaterial.shader.name=="FarAwayHome/Depth sign"),"Signs respect occlusion");
+        yield return null;
         var roads=exchange.GetComponentsInChildren<CinderRoadSurface>(true);
         File.AppendAllText(Report,"Network: "+string.Join(" | ",exchange.GetComponentsInChildren<Transform>(true)
             .Where(t=>t.name.Contains("asphalt")||t.name=="Street Network"||t.name=="Sinter Bypass"||t.name=="Road surface")
@@ -1351,6 +1508,40 @@ public static class FAHMission3PlayModeQA
         var session = Object.FindAnyObjectByType<FreeRoamSession>();
         yield return Until(()=>session && session.Player && Field<bool>(session,"ready"),30f);
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
+        if(SessionState.GetBool("MarketFilmPreview",false))
+        {
+            SessionState.SetBool("MarketFilmPreview",false);
+            var market=session.gameObject.AddComponent<MoonMission>();
+            typeof(FreeRoamSession).GetProperty("MoonMission",Instance).SetValue(session,market);
+            Call(market,"Begin",session,null,new MoonMission.Checkpoint {phase=MoonMission.Phase.Market},false);
+            yield return new WaitForSecondsRealtime(1f);
+            for(int i=0;i<4;i++)
+            {
+                var actor=Field<Transform[]>(market,"filmCrew")[i];
+                var rig=actor?actor.GetComponentInChildren<Animator>():null;
+                File.AppendAllText(Report,$"Cast {i} {actor} {rig} human={rig && rig.isHuman} grip={Field<Transform[]>(market,"filmGuns")[i]}\n");
+            }
+            File.AppendAllText(Report,$"Market {Field<object>(market,"sceneShot")} guards={Field<IList>(market,"filmGuards").Count} time={Field<float>(market,"sceneTime")} waiting={Field<float>(market,"filmWait")}\n");
+            foreach(float at in new[]{2.2f,4.2f,6.2f,10.5f,14.7f,19f,23f,27f})
+            {
+                yield return Until(()=>Field<float>(market,"sceneTime")>=at || !MoonMission.CinematicActive,26f);
+                Require(MoonMission.CinematicActive,"Market shot "+at);
+                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Market"+at+".png");
+                yield return null;
+            }
+            yield return Until(()=>!MoonMission.CinematicActive,6f);
+            Require(Field<int>(market,"filmCue")==18 && Field<float>(market,"sceneTime")>=30f,"Full squad fire sequence");
+            Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"FPS controls restored");
+            Require(Field<IList>(market,"squad").Count==2 && Field<IList>(market,"hostiles").Count==3,"Live squad and guards preserved");
+            Call(market,"Enter",MoonMission.Phase.Market);
+            yield return null;
+            InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+            yield return null;
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return null;
+            Require(!MoonMission.CinematicActive && session.Player.enabled,"Controller skip restores control");
+            yield break;
+        }
         if (SessionState.GetBool(Running + ".mech", false))
         {
             if (SessionState.GetBool(Running + ".helix", false))

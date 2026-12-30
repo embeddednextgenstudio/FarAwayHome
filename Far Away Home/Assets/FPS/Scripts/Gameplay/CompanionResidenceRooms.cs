@@ -45,7 +45,7 @@ namespace FarAwayHome.Gameplay
         }
         void Update()
         {
-            if(Time.time<next)return;
+            if(CarrierPrivateSuite.Active || Time.time<next)return;
             next=Time.time+.65f;
             if(!player)player=FindAnyObjectByType<PlayerCharacterController>();
             if(!player||!Interior||Bedrooms==null||Bedrooms.Length==0)return;

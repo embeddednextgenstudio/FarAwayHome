@@ -119,6 +119,7 @@ namespace FarAwayHome.Gameplay
             m_ConfirmMenu.AddBinding("<Gamepad>/buttonSouth");
             m_CancelMenu = new InputAction("CompanionCommandCancel", InputActionType.Button);
             m_CancelMenu.AddBinding("<Keyboard>/escape");
+            m_CancelMenu.AddBinding("<Keyboard>/q");
             m_CancelMenu.AddBinding("<Gamepad>/buttonEast");
         }
 
@@ -184,6 +185,7 @@ namespace FarAwayHome.Gameplay
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
             ResolveMenuOwner();
+            UpdateSuiteResidence();
             if (!HasCommandFocus) return;
             UpdateHomeVisit();
             if (m_ShowerEnd > 0f)
@@ -260,7 +262,7 @@ namespace FarAwayHome.Gameplay
             if (!m_PlayerInput.CanProcessInput()) { m_MenuOpen = false; return; }
             if (!m_MenuOpen)
             {
-                if (Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame)
+                if (Keyboard.current?.qKey.wasPressedThisFrame == true || Gamepad.current?.dpad.up.wasPressedThisFrame == true)
                 {
                     OpenPrimaryCommandMenu();
                 }
@@ -310,7 +312,7 @@ namespace FarAwayHome.Gameplay
             m_NextMenuMove = Time.unscaledTime + .2f;
         }
 
-        void OnGUI(){if(PhotoMode.IsActive||CompanionDialogue.Current||s_MenuOwner!=this)return;DrawHomeFeedback();if(!m_MenuOpen)return;
+        void OnGUI(){if(RoseyKissCutscene.IsActive||PhotoMode.IsActive||CompanionDialogue.Current||s_MenuOwner!=this)return;DrawHomeFeedback();if(!m_MenuOpen)return;
             float scale=Mathf.Clamp(Screen.height/900f,.65f,1.35f);int first=(m_MenuSelection/6)*6;int rows=Mathf.Min(6,CommandCount-first);float width=Mathf.Min(Screen.width*.44f,570*scale),height=(188+rows*52)*scale;var panel=new Rect(Screen.width-width-28*scale,(Screen.height-height)*.5f,width,height);
             m_TitleStyle??=new GUIStyle(GUI.skin.label){wordWrap=true,fontStyle=FontStyle.Bold};m_ButtonStyle??=new GUIStyle(GUI.skin.button){alignment=TextAnchor.MiddleLeft,wordWrap=true};m_TitleStyle.fontSize=Mathf.Max(17,Mathf.RoundToInt(22*scale));m_ButtonStyle.fontSize=Mathf.Max(16,Mathf.RoundToInt(20*scale));m_ButtonStyle.padding=new RectOffset(14,10,5,5);
             Color old=GUI.color;GUI.color=new Color(.015f,.03f,.055f,.98f);GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=new Color(.2f,.8f,1);GUI.DrawTexture(new Rect(panel.x,panel.y,4*scale,panel.height),Texture2D.whiteTexture);GUI.color=old;
@@ -352,7 +354,13 @@ namespace FarAwayHome.Gameplay
 
         public void CommandRest()
         {
-            if (m_AtHome) { PlayCommandSound(MaximeVoice.Player("Take some rest")); PlayHomeActivity(SleepingStateName, HomeSleepAnchor); return; }
+            if (IsResting) return;
+            if (m_AtHome)
+            {
+                PlayCommandSound(MaximeVoice.Player("Take some rest"));
+                RestInHomeBed();
+                return;
+            }
             if (m_Sleeping || m_Approaching) return;
             PlayCommandSound(MaximeVoice.Player("Take some rest"));
             m_Bed = null;
@@ -438,8 +446,9 @@ namespace FarAwayHome.Gameplay
             if (bed == null) return;
             Transform point = SleepPoint != null ? SleepPoint : bed.Find("SleepPoint");
             if (point == null) point = bed;
-            BeginActivity(SleepingStateName, point.TransformPoint(LocalSleepOffset),
-                point.rotation * Quaternion.Euler(LocalSleepEulerAngles));
+            if (BeginActivity(SleepingStateName, point.TransformPoint(LocalSleepOffset),
+                point.rotation * Quaternion.Euler(LocalSleepEulerAngles)))
+                HoldRestPose(null);
         }
 
         bool BeginActivity(string stateName, Vector3 position, Quaternion rotation)
@@ -500,6 +509,7 @@ namespace FarAwayHome.Gameplay
         void WakeUp(bool playSound)
         {
             if (!m_Sleeping) return;
+            ReleaseRestPose();
             if (playSound) PlayCommandSound(MaximeVoice.Player("Wake up"));
             m_Sleeping = false;
             RestoreHomeWeapon();

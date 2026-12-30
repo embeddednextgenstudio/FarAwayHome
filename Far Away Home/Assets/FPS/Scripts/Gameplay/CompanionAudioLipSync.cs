@@ -156,7 +156,7 @@ namespace FarAwayHome.Gameplay
             {
                 m_UmaSpeech = true;
                 JawLocalAxis = Jaw.InverseTransformDirection(transform.right);
-                MaxJawDegrees = 10f;
+                MaxJawDegrees = 6.5f;
                 SmoothingSpeed = 12f;
                 AudioSensitivity = 9f;
                 MinimumAudibleLevel = .008f;
@@ -195,10 +195,8 @@ namespace FarAwayHome.Gameplay
                 direction.x*=articulation*2.6f-.7f;
                 direction.z+=.0018f*(1-articulation);
                 if (m_UmaSpeech && lip.Bone.name == "LipsInferior")
-                    direction.y += .002f * articulation;
+                    direction.y *= 1f - .6f * articulation;
                 direction *= amount;
-                if (m_UmaSpeech && lip.Bone.name == "LipsSuperior")
-                    direction.y -= .002f * (1f - amount);
                 Vector3 world = transform.TransformDirection(direction) * Mathf.Abs(transform.lossyScale.y);
                 lip.LastOffset = lip.Bone.parent.InverseTransformVector(world);
                 lip.LastResult = baseline + lip.LastOffset;
@@ -345,7 +343,6 @@ namespace FarAwayHome.Gameplay
                     baseRotation = baseRotation * Quaternion.Inverse(m_LastAppliedJawOffset);
                 Vector3 axis = JawLocalAxis.sqrMagnitude > .001f ? JawLocalAxis.normalized : Vector3.right;
                 float degrees = m_Amount * MaxJawDegrees;
-                if (m_UmaSpeech) degrees -= 8f;
                 m_LastAppliedJawOffset = Quaternion.AngleAxis(degrees, axis);
                 m_LastJawResult = baseRotation * m_LastAppliedJawOffset;
                 Jaw.localRotation = m_LastJawResult;

@@ -1,4 +1,5 @@
 using Unity.FPS.Gameplay;
+using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -53,9 +54,16 @@ namespace FarAwayHome.Gameplay
                 local.y > -.5f && local.y < 4.3f;
         }
 
-        internal bool RequestMaximeAccess(MainHubFemaleSoldierCompanion ally, bool fromInside, bool requirePortrait = false)
+        static bool CanScan(MainHubFemaleSoldierCompanion ally) =>
+            ally && ally.isActiveAndEnabled && ally.TryGetComponent<CompanionBedSleep>(out var profile) &&
+            !profile.IsSeparated && !profile.VehicleSeated && !profile.IsResting &&
+            ally.TryGetComponent<Health>(out var health) && health.CurrentHealth > 0f;
+
+        internal bool RequestAllyAccess(MainHubFemaleSoldierCompanion ally, bool fromInside, bool requirePortrait = false)
         {
+            if (!CanScan(ally)) return false;
             if (opening > .94f && Time.time < openUntil && (!requirePortrait || clearedGuest == ally)) return true;
+            if (clearedGuest == ally && Time.time < openUntil) return false;
             if (requirePortrait && (Time.unscaledTime < companionPortraitRetry || !player.PlayerCamera)) return false;
             if (maximeScanEnds > 0f || activeScan) return false;
             if (!AtReader(ally.transform.position) || IsInside(ally.transform.position) != fromInside)
@@ -66,14 +74,13 @@ namespace FarAwayHome.Gameplay
             }
             if (requirePortrait && !fromInside && clearedGuest != ally)
                 BeginScan(ally);
-            else StartMaximeScan(ally);
+            else StartAllyScan(ally);
             return false;
         }
 
-        void StartMaximeScan(MainHubFemaleSoldierCompanion ally)
+        void StartAllyScan(MainHubFemaleSoldierCompanion ally)
         {
-            if (!ally || !ally.TryGetComponent<CompanionBedSleep>(out var profile) ||
-                !FreeRoamSession.IsMaxime(ally, profile) || !AtReader(ally.transform.position)) return;
+            if (!CanScan(ally) || !AtReader(ally.transform.position)) return;
             maxime = ally;
             maximeScanEnds = Time.time + 1.35f;
             InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
@@ -81,7 +88,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (!player || !left || !right) return;
+            if (!player || !left || !right || PhotoMode.CapturesInput) return;
             var keys = Keyboard.current;
             var pad = Gamepad.current;
             if (activeScan == this)
@@ -104,13 +111,17 @@ namespace FarAwayHome.Gameplay
                 {
                     if (!ally.isActiveAndEnabled || !AtReader(ally.transform.position) ||
                         IsInside(ally.transform.position) == playerInside) continue;
-                    StartMaximeScan(ally);
+                    StartAllyScan(ally);
                     if (maximeScanEnds > 0f) break;
                 }
             }
             if (maximeScanEnds > 0f && Time.time >= maximeScanEnds)
             {
-                if (maxime && AtReader(maxime.transform.position)) Authorize();
+                if (CanScan(maxime) && AtReader(maxime.transform.position))
+                {
+                    clearedGuest = maxime;
+                    Authorize();
+                }
                 maximeScanEnds = 0f;
             }
             if (opening > 0f && (InDoorway(player.transform.position) ||
@@ -281,10 +292,8 @@ namespace FarAwayHome.Gameplay
             if (guest || scanSide < 0f) return;
             foreach (var ally in FindObjectsByType<MainHubFemaleSoldierCompanion>())
             {
-                if (!ally.isActiveAndEnabled || IsInside(ally.transform.position) ||
-                    (ally.transform.position - player.transform.position).sqrMagnitude > 36f ||
-                    !ally.TryGetComponent<CompanionBedSleep>(out var profile) || profile.IsSeparated ||
-                    profile.VehicleSeated || !FreeRoamSession.IsMaxime(ally, profile)) continue;
+                if (!CanScan(ally) || IsInside(ally.transform.position) ||
+                    (ally.transform.position - player.transform.position).sqrMagnitude > 36f) continue;
                 BeginScan(ally);
                 break;
             }
@@ -326,11 +335,13 @@ namespace FarAwayHome.Gameplay
                 GUI.color = t > .82f ? GrantedColor : new Color(.30f, .86f, 1f, .65f);
                 GUI.DrawTexture(new Rect(width * .36f, height * Mathf.Lerp(.30f, .65f, t), width * .28f, 2f), Texture2D.whiteTexture);
                 GUI.color = before;
-                string subject = portraitGuest ? "MAXIME" : "MAXIMUS";
+                string subject = portraitGuest ? portraitGuest.GetComponent<CompanionBedSleep>().CompanionName.ToUpperInvariant() : "MAXIMUS";
                 ReadableGameText.DrawNotice((t > .82f ? "IDENTITY CONFIRMED  ·  " : "RETINAL SCAN  ·  ") + subject, .93f);
             }
             else if (CanUseReader() && opening < .02f)
-                ReadableGameText.DrawNotice(maximeScanEnds > 0f ? "RETINAL SCAN  ·  MAXIME" : "E / X  ·  Scan eyes to unlock", .76f);
+                ReadableGameText.DrawNotice(maximeScanEnds > 0f && maxime ?
+                    "RETINAL SCAN  ·  " + maxime.GetComponent<CompanionBedSleep>().CompanionName.ToUpperInvariant() :
+                    "E / X  ·  Scan eyes to unlock", .76f);
         }
     }
 }

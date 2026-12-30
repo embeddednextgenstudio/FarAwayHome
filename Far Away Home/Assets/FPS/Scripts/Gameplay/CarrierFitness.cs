@@ -308,7 +308,7 @@ namespace FarAwayHome.Gameplay
             {
                 bool inside = suiteAccess.IsInside(companion.transform.position);
                 if (current.HasValue) StopPose();
-                if (!suiteAccess.RequestMaximeAccess(companion, inside)) return;
+                if (!suiteAccess.RequestAllyAccess(companion, inside)) return;
             }
 
             StopPose();
@@ -362,13 +362,14 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            if (!companion || !animator || PhotoMode.IsStaged(companion.GetComponent<CompanionBedSleep>())) return;
+            if (!companion || !animator || (privateSuite && privateSuite.IsHosting) ||
+                PhotoMode.IsStaged(companion.GetComponent<CompanionBedSleep>())) return;
             if (current == Activity.BridgeSeat && hips && bridgeAnchor)
                 companion.transform.position += bridgeAnchor.position - hips.position;
             else if (current == Activity.Sleep && hips)
             {
                 companion.transform.SetPositionAndRotation(activityAnchor, activityFacing);
-                sleep?.Sample(0, Time.time - startedAt);
+                sleep?.Sample(0, .35f);
                 companion.transform.position += activityAnchor - hips.position;
             }
             else if (current is Activity.Arcade or Activity.Dance)

@@ -197,7 +197,9 @@ namespace FarAwayHome.Gameplay
             if (complete)
             {
                 Progress.moon = true;
-                Notify("Mission 03 complete · Ghosts of the Moon · Dr. Voss joined Engineering.");
+                Progress.naomiCrew = true;
+                Notify("Mission 03 complete · Naomi joined your crew. Dr. Voss joined Engineering.");
+                CarrierCrewContact.CallNaomi(this, out _);
             }
             SaveNow();
         }

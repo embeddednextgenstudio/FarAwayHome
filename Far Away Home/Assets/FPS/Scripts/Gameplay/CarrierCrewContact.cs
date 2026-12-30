@@ -40,7 +40,7 @@ namespace FarAwayHome.Gameplay
                 Board(owner, stores, player, cast, Resources.Load<GameObject>("HelixResidents/Valentine"),
                     "Dr. Voss", new Vector3(-3.15f,.04f,-2.35f),35f,advisor:true);
                 var settings=Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options");
-                if (FreeRoamSession.Progress.naomiCrew && settings)
+                if (settings)
                     Board(owner, stores, player, cast, settings.FemaleModel, "Naomi",
                         new Vector3(3.15f,.04f,1.35f),-90f);
             }
@@ -52,13 +52,14 @@ namespace FarAwayHome.Gameplay
         internal const string NaomiKey = "FAH.Campaign.GhostsOfTheMoon.NaomiCrew";
         Avatar doctorRig;
         readonly List<Object> uniformAssets=new();
-        internal static HomeUmaCompanion ConfigureNaomi(GameObject model, HomeUmaCompanionSettings settings)
+        internal static HomeUmaCompanion ConfigureNaomi(GameObject model, HomeUmaCompanionSettings settings,
+            RuntimeAnimatorController locomotion = null)
         {
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
             if (!model.TryGetComponent<HomeUmaCompanion>(out var appearance))
                 appearance=model.AddComponent<HomeUmaCompanion>();
             appearance.enabled = true;
-            appearance.Configure(settings,cast ? cast.CarrierIdle : null,false,hideUntilReady:true);
+            appearance.Configure(settings, locomotion ? locomotion : cast ? cast.CarrierIdle : null, false, hideUntilReady:true);
             appearance.UseNaomiWardrobe();
             if (!model.TryGetComponent<CompanionAudioLipSync>(out var lip))
                 lip = model.AddComponent<CompanionAudioLipSync>();
