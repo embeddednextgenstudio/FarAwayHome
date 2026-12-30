@@ -101,12 +101,12 @@ namespace FarAwayHome.Gameplay
             float best = float.PositiveInfinity;
             foreach (var actor in FindObjectsByType<CompanionBedSleep>())
             {
-                if (!actor.isActiveAndEnabled || actor.IsSeparated || actor.VehicleSeated ||
+                if (!actor.isActiveAndEnabled || actor.IsSeparated || actor.VehicleSeated || actor.IsResting ||
                     (next && m_PosedCompanion != null && m_PosedCompanion.Guest == actor) ||
                     !actor.TryGetComponent<Unity.FPS.Game.Health>(out var health) || health.CurrentHealth <= 0f ||
                     !FindPhotoAnimator(actor, out var animator)) continue;
                 float distance = (actor.transform.position - m_Player.transform.position).sqrMagnitude;
-                float rank = distance - (MaximeVoice.IsMaxime(actor) ? 250f : 0f);
+                float rank = distance - (actor == CompanionBedSleep.CommandOwner ? 250f : 0f);
                 if (distance > 18f * 18f || rank >= best) continue;
                 best = rank;
                 choice = actor;

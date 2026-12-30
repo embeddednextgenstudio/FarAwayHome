@@ -132,6 +132,12 @@ namespace FarAwayHome.Gameplay
             BindRig();
         }
 
+        internal void UseNaomiRig()
+        {
+            m_Naomi = true;
+            BindRig();
+        }
+
         void BindRig()
         {
             if (!Jaw) Jaw = FindChild(transform, "lowerJaw") ?? FindChild(transform, "jaw") ?? FindChild(transform, "Mandible") ?? FindChild(transform, "CC_Base_JawRoot");
@@ -343,6 +349,13 @@ namespace FarAwayHome.Gameplay
                     baseRotation = baseRotation * Quaternion.Inverse(m_LastAppliedJawOffset);
                 Vector3 axis = JawLocalAxis.sqrMagnitude > .001f ? JawLocalAxis.normalized : Vector3.right;
                 float degrees = m_Amount * MaxJawDegrees;
+                if (m_UmaSpeech)
+                {
+                    // The generated mandible's local axes differ between UMA builds.
+                    // Resolve the hinge in the unposed jaw frame after animation.
+                    axis = Quaternion.Inverse(baseRotation) * Jaw.parent.InverseTransformDirection(transform.right);
+                    degrees = m_Amount * 4f;
+                }
                 m_LastAppliedJawOffset = Quaternion.AngleAxis(degrees, axis);
                 m_LastJawResult = baseRotation * m_LastAppliedJawOffset;
                 Jaw.localRotation = m_LastJawResult;

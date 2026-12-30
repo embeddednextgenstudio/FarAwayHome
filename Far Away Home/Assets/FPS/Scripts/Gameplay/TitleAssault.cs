@@ -32,7 +32,7 @@ namespace FarAwayHome.Gameplay
         AudioSource sound;
         float started;
 
-        class Actor
+        internal class Actor
         {
             public Transform root, muzzle, head, arm, elbow, hand;
             public Animator rig;
@@ -50,7 +50,7 @@ namespace FarAwayHome.Gameplay
             public readonly List<(Transform bone, Quaternion closed)> fingers = new();
         }
 
-        class Round
+        internal class Round
         {
             public int owner, target;
             public float time;
@@ -278,6 +278,18 @@ namespace FarAwayHome.Gameplay
                 inset.position=actor.arm.position-Vector3.up*.12f-actor.root.right*.047f+actor.root.forward*.074f;
                 inset.localScale=new Vector3(.145f,.14f,.155f)/actor.chest.lossyScale.x;
             }
+            return BindSidearm(actor,pistol);
+        }
+
+        internal static bool BindSidearm(Actor actor, GameObject pistol)
+        {
+            var rig=actor.rig;
+            if (!rig || !rig.isHuman || !pistol) return false;
+            actor.arm=rig.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            actor.elbow=rig.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            actor.hand=rig.GetBoneTransform(HumanBodyBones.RightHand);
+            if (!actor.arm || !actor.elbow || !actor.hand) return false;
+            actor.firing=new CompanionRinseMotion.Limb(actor.arm,actor.elbow,actor.hand);
             actor.balance=new CompanionRinseMotion.Limb(rig,HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand);
             var knuckle=rig.GetBoneTransform(HumanBodyBones.LeftMiddleProximal);
             var indexKnuckle=rig.GetBoneTransform(HumanBodyBones.LeftIndexProximal);
@@ -294,11 +306,15 @@ namespace FarAwayHome.Gameplay
             var up=first && little ? first.position-little.position : Vector3.up;
             var frame=Quaternion.LookRotation(forward,up);
             actor.wrist=Quaternion.Inverse(frame)*actor.hand.rotation;
-            actor.muzzle=Node(actor.hand,"Sidearm");
+            actor.muzzle=new GameObject("Sidearm").transform;
+            actor.muzzle.SetParent(actor.hand, false);
             actor.muzzle.rotation=frame;
             actor.muzzle.position=Vector3.Lerp(actor.hand.position,palm,.82f)+frame*new Vector3(-.012f,.018f,0);
             actor.muzzle.localScale=Vector3.one/actor.hand.lossyScale.x;
-            Node(actor.muzzle,"Pistol",pistol).localPosition=new Vector3(0,-.074f,-.044f);
+            var weapon=Instantiate(pistol, actor.muzzle, false);
+            weapon.transform.localPosition=new Vector3(0,-.074f,-.044f);
+            foreach (var child in actor.muzzle.GetComponentsInChildren<Transform>(true))
+                child.gameObject.layer=actor.root.gameObject.layer;
             for(int finger=0;finger<5;finger++)
             for(int segment=0;segment<3;segment++)
             {
@@ -522,6 +538,31 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal static void AimSidearm(Actor actor, Vector3 target, float kick)
+        {
+                var direction=(target-actor.arm.position).normalized+Vector3.up*kick;
+                float reach=Vector3.Distance(actor.arm.position,actor.elbow.position)+Vector3.Distance(actor.elbow.position,actor.hand.position);
+                actor.firing.Reach(actor.arm.position+direction.normalized*reach*.95f,actor.root.right*.45f-Vector3.up,true,
+                    Quaternion.LookRotation(direction)*actor.wrist);
+                foreach(var finger in actor.fingers) finger.bone.localRotation=finger.closed;
+        }
+
+        internal static void DrawRound(Round r, Transform camera, float age, float flight)
+        {
+            var start=r.start;
+            var end=r.end;
+                var dir=(end-start).normalized;
+                r.tracer.position=Vector3.Lerp(start,end,age/flight);
+                r.tracer.rotation=Quaternion.LookRotation(dir);
+                r.tracer.localScale=new Vector3(.025f,.025f,.095f);
+                r.wake.position=r.tracer.position-dir*.48f;
+                r.wake.rotation=Quaternion.LookRotation(camera.position-r.wake.position,dir);
+                r.wake.localScale=new Vector3(.13f,1.22f,1);
+                r.flare.position=age<.2f?start:end;
+                r.flare.rotation=camera.rotation;
+                r.flare.localScale=Vector3.one*(age<.2f?.64f:1.05f);
+        }
+
         void LateUpdate()
         {
             if(Poster)
@@ -554,11 +595,7 @@ namespace FarAwayHome.Gameplay
                 float kick=0;
                 foreach(var r in rounds)
                     if(r.owner==i && time>=r.time && time<r.time+.65f) kick=Mathf.Sin((time-r.time)*4.8f)*.16f;
-                var direction=(target-actor.arm.position).normalized+Vector3.up*kick;
-                float reach=Vector3.Distance(actor.arm.position,actor.elbow.position)+Vector3.Distance(actor.elbow.position,actor.hand.position);
-                actor.firing.Reach(actor.arm.position+direction.normalized*reach*.95f,Vector3.right*.45f-Vector3.up,true,
-                    Quaternion.LookRotation(direction)*actor.wrist);
-                foreach(var finger in actor.fingers) finger.bone.localRotation=finger.closed;
+                AimSidearm(actor,target,kick);
                 var swing=Mathf.Sin(pose/run.length*Mathf.PI*2);
                 FreeArm(actor,swing,false);
             }
@@ -592,16 +629,7 @@ namespace FarAwayHome.Gameplay
                 var start=r.start;
                 var end=r.end;
                 if(r.owner<2) Impact(r,age-flight);
-                var dir=(end-start).normalized;
-                r.tracer.position=Vector3.Lerp(start,end,age/flight);
-                r.tracer.rotation=Quaternion.LookRotation(dir);
-                r.tracer.localScale=new Vector3(.025f,.025f,.095f);
-                r.wake.position=r.tracer.position-dir*.48f;
-                r.wake.rotation=Quaternion.LookRotation(lens.transform.position-r.wake.position,dir);
-                r.wake.localScale=new Vector3(.13f,1.22f,1);
-                r.flare.position=age<.2f?start:end;
-                r.flare.rotation=lens.transform.rotation;
-                r.flare.localScale=Vector3.one*(age<.2f?.64f:1.05f);
+                DrawRound(r, lens.transform, age, flight);
                 if(age<.17f || age>=flight && age<flight+.22f)
                 {
                     burst.transform.position=age<.17f?start:end;

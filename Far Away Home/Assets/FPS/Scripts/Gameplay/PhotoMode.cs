@@ -124,7 +124,7 @@ namespace FarAwayHome.Gameplay
             var pad = Gamepad.current;
             // A bare right-stick click opens Picture Mode.
             bool toggle = pad != null && pad.rightStickButton.wasPressedThisFrame ||
-                (PlayerJet.FlightToolsActive || MarsInvasion.ShipPhotoAvailable) && keyboard?.pKey.wasPressedThisFrame==true;
+                s_Open != this && (PlayerJet.FlightToolsActive || MarsInvasion.ShipPhotoAvailable) && keyboard?.pKey.wasPressedThisFrame==true;
             if (s_Open != this)
             {
                 if (toggle && !FieldTerminal.CapturesInput && (m_MountedCamera || !PlayerInputHandler.IsWeaponBashChordDown)) Open();
@@ -180,7 +180,7 @@ namespace FarAwayHome.Gameplay
 
         void Open()
         {
-            if ((MoonMission.LunarCombatActive && !MoonMission.FlightToolsActive) || IsActive || DriverUnavailable || FieldTerminal.CapturesInput ||
+            if (CarrierSuiteShower.CapturesInput || (MoonMission.LunarCombatActive && !MoonMission.FlightToolsActive) || IsActive || DriverUnavailable || FieldTerminal.CapturesInput ||
                 (!PlayerJet.FlightToolsActive && !MarsInvasion.ShipPhotoAvailable &&
                     (FreeRoamSession.InvasionLaunchRequested || MarsInvasion.PresentationOwnsInput)) ||
                 (!m_MountedCamera && (!m_Input || !m_Input.CanProcessInput() || m_Input.ActivityCapturesInput)) ||

@@ -64,6 +64,7 @@ namespace FarAwayHome.Gameplay
             if (!model.TryGetComponent<CompanionAudioLipSync>(out var lip))
                 lip = model.AddComponent<CompanionAudioLipSync>();
             lip.enabled = true;
+            lip.UseNaomiRig();
             appearance.Queue(new HomeCompanionDesign
             {
                 Name="Naomi", UmaSkin=3, UmaHair=1, UmaFace=2, HairColor=0,
@@ -280,6 +281,7 @@ namespace FarAwayHome.Gameplay
             {
                 message = "Naomi cannot move right now.";
                 if (!ally.TryGetComponent<MainHubFemaleSoldierCompanion>(out var actor)) return false;
+                if (ally.IsResting) ally.WakeUp();
                 actor.ArriveWithPlayer(point, Quaternion.LookRotation(Vector3.ProjectOnPlane(
                     player.transform.position - point, Vector3.up)));
                 if (contact) contact.gameObject.SetActive(true);

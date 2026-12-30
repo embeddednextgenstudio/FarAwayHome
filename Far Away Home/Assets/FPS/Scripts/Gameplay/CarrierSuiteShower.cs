@@ -11,9 +11,10 @@ namespace FarAwayHome.Gameplay
         const float WaterStarts = .65f;
         const float WaterStops = 7.5f;
         const float Duration = 11f;
-        const float HoldTime = .45f;
+        readonly System.Collections.Generic.Queue<MainHubFemaleSoldierCompanion> waiting = new();
         static CarrierSuiteShower active;
         internal static bool CapturesInput => active;
+        internal bool IsUsingStall(CompanionBedSleep profile) => guest && guest.gameObject == profile.gameObject;
         CarrierPrivateSuite suite;
         PlayerCharacterController traveler;
         HomeCompanionShower shower;
@@ -23,7 +24,7 @@ namespace FarAwayHome.Gameplay
         Quaternion guestRotation;
         System.Action restoreClothes;
         bool waterStarted, waterStopped;
-        float pressedAt = -1f;
+        bool guestWasEnabled;
         AudioSource roomTone;
         Camera view;
         GameObject hub, weaponView;
@@ -56,7 +57,7 @@ namespace FarAwayHome.Gameplay
 
         bool CanStart()
         {
-            if (active || !suite || !suite.IsHosting || !traveler || !traveler.PlayerCamera ||
+            if (active || guest || !suite || !suite.IsHosting || !traveler || !traveler.PlayerCamera ||
                 !traveler.PlayerCamera.isActiveAndEnabled || Time.timeScale <= 0f ||
                 CarrierSuiteAccess.CapturesInput || CarrierSuiteConversation.CapturesInput) return false;
             Vector3 local = transform.InverseTransformPoint(traveler.transform.position);
@@ -70,55 +71,40 @@ namespace FarAwayHome.Gameplay
         {
             var keys = Keyboard.current;
             var pad = Gamepad.current;
+            if (guest)
+            {
+                if (!suite.IsHosting || traveler.IsDead || RoseyKissCutscene.IsActive)
+                {
+                    waiting.Clear();
+                    FinishGuest();
+                }
+                else if (Time.time >= started + Duration)
+                {
+                    FinishGuest();
+                    NextGuest();
+                }
+                return;
+            }
             if (active == this)
             {
-                if (!suite.IsHosting || !subject || !view || Time.unscaledTime >= started + Duration ||
+                if (!suite.IsHosting || !subject || !view || traveler.IsDead ||
                     keys?.escapeKey.wasPressedThisFrame == true || pad?.buttonEast.wasPressedThisFrame == true)
-                    End();
+                    End(false);
+                else if (Time.unscaledTime >= started + Duration) End();
                 return;
             }
-            if (!CanStart())
-            {
-                pressedAt = -1f;
-                return;
-            }
-
-            var key = keys?.eKey;
-            var button = pad?.buttonWest;
-            if (key?.wasPressedThisFrame == true || button?.wasPressedThisFrame == true)
-                pressedAt = Time.unscaledTime;
-            if (pressedAt < 0f) return;
-
-            bool held = key?.isPressed == true || button?.isPressed == true;
-            if (held && (!suite.SuiteGuest || Time.unscaledTime - pressedAt < HoldTime)) return;
-            pressedAt = -1f;
-            Begin(!held && suite.SuiteGuest);
+            if (CanStart() && (keys?.eKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true))
+                Begin();
         }
 
-        void Begin(bool useMaxime)
+        void Begin()
         {
             if (!shower.StandingPoint) return;
             Quaternion facing = Quaternion.LookRotation(transform.forward, transform.up);
-            if (useMaxime)
-            {
-                var ally = suite.SuiteGuest;
-                if (!ally || !ally.TryGetComponent<CompanionBedSleep>(out var profile)) return;
-                if (suite.Leisure) suite.Leisure.PrepareSuiteArrival(ally);
-                guest = ally;
-                guestPosition = ally.transform.position;
-                guestRotation = ally.transform.rotation;
-                var wardrobe = ally.GetComponent<HomeUmaCompanion>();
-                restoreClothes = wardrobe ? wardrobe.BeginCarrierShower() : profile.BeginCarrierShowerOutfit();
-                ally.ArriveWithPlayer(shower.StandingPoint.position, facing);
-                subject = ally.transform;
-            }
-            else
-            {
-                var prefab = CarrierSuiteConversation.ResolveMaximusAvatar(traveler);
-                if (!prefab) return;
-                subject = CarrierSuiteConversation.StageMaximus(prefab, transform, shower.StandingPoint.position,
-                    facing, "Maximus · carrier shower", StripMaximusWardrobe);
-            }
+            var prefab = CarrierSuiteConversation.ResolveMaximusAvatar(traveler);
+            if (!prefab) return;
+            subject = CarrierSuiteConversation.StageMaximus(prefab, transform, shower.StandingPoint.position,
+                facing, "Maximus · carrier shower", StripMaximusWardrobe);
 
             view = traveler.PlayerCamera;
             cameraPosition = view.transform.localPosition;
@@ -173,7 +159,43 @@ namespace FarAwayHome.Gameplay
                 Quaternion.LookRotation(transform.TransformVector(target - camera), transform.up));
         }
 
-        void End()
+        void NextGuest()
+        {
+            while (waiting.Count > 0)
+            {
+                var ally = waiting.Dequeue();
+                if (!ally || !ally.TryGetComponent<CompanionBedSleep>(out var profile) ||
+                    !profile.isActiveAndEnabled || profile.IsSeparated || profile.VehicleSeated ||
+                    profile.IsResting || !suite.Access.IsInside(ally.transform.position) ||
+                    !ally.TryGetComponent<Unity.FPS.Game.Health>(out var health) || health.CurrentHealth <= 0f ||
+                    !shower.Reserve(profile)) continue;
+                if (suite.Leisure) suite.Leisure.PrepareSuiteArrival(ally);
+                guest = ally;
+                guestWasEnabled = ally.enabled;
+                ally.enabled = false;
+                guestPosition = ally.transform.position;
+                guestRotation = ally.transform.rotation;
+                var wardrobe = ally.GetComponent<HomeUmaCompanion>();
+                restoreClothes = wardrobe ? wardrobe.BeginCarrierShower() : profile.BeginCarrierShowerOutfit();
+                ally.ArriveWithPlayer(shower.StandingPoint.position, transform.rotation);
+                shower.RunWater(ally.GetComponent<Animator>());
+                started = Time.time;
+                return;
+            }
+        }
+
+        void FinishGuest()
+        {
+            if (!guest) return;
+            if (shower) shower.Release(guest.GetComponent<CompanionBedSleep>());
+            restoreClothes?.Invoke();
+            restoreClothes = null;
+            guest.ArriveWithPlayer(guestPosition, guestRotation);
+            guest.enabled = guestWasEnabled;
+            guest = null;
+        }
+
+        void End(bool continueWithCrew = true)
         {
             if (active != this) return;
             active = null;
@@ -182,15 +204,11 @@ namespace FarAwayHome.Gameplay
             if (condensation) condensation.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (backlight) backlight.enabled = false;
             if (roomTone) roomTone.Stop();
-            restoreClothes?.Invoke();
-            restoreClothes = null;
-            if (guest) guest.ArriveWithPlayer(guestPosition, guestRotation);
-            else if (subject)
+            if (subject)
             {
                 subject.gameObject.SetActive(false);
                 Destroy(subject.gameObject);
             }
-            guest = null;
             subject = null;
             if (view)
             {
@@ -200,6 +218,17 @@ namespace FarAwayHome.Gameplay
             }
             if (hub && hubWasActive) hub.SetActive(true);
             if (weaponView && weaponsWereActive) weaponView.SetActive(true);
+            view = null;
+            if (!continueWithCrew || !suite.IsHosting || traveler.IsDead) return;
+            var selected = CompanionBedSleep.CommandOwner;
+            if (selected && suite.Access.IsInside(selected.transform.position) &&
+                selected.TryGetComponent<MainHubFemaleSoldierCompanion>(out var primary))
+                waiting.Enqueue(primary);
+            foreach (var profile in CompanionBedSleep.ActiveResidents)
+                if (profile && profile != selected && suite.Access.IsInside(profile.transform.position) &&
+                    profile.TryGetComponent<MainHubFemaleSoldierCompanion>(out var ally))
+                    waiting.Enqueue(ally);
+            NextGuest();
         }
 
         static void StripMaximusWardrobe(GameObject actor)
@@ -208,7 +237,7 @@ namespace FarAwayHome.Gameplay
             if (!avatar) return;
             avatar.preloadWardrobeRecipes.loadDefaultRecipes = false;
             avatar.preloadWardrobeRecipes.recipes.RemoveAll(recipe =>
-                !recipe._recipeName.StartsWith("Hair_", System.StringComparison.OrdinalIgnoreCase) &&
+                !recipe._recipeName.Contains("Hair_", System.StringComparison.OrdinalIgnoreCase) &&
                 !recipe._recipeName.StartsWith("Beard_", System.StringComparison.OrdinalIgnoreCase));
         }
 
@@ -310,7 +339,12 @@ namespace FarAwayHome.Gameplay
             glass.SetActive(true);
         }
 
-        void OnDisable() => End();
+        void OnDisable()
+        {
+            waiting.Clear();
+            FinishGuest();
+            End(false);
+        }
 
         void OnDestroy()
         {
@@ -321,7 +355,11 @@ namespace FarAwayHome.Gameplay
 
         void OnGUI()
         {
-            if (active != this) return;
+            if (active != this)
+            {
+                if (CanStart()) ReadableGameText.DrawNotice("E / X  ·  Take a shower", .78f);
+                return;
+            }
             float width = Screen.width, height = Screen.height;
             Color before = GUI.color;
             GUI.color = Color.black;

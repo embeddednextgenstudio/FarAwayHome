@@ -114,9 +114,12 @@ public static class FAHMission3PlayModeQA
     [MenuItem("Tools/Far Away Home/QA/Helix City")]
     public static void RunHelix() => BeginTest(false, helix:true);
 
+    [MenuItem("Tools/Far Away Home/QA/Mission 1 Meridian Rescue")]
+    public static void RunRescue() => BeginTest(false, rescue:true);
+
     static bool MenuReplay => SessionState.GetBool(Running + ".menu", false);
 
-    static void BeginTest(bool menu, bool sandboard = false, bool mech = false, bool naomi = false, bool callNaomi = false, bool ending = false, bool jets = false, bool helix = false)
+    static void BeginTest(bool menu, bool sandboard = false, bool mech = false, bool naomi = false, bool callNaomi = false, bool ending = false, bool jets = false, bool helix = false, bool rescue = false)
     {
         if (EditorApplication.isPlaying) { Debug.LogError("Start this QA from Edit Mode."); return; }
         Directory.CreateDirectory(Path.GetDirectoryName(Report));
@@ -125,7 +128,8 @@ public static class FAHMission3PlayModeQA
         SessionState.SetBool(Running, true);
         SessionState.SetBool(Running + ".menu", menu);
         SessionState.SetBool(Running + ".sandboard", sandboard);
-        SessionState.SetBool(Running + ".mech", mech || naomi || callNaomi || ending || jets || helix);
+        SessionState.SetBool(Running + ".mech", mech || naomi || callNaomi || ending || jets || helix || rescue);
+        SessionState.SetBool(Running + ".rescue", rescue);
         SessionState.SetBool(Running + ".helix", helix);
         SessionState.SetBool(Running + ".jets", jets);
         SessionState.SetBool(Running + ".ending", ending);
@@ -174,6 +178,7 @@ public static class FAHMission3PlayModeQA
             SessionState.SetBool(Running + ".sandboard", false);
             SessionState.SetBool(Running + ".mech", false);
             SessionState.SetBool(Running + ".naomi", false);
+            SessionState.SetBool(Running + ".rescue", false);
             SessionState.SetBool(Running + ".callNaomi", false);
             SessionState.SetBool(Running + ".ending", false);
             SessionState.SetBool(Running + ".jets", false);
@@ -1049,10 +1054,14 @@ public static class FAHMission3PlayModeQA
         Require(suite,"Captain’s quarters installed");
         var viewport = root.gameObject.AddComponent(assembly.GetType("FarAwayHome.Gameplay.CarrierViewport"));
         Call(viewport,"Connect",session.Player.PlayerCamera);
-        yield return Tap(Key.P);
-        Require(PhotoMode.CapturesInput && Time.timeScale==0,"Ship Photo Mode opens with P");
-        yield return Tap(Key.Escape);
-        Require(Time.timeScale>0,"Ship Photo Mode closes");
+        if (!Application.isBatchMode)
+        {
+            yield return Tap(Key.P);
+            Require(PhotoMode.CapturesInput && Time.timeScale==0,"Ship Photo Mode opens with P");
+            yield return Tap(Key.Escape);
+            Require(Time.timeScale>0,"Ship Photo Mode closes");
+        }
+        else File.AppendAllText(Report,"SKIP P and Q input checks require a locked cursor in the Game view.\n");
         var mark = (Transform)suiteType.GetProperty("GuestMark",Instance).GetValue(suite);
         typeof(FreeRoamSession).GetMethod("TravelOnMars",Instance,null,new[]{typeof(Vector3),typeof(Quaternion)},null)
             .Invoke(session,new object[]{mark.position + suite.transform.right * 2f,Quaternion.LookRotation(-suite.transform.right)});
@@ -1065,11 +1074,14 @@ public static class FAHMission3PlayModeQA
             " selected "+ally.GetType().GetProperty("CommandOwner",Static).GetValue(null)+" room "+ally.HomeInterior);
         var anim = ally.GetComponent<Animator>();
         File.AppendAllText(Report,$"Naomi controller {anim.runtimeAnimatorController.name} position {ally.transform.position} human {anim.isHuman}\n");
-        yield return Tap(Key.Q);
-        Require(Field<bool>(ally,"m_MenuOpen"),"Q opens companion commands");
-        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiCommands.png");
-        yield return null;
-        yield return Tap(Key.Escape);
+        if (!Application.isBatchMode)
+        {
+            yield return Tap(Key.Q);
+            Require(Field<bool>(ally,"m_MenuOpen"),"Q opens companion commands");
+            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiCommands.png");
+            yield return null;
+            yield return Tap(Key.Escape);
+        }
         int kiss = Enumerable.Range(0,(int)ally.GetType().GetProperty("ActivityCommandCount",Instance).GetValue(ally))
             .First(i=>(int)Call(ally,"DisplayedCommandIndex",i)==12);
         Call(ally,"RunCommand",kiss);
@@ -1078,16 +1090,22 @@ public static class FAHMission3PlayModeQA
         var scene = Object.FindAnyObjectByType<RoseyKissCutscene>();
         yield return Until(()=>Field<bool>(scene,"ready"),10f);
         Require(Field<bool>(scene,"ready"),"Both cinematic rigs bound");
-        foreach (float time in new[]{3f,8f,16f,22f,28f})
+        foreach (float time in new[]{2f,6f,12f,19f,22f,26f,28f})
         {
             yield return Until(()=>Field<float>(scene,"elapsed")>=time,10f);
-            ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiScene"+time+".png");
+            if (time == 2f || time == 6f)
+            {
+                var speech = Field<AudioSource>(scene,"dialogue");
+                Require(speech && speech.clip && speech.isPlaying && (speech.clip.name=="CabinReply") == (time==6f),
+                    time==2f ? "Naomi speaks first" : "Maximus delivers his reply");
+            }
+            yield return CaptureScene(session.Player.PlayerCamera,"NaomiScene"+time);
             yield return null;
         }
         yield return Until(()=>!RoseyKissCutscene.IsActive,5f);
         Require(!RoseyKissCutscene.IsActive && session.Player.enabled,"Cinematic returned player control after 30 seconds");
         ally.CommandRest();
-        yield return new WaitForEndOfFrame();
+        yield return new WaitForFixedUpdate();
         Require(Field<bool>(ally,"m_Sleeping") && anim.speed == 0,"Rest command holds one pose");
         var head = anim.GetBoneTransform(HumanBodyBones.Head);
         var before = head.position;
@@ -1095,17 +1113,81 @@ public static class FAHMission3PlayModeQA
         var view = session.Player.PlayerCamera;
         var oldRotation = view.transform.localRotation;
         view.transform.rotation = Quaternion.LookRotation(bed.bounds.center - view.transform.position);
-        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiBed.png");
+        yield return CaptureScene(view,"NaomiBed");
         yield return null;
         view.transform.localRotation = oldRotation;
         Require(bed && bed.bounds.SqrDistance(before)<.25f,"Naomi is on the king bed: head "+suite.transform.InverseTransformPoint(before)+
             " hips "+suite.transform.InverseTransformPoint(anim.GetBoneTransform(HumanBodyBones.Hips).position)+
             " target "+suite.transform.InverseTransformPoint(Field<Vector3>(ally,"m_RestPelvis")));
         yield return new WaitForSeconds(1f);
-        yield return new WaitForEndOfFrame();
+        yield return new WaitForFixedUpdate();
         Require(Vector3.Distance(before,head.position)<.02f,"Naomi stayed in the same position");
         ally.WakeUp();
         Require(!Field<bool>(ally,"m_Sleeping") && anim.speed>0,"Wake restores locomotion");
+        var stall = suite.GetComponentInChildren(assembly.GetType("FarAwayHome.Gameplay.CarrierSuiteShower"));
+        Require(stall,"Captain’s shower installed");
+        var playerView = session.Player.PlayerCamera;
+        var initialFov = playerView.fieldOfView;
+        Call(stall,"Begin");
+        var subject = Field<Transform>(stall,"subject");
+        Require(subject && subject.name.Contains("Maximus"),"Player showers first");
+        yield return new WaitForSeconds(2f);
+        var playerAvatar = subject.GetComponentsInChildren<MonoBehaviour>().First(x=>x.GetType().Name=="DynamicCharacterAvatar");
+        var recipes = playerAvatar.GetType().GetField("preloadWardrobeRecipes",Instance).GetValue(playerAvatar);
+        var slots = (System.Collections.IEnumerable)recipes.GetType().GetField("recipes",Instance).GetValue(recipes);
+        Require(slots.Cast<object>().Any(slot=>Field<string>(slot,"_recipeName").Contains("Military_Hair")),"Maximus retains his hair recipe");
+        yield return CaptureScene(playerView,"MaximusShower");
+        yield return Until(()=>Field<MainHubFemaleSoldierCompanion>(stall,"guest")==actor,15f);
+        Require(Field<MainHubFemaleSoldierCompanion>(stall,"guest")==actor,"Naomi showers automatically");
+        Require(!Field<Camera>(stall,"view") || Mathf.Approximately(playerView.fieldOfView,initialFov),"Player view restored during ally shower");
+        yield return Until(()=>!Field<MainHubFemaleSoldierCompanion>(stall,"guest"),16f);
+        Require(!Field<MainHubFemaleSoldierCompanion>(stall,"guest"),"Crew shower ends");
+    }
+
+    static IEnumerator CaptureScene(Camera camera, string name)
+    {
+        var target = RenderTexture.GetTemporary(960,540,24);
+        var previous = camera.targetTexture;
+        var frame = new Texture2D(960,540,TextureFormat.RGB24,false);
+        try
+        {
+            camera.targetTexture = target;
+            yield return null;
+            var old = RenderTexture.active;
+            RenderTexture.active = target;
+            frame.ReadPixels(new Rect(0,0,960,540),0,0);
+            RenderTexture.active = old;
+            File.WriteAllBytes("Logs/Mission3QA/"+name+".png",frame.EncodeToPNG());
+        }
+        finally
+        {
+            camera.targetTexture = previous;
+            RenderTexture.ReleaseTemporary(target);
+            Object.Destroy(frame);
+        }
+    }
+
+    static void CaptureCabin(Camera camera, string name)
+    {
+        var target = RenderTexture.GetTemporary(960,540,24);
+        var old = RenderTexture.active;
+        var previous = camera.targetTexture;
+        var frame = new Texture2D(960,540,TextureFormat.RGB24,false);
+        try
+        {
+            camera.targetTexture = target;
+            camera.Render();
+            RenderTexture.active = target;
+            frame.ReadPixels(new Rect(0,0,960,540),0,0);
+            File.WriteAllBytes("Logs/Mission3QA/"+name+".png",frame.EncodeToPNG());
+        }
+        finally
+        {
+            camera.targetTexture = previous;
+            RenderTexture.active = old;
+            RenderTexture.ReleaseTemporary(target);
+            Object.Destroy(frame);
+        }
     }
 
     static IEnumerator CheckNaomi(FreeRoamSession session)
@@ -1126,24 +1208,7 @@ public static class FAHMission3PlayModeQA
         camera.transform.SetPositionAndRotation(eyes+actor.forward*.62f,Quaternion.LookRotation(-actor.forward));
         camera.fieldOfView=33;
         yield return new WaitForSecondsRealtime(.35f);
-        ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiPortrait.png");
-        var jaw = lip.Jaw;
-        var upper = rig.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="LipsSuperior");
-        var lower = rig.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="LipsInferior");
-        File.AppendAllText(Report,$"Jaw {jaw} pose {jaw?.localEulerAngles} amount {lip.MouthAmount} uma {Field<bool>(lip,"m_UmaSpeech")} upper {upper} lower {lower} shape {Field<int>(lip,"m_ShapeIndex")}\n");
-        if (jaw && upper && lower)
-        {
-            var rotation = jaw.localRotation;
-            var axis = jaw.InverseTransformDirection(actor.right);
-            foreach (int angle in new[] { -8, -16, -24, 8 })
-            {
-                jaw.localRotation = rotation * Quaternion.AngleAxis(angle,axis);
-                yield return new WaitForEndOfFrame();
-                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/Jaw"+angle+".png");
-                yield return null;
-            }
-            jaw.localRotation = rotation;
-        }
+        CaptureCabin(camera,"NaomiPortrait");
         Call(mission,"PlayNarration","NAOMI  Kai. Last time I saw you, you were in trouble.");
         yield return CheckLipSync(mission,"Naomi");
         var source=Field<AudioSource>(mission,"dialogueSource");
@@ -1152,7 +1217,7 @@ public static class FAHMission3PlayModeQA
         while(source.isPlaying)
         {
             if (peak<.45f && lip.MouthAmount>=.45f)
-                ScreenCapture.CaptureScreenshot("Logs/Mission3QA/NaomiSpeech.png");
+                CaptureCabin(camera,"NaomiSpeech");
             peak=Mathf.Max(peak,lip.MouthAmount);
             yield return null;
         }
@@ -1259,6 +1324,53 @@ public static class FAHMission3PlayModeQA
         Require(PhotoMode.CapturesInput && Time.timeScale==0,"Xbox R3 opens Photo Mode");
         yield return JetButton(GamepadButton.RightStick);
         Require(Time.timeScale>0,"Xbox R3 restores flight");
+    }
+
+    static IEnumerator CheckRescue(FreeRoamSession session)
+    {
+        var type = typeof(FreeRoamSession).Assembly.GetType("FarAwayHome.Gameplay.MarsInvasion");
+        var previous = session.GetComponent(type);
+        if (previous) Object.Destroy(previous);
+        yield return null;
+        Call(session,"StartHomecoming",FreeRoamSession.MissionChapter.StreetBattle);
+        var director = session.GetComponent(type);
+        Require(director,"Meridian director installed");
+        yield return Until(()=>Field<Transform>(director,"cityAssaultRoot"),20f);
+        Require(Field<Transform>(director,"cityAssaultRoot"),"Street battle starts");
+        var center = Field<Vector3>(director,"raidCenter");
+        typeof(FreeRoamSession).GetMethod("TravelOnMars",Instance,null,new[]{typeof(Vector3),typeof(Quaternion)},null)
+            .Invoke(session,new object[]{center,Quaternion.identity});
+        yield return Until(()=>Field<Transform>(director,"squadArrivalRoot"),20f);
+        Require(Field<Transform>(director,"squadArrivalRoot"),"Roundup starts with two residents");
+        var residents = Field<Transform[]>(director,"rescueResidents").ToArray();
+        Require(residents.All(r=>r) && residents[0]!=residents[1],"Distinct residents staged");
+        var guards = Field<System.Array>(director,"arrivalSquad").Cast<object>().Select(g=>Field<Health>(g,"Health")).ToArray();
+        yield return Until(()=>Field<float>(director,"rescueStarted")>=0f,30f);
+        Require(Field<float>(director,"rescueStarted")>=0f,"Rescue starts before the execution");
+        foreach (float time in new[]{1f,1.95f,2.55f,4.4f,5.3f,7.4f})
+        {
+            yield return Until(()=>Time.unscaledTime-Field<float>(director,"rescueStarted")>=time,5f);
+            yield return CaptureScene(Field<Camera>(director,"cinema"),"Rescue"+time);
+            if (time == 1.95f || time == 2.55f || time == 4.4f)
+            {
+                var rounds = Field<System.Array>(director,"rescueRounds").Cast<object>().ToArray();
+                int target = time == 1.95f ? 2 : time == 2.55f ? 3 : 0;
+                Require(Field<Transform>(rounds[target],"tracer").gameObject.activeSelf,"Visible round in flight "+target);
+            }
+            if (time == 5.3f)
+                Require(guards.All(g=>!g || g.CurrentHealth<=0),"Four impacts before the civilians escape");
+        }
+        yield return Until(()=>!Field<Transform>(director,"squadArrivalRoot"),5f);
+        Require(guards.All(g=>!g || g.CurrentHealth<=0),"Four guards defeated");
+        Require(residents.All(r=>r && r.GetComponentsInChildren<Renderer>().Any(v=>v.enabled && !v.forceRenderingOff)),"Residents restored alive");
+        Require(session.Player.PlayerCamera.enabled,"Player camera restored");
+        Set(director,"squadArrivalSeen",false);
+        Set(director,"nextRescueCast",0f);
+        Require((bool)Call(director,"TryBeginSquadArrival"),"Skip path staged");
+        yield return new WaitForSecondsRealtime(1.3f);
+        yield return Tap(Key.Enter);
+        Require(!Field<Transform>(director,"squadArrivalRoot") && session.Player.PlayerCamera.enabled,"Skip restores control");
+        Require(residents.All(r=>r && r.GetComponentsInChildren<Renderer>().Any(v=>v.enabled && !v.forceRenderingOff)),"Skip preserves both residents");
     }
 
     static IEnumerator CheckJets(FreeRoamSession session)
@@ -1544,7 +1656,9 @@ public static class FAHMission3PlayModeQA
         }
         if (SessionState.GetBool(Running + ".mech", false))
         {
-            if (SessionState.GetBool(Running + ".helix", false))
+            if (SessionState.GetBool(Running + ".rescue", false))
+                yield return CheckRescue(session);
+            else if (SessionState.GetBool(Running + ".helix", false))
                 yield return CheckHelix(session);
             else if (SessionState.GetBool(Running + ".jets", false))
                 yield return CheckJets(session);

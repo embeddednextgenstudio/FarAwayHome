@@ -41,6 +41,7 @@ namespace FarAwayHome.Gameplay
         internal Transform MaximeBerth { get; private set; }
         internal static CarrierPrivateSuite Active { get; private set; }
         internal BoxCollider Mattress { get; private set; }
+        internal CarrierSuiteShower Shower { get; private set; }
         internal BoxCollider Room { get; private set; }
         internal Transform GuestMark { get; private set; }
         internal CarrierSuiteAccess Access { get; private set; }
@@ -263,7 +264,11 @@ namespace FarAwayHome.Gameplay
             mirror.AddComponent<ResortMirror>().ViewDistance = 7f;
             var shower = HomeCompanionShower.Create(transform, new Vector3(-15.53f, .01f, 4.27f), "Carrier shower", showSign: false);
             shower.transform.localRotation = Quaternion.Euler(0, 180f, 0);
-            if (traveler) shower.gameObject.AddComponent<CarrierSuiteShower>().Install(this, traveler, shower);
+            if (traveler)
+            {
+                Shower = shower.gameObject.AddComponent<CarrierSuiteShower>();
+                Shower.Install(this, traveler, shower);
+            }
             LightAt("Bathroom light", new(-13.2f, 3.48f, 3.8f), new Color(.70f, .85f, 1f), 3.1f, 6f);
         }
 

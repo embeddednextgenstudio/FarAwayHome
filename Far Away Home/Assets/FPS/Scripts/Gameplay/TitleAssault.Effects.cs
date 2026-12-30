@@ -217,7 +217,7 @@ namespace FarAwayHome.Gameplay
             stain.localScale=new Vector3(1.25f,1.75f,1)*spread;
         }
 
-        void FreeArm(Actor actor,float swing,bool standing)
+        internal static void FreeArm(Actor actor,float swing,bool standing)
         {
             var shoulder=actor.balance.Upper.Bone.position;
             var right=actor.root.right;

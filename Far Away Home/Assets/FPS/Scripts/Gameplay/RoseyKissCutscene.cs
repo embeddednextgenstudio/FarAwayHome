@@ -31,6 +31,16 @@ namespace FarAwayHome.Gameplay
         Vector3 cameraPosition, center;
         Quaternion cameraRotation, facing;
         float cameraFov, elapsed, loadingTime;
+        const string NaomiLine = "Thank you for saving me, Maximus.";
+        const string MaximusLine = "No need to thank me, the moment I saw you, I feel deeply in love.";
+        AudioSource dialogue;
+        CompanionAudioLipSync naomiLip, maximusLip;
+        int spoken;
+        Transform blanket;
+        Mesh blanketMesh;
+        Renderer originalDuvet;
+        bool NaomiScene => owner && owner.CompanionName == "Naomi";
+        BoxCollider sceneBed;
         Transform maleHead, femaleHead;
         Quaternion maleHeadRest, femaleHeadRest;
         CompanionRinseMotion.Limb leftArm, rightArm, femaleLeftArm, femaleRightArm;
@@ -129,6 +139,19 @@ namespace FarAwayHome.Gameplay
                 facing * Quaternion.Euler(0, 180, 0));
             female.name = owner.CompanionName + " — cinematic"; male.name = "Maximus — cinematic";
             Sanitize(female); Sanitize(male);
+            if (NaomiScene)
+            {
+                sceneBed = owner.AssignedHomeMattress;
+                dialogue = gameObject.AddComponent<AudioSource>();
+                dialogue.playOnAwake = false;
+                dialogue.spatialBlend = 0f;
+                naomiLip = female.AddComponent<CompanionAudioLipSync>();
+                naomiLip.UseNaomiRig();
+                maximusLip = male.GetComponentInChildren<CompanionAudioLipSync>();
+                if (!maximusLip) maximusLip = male.AddComponent<CompanionAudioLipSync>();
+                maximusLip.enabled = true;
+                CreateBlanket();
+            }
             PhotoMode.BeginMounted(view, player);
         }
 
@@ -196,6 +219,17 @@ namespace FarAwayHome.Gameplay
             }
             if (PhotoMode.CapturesInput || Time.timeScale <= 0) return;
             elapsed += Time.deltaTime;
+            if (NaomiScene && spoken < 2 && elapsed >= (spoken == 0 ? .4f : 3.65f))
+            {
+                bool reply = spoken++ == 1;
+                dialogue.clip = Resources.Load<AudioClip>(reply ? "Mission03Voice/MAXIMUS/CabinReply" :
+                    "Mission03Voice/NAOMI/07afd868669ae779b64b514a7aeab664c89cf4d95b13bb83d53dc8a7ccd8ad70");
+                if (dialogue.clip)
+                {
+                    dialogue.Play();
+                    (reply ? maximusLip : naomiLip).NotifyVoiceStarted(dialogue, dialogue.clip);
+                }
+            }
             if (elapsed >= profile.Duration) { owner.CompleteCinematicKiss(); Finish(); return; }
             float blend = Embrace(elapsed);
             float clipTime = elapsed < 16f ? Mathf.Clamp(elapsed - 5f, 0f, 7f) : Mathf.Clamp(elapsed - 17f, 0f, 7f);
@@ -211,13 +245,18 @@ namespace FarAwayHome.Gameplay
             float approach = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 6, t));
             if (owner.CompanionName != "Naomi")
                 return approach * (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(25, 29, t)));
-            return approach * (1f - .42f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(10, 13, t)) *
-                (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(14, 17, t))));
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8.7f, 11.6f, t)) *
+                (1f - .35f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(13f, 15f, t)));
         }
 
         void LateUpdate()
         {
             if (!ready || !owner || !view || PhotoMode.IsActive || Time.timeScale <= 0) return;
+            if (NaomiScene && sceneBed && elapsed >= 16f)
+            {
+                FrameBed();
+                return;
+            }
             float embrace = Embrace(elapsed);
             female.transform.SetPositionAndRotation(center, facing);
             male.transform.SetPositionAndRotation(center + facing * Vector3.forward * Mathf.Lerp(1.05f, .50f, embrace),
@@ -263,15 +302,117 @@ namespace FarAwayHome.Gameplay
             Vector3 offset = facing * Quaternion.Euler(0, yaw, 0) * new Vector3(2.1f, .35f, .4f);
             if (owner.CompanionName == "Naomi")
             {
-                float close = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 8f, elapsed));
-                float reverse = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(13f, 19f, elapsed));
+                float close = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 12f, elapsed));
+                float reverse = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, 5f, elapsed));
+                if (elapsed < 8.7f)
+                {
+                    var speaker = elapsed < 3.65f ? femaleHead : maleHead;
+                    focus = speaker.position - Vector3.up * .06f;
+                    offset = facing * new Vector3(-1.15f, .04f, elapsed < 3.65f ? .5f : -.5f);
+                }
+                else
+                {
                 focus += Vector3.up * (.19f * close);
                 offset = facing * Quaternion.Euler(0f, Mathf.Lerp(-12f, 15f, reverse), 0f) *
                     Vector3.Lerp(new Vector3(-2.1f, .3f, .4f), new Vector3(-1.22f, .06f, .12f), close);
+                }
             }
             Vector3 camera = ClearCamera(focus, offset);
             view.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(focus - camera));
             view.fieldOfView = 48f;
+        }
+
+        void CreateBlanket()
+        {
+            var suite = CarrierPrivateSuite.Active;
+            if (!suite || sceneBed != suite.Mattress) return;
+            var duvet = suite.transform.Find("Duvet");
+            if (!duvet) return;
+            originalDuvet = duvet.GetComponent<Renderer>();
+            blanket = new GameObject("Cabin blanket").transform;
+            blanket.SetParent(suite.transform, false);
+            blanketMesh = new Mesh { name = "Folded cabin blanket" };
+            blanket.gameObject.AddComponent<MeshFilter>().sharedMesh = blanketMesh;
+            blanket.gameObject.AddComponent<MeshRenderer>().sharedMaterial = originalDuvet.sharedMaterial;
+            const int width = 32, depth = 22;
+            var vertices = new Vector3[(width+1)*(depth+1)];
+            var indices = new int[width*depth*6];
+            int n = 0;
+            for (int z = 0; z <= depth; z++)
+            for (int x = 0; x <= width; x++)
+            {
+                float u = (float)x / width, v = (float)z / depth;
+                float drape = Mathf.SmoothStep(0f, 1f, Mathf.Min(u, 1f - u) * 7f);
+                float height = .37f + .055f * Mathf.Cos(u * 15f) + .022f * Mathf.Sin(u * 51f + v * 3f);
+                int i = z * (width + 1) + x;
+                vertices[i] = new Vector3((u - .5f) * 2.62f, .02f + height * drape, v * 1.77f);
+                if (x == width || z == depth) continue;
+                indices[n++] = i; indices[n++] = i + width + 1; indices[n++] = i + 1;
+                indices[n++] = i + 1; indices[n++] = i + width + 1; indices[n++] = i + width + 2;
+            }
+            blanketMesh.vertices = vertices;
+            blanketMesh.triangles = indices;
+            blanketMesh.RecalculateNormals();
+            blanket.gameObject.SetActive(false);
+        }
+
+        void FrameBed()
+        {
+            var bed = sceneBed.transform;
+            Vector3 right = bed.right, up = bed.up, length = bed.forward;
+            Vector3 surface = sceneBed.bounds.center;
+            surface.y = sceneBed.bounds.max.y + .055f;
+            float pull = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(17f, 21f, elapsed));
+            float turn = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(22f, 25f, elapsed));
+            if (blanket)
+            {
+                originalDuvet.enabled = false;
+                blanket.gameObject.SetActive(true);
+                blanket.position = surface + length * Mathf.Lerp(.08f, -.32f, pull);
+                blanket.localScale = new Vector3(1f, .85f, Mathf.Lerp(.66f, .87f, pull));
+            }
+            PlaceOnSide(femaleAnimator, female.transform, surface - right * .23f, right, -length);
+            PlaceOnSide(maleAnimator, male.transform, surface + right * .23f, -right, -length);
+            var neck = femaleAnimator.GetBoneTransform(HumanBodyBones.Neck);
+            Vector3 target = Vector3.Lerp(femaleHead.position + right * .235f,
+                (neck ? neck.position : femaleHead.position + length * .12f) + right * .19f, turn);
+            target += up * (.018f * Mathf.Sin(elapsed * 2f));
+            // Move the entire rig to the contact point. Translating just the head
+            // stretches the collar and separates the neck from the shoulders.
+            var chest = maleAnimator.GetBoneTransform(HumanBodyBones.Chest);
+            if (chest) chest.rotation = Quaternion.AngleAxis(8f * turn, up) * chest.rotation;
+            male.transform.position += target - maleHead.position;
+            maleHead.rotation = Quaternion.AngleAxis(6f * turn, up) * maleHead.rotation;
+            var shoulder = maleAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            if (shoulder)
+                femaleLeftArm.Reach(shoulder.position + up * .05f, up + length, true);
+            var upperBack = femaleAnimator.GetBoneTransform(HumanBodyBones.Chest);
+            if (upperBack)
+            {
+                // Keep the near arm above the blanket as it rises to the shoulders.
+                Vector3 contact = upperBack.position - right * .13f + up * .13f;
+                rightArm.Reach(contact, up - length * .35f, true,
+                    MountedVehicleCrew.HandOrientation(maleAnimator, rightArm.End.Bone, false, -right, -up));
+            }
+            Vector3 focus = (femaleHead.position + maleHead.position) * .5f + length * .11f;
+            Vector3 camera = ClearCamera(focus, up * Mathf.Lerp(1.7f, 1.2f, pull) +
+                length * .14f + right * Mathf.Lerp(-.65f, -.24f, turn));
+            view.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(focus - camera, -length));
+            view.fieldOfView = Mathf.Lerp(49f, 43f, pull);
+        }
+
+        static void PlaceOnSide(Animator animator, Transform actor, Vector3 surface, Vector3 face, Vector3 headDirection)
+        {
+            var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var left = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            var right = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            if (!hips || !head || !left || !right) return;
+            Vector3 spine = (left.position + right.position) * .5f - hips.position;
+            Vector3 front = Vector3.Cross(right.position - left.position, spine);
+            actor.rotation = Quaternion.LookRotation(face, headDirection) *
+                Quaternion.Inverse(Quaternion.LookRotation(front, spine)) * actor.rotation;
+            actor.position += surface + Vector3.up * .16f - hips.position;
         }
 
         static readonly float[] CameraAngles = { 0, 180, 45, -45, 135, -135, 90, -90 };
@@ -328,6 +469,9 @@ namespace FarAwayHome.Gameplay
         {
             if (active != this) return;
             active = null;
+            if (dialogue) dialogue.Stop();
+            if (originalDuvet) originalDuvet.enabled = true;
+            if (blanketMesh) Destroy(blanketMesh);
             PhotoMode.EndMounted(view);
             if (graph.IsValid()) graph.Destroy();
             if (hidden != null) for (int i = 0; i < hidden.Length; i++) if (hidden[i]) hidden[i].enabled = hiddenStates[i];
@@ -353,7 +497,10 @@ namespace FarAwayHome.Gameplay
             if (PhotoMode.IsActive) return;
             if (ready && owner && owner.CompanionName == "Naomi")
             {
-                float fade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(24f, 27f, elapsed));
+                if (elapsed >= .4f && elapsed < 8.8f)
+                    ReadableGameText.DrawNotice(elapsed < 3.65f ? "NAOMI  ·  " + NaomiLine : "MAXIMUS  ·  " + MaximusLine, .86f);
+                float fade = Mathf.Max(sceneBed ? 1f - Mathf.SmoothStep(0f, .6f, Mathf.Abs(elapsed - 16f)) : 0f,
+                    Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(26.5f, 29.5f, elapsed)));
                 if (fade > 0f)
                 {
                     int depth = GUI.depth;

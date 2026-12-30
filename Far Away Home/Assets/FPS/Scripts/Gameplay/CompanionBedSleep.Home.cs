@@ -73,6 +73,7 @@ namespace FarAwayHome.Gameplay
             get
             {
                 if (!m_HomeActivity || !m_Sleeping || !m_Animator) return false;
+                if (IsResting) return true;
                 var state = m_Animator.GetCurrentAnimatorStateInfo(0);
                 return state.IsName(SleepingStateName) || state.IsName(LyingDownState);
             }
@@ -225,7 +226,7 @@ namespace FarAwayHome.Gameplay
             if (index >= ActivityCommandCount) return "Switch to " + AlternateCompanion.CompanionName;
             index = DisplayedCommandIndex(index);
             if (m_AtHome && index == 14 && CanReachFromBehind()) return "Touch shoulder from behind";
-            if (m_AtHome && index == 12 && m_Suite) return "Kiss · 30-second scene";
+            if (m_AtHome && index == 12 && (m_Suite || CompanionName == "Naomi")) return "Kiss · 30-second scene";
             if (!m_AtHome || !m_UmaWardrobe) return labels[index];
             return index switch
             {
@@ -441,7 +442,7 @@ namespace FarAwayHome.Gameplay
                     break;
                 case 10: RestoreUniform(); ShowHomeMessage("She puts her uniform back on."); break;
                 case 11:
-                    if (!StartCinematicRoseyKiss()) StartGesture(2.1f);
+                    if (!StartCinematicRoseyKiss() && CompanionName != "Naomi") StartGesture(2.1f);
                     break;
                 case 12: StartGesture(4.1f, showTongue: true); break;
                 case 13: StartGesture(2.3f, touchShoulder: true); break;
@@ -997,16 +998,23 @@ namespace FarAwayHome.Gameplay
 
         bool StartCinematicRoseyKiss()
         {
-            if (CompanionName == "Naomi" && (!FreeRoamSession.MissionThreeComplete || !m_Suite || !m_Suite.IsHosting))
+            if (CompanionName == "Naomi" && (!FreeRoamSession.MissionThreeComplete || !m_AtHome))
             {
-                ShowHomeMessage("Meet Naomi in the captain’s quarters after Mission 3.");
+                ShowHomeMessage("Meet Naomi in your bedroom after Mission 3.");
                 return false;
             }
-            if (!RoseyKissCutscene.CanUseCompanion(this) || !CanSpendTimeTogether() || !IsInsideHome(transform.position)) return false;
+            if (IsResting) WakeUp(false);
+            if (!RoseyKissCutscene.CanUseCompanion(this) || !CanSpendTimeTogether() || !IsInsideHome(transform.position))
+            {
+                ShowHomeMessage("Wait until Naomi is ready and you’re both safely inside.");
+                return false;
+            }
             EndGesture();
-            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: !m_Suite && !IsInHomeBed && !IsInSeatedPose)) return false;
+            if (!PlayHomeActivity("Home Standing Pose", HomeActivityAnchor, inPlace: !IsInHomeBed && !IsInSeatedPose)) return false;
             m_MenuOpen = false;
-            return RoseyKissCutscene.TryBegin(this);
+            if (RoseyKissCutscene.TryBegin(this)) return true;
+            ShowHomeMessage("Move closer to Naomi and finish any current activity.");
+            return false;
         }
 
         internal void CompleteCinematicKiss() => RecordPartnerAttention();

@@ -8,6 +8,7 @@ namespace FarAwayHome.Gameplay
         CarrierPrivateSuite m_Suite;
         (BoxCollider room, Transform wait, Transform sleep, Transform activity, BoxCollider mattress) m_PreviousHome;
         float? m_RestSpeed;
+        bool m_KeepRestState;
         Transform m_RestHips;
         Vector3 m_RestPelvis;
         Quaternion m_RestRotation;
@@ -51,8 +52,7 @@ namespace FarAwayHome.Gameplay
             var hips = m_Animator.GetBoneTransform(HumanBodyBones.Hips);
             var left = m_Animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             var right = m_Animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-            var feet = m_Animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-            if (!head || !hips || !left || !right || !feet) return;
+            if (!head || !hips || !left || !right) return;
             var bed = mattress.transform;
             Vector3 body = (left.position + right.position) * .5f - hips.position;
             Vector3 front = Vector3.Cross(right.position - left.position, body);
@@ -91,6 +91,9 @@ namespace FarAwayHome.Gameplay
                 leg.Reach(ankle, pose == 0 ? bed.right * side : face, true);
             }
             m_RestHips = hips;
+            m_KeepRestState = m_Animator.keepAnimatorStateOnDisable;
+            m_Animator.keepAnimatorStateOnDisable = true;
+            m_Animator.enabled = false;
             m_RestPelvis = hips.position;
             m_RestRotation = transform.rotation;
             for (int i = 0; i < (int)HumanBodyBones.LastBone; i++)
@@ -113,7 +116,15 @@ namespace FarAwayHome.Gameplay
         void ReleaseRestPose()
         {
             if (!IsResting) return;
-            if (m_Animator) m_Animator.speed = m_RestSpeed.Value;
+            if (m_Animator)
+            {
+                if (m_RestHips)
+                {
+                    m_Animator.enabled = true;
+                    m_Animator.keepAnimatorStateOnDisable = m_KeepRestState;
+                }
+                m_Animator.speed = m_RestSpeed.Value;
+            }
             m_RestSpeed = null;
             m_RestHips = null;
             m_RestJoints.Clear();

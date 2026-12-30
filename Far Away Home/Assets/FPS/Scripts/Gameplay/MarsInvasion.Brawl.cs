@@ -338,6 +338,7 @@ namespace FarAwayHome.Gameplay
                 (phase == Phase.Shadows) && !(shadowsBike && shadowsBike.IsDriving))
                 mayAI.PoseWeaponGrip((may.forward - Vector3.up * .32f).normalized, Vector3.up);
             TickRaidVisors();
+            if (squadArrivalRoot) PoseRescue();
             if (phase != Phase.Brawl && phase != Phase.Disarm) return;
             maximRig?.PoseLate(guarding && !maximeFighting);
             maximeRig?.PoseLate(guarding && maximeFighting);

@@ -186,6 +186,7 @@ namespace FarAwayHome.Gameplay
             if (m_PlayerInput == null) return;
             ResolveMenuOwner();
             UpdateSuiteResidence();
+            if (m_Suite && m_Suite.Shower && m_Suite.Shower.IsUsingStall(this)) return;
             if (!HasCommandFocus) return;
             UpdateHomeVisit();
             if (m_ShowerEnd > 0f)

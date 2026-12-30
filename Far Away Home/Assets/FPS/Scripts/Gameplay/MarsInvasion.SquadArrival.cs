@@ -1,3 +1,4 @@
+using UnityEngine.Playables;
 using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,15 +27,16 @@ namespace FarAwayHome.Gameplay
         Combatant[] arrivalSquad;
         Transform[] arrivalCivilians;
         Vector3 arrivalWall, arrivalAway, arrivalSide;
-        int arrivalCue, arrivalKills, nextCombatBark;
+        int arrivalCue, nextCombatBark;
         float arrivalStarted, arrivalNextCue, nextCivilianPlea, nextBarkAt;
-        const float MaximumSquadArrivalSeconds = 31f;
+        const float MaximumSquadArrivalSeconds = 42f;
         const float MaximumSquadLineSeconds = 4.5f;
 
         bool TryBeginSquadArrival()
         {
             if (squadArrivalSeen || !cityAssaultRoot || approachingMeridian || rooftopStarted ||
                 !player.PlayerCamera || FieldTerminal.CapturesInput || PhotoMode.IsActive) return false;
+            if (!TryCastRescue()) return false;
             squadArrivalSeen = true;
 
             Vector3 street = SelectInvasionGround(raidCenter + Vector3.left * 10f);
@@ -51,23 +53,7 @@ namespace FarAwayHome.Gameplay
                 barrier.transform.localScale = new Vector3(6f, 2.54f, .40f);
                 if (podHull) barrier.GetComponent<Renderer>().sharedMaterial = podHull;
             }
-            arrivalCivilians = new Transform[2];
-            for (int i = 0; i < arrivalCivilians.Length; i++)
-            {
-                float side = i == 0 ? -.85f : .85f;
-                Vector3 foot = SelectInvasionGround(arrivalWall + arrivalAway * 1.1f + arrivalSide * side);
-                var civilian = MakeCivilian(foot);
-                if (!civilian) continue;
-
-                Face(civilian.transform, arrivalWall + arrivalAway * 4f);
-                var health = civilian.GetComponent<Health>();
-                if (!health) health = civilian.AddComponent<Health>();
-                health.MaxHealth = 75f;
-                health.Restore(75f);
-                streetResidents.Add(civilian.transform, new ProtectedResident { Health = health });
-                residentsSeen++;
-                arrivalCivilians[i] = civilian.transform;
-            }
+            StageRescue();
 
             arrivalSquad = new Combatant[4];
             for (int i = 0; i < arrivalSquad.Length; i++)
@@ -80,7 +66,8 @@ namespace FarAwayHome.Gameplay
                 arrivalSquad[i] = soldier;
             }
             TakeCamera();
-            arrivalCue = arrivalKills = 0;
+            arrivalCue = 0;
+            rescueStarted = -1f;
             arrivalStarted = Time.unscaledTime;
             arrivalNextCue = arrivalStarted + .8f;
             StopStoryDialogue();
@@ -162,19 +149,10 @@ namespace FarAwayHome.Gameplay
                 Vector3 focus = arrivalWall + arrivalAway * 1.8f + Vector3.up * 1.45f;
                 FrameSquadArrival(focus, focus + arrivalAway * 4.1f + arrivalSide * 2.5f, 48f);
             }
-            else if (arrivalKills < arrivalCivilians.Length && arrivalCivilians[arrivalKills] &&
-                Time.unscaledTime >= arrivalNextCue - .32f)
-            {
-                var witness = arrivalCivilians[arrivalKills];
-                Vector3 focus = witness.position + Vector3.up * 1.3f;
-                float side = arrivalKills % 2 == 0 ? 1f : -1f;
-                Vector3 eye = focus + arrivalAway * (side > 0f ? 3f : 1.9f) + arrivalSide * side * 2.6f;
-                FrameSquadArrival(focus + arrivalAway * .4f, eye, side > 0f ? 46f : 56f);
-            }
             else
             {
-                Vector3 focus = arrivalWall + arrivalAway * 1.35f + Vector3.up * 1.15f;
-                FrameSquadArrival(focus, focus + arrivalAway * 1.65f - arrivalSide * 3.7f + Vector3.up * .32f, 61f);
+                TickRescue();
+                return;
             }
 
             if (Time.unscaledTime < arrivalNextCue) return;
@@ -192,20 +170,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
-            if (arrivalKills < arrivalCivilians.Length)
-            {
-                int index = arrivalKills++;
-                ExecuteArrivalCivilian(index, true);
-                arrivalNextCue = Time.unscaledTime + .82f;
-                return;
-            }
-            if (arrivalCue == 5)
-            {
-                SpeakSquadCue(arrivalCue++, arrivalSquad[0].Body.transform);
-                ScheduleSquadCue();
-                return;
-            }
-            FinishSquadArrival();
+            TickRescue();
         }
 
         void ScheduleSquadCue()
@@ -224,36 +189,18 @@ namespace FarAwayHome.Gameplay
             cinema.transform.SetPositionAndRotation(perch, Quaternion.LookRotation(focus - perch));
         }
 
-        void ExecuteArrivalCivilian(int index, bool showImpact)
-        {
-            var victim = arrivalCivilians[index];
-            if (!victim || !streetResidents.TryGetValue(victim, out var resident) ||
-                resident.Lost || !resident.Health) return;
-            var soldier = arrivalSquad != null && index < arrivalSquad.Length ? arrivalSquad[index] : null;
-            if (showImpact && soldier?.Body)
-            {
-                var head = StreetTargetPoint(victim, HumanHitRegion.Head);
-                Face(soldier.Body.transform, head);
-                soldier.Motion?.Fire();
-                Beam(soldier.Aim, head, false);
-                ApplyResidentImpact(victim, resident, HumanHitRegion.Head, head, head - soldier.Aim, true);
-            }
-            resident.Health.Kill();
-            LoseResident(victim, resident);
-        }
-
         void FinishSquadArrival()
         {
             var root = squadArrivalRoot;
-            squadArrivalRoot = null;
             try
             {
-                if (arrivalCivilians != null)
-                    for (int i = arrivalKills; i < arrivalCivilians.Length; i++)
-                        ExecuteArrivalCivilian(i, false);
+                for (int i = 0; arrivalSquad != null && i < arrivalSquad.Length; i++)
+                    ResolveGuard(i);
             }
             finally
             {
+                squadArrivalRoot = null;
+                RestoreRescueCast();
                 StopStoryDialogue();
                 subtitleUntil = 0f;
                 ReleaseCamera();
@@ -266,7 +213,256 @@ namespace FarAwayHome.Gameplay
             nextBarkAt = Time.unscaledTime + 11f;
             foreach (var attacker in attackers)
                 attacker.NextShot = Mathf.Max(attacker.NextShot, Time.time + 1.2f);
-            Announce("Earth infantry are targeting residents · Protect the avenue");
+            Announce("Both residents are safe · Protect the avenue");
+        }
+
+        readonly TitleAssault.Actor[] rescuers = new TitleAssault.Actor[2];
+        readonly TitleAssault.Round[] rescueRounds = new TitleAssault.Round[4];
+        readonly float[] rescueShots = { 4.12f, 4.65f, 1.65f, 2.26f };
+        const float RescueFlight = .6f;
+        TitleAssault rescueFilm;
+        Material rescueGlow, rescueTracer;
+        Light rescueFlash;
+        readonly Transform[] rescueResidents = new Transform[2];
+        readonly System.Collections.Generic.List<Renderer> rescueHidden = new();
+        float rescueStarted, nextRescueCast;
+
+        bool TryCastRescue()
+        {
+            if (Time.unscaledTime < nextRescueCast || !may || !CarrierSuiteConversation.ResolveMaximusAvatar(player)) return false;
+            nextRescueCast = Time.unscaledTime + 1f;
+            rescueFilm = Resources.Load<TitleAssault>("IntroMenu/TitleAssault");
+            if (!rescueFilm || !rescueFilm.run || !rescueFilm.pistol) return false;
+            var identities = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            int count = 0;
+            foreach (var rig in FindObjectsByType<Animator>())
+            {
+                if (!rig.isHuman || !rig.avatar || !rig.avatar.isValid || !rig.GetComponentInChildren<SkinnedMeshRenderer>() ||
+                    rig.GetComponentInParent<CompanionBedSleep>() || rig.GetComponentInParent<MainHubFemaleSoldierCompanion>() ||
+                    rig.transform.IsChildOf(player.transform) || rig.transform.IsChildOf(may)) continue;
+                var identity = rig.GetComponentInParent<Social.SocialIdentity>();
+                var recruit = rig.GetComponentInParent<MeridianRecruitable>();
+                var civilian = rig.GetComponentInParent<MarsUmaCivilian>();
+                if (identity ? !identity.Female : recruit ? !recruit.Female : !civilian || !civilian.DialogueFemale) continue;
+                if (recruit && (recruit.ManagedByCarrier || CompanionRecruitmentRules.IsEventRole(recruit))) continue;
+                var person = identity ? identity.transform : recruit ? recruit.transform : civilian.transform;
+                if (CivilianMedicalResponse.IsDowned(person) || person.GetComponentInParent<RecruitedCompanionOrigin>() ||
+                    (person.position - raidCenter).sqrMagnitude > StreetAssaultRadius * StreetAssaultRadius) continue;
+                string name = identity ? identity.DisplayName : recruit ? recruit.ResidentId : person.name;
+                if (string.IsNullOrWhiteSpace(name) || !identities.Add(name) ||
+                    name == "Maxime" || name == "Kai" || name == "Dr. Voss" || name == "Naomi") continue;
+                rescueResidents[count++] = rig.transform;
+                if (count == 2) return true;
+            }
+            return false;
+        }
+
+        Transform RescueDouble(Transform original)
+        {
+            var visual = CompanionCinematicVisual.Create(original.gameObject).transform;
+            visual.SetParent(squadArrivalRoot, true);
+            foreach (var renderer in original.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer.forceRenderingOff) continue;
+                renderer.forceRenderingOff = true;
+                rescueHidden.Add(renderer);
+            }
+            return visual;
+        }
+
+        void StageRescue()
+        {
+            arrivalCivilians = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;
+                var resident = RescueDouble(rescueResidents[i]);
+                resident.SetPositionAndRotation(SelectInvasionGround(arrivalWall + arrivalAway * 1.1f + arrivalSide * (.85f * side)),
+                    Quaternion.LookRotation(arrivalAway));
+                resident.gameObject.AddComponent<PenalColonyActor>().Bind(resident.GetComponent<Animator>(),
+                    cast.CivilianIdle, cast.CivilianWalk, null, groundFeet:true);
+                arrivalCivilians[i] = resident;
+                var hero = i == 0
+                    ? CarrierSuiteConversation.StageMaximus(CarrierSuiteConversation.ResolveMaximusAvatar(player),
+                        squadArrivalRoot, arrivalWall, Quaternion.identity, "Maximus · Meridian rescue")
+                    : RescueDouble(may);
+                hero.SetPositionAndRotation(Ground(arrivalWall + arrivalAway * 9f + arrivalSide * (side * 2.4f)),
+                    Quaternion.LookRotation(-arrivalAway));
+                rescuers[i] = new TitleAssault.Actor { root = hero };
+            }
+            rescueGlow = new Material(Resources.Load<Shader>("IntroMenu/ShotWake")) { color = new Color(1f,.32f,.06f,1f) };
+            rescueTracer = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f,.73f,.32f) };
+            rescueFlash = new GameObject("Meridian muzzle flash").AddComponent<Light>();
+            rescueFlash.transform.SetParent(squadArrivalRoot, false);
+            rescueFlash.color = new Color(1f,.51f,.21f);
+            rescueFlash.range = 4f;
+            rescueFlash.intensity = 0f;
+            for (int i = 0; i < rescueRounds.Length; i++)
+            {
+                rescueRounds[i] = new TitleAssault.Round
+                {
+                    owner = i % 2, target = i, time = rescueShots[i],
+                    tracer = CreateRescueEffect(PrimitiveType.Cube, rescueTracer),
+                    wake = CreateRescueEffect(PrimitiveType.Quad, rescueGlow),
+                    flare = CreateRescueEffect(PrimitiveType.Quad, rescueGlow)
+                };
+            }
+        }
+
+        Transform CreateRescueEffect(PrimitiveType type, Material material)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.SetActive(false);
+            Destroy(part.GetComponent<Collider>());
+            part.transform.SetParent(squadArrivalRoot, false);
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            return part.transform;
+        }
+
+        void TickRescue()
+        {
+            if (rescueStarted < 0f)
+            {
+                rescueStarted = Time.unscaledTime;
+                StopStoryDialogue();
+                subtitleUntil = 0f;
+                foreach (var guard in arrivalSquad)
+                    if (guard.Motion) guard.Motion.FilmSpeed = .32f;
+            }
+            float t = Time.unscaledTime - rescueStarted;
+            for (int i = 0; i < 2; i++)
+            {
+                var lead = rescuers[i];
+                float sign = i == 0 ? -1f : 1f;
+                float local = Mathf.Max(0f, t - i * .38f);
+                float advance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 5.6f, local));
+                lead.root.position = Ground(arrivalWall + arrivalAway * Mathf.Lerp(10.5f, 6.7f, advance) +
+                    arrivalSide * (sign * Mathf.Lerp(2.15f, 1.35f, advance)));
+                Face(lead.root, arrivalSquad[local < 3.2f ? i+2 : i].Body.transform.position);
+                if (t > 5.8f)
+                {
+                    var survivor = arrivalCivilians[i];
+                    float escape = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5.8f, 8.6f, t));
+                    survivor.position = Ground(arrivalWall + arrivalAway * 1.1f + arrivalSide * (sign * (.85f + 2.7f * escape)));
+                    Face(survivor, survivor.position + arrivalSide * sign);
+                    survivor.GetComponent<PenalColonyActor>().SetLocomotion(1.7f);
+                }
+            }
+            if (t >= 8.6f) { FinishSquadArrival(); return; }
+            Vector3 focus, eye;
+            if (t < 1.45f)
+            {
+                focus = (rescuers[0].root.position + rescuers[1].root.position) * .5f + Vector3.up * 1.22f;
+                eye = focus - arrivalAway * 3.4f + arrivalSide * 1.1f - Vector3.up * .32f;
+            }
+            else if (t < 4.4f)
+            {
+                int index = t < 2.46f ? 0 : 1;
+                float side = index == 0 ? -1f : 1f;
+                var round = rescueRounds[index+2];
+                focus = rescuers[index].root.position + Vector3.up * 1.34f - arrivalAway * .44f;
+                if (round.tracer.gameObject.activeSelf) focus = Vector3.Lerp(focus, round.tracer.position, .65f);
+                eye = focus + arrivalSide * side * 2.15f + arrivalAway * (t - 2.8f) * .8f;
+            }
+            else if (t < 6.1f)
+            {
+                focus = arrivalWall + arrivalAway * 5.5f + Vector3.up * 1.2f;
+                eye = focus + arrivalSide * 4.2f + arrivalAway * 1.25f + Vector3.up * .3f;
+            }
+            else
+            {
+                focus = arrivalWall + arrivalAway * 1.2f + Vector3.up * 1.25f;
+                eye = focus + arrivalAway * 4.7f + Vector3.up * .45f;
+            }
+            FrameSquadArrival(focus, eye, t < 4.4f ? 54f : 62f);
+        }
+
+        void PoseRescue()
+        {
+            if (rescueStarted < 0f || !cinema) return;
+            float time = Time.unscaledTime - rescueStarted;
+            for (int i = 0; i < rescuers.Length; i++)
+            {
+                var lead = rescuers[i];
+                if (!lead.muzzle)
+                {
+                    lead.rig = lead.root.GetComponentInChildren<Animator>();
+                    if (!TitleAssault.BindSidearm(lead, rescueFilm.pistol)) continue;
+                    lead.rig.applyRootMotion = false;
+                    lead.rig.fireEvents = false;
+                    lead.graph = UnityEngine.Playables.PlayableGraph.Create("Meridian rescue");
+                    lead.graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
+                    lead.clip = UnityEngine.Animations.AnimationClipPlayable.Create(lead.graph, rescueFilm.run);
+                    UnityEngine.Animations.AnimationPlayableOutput.Create(lead.graph,"Rescue",lead.rig).SetSourcePlayable(lead.clip);
+                    lead.graph.Play();
+                }
+                float stride = Mathf.Repeat(Mathf.Min(time,5.6f)*.24f+i*.53f, rescueFilm.run.length);
+                lead.clip.SetTime(stride);
+                lead.graph.Evaluate(0f);
+                float recoil = 0f;
+                foreach (var round in rescueRounds)
+                {
+                    float age = time - round.time;
+                    if (round.owner == i && age >= 0f && age < .65f)
+                        recoil = Mathf.Sin(age * 4.8f) * .16f;
+                }
+                Vector3 aim = arrivalSquad[time < 3.2f ? i+2 : i].Aim;
+                TitleAssault.AimSidearm(lead, aim, recoil);
+                TitleAssault.FreeArm(lead, Mathf.Sin(stride/rescueFilm.run.length * Mathf.PI * 2f), false);
+            }
+            rescueFlash.intensity = 0f;
+            foreach (var round in rescueRounds)
+            {
+                float age = time - round.time;
+                if (age < 0f) continue;
+                if (!round.hitPipe)
+                {
+                    var gun = rescuers[round.owner].muzzle;
+                    if (!gun) continue;
+                    round.hitPipe = true;
+                    round.start = gun.position + gun.forward * .15f;
+                    round.end = arrivalSquad[round.target].Aim;
+                    PlayEnemySound(rescueFilm.shot, round.start, .74f, 1f);
+                }
+                bool traveling = age < RescueFlight;
+                bool flash = age < .2f || !traveling && age < RescueFlight + .28f;
+                round.tracer.gameObject.SetActive(traveling);
+                round.wake.gameObject.SetActive(traveling);
+                round.flare.gameObject.SetActive(flash);
+                if (traveling || flash) TitleAssault.DrawRound(round,cinema.transform,age,RescueFlight);
+                if (flash)
+                {
+                    rescueFlash.transform.position = round.flare.position;
+                    rescueFlash.intensity = 5f;
+                }
+                if (!traveling && arrivalSquad[round.target].Alive)
+                {
+                    groundGunfire?.Impact(round.end, (round.start-round.end).normalized);
+                    ResolveGuard(round.target);
+                }
+            }
+        }
+
+        void ResolveGuard(int index)
+        {
+            var guard = arrivalSquad[index];
+            if (guard != null && guard.Alive) guard.Health.Kill();
+        }
+
+        void RestoreRescueCast()
+        {
+            foreach (var renderer in rescueHidden) if (renderer) renderer.forceRenderingOff = false;
+            rescueHidden.Clear();
+            if (rescueGlow) Destroy(rescueGlow);
+            if (rescueTracer) Destroy(rescueTracer);
+            rescueGlow = rescueTracer = null;
+            rescueFlash = null;
+            for (int i = 0; i < rescuers.Length; i++)
+            {
+                if (rescuers[i] != null && rescuers[i].graph.IsValid()) rescuers[i].graph.Destroy();
+                rescuers[i] = null;
+                rescueResidents[i] = null;
+            }
         }
 
         void SpeakSquadCue(int cue, Transform actor)

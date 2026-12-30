@@ -842,7 +842,8 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
                 motion?.Fall();
-                if (motion && motion.HasRig && (friendly || (player && (player.transform.position-root.transform.position).sqrMagnitude < 225f))) motion.BeginRagdoll();
+                if (motion && motion.HasRig && !root.transform.IsChildOf(squadArrivalRoot) &&
+                    (friendly || (player && (player.transform.position-root.transform.position).sqrMagnitude < 225f))) motion.BeginRagdoll();
             };
             return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Friendly = friendly, Commander = commander, Motion = motion, Reactions = reactions };
         }
@@ -1347,6 +1348,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            RestoreRescueCast();
             EndHelicopter();
             SetCityEffectsPaused(false);
             ClearFlightCinematics();
