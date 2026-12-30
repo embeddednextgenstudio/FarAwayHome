@@ -56,6 +56,13 @@ namespace FarAwayHome.Gameplay
 
         BoxCollider boatHull, dockDeck;
 
+        const string ViewKey = "FarAwayHome.JetSki.FirstPerson";
+        float m_Yaw, m_Slip, m_Rise, m_Pitch, m_AirTime, m_LastWater, m_LookYaw, m_LookPitch, m_ChaseFov, m_ChaseNear;
+        bool m_Airborne, m_FirstPerson, m_ViewActive, m_HasWater;
+        Quaternion m_LastRotation;
+        Transform m_HiddenHead;
+        Vector3 m_HeadScale;
+
         internal void ConfigureBoat(Transform dock, LakeFishing fishing, BoxCollider hull, BoxCollider deck)
         {
             BoatDock = dock;
@@ -97,7 +104,12 @@ namespace FarAwayHome.Gameplay
             m_Body.isKinematic = true;
             m_Body.useGravity = false;
             m_Body.interpolation = RigidbodyInterpolation.Interpolate;
+            m_FirstPerson = PlayerPrefs.GetInt(ViewKey, 0) == 1;
+            m_Yaw = transform.eulerAngles.y;
+            m_LastRotation = transform.rotation;
             if (!ChaseCamera) return;
+            m_ChaseFov = ChaseCamera.fieldOfView;
+            m_ChaseNear = ChaseCamera.nearClipPlane;
             ChaseCamera.enabled = false;
             m_Orbit = ChaseCamera.GetComponent<MarsRoverOrbitCamera>();
             if (m_Orbit) m_Orbit.enabled = false;
@@ -135,6 +147,11 @@ namespace FarAwayHome.Gameplay
                     if (boardingInput && boardingInput.Pressed(UnifiedControl.Interact)) BoatFishing.UseFromBoat();
                     return;
                 }
+            }
+            if (!IsFishingBoat && (keyboard?.vKey.wasPressedThisFrame == true || pad?.leftStickButton.wasPressedThisFrame == true))
+            {
+                m_FirstPerson = !m_FirstPerson;
+                PlayerPrefs.SetInt(ViewKey, m_FirstPerson ? 1 : 0);
             }
             if((keyboard?.rKey.wasPressedThisFrame==true||pad?.buttonWest.wasPressedThisFrame==true)&&Course){if(Course.Racing||Course.CountingDown)Course.CancelRace();else Course.StartRace();}
             if (interact && Mathf.Abs(m_Speed) < 2.5f)
@@ -204,17 +221,42 @@ namespace FarAwayHome.Gameplay
         }
 
         public void SeatAI(){if(aiSeated)return;m_Crew.Board(null,default,DriverSeat,Course.Dock.position,80,InvitedRider?InvitedRider.GetComponent<MainHubFemaleSoldierCompanion>():null);if(!m_Crew.Passenger&&FallbackRider)m_Crew.Board(FallbackRider,DriverSeat,default,Course.Dock.position,playerDriver:false);aiSeated=true;}
-        public void ResetRacer(Vector3 point,Quaternion rotation){m_Speed=m_Throttle=m_Steer=0;NextGate=1;Laps=0;FinishedAt=-1;m_Body.position=point;m_Body.rotation=rotation;transform.SetPositionAndRotation(point,rotation);}
+        public void ResetRacer(Vector3 point,Quaternion rotation){m_Speed=m_Throttle=m_Steer=m_Slip=m_Rise=m_Pitch=m_AirTime=0;m_Airborne=m_HasWater=false;m_Yaw=rotation.eulerAngles.y;m_LastRotation=rotation;NextGate=1;Laps=0;FinishedAt=-1;m_Body.position=point;m_Body.rotation=rotation;transform.SetPositionAndRotation(point,rotation);}
         public void ReleaseAI(){m_Crew.Exit(transform,Course.Dock.position);ClearWaterWardrobe();aiSeated=false;}
         void FixedUpdate(){if(!Lake || CinematicControl)return;float dt=Time.fixedDeltaTime;
             if(AIRacer){if(Course&&Course.Racing&&FinishedAt<0){var d=Course.Gates[NextGate].position-transform.position;d.y=0;float angle=Vector3.SignedAngle(transform.forward,d,Vector3.up);m_Steer=Mathf.Clamp(angle/32,-1,1);m_Throttle=Mathf.Lerp(.55f,.91f,1-Mathf.Clamp01(Mathf.Abs(angle)/80));}else{m_Steer=0;m_Throttle=0;}}
             bool moving=IsDriving && !FishingMode ||(AIRacer&&Course&&Course.Racing&&FinishedAt<0);
             float target=moving&&!m_Braking?m_Throttle*TopSpeed*(m_Throttle<0?.26f:1):0;if(Course&&Course.CountingDown)target=0;
-            m_Speed=Mathf.MoveTowards(m_Speed,target,(m_Braking?16:7)*dt);
-            float yaw=m_Body.rotation.eulerAngles.y+(moving?m_Steer*Mathf.Lerp(95,48,Mathf.Abs(m_Speed)/TopSpeed)*dt:0);
-            var heading=Quaternion.Euler(0,yaw,0);var motion=heading*Vector3.forward*m_Speed*dt;
-            if(motion.sqrMagnitude>.000001f&&m_Body.SweepTest(motion.normalized,out var obstacle,motion.magnitude+.08f,QueryTriggerInteraction.Ignore)&&obstacle.normal.y<.6f){motion=Vector3.zero;m_Speed*=.6f;}
-            var next=Lake.ClampToWater(m_Body.position+motion, IsFishingBoat ? .98f : .92f);next.y=Mathf.Lerp(m_Body.position.y,Lake.HeightAt(next)+.03f,1-Mathf.Exp(-7*dt));
+            bool ski=!IsFishingBoat;
+            // Pick up any rotation set from outside (race reset, mooring, cinematics).
+            if(Quaternion.Angle(m_Body.rotation,m_LastRotation)>1f)m_Yaw=m_Body.rotation.eulerAngles.y;
+            float rate=m_Braking?16:7;
+            if(ski)
+            {
+                float ratio=Mathf.Clamp01(Mathf.Abs(m_Speed)/TopSpeed);
+                bool powering=Mathf.Abs(target)>Mathf.Abs(m_Speed)&&target*m_Speed>=0;
+                // Hard launch that tails off, water drag when coasting, reverse bucket to brake.
+                rate=m_Braking?11f:powering?Mathf.Lerp(10f,3f,ratio*ratio):1.5f+m_Speed*m_Speed*.012f;
+                if(m_Airborne)rate=.5f;
+            }
+            m_Speed=Mathf.MoveTowards(m_Speed,target,rate*dt);
+            float turn=moving?m_Steer*Mathf.Lerp(95,48,Mathf.Abs(m_Speed)/TopSpeed)*dt:0;
+            if(ski)
+            {
+                // A jet drive steers with thrust: lift off the throttle and you mostly carry straight on.
+                float authority=Mathf.Max(Mathf.Clamp01(Mathf.Abs(m_Throttle)*2f),.3f*Mathf.Clamp01(Mathf.Abs(m_Speed)/6f));
+                turn*=m_Airborne?0f:authority;
+                // Momentum keeps its old direction for a moment, so the stern slides in turns.
+                float radians=turn*Mathf.Deg2Rad, forward=m_Speed;
+                m_Slip=(m_Slip*Mathf.Cos(radians)-forward*Mathf.Sin(radians))*Mathf.Exp(-(m_Airborne?0f:AIRacer?7f:3.2f)*dt);
+            }
+            else m_Slip=0;
+            m_Yaw+=turn;
+            var heading=Quaternion.Euler(0,m_Yaw,0);var motion=heading*new Vector3(m_Slip,0,m_Speed)*dt;
+            if(motion.sqrMagnitude>.000001f&&m_Body.SweepTest(motion.normalized,out var obstacle,motion.magnitude+.08f,QueryTriggerInteraction.Ignore)&&obstacle.normal.y<.6f){motion=Vector3.zero;m_Speed*=.6f;m_Slip=0;}
+            var next=Lake.ClampToWater(m_Body.position+motion, IsFishingBoat ? .98f : .92f);float water=Lake.HeightAt(next)+.03f;
+            if(ski)next.y=Float(water,dt);
+            else next.y=Mathf.Lerp(m_Body.position.y,water,1-Mathf.Exp(-7*dt));
             if (boatHull && dockDeck)
             {
                 // Check the proposed hull footprint, including turns while stationary.
@@ -225,12 +267,61 @@ namespace FarAwayHome.Gameplay
                 {
                     m_Speed = 0f;
                     next = m_Body.position;
-                    heading = Quaternion.Euler(0f, m_Body.rotation.eulerAngles.y, 0f);
+                    m_Yaw -= turn;
+                    heading = Quaternion.Euler(0f, m_Yaw, 0f);
                 }
             }
-            m_Body.MovePosition(next);m_Body.MoveRotation(Quaternion.FromToRotation(Vector3.up,Lake.NormalAt(next))*heading);
-            if(Engine){Engine.volume=moving?.06f+Mathf.Abs(m_Speed)/TopSpeed*.16f:0;Engine.pitch=.7f+Mathf.Abs(m_Speed)/TopSpeed*.9f;}
-            if(Spray){var emission=Spray.emission;emission.rateOverTime=Mathf.Abs(m_Speed)*2.5f;}
+            var normal=m_Airborne?Vector3.up:Lake.NormalAt(next);
+            var rotation=Quaternion.FromToRotation(Vector3.up,normal)*heading;
+            if(ski)
+            {
+                // Negative X pitch lifts the bow.
+                float bow=m_Airborne?Mathf.Clamp(-m_Rise*5f,-18f,18f):
+                    moving?-Mathf.Max(0,m_Throttle)*Mathf.Lerp(8f,3f,Mathf.Abs(m_Speed)/TopSpeed):0f;
+                m_Pitch=Mathf.Lerp(m_Pitch,bow,1-Mathf.Exp(-5*dt));
+                rotation=Quaternion.Slerp(m_Body.rotation,rotation*Quaternion.Euler(m_Pitch,0,0),1-Mathf.Exp(-12*dt));
+                m_Yaw=heading.eulerAngles.y;
+            }
+            m_LastRotation=rotation;
+            m_Body.MovePosition(next);m_Body.MoveRotation(rotation);
+            float speed01=Mathf.Clamp01(Mathf.Abs(m_Speed)/TopSpeed);
+            if(Engine)
+            {
+                Engine.volume=moving?.06f+speed01*.16f:0;
+                float pitch=.7f+speed01*.9f;
+                // The impeller revs freely when it leaves the water.
+                if(ski)pitch=Mathf.Lerp(Engine.pitch,.7f+speed01*.6f+Mathf.Abs(m_Throttle)*(m_Airborne?.8f:.3f),1-Mathf.Exp(-9*dt));
+                Engine.pitch=pitch;
+            }
+            if(Spray){var emission=Spray.emission;emission.rateOverTime=m_Airborne?0:Mathf.Abs(m_Speed)*2.5f+Mathf.Abs(m_Slip)*14f;}
+        }
+
+        // Spring buoyancy plus gravity, so the hull bobs, leaves crests and lands.
+        float Float(float water,float dt)
+        {
+            const float stiffness=60f,damping=11f,gravity=9.81f;
+            float y=m_Body.position.y;
+            float surfaceRise=m_HasWater?Mathf.Clamp((water-m_LastWater)/dt,-4f,4f):0f;
+            m_LastWater=water;m_HasWater=true;
+            float depth=water+gravity/stiffness-y;
+            float accel=-gravity;
+            if(depth>0)accel+=stiffness*depth-damping*(m_Rise-surfaceRise);
+            m_Rise+=accel*dt;
+            y+=m_Rise*dt;
+            bool airborne=y>water+.22f;
+            if(airborne)m_AirTime+=dt;
+            else
+            {
+                if(m_AirTime>.25f)
+                {
+                    m_Speed*=.9f;
+                    if(Spray)Spray.Emit(60);
+                }
+                m_AirTime=0;
+            }
+            m_Airborne=airborne;
+            if(y<water-.45f){y=water-.45f;m_Rise=Mathf.Max(0,m_Rise);}
+            return y;
         }
 
         void LateUpdate()
@@ -238,15 +329,75 @@ namespace FarAwayHome.Gameplay
             if (!IsDriving && !AIRacer) return;
             if (LeaningFrame)
             {
-                float bank = -m_Steer * 17f * Mathf.Clamp01(Mathf.Abs(m_Speed) / 5f);
+                float bank = -m_Steer * (IsFishingBoat ? 17f : 26f) * Mathf.Clamp01(Mathf.Abs(m_Speed) / (IsFishingBoat ? 5f : 12f));
                 LeaningFrame.localRotation = Quaternion.Slerp(LeaningFrame.localRotation,
                     Quaternion.Euler(0f, 0f, bank), 1f - Mathf.Exp(-8f * Time.deltaTime));
             }
             m_Crew.UpdateSeating();
+            UpdateView();
             if (m_Crew.Passenger == dressedPassenger) return;
             ClearWaterWardrobe();
             dressedPassenger=m_Crew.Passenger;
             clothing=WaterActivityWardrobe.Acquire(dressedPassenger);
+        }
+
+        void UpdateView()
+        {
+            if (!IsDriving || IsFishingBoat || !ChaseCamera) return;
+            if (PhotoMode.IsActive) { if (m_ViewActive) EndFirstPerson(false); return; }
+            if (!m_FirstPerson)
+            {
+                if (m_ViewActive) EndFirstPerson(true);
+                return;
+            }
+            var seat = DriverSeat.Seat;
+            var head = m_Crew.DriverHead;
+            if (!m_ViewActive)
+            {
+                m_ViewActive = true;
+                m_LookYaw = m_LookPitch = 0f;
+                if (m_Orbit) m_Orbit.enabled = false;
+            }
+            if (head && m_HiddenHead != head)
+            {
+                // Shrink the rider's own head so it cannot block the lens.
+                m_HiddenHead = head;
+                m_HeadScale = head.localScale;
+                head.localScale = Vector3.one * .001f;
+            }
+            if (Time.timeScale <= 0f) return;
+
+            var mouse = Mouse.current;
+            var pad = Gamepad.current;
+            Vector2 look = Vector2.zero;
+            if (mouse != null && mouse.rightButton.isPressed) look = mouse.delta.ReadValue() * .12f;
+            if (pad != null) look += pad.rightStick.ReadValue() * (120f * Time.unscaledDeltaTime);
+            m_LookYaw = Mathf.Clamp(m_LookYaw + look.x, -110f, 110f);
+            m_LookPitch = Mathf.Clamp(m_LookPitch - look.y, -35f, 45f);
+            if (look.sqrMagnitude < .0001f)
+            {
+                float settle = Mathf.Exp(-3f * Time.deltaTime);
+                m_LookYaw *= settle;
+                m_LookPitch *= settle;
+            }
+
+            Vector3 eye = head ? head.position : seat.position + transform.up * .72f;
+            eye += transform.up * .1f + transform.forward * .1f;
+            // Damp the hull's pitch and roll to keep the horizon comfortable.
+            var level = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            var view = Quaternion.Slerp(level, transform.rotation, .45f);
+            ChaseCamera.transform.SetPositionAndRotation(eye, view * Quaternion.Euler(m_LookPitch + 6f, m_LookYaw, 0f));
+            ChaseCamera.nearClipPlane = .05f;
+            ChaseCamera.fieldOfView = Mathf.Lerp(72f, 82f, Mathf.Clamp01(Mathf.Abs(m_Speed) / TopSpeed));
+        }
+
+        void EndFirstPerson(bool restoreChase)
+        {
+            m_ViewActive = false;
+            if (m_HiddenHead) m_HiddenHead.localScale = m_HeadScale;
+            m_HiddenHead = null;
+            if (ChaseCamera) { ChaseCamera.fieldOfView = m_ChaseFov; ChaseCamera.nearClipPlane = m_ChaseNear; }
+            if (restoreChase && m_Orbit) m_Orbit.enabled = true;
         }
 
         void ClearWaterWardrobe()
@@ -265,6 +416,9 @@ namespace FarAwayHome.Gameplay
                 if (boardingInput) boardingInput.ClearMountedControl(this);
             }
             ClearWaterWardrobe();
+            if (m_ViewActive) EndFirstPerson(false);
+            m_Slip = m_Rise = m_Pitch = m_AirTime = 0f;
+            m_Airborne = m_HasWater = false;
             var driver = m_Player;
             m_LastExitFrame = Time.frameCount;
             m_Player = null;
@@ -308,9 +462,9 @@ namespace FarAwayHome.Gameplay
             m_PromptStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             float uiScale=Mathf.Clamp(Screen.height/900f,.7f,1.8f);m_PromptStyle.fontSize=Mathf.RoundToInt(20*uiScale);
             string hint = IsDriving
-                ? "R / X · Race or cancel    Space / B · Brake    E / A · Return to dock"
+                ? "R / X · Race or cancel    Space / B · Brake    V / L3 · View    E / A · Return to dock"
                 : $"{boardingInput.BindingName(UnifiedControl.Interact, boardingInput.UsesGamepad)} · Ride jet ski";
-            GUI.Box(new Rect((Screen.width - 760f*uiScale) * .5f, Screen.height - 74f*uiScale, 760f*uiScale, 40f*uiScale), hint, m_PromptStyle);
+            GUI.Box(new Rect((Screen.width - 900f*uiScale) * .5f, Screen.height - 74f*uiScale, 900f*uiScale, 40f*uiScale), hint, m_PromptStyle);
         }
     }
 }
