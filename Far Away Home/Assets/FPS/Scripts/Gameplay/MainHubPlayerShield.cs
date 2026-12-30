@@ -188,10 +188,18 @@ namespace FarAwayHome.Gameplay
             if (!m_IsActive || m_ShieldMaterial == null)
                 return;
 
+            bool cinematic = FarAwayHome.Gameplay.MoonMission.InFlight || FarAwayHome.Gameplay.MoonMission.CinematicActive || FarAwayHome.Gameplay.MoonMission.PilotingMech;
+            if (m_ShieldShell.activeSelf == cinematic) m_ShieldShell.SetActive(!cinematic);
+            if (cinematic) return;
+
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);
             float remaining = Mathf.Clamp01((m_ActiveUntil - Time.time) / Mathf.Max(0.1f, ShieldDuration));
             float alpha = ShieldOpacity * (0.72f + pulse * 0.28f) * (0.65f + remaining * 0.35f);
-            Color tint = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, alpha);
+            var camera = FarAwayHome.Gameplay.InvasionTacticalCamera.WorldView;
+            bool chase = camera && transform == camera.transform.parent;
+            m_ShieldRenderer.enabled = !chase;
+            m_Scan.enabled = !chase;
+            Color tint = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, alpha * .32f);
 
             if (m_EdgeMaterial)
             {
@@ -209,7 +217,7 @@ namespace FarAwayHome.Gameplay
             if (m_ShieldMaterial.HasProperty("_Color"))
                 m_ShieldMaterial.SetColor("_Color", tint);
             if (m_ShieldMaterial.HasProperty("_EmissionColor"))
-                m_ShieldMaterial.SetColor("_EmissionColor", ShieldColor * (1.1f + pulse * 0.8f));
+                m_ShieldMaterial.SetColor("_EmissionColor", ShieldColor * (.16f + pulse * .12f));
         }
 
         void OnDisable()

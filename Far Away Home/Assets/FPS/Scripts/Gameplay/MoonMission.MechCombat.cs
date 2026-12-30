@@ -43,7 +43,7 @@ namespace FarAwayHome.Gameplay
                 if (enemy==breacher)
                 {
                     bool weak=Vector3.Distance(hit.point,d.core.position)<.72f;
-                    DamageWalker(weak ? 29f : 7f,weak);
+                    DamageWalker(weak ? 14f : 5f,weak);
                 }
                 FAHProceduralCombatFX.EmitSparks(target,hit.normal,new Color(1,.63f,.19f),10,5f);
             }
@@ -87,6 +87,13 @@ namespace FarAwayHome.Gameplay
                 d.shieldUntil=Time.time+.22f;
             }
             var health=breacher.GetComponent<Health>();
+            // Let each phase telegraph and execute its first attack before another transition.
+            if (d.lastAttackPhase < d.phase)
+            {
+                float floor = health.MaxHealth * (d.phase == 1 ? .67f : d.phase == 2 ? .34f : .03f);
+                damage = Mathf.Min(damage, health.CurrentHealth - floor);
+                if (damage <= 0f) return;
+            }
             health.Invincible=false;
             breacher.Hit(damage,player.gameObject);
             if (duel!=null) health.Invincible=true;
@@ -220,7 +227,8 @@ namespace FarAwayHome.Gameplay
                 breacher.StepMech(step.magnitude*2.7f);
                 if (Time.time>=d.nextAttack)
                 {
-                    d.attack=range<5f ? 2 : d.phase==1 ? 0 : d.sequence++%3==0 ? 1 : d.phase==3 ? 2 : 0;
+                    d.attack = d.lastAttackPhase < d.phase ? d.phase - 1 :
+                        range<5f ? 2 : d.phase==1 ? 0 : d.sequence++%3==0 ? 1 : d.phase==3 ? 2 : 0;
                     d.attackOrigin=enemy.position;
                     d.target=d.walker.position+Vector3.up*1.65f+d.velocity*.18f;
                     d.strikeAt=Time.time+(d.attack==2 ? 1.15f : .92f);
@@ -243,6 +251,7 @@ namespace FarAwayHome.Gameplay
             else if (Time.time>=d.strikeAt)
             {
                 d.strikeAt=0;
+                d.lastAttackPhase=d.phase;
                 d.sight.enabled=false;
                 d.impactRing.enabled=false;
                 d.nextAttack=Time.time+(d.phase==3 ? 1.7f : 2.45f);

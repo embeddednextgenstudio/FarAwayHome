@@ -1,6 +1,10 @@
 Shader "FarAwayHome/Mission3/Vapor"
 {
-    Properties { _MainTex ("Vapor",2D) = "white" {} }
+    Properties
+    {
+        _MainTex ("Vapor",2D) = "white" {}
+        _Tint ("Vapor tint", Color) = (1,1,1,1)
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" }
@@ -13,12 +17,13 @@ Shader "FarAwayHome/Mission3/Vapor"
             #pragma fragment frag
             #include "UnityCG.cginc"
             sampler2D _MainTex;
+            half4 _Tint;
             struct Varyings { float4 clip : SV_POSITION; half4 tint : COLOR; float2 uv : TEXCOORD0; };
             Varyings vert(float4 vertex : POSITION, half4 color : COLOR, float2 uv : TEXCOORD0)
             {
                 Varyings o;
                 o.clip = UnityObjectToClipPos(vertex);
-                o.tint = color;
+                o.tint = color * _Tint;
                 o.uv = uv;
                 return o;
             }

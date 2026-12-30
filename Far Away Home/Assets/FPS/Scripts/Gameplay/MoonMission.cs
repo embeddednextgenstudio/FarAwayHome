@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         {
             public Phase phase;
             public bool encounterCleared;
+            public bool spaceportCleared;
             public bool highAlert, giftReceived, ledgerReceived, inviteNaomi;
             public Vector3 marsPosition;
             public Quaternion marsRotation;
@@ -77,7 +78,7 @@ namespace FarAwayHome.Gameplay
         bool previousCursor;
         static MoonMission current;
         internal static bool OnLunarSurface(PlayerCharacterController actor) =>
-            current && current.player == actor && current.checkpoint != null && Exterior(current.checkpoint.phase);
+            current && current.player == actor && current.checkpoint != null && Exterior(current.checkpoint.phase) && !current.InSpaceport;
 
         internal static bool AirCombat => InFlight && current.checkpoint.phase is Phase.PatrolFight or Phase.Escape or Phase.AirDefense;
         public static bool CinematicActive => current && (current.projectedVoss || current.sceneShot != SceneShot.None || current.returnShot || current.flightIntro || current.flightLanding);
@@ -162,7 +163,7 @@ namespace FarAwayHome.Gameplay
             checkpoint.phase = phase;
             fadeStarted = Time.unscaledTime;
             ClearDistrict(phase == Phase.Escape && naomiRoot && naomiRoot.parent == transform);
-            player.RequiresSpacesuit = Exterior(phase) || savedSpacesuitRequirement;
+            player.RequiresSpacesuit = Exterior(phase) && !InSpaceport || savedSpacesuitRequirement;
             SetLunarPresentation(!OnMars);
             if (phase == Phase.Briefing) { OpenBriefing(); return; }
             if (phase == Phase.Departure)
@@ -465,6 +466,7 @@ namespace FarAwayHome.Gameplay
                 naomiRoot = new GameObject("Naomi · weapons engineer").transform;
                 naomiRoot.SetParent(transform,false);
                 var model = Instantiate(settings.FemaleModel,naomiRoot,false);
+                if (Exterior(checkpoint.phase) && !InSpaceport) FAHPlayerSpacesuit.Attach(model, player);
                 naomiAppearance = CarrierCrewContact.ConfigureNaomi(model, settings);
             }
             naomiRoot.SetPositionAndRotation(LunarOrigin+position,Quaternion.LookRotation(Vector3.back));
@@ -1214,12 +1216,20 @@ namespace FarAwayHome.Gameplay
         {
             kai = Actor("Kai", new Vector3(2,0,-19), "HelixResidents/Gio", cyan);
             if (kai && kai.childCount > 0)
-                FAHPlayerSpacesuit.AttachOpenHelmet(kai.GetChild(0).gameObject, new Color(.15f,.26f,.30f), new Color(.26f,.78f,.80f),permitClosedFallback:true);
+            {
+                var model = kai.GetChild(0).gameObject;
+                // Kai's original face shares a skeleton with the imported workwear.
+                // Keep his fitted flight uniform even during indoor scenes.
+                foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    if (skin.name == "male_worksuit01") skin.forceRenderingOff = true;
+                FAHPlayerSpacesuit.AttachOpenHelmet(model, new Color(.065f,.105f,.16f), new Color(.24f,.68f,.78f),permitClosedFallback:true);
+                model.GetComponent<FAHPlayerSpacesuit>().HideLifeSupport = cabinPortraits || !Exterior(checkpoint.phase) || InSpaceport;
+            }
             var cast = Resources.Load<PenalColonyCast>("PenalColonyCast");
             max = cast && cast.Mara ? DisplayModel(cast.Mara, "Maxime", new Vector3(-2,0,-19), 1.8f).transform :
                 Actor("Maxime", new Vector3(-2,0,-19), "", cyan);
             if (cast && cast.Mara) AnimateHuman(max, "Maxime");
-            if (max && max.childCount > 0)
+            if (!cabinPortraits && Exterior(checkpoint.phase) && !InSpaceport && max && max.childCount > 0)
                 FAHPlayerSpacesuit.AttachOpenHelmet(max.GetChild(0).gameObject, new Color(.22f,.27f,.34f), new Color(.78f,.42f,.25f),permitClosedFallback:true);
             foreach (var actor in new[] { kai, max })
             {
@@ -1414,6 +1424,11 @@ namespace FarAwayHome.Gameplay
         internal void RetryCheckpoint()
         {
             if (checkpoint == null) return;
+            if (InSpaceport && district)
+            {
+                ArriveInLobby();
+                return;
+            }
             if (OnLunarSurface(player) && district && !cyclingGate)
             {
                 // Keep the loaded exterior and the accepted phase when recovering at a nearby airlock.
@@ -1488,8 +1503,9 @@ namespace FarAwayHome.Gameplay
                     BeginFreightWave(checkpoint.phase == Phase.Guards ? Phase.Bots : Phase.Mech);
                     session.SaveNow();
                 }
-                bool outdoors = Exterior(checkpoint.phase);
+                bool outdoors = Exterior(checkpoint.phase) && !InSpaceport;
                 var local = player.transform.position - LunarOrigin;
+                if (InSpaceport && local.z > 153f && Mathf.Abs(local.x) < 4f) OpenMarketGate();
                 if (outdoors)
                 {
                     CheckMarketApproach(local);
@@ -1507,7 +1523,7 @@ namespace FarAwayHome.Gameplay
                         Say("Survey boundary reached. Returning to mapped terrain.");
                     }
                 }
-                else if (local.sqrMagnitude > 85f*85f)
+                else if (!InSpaceport && local.sqrMagnitude > 85f*85f)
                     session.MoveMoonPlayer(LunarOrigin + new Vector3(0,.1f,-21), Quaternion.identity);
                 UpdateSquad(false);
             }
@@ -1891,7 +1907,7 @@ namespace FarAwayHome.Gameplay
                     float side = i%2 == 0 ? -1 : 1;
                     float z = -18+i*8;
                     var start = new Vector3(side<0 ? -8.85f : 10.7f,0,z);
-                    if (i < 2)
+                    if (i == 1 || i == 0 && Resources.Load<HomeUmaCompanionSettings>("CompanionDesigner/UMA Options")?.FemaleModel)
                     {
                         var resident = Actor("Market civilian " + i,start,i==0 ? "HelixResidents/Valentine" : "Genesis/Scientist",steel);
                         marketResidents.Add((resident,start,start+Vector3.forward*3,i*1.1f));
@@ -1992,7 +2008,7 @@ namespace FarAwayHome.Gameplay
                 Phase.Uplink => "Tycho / Jetpack to the roof",
                 Phase.Power => "Faraday / Cut the jammer",
                 Phase.Evacuation => "Return to your fighter",
-                Phase.Surface => "Reach the industrial market",
+                Phase.Surface => InSpaceport ? "Cross the spaceport · Market exit" : "Reach the industrial market",
                 Phase.Market => checkpoint.encounterCleared ? "Meet Naomi in her workshop" : "Help Naomi clear the market",
                 Phase.MarketReturn => "Review ledger or exit through the entrance",
                 Phase.Naomi => "Speak with Naomi",

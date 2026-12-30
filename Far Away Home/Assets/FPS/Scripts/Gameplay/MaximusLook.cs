@@ -14,6 +14,7 @@ namespace FarAwayHome.Gameplay
         const float JacketInflate = .008f;
 
         readonly Dictionary<SkinnedMeshRenderer, Mesh> fitted = new();
+        readonly Dictionary<Material, Material> repairedHair = new();
         MaterialPropertyBlock block;
         float nextRefresh;
 
@@ -53,6 +54,33 @@ namespace FarAwayHome.Gameplay
                         material.name.ToLowerInvariant().Contains("brow");
                     if (hair)
                     {
+                        // The chase camera renders the generated UMA hair passes with a different
+                        // lighting setup. Use the same cutout finish for scalp, brows and beard.
+                        bool chaseHair = gameObject.name == "Maximus Third Person Visual" && material.shader.name == HairShader;
+                        if (chaseHair || !material.shader.isSupported || material.shader.name == "Hidden/InternalErrorShader")
+                        {
+                            if (!repairedHair.TryGetValue(material, out var replacement))
+                            {
+                                var lit = Shader.Find("Universal Render Pipeline/Lit");
+                                if (!lit) continue;
+                                replacement = new Material(lit) { name = material.name + " · hair" };
+                                if (material.HasProperty("_BaseMap")) replacement.mainTexture = material.GetTexture("_BaseMap");
+                                else if (material.HasProperty("_MainTex")) replacement.mainTexture = material.GetTexture("_MainTex");
+                                replacement.SetFloat("_SpecularHighlights", 0f);
+                                replacement.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                                replacement.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+                                replacement.SetFloat("_AlphaClip", 1f);
+                                replacement.EnableKeyword("_ALPHATEST_ON");
+                                replacement.SetFloat("_Cutoff", .3f);
+                                replacement.SetFloat("_Cull", 0f);
+                                repairedHair.Add(material, replacement);
+                            }
+                            materials[i] = replacement;
+                            skin.sharedMaterials = materials;
+                        }
+                        block.SetFloat("_Smoothness", .08f);
+                        block.SetFloat("_SpecularMultiplier", .05f);
+                        block.SetColor("_EmissionColor", Color.black);
                         block.SetColor("_Color", new Color(.015f, .017f, .021f));
                         block.SetColor("_BaseColor", new Color(.018f, .019f, .022f));
                         block.SetColor("_RootColor", new Color(.008f, .009f, .012f));
@@ -80,6 +108,8 @@ namespace FarAwayHome.Gameplay
         {
             foreach (var mesh in fitted.Values) if (mesh) Destroy(mesh);
             fitted.Clear();
+            foreach (var material in repairedHair.Values) if (material) Destroy(material);
+            repairedHair.Clear();
         }
 
         void Inflate(SkinnedMeshRenderer skin, int subMesh)

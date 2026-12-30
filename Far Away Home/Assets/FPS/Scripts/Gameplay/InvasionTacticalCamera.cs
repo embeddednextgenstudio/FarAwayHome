@@ -88,6 +88,7 @@ namespace FarAwayHome.Gameplay
 
         bool CanUseView() => player && player.isActiveAndEnabled && !player.IsDead && !player.PickupSeat &&
             !player.IsSwimming && capsule && capsule.enabled && player.PlayerCamera && player.PlayerCamera.isActiveAndEnabled &&
+            !MoonMission.InFlight && !MoonMission.CinematicActive && !MoonMission.PilotingMech &&
             !MarsInvasion.CapturesInput && !DialogueCloseUp.IsActive && !PhotoMode.IsActive &&
             Time.timeScale > 0f && input && input.CanProcessInput() && !input.ActivityCapturesInput;
 
@@ -136,6 +137,7 @@ namespace FarAwayHome.Gameplay
             }
             PoseCover();
             PoseFlight();
+            PoseDodge();
             if (active != this) Engage();
             if (active != this) return;
             UpdateHeldGun();
@@ -280,6 +282,7 @@ namespace FarAwayHome.Gameplay
                 foreach (var listener in model.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
                 foreach (var camera in model.GetComponentsInChildren<Camera>(true)) camera.enabled = false;
                 FAHPlayerSpacesuit.Attach(display, player);
+                display.GetComponent<FAHPlayerSpacesuit>().HideLifeSupport = true;
                 avatar = display;
             }
             avatar.transform.SetPositionAndRotation(Feet, player.transform.rotation);
@@ -295,16 +298,20 @@ namespace FarAwayHome.Gameplay
             bool equipped = jetpack.IsJetpackUnlocked || player.LunarEVA || jetpack.DuringJetDrop;
             var chest = avatarAnimator.GetBoneTransform(HumanBodyBones.Chest);
             if (!chest) chest = avatarAnimator.GetBoneTransform(HumanBodyBones.Spine);
-            jetpack.ShowThirdPersonPack(equipped ? chest : null, avatar.transform);
             float target = equipped && !player.IsGrounded ? 1f : 0f;
             flightPose = Mathf.MoveTowards(flightPose, target, Time.deltaTime * 6f);
-            if (flightPose <= 0f) return;
+            if (flightPose <= 0f)
+            {
+                jetpack.ShowThirdPersonPack(equipped ? chest : null, avatar.transform);
+                return;
+            }
             var velocity = player.CharacterVelocity;
             var forward = avatar.transform.forward;
             var right = avatar.transform.right;
             float pitch = Mathf.Clamp(Vector3.Dot(velocity, forward) * 1.8f, -10f, 18f);
             float bank = Mathf.Clamp(-Vector3.Dot(velocity, right) * 2f, -15f, 15f);
             avatar.transform.rotation *= Quaternion.Euler(pitch * flightPose, 0, bank * flightPose);
+            jetpack.ShowThirdPersonPack(equipped ? chest : null, avatar.transform);
             float lift = Mathf.Clamp01(jetpack.ThrustAmount);
             PoseFlightLeg(leftLeg, .12f + lift * .13f, .24f);
             PoseFlightLeg(rightLeg, .05f + lift * .08f, .15f);
@@ -378,7 +385,16 @@ namespace FarAwayHome.Gameplay
             Vector3 offset = FitCameraOffset(pivot, back * (aiming ? 1.6f : 2.6f));
 
             // Pull in instantly when blocked; ease outward once the corridor is clear.
-            float safeDistance = Mathf.Max(.35f, offset.magnitude);
+            float safeDistance = offset.magnitude;
+            if (safeDistance < .78f)
+            {
+                // A wall has closed the boom. Use the eye camera until there is room again.
+                ReleaseCamera();
+                avatar.SetActive(false);
+                if (jetpack) jetpack.ShowThirdPersonPack(null, null);
+                nextViewAttempt = Time.unscaledTime + .2f;
+                return;
+            }
             currentBoomDistance = currentBoomDistance <= 0f ? safeDistance :
                 Mathf.Min(safeDistance, Mathf.Lerp(currentBoomDistance, safeDistance, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime)));
             Vector3 at = pivot + offset.normalized * currentBoomDistance;
@@ -432,6 +448,10 @@ namespace FarAwayHome.Gameplay
 
         void HideView(bool keepPartner = false)
         {
+            dodgeStart = -10f;
+            if (slideToCover && restoreStanding && player && capsule && capsule.enabled) player.SetCoverCrouch(false);
+            slideToCover = false;
+            leanAmount = 0f;
             if (jetpack) jetpack.ShowThirdPersonPack(null, null);
             LeaveCover();
             if (partnerModel && (!player || player.IsDead || !partner ||

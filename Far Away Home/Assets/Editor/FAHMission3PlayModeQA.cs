@@ -526,6 +526,8 @@ public static class FAHMission3PlayModeQA
     static IEnumerator Flight(FreeRoamSession session, MoonMission mission, MoonMission.Phase phase)
     {
         Require(IsPhase(mission,phase) && Field<bool>(mission,"flyingMission"), "Flight entry " + phase);
+        var gunsView = session.Player.GetComponent<PlayerWeaponsManager>();
+        Require(!gunsView.WeaponCamera.enabled && !gunsView.WeaponParentSocket.gameObject.activeInHierarchy,"No FPS arms or weapon during flight");
         Snapshot(session,mission);
         if (phase == MoonMission.Phase.Escape)
         {
@@ -1603,13 +1605,142 @@ public static class FAHMission3PlayModeQA
             Call(mission,"FireRepeater");
             yield return null;
         }
-        Require(maxPhase>=2,"Boss escalates combat");
+        Require(maxPhase==3,"Boss escalates through all three phases");
         Require(State(mission).encounterCleared,"Mech defeated with mounted weapons");
         yield return Until(()=>Field<object>(mission,"sceneShot").ToString()=="None",12f);
         Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"FPS controls restored");
         Require(Interact(session,"Rescue Naomi and exit to Kepler"),"Exit to Kepler");
         yield return null;
         Require(IsPhase(mission,MoonMission.Phase.Survey),"Kepler phase reached");
+    }
+
+    static IEnumerator CheckLobby(FreeRoamSession session)
+    {
+        var mission=session.gameObject.AddComponent<MoonMission>();
+        typeof(FreeRoamSession).GetProperty("MoonMission",Instance).SetValue(session,mission);
+        Call(mission,"Begin",session,null,new MoonMission.Checkpoint {phase=MoonMission.Phase.Landing},false);
+        yield return Flight(session,mission,MoonMission.Phase.Landing);
+        Require(Field<object>(mission,"sceneShot").ToString()=="Lobby","Touchdown starts spaceport shootout");
+        foreach (float time in new[]{1f,2.52f,3.2f,4.6f,7.92f,8.5f,10.8f,15.6f,20f})
+        {
+            yield return Until(()=>Field<float>(mission,"sceneTime")>=time || !MoonMission.CinematicActive,32f);
+            Require(MoonMission.CinematicActive,"Lobby shot "+time);
+            if (time==2.52f)
+            {
+                var pillar=Field<System.Array>(mission,"lobbyPillars").GetValue(0);
+                Record((int)pillar.GetType().GetProperty("Flying",Instance).GetValue(pillar)>0,"Flying fragments after incoming fire");
+                Record(Field<float>(mission,"lobbySpeed")<.7f && Time.timeScale==1f,"Local slow motion");
+            }
+            Require(Field<System.Array>(mission,"lobbyPillars").Cast<Component>().All(p=>
+            {
+                var dust=p.GetComponentInChildren<ParticleSystem>();
+                return dust.particleCount==0 || dust.GetComponent<Renderer>().bounds.size.magnitude<4f;
+            }),"Dust stays local at "+time);
+            yield return CaptureScene(session.Player.PlayerCamera,"Lobby"+time);
+        }
+        yield return Until(()=>!MoonMission.CinematicActive,5f);
+        Require(State(mission).spaceportCleared && Field<int>(mission,"lobbyCue")==10,"All ten shots and lobby checkpoint");
+        Record(Field<int>(mission,"lobbyImpacts")==10,"Every shot reached its impact");
+        var pillars=Field<System.Array>(mission,"lobbyPillars").Cast<Component>().ToArray();
+        Record(pillars.Take(4).All(p=>(int)p.GetType().GetProperty("Broken",Instance).GetValue(p)==1),"Four destructible sections opened");
+        Require(session.Player.enabled && session.Player.GetComponent<PlayerWeaponsManager>().enabled,"Movement and weapons restored");
+        yield return new WaitForSecondsRealtime(.5f);
+        var player=session.Player;
+        var lobby=player.transform.position;
+        var weapons=player.GetComponent<PlayerWeaponsManager>();
+        Require(weapons.WeaponCamera.enabled && weapons.GetActiveWeapon().WeaponRoot.activeInHierarchy,"FPS weapon restored after landing");
+        var kai=Field<Transform>(mission,"kai");
+        Require(kai.GetComponentsInChildren<SkinnedMeshRenderer>().All(r=>r.name!="male_worksuit01" || r.forceRenderingOff),"Kai workwear hidden");
+        Require(kai.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.name=="Player EVA suit" && r.enabled),"Kai fitted uniform visible");
+        Require(!pillars.Any(p=>p.GetComponentInChildren<ParticleSystem>().particleCount>0),"Lobby dust cleared");
+        Require(Vector3.Distance(lobby,Field<Transform>(mission,"objective").position)<15f,"Player remains in lobby");
+        yield return CaptureScene(player.PlayerCamera,"LobbyPlayable");
+        var post=pillars[4];
+        var gun=player.GetComponent<PlayerWeaponsManager>().GetActiveWeapon();
+        var target=post.transform.position+Vector3.up*1.35f;
+        var heading=Quaternion.LookRotation(Vector3.ProjectOnPlane(target-player.transform.position,Vector3.up));
+        player.transform.rotation=heading;
+        yield return null;
+        InputSystem.QueueStateEvent(pad,new GamepadState{rightTrigger=1f});
+        yield return new WaitForSecondsRealtime(1.6f);
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Record(gun && (int)post.GetType().GetProperty("Broken",Instance).GetValue(post)>0,"Player fire breaks a pillar");
+        Call(mission,"Enter",MoonMission.Phase.Surface);
+        yield return null;
+        Require(!MoonMission.CinematicActive && Vector3.Distance(lobby,player.transform.position)<1f,"Checkpoint reload stays inside");
+        State(mission).spaceportCleared=false;
+        Call(mission,"Enter",MoonMission.Phase.Landing);
+        Set(mission,"flightLanding",true);
+        Call(mission,"UpdateFlightCinematic",true);
+        yield return null;
+        yield return JetButton(GamepadButton.South);
+        Require(!MoonMission.CinematicActive && State(mission).spaceportCleared && player.enabled,"Xbox skip restores lobby controls");
+        yield return new WaitForSecondsRealtime(.6f);
+        yield return Tap(Key.Z);
+        var view=player.GetComponent("InvasionTacticalCamera");
+        yield return Until(()=>Field<Camera>(view,"chase") && Field<Camera>(view,"chase").enabled,30f);
+        var chase = Field<Camera>(view,"chase");
+        yield return new WaitForSecondsRealtime(.6f);
+        yield return CaptureScene(chase,"LobbyThirdPerson");
+        Set(view,"orbitYaw",175f);
+        yield return new WaitForSecondsRealtime(.35f);
+        yield return CaptureScene(chase,"LobbyFace");
+        Require(!Object.FindObjectsByType<SkinnedMeshRenderer>().Any(r=>r.transform.IsChildOf(Field<GameObject>(view,"avatar").transform) && r.sharedMaterials.Any(m=>m && !m.shader.isSupported)),"Chase avatar shaders supported");
+        Set(view,"orbitYaw",0f);
+        yield return new WaitForSecondsRealtime(.3f);
+        var avatar = Field<GameObject>(view,"avatar");
+        foreach (var renderer in avatar.GetComponentsInChildren<SkinnedMeshRenderer>())
+            foreach (var material in renderer.sharedMaterials)
+                if (material) File.AppendAllText(Report, $"Avatar {renderer.name} {material.name} {material.shader.name} {material.shader.isSupported}\n");
+        var start=player.transform.position;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift,Key.C));
+        yield return new WaitForSecondsRealtime(.25f);
+        Record(player.IsCrouching && Vector3.Distance(start,player.transform.position)>.8f,"Sprint into a low slide");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return new WaitForSecondsRealtime(.8f);
+        Record(!player.IsCrouching,"Slide recovery");
+        start=player.transform.position;
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D,Key.C));
+        yield return new WaitForSecondsRealtime(.27f);
+        Record(Vector3.Distance(start,player.transform.position)>.65f && !player.IsCrouching,"Lateral dodge in gameplay");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return new WaitForSecondsRealtime(.6f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+        for(int i=0;i<10 && !IsPhase(mission,MoonMission.Phase.Market);i++)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            File.AppendAllText(Report,$"Walk {i} {player.transform.position-lobby} {player.transform.forward} input {player.GetComponent<PlayerInputHandler>().GetMoveInput()} cycling {Field<bool>(mission,"cyclingGate")}\n");
+        }
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        Require(IsPhase(mission,MoonMission.Phase.Market),"Walk through market entrance");
+        Record(Field<object>(mission,"sceneShot").ToString()=="Market","Naomi introduction starts");
+        yield return Tap(Key.Enter);
+        yield return Until(()=>chase.enabled,15f);
+        yield return Tap(Key.Z);
+        yield return null;
+        Require(weapons.WeaponCamera.enabled && weapons.GetActiveWeapon().WeaponRoot.activeInHierarchy,"FPS weapon visible after TPS and market film");
+        Call(mission,"Enter",MoonMission.Phase.Survey);
+        yield return new WaitForSecondsRealtime(.8f);
+        var max=Field<Transform>(mission,"max");
+        foreach (var actor in new[]{Field<Transform>(mission,"kai"),max})
+            Require(actor.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.name=="Player EVA suit" && r.enabled),"Exterior pressure gear "+actor.name);
+        yield return Tap(Key.Z);
+        yield return Until(()=>chase.enabled,15f);
+        yield return new WaitForSecondsRealtime(.6f);
+        yield return CaptureScene(chase,"KeplerThirdPerson");
+        var pack=GameObject.Find("Planetary descent jetpack");
+        Require(pack && pack.GetComponentsInChildren<Renderer>().Length>0,"Single jetpack mounted on the EVA rig");
+        Require(!Field<GameObject>(view,"avatar").GetComponentsInChildren<SkinnedMeshRenderer>().Any(r=>r.name=="EVA equipment" && r.enabled),"No duplicate life support pack");
+        Call(mission,"Enter",MoonMission.Phase.Landing);
+        yield return null;
+        Require(!chase.enabled && !weapons.WeaponCamera.enabled && !weapons.WeaponParentSocket.gameObject.activeInHierarchy,"TPS to flight hides weapon and chase camera");
+        yield return CaptureScene(player.PlayerCamera,"LandingFromTPS");
+        Call(mission,"Enter",MoonMission.Phase.Surface);
+        yield return Until(()=>chase.enabled,15f);
+        yield return Tap(Key.Z);
+        yield return null;
+        Require(weapons.WeaponCamera.enabled && weapons.GetActiveWeapon().WeaponRoot.activeInHierarchy,"FPS weapon restored after TPS flight");
     }
 
     static IEnumerator CheckMissionSquad(FreeRoamSession session)
@@ -1795,6 +1926,12 @@ public static class FAHMission3PlayModeQA
         var session = Object.FindAnyObjectByType<FreeRoamSession>();
         yield return Until(()=>session && session.Player && Field<bool>(session,"ready"),30f);
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
+        if (SessionState.GetBool("LobbyPreview",false))
+        {
+            SessionState.SetBool("LobbyPreview",false);
+            yield return CheckLobby(session);
+            yield break;
+        }
         if (SessionState.GetBool("MissionSquadPreview",false))
         {
             SessionState.SetBool("MissionSquadPreview",false);
@@ -2018,16 +2155,14 @@ public static class FAHMission3PlayModeQA
             Require(State(mission).highAlert==(route==1),"Patrol branch choice persists");
             yield return CheckDefenseRoute(session,mission,route);
             yield return Flight(session,mission,MoonMission.Phase.Landing);
+            yield return Until(()=>!MoonMission.CinematicActive,48f);
             yield return CheckWeapon(session,"After lunar touchdown");
             Require(IsPhase(mission,MoonMission.Phase.Surface),"Lunar landing reaches the surface");
             Snapshot(session,mission);
-            Require(session.Player.RequiresSpacesuit,"Surface requires EVA equipment");
-            yield return CheckWardrobe(Field<Transform>(mission,"kai"),"Kai");
-            yield return CheckWardrobe(Field<Transform>(mission,"max"),"Maxime");
-            yield return WalkLandingPad(session,mission);
-            if (MenuReplay) yield return CheckExterior(session,mission);
-            if (MenuReplay) yield return UseGate(session,mission);
-            else Require(Interact(session,"Cycle the pressure gate",Field<Transform>(mission,"objective")),"Pressure gate interaction");
+            Require(State(mission).spaceportCleared,"Spaceport checkpoint after touchdown");
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));
+            yield return Until(()=>IsPhase(mission,MoonMission.Phase.Market),10f);
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState());
             yield return null;
             yield return Until(()=>IsPhase(mission,MoonMission.Phase.Market),5f);
             yield return Ground(session,mission,MoonMission.Phase.Market,"Enter Naomi's workshop");

@@ -29,6 +29,7 @@ namespace FarAwayHome.Gameplay
             internal Light muzzleLight, coreLight;
             internal float hitUntil, shieldUntil, ventUntil;
             internal bool landedHit;
+            internal int lastAttackPhase;
             internal Material armorFinish;
             internal AudioClip cannon, repeater, stride, impact;
             internal Vector3 cameraOffset, velocity, target, attackOrigin, cameraVelocity;
@@ -116,6 +117,7 @@ namespace FarAwayHome.Gameplay
             d.motor=player.GetComponent<CharacterController>();
             d.guns=player.GetComponent<PlayerWeaponsManager>();
             if (!d.motor || !d.motor.enabled || !d.guns || !view || !d.guns.enabled) return;
+            player.GetComponent<InvasionTacticalCamera>()?.Suspend();
             d.cameraOffset=view.transform.localPosition;
             d.cameraRotation=view.transform.localRotation;
             d.lens=view.fieldOfView;
@@ -138,7 +140,8 @@ namespace FarAwayHome.Gameplay
             player.CharacterVelocity=Vector3.zero;
             player.transform.position=d.walker.position;
             d.nextAttack=Time.time+1.6f;
-            d.exposedUntil=Time.time+2f;
+            d.phase=1;
+            d.exposedUntil=Time.time+1.25f;
             d.yaw=d.walker.eulerAngles.y;
             d.pitch=Quaternion.LookRotation(d.core.position-d.walker.position-Vector3.up*2.65f).eulerAngles.x;
             d.walker.gameObject.SetActive(true);

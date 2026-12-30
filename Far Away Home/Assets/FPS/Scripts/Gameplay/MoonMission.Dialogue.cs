@@ -8,7 +8,7 @@ namespace FarAwayHome.Gameplay
 {
     public sealed partial class MoonMission
     {
-        enum SceneShot { None, Market, Thanks, Breach, Aftermath }
+        enum SceneShot { None, Market, Thanks, Breach, Aftermath, Lobby }
         SceneShot sceneShot;
         float sceneTime, nextSceneFire;
         int lineIndex;
@@ -25,8 +25,9 @@ namespace FarAwayHome.Gameplay
 
         void StartScene(SceneShot shot)
         {
-            if (!player || player.IsDead || !rescue || naomiDown || !player.PlayerCamera) return;
+            if (!player || player.IsDead || !player.PlayerCamera || shot != SceneShot.Lobby && (!rescue || naomiDown)) return;
             EndScene();
+            player.GetComponent<InvasionTacticalCamera>()?.Suspend();
             sceneShot = shot;
             sceneTime = nextSceneFire = 0;
             lineIndex = -1;
@@ -36,6 +37,7 @@ namespace FarAwayHome.Gameplay
             savedLens = view.fieldOfView;
             savedMovement = player.enabled;
             player.enabled = false;
+            HideMissionHud();
             sceneWeapons = player.GetComponent<PlayerWeaponsManager>();
             if (sceneWeapons)
             {
@@ -47,6 +49,7 @@ namespace FarAwayHome.Gameplay
             dialogueActor = rescue;
             StopNarration();
             subtitleUntil = 0;
+            if (shot == SceneShot.Lobby) BeginLobbyFilm();
             if (shot == SceneShot.Market) BeginMarketFilm();
             if (shot is SceneShot.Thanks or SceneShot.Breach)
             {
@@ -54,7 +57,7 @@ namespace FarAwayHome.Gameplay
                 portraitLight.transform.SetParent(district,false);
                 portraitLight.color = new Color(1f,.88f,.76f);
                 portraitLight.range = 3.2f;
-                portraitLight.intensity = 2.2f;
+                portraitLight.intensity = 1.05f;
                 if (rescueGrip) rescueGrip.gameObject.SetActive(false);
             }
             if (shot == SceneShot.Thanks)
@@ -96,6 +99,8 @@ namespace FarAwayHome.Gameplay
         void EndScene()
         {
             if (sceneShot == SceneShot.None) return;
+            bool lobby = sceneShot == SceneShot.Lobby;
+            if (lobby) EndLobbyFilm();
             if (sceneShot == SceneShot.Market) EndMarketFilm();
             sceneShot = SceneShot.None;
             StopNarration();
@@ -125,6 +130,9 @@ namespace FarAwayHome.Gameplay
                 sceneWeapons.enabled = savedWeapons;
                 if (sceneWeapons.WeaponCamera) sceneWeapons.WeaponCamera.enabled = savedWeaponView;
             }
+            RestoreMissionHud();
+            if (lobby && district && player && !player.IsDead && checkpoint.phase == Phase.Surface)
+                ArriveInLobby();
         }
 
         void SceneLine(int index, string line)
@@ -154,16 +162,16 @@ namespace FarAwayHome.Gameplay
         void Portrait(Transform actor, float side, float travel)
         {
             Vector3 face = Face(actor);
-            Vector3 eye = face + actor.forward*(1.16f-travel*.08f) + actor.right*side - Vector3.up*.09f;
-            FrameShot(eye,face,36);
+            Vector3 eye = face + actor.forward*(1.32f-Mathf.Min(travel,3f)*.045f) + actor.right*side - Vector3.up*.09f;
+            FrameShot(eye,face,40);
         }
 
         void UpdateScene()
         {
-            if (player.IsDead || !rescue || !district || !player.PlayerCamera) { EndScene(); return; }
+            if (player.IsDead || !district || !player.PlayerCamera || sceneShot != SceneShot.Lobby && !rescue) { EndScene(); return; }
             if (Time.timeScale <= 0 || FieldTerminal.CapturesInput) return;
             bool skip = Keyboard.current?.enterKey.wasPressedThisFrame == true || Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
-            sceneTime += Time.deltaTime;
+            sceneTime += sceneShot == SceneShot.Lobby ? LobbyStep(sceneTime) : Time.deltaTime;
             float t = sceneTime;
             if (sceneShot == SceneShot.Breach && breachPending)
             {
@@ -171,6 +179,11 @@ namespace FarAwayHome.Gameplay
                 UpdateBreach();
             }
             if (skip) { EndScene(); return; }
+            if (sceneShot == SceneShot.Lobby)
+            {
+                UpdateLobbyFilm(t);
+                return;
+            }
             Vector3 face = Face(rescue);
             switch (sceneShot)
             {

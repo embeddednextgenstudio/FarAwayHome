@@ -87,7 +87,11 @@ namespace Unity.FPS.Gameplay
                         backpackExhaust.Backpack = true;
                     }
                 }
-                pack.SetPositionAndRotation(chest.position + body.up * .05f - body.forward * .235f, body.rotation);
+                var spine = chest.parent;
+                var up = spine ? (chest.position - spine.position).normalized : body.up;
+                if (Vector3.Dot(up, body.up) < .6f) up = body.up;
+                var rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(body.forward, up), up);
+                pack.SetPositionAndRotation(chest.position + rotation * new Vector3(0, .035f, -.205f), rotation);
                 return;
             }
             thirdPersonChest = null;

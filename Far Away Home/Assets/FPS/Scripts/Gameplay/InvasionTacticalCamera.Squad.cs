@@ -12,6 +12,13 @@ namespace FarAwayHome.Gameplay
         internal bool ThirdPersonRequested => thirdPerson;
         bool switchPending;
         float orbitYaw;
+        Vector3 dodgeDirection;
+        float dodgeStart = -10f;
+        const float DodgeDuration = .42f;
+        internal bool Dodging => active == this && Time.time - dodgeStart < DodgeDuration;
+        bool sliding, slideToCover;
+        bool restoreStanding;
+        float leanAmount;
         internal float OrbitYaw => orbitYaw;
         float switchUntil;
         string switchNotice;
@@ -62,12 +69,34 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (!thirdPerson || active != this) return;
+            if (player.IsGrounded && input.GetCrouchInputDown() && Time.time-dodgeStart>.85f)
+            {
+                var move=input.GetMoveInput();
+                bool sidestep=Mathf.Abs(move.x)>.65f && Mathf.Abs(move.z)<.55f;
+                bool slide=!InCover && move.z>.65f && input.GetSprintInputHeld();
+                if (sidestep || slide)
+                {
+                    LeaveCover();
+                    sliding=slide;
+                    restoreStanding=slide && !player.IsCrouching;
+                    if (slide) player.SetCoverCrouch(true);
+                    dodgeDirection=Quaternion.Euler(0,orbitYaw,0)*(slide?transform.forward:transform.right*Mathf.Sign(move.x));
+                    dodgeStart=Time.time;
+                    slideToCover=slide;
+                }
+            }
+            if (slideToCover && (!Dodging || !player.IsGrounded))
+            {
+                slideToCover=false;
+                if (restoreStanding) player.SetCoverCrouch(false);
+                if (player.IsGrounded) TryCover();
+            }
             if (keys?.leftAltKey.wasPressedThisFrame == true || pad?.leftStickButton.wasPressedThisFrame == true && input.GetAimInputHeld())
                 shoulderSide = -shoulderSide;
             if (input.GetSelectWeaponInput() > 0) selectorUntil = Time.unscaledTime + 2f;
             if (!player.IsGrounded || !cover && wallNormal != Vector3.zero) LeaveCover();
             if (!player.IsGrounded) return;
-            if (input.GetJumpInputDown())
+            if (input.GetJumpInputDown() && !Dodging)
             {
                 if (InCover)
                 {
@@ -166,6 +195,7 @@ namespace FarAwayHome.Gameplay
 
         internal Vector3 ConstrainMovement(Vector3 move)
         {
+            if (Dodging && player.IsGrounded) return dodgeDirection;
             if (!InCover) return move;
             if (Vector3.Dot(move, wallNormal) > .65f)
             {
@@ -198,8 +228,32 @@ namespace FarAwayHome.Gameplay
             lowCover = false;
         }
 
+        internal Vector3 DodgeVelocity(Vector3 normalVelocity)
+        {
+            if (!Dodging || !player.IsGrounded) return normalVelocity;
+            float t=(Time.time-dodgeStart)/DodgeDuration;
+            return dodgeDirection * Mathf.Lerp(sliding?10f:7.5f,2f,t);
+        }
+
+        void PoseDodge()
+        {
+            if (!Dodging) return;
+            float t=(Time.time-dodgeStart)/DodgeDuration;
+            float lean=Mathf.Sin(t*Mathf.PI)*Vector3.Dot(dodgeDirection,avatar.transform.right);
+            ApplyEvadePose(avatar.transform,lean,sliding ? Mathf.Sin(t*Mathf.PI) : 0f);
+        }
+
+        internal static void ApplyEvadePose(Transform body,float lean,float slide)
+        {
+            body.rotation *= Quaternion.Euler(8f*Mathf.Abs(lean)+slide*15f,0,-24f*lean);
+            body.position -= Vector3.up*(.15f*Mathf.Abs(lean)+.08f*slide);
+        }
+
         void PoseCover()
         {
+            leanAmount=Mathf.MoveTowards(leanAmount,InCover && !lowCover && input.GetAimInputHeld() ? shoulderSide : 0,
+                Time.deltaTime*6f);
+            if (Mathf.Abs(leanAmount)>.01f) avatar.transform.rotation *= Quaternion.Euler(0,0,-leanAmount*12f);
             if (!player.IsCrouching || !avatarAnimator || !avatarAnimator.isHuman) return;
             var hips = avatarAnimator.GetBoneTransform(HumanBodyBones.Hips);
             if (!hips) return;

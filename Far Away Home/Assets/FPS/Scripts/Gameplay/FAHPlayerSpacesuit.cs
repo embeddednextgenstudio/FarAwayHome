@@ -38,6 +38,7 @@ namespace FarAwayHome.Gameplay
         Animator animator;
         PlayerCharacterController player;
         bool suitVisible;
+        internal bool HideLifeSupport;
         bool[] originalRenderingState;
         float retryAt;
         SkinnedMeshRenderer underlayer;
@@ -99,7 +100,7 @@ namespace FarAwayHome.Gameplay
             if (suitVisible == visible) return;
             suitVisible = visible;
             foreach (var renderer in fitted)
-                if (renderer) renderer.enabled = visible;
+                if (renderer) renderer.enabled = visible && !(HideLifeSupport && renderer.name == "EVA equipment");
             if (underlayer) underlayer.enabled = visible;
             for (int i = 0; i < original.Length; i++)
             {

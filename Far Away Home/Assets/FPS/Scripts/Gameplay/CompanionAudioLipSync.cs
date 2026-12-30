@@ -202,7 +202,7 @@ namespace FarAwayHome.Gameplay
                 direction.z+=.0018f*(1-articulation);
                 if (m_UmaSpeech && lip.Bone.name == "LipsInferior")
                     direction.y *= 1f - .6f * articulation;
-                direction *= amount;
+                direction *= amount * (m_Naomi ? .48f : 1f);
                 Vector3 world = transform.TransformDirection(direction) * Mathf.Abs(transform.lossyScale.y);
                 lip.LastOffset = lip.Bone.parent.InverseTransformVector(world);
                 lip.LastResult = baseline + lip.LastOffset;
@@ -330,6 +330,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             m_Amount = Mathf.MoveTowards(m_Amount, voiceActive ? target : m_GumMouth ?? 0f, SmoothingSpeed * Time.unscaledDeltaTime);
+            if (m_Naomi && m_Amount < .025f) m_Amount = 0f;
             m_LiveMouthAmount = m_Amount;
             if (m_SuiteFace != null && !m_SuiteFace.Apply(m_Amount)) EndSuiteExpression();
             UpdateFacialLips(m_Amount);
@@ -354,7 +355,7 @@ namespace FarAwayHome.Gameplay
                     // The generated mandible's local axes differ between UMA builds.
                     // Resolve the hinge in the unposed jaw frame after animation.
                     axis = Quaternion.Inverse(baseRotation) * Jaw.parent.InverseTransformDirection(transform.right);
-                    degrees = m_Amount * 4f;
+                    degrees = m_Amount * (m_Naomi ? 2.2f : 4f);
                 }
                 m_LastAppliedJawOffset = Quaternion.AngleAxis(degrees, axis);
                 m_LastJawResult = baseRotation * m_LastAppliedJawOffset;

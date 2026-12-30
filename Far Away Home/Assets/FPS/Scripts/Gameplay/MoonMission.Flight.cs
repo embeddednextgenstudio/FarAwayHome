@@ -35,7 +35,7 @@ namespace FarAwayHome.Gameplay
         Transform ship, wingKai, wingMaxime, beacon;
         GameObject cockpit;
         Renderer[] exterior;
-        WeaponController hiddenWeapon;
+        bool flightSocketVisible;
 
         Quaternion portHeading;
         bool pursuit;
@@ -164,6 +164,7 @@ namespace FarAwayHome.Gameplay
                     new Vector3(Mathf.Sin(offset)*55,0,80 + i*12), amber,true);
                 interceptors.Add(new Interceptor { craft = fighter, orbitOffset = offset, nextAttack = 5f+i });
             }
+            player.GetComponent<InvasionTacticalCamera>()?.Suspend();
             controllerWasEnabled = player.enabled;
             flightMotor = player.GetComponent<CharacterController>();
             motorWasEnabled = flightMotor && flightMotor.enabled;
@@ -177,8 +178,8 @@ namespace FarAwayHome.Gameplay
             player.PlayerCamera.farClipPlane = Mathf.Max(flightCameraFar,1000f);
             cameraPosition = player.PlayerCamera.transform.localPosition;
             cameraRotation = player.PlayerCamera.transform.localRotation;
-            hiddenWeapon = flightWeapons ? flightWeapons.GetActiveWeapon() : null;
-            if (hiddenWeapon) hiddenWeapon.ShowWeapon(false);
+            flightSocketVisible = flightWeapons && flightWeapons.WeaponParentSocket && flightWeapons.WeaponParentSocket.gameObject.activeSelf;
+            if (flightSocketVisible) flightWeapons.WeaponParentSocket.gameObject.SetActive(false);
             if (flightWeapons)
             {
                 flightWeapons.enabled = false;
@@ -188,6 +189,17 @@ namespace FarAwayHome.Gameplay
             player.enabled = false;
             pursuit=false;
             chaseFlight=false;
+            HideMissionHud();
+            flyingMission = true;
+            flightSteering=default;
+            PhotoMode.BeginMounted(player.PlayerCamera,player);
+            flightIntro = phase is Phase.Patrol or Phase.Escape;
+            if (phase == Phase.Escape) { lineIndex = -1; PrepareReturnShots(); }
+            StartApproach(phase);
+        }
+
+        void HideMissionHud()
+        {
             foreach (var canvas in FindObjectsByType<Canvas>())
             {
                 if (!canvas.enabled || !canvas.isRootCanvas || canvas.renderMode==RenderMode.WorldSpace) continue;
@@ -199,11 +211,10 @@ namespace FarAwayHome.Gameplay
                     break;
                 }
             }
-            flyingMission = true;
-            flightSteering=default;
-            PhotoMode.BeginMounted(player.PlayerCamera,player);
-            flightIntro = phase is Phase.Patrol or Phase.Escape;
-            if (phase == Phase.Escape) { lineIndex = -1; PrepareReturnShots(); }
+        }
+
+        void StartApproach(Phase phase)
+        {
             flightLanding = phase == Phase.MarsLanding;
             if (flightLanding)
             {
@@ -828,7 +839,9 @@ namespace FarAwayHome.Gameplay
             if (flightLanding)
             {
                 flightLanding = false;
-                Enter(checkpoint.phase == Phase.Landing ? Phase.Surface : Phase.Debrief);
+                bool lunar = checkpoint.phase == Phase.Landing;
+                Enter(lunar ? Phase.Surface : Phase.Debrief);
+                if (lunar && !checkpoint.spaceportCleared) StartScene(SceneShot.Lobby);
                 return;
             }
             flightIntro = false;
@@ -862,13 +875,18 @@ namespace FarAwayHome.Gameplay
             player.PlayerCamera.fieldOfView = Mathf.Lerp(player.PlayerCamera.fieldOfView,targetAngle,1f-Mathf.Exp(-7f*Time.deltaTime));
         }
 
+        void RestoreMissionHud()
+        {
+            foreach (var canvas in hiddenFlightHUD) if (canvas) canvas.enabled=true;
+            hiddenFlightHUD.Clear();
+        }
+
         void StopFlight()
         {
             if (!flyingMission) return;
             PhotoMode.EndMounted(player ? player.PlayerCamera : null);
             ClearReturnShots();
-            foreach (var canvas in hiddenFlightHUD) if (canvas) canvas.enabled=true;
-            hiddenFlightHUD.Clear();
+            RestoreMissionHud();
             flyingMission = false;
             flightPaused = false;
             flightIntro = flightLanding = false;
@@ -879,6 +897,7 @@ namespace FarAwayHome.Gameplay
                 if (flightMotor) flightMotor.enabled = motorWasEnabled;
                 if (flightWeapons)
                 {
+                    if (flightSocketVisible && flightWeapons.WeaponParentSocket) flightWeapons.WeaponParentSocket.gameObject.SetActive(true);
                     flightWeapons.enabled = weaponsWereEnabled;
                     if (flightWeapons.WeaponCamera) flightWeapons.WeaponCamera.enabled = weaponViewWasEnabled;
                     if (weaponsWereEnabled) flightWeapons.RestoreAfterMissionTransfer(flightWeaponSlot);
@@ -890,7 +909,7 @@ namespace FarAwayHome.Gameplay
                 player.PlayerCamera.transform.localRotation = cameraRotation;
                 player.CharacterVelocity = Vector3.zero;
             }
-            hiddenWeapon = null;
+            flightSocketVisible = false;
             flightMotor = null;
             flightWeapons = null;
             patrolLead = null;

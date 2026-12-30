@@ -464,7 +464,7 @@ namespace Unity.FPS.Gameplay
 
             // crouching
             tacticalView.ReadSquadControls();
-            if (m_InputHandler.GetCrouchInputDown() && !tacticalView.InCover)
+            if (m_InputHandler.GetCrouchInputDown() && !tacticalView.InCover && !tacticalView.Dodging)
             {
                 SetCrouchingState(!IsCrouching, false);
             }
@@ -580,7 +580,7 @@ namespace Unity.FPS.Gameplay
             }
 
             // character movement handling
-            bool isSprinting = m_InputHandler.GetSprintInputHeld() && !tacticalView.InCover;
+            bool isSprinting = m_InputHandler.GetSprintInputHeld() && !tacticalView.InCover && !tacticalView.Dodging;
             {
                 if (isSprinting)
                 {
@@ -612,8 +612,9 @@ namespace Unity.FPS.Gameplay
                             (targetVelocity.sqrMagnitude < .001f ? 1.45f :
                             Vector3.Dot(CharacterVelocity,targetVelocity)<0f ? 1.85f : isSprinting ? .83f : 1.15f)));
 
+                    CharacterVelocity = tacticalView.DodgeVelocity(CharacterVelocity);
                     // jumping
-                    if (IsGrounded && m_InputHandler.GetJumpInputDown() && !tacticalView.ConsumedJump)
+                    if (IsGrounded && m_InputHandler.GetJumpInputDown() && !tacticalView.ConsumedJump && !tacticalView.Dodging)
                     {
                         // force the crouch state to false
                         if (SetCrouchingState(false, false))

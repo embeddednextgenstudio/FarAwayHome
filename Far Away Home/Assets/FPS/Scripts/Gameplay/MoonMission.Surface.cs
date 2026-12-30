@@ -325,10 +325,11 @@ namespace FarAwayHome.Gameplay
                 Block("Inner seal marker", new Vector3(side*3.5f,3,129.8f), new Vector3(.16f,6,.12f), amber);
             }
             Block("Airlock canopy", new Vector3(0,12.5f,140), new Vector3(10,11,40), dark);
-            Block("Inner pressure seal", new Vector3(0,3.5f,145), new Vector3(10,7,30), steel);
+            if (departure) Block("Inner pressure seal", new Vector3(0,3.5f,145), new Vector3(10,7,30), steel);
+            else BuildSpaceportLobby();
             SurfaceLight(new Vector3(0,5,125), new Color(.35f,.83f,1f), 12f, 4f);
             for (int i = -2; i < 2; i++)
-                Block("Habitat dome", new Vector3(i * 30f + 15f, 2f, 132f), new Vector3(24f, 14f, 24f), steel, PrimitiveType.Sphere);
+                Block("Habitat dome", new Vector3(i * 30f + 15f + (i<0?-5f:5f), 2f, 132f), new Vector3(24f, 14f, 24f), steel, PrimitiveType.Sphere);
             Block("Market gallery", new Vector3(0,11.6f,119.4f), new Vector3(150,2.4f,1.3f), steel);
             for (int bay = -12; bay <= 12; bay++)
             {
@@ -509,6 +510,7 @@ namespace FarAwayHome.Gameplay
             BuildParty();
             kai.localPosition = new Vector3(10,.12f,-19);
             max.localPosition = new Vector3(6,.12f,-19);
+            if (InSpaceport) ArriveInLobby();
         }
 
 #if UNITY_EDITOR
@@ -593,12 +595,12 @@ namespace FarAwayHome.Gameplay
         void OpenMarketGate()
         {
             if (marketGate && !cyclingGate && !player.IsDead && checkpoint.phase == Phase.Surface)
-                StartCoroutine(CycleGate(marketGate));
+                StartCoroutine(CycleGate(InSpaceport ? lobbyDoor : marketGate));
         }
 
         void CheckMarketApproach(Vector3 local)
         {
-            if (checkpoint.phase != Phase.Surface || !marketGate || cyclingGate || !input || !input.CanProcessInput()) return;
+            if (checkpoint.phase != Phase.Surface || InSpaceport || !marketGate || cyclingGate || !input || !input.CanProcessInput()) return;
             Vector3 offset = local - marketGate.localPosition;
             if (Mathf.Abs(offset.x) < 5f && Mathf.Abs(offset.z) < 9f && offset.y > -1f && offset.y < 6f)
                 OpenMarketGate();
@@ -774,6 +776,8 @@ namespace FarAwayHome.Gameplay
             var door = PressureDoor(label + " airlock", site + new Vector3(0,.05f,-11.7f),4,3.4f);
             surfaceDoors.Add((door,door.localPosition));
             SurfaceLight(site + new Vector3(0,3.7f,-14),new Color(.44f,.83f,1),12,3);
+            SurfaceLight(site + new Vector3(0,4.2f,-8),new Color(.72f,.87f,1),12f,4f);
+            Part("Airlock threshold",0,.055f,-11.2f,3.9f,.01f,.14f,cyan);
             var terminal = Resources.Load<GameObject>("WorldAdditions/scifi-computer");
             var display = Resources.Load<GameObject>("WorldAdditions/scifi-display-earth");
             for (int side = -1; side <= 1; side += 2)

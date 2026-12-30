@@ -348,6 +348,8 @@ namespace Unity.FPS.Gameplay
         float ApplyImpact(Vector3 point, Vector3 normal, Collider collider, GameObject owner, float damageAmount, bool debug)
         {
             Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
+            if (collider.GetComponentInParent<SpaceportPillar>() is { } pillar)
+                pillar.Impact(point, normal, damageAmount);
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
             var vehicle = hitHealth ? hitHealth.GetComponent<VehicleIntegrity>() : null;
             var patient = hitHealth ? hitHealth.GetComponent<CivilianMedicalResponse>() : null;

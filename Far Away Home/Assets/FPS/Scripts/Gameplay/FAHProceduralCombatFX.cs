@@ -150,7 +150,7 @@ namespace FarAwayHome.Gameplay
         }
 
         internal static void EmitSparks(Vector3 position, Vector3 direction, Color color, int count, float speed,
-            bool shortFlash = false)
+            bool shortFlash = false, bool streaks = false, float playbackSpeed = 1f)
         {
             if (count <= 0) return;
             var ps=bursts[burstIndex];
@@ -193,10 +193,20 @@ namespace FarAwayHome.Gameplay
             ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             ps.transform.SetPositionAndRotation(position,Quaternion.LookRotation(direction));
             var main=ps.main;
+            main.simulationSpeed=playbackSpeed;
+            var renderer=ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode=streaks ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
+            if (streaks)
+            {
+                renderer.velocityScale=.035f;
+                renderer.lengthScale=2.2f;
+            }
             main.startSpeed=new ParticleSystem.MinMaxCurve(speed*.35f,speed);
             main.startColor=color;
             ps.Play();
-            if (shortFlash)
+            if (streaks)
+                ps.Emit(new ParticleSystem.EmitParams { startSize = .015f, startLifetime = .28f }, count);
+            else if (shortFlash)
                 ps.Emit(new ParticleSystem.EmitParams { startSize = .032f, startLifetime = .085f }, count);
             else
                 ps.Emit(count);
