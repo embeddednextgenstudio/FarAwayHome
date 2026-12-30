@@ -95,7 +95,9 @@ namespace FarAwayHome.Gameplay
         {
             if (!thirdPerson || !CanUseView())
             {
-                HideView();
+                bool firstPersonPartner = !thirdPerson && partnerModel && CanUseView();
+                HideView(firstPersonPartner);
+                if (firstPersonPartner) UpdatePartner();
                 return;
             }
             if (Time.unscaledTime < nextViewAttempt) return;
@@ -148,7 +150,8 @@ namespace FarAwayHome.Gameplay
                 visibleClothing = clothing;
             }
             if (avatarMotion)
-                avatarMotion.SetLocomotion(Vector3.ProjectOnPlane(position - lastPosition, Vector3.up).magnitude /
+                avatarMotion.SetLocomotion(!player.IsGrounded ? 0f :
+                    Vector3.ProjectOnPlane(position - lastPosition, Vector3.up).magnitude /
                     Mathf.Max(Time.deltaTime, .001f));
             lastPosition = position;
         }
@@ -364,41 +367,21 @@ namespace FarAwayHome.Gameplay
             Vector3 forward = Vector3.ProjectOnPlane(facing, Vector3.up);
             forward = forward.sqrMagnitude > .01f ? forward.normalized : player.transform.forward;
             bool aiming = weapons && weapons.IsAiming;
-            float shoulderOffset = Mathf.Lerp(aiming ? .58f : .76f, 0f, Mathf.InverseLerp(15f, 75f, Mathf.Abs(orbitYaw)));
-            Vector3 shoulder = Vector3.Cross(Vector3.up, forward) * shoulderOffset * shoulderSide;
-            float height = Mathf.Clamp(.76f - facing.y * 1.5f, .32f, 2.4f);
-            Vector3 boom = -forward * (aiming ? 1.4f : 2.15f) + Vector3.up * height;
-            if (InCover)
-            {
-                focus = feet + Vector3.up * (player.IsCrouching ? .8f : 1.15f);
-                boom = -forward * (aiming ? 1.5f : 2.1f) + Vector3.up * (aiming ? .64f : .85f);
-            }
-            Vector3 offset = FitCameraOffset(focus, boom + shoulder);
-            // A wall or prop behind one shoulder can shorten the boom into the player.
-            // Try the other shoulder and then a high view before using the short boom.
-            if (offset.sqrMagnitude < 1.15f)
-            {
-                Vector3 opposite = FitCameraOffset(focus, boom - shoulder);
-                if (opposite.sqrMagnitude > offset.sqrMagnitude) offset = opposite;
-            }
-            if (offset.sqrMagnitude < 1.15f)
-            {
-                Vector3 raised = FitCameraOffset(focus, Vector3.up * 2.7f - forward * .75f + shoulder);
-                if (raised.sqrMagnitude > offset.sqrMagnitude) offset = raised;
-            }
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            float side = Mathf.Lerp(aiming ? .55f : .65f, 0f, Mathf.InverseLerp(15f, 75f, Mathf.Abs(orbitYaw)));
+            focus += Vector3.up * (InCover ? (player.IsCrouching ? 0f : .25f) : .5f);
+            // Shoulder first, then the boom, so a side wall only narrows the offset.
+            Vector3 pivot = focus + FitCameraOffset(focus, right * (side * shoulderSide + .001f));
+            // Orbit around the pivot with the look pitch, limited to stay off the floor.
+            float pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(facing.y, -1f, 1f)) * Mathf.Rad2Deg, -30f, 65f);
+            Vector3 back = Quaternion.AngleAxis(pitch, right) * -forward;
+            Vector3 offset = FitCameraOffset(pivot, back * (aiming ? 1.6f : 2.6f));
 
             // Pull in instantly when blocked; ease outward once the corridor is clear.
-            float safeDistance = offset.magnitude;
-            if (safeDistance < .85f)
-            {
-                // Prevent a wall from forcing the chase camera inside the avatar.
-                nextViewAttempt = Time.unscaledTime + .3f;
-                HideView();
-                return;
-            }
+            float safeDistance = Mathf.Max(.35f, offset.magnitude);
             currentBoomDistance = currentBoomDistance <= 0f ? safeDistance :
                 Mathf.Min(safeDistance, Mathf.Lerp(currentBoomDistance, safeDistance, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime)));
-            Vector3 at = focus + offset.normalized * currentBoomDistance;
+            Vector3 at = pivot + offset.normalized * currentBoomDistance;
             chase.fieldOfView = Mathf.Clamp(eyes.fieldOfView, 42f, 64f);
             chase.farClipPlane = eyes.farClipPlane;
             chase.clearFlags = eyes.clearFlags;
@@ -417,7 +400,7 @@ namespace FarAwayHome.Gameplay
                 if (hit.collider && !hit.transform.IsChildOf(player.transform) && !OwnsAvatar(hit.transform))
                     range = Mathf.Min(range, hit.distance);
             }
-            Vector3 aim = eyes.transform.position + facing * Mathf.Max(.2f, range);
+            Vector3 aim = eyes.transform.position + facing * Mathf.Max(6f, range);
             Vector3 direction = aim - at;
             if (direction.sqrMagnitude < .01f) direction = facing;
             chase.transform.SetPositionAndRotation(at, Quaternion.LookRotation(direction, Vector3.up));
@@ -447,18 +430,18 @@ namespace FarAwayHome.Gameplay
             if (chase) chase.enabled = false;
         }
 
-        void HideView()
+        void HideView(bool keepPartner = false)
         {
             if (jetpack) jetpack.ShowThirdPersonPack(null, null);
             LeaveCover();
-            if (partnerModel && (!thirdPerson || !player || player.IsDead || !partner ||
+            if (partnerModel && (!player || player.IsDead || !partner ||
                 (!partner.isActiveAndEnabled && MarsInvasion.MissionPartner(player) != partner)))
                 EndPartnerControl(false);
             ReleaseCamera();
             visibleOutfit = -1;
             bodyRenderer = null;
             if (avatar) avatar.SetActive(false);
-            if (partnerModel) partnerModel.SetActive(false);
+            if (partnerModel && !keepPartner) partnerModel.SetActive(false);
         }
 
         void OnDisable()

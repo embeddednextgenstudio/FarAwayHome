@@ -91,7 +91,7 @@ namespace FarAwayHome.Gameplay
             bool controllerTap = pad != null && (companion ? pad.buttonNorth.wasReleasedThisFrame : pad.leftShoulder.wasReleasedThisFrame);
             if (controllerTap && player.TryGetComponent<InvasionTacticalCamera>(out var view))
             {
-                if (companion && view.ThirdPersonRequested) view.RequestSwitch();
+                if (companion && (view.ThirdPersonRequested || view.ControllingPartner)) view.RequestSwitch();
                 else if (!companion) view.ToggleView();
                 else UseCompanion((CompanionOrder)equippedOrder);
                 return;

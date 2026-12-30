@@ -15,8 +15,10 @@ namespace FarAwayHome.Gameplay
         internal float OrbitYaw => orbitYaw;
         float switchUntil;
         string switchNotice;
-        internal static bool IsControlledPartner(Component subject) => active && active.partner && subject &&
-            subject.transform.IsChildOf(active.partner.transform);
+        static InvasionTacticalCamera swapped;
+        internal bool ControllingPartner => partnerModel;
+        internal static bool IsControlledPartner(Component subject) => swapped && swapped.partner && subject &&
+            subject.transform.IsChildOf(swapped.partner.transform);
         int shoulderSide = 1;
         int jumpFrame = -1;
         float selectorUntil;
@@ -42,17 +44,17 @@ namespace FarAwayHome.Gameplay
             var keys = Keyboard.current;
             var pad = Gamepad.current;
             if (keys?.zKey.wasPressedThisFrame == true) ToggleView();
-            if (keys?.xKey.wasPressedThisFrame == true && thirdPerson) RequestSwitch();
+            if (keys?.xKey.wasPressedThisFrame == true) RequestSwitch();
             if (switchPending)
             {
                 if (!player.IsGrounded) switchUntil += Time.unscaledDeltaTime;
                 if (Time.unscaledTime > switchUntil)
                 {
                     switchPending = false;
-                    switchNotice = partnerModel ? "Move closer to open ground" : "Maxime needs to be nearby and on foot";
+                    switchNotice = partnerModel ? "Move closer to open ground" : "Maxime must be on foot, free and within 25 m";
                     selectorUntil = Time.unscaledTime + 2f;
                 }
-                else if (active == this && player.IsGrounded)
+                else if ((active == this || partnerModel && !thirdPerson) && player.IsGrounded)
                 {
                     LeaveCover();
                     if (partnerModel) EndPartnerControl(true);
@@ -85,9 +87,6 @@ namespace FarAwayHome.Gameplay
             if (!CanUseView()) return;
             switchPending = false;
             switchNotice = null;
-            if (partnerModel && !player.IsGrounded) return;
-            if (partnerModel) EndPartnerControl(true);
-            if (partnerModel) return;
             thirdPerson = !thirdPerson;
             orbitYaw = 0f;
             selectorUntil = Time.unscaledTime + 3f;
@@ -96,9 +95,9 @@ namespace FarAwayHome.Gameplay
         internal void RequestSwitch()
         {
             if (!CanUseView()) return;
-            thirdPerson = true;
+            if (!partnerModel) thirdPerson = true;
             switchPending = true;
-            switchUntil = Time.unscaledTime + (active == this ? 1.5f : 20f);
+            switchUntil = Time.unscaledTime + (active == this || partnerModel ? 1.5f : 20f);
             switchNotice = null;
         }
 
@@ -232,6 +231,7 @@ namespace FarAwayHome.Gameplay
                 if (!CityStreet.ClearBody(ally.transform, foot) && !FindOpenFoot(ally.transform, foot, out foot)) continue;
                 var visual = CompanionCinematicVisual.Create(ally.gameObject);
                 partner = ally;
+                swapped = this;
                 partnerModel = avatar;
                 partnerMotion = avatarMotion;
                 partnerLast = Feet;
