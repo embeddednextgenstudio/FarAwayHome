@@ -212,6 +212,7 @@ namespace Unity.FPS.Gameplay
 
         bool Eligible(ContextInteraction target)
         {
+            if (InvasionTacticalCamera.IsControlledPartner(target.Owner)) return false;
             if(!target.Owner || !target.Anchor || !target.Owner.gameObject.activeInHierarchy ||
                target.Available?.Invoke()==false || !m_PlayerCharacterController || !m_PlayerCharacterController.PlayerCamera)
                 return false;

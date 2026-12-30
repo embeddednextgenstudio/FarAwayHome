@@ -292,7 +292,7 @@ namespace Unity.FPS.Gameplay
             // force the crouch state to false when starting
             SetCrouchingState(false, true);
             UpdateCharacterHeight(true);
-            FarAwayHome.Gameplay.InvasionTacticalCamera.Install(this);
+            tacticalView = FarAwayHome.Gameplay.InvasionTacticalCamera.Install(this);
         }
 
         public bool IsSwimming { get; private set; }
@@ -463,7 +463,8 @@ namespace Unity.FPS.Gameplay
             }
 
             // crouching
-            if (m_InputHandler.GetCrouchInputDown())
+            tacticalView.ReadSquadControls();
+            if (m_InputHandler.GetCrouchInputDown() && !tacticalView.InCover)
             {
                 SetCrouchingState(!IsCrouching, false);
             }
@@ -559,14 +560,14 @@ namespace Unity.FPS.Gameplay
         {
             Vector2 look = m_InputHandler.GetLookInput() * (RotationSpeed * RotationMultiplier);
 
-            transform.Rotate(0f, look.x, 0f, Space.Self);
+            float orbit = tacticalView.UpdateOrbit(look.x, m_InputHandler.GetMoveInput());
             m_CameraVerticalAngle = Mathf.Clamp(m_CameraVerticalAngle + look.y, -89f, 89f);
             float strafe = Vector3.Dot(CharacterVelocity,transform.right)/Mathf.Max(1f,MaxSpeedOnGround);
             roll = Mathf.Lerp(roll, Mathf.Clamp(-strafe,-1.25f,1.25f),1f-Mathf.Exp(-10f*Time.deltaTime));
             float decay = Mathf.Exp(-17f*Time.deltaTime);
             pitchPulse *= decay;
             rollPulse *= decay;
-            PlayerCamera.transform.localEulerAngles = new Vector3(m_CameraVerticalAngle + pitchPulse, 0f, roll + rollPulse);
+            PlayerCamera.transform.localEulerAngles = new Vector3(m_CameraVerticalAngle + pitchPulse, orbit, roll + rollPulse);
         }
 
         void HandleCharacterMovement()
@@ -579,7 +580,7 @@ namespace Unity.FPS.Gameplay
             }
 
             // character movement handling
-            bool isSprinting = m_InputHandler.GetSprintInputHeld();
+            bool isSprinting = m_InputHandler.GetSprintInputHeld() && !tacticalView.InCover;
             {
                 if (isSprinting)
                 {
@@ -591,7 +592,8 @@ namespace Unity.FPS.Gameplay
                 float speedModifier = isSprinting ? SprintSpeedModifier : 1f;
 
                 // converts move input to a worldspace vector based on our character's transform orientation
-                Vector3 worldspaceMoveInput = transform.TransformVector(moveInput);
+                Vector3 worldspaceMoveInput = transform.TransformVector(Quaternion.Euler(0f, tacticalView.OrbitYaw, 0f) * moveInput);
+                worldspaceMoveInput = tacticalView.ConstrainMovement(worldspaceMoveInput);
 
                 // handle grounded movement
                 if (IsGrounded)
@@ -611,7 +613,7 @@ namespace Unity.FPS.Gameplay
                             Vector3.Dot(CharacterVelocity,targetVelocity)<0f ? 1.85f : isSprinting ? .83f : 1.15f)));
 
                     // jumping
-                    if (IsGrounded && m_InputHandler.GetJumpInputDown())
+                    if (IsGrounded && m_InputHandler.GetJumpInputDown() && !tacticalView.ConsumedJump)
                     {
                         // force the crouch state to false
                         if (SetCrouchingState(false, false))
@@ -691,6 +693,22 @@ namespace Unity.FPS.Gameplay
         }
 
         // Returns true if the slope angle represented by the given normal is under the slope angle limit of the character controller
+        FarAwayHome.Gameplay.InvasionTacticalCamera tacticalView;
+
+        internal bool SetCoverCrouch(bool crouch)
+        {
+            return IsCrouching == crouch || SetCrouchingState(crouch, false);
+        }
+
+        internal void TransferControl(Vector3 position, Quaternion heading)
+        {
+            m_Controller.enabled = false;
+            transform.SetPositionAndRotation(position, heading);
+            m_Controller.enabled = true;
+            ResetEarthGrounding();
+            m_InputHandler.RequireFireRelease();
+        }
+
         bool IsNormalUnderSlopeLimit(Vector3 normal)
         {
             return Vector3.Angle(transform.up, normal) <= m_Controller.slopeLimit;
@@ -740,7 +758,7 @@ namespace Unity.FPS.Gameplay
         }
 
         // returns false if there was an obstruction
-        internal bool BeginCoverStance() => IsGrounded && SetCrouchingState(true, false);
+        internal bool BeginCoverStance() => IsGrounded && (tacticalView.TryCoverFromOrder() || SetCrouchingState(true, false));
 
         bool SetCrouchingState(bool crouched, bool ignoreObstructions)
         {

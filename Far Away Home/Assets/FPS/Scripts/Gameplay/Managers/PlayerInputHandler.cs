@@ -185,9 +185,11 @@ namespace Unity.FPS.Gameplay
             if (!mountedControl) mountedControl = null;
         }
 
+        bool CanFireFromCover => !FarAwayHome.Gameplay.InvasionTacticalCamera.BlocksFire;
+
         public bool GetFireInputDown()
         {
-            return CanProcessGameplayInput() && !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup &&
+            return CanProcessGameplayInput() && CanFireFromCover && !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup &&
                 (m_FireAction.WasPressedThisFrame() || (m_FireAction.IsPressed() && !m_FireInputWasHeld));
         }
 
@@ -201,7 +203,7 @@ namespace Unity.FPS.Gameplay
         {
             if (CanProcessGameplayInput())
             {
-                return !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup && m_FireAction.IsPressed();
+                return CanFireFromCover && !m_FireNeedsRelease && !m_PlayerCharacterController.DrivingPickup && m_FireAction.IsPressed();
             }
 
             return false;
@@ -259,6 +261,8 @@ namespace Unity.FPS.Gameplay
 
         public int GetSwitchWeaponInput()
         {
+            if (FarAwayHome.Gameplay.InvasionTacticalCamera.QuickSelect && m_NextWeaponAction.activeControl?.device is Gamepad)
+                return 0;
             if (CanProcessGameplayInput())
             {
                 var input = m_NextWeaponAction.ReadValue<float>();
@@ -277,6 +281,14 @@ namespace Unity.FPS.Gameplay
 
         public int GetSelectWeaponInput()
         {
+            if (CanProcessGameplayInput() && LiftFloorSelectionActive?.Invoke() != true &&
+                FarAwayHome.Gameplay.InvasionTacticalCamera.QuickSelect && Gamepad.current is { } pad)
+            {
+                if (pad.dpad.left.wasPressedThisFrame) return 1;
+                if (pad.dpad.right.wasPressedThisFrame) return 2;
+                if (pad.dpad.down.wasPressedThisFrame) return 3;
+                if (pad.dpad.up.wasPressedThisFrame) return 4;
+            }
             if (CanProcessGameplayInput() && LiftFloorSelectionActive?.Invoke() != true && Keyboard.current != null)
             {
                 if (Keyboard.current.digit1Key.wasPressedThisFrame)

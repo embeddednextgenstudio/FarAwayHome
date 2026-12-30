@@ -66,6 +66,35 @@ namespace Unity.FPS.Gameplay
         GameObject m_DropModel;
         Material m_DropShell;
         Material m_DropThrusters;
+        Transform thirdPersonChest;
+        FarAwayHome.Gameplay.FreeJetThrusters backpackExhaust;
+
+        internal void ShowThirdPersonPack(Transform chest, Transform body)
+        {
+            if (!chest && !thirdPersonChest) return;
+            if (!m_DropModel) BuildDropModel();
+            if (!m_DropModel) return;
+            var pack = m_DropModel.transform;
+            if (chest)
+            {
+                if (thirdPersonChest != chest)
+                {
+                    thirdPersonChest = chest;
+                    m_DropModel.SetActive(true);
+                    if (!backpackExhaust)
+                    {
+                        backpackExhaust = m_DropModel.AddComponent<FarAwayHome.Gameplay.FreeJetThrusters>();
+                        backpackExhaust.Backpack = true;
+                    }
+                }
+                pack.SetPositionAndRotation(chest.position + body.up * .05f - body.forward * .235f, body.rotation);
+                return;
+            }
+            thirdPersonChest = null;
+            if (backpackExhaust) backpackExhaust.Throttle = 0f;
+            pack.SetLocalPositionAndRotation(new Vector3(0f, 1.26f, -.34f), Quaternion.identity);
+            m_DropModel.SetActive(DuringJetDrop);
+        }
 
         internal void BeginJetDrop()
         {
@@ -80,7 +109,7 @@ namespace Unity.FPS.Gameplay
         internal void EndJetDrop()
         {
             DuringJetDrop = false;
-            if (m_DropModel) m_DropModel.SetActive(false);
+            if (m_DropModel && !thirdPersonChest) m_DropModel.SetActive(false);
         }
 
         void BuildDropModel()
@@ -323,6 +352,7 @@ namespace Unity.FPS.Gameplay
                 dt);
 
             m_VisualThrust = Mathf.Clamp01(m_VisualThrust);
+            if (thirdPersonChest && backpackExhaust) backpackExhaust.Throttle = m_VisualThrust;
 
             // Progressive particle emission.
             for (int i = 0; i < JetpackVfx.Length; i++)
@@ -336,7 +366,7 @@ namespace Unity.FPS.Gameplay
                     : MaxEmissionRate;
 
                 var trail = JetpackVfx[i];
-                if (m_VisualThrust > .025f && m_Player.enabled && !m_Player.IsDead)
+                if (m_VisualThrust > .025f && m_Player.enabled && !m_Player.IsDead && !thirdPersonChest)
                 {
                     emission.rateOverTimeMultiplier = baseRate * m_VisualThrust;
                     if (!trail.isPlaying) trail.Play();
@@ -388,6 +418,7 @@ namespace Unity.FPS.Gameplay
 
         void OnDisable()
         {
+            ShowThirdPersonPack(null, null);
             EndJetDrop();
             m_IsThrusting = false;
             m_Thrust = 0f;

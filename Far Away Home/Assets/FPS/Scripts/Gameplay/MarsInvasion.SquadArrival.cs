@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine.Playables;
 using Unity.FPS.Game;
 using UnityEngine;
@@ -40,7 +41,11 @@ namespace FarAwayHome.Gameplay
             squadArrivalSeen = true;
 
             Vector3 street = SelectInvasionGround(raidCenter + Vector3.left * 10f);
-            if (!TryFindRoundupWall(street)) return false;
+            if (!TryFindRoundupWall(street))
+            {
+                RestoreRescueCast();
+                return false;
+            }
             squadArrivalRoot = Marker("Earth squad arrival", arrivalWall);
             squadArrivalRoot.SetParent(cityAssaultRoot, true);
             if (useRoundupBarrier)
@@ -222,14 +227,26 @@ namespace FarAwayHome.Gameplay
         const float RescueFlight = .6f;
         TitleAssault rescueFilm;
         Material rescueGlow, rescueTracer;
-        Light rescueFlash;
+        Light rescueFlash, rescueRim, rescueFill;
         readonly Transform[] rescueResidents = new Transform[2];
         readonly System.Collections.Generic.List<Renderer> rescueHidden = new();
         float rescueStarted, nextRescueCast;
+        Transform pilotSource;
 
         bool TryCastRescue()
         {
-            if (Time.unscaledTime < nextRescueCast || !may || !CarrierSuiteConversation.ResolveMaximusAvatar(player)) return false;
+            if (!may) return false;
+            if (pilotSource)
+            {
+                var rig = pilotSource.GetComponentInChildren<Animator>();
+                if (!rig || !rig.isHuman || !rig.GetComponentInChildren<SkinnedMeshRenderer>()) return false;
+                if (rescueResidents.All(r => r && r.gameObject.activeInHierarchy)) return true;
+                Destroy(pilotSource.gameObject);
+                pilotSource = null;
+            }
+            if (Time.unscaledTime < nextRescueCast) return false;
+            var transport = InvasionTransportAsset.LoadTandem();
+            if (!transport || !transport.MountedPlayerAvatar) return false;
             nextRescueCast = Time.unscaledTime + 1f;
             rescueFilm = Resources.Load<TitleAssault>("IntroMenu/TitleAssault");
             if (!rescueFilm || !rescueFilm.run || !rescueFilm.pistol) return false;
@@ -252,7 +269,12 @@ namespace FarAwayHome.Gameplay
                 if (string.IsNullOrWhiteSpace(name) || !identities.Add(name) ||
                     name == "Maxime" || name == "Kai" || name == "Dr. Voss" || name == "Naomi") continue;
                 rescueResidents[count++] = rig.transform;
-                if (count == 2) return true;
+                if (count == 2)
+                {
+                    pilotSource = CarrierSuiteConversation.StageMaximus(transport.MountedPlayerAvatar,
+                        cityAssaultRoot, raidCenter - Vector3.up * 12f, Quaternion.identity, "Maximus · Meridian rescue");
+                    return false;
+                }
             }
             return false;
         }
@@ -282,14 +304,21 @@ namespace FarAwayHome.Gameplay
                 resident.gameObject.AddComponent<PenalColonyActor>().Bind(resident.GetComponent<Animator>(),
                     cast.CivilianIdle, cast.CivilianWalk, null, groundFeet:true);
                 arrivalCivilians[i] = resident;
-                var hero = i == 0
-                    ? CarrierSuiteConversation.StageMaximus(CarrierSuiteConversation.ResolveMaximusAvatar(player),
-                        squadArrivalRoot, arrivalWall, Quaternion.identity, "Maximus · Meridian rescue")
-                    : RescueDouble(may);
-                hero.SetPositionAndRotation(Ground(arrivalWall + arrivalAway * 9f + arrivalSide * (side * 2.4f)),
-                    Quaternion.LookRotation(-arrivalAway));
-                rescuers[i] = new TitleAssault.Actor { root = hero };
+                var source = i == 0 ? pilotSource.GetComponentInChildren<Animator>().transform : may;
+                rescuers[i] = new TitleAssault.Actor { root = RescueDouble(source) };
+                var hero = rescuers[i].root;
+                if (i == 0) MaximusLook.Attach(hero.gameObject);
+                foreach (var skin in hero.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    skin.enabled = true;
+                    skin.updateWhenOffscreen = true;
+                }
+                hero.rotation = Quaternion.LookRotation(-arrivalAway);
+                // Keep both doubles outside the roundup shot until their entrance.
+                hero.position = arrivalWall - Vector3.up * 12f;
             }
+            rescueRim = RescueLight("Meridian cyan rim", new Color(.09f,.94f,1f), 3.2f);
+            rescueFill = RescueLight("Meridian amber fill", new Color(1f,.48f,.15f), 1.65f);
             rescueGlow = new Material(Resources.Load<Shader>("IntroMenu/ShotWake")) { color = new Color(1f,.32f,.06f,1f) };
             rescueTracer = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(1f,.73f,.32f) };
             rescueFlash = new GameObject("Meridian muzzle flash").AddComponent<Light>();
@@ -309,6 +338,18 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        Light RescueLight(string label, Color color, float intensity)
+        {
+            var light = new GameObject(label).AddComponent<Light>();
+            light.transform.SetParent(squadArrivalRoot, false);
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = 5f;
+            light.intensity = intensity;
+            light.enabled = false;
+            return light;
+        }
+
         Transform CreateRescueEffect(PrimitiveType type, Material material)
         {
             var part = GameObject.CreatePrimitive(type);
@@ -324,6 +365,7 @@ namespace FarAwayHome.Gameplay
             if (rescueStarted < 0f)
             {
                 rescueStarted = Time.unscaledTime;
+                rescueRim.enabled = rescueFill.enabled = true;
                 StopStoryDialogue();
                 subtitleUntil = 0f;
                 foreach (var guard in arrivalSquad)
@@ -336,7 +378,7 @@ namespace FarAwayHome.Gameplay
                 float sign = i == 0 ? -1f : 1f;
                 float local = Mathf.Max(0f, t - i * .38f);
                 float advance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 5.6f, local));
-                lead.root.position = Ground(arrivalWall + arrivalAway * Mathf.Lerp(10.5f, 6.7f, advance) +
+                lead.root.position = Ground(arrivalWall + arrivalAway * Mathf.Lerp(11.8f, 6.7f, advance) +
                     arrivalSide * (sign * Mathf.Lerp(2.15f, 1.35f, advance)));
                 Face(lead.root, arrivalSquad[local < 3.2f ? i+2 : i].Body.transform.position);
                 if (t > 5.8f)
@@ -349,10 +391,13 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (t >= 8.6f) { FinishSquadArrival(); return; }
+            var midpoint = (rescuers[0].root.position + rescuers[1].root.position) * .5f;
+            rescueRim.transform.position = midpoint + arrivalAway * 1.55f + Vector3.up * 2.45f;
+            rescueFill.transform.position = midpoint - arrivalAway * 1.35f + arrivalSide * 1.9f + Vector3.up * 1.9f;
             Vector3 focus, eye;
             if (t < 1.45f)
             {
-                focus = (rescuers[0].root.position + rescuers[1].root.position) * .5f + Vector3.up * 1.22f;
+                focus = midpoint + Vector3.up * 1.22f;
                 eye = focus - arrivalAway * 3.4f + arrivalSide * 1.1f - Vector3.up * .32f;
             }
             else if (t < 4.4f)
@@ -377,28 +422,35 @@ namespace FarAwayHome.Gameplay
             FrameSquadArrival(focus, eye, t < 4.4f ? 54f : 62f);
         }
 
+        void BindRescuer(TitleAssault.Actor lead)
+        {
+            lead.rig = lead.root.GetComponentsInChildren<Animator>().FirstOrDefault(rig => rig.isHuman);
+            if (!TitleAssault.BindSidearm(lead, rescueFilm.pistol)) return;
+            lead.rig.applyRootMotion = false;
+            lead.rig.fireEvents = false;
+            lead.graph = PlayableGraph.Create("Meridian rescue");
+            lead.graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            lead.clip = UnityEngine.Animations.AnimationClipPlayable.Create(lead.graph, rescueFilm.run);
+            UnityEngine.Animations.AnimationPlayableOutput.Create(lead.graph,"Rescue",lead.rig).SetSourcePlayable(lead.clip);
+            lead.graph.Play();
+        }
+
         void PoseRescue()
         {
-            if (rescueStarted < 0f || !cinema) return;
+            if (!cinema) return;
             float time = Time.unscaledTime - rescueStarted;
             for (int i = 0; i < rescuers.Length; i++)
             {
                 var lead = rescuers[i];
-                if (!lead.muzzle)
-                {
-                    lead.rig = lead.root.GetComponentInChildren<Animator>();
-                    if (!TitleAssault.BindSidearm(lead, rescueFilm.pistol)) continue;
-                    lead.rig.applyRootMotion = false;
-                    lead.rig.fireEvents = false;
-                    lead.graph = UnityEngine.Playables.PlayableGraph.Create("Meridian rescue");
-                    lead.graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
-                    lead.clip = UnityEngine.Animations.AnimationClipPlayable.Create(lead.graph, rescueFilm.run);
-                    UnityEngine.Animations.AnimationPlayableOutput.Create(lead.graph,"Rescue",lead.rig).SetSourcePlayable(lead.clip);
-                    lead.graph.Play();
-                }
+                if (!lead.muzzle) BindRescuer(lead);
+                if (!lead.muzzle) continue;
+                if (rescueStarted < 0f) continue;
                 float stride = Mathf.Repeat(Mathf.Min(time,5.6f)*.24f+i*.53f, rescueFilm.run.length);
                 lead.clip.SetTime(stride);
+                var foot = lead.root.position;
+                var heading = lead.root.rotation;
                 lead.graph.Evaluate(0f);
+                lead.root.SetPositionAndRotation(foot, heading);
                 float recoil = 0f;
                 foreach (var round in rescueRounds)
                 {
@@ -410,6 +462,7 @@ namespace FarAwayHome.Gameplay
                 TitleAssault.AimSidearm(lead, aim, recoil);
                 TitleAssault.FreeArm(lead, Mathf.Sin(stride/rescueFilm.run.length * Mathf.PI * 2f), false);
             }
+            if (rescueStarted < 0f) return;
             rescueFlash.intensity = 0f;
             foreach (var round in rescueRounds)
             {
@@ -451,15 +504,18 @@ namespace FarAwayHome.Gameplay
 
         void RestoreRescueCast()
         {
+            if (pilotSource) Destroy(pilotSource.gameObject);
+            pilotSource = null;
             foreach (var renderer in rescueHidden) if (renderer) renderer.forceRenderingOff = false;
             rescueHidden.Clear();
             if (rescueGlow) Destroy(rescueGlow);
             if (rescueTracer) Destroy(rescueTracer);
             rescueGlow = rescueTracer = null;
-            rescueFlash = null;
+            rescueFlash = rescueRim = rescueFill = null;
             for (int i = 0; i < rescuers.Length; i++)
             {
                 if (rescuers[i] != null && rescuers[i].graph.IsValid()) rescuers[i].graph.Destroy();
+                if (rescuers[i]?.root) Destroy(rescuers[i].root.gameObject);
                 rescuers[i] = null;
                 rescueResidents[i] = null;
             }

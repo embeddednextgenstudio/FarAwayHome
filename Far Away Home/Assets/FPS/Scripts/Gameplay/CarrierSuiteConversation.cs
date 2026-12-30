@@ -133,6 +133,7 @@ namespace FarAwayHome.Gameplay
             stage.SetActive(false);
             var actor = Instantiate(prefab, stage.transform, false);
             actor.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            actor.SetActive(true);
             foreach (var behaviour in actor.GetComponentsInChildren<MonoBehaviour>(true))
                 if (behaviour.GetType().Namespace?.StartsWith("UMA", System.StringComparison.Ordinal) != true)
                     behaviour.enabled = false;

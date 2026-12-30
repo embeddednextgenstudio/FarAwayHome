@@ -620,12 +620,13 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
                 Mathf.Max(Mathf.Clamp01(1-m_Assault.Elapsed/.45f),Mathf.Clamp01((m_Assault.Elapsed-29.4f)/.6f));
             if (m_Assault.Poster)
             {
-                Fill(new Rect(w*.3f,0,w*.4f,h),new Color(.005f,.016f,.035f,.46f));
-                if (m_PosterTitle) GUI.DrawTexture(new Rect(w*.29f,h*.24f,w*.42f,h*.25f),m_PosterTitle,ScaleMode.ScaleToFit);
+                for(int i=0;i<32;i++)
+                    Fill(new Rect(w*i*.015f,0,w*.015f,h),new Color(.002f,.025f,.03f,.88f*Mathf.Clamp01((32-i)/10f)));
+                if (m_PosterTitle) GUI.DrawTexture(new Rect(w*.01f,h*.255f,w*.43f,h*.32f),m_PosterTitle,ScaleMode.ScaleToFit);
                 m_Prompt.fontSize = Mathf.Clamp(Mathf.RoundToInt(h*.036f),16,48);
                 m_Small.fontSize = Mathf.Clamp(Mathf.RoundToInt(h*.023f),12,32);
-                if (MenuButton(new Rect(w*.39f,h*.66f,w*.22f,h*.075f),"PRESS START",m_Prompt,MenuCyan,true)) OpenModeSelection();
-                GUI.Label(new Rect(w*.3f,h*.75f,w*.4f,h*.06f),m_GamepadPrompt ? "A  /  MENU" : "ENTER  /  SPACE",m_Small);
+                if (MenuButton(new Rect(w*.115f,h*.64f,w*.22f,h*.075f),"PRESS START",m_Prompt,MenuCyan,true)) OpenModeSelection();
+                GUI.Label(new Rect(w*.025f,h*.73f,w*.4f,h*.06f),m_GamepadPrompt ? "A  /  MENU" : "ENTER  /  SPACE",m_Small);
             }
             Fill(new Rect(0,0,w,h),new Color(0,0,0,opacity));
             return;

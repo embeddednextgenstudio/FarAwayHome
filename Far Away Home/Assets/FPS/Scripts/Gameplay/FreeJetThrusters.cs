@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
         Mesh plume;
         float length;
         public float Throttle = .5f;
+        internal bool Backpack;
 
         void Start()
         {
@@ -21,8 +22,8 @@ namespace FarAwayHome.Gameplay
             plasma = new Material(shader);
             plasma.SetColor("_Tint", new Color(.16f, .52f, 1.15f));
             plume = MakePlume();
-            length = Mathf.Max(.2f, bounds.size.z * .16f);
-            float width = Mathf.Max(.015f, bounds.size.x * .056f);
+            length = Backpack ? .65f : Mathf.Max(.2f, bounds.size.z * .16f);
+            float width = Backpack ? .075f : Mathf.Max(.015f, bounds.size.x * .056f);
 
             var sockets = new List<Transform>();
             foreach (var t in GetComponentsInChildren<Transform>(true))
@@ -41,6 +42,11 @@ namespace FarAwayHome.Gameplay
                     ? transform.InverseTransformPoint(sockets[i == 0 ? 0 : sockets.Count - 1].position)
                     : new Vector3(bounds.center.x + bounds.size.x * (i == 0 ? -.095f : .095f),
                         bounds.center.y, bounds.min.z + bounds.size.z * .065f);
+                if (Backpack)
+                {
+                    anchor.transform.localPosition = new Vector3(i == 0 ? -.2f : .2f, -.31f, -.01f);
+                    anchor.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                }
                 anchor.transform.localScale = new Vector3(width, width, length);
                 anchor.AddComponent<MeshFilter>().sharedMesh = plume;
                 var visual = anchor.AddComponent<MeshRenderer>();
@@ -103,6 +109,7 @@ namespace FarAwayHome.Gameplay
             foreach (var jet in jets)
             {
                 if (!jet) continue;
+                if (Backpack) jet.gameObject.SetActive(throttle > .01f);
                 var scale = jet.localScale;
                 scale.z = length * (.32f + throttle * .95f + Mathf.Sin(Time.time * 32f) * .04f);
                 jet.localScale = scale;

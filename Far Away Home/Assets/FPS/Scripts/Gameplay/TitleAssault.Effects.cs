@@ -85,9 +85,6 @@ namespace FarAwayHome.Gameplay
                 if(lamp.transform.position.z>-.5f) continue;
                 lamp.enabled=!(spark && i%3==0);
             }
-            pools[0].w=time;
-            wetMetal.SetVectorArray("_Pools",pools);
-            ReflectDeck();
         }
 
         void DressCorridor()
@@ -99,14 +96,15 @@ namespace FarAwayHome.Gameplay
             steel.SetFloat("_BumpScale",.48f);
             steel.SetTextureScale("_BaseMap",Vector2.one*2);
             steel.SetFloat("_Smoothness",.29f);
-            var pipe=Paint(new Color(.29f,.25f,.2f));
-            pipe.SetFloat("_Metallic",.72f);
+            var pipe=Paint(new Color(.23f,.31f,.34f));
+            pipe.SetFloat("_Metallic",.68f);
+            pipe.SetFloat("_Smoothness",.82f);
             var shader=Resources.Load<Shader>("IntroMenu/Atmosphere");
             mist=new Material(shader){color=new Color(.65f,.82f,.86f,.29f)};
             blood=new Material(shader){color=new Color(.44f,.008f,.016f,.92f)};
             paint.Add(mist);
             paint.Add(blood);
-            amber=Paint(new Color(1f,.42f,.09f),true);
+            amber=Paint(new Color(1f,.35f,.035f),true);
             for(int side=-1;side<=1;side+=2)
             {
                 for(int row=0;row<2;row++)
@@ -233,6 +231,7 @@ namespace FarAwayHome.Gameplay
             idleClock+=Time.unscaledDeltaTime;
             AnimateDeck(idleClock);
             AnimateCable(idleClock);
+            UpdateWater(idleClock);
             for(int i=0;i<2;i++)
             {
                 var actor=cast[i];
@@ -248,9 +247,9 @@ namespace FarAwayHome.Gameplay
                 var forward=actor.root.forward;
                 var right=actor.root.right;
                 var low=(right*.36f+forward*.22f-Vector3.up).normalized;
-                var high=(right*.24f+forward*.56f-Vector3.up*.56f).normalized;
+                var high=(forward-Vector3.up*.12f).normalized;
                 var direction=Vector3.Slerp(low,high,ready);
-                var target=actor.arm.position+direction*(.55f-.12f*ready);
+                var target=actor.arm.position+direction*(.52f+.08f*ready);
                 actor.firing.Reach(target,right-forward,true,Quaternion.LookRotation(direction,Vector3.Slerp(forward,Vector3.up,ready))*actor.wrist);
                 FreeArm(actor,shift,true);
                 foreach(var finger in actor.fingers) finger.bone.localRotation=finger.closed;

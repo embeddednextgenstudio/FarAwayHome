@@ -47,10 +47,13 @@ Shader "FarAwayHome/WetDeck"
                     wet=max(wet,smoothstep(.02,.19,edge));
                     ripple+=sin(28*d-pool.w*9)*saturate(1-d/2.5)*pool.z;
                 }
-                float2 distortion=float2(rough*.002+ripple*.0015,sin(p.x*14+p.y*18+_Time.y*4)*.003+ripple*.002);
+                float grain=sin(63*p.y+sin(11*p.x)+_Time.y*2.7)*cos(32*p.x-7*p.y);
+                float2 distortion=float2(rough*.002+ripple*.0015,grain*.0025+sin(p.x*14+p.y*18+_Time.y*4)*.003+ripple*.002);
                 float3 color=SAMPLE_TEXTURE2D(_Reflection,sampler_Reflection,uv+distortion).rgb;
                 float grazing=1-saturate(normalize(_WorldSpaceCameraPos-v.world).y);
-                return half4(color*(.55+.45*grazing)+float3(.008,.04,.034),wet*(.33+.36*grazing));
+                float breakup=smoothstep(.15,.88,rough*.35+grain*.2+.55);
+                float3 baseTint=float3(.003,.022,.029);
+                return half4(color*(.58+.42*grazing)*(1+.18*breakup)+baseTint,wet*(.44+.43*grazing)*(.82+.18*breakup));
             }
             ENDHLSL
         }

@@ -52,6 +52,9 @@ namespace FarAwayHome.Gameplay
                 streetDirector.reactorHealth && streetDirector.reactorHealth.Invincible);
         internal static bool PresentationOwnsInput => CapturesInput ||
             (streetDirector && streetDirector.mission && streetDirector.phase == Phase.Waiting);
+        internal static MainHubFemaleSoldierCompanion MissionPartner(PlayerCharacterController actor) =>
+            streetDirector && streetDirector.player == actor && streetDirector.phase is Phase.Battle or Phase.Portals &&
+            !streetDirector.MayInPickup ? streetDirector.mayAI : null;
 
         sealed class Combatant
         {
@@ -842,7 +845,7 @@ namespace FarAwayHome.Gameplay
                     return;
                 }
                 motion?.Fall();
-                if (motion && motion.HasRig && !root.transform.IsChildOf(squadArrivalRoot) &&
+                if (motion && motion.HasRig && (!squadArrivalRoot || !root.transform.IsChildOf(squadArrivalRoot)) &&
                     (friendly || (player && (player.transform.position-root.transform.position).sqrMagnitude < 225f))) motion.BeginRagdoll();
             };
             return new Combatant { Body = root, Health = health, NextShot = Time.time + 1f, Friendly = friendly, Commander = commander, Motion = motion, Reactions = reactions };
@@ -1206,6 +1209,16 @@ namespace FarAwayHome.Gameplay
         }
         void TickPatrol()
         {
+            // A recovery group can outlive its encounter when returning to free roam.
+            if (group && attackers == null)
+            {
+                RetireStreetBattle();
+                SetRaidBlackout(false);
+                Destroy(group);
+                group = null;
+                nextRaid = Time.time + 95f;
+                return;
+            }
             if (group)
             {
                 bool leftArea = (player.transform.position - raidCenter).sqrMagnitude > (AssaultRadius + 70f) * (AssaultRadius + 70f);

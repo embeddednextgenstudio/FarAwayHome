@@ -36,6 +36,7 @@ namespace FarAwayHome.Gameplay
         sealed class Leak
         {
             public Vector3 outlet;
+            public Transform hole;
             public float began, pending;
             public Transform vapor, groundMist;
         }
@@ -58,7 +59,7 @@ namespace FarAwayHome.Gameplay
             var droplets=new Material(Resources.Load<Shader>("IntroMenu/WaterSpray"));
             paint.Add(droplets);
             stream.gameObject.AddComponent<MeshRenderer>().sharedMaterial=droplets;
-            waterMist=new Material(mist){color=new Color(.32f,.92f,.82f,.19f)};
+            waterMist=new Material(mist){color=new Color(.32f,.89f,1f,.14f)};
             paint.Add(waterMist);
             wetMetal=new Material(Resources.Load<Shader>("IntroMenu/WetDeck"));
             paint.Add(wetMetal);
@@ -85,17 +86,23 @@ namespace FarAwayHome.Gameplay
                 if(Mathf.Abs(local.y)>1 || local.x*local.x+local.z*local.z>.25f) continue;
                 round.hitPipe=true;
                 round.end=point;
-                var leak=new Leak {outlet=point,began=Elapsed};
+                AddLeak(point,Elapsed);
+                break;
+            }
+        }
+
+        void AddLeak(Vector3 point,float time)
+        {
+                var leak=new Leak {outlet=point,began=time};
                 var hole=Shape(corridor,point,new Vector3(.085f,.115f,.135f),black,PrimitiveType.Sphere);
                 hole.name="Punctured pipe";
+                leak.hole=hole;
                 leak.vapor=Shape(corridor,point,Vector3.one,waterMist,PrimitiveType.Quad);
                 leak.vapor.name="Water mist";
                 leak.groundMist=Shape(corridor,point,Vector3.one,waterMist,PrimitiveType.Quad);
                 leak.groundMist.name="Deck mist";
                 leaks.Add(leak);
-                if(leaks.Count==1) waterClock=Elapsed;
-                break;
-            }
+                if(leaks.Count==1) waterClock=time;
         }
 
         void Emit(Leak leak,float step)
@@ -251,9 +258,9 @@ namespace FarAwayHome.Gameplay
             foreach(var drop in drops)
             {
                 var point=drop.position;
-                float streak=drop.splash?.016f:.029f;
+                float streak=drop.splash?.021f:.044f;
                 var tail=point-drop.velocity*Mathf.Min(drop.age,streak);
-                Ribbon(tail,point,drop.size,drop.splash ? new Color(.78f,1,1,.9f) : new Color(.47f,.92f,.94f,.72f));
+                Ribbon(tail,point,drop.size,drop.splash ? new Color(.88f,1,1,.95f) : new Color(.56f,.95f,1f,.83f));
             }
             sprayMesh.Clear(false);
             sprayMesh.SetVertices(waterVertices);
@@ -296,16 +303,23 @@ namespace FarAwayHome.Gameplay
             finally { wetDeck.enabled=true; }
         }
 
-        void HideWater()
+        void PreparePosterWater()
         {
-            wetDeck.enabled=false;
-            sprayMesh.Clear();
+            // The title returns to the flooded corridor after the orbital shot.
+            // Rebase the simulation to the title clock, including when the film is skipped.
+            drops.Clear();
+            waterClock=-1.4f;
+            var posterOutlet=new Vector3(-2.08f,2.83f,-1.7f);
+            if(leaks.Count==0) AddLeak(posterOutlet,waterClock);
+            // Frame the broken pipe above the two silhouettes in the title shot.
+            leaks[0].outlet=posterOutlet;
+            leaks[0].hole.position=leaks[0].outlet;
             foreach(var leak in leaks)
             {
-                leak.vapor.gameObject.SetActive(false);
-                leak.groundMist.gameObject.SetActive(false);
+                leak.began=waterClock;
+                leak.pending=0f;
             }
-            drops.Clear();
+            UpdateWater(0f);
         }
 
         void ReleaseWater()

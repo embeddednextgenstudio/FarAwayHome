@@ -77,10 +77,25 @@ namespace FarAwayHome.Gameplay
         void TickWheelPress(UnifiedControl key, ref float pressed, bool companion)
         {
             if (input.Pressed(key)) pressed = Time.unscaledTime;
+            if (pressed >= 0f && input.Held(key) && Time.unscaledTime - pressed >= input.HoldDuration)
+            {
+                pressed = -1f;
+                OpenUnifiedWheel(companion);
+                return;
+            }
             if (pressed < 0f || !input.Released(key)) return;
             bool quick = Time.unscaledTime - pressed < input.HoldDuration;
             pressed = -1f;
             if (!quick) return;
+            var pad = Gamepad.current;
+            bool controllerTap = pad != null && (companion ? pad.buttonNorth.wasReleasedThisFrame : pad.leftShoulder.wasReleasedThisFrame);
+            if (controllerTap && player.TryGetComponent<InvasionTacticalCamera>(out var view))
+            {
+                if (companion && view.ThirdPersonRequested) view.RequestSwitch();
+                else if (!companion) view.ToggleView();
+                else UseCompanion((CompanionOrder)equippedOrder);
+                return;
+            }
             if (companion) UseCompanion((CompanionOrder)equippedOrder);
             else if (equippedGadget >= 0 && GadgetAvailable(equippedGadget))
             {

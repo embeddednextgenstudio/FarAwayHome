@@ -7,7 +7,7 @@ public sealed partial class CompanionBedSleep {
  internal void DismissCommandMenu(){m_MenuOpen=false;DialogueCloseUp.End(this);}
  bool OwnsCommandMenu(){ResolveMenuOwner();return s_MenuOwner==this&&!CompanionDialogue.Current&&Camera.main&&Camera.main.GetComponentInParent<PlayerCharacterController>();}
  static void ResolveMenuOwner(){if(menuResolveFrame==Time.frameCount)return;menuResolveFrame=Time.frameCount;
-  bool open=Keyboard.current?.qKey.wasPressedThisFrame==true||Gamepad.current?.dpad.up.wasPressedThisFrame==true;
+  bool open=Keyboard.current?.qKey.wasPressedThisFrame==true||!InvasionTacticalCamera.QuickSelect&&Gamepad.current?.dpad.up.wasPressedThisFrame==true;
   if(!open||HomePoolGame.IsAnyActive||LeisureVenue.IsActive||PlayerCompanionActivities.IsActive||CompanionDialogue.Current||PhotoMode.IsActive||DialogueCloseUp.HasInteraction)return;
   if(s_MenuOwner&&s_MenuOwner.m_MenuOpen)return;
   var view=Camera.main;if(!view||!view.GetComponentInParent<PlayerCharacterController>())return;

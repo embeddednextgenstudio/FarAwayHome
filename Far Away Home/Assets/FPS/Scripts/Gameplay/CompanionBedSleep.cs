@@ -180,7 +180,7 @@ namespace FarAwayHome.Gameplay
 
         void Update()
         {
-            if (VehicleSeated || RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) return;
+            if (VehicleSeated || InvasionTacticalCamera.IsControlledPartner(this) || RoseyKissCutscene.IsActive || LakeRaceIntroduction.IsActive) return;
             if (m_PlayerInput == null)
                 m_PlayerInput = FindAnyObjectByType<PlayerInputHandler>();
             if (m_PlayerInput == null) return;
@@ -263,7 +263,7 @@ namespace FarAwayHome.Gameplay
             if (!m_PlayerInput.CanProcessInput()) { m_MenuOpen = false; return; }
             if (!m_MenuOpen)
             {
-                if (Keyboard.current?.qKey.wasPressedThisFrame == true || Gamepad.current?.dpad.up.wasPressedThisFrame == true)
+                if (Keyboard.current?.qKey.wasPressedThisFrame == true || !InvasionTacticalCamera.QuickSelect && Gamepad.current?.dpad.up.wasPressedThisFrame == true)
                 {
                     OpenPrimaryCommandMenu();
                 }

@@ -120,16 +120,18 @@ namespace FarAwayHome.Gameplay
             sound = gameObject.AddComponent<AudioSource>();
             sound.spatialBlend = 0;
             sound.playOnAwake=false;
-            black = Paint(new Color(.022f,.027f,.035f));
+            black = Paint(new Color(.018f,.024f,.033f));
+            black.SetFloat("_Smoothness",.68f);
+            black.SetFloat("_Metallic",.17f);
             gold = Paint(new Color(.63f,.44f,.24f));
             steel = Paint(new Color(.17f,.23f,.27f));
-            neon = Paint(new Color(.25f,1f,.84f),true);
+            neon = Paint(new Color(.08f,.96f,1f),true);
             flash = Paint(new Color(1f,.73f,.32f),true);
             red = Paint(new Color(1f,.13f,.04f),true);
-            key = Lamp(new Color(.88f,1f,.97f),1.6f,LightType.Directional);
+            key = Lamp(new Color(.87f,.95f,1f),1.15f,LightType.Directional);
             key.transform.rotation = Quaternion.Euler(32,191,0);
             key.shadows = LightShadows.Soft;
-            rim = Lamp(new Color(.28f,1f,.78f),2.6f,LightType.Directional);
+            rim = Lamp(new Color(.09f,.94f,1f),3.25f,LightType.Directional);
             rim.transform.rotation = Quaternion.Euler(19,-28,0);
             burst = Lamp(new Color(1f,.51f,.21f),0,LightType.Point);
             fill = Lamp(new Color(.65f,.84f,1f),.85f,LightType.Point);
@@ -480,7 +482,6 @@ namespace FarAwayHome.Gameplay
         public void ShowPoster()
         {
             Poster=true;
-            HideWater();
             idleClock=0;
             foreach(var drops in splashes.Values)
                 foreach(var drop in drops) drop.gameObject.SetActive(false);
@@ -494,15 +495,17 @@ namespace FarAwayHome.Gameplay
                 round.flare.gameObject.SetActive(false);
                 foreach(var chip in round.chips) chip.gameObject.SetActive(false);
             }
-            key.transform.rotation=Quaternion.Euler(25,164,0);
-            rim.intensity=3.1f;
+            key.transform.rotation=Quaternion.Euler(17,188,0);
+            rim.intensity=3.8f;
+            rim.transform.rotation=Quaternion.Euler(22f,35f,0f);
             burst.intensity=0;
-            fill.intensity=2.1f;
-            lens.fieldOfView=35;
-            lens.transform.position=new Vector3(0,1.28f,3.45f);
-            lens.transform.LookAt(new Vector3(0,1.08f,0));
-            fill.transform.position=lens.transform.position;
+            fill.intensity=1.9f;
+            lens.fieldOfView=33;
+            lens.transform.position=new Vector3(0,1.48f,3.45f);
+            lens.transform.LookAt(new Vector3(0,1.54f,0));
+            fill.transform.position=new Vector3(.35f,2.1f,1.3f);
             BuildLiveCable();
+            PreparePosterWater();
             for(int i=0;i<cast.Length;i++)
             {
                 var actor=cast[i];
@@ -524,8 +527,9 @@ namespace FarAwayHome.Gameplay
                 actor.armor=actor.root.GetComponentsInChildren<SkinnedMeshRenderer>();
                 foreach(var skin in actor.armor)
                     skin.updateWhenOffscreen=true;
-                actor.root.SetLocalPositionAndRotation(new Vector3(i==0?.97f:-.97f,0,0),Quaternion.Euler(0,i==0?18:-18,0));
-                actor.root.position+=new Vector3(actor.root.position.x-actor.head.position.x,0,-actor.head.position.z);
+                actor.root.SetLocalPositionAndRotation(new Vector3(i==0?-.92f:-.37f,0,i==0?.52f:-.48f),
+                    Quaternion.Euler(0,i==0?13f:8f,0));
+                actor.root.position+=new Vector3(actor.root.position.x-actor.head.position.x,0,actor.root.position.z-actor.head.position.z);
                 if(i==0)
                 {
                     // The raised tread at the title mark is 3 cm above the deck datum.

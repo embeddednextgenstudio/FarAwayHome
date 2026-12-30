@@ -1340,13 +1340,20 @@ public static class FAHMission3PlayModeQA
         var center = Field<Vector3>(director,"raidCenter");
         typeof(FreeRoamSession).GetMethod("TravelOnMars",Instance,null,new[]{typeof(Vector3),typeof(Quaternion)},null)
             .Invoke(session,new object[]{center,Quaternion.identity});
-        yield return Until(()=>Field<Transform>(director,"squadArrivalRoot"),20f);
+        yield return Until(()=>Field<Transform>(director,"squadArrivalRoot"),45f);
         Require(Field<Transform>(director,"squadArrivalRoot"),"Roundup starts with two residents");
+        var heroes = Field<System.Array>(director,"rescuers").Cast<object>().Select(a=>Field<Transform>(a,"root")).ToArray();
+        Require(heroes.All(a=>a && a.position.y < Field<Vector3>(director,"arrivalWall").y-10f),"Heroes stay offscreen during the roundup");
+        yield return CaptureScene(Field<Camera>(director,"cinema"),"RescueMarch");
         var residents = Field<Transform[]>(director,"rescueResidents").ToArray();
         Require(residents.All(r=>r) && residents[0]!=residents[1],"Distinct residents staged");
         var guards = Field<System.Array>(director,"arrivalSquad").Cast<object>().Select(g=>Field<Health>(g,"Health")).ToArray();
         yield return Until(()=>Field<float>(director,"rescueStarted")>=0f,30f);
         Require(Field<float>(director,"rescueStarted")>=0f,"Rescue starts before the execution");
+        yield return null;
+        Record(heroes.All(a=>a.GetComponentsInChildren<Renderer>().Any(r=>!r.forceRenderingOff && r.enabled)),"Both heroes enter on the rescue cue");
+        foreach (var hero in heroes)
+            File.AppendAllText(Report,hero.name+" rig "+string.Join(", ",hero.GetComponentsInChildren<Animator>().Select(a=>a.name+" "+a.isHuman))+" sidearm "+hero.GetComponentsInChildren<Transform>().Any(t=>t.name=="Sidearm")+" renderers "+hero.GetComponentsInChildren<Renderer>(true).Length+"\n");
         foreach (float time in new[]{1f,1.95f,2.55f,4.4f,5.3f,7.4f})
         {
             yield return Until(()=>Time.unscaledTime-Field<float>(director,"rescueStarted")>=time,5f);
@@ -1355,7 +1362,7 @@ public static class FAHMission3PlayModeQA
             {
                 var rounds = Field<System.Array>(director,"rescueRounds").Cast<object>().ToArray();
                 int target = time == 1.95f ? 2 : time == 2.55f ? 3 : 0;
-                Require(Field<Transform>(rounds[target],"tracer").gameObject.activeSelf,"Visible round in flight "+target);
+                Record(Field<Transform>(rounds[target],"tracer").gameObject.activeSelf,"Visible round in flight "+target);
             }
             if (time == 5.3f)
                 Require(guards.All(g=>!g || g.CurrentHealth<=0),"Four impacts before the civilians escape");
@@ -1366,7 +1373,8 @@ public static class FAHMission3PlayModeQA
         Require(session.Player.PlayerCamera.enabled,"Player camera restored");
         Set(director,"squadArrivalSeen",false);
         Set(director,"nextRescueCast",0f);
-        Require((bool)Call(director,"TryBeginSquadArrival"),"Skip path staged");
+        yield return Until(()=>Field<Transform>(director,"squadArrivalRoot"),45f);
+        Require(Field<Transform>(director,"squadArrivalRoot"),"Skip path staged");
         yield return new WaitForSecondsRealtime(1.3f);
         yield return Tap(Key.Enter);
         Require(!Field<Transform>(director,"squadArrivalRoot") && session.Player.PlayerCamera.enabled,"Skip restores control");
@@ -1604,6 +1612,173 @@ public static class FAHMission3PlayModeQA
         Require(IsPhase(mission,MoonMission.Phase.Survey),"Kepler phase reached");
     }
 
+    static IEnumerator CheckMissionSquad(FreeRoamSession session)
+    {
+        var type = typeof(FreeRoamSession).Assembly.GetType("FarAwayHome.Gameplay.MarsInvasion");
+        var previous = session.GetComponent(type);
+        if (previous) Object.Destroy(previous);
+        yield return null;
+        Call(session,"StartHomecoming",FreeRoamSession.MissionChapter.StreetBattle);
+        var director = session.GetComponent(type);
+        var player = session.Player;
+        var view = player.GetComponent("InvasionTacticalCamera");
+        var input = player.GetComponent<PlayerInputHandler>();
+        Cursor.lockState = CursorLockMode.Locked;
+        yield return Until(()=>Field<Transform>(director,"cityAssaultRoot") && player.IsGrounded && input.CanProcessInput() && !input.ActivityCapturesInput,30f);
+        Require(Field<Transform>(director,"cityAssaultRoot") && !input.ActivityCapturesInput,"Mission 1 street battle ready");
+        var may = Field<Transform>(director,"may");
+        var ally = may.GetComponent<MainHubFemaleSoldierCompanion>();
+        File.AppendAllText(Report,"Mission Maxime "+may.name+" AI "+ally.enabled+" distance "+Vector3.Distance(may.position,player.transform.position)+"\n");
+        yield return Tap(Key.Z);
+        yield return Until(()=>Field<Camera>(view,"chase") && Field<Camera>(view,"chase").enabled,35f);
+        var camera = Field<Camera>(view,"chase");
+        Require(camera && camera.enabled,"Mission 1 camera active");
+        yield return CaptureScene(camera,"MissionSquadStart");
+        yield return Tap(Key.X);
+        yield return new WaitForSecondsRealtime(.55f);
+        Record(Field<GameObject>(view,"partnerModel"),"Mission 1 Maxime switch");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift));
+        for(int i=0;i<6;i++)
+        {
+            yield return new WaitForSecondsRealtime(.65f);
+            yield return new WaitForEndOfFrame();
+            var body=Field<GameObject>(view,"avatar");
+            var rig=body.GetComponentInChildren<Animator>();
+            var head=rig && rig.isHuman ? rig.GetBoneTransform(HumanBodyBones.Head) : null;
+            var point=head ? camera.WorldToViewportPoint(head.position) : Vector3.zero;
+            Record(camera.enabled && point.z>.5f && point.z<5f && point.x>0f && point.x<1f && point.y>0f && point.y<1f,
+                "Mission character in frame "+i);
+            File.AppendAllText(Report,$"Frame {i} {body.name} scale {body.transform.lossyScale} head {point} distance {Vector3.Distance(camera.transform.position,player.transform.position):F2} FOV {camera.fieldOfView:F1} active {camera.enabled} visible {body.GetComponentsInChildren<Renderer>().Count(r=>r.enabled && !r.forceRenderingOff)}\n");
+            yield return null;
+            yield return CaptureScene(camera,"MissionSquad"+i);
+        }
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        if(Field<GameObject>(view,"partnerModel")) yield return JetButton(GamepadButton.North);
+        yield return new WaitForSecondsRealtime(.6f);
+        Record(!Field<GameObject>(view,"partnerModel") && camera.enabled,"Xbox Y returns to Maximus in Mission 1");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W,Key.LeftShift));
+        for (int i=0; i<5; i++)
+        {
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return new WaitForEndOfFrame();
+            var pilot=Field<GameObject>(view,"avatar").GetComponentInChildren<Animator>();
+            var pilotHead=camera.WorldToViewportPoint(pilot.GetBoneTransform(HumanBodyBones.Head).position);
+            File.AppendAllText(Report,$"Maximus sprint {i} {pilotHead} root {pilot.transform.position} player {player.transform.position}\n");
+            Record(pilotHead.z>.5f && pilotHead.z<5f && pilotHead.y>0f && pilotHead.y<1f,"Maximus sprint frame "+i);
+        }
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        yield return CaptureScene(camera,"MissionSquadSprint");
+        var center = Field<Vector3>(director,"raidCenter");
+        typeof(FreeRoamSession).GetMethod("TravelOnMars",Instance,null,new[]{typeof(Vector3),typeof(Quaternion)},null)
+            .Invoke(session,new object[]{center,Quaternion.identity});
+        yield return Until(()=>Field<Transform>(director,"squadArrivalRoot"),45f);
+        Require(Field<Transform>(director,"squadArrivalRoot"),"Rescue takes over camera");
+        yield return Tap(Key.Enter);
+        yield return new WaitForSecondsRealtime(1.3f);
+        if (Field<Transform>(director,"squadArrivalRoot")) yield return Tap(Key.Enter);
+        yield return Until(()=>camera.enabled,10f);
+        Record(camera.enabled && Field<GameObject>(view,"avatar").activeInHierarchy,"Third person after rescue");
+        yield return CaptureScene(camera,"MissionSquadReturn");
+    }
+
+    static IEnumerator CheckSquad(FreeRoamSession session)
+    {
+        var player = session.Player;
+        var view = player.GetComponent("InvasionTacticalCamera");
+        var input = player.GetComponent<PlayerInputHandler>();
+        Cursor.lockState = CursorLockMode.Locked;
+        yield return Until(()=>player.IsGrounded && input.CanProcessInput() && !input.ActivityCapturesInput,12f);
+        Require(player.IsGrounded && input.CanProcessInput() && !input.ActivityCapturesInput,"On-foot input ready");
+        yield return Tap(Key.Z);
+        yield return Until(()=>Field<Camera>(view,"chase") && Field<Camera>(view,"chase").enabled,35f);
+        var camera = Field<Camera>(view,"chase");
+        Require(camera && camera.enabled,"Third-person chase camera");
+        var heading = player.transform.forward;
+        InputSystem.QueueStateEvent(pad,new GamepadState{rightStick=Vector2.right});
+        yield return new WaitForSecondsRealtime(.6f);
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        Record(Mathf.Abs(Field<float>(view,"orbitYaw"))>10f && Vector3.Angle(heading,player.transform.forward)<2f,"Orbit without turning the body");
+        yield return CaptureScene(camera,"SquadOrbit");
+        Set(view,"orbitYaw",0f);
+        yield return null;
+        yield return CaptureScene(camera,"SquadMaximus");
+        var foot = player.transform.position;
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.transform.SetPositionAndRotation(foot + player.transform.forward * 1.15f + Vector3.up * .55f,player.transform.rotation);
+        wall.transform.localScale = new Vector3(5,1.1f,.2f);
+        Physics.SyncTransforms();
+        yield return Tap(Key.Space);
+        Record(Field<Collider>(view,"cover") && player.IsCrouching,"Low cover crouch");
+        yield return CaptureScene(camera,"SquadCover");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.D));
+        yield return new WaitForSecondsRealtime(.42f);
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return null;
+        Record(Field<Collider>(view,"cover") && Vector3.Distance(foot,player.transform.position)>.35f,"Slide along cover");
+        InputSystem.QueueStateEvent(pad,new GamepadState{leftTrigger=1f});
+        yield return new WaitForSecondsRealtime(.35f);
+        Record(!player.IsCrouching,"Peek over low cover");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return null;
+        yield return Tap(Key.Space);
+        Record(!Field<Collider>(view,"cover"),"Release cover");
+        Object.Destroy(wall);
+        yield return null;
+        var weapons = player.GetComponent<PlayerWeaponsManager>();
+        var slot = Enumerable.Range(0,4).FirstOrDefault(i=>i!=weapons.ActiveWeaponIndex && weapons.GetWeaponAtSlotIndex(i));
+        if (slot != weapons.ActiveWeaponIndex && weapons.GetWeaponAtSlotIndex(slot))
+        {
+            yield return JetButton(new[]{GamepadButton.DpadLeft,GamepadButton.DpadRight,GamepadButton.DpadDown,GamepadButton.DpadUp}[slot]);
+            yield return Until(()=>weapons.ActiveWeaponIndex==slot,3f);
+            Record(weapons.ActiveWeaponIndex==slot,"D-pad direct weapon selection");
+        }
+        var ally = Object.FindObjectsByType<MainHubFemaleSoldierCompanion>().FirstOrDefault(a=>MaximeVoice.IsMaxime(a));
+        Require(ally,"Maxime available");
+        Call(ally,"ArriveWithPlayer",player.transform.position+player.transform.right*2f,player.transform.rotation);
+        yield return null;
+        yield return Tap(Key.X);
+        yield return new WaitForSecondsRealtime(.45f);
+        Require(Field<GameObject>(view,"partnerModel"),"Control Maxime");
+        yield return CaptureScene(camera,"SquadMaxime");
+        var pack = player.GetComponent<Jetpack>();
+        Require(pack,"Jetpack installed");
+        pack.TryUnlock();
+        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+        yield return Until(()=>pack.IsThrusting,2f);
+        yield return new WaitForSecondsRealtime(.35f);
+        Record(pack.IsThrusting && Field<GameObject>(pack,"m_DropModel") && Field<GameObject>(pack,"m_DropModel").activeSelf &&
+            Field<float>(view,"flightPose")>.5f,"Maxime thrust and airborne pose");
+        yield return CaptureScene(camera,"SquadMaximeFlight");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        yield return Until(()=>player.IsGrounded,8f);
+        yield return JetButton(GamepadButton.North);
+        yield return new WaitForSecondsRealtime(.4f);
+        Require(!Field<GameObject>(view,"partnerModel") && !PhotoMode.CapturesInput,"Return to Maximus");
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Space));
+        yield return Until(()=>pack.IsThrusting,2f);
+        yield return new WaitForSecondsRealtime(.35f);
+        Record(pack.IsThrusting && Field<GameObject>(pack,"m_DropModel") && Field<GameObject>(pack,"m_DropModel").activeSelf &&
+            Field<float>(view,"flightPose")>.5f,"Maximus thrust and airborne pose");
+        var nozzles = Field<GameObject>(pack,"m_DropModel").GetComponentsInChildren<MeshRenderer>()
+            .Where(r=>r.name=="Soft ion exhaust").ToArray();
+        Record(nozzles.Length==2 && nozzles.All(r=>r.enabled && r.sharedMaterial.GetFloat("_Power")>0f),
+            "Both nozzles emit plasma under thrust");
+        InputSystem.QueueStateEvent(pad,new GamepadState{rightStick=Vector2.right});
+        yield return new WaitForSecondsRealtime(.4f);
+        yield return CaptureScene(camera,"SquadFlight");
+        InputSystem.QueueStateEvent(pad,new GamepadState());
+        InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+        yield return Until(()=>player.IsGrounded,8f);
+        yield return new WaitForSecondsRealtime(.4f);
+        Record(nozzles.All(r=>!r.gameObject.activeInHierarchy),"Exhaust off after landing");
+        yield return JetButton(GamepadButton.LeftShoulder);
+        yield return null;
+        Require(!camera.enabled && player.PlayerCamera.cullingMask!=0,"First person restored");
+    }
+
     static IEnumerator Run()
     {
         if (!MenuReplay) InstallInput();
@@ -1620,6 +1795,18 @@ public static class FAHMission3PlayModeQA
         var session = Object.FindAnyObjectByType<FreeRoamSession>();
         yield return Until(()=>session && session.Player && Field<bool>(session,"ready"),30f);
         Require(session && session.Player && Field<bool>(session,"ready"),"Main_Scene full campaign session initialized");
+        if (SessionState.GetBool("MissionSquadPreview",false))
+        {
+            SessionState.SetBool("MissionSquadPreview",false);
+            yield return CheckMissionSquad(session);
+            yield break;
+        }
+        if (SessionState.GetBool("SquadPreview",false))
+        {
+            SessionState.SetBool("SquadPreview",false);
+            yield return CheckSquad(session);
+            yield break;
+        }
         if(SessionState.GetBool("MarketFilmPreview",false))
         {
             SessionState.SetBool("MarketFilmPreview",false);

@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 namespace FarAwayHome.Gameplay
 {
     [DefaultExecutionOrder(1000)]
-    internal sealed class InvasionTacticalCamera : MonoBehaviour
+    internal sealed partial class InvasionTacticalCamera : MonoBehaviour
     {
         static InvasionTacticalCamera active;
         PlayerCharacterController player;
@@ -23,6 +23,9 @@ namespace FarAwayHome.Gameplay
         WeaponController shownWeapon;
         Transform heldGun, heldMuzzle;
         CompanionRinseMotion.Limb rightArm, leftArm;
+        CompanionRinseMotion.Limb leftLeg, rightLeg;
+        Jetpack jetpack;
+        float flightPose;
         Avatar avatarRig;
         Transform leftSole, rightSole;
         float soleClearance;
@@ -67,13 +70,20 @@ namespace FarAwayHome.Gameplay
             capsule = actor.GetComponent<CharacterController>();
             weapons = actor.GetComponent<PlayerWeaponsManager>();
             input = actor.GetComponent<PlayerInputHandler>();
+            jetpack = actor.GetComponent<Jetpack>();
         }
-        internal void Suspend() => HideView();
+        internal void Suspend()
+        {
+            if (partnerModel) EndPartnerControl(false);
+            HideView();
+        }
 
         void Update()
         {
             rightArm?.Restore();
             leftArm?.Restore();
+            leftLeg?.Restore();
+            rightLeg?.Restore();
         }
 
         bool CanUseView() => player && player.isActiveAndEnabled && !player.IsDead && !player.PickupSeat &&
@@ -83,8 +93,7 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
-            bool third = MarsInvasion.ViewControlActive && MarsInvasion.SelectedView == MarsInvasion.MissionView.ThirdPerson;
-            if (!third || !CanUseView())
+            if (!thirdPerson || !CanUseView())
             {
                 HideView();
                 return;
@@ -97,6 +106,7 @@ namespace FarAwayHome.Gameplay
             if (!avatar) return;
             Vector3 position = Feet;
             avatar.transform.SetPositionAndRotation(position, player.transform.rotation);
+            UpdatePartner();
             if (bodyRenderer && (!bodyRenderer.enabled || !bodyRenderer.gameObject.activeInHierarchy)) bodyRenderer = null;
             if ((!bodyRenderer || !avatarAnimator || avatarAnimator.avatar != avatarRig) &&
                 Time.unscaledTime >= nextRigProbe)
@@ -111,6 +121,10 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            // Locomotion clips can move the nested UMA root independently of its display.
+            // Keep the visual driven by the controller, including during mission warps.
+            if (avatarAnimator.transform != avatar.transform)
+                avatarAnimator.transform.SetPositionAndRotation(position, player.transform.rotation);
             // Align the animated soles to the controller after animation evaluation.
             // Correct the whole visual, leaving the skeleton pose and gameplay capsule alone.
             if (leftSole && rightSole)
@@ -118,6 +132,8 @@ namespace FarAwayHome.Gameplay
                 float lowestSole = Mathf.Min(leftSole.position.y, rightSole.position.y);
                 avatar.transform.position += Vector3.up * (position.y + soleClearance - lowestSole);
             }
+            PoseCover();
+            PoseFlight();
             if (active != this) Engage();
             if (active != this) return;
             UpdateHeldGun();
@@ -125,7 +141,7 @@ namespace FarAwayHome.Gameplay
             if (active != this) return;
             int outfit = FreeRoamEconomy.Instance ? FreeRoamEconomy.Instance.Data.playerOutfit : 0;
             string clothing = FreeRoamEconomy.Instance ? FreeRoamEconomy.Instance.Data.wornPlayerClothing : null;
-            if (outfit != visibleOutfit || clothing != visibleClothing)
+            if (!partner && (outfit != visibleOutfit || clothing != visibleClothing))
             {
                 MountedVehicleCrew.ConfigurePlayerVisual(avatar);
                 visibleOutfit = outfit;
@@ -168,6 +184,10 @@ namespace FarAwayHome.Gameplay
                 HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
             leftArm = new CompanionRinseMotion.Limb(animator, HumanBodyBones.LeftUpperArm,
                 HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            leftLeg = new CompanionRinseMotion.Limb(animator, HumanBodyBones.LeftUpperLeg,
+                HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot);
+            rightLeg = new CompanionRinseMotion.Limb(animator, HumanBodyBones.RightUpperLeg,
+                HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot);
             leftSole = animator.GetBoneTransform(HumanBodyBones.LeftToes);
             rightSole = animator.GetBoneTransform(HumanBodyBones.RightToes);
             soleClearance = .024f;
@@ -265,6 +285,35 @@ namespace FarAwayHome.Gameplay
             avatar.SetActive(true);
         }
 
+        void PoseFlight()
+        {
+            if (!jetpack) jetpack = player.GetComponent<Jetpack>();
+            if (!jetpack || !avatarAnimator.isHuman) return;
+            bool equipped = jetpack.IsJetpackUnlocked || player.LunarEVA || jetpack.DuringJetDrop;
+            var chest = avatarAnimator.GetBoneTransform(HumanBodyBones.Chest);
+            if (!chest) chest = avatarAnimator.GetBoneTransform(HumanBodyBones.Spine);
+            jetpack.ShowThirdPersonPack(equipped ? chest : null, avatar.transform);
+            float target = equipped && !player.IsGrounded ? 1f : 0f;
+            flightPose = Mathf.MoveTowards(flightPose, target, Time.deltaTime * 6f);
+            if (flightPose <= 0f) return;
+            var velocity = player.CharacterVelocity;
+            var forward = avatar.transform.forward;
+            var right = avatar.transform.right;
+            float pitch = Mathf.Clamp(Vector3.Dot(velocity, forward) * 1.8f, -10f, 18f);
+            float bank = Mathf.Clamp(-Vector3.Dot(velocity, right) * 2f, -15f, 15f);
+            avatar.transform.rotation *= Quaternion.Euler(pitch * flightPose, 0, bank * flightPose);
+            float lift = Mathf.Clamp01(jetpack.ThrustAmount);
+            PoseFlightLeg(leftLeg, .12f + lift * .13f, .24f);
+            PoseFlightLeg(rightLeg, .05f + lift * .08f, .15f);
+        }
+
+        void PoseFlightLeg(CompanionRinseMotion.Limb leg, float lift, float trail)
+        {
+            if (!leg.Upper.Bone || !leg.End.Bone) return;
+            Vector3 target = leg.End.Bone.position + avatar.transform.up * lift - avatar.transform.forward * trail;
+            leg.Reach(Vector3.Lerp(leg.End.Bone.position, target, flightPose), avatar.transform.forward, true);
+        }
+
         void UpdateHeldGun()
         {
             if (rightArm == null || !rightArm.Upper.Bone || !rightArm.End.Bone) return;
@@ -294,8 +343,13 @@ namespace FarAwayHome.Gameplay
 
             var facing = eyes.transform.forward;
             var bodyRight = avatar.transform.right;
+            if (Mathf.Abs(orbitYaw) > .1f && !input.GetAimInputHeld())
+                facing = (avatar.transform.forward - avatar.transform.up * .18f).normalized;
+            bool tucked = InCover && !input.GetAimInputHeld();
+            if (tucked) facing = (avatar.transform.forward - Vector3.up * .74f - bodyRight * .36f).normalized;
             var rotation = Quaternion.LookRotation(facing, avatar.transform.up);
-            var gripPoint = rightArm.Upper.Bone.position + facing * .37f - avatar.transform.up * .19f - bodyRight * .05f;
+            var gripPoint = rightArm.Upper.Bone.position + facing * (tucked ? .25f : .37f) -
+                avatar.transform.up * .19f - bodyRight * .05f;
             rightArm.Reach(gripPoint, bodyRight - avatar.transform.up, true);
             heldGun.SetPositionAndRotation(rightArm.End.Bone.position - rotation * FAHArmoryPresentation.HandGrip, rotation);
             leftArm?.Reach(heldGun.TransformPoint(0f, -.085f, .13f), -bodyRight - avatar.transform.up, true);
@@ -310,18 +364,24 @@ namespace FarAwayHome.Gameplay
             Vector3 forward = Vector3.ProjectOnPlane(facing, Vector3.up);
             forward = forward.sqrMagnitude > .01f ? forward.normalized : player.transform.forward;
             bool aiming = weapons && weapons.IsAiming;
-            Vector3 shoulder = Vector3.Cross(Vector3.up, forward) * (aiming ? .65f : .85f);
-            float height = Mathf.Clamp(1.15f - facing.y * 1.8f, .42f, 2.85f);
-            Vector3 boom = -forward * (aiming ? 2.4f : 3.65f) + Vector3.up * height;
+            float shoulderOffset = Mathf.Lerp(aiming ? .58f : .76f, 0f, Mathf.InverseLerp(15f, 75f, Mathf.Abs(orbitYaw)));
+            Vector3 shoulder = Vector3.Cross(Vector3.up, forward) * shoulderOffset * shoulderSide;
+            float height = Mathf.Clamp(.76f - facing.y * 1.5f, .32f, 2.4f);
+            Vector3 boom = -forward * (aiming ? 1.4f : 2.15f) + Vector3.up * height;
+            if (InCover)
+            {
+                focus = feet + Vector3.up * (player.IsCrouching ? .8f : 1.15f);
+                boom = -forward * (aiming ? 1.5f : 2.1f) + Vector3.up * (aiming ? .64f : .85f);
+            }
             Vector3 offset = FitCameraOffset(focus, boom + shoulder);
             // A wall or prop behind one shoulder can shorten the boom into the player.
             // Try the other shoulder and then a high view before using the short boom.
-            if (offset.sqrMagnitude < 2.25f)
+            if (offset.sqrMagnitude < 1.15f)
             {
                 Vector3 opposite = FitCameraOffset(focus, boom - shoulder);
                 if (opposite.sqrMagnitude > offset.sqrMagnitude) offset = opposite;
             }
-            if (offset.sqrMagnitude < 2.25f)
+            if (offset.sqrMagnitude < 1.15f)
             {
                 Vector3 raised = FitCameraOffset(focus, Vector3.up * 2.7f - forward * .75f + shoulder);
                 if (raised.sqrMagnitude > offset.sqrMagnitude) offset = raised;
@@ -339,7 +399,7 @@ namespace FarAwayHome.Gameplay
             currentBoomDistance = currentBoomDistance <= 0f ? safeDistance :
                 Mathf.Min(safeDistance, Mathf.Lerp(currentBoomDistance, safeDistance, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime)));
             Vector3 at = focus + offset.normalized * currentBoomDistance;
-            chase.fieldOfView = Mathf.Clamp(eyes.fieldOfView, 42f, 70f);
+            chase.fieldOfView = Mathf.Clamp(eyes.fieldOfView, 42f, 64f);
             chase.farClipPlane = eyes.farClipPlane;
             chase.clearFlags = eyes.clearFlags;
             chase.backgroundColor = eyes.backgroundColor;
@@ -389,13 +449,23 @@ namespace FarAwayHome.Gameplay
 
         void HideView()
         {
+            if (jetpack) jetpack.ShowThirdPersonPack(null, null);
+            LeaveCover();
+            if (partnerModel && (!thirdPerson || !player || player.IsDead || !partner ||
+                (!partner.isActiveAndEnabled && MarsInvasion.MissionPartner(player) != partner)))
+                EndPartnerControl(false);
             ReleaseCamera();
             visibleOutfit = -1;
             bodyRenderer = null;
             if (avatar) avatar.SetActive(false);
+            if (partnerModel) partnerModel.SetActive(false);
         }
 
-        void OnDisable() => HideView();
+        void OnDisable()
+        {
+            if (partnerModel) EndPartnerControl(false);
+            HideView();
+        }
 
     }
 }

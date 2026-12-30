@@ -32,8 +32,8 @@ Shader "FarAwayHome/WaterSpray"
             {
                 float edge=abs(v.uv.x*2-1);
                 float glint=pow(saturate(.5+.5*cos(v.world.z*17+v.world.y*21-_Time.y*12)),5);
-                float3 lit=v.tint.rgb*(.46+.44*glint)+float3(.24,.51,.47)*pow(1-edge,4);
-                return half4(lit,v.tint.a*saturate(1-edge*edge)*smoothstep(0,.35,v.uv.y)*smoothstep(1,.76,v.uv.y));
+                float3 lit=v.tint.rgb*(.5+.54*glint)+float3(.32,.68,.78)*pow(1-edge,4);
+                return half4(lit,v.tint.a*saturate(1-edge*edge)*smoothstep(0,.35,v.uv.y)*(1-smoothstep(.76,1,v.uv.y)));
             }
             ENDHLSL
         }
