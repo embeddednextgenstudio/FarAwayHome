@@ -240,7 +240,8 @@ namespace Unity.FPS.Gameplay
                 activeWeapon.SpreadMultiplier = (IsAiming ? .55f : 1f) * (1f + .35f * movement) * stance;
 
                 // handle shooting
-                bool fireDown = m_InputHandler.GetFireInputDown() || Time.time <= m_DrawFireBufferedUntil;
+                bool fireDown = m_InputHandler.GetFireInputDown() ||
+                    (Time.time <= m_DrawFireBufferedUntil && !FarAwayHome.Gameplay.InvasionTacticalCamera.BlocksFire);
                 m_DrawFireBufferedUntil = float.NegativeInfinity;
                 bool hasFired = activeWeapon.HandleShootInputs(
                     fireDown,
@@ -252,7 +253,7 @@ namespace Unity.FPS.Gameplay
                 {
                     LastFiredAt = Time.time;
                     m_Impulse=FarAwayHome.Gameplay.FAHArmoryPresentation.Impulse(activeWeapon.WeaponName);
-                    float kick=m_Impulse*(IsAiming ? .54f : 1f);
+                    float kick=m_Impulse*(IsAiming ? .54f : 1f)*FarAwayHome.Gameplay.FreeRoamSession.Modifier(0,this);
                     m_PlayerCharacterController.Impulse(-.22f*kick,Mathf.Sin(shotSequence*2.4f));
                     m_KickRoll=kick*(++shotSequence%2==0 ? .98f : -.68f);
                     m_RecoilPitch=Mathf.Min(7f,m_RecoilPitch+kick*(1.55f+Mathf.Min(1.2f,activeWeapon.RecoilForce*3)));

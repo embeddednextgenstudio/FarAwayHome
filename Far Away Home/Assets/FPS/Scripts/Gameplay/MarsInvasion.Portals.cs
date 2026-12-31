@@ -196,13 +196,16 @@ namespace FarAwayHome.Gameplay
         {
             point = null;
             label = null;
-            if (GatesRemaining > 0 && invasionBike && !enteredInvasionBike && !invasionBike.IsDriving)
+            bool nearGate = gates.Any(gate => !gate.Closed &&
+                (gate.Core.position - InvasionGroundPosition).sqrMagnitude <= 67f * 67f);
+            if (GatesRemaining > 0 && !nearGate && invasionBike && !enteredInvasionBike && !invasionBike.IsDriving)
             {
                 point = invasionBike.transform;
                 label = "Board the " + invasionBike.VehicleLabel + " with Maxime";
                 return true;
             }
-            if (trackedGate != null && !trackedGate.Closed)
+            if (trackedGate != null && !trackedGate.Closed && (!nearGate ||
+                (trackedGate.Core.position - InvasionGroundPosition).sqrMagnitude <= 67f * 67f))
             {
                 point = trackedGate.Core;
                 label = "Destroy the portal core · " + trackedGate.District;

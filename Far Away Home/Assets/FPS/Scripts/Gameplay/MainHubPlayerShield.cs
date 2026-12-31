@@ -192,18 +192,19 @@ namespace FarAwayHome.Gameplay
             if (m_ShieldShell.activeSelf == cinematic) m_ShieldShell.SetActive(!cinematic);
             if (cinematic) return;
 
-            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
             float remaining = Mathf.Clamp01((m_ActiveUntil - Time.time) / Mathf.Max(0.1f, ShieldDuration));
             float alpha = ShieldOpacity * (0.72f + pulse * 0.28f) * (0.65f + remaining * 0.35f);
             var camera = FarAwayHome.Gameplay.InvasionTacticalCamera.WorldView;
             bool chase = camera && transform == camera.transform.parent;
             m_ShieldRenderer.enabled = !chase;
             m_Scan.enabled = !chase;
+            m_Edge.enabled = !chase || !InvasionTacticalCamera.TuckedInCover;
             Color tint = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, alpha * .32f);
 
             if (m_EdgeMaterial)
             {
-                Color edge = new Color(ShieldColor.r * 1.5f, ShieldColor.g * 1.5f, ShieldColor.b * 1.5f, .7f + pulse * .3f);
+                Color edge = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, chase ? .42f : .65f + pulse * .15f);
                 if (m_EdgeMaterial.HasProperty("_BaseColor")) m_EdgeMaterial.SetColor("_BaseColor", edge);
                 if (m_EdgeMaterial.HasProperty("_Color")) m_EdgeMaterial.SetColor("_Color", edge);
                 float y = Mathf.Lerp(-.75f,.85f,Mathf.Repeat((Time.time-m_ActivatedAt)*.8f,1f));

@@ -86,6 +86,9 @@ namespace FarAwayHome.Gameplay
                 localLights.Clear();
                 foreach(var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
                     if(light && light.enabled && light.type==LightType.Point && light.range>=3 &&
+                        !light.name.Contains("flash") && light.name!="Muzzle light" &&
+                        light.name!="Skybreaker light" && light.name!="Kiln light" &&
+                        light.name!="Pod impact flare" && light.name!="Earth weapon charging" &&
                         (light.transform.position-target.position).sqrMagnitude<1600)
                         localLights.Add(light);
                 localLights.Sort((a,b)=>(a.transform.position-target.position).sqrMagnitude.CompareTo((b.transform.position-target.position).sqrMagnitude));
@@ -124,6 +127,8 @@ namespace FarAwayHome.Gameplay
                 card.transform.localScale=campfire?new Vector3(radius*.55f,radius*.8f,radius*.55f):Vector3.one*radius;
                 Color tint=Color.Lerp(light.color,Color.white,campfire?.55f:.12f);
                 tint.a=mistBlend[i]*amount*Mathf.Clamp01(light.intensity*.5f)*(campfire?Mathf.Lerp(.3f,.9f,rainAmount):.65f);
+                tint.a*=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(radius*.7f,radius*1.6f,
+                    Vector3.Distance(target.position,light.transform.position)));
                 lightMaterials[i].SetColor("_Tint",tint);
             }
         }

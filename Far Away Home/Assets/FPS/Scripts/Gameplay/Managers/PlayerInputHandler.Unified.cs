@@ -263,7 +263,7 @@ namespace Unity.FPS.Gameplay
             // An overridden binding can leave X outside the action map. Accept a tap
             // on an immediate interaction even if the mapped action is already held.
             bool mapped = Pressed(UnifiedControl.Interact);
-            bool xboxTap = !IsRebinding && Gamepad.current?.buttonWest.wasPressedThisFrame == true;
+            bool xboxTap = !IsRebinding && XboxInteract(UnifiedControl.Interact)?.wasPressedThisFrame == true;
             if (mapped || xboxTap)
             {
                 focusFrame = -1;

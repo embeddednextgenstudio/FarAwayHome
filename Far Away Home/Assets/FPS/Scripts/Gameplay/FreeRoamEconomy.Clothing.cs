@@ -141,7 +141,7 @@ namespace FarAwayHome.Gameplay
             RewardDefeat(health, rig && rig.isHuman);
         }
 
-        internal void RewardDefeat(Health enemy, bool hasClothing)
+        internal void RewardDefeat(Health enemy, bool hasClothing, int assaultSlot = -1)
         {
             if (!enemy || !enemy.LastDamageSource || !TryGetComponent<FreeRoamSession>(out var session) || !session.Player)
                 return;
@@ -149,6 +149,7 @@ namespace FarAwayHome.Gameplay
             if (source.TryGetComponent<WeaponController>(out var weapon) && weapon.Owner) source = weapon.Owner;
             if (source.GetComponentInParent<PlayerCharacterController>() != session.Player) return;
 
+            if (assaultSlot >= 0) session.RewardAssault(assaultSlot);
             int bounty = Mathf.Clamp(Mathf.RoundToInt(enemy.MaxHealth * .18f), 8, 35);
             Data.credits += bounty;
             RecoveredEnemyGoods.Drop(enemy, session.Player, hasClothing);

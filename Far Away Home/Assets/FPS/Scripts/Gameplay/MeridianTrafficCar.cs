@@ -165,7 +165,8 @@ namespace FarAwayHome.Gameplay
 
         void TryHoverBody()
         {
-            var prefab = InvasionTransportAsset.LoadTandem();
+            var craft = Resources.Load<GameObject>("WorldAdditions/helix-player-hovercraft");
+            var prefab = craft ? craft.GetComponent<FAHHoverbike>() : null;
             if (!prefab) return;
             var originals = GetComponentsInChildren<MeshRenderer>(true);
             var shell = InvasionTransportAsset.BuildTandemShell(prefab, transform, "Traffic tandem chassis");

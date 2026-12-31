@@ -7,6 +7,8 @@ namespace FarAwayHome.Gameplay
     internal sealed class InvasionGunfire : MonoBehaviour
     {
         internal PlayerWeaponsManager Player;
+        internal MarsInvasion Mission;
+        int lastInstantShotFrame = -1;
         internal AudioClip Report { get; private set; }
         WeaponController bound;
 
@@ -52,14 +54,20 @@ namespace FarAwayHome.Gameplay
         {
             if (!bound || !bound.WeaponMuzzle) return;
             var muzzle = bound.WeaponMuzzle;
+            if (lastInstantShotFrame != Time.frameCount && Mission)
+                Mission.ReportStreetGunfire(muzzle.position, muzzle.position);
             var visualMuzzle = InvasionTacticalCamera.VisualMuzzle(bound);
             if (!visualMuzzle) visualMuzzle = muzzle;
             float scale = bound.BulletsPerShot > 1 || bound.MaxAmmo == 1 ? 1.65f : bound.RecoilForce + .48f;
+            if (bound.WeaponName == "Lattice Carbine" || bound.WeaponName == "Kiln Shotgun" ||
+                bound.WeaponName.Contains("Skybreaker")) return;
             Flash(visualMuzzle.position, visualMuzzle.forward, scale);
         }
 
         void OnPlayerBulletImpact(ShotResult shot)
         {
+            lastInstantShotFrame = Time.frameCount;
+            if (Mission) Mission.ReportStreetGunfire(shot.Origin, shot.End);
             if (!shot.Collider || shot.Normal.sqrMagnitude < .01f ||
                 (shot.End - shot.Origin).sqrMagnitude < .2f) return;
             if (impactFrame != Time.frameCount)
@@ -82,7 +90,7 @@ namespace FarAwayHome.Gameplay
                 Emit(smoke, position + forward * .14f, forward * Random.Range(.75f,1.7f) + Random.insideUnitSphere * .45f
                     + Vector3.up * .45f, new Color(.43f,.39f,.35f,.34f), Random.Range(.07f,.13f) * scale, Random.Range(.18f,.33f));
             kickLight.transform.position = position + forward * .27f;
-            kickLight.intensity = scale * 3.2f;
+            kickLight.intensity = scale * 1.25f;
             kickLight.enabled = true;
             lightUntil = Time.time + .037f;
         }
@@ -103,6 +111,7 @@ namespace FarAwayHome.Gameplay
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (!shader) return false;
             particleMaterial = new Material(shader) { name = "Street gunfire particles", renderQueue = 3000 };
+            if (LatticeCarbineFx.MakeMaterials()) particleMaterial.mainTexture = LatticeCarbineFx.dot.mainTexture;
             particleMaterial.SetFloat("_Surface", 1f);
             particleMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
             particleMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);

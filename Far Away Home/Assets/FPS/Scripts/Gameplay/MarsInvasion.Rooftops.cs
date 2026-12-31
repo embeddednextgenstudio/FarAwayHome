@@ -48,6 +48,8 @@ namespace FarAwayHome.Gameplay
             rooftopStartedAt = Time.time;
             rooftopFlightFloor = raidCenter.y + 42f;
             foreach (Vector3 roof in rooftopPositions) rooftopFlightFloor = Mathf.Max(rooftopFlightFloor, roof.y + 31f);
+            foreach (Vector3 roof in rooftopPositions)
+                PlaceCover(roof + Vector3.back * 2.8f, true, true);
             rooftopBeacon = Marker("Rooftop assault objective", rooftopPositions[0]);
             rooftopBeacon.SetParent(cityAssaultRoot, true);
             var shader = Shader.Find("Universal Render Pipeline/Lit");

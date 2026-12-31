@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using Unity.FPS.Game;
 using UnityEngine;
 using Fx = FarAwayHome.Gameplay.LatticeCarbineFx;
@@ -11,58 +10,19 @@ namespace FarAwayHome.Gameplay
     public sealed class KilnShotgunFx : MonoBehaviour
     {
         static readonly Color Ember = new(1f, 0.45f, 0.06f), WhiteHot = new(1f, 0.9f, 0.65f);
-        static Material soft;
 
         WeaponController weapon;
         Light glow;
         float flash;
         readonly List<ShotResult> pellets = new();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
-        {
-            var host = new GameObject("Kiln FX installer");
-            DontDestroyOnLoad(host);
-            host.AddComponent<Installer>();
-        }
-
-        sealed class Installer : MonoBehaviour
-        {
-            float next;
-            void Update()
-            {
-                if (Time.unscaledTime < next || !Fx.MakeMaterials()) return;
-                next = Time.unscaledTime + 0.5f;
-                SoftenOldParticles();
-                foreach (var w in FindObjectsByType<WeaponController>())
-                    if (w.WeaponName == "Kiln Shotgun" && w.WeaponMuzzle && !w.GetComponent<KilnShotgunFx>())
-                        w.gameObject.AddComponent<KilnShotgunFx>();
-            }
-        }
-
-        static void SoftenOldParticles()
-        {
-            if (!soft)
-            {
-                soft = new Material(Fx.dot);
-                soft.SetColor("_Color", Color.white * 1.5f);
-                // Shot and impact sparks create their material only if this is still empty.
-                var field = typeof(FAHProceduralCombatFX).GetField("sparkMaterial", BindingFlags.NonPublic | BindingFlags.Static);
-                field?.SetValue(null, soft);
-            }
-            foreach (var particles in FindObjectsByType<ParticleSystemRenderer>())
-            {
-                var material = particles.sharedMaterial;
-                if (!material) continue;
-                if (particles.name == "Combat impact particles") particles.sharedMaterial = soft;
-                else if (material.name == "Street gunfire particles") material.mainTexture = Fx.dot.mainTexture;
-            }
-        }
-
         void Start()
         {
             weapon = GetComponent<WeaponController>();
-            glow = new GameObject("Kiln light").AddComponent<Light>();
+            if (!Fx.MakeMaterials()) { enabled = false; return; }
+            var inherited = weapon.WeaponMuzzle.Find("Kiln light");
+            glow = inherited ? inherited.GetComponent<Light>() : null;
+            if (!glow) glow = new GameObject("Kiln light").AddComponent<Light>();
             glow.transform.SetParent(weapon.WeaponMuzzle, false);
             glow.type = LightType.Point;
             glow.color = Ember;
@@ -74,6 +34,7 @@ namespace FarAwayHome.Gameplay
 
         void OnDestroy()
         {
+            if (glow) Destroy(glow.gameObject);
             if (!weapon) return;
             weapon.OnInstantShotResolved -= OnPellet;
             weapon.OnShootProcessed -= OnFired;
@@ -90,11 +51,12 @@ namespace FarAwayHome.Gameplay
         void OnFired()
         {
             flash = 1f;
-            var muzzle = weapon.WeaponMuzzle;
+            var muzzle = InvasionTacticalCamera.DisplayMuzzle(weapon);
+            glow.transform.position = muzzle.position;
             Vector3 origin = muzzle.position, forward = muzzle.forward;
             Fireball(origin + forward * 0.08f);
-            Shockwave(origin + forward * 0.25f, forward, 0.22f, 0.16f);
-            Shockwave(origin + forward * 0.6f, forward, 0.4f, 0.24f);
+            Shockwave(origin + forward * .25f, forward, .16f, .12f);
+            Shockwave(origin + forward * .6f, forward, .27f, .17f);
 
             if (pellets.Count > 0)
             {

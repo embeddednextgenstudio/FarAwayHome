@@ -26,6 +26,8 @@ namespace FarAwayHome.Gameplay
         ImportedFPSWorldGun world;
         public GameObject ImportedModel => model ? model : world ? world.ImportedModel : null;
         public string CurrentMotion => world ? world.CurrentMotion : current ? current.name : "None";
+        internal bool HasHands => model && model.activeInHierarchy && hands && hands.enabled;
+        SkinnedMeshRenderer hands;
 
         public void Initialize(ImportedFPSLibrary source, WeaponController target)
         {
@@ -36,8 +38,9 @@ namespace FarAwayHome.Gameplay
             foreach(var b in weapon.GetComponentsInChildren<MonoBehaviour>(true))
                 if(b && (b.GetType().Name=="FarAwayHomeRealHands" || b.GetType().Name=="FarAwayHomeWeaponVisor" ||
                     b.GetType().Name=="FAHOwnSciFiGunAnimation")) b.enabled=false;
-            foreach(var r in root.GetComponentsInChildren<Renderer>(true))
-                if(r.enabled) { hidden.Add(r); r.enabled=false; }
+            if (!weapon.UsesCleanPresentation)
+                foreach(var r in root.GetComponentsInChildren<Renderer>(true))
+                    if(r.enabled) { hidden.Add(r); r.enabled=false; }
             if(!playerWeapon)
             {
                 world=gameObject.AddComponent<ImportedFPSWorldGun>();
@@ -58,13 +61,28 @@ namespace FarAwayHome.Gameplay
                 if(t.name=="LeftHand")left=t;
                 if(t.name=="Mag2")foreach(var r in t.GetComponentsInChildren<Renderer>())r.enabled=playerWeapon;
             }
+            if (weapon.UsesCleanPresentation)
+            {
+                hands = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (!hands || !main || !left || !right || !hands.sharedMesh || !source.Idle)
+                {
+                    Destroy(model);
+                    model = null;
+                    return;
+                }
+                foreach (var part in model.GetComponentsInChildren<MeshRenderer>(true)) part.enabled = false;
+                hands.updateWhenOffscreen = true;
+                hands.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                hands.receiveShadows = false;
+                model.transform.localPosition = -main.localPosition;
+            }
             if(!playerWeapon) foreach(var r in model.GetComponentsInChildren<SkinnedMeshRenderer>())r.enabled=false;
             animator=model.GetComponent<Animator>();
             if(!animator)animator=model.AddComponent<Animator>();
             animator.applyRootMotion=false;animator.fireEvents=false;
             animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
             // Keep existing muzzle object and projectile logic; move it to the new barrel tip.
-            if(main && weapon.WeaponMuzzle)
+            if(!weapon.UsesCleanPresentation && main && weapon.WeaponMuzzle)
             {
                 if (FAHArmoryPresentation.TryBuild(main, weapon.WeaponName, out var aperture))
                 {
@@ -108,6 +126,11 @@ namespace FarAwayHome.Gameplay
         }
         void LateUpdate()
         {
+            if (weapon && weapon.UsesCleanPresentation && model && main && root.gameObject.activeInHierarchy)
+            {
+                // Keep the animated grip on the authored receiver without moving the gameplay muzzle.
+                model.transform.position += root.position - main.position;
+            }
             // Prototype scripts can spawn their hands in Start after this installer runs.
             foreach(var r in hidden)if(r)r.enabled=false;
         }

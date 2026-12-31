@@ -10,7 +10,8 @@ namespace FarAwayHome.Gameplay
         // These windows annotate the existing mission timeline. They never advance it.
         static readonly (string Id, Phase Stage, float Start, float Duration, string Title)[] Storyboard =
         {
-            ("INV-01", Phase.Cutscene, NewYorkSeconds, 2.8f, "THE LAST BLUE SKY"),
+            ("INV-01", Phase.Cutscene, 0f, 2.8f, "MARS ORBIT"),
+            ("INV-01B", Phase.Cutscene, HighwayAt, 2.5f, "MERIDIONAL EXPRESSWAY"),
             ("INV-02", Phase.Cutscene, OpeningStreetAt, 2.2f, "THE CITY BELOW"),
             ("INV-03", Phase.Cutscene, OpeningStreetAt + 2.35f, 2f, "FIRST IMPACT"),
             ("INV-04", Phase.Cutscene, OpeningStreetAt + 4.5f, 2.3f, "THE HUMAN THREAT"),

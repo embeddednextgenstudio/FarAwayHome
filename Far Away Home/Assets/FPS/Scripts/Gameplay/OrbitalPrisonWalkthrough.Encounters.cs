@@ -1832,6 +1832,8 @@ namespace FarAwayHome.Gameplay
 
             if (campaignSession)
             {
+                if (!replayingCheckpoint && !FreeRoamSession.MissionTwoComplete)
+                    campaignSession.Reward(Milestone.Rescue);
                 FreeRoamSession.Progress.vossBriefed = true;
                 input.RegisterContextInteraction(helm, helm, "Dock at Meridian Spaceport", 2.4f, 66,
                     () => carrierBriefed && !scanning && !landingAtVoss, campaignSession.ReturnFromPrisonCarrier, requiresFocus: false, useOnPress: true);
@@ -1938,6 +1940,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal static bool AwayFromMars => CampaignPrison && !CampaignPrison.landingAtVoss;
         internal bool CanLandAtVoss => carrierBriefed && !landingAtVoss && !scanning;
 
         internal IEnumerator PlayVossLanding(Vector3 pad, Scene mars)

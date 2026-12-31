@@ -46,8 +46,7 @@ namespace FarAwayHome.Gameplay
         readonly List<Canvas> hiddenFlightHUD=new();
         void BeginFlight(Phase phase)
         {
-            district = new GameObject("Mission 03 · Lunar approach and flight").transform;
-            district.SetParent(transform, false);
+            BeginSegment("Mission 03 · Lunar approach and flight");
             district.position = FlightOrigin;
             StartCockpitAudio();
             steel = MakeMaterial("Fighter steel", new Color(.30f,.39f,.48f));
@@ -840,6 +839,7 @@ namespace FarAwayHome.Gameplay
             {
                 flightLanding = false;
                 bool lunar = checkpoint.phase == Phase.Landing;
+                if (lunar && !FreeRoamSession.MissionThreeComplete) session.Reward(Milestone.Landing);
                 Enter(lunar ? Phase.Surface : Phase.Debrief);
                 if (lunar && !checkpoint.spaceportCleared) StartScene(SceneShot.Lobby);
                 return;

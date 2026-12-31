@@ -122,18 +122,14 @@ namespace FarAwayHome.Gameplay
         Vector3 enemyVelocity;
         float hitFlashUntil;
 
-        void ApplyEditorMarsSky()
+        void ApplyMarsSky()
         {
-#if UNITY_EDITOR
-            const string path = "Assets/ThirdParty/WorldAdditions/Editor/NonCommercialReferences/perseverance-mars-panorama/Perseverance Editor Sky.mat";
-            var mars = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mars && cinema)
-            {
-                sceneSky = cinema.gameObject.AddComponent<Skybox>();
-                sceneSky.material = mars;
-                cinema.clearFlags = CameraClearFlags.Skybox;
-            }
-#endif
+            // Let the surface camera use the live weather sky in both Editor and builds.
+            if (cinema) cinema.clearFlags = CameraClearFlags.Skybox;
+            if (player && player.PlayerCamera && player.PlayerCamera.TryGetComponent<Skybox>(out var overrideSky) &&
+                (!overrideSky.material || !overrideSky.material.shader.isSupported ||
+                overrideSky.material.shader.name == "Hidden/InternalErrorShader"))
+                overrideSky.enabled = false;
         }
 
         void ApplySpaceSky()
@@ -155,7 +151,7 @@ namespace FarAwayHome.Gameplay
             if (cinema) cinema.nearClipPlane = streetNear;
             if (!sceneSky) return;
             sceneSky.material = previousSky;
-            sceneSky.enabled = previousSky != null;
+            sceneSky.enabled = previousSky && previousSky.shader.isSupported;
         }
 
         void FitInterceptorView()

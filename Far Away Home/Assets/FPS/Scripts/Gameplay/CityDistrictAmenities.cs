@@ -224,7 +224,7 @@ namespace FarAwayHome.Gameplay
             markets.Add(market);
         }
 
-        static void Label(Transform parent,string text,Vector3 position,float size)
+        internal static void Label(Transform parent,string text,Vector3 position,float size)
         {
             var mesh=new GameObject(text).AddComponent<TextMeshPro>();
             mesh.transform.SetParent(parent,false);

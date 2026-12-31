@@ -476,9 +476,9 @@ namespace FarAwayHome.Gameplay
             PlayEnemySound(commanderDeath, at, 1.2f, .57f, surfaceRange: phase == Phase.CarrierDeck ? 0f : 110f);
             var flare = new GameObject("Pod impact flare").AddComponent<Light>();
             flare.transform.position = at + Vector3.up;
-            flare.range = 16;
+            flare.range = storyboardPresentation ? 16f : 10f;
             flare.color = new Color(1f, .23f, .045f);
-            flare.intensity = 13f;
+            flare.intensity = storyboardPresentation ? 13f : 4f;
             Destroy(flare.gameObject, .16f);
             if (storyboardPresentation)
             {

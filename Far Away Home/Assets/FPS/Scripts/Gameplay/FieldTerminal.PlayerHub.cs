@@ -8,12 +8,12 @@ namespace FarAwayHome.Gameplay
     public sealed partial class FieldTerminal
     {
         static readonly string[] HubItems={"Weapon Shop", "Wardrobe", "Map & missions", "Messages", "Trails",
-            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress", "Music", "Browser", "Posters"};
+            "Gadgets", "Companion", "Planets", "Controls", "Options", "Photo Mode", "Companion designer", "Save & Load", "Call Fighter Jet", "Project Genesis", "Time of day", "Equipment", "Progress", "Music", "Browser", "Posters", "Expedition"};
         internal bool PrisonPreviewMenu { get; set; }
         static readonly int[] PrisonHubItems = { 2, 8, 9, 10, 16, 17, 18, 20 };
         bool UsesPrisonMusic => PrisonPreviewMenu ||
             (OrbitalPrisonWalkthrough.CampaignTransportActive && !OrbitalPrisonWalkthrough.CampaignPrison.OnRescueCarrier);
-        static readonly int[] MoonHubItems = { 8, 9, 10, 12, 16, 17, 18 };
+        static readonly int[] MoonHubItems = { 8, 9, 10, 12, 16, 17, 18, 21 };
         int HubItemCount => PrisonPreviewMenu ? PrisonHubItems.Length : MoonMission.AwayFromMars ? MoonHubItems.Length : HubItems.Length;
         int HubItemIndex(int index) => PrisonPreviewMenu ? PrisonHubItems[index] : MoonMission.AwayFromMars ? MoonHubItems[index] : index;
         string HubLabel(int index) => HubItems[HubItemIndex(index)] == "Music"
@@ -61,6 +61,7 @@ namespace FarAwayHome.Gameplay
                 SetPage(page==Page.Hub?Page.Closed:Page.Hub);
                 return true;
             }
+            if (page == Page.Expedition) return HandleExpedition(key,pad);
             if(page is not (Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Posters)) return false;
             if(key?.escapeKey.wasPressedThisFrame==true || pad?.buttonEast.wasPressedThisFrame==true)
             {
@@ -165,6 +166,7 @@ namespace FarAwayHome.Gameplay
             }
             switch(index - 1)
             {
+                case 20: OpenExpedition(); break;
                 case 19: OpenPosters(); break;
                 case 18: OpenCommerceBrowser(); break;
                 case 0: wardrobeSelection = 0; wardrobeNotice = null; SetPage(Page.Wardrobe); break;

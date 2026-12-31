@@ -105,6 +105,7 @@ namespace FarAwayHome.Gameplay
 
         internal void FinishOrbitalPrison()
         {
+            if (!Progress.prison) Reward(Milestone.Prison);
             Progress.prison = true;
             Notify("Mission 02 complete · Speak to Dr. Voss to begin Ghosts of the Moon.");
             SaveNow();

@@ -11,7 +11,9 @@ namespace FarAwayHome.Gameplay
     {
         internal event System.Action WeaponFired;
         internal bool WeaponVisible => !riding && respawnAt <= 0f;
-        internal Vector3 WeaponDirection => spotted && player ? (player.PlayerCamera.transform.position - (transform.position + Vector3.up * 1.31f)).normalized : transform.forward;
+        internal Vector3 WeaponDirection => assaultTarget && assaultTarget.CurrentHealth > 0f
+            ? (assaultTarget.transform.position + Vector3.up * 1.2f - (transform.position + Vector3.up * 1.31f)).normalized
+            : spotted && player ? (player.PlayerCamera.transform.position - (transform.position + Vector3.up * 1.31f)).normalized : transform.forward;
         static readonly (Vector3 start, Vector3 end)[] Patrols =
         {
             (new(-99f, -12.08f, -131.17f), new(-92f, -12.08f, -131.17f)),
@@ -29,7 +31,7 @@ namespace FarAwayHome.Gameplay
         readonly Dictionary<Material, Material> armor = new();
         FreeRoamSession session;
         PlayerCharacterController player;
-        Health playerHealth, health;
+        Health playerHealth, health, assaultTarget;
         NavMeshAgent agent;
         PenalColonyActor motion;
         Animator animator;
@@ -204,11 +206,24 @@ namespace FarAwayHome.Gameplay
                 return;
             }
 
+            bool assault = police && MarsInvasion.StreetBattleAt(transform.position);
+            assaultTarget = assault ? MarsInvasion.AssaultThreat(transform, 32f) : null;
+            if (assaultTarget)
+            {
+                if (agent.isOnNavMesh) agent.isStopped = true;
+                motion.Hold();
+                spotted = false;
+                Vector3 heading = Vector3.ProjectOnPlane(assaultTarget.transform.position - transform.position, Vector3.up);
+                if (heading.sqrMagnitude > .01f)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading), 36f);
+                if (now >= nextShot && Vector3.Dot(transform.forward, heading.normalized) > .94f)
+                    Fire(now, assaultTarget);
+                return;
+            }
             if (!agent.isOnNavMesh) return;
             Vector3 eye = transform.position + Vector3.up * 1.52f;
             Vector3 target = stolen ? stolen.position + Vector3.up * 1.22f : player.PlayerCamera.transform.position;
             Vector3 toward = target - eye;
-            bool assault = police && MarsInvasion.StreetBattleAt(transform.position);
             bool tracking = !assault && now < lastSeen;
             bool hostile = !police || (!assault && now < retaliateUntil);
             if(police && voice)
@@ -240,7 +255,7 @@ namespace FarAwayHome.Gameplay
                     session.Notify(police ? "Police returning fire · Break line of sight" : "Spotted by a guard · Break line of sight");
                 }
                 lastSeen = now + 2f;
-                if (now >= nextShot) Fire(now);
+                if (now >= nextShot) Fire(now, playerHealth);
                 return;
             }
 
@@ -306,14 +321,14 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        void Fire(float now)
+        void Fire(float now, Health target)
         {
             if(police && voice)voice.TrySpeak(PoliceVoiceContext.Engage);
             nextShot = now + .76f;
             WeaponFired?.Invoke();
             flash.enabled = true;
             if (shot) speaker.PlayOneShot(shot, .62f);
-            playerHealth.TakeDamage(8f, gameObject);
+            target.TakeDamage(8f, gameObject);
         }
 
         internal bool TryBoard(VehicleSeatPose seat, MountedVehicleCrew crew)
@@ -351,6 +366,7 @@ namespace FarAwayHome.Gameplay
 
         void Defeated()
         {
+            assaultTarget = null;
             if(voice)voice.enabled=false;
             respawnAt = Time.time + 60f;
             motion.enabled = false;

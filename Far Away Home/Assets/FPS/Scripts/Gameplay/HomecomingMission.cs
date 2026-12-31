@@ -191,6 +191,12 @@ namespace FarAwayHome.Gameplay
             CurrentStage = stage;
             if (stage == Stage.Complete && GrantRewardsOnCompletion && !RewardsUnlocked)
             {
+                var owner = FreeRoamSession.ActiveSession;
+                if (owner)
+                {
+                    if (meridianRecovery) owner.Reward(Milestone.Recorder);
+                    owner.Reward(Milestone.Invasion);
+                }
                 FreeRoamSession.Progress.invasion = true;
                 FreeRoamSession.PersistCampaign();
                 Debug.Log("[Homecoming] Hydroponic Seed Vault and Earth-return research unlocked.", this);

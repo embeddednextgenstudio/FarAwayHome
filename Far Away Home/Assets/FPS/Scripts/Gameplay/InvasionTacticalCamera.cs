@@ -53,6 +53,9 @@ namespace FarAwayHome.Gameplay
         internal static Transform VisualMuzzle(WeaponController equipped) =>
             active && active.shownWeapon == equipped && active.heldGun && active.heldGun.gameObject.activeInHierarchy
                 ? active.heldMuzzle : null;
+        internal static Transform DisplayMuzzle(WeaponController equipped) =>
+            VisualMuzzle(equipped) ?? equipped.WeaponMuzzle;
+        internal static bool TuckedInCover => active && active.InCover && !active.CanFireFromCover;
 
         internal bool OwnsAvatar(Transform visual) => avatar && visual.IsChildOf(avatar.transform);
         internal static InvasionTacticalCamera Install(PlayerCharacterController actor)
@@ -282,6 +285,7 @@ namespace FarAwayHome.Gameplay
                 foreach (var listener in model.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
                 foreach (var camera in model.GetComponentsInChildren<Camera>(true)) camera.enabled = false;
                 FAHPlayerSpacesuit.Attach(display, player);
+                MaximusLook.Attach(display);
                 display.GetComponent<FAHPlayerSpacesuit>().HideLifeSupport = true;
                 avatar = display;
             }
@@ -355,11 +359,11 @@ namespace FarAwayHome.Gameplay
             var bodyRight = avatar.transform.right;
             if (Mathf.Abs(orbitYaw) > .1f && !input.GetAimInputHeld())
                 facing = (avatar.transform.forward - avatar.transform.up * .18f).normalized;
-            bool tucked = InCover && !input.GetAimInputHeld();
-            if (tucked) facing = (avatar.transform.forward - Vector3.up * .74f - bodyRight * .36f).normalized;
+            bool tucked = InCover && !CanFireFromCover;
+            if (tucked) facing = (avatar.transform.forward - Vector3.up * .42f - bodyRight * .75f).normalized;
             var rotation = Quaternion.LookRotation(facing, avatar.transform.up);
             var gripPoint = rightArm.Upper.Bone.position + facing * (tucked ? .25f : .37f) -
-                avatar.transform.up * .19f - bodyRight * .05f;
+                avatar.transform.up * (tucked ? .12f : .19f) - bodyRight * .05f;
             rightArm.Reach(gripPoint, bodyRight - avatar.transform.up, true);
             heldGun.SetPositionAndRotation(rightArm.End.Bone.position - rotation * FAHArmoryPresentation.HandGrip, rotation);
             leftArm?.Reach(heldGun.TransformPoint(0f, -.085f, .13f), -bodyRight - avatar.transform.up, true);
@@ -373,26 +377,36 @@ namespace FarAwayHome.Gameplay
             Vector3 facing = eyes.transform.forward;
             Vector3 forward = Vector3.ProjectOnPlane(facing, Vector3.up);
             forward = forward.sqrMagnitude > .01f ? forward.normalized : player.transform.forward;
-            bool aiming = weapons && weapons.IsAiming;
+            bool aiming = weapons && weapons.IsAiming && (!InCover || CanFireFromCover);
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float side = Mathf.Lerp(aiming ? .55f : .65f, 0f, Mathf.InverseLerp(15f, 75f, Mathf.Abs(orbitYaw)));
-            focus += Vector3.up * (InCover ? (player.IsCrouching ? 0f : .25f) : .5f);
+            focus += Vector3.up * (InCover ? (player.IsCrouching ? .05f : .25f) : .5f);
             // Shoulder first, then the boom, so a side wall only narrows the offset.
             Vector3 pivot = focus + FitCameraOffset(focus, right * (side * shoulderSide + .001f));
             // Orbit around the pivot with the look pitch, limited to stay off the floor.
             float pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(facing.y, -1f, 1f)) * Mathf.Rad2Deg, -30f, 65f);
             Vector3 back = Quaternion.AngleAxis(pitch, right) * -forward;
             Vector3 offset = FitCameraOffset(pivot, back * (aiming ? 1.6f : 2.6f));
+            if (offset.magnitude < .85f)
+            {
+                var otherPivot = focus + FitCameraOffset(focus, right * (-side * shoulderSide + .001f));
+                var otherOffset = FitCameraOffset(otherPivot, back * (aiming ? 1.6f : 2.6f));
+                if (otherOffset.sqrMagnitude > offset.sqrMagnitude)
+                {
+                    pivot = otherPivot;
+                    offset = otherOffset;
+                }
+            }
 
             // Pull in instantly when blocked; ease outward once the corridor is clear.
             float safeDistance = offset.magnitude;
-            if (safeDistance < .78f)
+            if (safeDistance < .64f)
             {
                 // A wall has closed the boom. Use the eye camera until there is room again.
                 ReleaseCamera();
                 avatar.SetActive(false);
                 if (jetpack) jetpack.ShowThirdPersonPack(null, null);
-                nextViewAttempt = Time.unscaledTime + .2f;
+                nextViewAttempt = Time.unscaledTime + .45f;
                 return;
             }
             currentBoomDistance = currentBoomDistance <= 0f ? safeDistance :
@@ -416,7 +430,7 @@ namespace FarAwayHome.Gameplay
                 if (hit.collider && !hit.transform.IsChildOf(player.transform) && !OwnsAvatar(hit.transform))
                     range = Mathf.Min(range, hit.distance);
             }
-            Vector3 aim = eyes.transform.position + facing * Mathf.Max(6f, range);
+            Vector3 aim = eyes.transform.position + facing * Mathf.Max(1.6f, range);
             Vector3 direction = aim - at;
             if (direction.sqrMagnitude < .01f) direction = facing;
             chase.transform.SetPositionAndRotation(at, Quaternion.LookRotation(direction, Vector3.up));
@@ -431,7 +445,8 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < count; i++)
             {
                 var hit = shoulderHits[i];
-                if (!hit.collider || hit.transform.IsChildOf(player.transform) || OwnsAvatar(hit.transform)) continue;
+                if (!hit.collider || hit.transform.IsChildOf(player.transform) || OwnsAvatar(hit.transform) ||
+                    hit.collider.GetComponentInParent<Health>()) continue;
                 distance = Mathf.Min(distance, Mathf.Max(.16f, hit.distance - .13f));
             }
             return direction * distance;
@@ -451,7 +466,7 @@ namespace FarAwayHome.Gameplay
             dodgeStart = -10f;
             if (slideToCover && restoreStanding && player && capsule && capsule.enabled) player.SetCoverCrouch(false);
             slideToCover = false;
-            leanAmount = 0f;
+            coverStance = coverLean = 0f;
             if (jetpack) jetpack.ShowThirdPersonPack(null, null);
             LeaveCover();
             if (partnerModel && (!player || player.IsDead || !partner ||

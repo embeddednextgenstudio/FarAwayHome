@@ -178,22 +178,24 @@ namespace FarAwayHome.Gameplay
         void OnResolved(ShotResult shot)
         {
             instant = true;
-            Rocket(null, weapon.WeaponMuzzle.position, shot.End);
+            Rocket(null, InvasionTacticalCamera.DisplayMuzzle(weapon).position, shot.End);
         }
 
         void OnFired()
         {
-            var muzzle = weapon.WeaponMuzzle;
+            var muzzle = InvasionTacticalCamera.DisplayMuzzle(weapon);
             Vector3 origin = muzzle.position, forward = muzzle.forward;
             Flash(origin + forward * 0.1f, 0.45f, 0.1f, WhiteHot, Plasma);
-            Flash(origin - forward * 1.1f, 0.8f, 0.2f, Fire, Fire); // backblast
+            if (InvasionTacticalCamera.VisualMuzzle(weapon))
+                Flash(origin - forward * .76f, .35f, .12f, Fire, Fire);
             for (int i = 0; i < 3; i++)
                 Ring(origin + forward * (0.35f + i * 0.45f), forward, 0.3f + i * 0.2f, 0.2f + i * 0.07f, Plasma);
-            Glow(origin, Plasma, 10f, 4f, 0.25f);
+            Glow(origin, Plasma, 5f, 1.4f, .15f);
 
             if (!instant)
                 foreach (var projectile in FindObjectsByType<ProjectileBase>())
-                    if (!tracked.Contains(projectile) && (projectile.transform.position - origin).sqrMagnitude < 4f)
+                    if (projectile.Owner == weapon.Owner && !tracked.Contains(projectile) &&
+                        (projectile.transform.position - weapon.WeaponMuzzle.position).sqrMagnitude < 4f)
                     {
                         tracked.Add(projectile);
                         Rocket(projectile, origin, origin + forward * 200f);

@@ -20,25 +20,20 @@ namespace FarAwayHome.Gameplay
         int layer;
         bool resolved;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Install()
         {
-            var host = new GameObject("Lattice Carbine FX installer");
-            DontDestroyOnLoad(host);
-            host.AddComponent<Installer>();
+            WeaponController.Activated -= Attach;
+            WeaponController.Activated += Attach;
         }
 
-        sealed class Installer : MonoBehaviour
+        static void Attach(WeaponController weapon)
         {
-            float next;
-            void Update()
-            {
-                if (Time.unscaledTime < next) return;
-                next = Time.unscaledTime + 1f;
-                foreach (var w in FindObjectsByType<WeaponController>())
-                    if (w.WeaponName == "Lattice Carbine" && w.WeaponMuzzle && !w.GetComponent<LatticeCarbineFx>())
-                        w.gameObject.AddComponent<LatticeCarbineFx>();
-            }
+            if (!weapon.WeaponMuzzle) return;
+            if (weapon.WeaponName == "Lattice Carbine" && !weapon.TryGetComponent<LatticeCarbineFx>(out _))
+                weapon.gameObject.AddComponent<LatticeCarbineFx>();
+            if (weapon.WeaponName == "Kiln Shotgun" && !weapon.TryGetComponent<KilnShotgunFx>(out _))
+                weapon.gameObject.AddComponent<KilnShotgunFx>();
         }
 
         // A short-lived effect: calls step with 0..1, then removes itself.
@@ -62,6 +57,9 @@ namespace FarAwayHome.Gameplay
             var renderer = weapon.WeaponRoot ? weapon.WeaponRoot.GetComponentInChildren<Renderer>(true) : null;
             layer = renderer ? renderer.gameObject.layer : weapon.WeaponMuzzle.gameObject.layer;
 
+            // A live weapon clone inherits the emitter hierarchy but not private references.
+            var inherited = weapon.WeaponMuzzle.Find("Lattice emitter");
+            if (inherited) { inherited.gameObject.SetActive(false); Destroy(inherited.gameObject); }
             anchor = new GameObject("Lattice emitter").transform;
             anchor.SetParent(weapon.WeaponMuzzle, false);
             Vector3 s = weapon.WeaponMuzzle.lossyScale;
@@ -159,12 +157,11 @@ namespace FarAwayHome.Gameplay
 
         Transform Ring(string name, float z, float radius, out LineRenderer l)
         {
-            // An open hexagon, so the spin is easy to see.
-            l = Line(name, anchor, layer, 0.008f, 6);
+            l = Line(name, anchor, layer, .004f, 24);
             l.useWorldSpace = false;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < l.positionCount; i++)
             {
-                float a = i * Mathf.PI / 3f;
+                float a = i * Mathf.PI * 1.8f / (l.positionCount - 1);
                 l.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0));
             }
             l.transform.localPosition = new Vector3(0, 0, z);
@@ -187,13 +184,16 @@ namespace FarAwayHome.Gameplay
             Colour(lineA, colour);
             Colour(lineB, colour);
 
-            var view = Camera.main;
+            var view = InvasionTacticalCamera.WorldView ?? Camera.main;
             if (view) core.rotation = view.transform.rotation;
-            core.localScale = Vector3.one * (0.05f + heat * 0.04f + flash * 0.22f);
+            core.localScale = Vector3.one * (.035f + heat * .025f + flash * .13f);
             Tint(core, Color.Lerp(colour, Color.white, flash));
             glow.color = colour;
+            var muzzle = InvasionTacticalCamera.VisualMuzzle(weapon);
+            lineA.enabled = lineB.enabled = coreRenderer.enabled = !muzzle;
             glow.enabled = flash > .01f;
-            glow.intensity = flash * flash * 1.65f;
+            glow.transform.position = muzzle ? muzzle.position : weapon.WeaponMuzzle.position;
+            glow.intensity = flash * flash * .9f;
         }
 
         void OnFired()
@@ -204,7 +204,7 @@ namespace FarAwayHome.Gameplay
             // Projectile shots report no hit result, so look ahead for the beam's end.
             if (!resolved)
             {
-                var muzzle = weapon.WeaponMuzzle;
+                var muzzle = InvasionTacticalCamera.DisplayMuzzle(weapon);
                 bool hit = Physics.Raycast(muzzle.position, muzzle.forward, out var info, 250f, ~0, QueryTriggerInteraction.Ignore);
                 Beam(muzzle.position, hit ? info.point : muzzle.position + muzzle.forward * 80f);
                 if (hit) Impact(info.point, info.normal);
@@ -215,7 +215,7 @@ namespace FarAwayHome.Gameplay
         void OnResolved(ShotResult shot)
         {
             resolved = true;
-            Beam(weapon.WeaponMuzzle.position, shot.End);
+            Beam(InvasionTacticalCamera.DisplayMuzzle(weapon).position, shot.End);
             if (!shot.Collider) return;
             Vector3 normal = shot.Normal.sqrMagnitude > .1f ? shot.Normal : (shot.Origin - shot.End).normalized;
             Impact(shot.End, normal);
@@ -223,13 +223,13 @@ namespace FarAwayHome.Gameplay
 
         void Beam(Vector3 from, Vector3 to)
         {
-            var wide = Line("Lattice beam", null, 0, 0.11f, 2);
-            var thin = Line("Core", wide.transform, 0, 0.025f, 2);
+            var wide = Line("Lattice beam", null, 0, .055f, 2);
+            var thin = Line("Core", wide.transform, 0, .012f, 2);
             wide.SetPosition(0, from); wide.SetPosition(1, to);
             thin.SetPosition(0, from); thin.SetPosition(1, to);
             var burst = wide.gameObject.AddComponent<Burst>();
             burst.life = .075f;
-            var muzzle = weapon.WeaponMuzzle;
+            var muzzle = InvasionTacticalCamera.DisplayMuzzle(weapon);
             burst.step = t =>
             {
                 if (!muzzle || !muzzle.gameObject.activeInHierarchy ||
@@ -242,7 +242,7 @@ namespace FarAwayHome.Gameplay
                 thin.SetPosition(0, muzzle.position);
                 Colour(wide, new Color(Cool.r, Cool.g, Cool.b, 0.7f * (1 - t)));
                 Colour(thin, new Color(0.85f, 1f, 1f, 1 - t));
-                wide.widthMultiplier = 0.11f * (1 - t);
+                wide.widthMultiplier = .055f * (1 - t);
             };
             burst.step(0f);
         }

@@ -40,7 +40,7 @@ namespace Unity.FPS.UI
         [Tooltip("Max alpha of the heal flash")]
         public float HealFlashMaxAlpha = 1f;
 
-        bool m_FlashActive;
+        bool m_FlashActive, m_DamageFlash;
         float m_LastTimeFlashStarted = Mathf.NegativeInfinity;
         Health m_PlayerHealth;
         GameFlowManager m_GameFlowManager;
@@ -76,7 +76,7 @@ namespace Unity.FPS.UI
                     VignetteCanvasGroup.alpha = vignetteAlpha;
                 else
                     VignetteCanvasGroup.alpha =
-                        ((Mathf.Sin(Time.time * PulsatingVignetteFrequency) / 2) + 0.5f) * vignetteAlpha;
+                        (.72f + .18f * Mathf.Sin(Time.time * PulsatingVignetteFrequency)) * vignetteAlpha;
             }
             else
             {
@@ -90,7 +90,8 @@ namespace Unity.FPS.UI
 
                 if (normalizedTimeSinceDamage < 1f)
                 {
-                    float flashAmount = DamageFlashMaxAlpha * (1f - normalizedTimeSinceDamage);
+                    float peak = m_DamageFlash ? Mathf.Min(.28f, DamageFlashMaxAlpha) : DamageFlashMaxAlpha;
+                    float flashAmount = peak * (1f - normalizedTimeSinceDamage);
                     FlashCanvasGroup.alpha = flashAmount;
                 }
                 else
@@ -111,12 +112,14 @@ namespace Unity.FPS.UI
 
         void OnTakeDamage(float dmg, GameObject damageSource)
         {
+            m_DamageFlash = true;
             ResetFlash();
             FlashImage.color = DamageFlashColor;
         }
 
         void OnHealed(float amount)
         {
+            m_DamageFlash = false;
             ResetFlash();
             FlashImage.color = HealFlashColor;
         }

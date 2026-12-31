@@ -739,8 +739,7 @@ namespace FarAwayHome.Gameplay
 
         void BuildDistrict(Phase phase)
         {
-            district = new GameObject("Mission 03 · Lunar district · " + phase).transform;
-            district.SetParent(transform, false);
+            BeginSegment("Mission 03 · Lunar district · " + phase);
             district.position = LunarOrigin;
             steel = MakeMaterial("Pressure hull", new Color(.26f,.31f,.36f));
             dark = MakeMaterial("Graphite structure", new Color(.10f,.13f,.16f));
@@ -1841,7 +1840,7 @@ namespace FarAwayHome.Gameplay
                 naomiAppearance=null;
                 armed=false;
             }
-            if (district) { district.gameObject.SetActive(false); Destroy(district.gameObject); }
+            ReleaseSegment();
             foreach (var material in materials) if (material) Destroy(material);
             materials.Clear();
             convertedMaterials.Clear();

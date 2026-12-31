@@ -264,8 +264,7 @@ namespace FarAwayHome.Gameplay
 
         (Transform gate, Transform panel) BuildSurfaceGeometry(bool departure)
         {
-            district = new GameObject("Mission 03 · Lunar surface · " + (departure ? "launch pad" : "landing pad")).transform;
-            district.SetParent(transform, false);
+            BeginSegment("Mission 03 · Lunar surface · " + (departure ? "launch pad" : "landing pad"));
             district.position = LunarOrigin;
             steel = MakeMaterial("Pad steel", new Color(.30f, .33f, .37f));
             dark = MakeMaterial("Colony hull", new Color(.15f, .17f, .20f));
@@ -455,6 +454,11 @@ namespace FarAwayHome.Gameplay
             });
             SetInteraction(action,() =>
             {
+                if (!FreeRoamSession.MissionThreeComplete)
+                {
+                    if (phase == Phase.Survey) session.Reward(Milestone.Evidence);
+                    if (phase == Phase.Evacuation) session.Reward(Milestone.Evacuation);
+                }
                 if (phase==Phase.Survey) checkpoint.ledgerReceived=true;
                 if (phase==Phase.Evacuation) Enter(Phase.Escape);
                 else StartRaidLeg(phase==Phase.Survey ? Phase.Uplink : phase==Phase.Uplink ? Phase.Power : Phase.Evacuation);

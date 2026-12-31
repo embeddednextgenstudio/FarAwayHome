@@ -18,11 +18,14 @@ namespace FarAwayHome.Gameplay
         internal bool Dodging => active == this && Time.time - dodgeStart < DodgeDuration;
         bool sliding, slideToCover;
         bool restoreStanding;
-        float leanAmount;
+        float coverStance, coverLean;
+        Vector3 peekHome, peekGoal;
+        bool peekingCorner, returningToCover;
         internal float OrbitYaw => orbitYaw;
         float switchUntil;
         string switchNotice;
         static InvasionTacticalCamera swapped;
+        internal static bool PartnerDrivingPlayer => swapped && swapped.ControllingPartner;
         internal bool ControllingPartner => partnerModel;
         internal static bool IsControlledPartner(Component subject) => swapped && swapped.partner && subject &&
             subject.transform.IsChildOf(swapped.partner.transform);
@@ -43,7 +46,10 @@ namespace FarAwayHome.Gameplay
         internal bool InCover => cover;
         internal bool ConsumedJump => jumpFrame == Time.frameCount;
         internal static bool QuickSelect => active && active.thirdPerson && active.CanUseView();
-        internal static bool BlocksFire => active && active.InCover && !active.input.GetAimInputHeld();
+        internal static bool BlocksFire => active && active.InCover && !active.CanFireFromCover;
+        bool CanFireFromCover => input.GetAimInputHeld() && !player.IsCrouching &&
+            (lowCover ? eyes.transform.position.y > cover.bounds.max.y + .05f :
+                peekingCorner && !returningToCover && !WallAt(Feet));
 
         internal void ReadSquadControls()
         {
@@ -69,7 +75,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
             if (!thirdPerson || active != this) return;
-            if (player.IsGrounded && input.GetCrouchInputDown() && Time.time-dodgeStart>.85f)
+            if (player.IsGrounded && !InCover && input.GetCrouchInputDown() && Time.time-dodgeStart>.85f)
             {
                 var move=input.GetMoveInput();
                 bool sidestep=Mathf.Abs(move.x)>.65f && Mathf.Abs(move.z)<.55f;
@@ -108,6 +114,7 @@ namespace FarAwayHome.Gameplay
             if (!InCover) return;
             bool peek = input.GetAimInputHeld();
             if (lowCover) player.SetCoverCrouch(!peek);
+            else player.SetCoverCrouch(!peek && crouchedBeforeCover);
             if (!peek) input.RequireFireRelease();
         }
 
@@ -116,8 +123,15 @@ namespace FarAwayHome.Gameplay
             if (!CanUseView()) return;
             switchPending = false;
             switchNotice = null;
+            if (thirdPerson)
+            {
+                transform.Rotate(0f, orbitYaw, 0f, Space.Self);
+                LeaveCover();
+                ReleaseCamera();
+            }
             thirdPerson = !thirdPerson;
             orbitYaw = 0f;
+            nextViewAttempt = 0f;
             selectorUntil = Time.unscaledTime + 3f;
         }
 
@@ -149,19 +163,27 @@ namespace FarAwayHome.Gameplay
             return orbitYaw;
         }
 
-        internal bool TryCoverFromOrder() => active == this && (InCover || TryCover());
+        internal bool TryCoverFromOrder() => thirdPerson && active == this && (InCover || TryCover());
 
-        bool TryCover()
+        bool CoverCandidate(out RaycastHit hit)
         {
             Vector3 direction = Vector3.ProjectOnPlane(eyes.transform.forward, Vector3.up).normalized;
             Vector3 origin = Feet + Vector3.up * .74f;
-            if (!FindWall(origin, direction, 1.65f, out var hit)) return false;
+            if (FindWall(origin, direction, 1.65f, out hit)) return true;
+            if (FindWall(origin, Quaternion.AngleAxis(-45f, Vector3.up) * direction, 1.25f, out hit)) return true;
+            return FindWall(origin, Quaternion.AngleAxis(45f, Vector3.up) * direction, 1.25f, out hit);
+        }
+
+        bool TryCover()
+        {
+            if (!CoverCandidate(out var hit)) return false;
+            Vector3 origin = Feet + Vector3.up * .74f;
             Vector3 normal = Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized;
-            Vector3 target = hit.point + normal * (capsule.radius + .08f);
+            Vector3 target = origin + normal * (capsule.radius + .08f - Vector3.Dot(origin - hit.point, normal));
             Vector3 delta = Vector3.ProjectOnPlane(target - origin, Vector3.up);
             if (delta.magnitude > 1.25f || !CityStreet.LocalGround(transform, Feet + delta, .26f, .35f, out _))
                 return false;
-            bool low = !FindWall(origin + Vector3.up * .8f, direction, hit.distance + .2f, out _);
+            bool low = !FindWall(target + Vector3.up * .8f, -normal, capsule.radius + .25f, out _);
             crouchedBeforeCover = player.IsCrouching;
             if (low && !player.SetCoverCrouch(true)) return false;
             capsule.Move(delta);
@@ -173,6 +195,11 @@ namespace FarAwayHome.Gameplay
             cover = hit.collider;
             wallNormal = normal;
             lowCover = low;
+            peekingCorner = returningToCover = false;
+            Vector3 tangent = Vector3.Cross(normal, Vector3.up);
+            if (!WallAt(Feet + tangent * .65f)) shoulderSide = 1;
+            else if (!WallAt(Feet - tangent * .65f)) shoulderSide = -1;
+            player.StopCoverMomentum();
             return true;
         }
 
@@ -185,12 +212,19 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < count; i++)
             {
                 var hit = shoulderHits[i];
-                if (!hit.collider || hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
+                if (!hit.collider || hit.distance >= nearest || hit.transform.IsChildOf(transform) ||
+                    hit.rigidbody || hit.collider.GetComponentInParent<Actor>() ||
+                    hit.collider.GetComponentInParent<Damageable>()) continue;
                 nearest = hit.distance;
                 wall = hit;
             }
-            return wall.collider && !wall.rigidbody && Mathf.Abs(wall.normal.y) < .25f &&
-                !wall.collider.GetComponentInParent<Actor>() && !wall.collider.GetComponentInParent<Damageable>();
+            return wall.collider && Mathf.Abs(wall.normal.y) < .25f;
+        }
+
+        bool WallAt(Vector3 foot)
+        {
+            return FindWall(foot + Vector3.up * .74f, -wallNormal, capsule.radius + .38f, out var hit) &&
+                Vector3.Dot(hit.normal, wallNormal) > .85f;
         }
 
         internal Vector3 ConstrainMovement(Vector3 move)
@@ -202,29 +236,65 @@ namespace FarAwayHome.Gameplay
                 LeaveCover();
                 return move;
             }
-            Vector3 along = Vector3.ProjectOnPlane(move, wallNormal);
-            Vector3 probe = Feet + Vector3.up * .74f + along * .12f;
-            if (!FindWall(probe, -wallNormal, capsule.radius + .38f, out var hit) ||
-                Vector3.Dot(hit.normal, wallNormal) < .85f)
+            Vector3 tangent = Vector3.Cross(wallNormal, Vector3.up);
+            float lateral = Vector3.Dot(move, tangent);
+            bool aiming = input.GetAimInputHeld();
+            if (peekingCorner)
             {
-                if (input.GetAimInputHeld() && !lowCover)
+                if (!aiming || lateral * shoulderSide < -.25f) returningToCover = true;
+                Vector3 destination = returningToCover ? peekHome : peekGoal;
+                Vector3 remaining = Vector3.ProjectOnPlane(destination - Feet, Vector3.up);
+                if (remaining.sqrMagnitude < .001f)
                 {
-                    // Allow a short step around the end of a tall wall while aiming.
-                    var edge = Feet + Vector3.up * .74f - along.normalized * (capsule.radius + .22f);
-                    return FindWall(edge, -wallNormal, capsule.radius + .38f, out _) ? along * .42f : Vector3.zero;
+                    if (returningToCover) peekingCorner = returningToCover = false;
+                    return Vector3.zero;
                 }
+                Vector3 step = Vector3.ClampMagnitude(remaining, 3.8f * Time.deltaTime);
+                Vector3 before = Feet;
+                capsule.Move(step);
+                if (step.sqrMagnitude > .0001f && (Feet - before).sqrMagnitude < .00001f)
+                {
+                    if (returningToCover) LeaveCover();
+                    else returningToCover = true;
+                }
+                return Vector3.zero;
+            }
+            if (Mathf.Abs(lateral) > .1f) shoulderSide = lateral < 0f ? -1 : 1;
+            Vector3 edge = tangent * shoulderSide;
+            if (aiming && !lowCover && !WallAt(Feet + edge * .55f))
+            {
+                Vector3 step = edge * .65f;
+                if (CityStreet.LocalGround(transform, Feet + step, .25f, .32f, out _) &&
+                    CityStreet.ClearBody(transform, Feet + step))
+                {
+                    peekHome = Feet;
+                    peekGoal = Feet + step;
+                    player.StopCoverMomentum();
+                    peekingCorner = true;
+                    return Vector3.zero;
+                }
+            }
+            if (!WallAt(Feet))
+            {
                 LeaveCover();
                 return move;
             }
-            return along * .64f;
+            if (!WallAt(Feet + tangent * lateral * .14f))
+            {
+                player.StopCoverMomentum();
+                return Vector3.zero;
+            }
+            return tangent * lateral * .64f;
         }
 
         void LeaveCover()
         {
             if (wallNormal == Vector3.zero) return;
             cover = null;
+            peekingCorner = returningToCover = false;
+            coverStance = coverLean = 0f;
             wallNormal = Vector3.zero;
-            if (player && capsule && capsule.enabled && lowCover) player.SetCoverCrouch(crouchedBeforeCover);
+            if (player && capsule && capsule.enabled) player.SetCoverCrouch(crouchedBeforeCover);
             lowCover = false;
         }
 
@@ -251,21 +321,42 @@ namespace FarAwayHome.Gameplay
 
         void PoseCover()
         {
-            leanAmount=Mathf.MoveTowards(leanAmount,InCover && !lowCover && input.GetAimInputHeld() ? shoulderSide : 0,
-                Time.deltaTime*6f);
-            if (Mathf.Abs(leanAmount)>.01f) avatar.transform.rotation *= Quaternion.Euler(0,0,-leanAmount*12f);
-            if (!player.IsCrouching || !avatarAnimator || !avatarAnimator.isHuman) return;
+            if (!avatarAnimator || !avatarAnimator.isHuman) return;
+            bool tucked = InCover && !CanFireFromCover;
+            coverStance = Mathf.MoveTowards(coverStance, tucked ? 1f : 0f, Time.deltaTime * 7f);
+            coverLean = Mathf.MoveTowards(coverLean, peekingCorner && !returningToCover ? shoulderSide : 0f,
+                Time.deltaTime * 7f);
+            if (InCover)
+            {
+                Vector3 tangent = Vector3.Cross(wallNormal, Vector3.up) * shoulderSide;
+                Vector3 facing = lowCover ? tangent - wallNormal * .65f : wallNormal + tangent * .55f;
+                avatar.transform.rotation = Quaternion.Slerp(player.transform.rotation,
+                    Quaternion.LookRotation(facing, Vector3.up), coverStance);
+                avatar.transform.position -= wallNormal * (.12f * coverStance);
+                avatar.transform.rotation *= Quaternion.Euler(0f, 0f, -coverLean * 9f);
+            }
+            if (!player.IsCrouching && (!InCover || coverStance <= 0f)) return;
             var hips = avatarAnimator.GetBoneTransform(HumanBodyBones.Hips);
             if (!hips) return;
-            hips.position -= Vector3.up * .28f;
-            BendLeg(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, leftSole);
-            BendLeg(HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, rightSole);
+            float drop = player.IsCrouching ? .28f : 0f;
+            if (InCover) drop = Mathf.Lerp(drop, lowCover ? .47f : .19f, coverStance);
+            var body = avatar.transform;
+            hips.position -= Vector3.up * drop + body.forward * (InCover ? .09f * coverStance : 0f);
+            var spine = avatarAnimator.GetBoneTransform(HumanBodyBones.Spine);
+            if (spine && InCover)
+                spine.rotation = Quaternion.AngleAxis((lowCover ? 48f : 13f) * coverStance, body.right) * spine.rotation;
+            BendLeg(leftLeg, leftSole, -1f);
+            BendLeg(rightLeg, rightSole, 1f);
         }
 
-        void BendLeg(HumanBodyBones thigh, HumanBodyBones shin, HumanBodyBones foot, Transform sole)
+        void BendLeg(CompanionRinseMotion.Limb leg, Transform sole, float side)
         {
-            PenalColonyActor.SolveLeg(avatarAnimator.GetBoneTransform(thigh), avatarAnimator.GetBoneTransform(shin),
-                avatarAnimator.GetBoneTransform(foot), sole, Feet.y + soleClearance);
+            if (!sole || leg == null || !leg.End.Bone) return;
+            Vector3 foot = leg.End.Bone.position;
+            foot.y += Feet.y + soleClearance - sole.position.y;
+            Vector3 outward = avatar.transform.right * side;
+            if (InCover) foot += outward * (.09f * coverStance);
+            leg.Reach(foot, avatar.transform.forward + outward * .35f, true);
         }
 
         void StartPartnerControl()
@@ -400,6 +491,13 @@ namespace FarAwayHome.Gameplay
         void OnGUI()
         {
             if (active != this || !QuickSelect || Event.current.type != EventType.Repaint) return;
+            if (player.IsGrounded && !Dodging && (InCover || CoverCandidate(out _)))
+            {
+                string key = input.UsesGamepad ? "A" : "Space";
+                string hint = !InCover ? $"{key} to take cover" :
+                    lowCover ? $"Hold aim to peek   ·   {key} to leave" : $"Aim and move to the edge   ·   {key} to leave";
+                GUI.Box(new Rect(Screen.width * .5f - 145f, Screen.height * .76f, 290f, 29f), hint);
+            }
             if (Time.unscaledTime > selectorUntil && !InCover) return;
             float scale = Mathf.Clamp(Screen.height / 900f, .72f, 1.6f);
             var previous = GUI.color;
@@ -407,6 +505,7 @@ namespace FarAwayHome.Gameplay
             GUI.Label(new Rect(x - 155f * scale, y - 100f * scale, 310f * scale, 30f * scale),
                 switchNotice ?? ((partner ? "MAXIME" : "MAXIMUS") + (InCover ? "  /  COVER" : "") +
                 (input.UsesGamepad ? "  ·  Y Switch" : "  ·  X Switch")), GUI.skin.box);
+            if (Time.unscaledTime > selectorUntil) return;
             for (int i = 0; i < 4; i++)
             {
                 var weapon = weapons.GetWeaponAtSlotIndex(i);

@@ -167,7 +167,15 @@ namespace FarAwayHome.Gameplay
             {
                 if (!playerVisorLight)
                     playerVisorLight = CreateVisorSpot("Maximus low-light optics", 52f, 115f, 4f);
-                playerVisorLight.transform.SetPositionAndRotation(view.transform.position, view.transform.rotation);
+                var eye = view.transform;
+                playerVisorLight.transform.SetPositionAndRotation(eye.position + eye.forward * .12f, eye.rotation);
+                float intensity = InvasionTacticalCamera.TuckedInCover ? 0f : 2.4f;
+                if (Physics.Raycast(eye.position, eye.forward, out var surface, 2.4f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                    !surface.transform.IsChildOf(player.transform))
+                    intensity *= Mathf.SmoothStep(.06f, 1f, surface.distance / 2.4f);
+                playerVisorLight.intensity = Mathf.Lerp(playerVisorLight.intensity, intensity,
+                    1f - Mathf.Exp(-Time.unscaledDeltaTime * 12f));
                 if (Time.unscaledTime >= nextContactCheck)
                 {
                     nextContactCheck = Time.unscaledTime + .1f;
@@ -325,8 +333,9 @@ namespace FarAwayHome.Gameplay
             GUI.color = Color.white;
             GUI.Label(new Rect(w * .33f, h * .125f, w * .34f, h * .036f),
                 impact > .15f ? "IMPACT" : "LOW LIGHT", raidVisorCaption);
-            if (!cinema && visorContact != null && visorContact.Alive && player.PlayerCamera)
-                DrawVisorContact(player.PlayerCamera, w, h);
+            var view = InvasionTacticalCamera.WorldView ?? player.PlayerCamera;
+            if (!cinema && visorContact != null && visorContact.Alive && view)
+                DrawVisorContact(view, w, h);
             GUI.color = prior;
         }
 
@@ -349,6 +358,7 @@ namespace FarAwayHome.Gameplay
             GUI.color = Color.white;
             raidVisorCaption.normal.textColor = amber;
             var kind = visorContact.Commander ? "EARTH COMMANDER" : "EARTH TROOPER";
+            if (!string.IsNullOrEmpty(visorContact.ContactId)) kind += "  " + visorContact.ContactId;
             GUI.Label(new Rect(center.x - 110, center.y - radius - 26, 220, 24),
                 $"{kind}   {Mathf.RoundToInt(point.z)} m", raidVisorCaption);
         }

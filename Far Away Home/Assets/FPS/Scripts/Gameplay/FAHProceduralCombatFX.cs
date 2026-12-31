@@ -182,6 +182,11 @@ namespace FarAwayHome.Gameplay
                 shape.shapeType=ParticleSystemShapeType.Cone;
                 shape.angle=36;
                 shape.radius=.12f;
+                if (!sparkMaterial && LatticeCarbineFx.MakeMaterials())
+                {
+                    sparkMaterial = new Material(LatticeCarbineFx.dot);
+                    sparkMaterial.SetColor("_Color", Color.white * 1.5f);
+                }
                 if (!sparkMaterial)
                 {
                     Shader shader=Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");

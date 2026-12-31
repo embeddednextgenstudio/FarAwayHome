@@ -161,7 +161,8 @@ namespace Unity.FPS.Gameplay
 
             var owner = weapon.Owner;
             Transform muzzle = weapon.WeaponMuzzle;
-            Vector3 origin = muzzle.position;
+            var displayMuzzle = InvasionTacticalCamera.VisualMuzzle(weapon);
+            Vector3 origin = displayMuzzle ? displayMuzzle.position : muzzle.position;
             float distance = InstantHitRange;
             var player = owner ? owner.GetComponent<PlayerCharacterController>() : null;
             if (player && player.PlayerCamera)
@@ -351,6 +352,13 @@ namespace Unity.FPS.Gameplay
             if (collider.GetComponentInParent<SpaceportPillar>() is { } pillar)
                 pillar.Impact(point, normal, damageAmount);
             Health hitHealth = hitDamageable != null ? hitDamageable.Health : null;
+            var human = hitHealth ? hitHealth.GetComponent<FarAwayHome.Gameplay.FAHHumanCombatImpact>() : null;
+            if (human && human.IsCorpse)
+            {
+                if (owner && owner.GetComponent<PlayerCharacterController>())
+                    human.ShowHit(human.RegionAt(collider, point), point, -normal, true);
+                if (!AreaOfDamage) return 0f;
+            }
             var vehicle = hitHealth ? hitHealth.GetComponent<VehicleIntegrity>() : null;
             var patient = hitHealth ? hitHealth.GetComponent<CivilianMedicalResponse>() : null;
             if (!vehicle && !patient && CompressionPulse && owner && owner.GetComponent<PlayerCharacterController>() &&
@@ -360,7 +368,6 @@ namespace Unity.FPS.Gameplay
                 return 0f; // Compression applies damage at detonation, after the target shrinks.
             }
             float healthBefore = hitHealth != null ? hitHealth.CurrentHealth : -1f;
-            var human = hitHealth ? hitHealth.GetComponent<FarAwayHome.Gameplay.FAHHumanCombatImpact>() : null;
             var region = human ? human.RegionAt(collider, point) : FarAwayHome.Gameplay.HumanHitRegion.Body;
             if (vehicle) vehicle.RecordImpact(point);
 

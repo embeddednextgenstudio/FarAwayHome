@@ -28,6 +28,7 @@ namespace FarAwayHome.Gameplay
         float nextStreetIncident, incidentEnds, nextCivilianAlert;
         bool suspectDriving;
         bool nextIsTheft = true;
+        const string WestCrew = "Ridge Runners", EastCrew = "Glass Knives";
 
         sealed class Unit
         {
@@ -132,7 +133,7 @@ namespace FarAwayHome.Gameplay
         void LoadDistrict(int city)
         {
             EndStreetIncident();
-            nextStreetIncident = Time.time + 22f;
+            nextStreetIncident = Time.time + 12f;
             traffic = FindObjectsByType<MeridianTrafficCar>();
             foreach (var unit in units)
                 if (unit.Body) { unit.Body.gameObject.SetActive(false); Destroy(unit.Body.gameObject); }
@@ -276,7 +277,7 @@ namespace FarAwayHome.Gameplay
                 (suspect.Body.position - viewer).sqrMagnitude > 135f * 135f)
             {
                 EndStreetIncident();
-                nextStreetIncident = now + 75f;
+                nextStreetIncident = now + 48f;
                 return;
             }
             if (carToSteal)
@@ -328,6 +329,7 @@ namespace FarAwayHome.Gameplay
                 if (!CityStreet.OpenPoint(door - car.transform.right * 1.1f - car.transform.forward * 1.5f, out var ground)) continue;
                 suspect = Spawn(ground, false, true);
                 if (suspect == null) return false;
+                suspect.Body.name = EastCrew + " · driver";
                 carToSteal = car;
                 car.WaitForAmbientThief();
                 incidentEnds = now + 8f;
@@ -390,8 +392,20 @@ namespace FarAwayHome.Gameplay
                 suspect = Spawn(a, false, true);
                 if (suspect == null) return false;
                 rival = Spawn(b, false, true);
+                suspect.Body.name = WestCrew + " · lookout";
+                if (rival != null) rival.Body.name = EastCrew + " · lookout";
                 suspect.Body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(b - a, Vector3.up));
                 if (rival != null) rival.Body.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(a - b, Vector3.up));
+                if (rival != null)
+                {
+                    session.Notify("Police responding to a dispute between the Ridge Runners and Glass Knives");
+                    foreach (var officer in units)
+                    {
+                        if (!Alive(officer) || (officer.Body.position-a).sqrMagnitude>55f*55f) continue;
+                        officer.Destination = (officer.Body.position-a).sqrMagnitude <
+                            (officer.Body.position-b).sqrMagnitude ? a : b;
+                    }
+                }
                 previousIncident = point;
                 incidentEnds = now + 32f;
                 return true;
@@ -454,6 +468,7 @@ namespace FarAwayHome.Gameplay
             if (heading.sqrMagnitude > .01f) unit.Body.rotation = Quaternion.LookRotation(heading);
             if (unit.Motion) unit.Motion.Hold();
             if (now < unit.AttackAt) return;
+            bool firstShot = !unit.MuzzleFlash;
             unit.AttackAt = now + Random.Range(.95f, 1.35f);
             if (!unit.MuzzleFlash)
             {
@@ -463,7 +478,7 @@ namespace FarAwayHome.Gameplay
                 unit.MuzzleFlash = flash.AddComponent<Light>();
                 unit.MuzzleFlash.color = new Color(1f, .65f, .3f);
                 unit.MuzzleFlash.range = 3f;
-                unit.MuzzleFlash.intensity = 2.8f;
+                unit.MuzzleFlash.intensity = 1.2f;
                 unit.MuzzleFlash.shadows = LightShadows.None;
                 var library = FindAnyObjectByType<ImportedFPSLibrary>();
                 if (!unit.IsBot && unit.Animator && unit.Animator.isHuman && library && library.Model && library.Idle)
@@ -475,6 +490,8 @@ namespace FarAwayHome.Gameplay
             if (unit.Weapon) unit.Weapon.Fire();
             StartCoroutine(FlashMuzzle(unit.MuzzleFlash));
             if (shot) unit.Speaker.PlayOneShot(shot, .65f);
+            if (firstShot && (unit == suspect || unit == rival))
+                CivilianEvacuation.RaiseAlarm(new[] { unit.Body.position + Vector3.up }, 28f, 18f);
             if (now >= nextCivilianAlert)
             {
                 nextCivilianAlert = now + .45f;
@@ -498,8 +515,7 @@ namespace FarAwayHome.Gameplay
             }
 
             bool assault = MarsInvasion.StreetBattleAt(unit.Body.position);
-            Health target = assault ? MarsInvasion.AssaultThreat(unit.Body.position, 36f) : null;
-            if (!CanSee(unit, target)) target = null;
+            Health target = assault ? MarsInvasion.AssaultThreat(unit.Body, 32f) : null;
             searching &= !assault;
             if (searching && unit.IsBot)
             {
@@ -519,9 +535,13 @@ namespace FarAwayHome.Gameplay
             }
 
             var destination=searching && (incident-unit.Home).sqrMagnitude<55f*55f ? incident : unit.Destination;
-            if (!searching && !unit.IsBot && Alive(suspect) &&
+            if (!searching && !unit.IsBot && !carToSteal && Alive(suspect) &&
                 (suspect.Body.position - unit.Home).sqrMagnitude < 45f * 45f)
-                destination = suspect.Body.position;
+            {
+                var closest = Alive(rival) && (rival.Body.position-unit.Body.position).sqrMagnitude <
+                    (suspect.Body.position-unit.Body.position).sqrMagnitude ? rival : suspect;
+                destination = closest.Body.position;
+            }
             if ((destination-unit.Body.position).sqrMagnitude < 1.4f ||
                 !CityStreet.Step(unit.Body,destination,unit.IsBot?.30f:.20f))
             {
@@ -534,7 +554,7 @@ namespace FarAwayHome.Gameplay
                         unit.Destination=targetPoint;
                 }
             }
-            else if (unit.Motion) unit.Motion.SetLocomotion(1.45f);
+            else if (unit.Motion) unit.Motion.SetLocomotion(Alive(suspect) || searching ? 2f : 1.45f);
             if (unit.IsBot) unit.Visual.localPosition=Vector3.up*(1.24f+Mathf.Sin(now*2.4f+unit.Home.x)*.10f);
         }
 

@@ -71,9 +71,8 @@ MonoBehaviour:
   EnergyReloadDuration: 1.32
   ReloadSfx: {fileID: 8300000, guid: af63539a5e39c99489395bdea2471f60, type: 3}
   ShotVariations:
-  - {fileID: 8300000, guid: 1df1429981f76644097c7fd47fc5f239, type: 3}
-  - {fileID: 8300000, guid: 517cb4111b60bc444813bbc62a479e05, type: 3}
-  - {fileID: 8300000, guid: 6349a640dc07c3b4389c205f5b5a5145, type: 3}
+  - {fileID: 8300000, guid: 6e15586ee8a143df891c2b7d32300309, type: 3}
+  - {fileID: 8300000, guid: e92289e45d4f48d08d18d2454d699afb, type: 3}
   HasPhysicalBullets: 0
   ClipSize: 6
   ShellCasing: {fileID: 0}
@@ -90,7 +89,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   MuzzleFlashPrefab: {fileID: 0}
   UnparentMuzzleFlash: 0
-  ShootSfx: {fileID: 8300000, guid: 1b145bcffd767854fb0c71c37678ebaa, type: 3}
+  ShootSfx: {fileID: 8300000, guid: 6e15586ee8a143df891c2b7d32300309, type: 3}
   ChangeWeaponSfx: {fileID: 8300000, guid: 7b83d61917ac1224f942a0609b1221f2, type: 3}
   UseContinuousShootSound: 0
   ContinuousShootStartSfx: {fileID: 0}

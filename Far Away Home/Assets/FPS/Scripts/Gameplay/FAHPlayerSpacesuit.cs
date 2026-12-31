@@ -665,8 +665,9 @@ namespace FarAwayHome.Gameplay
             shell.color = FAHPlayerSpacesuit.ShouldWear(player) ? SuitSleeveColor :
                 economy && economy.Data.playerOutfit == FreeRoamEconomy.FieldJacket
                     ? FreeRoamEconomy.PlayerJacketColor(JacketSleeveColor) : StandardSleeveColor;
-            bool visible = weapons && weapons.WeaponCamera && weapons.WeaponCamera.isActiveAndEnabled &&
-                weapons.GetActiveWeapon();
+            var equipped = weapons ? weapons.GetActiveWeapon() : null;
+            bool visible = equipped && weapons.WeaponCamera && weapons.WeaponCamera.isActiveAndEnabled &&
+                (!equipped.TryGetComponent<ImportedFPSWeapon>(out var animated) || !animated.HasHands);
             foreach (Transform part in transform)
                 if (part.gameObject.activeSelf != visible) part.gameObject.SetActive(visible);
         }

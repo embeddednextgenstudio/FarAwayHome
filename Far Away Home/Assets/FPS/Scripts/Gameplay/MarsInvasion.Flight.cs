@@ -23,7 +23,7 @@ namespace FarAwayHome.Gameplay
                 var target=Vector2.Scale(Vector2.ClampMagnitude(stick,1f),
                     carrier ? new Vector2(48,42) : new Vector2(100,76));
                 target+=Vector2.Scale(mouse,carrier ? new Vector2(.055f,.055f) : new Vector2(.11f,.1f))/dt;
-                rates=Vector2.Lerp(rates,Vector2.ClampMagnitude(target,180f),1f-Mathf.Exp(-dt*12f));
+                rates=Vector2.Lerp(rates,Vector2.ClampMagnitude(target,180f),1f-Mathf.Exp(-dt*12f*FreeRoamSession.Modifier(3)));
                 yaw+=rates.x*dt;
                 pitch=Mathf.Clamp(pitch-rates.y*dt,-pitchLimit,pitchLimit);
                 bank=Mathf.Lerp(bank,Mathf.Clamp(-rates.x*.32f,-34f,34f),1f-Mathf.Exp(-dt*5.5f));

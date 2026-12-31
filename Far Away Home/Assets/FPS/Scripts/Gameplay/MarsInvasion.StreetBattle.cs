@@ -68,11 +68,22 @@ namespace FarAwayHome.Gameplay
             return (sourceIsPlayer || sourceIsAlly) && (targetIsPolice || targetIsAlly);
         }
 
-        internal static Health AssaultThreat(Vector3 position, float range)
+        internal static Health AssaultThreat(Transform observer, float range)
         {
-            if (!StreetBattleAt(position)) return null;
-            var enemy = streetDirector.ClosestAssaultTarget(position);
-            return enemy != null && (enemy.Aim - position).sqrMagnitude < range * range ? enemy.Health : null;
+            if (!observer || !StreetBattleAt(observer.position) || streetDirector.attackers == null) return null;
+            Vector3 eye = observer.position + Vector3.up * 1.48f;
+            Health nearest = null;
+            float best = range * range;
+            foreach (var enemy in streetDirector.attackers)
+            {
+                if (!enemy.Alive || enemy.Friendly || enemy.Deploying || !enemy.Body.activeInHierarchy) continue;
+                Vector3 delta = enemy.Aim - eye;
+                if (delta.sqrMagnitude >= best || Vector3.Dot(delta.normalized, observer.forward) < -.12f ||
+                    !LineOfFire(eye, enemy.Aim, observer, enemy.Body.transform)) continue;
+                best = delta.sqrMagnitude;
+                nearest = enemy.Health;
+            }
+            return nearest;
         }
 
         Combatant ClosestAssaultTarget(Vector3 point, Combatant[] force = null)
@@ -250,6 +261,13 @@ namespace FarAwayHome.Gameplay
             float nearest = 42f * 42f;
             Transform target = null;
             Vector3 origin = enemy.Body.transform.position;
+            if (Time.time < enemy.BlastAlertUntil && enemy.BlastShooter && player && !player.IsDead)
+                return enemy.BlastShooter;
+            if (streetBattle && player && !player.IsDead &&
+                ((player.transform.position-origin).sqrMagnitude < 64f ||
+                (enemy.LastHit>0f && Time.time-enemy.LastHit<2f && (player.transform.position-origin).sqrMagnitude<1600f)) &&
+                LineOfFire(enemy.Aim,StreetTargetPoint(player.transform,HumanHitRegion.Body),enemy.Body.transform,player.transform))
+                return player.transform;
             if (enemy.Rooftop)
             {
                 if (companion && lane % 3 == 1 && (companion.position - origin).sqrMagnitude < 64f * 64f)
@@ -269,7 +287,8 @@ namespace FarAwayHome.Gameplay
                         !pair.Value.Health || pair.Value.Health.CurrentHealth <= 0f || pair.Value.Side == ResidentSide.Pirates ||
                         CivilianEvacuation.IsSheltered(pair.Key)) continue;
                     float range = (pair.Key.position - origin).sqrMagnitude;
-                    if (range < nearest) { nearest = range; target = pair.Key; }
+                    if (range < nearest && LineOfFire(enemy.Aim,pair.Key.position+Vector3.up*1.2f,
+                        enemy.Body.transform,pair.Key)) { nearest = range; target = pair.Key; }
                 }
             }
             if (target) return target;
@@ -298,6 +317,8 @@ namespace FarAwayHome.Gameplay
 
         Vector3 StreetTargetPoint(Transform target, HumanHitRegion region)
         {
+            if (player && target == player.transform && player.IsCrouching)
+                return target.position + Vector3.up * (player.CapsuleHeightCrouching * .78f);
             if (region == HumanHitRegion.Body) return target.position + Vector3.up * 1.2f;
             var animator = target.GetComponentInChildren<Animator>();
             if (animator && animator.isHuman && animator.avatar && animator.avatar.isValid)
@@ -398,6 +419,113 @@ namespace FarAwayHome.Gameplay
             if (enemy.RoamGoal == Vector3.zero) return;
             Face(body, AssaultRouteSteering(enemy, enemy.RoamGoal));
             AdvanceEnemy(enemy, enemy.RoamGoal, lane);
+        }
+
+        // A pair shares a firing lane. The soldier who just fired can withdraw while
+        // the other holds the angle. A lone soldier still peeks between shots.
+        bool MoveWithSquad(Combatant enemy, int lane, Transform target, Vector3 aim)
+        {
+            var body = enemy.Body.transform;
+            float now = Time.time;
+            int partnerIndex = lane ^ 1;
+            var partner = partnerIndex < attackers.Length ? attackers[partnerIndex] : null;
+            bool paired = partner != null && partner.Alive && !partner.Deploying && partner.Rooftop == enemy.Rooftop &&
+                partner.Body.activeInHierarchy && (partner.Aim - enemy.Aim).sqrMagnitude < 225f;
+            bool covering = paired && partner.Target == target && partner.FireAt - now < .9f;
+            bool underFire = now < enemy.BlastAlertUntil || enemy.LastHit > 0f && now - enemy.LastHit < 2f;
+            bool recovering = enemy.LastShot > 0f && now - enemy.LastShot < 1.2f;
+            if (enemy.CoverTarget != target || now >= enemy.CoverUntil ||
+                (enemy.CoverTarget && (!CombatCover.Occluded(body, target, aim, enemy.Cover, enemy.LowCover) ||
+                    !LineOfFire(enemy.Peek + Vector3.up * 1.28f, aim, body, target))))
+                enemy.CoverTarget = null;
+            if (!enemy.CoverTarget && now >= enemy.NextCoverCheck &&
+                (underFire || recovering || covering || !paired || (lane & 1) == 1))
+            {
+                enemy.NextCoverCheck = now + 1.4f + (lane % 4) * .17f;
+                if (FindFiringCover(enemy, target, aim, lane))
+                {
+                    enemy.CoverTarget = target;
+                    enemy.CoverUntil = now + 7f;
+                }
+            }
+            if (enemy.CoverTarget)
+            {
+                bool hide = now < enemy.BlastAlertUntil || now < enemy.NextShot - .55f || covering;
+                Vector3 goal = hide ? enemy.Cover : enemy.Peek;
+                enemy.SetCrouch(hide && enemy.LowCover && (goal - body.position).sqrMagnitude <= .36f);
+                if ((goal - body.position).sqrMagnitude > .04f)
+                {
+                    if (!StepToCover(enemy, goal)) enemy.CoverTarget = null;
+                    return true;
+                }
+                return hide;
+            }
+            enemy.SetCrouch(false);
+            if (covering && !underFire && !recovering) return true;
+            if (!enemy.Rooftop && (!paired || covering || recovering || (enemy.Aim - aim).sqrMagnitude < 49f ||
+                !LineOfFire(enemy.Aim, aim, body, target)))
+                AdvanceEnemy(enemy, target.position, lane);
+            return false;
+        }
+
+        bool FindFiringCover(Combatant enemy, Transform target, Vector3 aim, int lane)
+        {
+            Transform body = enemy.Body.transform;
+            Vector3 side = Vector3.Cross(Vector3.up, body.forward) * ((lane & 1) == 0 ? -1f : 1f);
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 direction = Quaternion.AngleAxis((i % 6) * 60f, Vector3.up) * side;
+                Vector3 sample = body.position + direction * (i < 6 ? 2f : 4f);
+                if (!CityStreet.LocalGround(body, sample, .3f, .35f, out var cover) ||
+                    !CityStreet.ClearBody(body, cover) || !ClearCoverRoute(body.position, cover)) continue;
+                bool low = !CombatCover.Occluded(body, target, aim, cover);
+                if (low && (!enemy.Motion || !enemy.Motion.HasRig ||
+                    !CombatCover.Occluded(body, target, aim, cover, crouched: true))) continue;
+                bool occupied = false;
+                foreach (var other in attackers)
+                {
+                    if (other == enemy || !other.Alive || !other.Body.activeInHierarchy) continue;
+                    if ((other.Body.transform.position - cover).sqrMagnitude < 2.25f ||
+                        (other.CoverTarget && (other.Cover - cover).sqrMagnitude < 2.25f))
+                    { occupied = true; break; }
+                }
+                if (occupied) continue;
+                for (int edge = 0; edge < 4; edge++)
+                {
+                    Vector3 offset = side * (edge % 2 == 0 ? 1f : -1f) * (edge < 2 ? .95f : 1.8f);
+                    if (!CityStreet.LocalGround(body, cover + offset, .25f, .3f, out var peek) ||
+                        !CityStreet.ClearBody(body, peek) || !ClearCoverRoute(cover, peek) ||
+                        !LineOfFire(peek + Vector3.up * 1.28f, aim, body, target) ||
+                        (peek - raidCenter).sqrMagnitude > StreetAssaultRadius * StreetAssaultRadius) continue;
+                    enemy.Cover = cover;
+                    enemy.Peek = peek;
+                    enemy.LowCover = low;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static bool ClearCoverRoute(Vector3 from, Vector3 to)
+        {
+            Vector3 delta = to - from;
+            return !Physics.SphereCast(from + Vector3.up * .9f, .32f, delta.normalized,
+                out _, delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        static bool StepToCover(Combatant enemy, Vector3 goal)
+        {
+            var body = enemy.Body.transform;
+            var step = Vector3.ClampMagnitude(goal - body.position, (enemy.Crouched ? 1.6f : 3.6f) * Time.deltaTime);
+            if (!CityStreet.LocalGround(body, body.position + step, .25f, .3f, out var foot) ||
+                Mathf.Abs(foot.y - goal.y) > .35f ||
+                !CityStreet.ClearBody(body, foot)) return false;
+            body.position = foot;
+            var local = body.InverseTransformDirection(step);
+            enemy.Motion?.Step(Mathf.Abs(local.x) > Mathf.Abs(local.z)
+                ? (local.x < 0 ? InvasionCombatMotion.Pose.Left : InvasionCombatMotion.Pose.Right)
+                : local.z < 0 ? InvasionCombatMotion.Pose.Back : InvasionCombatMotion.Pose.Run);
+            return true;
         }
 
         Vector3 AssaultRouteSteering(Combatant enemy, Vector3 target)

@@ -84,10 +84,10 @@ namespace FarAwayHome.Gameplay
             return true;
         }
 
-        static bool Occluded(Transform ally, Transform threat, Vector3 origin, Vector3 point)
+        internal static bool Occluded(Transform ally, Transform threat, Vector3 origin, Vector3 point, bool crouched = false)
         {
             return Blocked(origin, point + Vector3.up * .65f, ally, threat) &&
-                   Blocked(origin, point + Vector3.up * 1.42f, ally, threat);
+                   Blocked(origin, point + Vector3.up * (crouched ? .94f : 1.42f), ally, threat);
         }
 
         static bool Blocked(Vector3 from, Vector3 to, Transform ally, Transform threat)
@@ -95,7 +95,8 @@ namespace FarAwayHome.Gameplay
             // Trace from the candidate so the threat's own collider cannot mask the cover.
             return Physics.Linecast(to, from, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 !hit.transform.IsChildOf(ally) && !hit.transform.IsChildOf(threat) &&
-                !hit.collider.GetComponentInParent<Unity.FPS.Game.Actor>();
+                !hit.rigidbody && !hit.collider.GetComponentInParent<Unity.FPS.Game.Actor>() &&
+                !hit.collider.GetComponentInParent<Unity.FPS.Game.Damageable>();
         }
     }
 }

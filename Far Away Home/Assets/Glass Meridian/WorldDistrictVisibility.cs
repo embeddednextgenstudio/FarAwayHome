@@ -37,6 +37,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     Camera view;
     float next;
     float nextLightScan;
+    bool suspended;
     public bool DisableBakedOcclusion=true;
     void OnEnable()
     {
@@ -58,6 +59,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
             lamp.enabled=false;
         }
         lights.Add(entry);
+        if (suspended) lamp.enabled=false;
     }
     void BeforeCamera(ScriptableRenderContext context, Camera camera)
     {
@@ -117,7 +119,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
                     dictionary[(coord,skyline)]=cell;cells.Add(cell);
                 }
                 cell.Renderers.Add(renderer);
-                renderer.forceRenderingOff=CullStaticGeometry && cell.Hidden;
+                renderer.forceRenderingOff=suspended || (CullStaticGeometry && cell.Hidden);
     }
     // Conservative classification: opaque city geometry must not disappear
     // while decorative facade overlays remain visible.
@@ -149,7 +151,22 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     }
     void Update()
     {
-        if(Time.unscaledTime<next)return;
+        // Hide only the registered static Mars cells. Keep gameplay roots and physics alive.
+        bool away = FarAwayHome.Gameplay.FAHFrameMeter.SuspendMarsDistricts;
+        if (away != suspended)
+        {
+            suspended = away;
+            foreach (var cell in cells)
+            {
+                cell.Hidden = away;
+                foreach (var renderer in cell.Renderers)
+                    if (renderer) renderer.forceRenderingOff = away;
+            }
+            foreach (var entry in lights)
+                if (entry.Light) entry.Light.enabled = !away && entry.InitiallyEnabled && entry.Blend > 0;
+            next = 0;
+        }
+        if(suspended || Time.unscaledTime<next)return;
         next=Time.unscaledTime+.15f;
         bool combat=FarAwayHome.Gameplay.FAHFrameMeter.CombatVisibility;
         view=FarAwayHome.Gameplay.FAHFrameMeter.MissionCamera;
@@ -199,7 +216,7 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
     }
     void LateUpdate()
     {
-        if(!view)return;
+        if(suspended || !view)return;
         SelectLights(view.transform.position);
         FadeLights(Time.unscaledDeltaTime);
     }
@@ -223,8 +240,13 @@ public sealed class WorldDistrictVisibility : MonoBehaviour
         FarAwayHome.Gameplay.LakeResortWorld.TowerLightCreated-=RegisterFixture;
         RenderPipelineManager.beginCameraRendering-=BeforeCamera;
         FarAwayHome.Gameplay.CityFacadeBatches.BatchCreated-=RegisterBatch;
-        foreach(var cell in cells)foreach(var renderer in cell.Renderers)
-            if(renderer)renderer.forceRenderingOff=false;
+        suspended=false;
+        foreach(var cell in cells)
+        {
+            cell.Hidden=false;
+            foreach(var renderer in cell.Renderers)
+                if(renderer)renderer.forceRenderingOff=false;
+        }
         foreach(var entry in lights)if(entry.Light)
         {
             if(entry.Applied>=0)entry.Light.intensity=entry.Brightness;

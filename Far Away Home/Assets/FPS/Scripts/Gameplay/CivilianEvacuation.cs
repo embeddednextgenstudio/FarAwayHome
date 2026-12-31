@@ -16,7 +16,7 @@ namespace FarAwayHome.Gameplay
         sealed class Escape
         {
             public Vector3 threat, destination;
-            public float expires, nextRoute, originalSpeed;
+            public float expires, nextRoute, originalSpeed, urgentUntil, priority;
             public bool hasDestination, destinationHasCover, hiding, changedSpeed;
             public NavMeshAgent agent;
             public readonly NavMeshPath path = new();
@@ -29,7 +29,8 @@ namespace FarAwayHome.Gameplay
             Expired.Clear();
         }
 
-        internal static void RaiseAlarm(IReadOnlyList<Vector3> threats, float radius, float duration = 30f)
+        internal static void RaiseAlarm(IReadOnlyList<Vector3> threats, float radius, float duration = 30f,
+            System.Func<Transform, Vector3, bool> canNotice = null, float prioritySeconds = 0f)
         {
             float limit = radius * radius;
             Expired.Clear();
@@ -65,19 +66,36 @@ namespace FarAwayHome.Gameplay
                 foreach (var point in threats)
                 {
                     float distance = (actor.transform.position - point).sqrMagnitude;
-                    if (distance >= nearest) continue;
+                    if (distance >= nearest || (canNotice != null && !canNotice(actor.transform, point))) continue;
                     threat = point;
                     nearest = distance;
                     inRange = true;
                 }
                 if (!inRange) return;
-                if (!Active.TryGetValue(actor.transform, out var state))
-                {
-                    Active[actor.transform] = state = new Escape();
-                }
-                state.threat = threat;
-                state.expires = Mathf.Max(state.expires, Time.time + duration);
+                Alert(actor.transform, threat, duration, prioritySeconds);
             }
+        }
+
+        internal static void Alert(Transform actor, Vector3 threat, float duration, float prioritySeconds = 0f)
+        {
+            if (!actor || !actor.gameObject.activeInHierarchy || CivilianMedicalResponse.IsDowned(actor)) return;
+            if (!Active.TryGetValue(actor, out var state))
+                Active[actor] = state = new Escape();
+            state.expires = Mathf.Max(state.expires, Time.time + duration);
+            if (Time.time < state.urgentUntil && prioritySeconds <= state.priority) return;
+            state.threat = threat;
+            if (prioritySeconds <= 0f) return;
+            state.urgentUntil = Time.time + prioritySeconds;
+            state.priority = prioritySeconds;
+            state.hiding = false;
+            state.hasDestination = false;
+            state.nextRoute = Time.time;
+        }
+
+        internal static void Forget(Transform actor)
+        {
+            if (actor && Active.TryGetValue(actor, out var state) && !state.changedSpeed)
+                Active.Remove(actor);
         }
 
         internal static bool IsSheltered(Transform actor) => Active.TryGetValue(actor, out var state) && state.hiding && Time.time < state.expires;
@@ -150,10 +168,15 @@ namespace FarAwayHome.Gameplay
             Vector3 best = default;
             bool bestHasCover = false;
             float bestScore = float.NegativeInfinity;
-            for (int i = 0; i < ExitAngles.Length; i++)
+            // A street barricade may rule out every long route. Look for a short escape
+            // around its end before giving up on a pedestrian without a NavMesh agent.
+            int samples = agent ? ExitAngles.Length : ExitAngles.Length * 2;
+            for (int i = 0; i < samples; i++)
             {
-                float angle = ExitAngles[i];
-                Vector3 sample = start + Quaternion.Euler(0f, angle, 0f) * away * (i < 3 ? 19f : 11f);
+                if (i == ExitAngles.Length && !float.IsNegativeInfinity(bestScore)) break;
+                float angle = ExitAngles[i % ExitAngles.Length];
+                float reach = i >= ExitAngles.Length ? 4f : i < 3 ? 19f : 11f;
+                Vector3 sample = start + Quaternion.Euler(0f, angle, 0f) * away * reach;
                 if (agent)
                 {
                     if (!NavMesh.SamplePosition(sample, out var hit, 3f, agent.areaMask)) continue;

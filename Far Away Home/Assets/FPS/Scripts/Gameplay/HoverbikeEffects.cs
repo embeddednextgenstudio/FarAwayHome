@@ -100,7 +100,7 @@ namespace FarAwayHome.Gameplay
             return particles;
         }
 
-        static AudioClip MakeTurbine()
+        internal static AudioClip MakeTurbine()
         {
             const int rate = 24000;
             const int seconds = 2;

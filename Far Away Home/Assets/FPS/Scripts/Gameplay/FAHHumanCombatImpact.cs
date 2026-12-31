@@ -4,7 +4,7 @@ using Unity.FPS.Game;
 
 namespace FarAwayHome.Gameplay
 {
-    internal enum HumanHitRegion { Body, Head, LeftArm, RightArm }
+    internal enum HumanHitRegion { Body, Head, LeftArm, RightArm, LeftLeg, RightLeg }
 
     internal sealed class FAHHumanHitZone : MonoBehaviour
     {
@@ -16,6 +16,8 @@ namespace FarAwayHome.Gameplay
         Animator animator;
         Transform head, leftArm, rightArm;
         bool severeImpact, shattered;
+        internal bool IsCorpse { get; private set; }
+        readonly HashSet<HumanHitRegion> detached = new();
         internal bool HasSevereImpact => severeImpact;
         static GameObject breakupEffect;
         static Material blood, earthMark, marsMark;
@@ -61,9 +63,34 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        internal void MakeCorpse(float height)
+        {
+            IsCorpse = true;
+            EmitBlood(transform.position + Vector3.up * height * .62f, -transform.forward, 18);
+            foreach (var zone in GetComponentsInChildren<FAHHumanHitZone>())
+                zone.GetComponent<Collider>().enabled = !detached.Contains(zone.Region);
+            if (!head)
+            {
+                var capsule = GetComponent<CapsuleCollider>();
+                capsule.isTrigger = true;
+                capsule.enabled = true;
+                capsule.direction = 0;
+                capsule.center = new Vector3(-height * .5f, .3f, 0);
+                return;
+            }
+            AddZone(animator.GetBoneTransform(HumanBodyBones.Chest), HumanHitRegion.Body, .27f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.Hips), HumanHitRegion.Body, .24f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.LeftHand), HumanHitRegion.LeftArm, .13f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.RightHand), HumanHitRegion.RightArm, .13f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg), HumanHitRegion.LeftLeg, .15f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.RightLowerLeg), HumanHitRegion.RightLeg, .15f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.LeftFoot), HumanHitRegion.LeftLeg, .14f, 0);
+            AddZone(animator.GetBoneTransform(HumanBodyBones.RightFoot), HumanHitRegion.RightLeg, .14f, 0);
+        }
+
         void AddZone(Transform bone, HumanHitRegion region, float radius, float worldY)
         {
-            if (!bone) return;
+            if (!bone || detached.Contains(region)) return;
             var zone = new GameObject(region + " projectile zone");
             zone.layer = gameObject.layer;
             zone.transform.SetParent(bone, false);
@@ -91,13 +118,29 @@ namespace FarAwayHome.Gameplay
             if (shattered) return;
             if (direction.sqrMagnitude < .001f) direction = -transform.forward;
             direction.Normalize();
-            bool critical = fatal && region != HumanHitRegion.Body && !severeImpact;
+            bool critical = fatal && region != HumanHitRegion.Body && (IsCorpse || !severeImpact) && detached.Add(region);
             EmitBlood(point, direction, critical ? 24 : region == HumanHitRegion.Head ? 13 : 6);
             if (!critical) return;
             severeImpact = true;
             if (!animator) return;
-            Transform joint = region == HumanHitRegion.Head ? head : region == HumanHitRegion.LeftArm ? leftArm : rightArm;
+            Transform joint = region switch
+            {
+                HumanHitRegion.Head => head,
+                HumanHitRegion.LeftArm => leftArm,
+                HumanHitRegion.RightArm => rightArm,
+                HumanHitRegion.LeftLeg => animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),
+                _ => animator.GetBoneTransform(HumanBodyBones.RightLowerLeg)
+            };
             if (!joint) return;
+            foreach (var zone in GetComponentsInChildren<FAHHumanHitZone>())
+                if (zone.Region == region) zone.GetComponent<Collider>().enabled = false;
+            var body = joint.GetComponent<Rigidbody>();
+            if (IsCorpse && !body) body = joint.gameObject.AddComponent<Rigidbody>();
+            if (body)
+            {
+                body.isKinematic = true;
+                body.detectCollisions = false;
+            }
             if (region == HumanHitRegion.Head)
             {
                 bool separated = false;
@@ -108,13 +151,24 @@ namespace FarAwayHome.Gameplay
                     skin.enabled = false;
                     separated = true;
                 }
-                if (separated) return;
+                if (separated)
+                {
+                    joint.localScale *= .025f;
+                    return;
+                }
             }
 
-            var hand = animator.GetBoneTransform(region == HumanHitRegion.LeftArm ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            var endpoint = region switch
+            {
+                HumanHitRegion.LeftArm => animator.GetBoneTransform(HumanBodyBones.LeftHand),
+                HumanHitRegion.RightArm => animator.GetBoneTransform(HumanBodyBones.RightHand),
+                HumanHitRegion.LeftLeg => animator.GetBoneTransform(HumanBodyBones.LeftFoot),
+                HumanHitRegion.RightLeg => animator.GetBoneTransform(HumanBodyBones.RightFoot),
+                _ => null
+            };
             foreach (var skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
                 if (skin.enabled && skin.sharedMesh)
-                    DetachMesh(skin, joint, direction, false, region == HumanHitRegion.Head ? null : hand);
+                    DetachMesh(skin, joint, direction, false, endpoint);
             joint.localScale *= .025f;
         }
 

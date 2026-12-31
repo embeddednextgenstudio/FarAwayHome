@@ -66,10 +66,28 @@ namespace FarAwayHome.Gameplay
             if (weapon.ShotVariations == null || weapon.ShotVariations.Length == 0)
                 weapon.ShootSfx = Clip(frame, false);
             else weapon.ShotLayer = Clip(frame,false);
+            if (weapon.UsesCleanPresentation && weapon.Owner && weapon.Owner.GetComponent<Unity.FPS.Gameplay.PlayerWeaponsManager>() &&
+                weapon.TryGetComponent<AudioSource>(out var source))
+            {
+                source.volume = frame == Frame.Launcher ? .74f : .65f;
+                source.pitch = 1f;
+                source.spatialBlend = 0f;
+                source.dopplerLevel = 0f;
+            }
             weapon.ChangeWeaponSfx = Clip(frame, true);
         }
 
-        internal static AudioClip CombatReport(bool earth) => Clip(earth ? Frame.Carbine : Frame.Support, false);
+        internal static AudioClip CombatReport(bool earth)
+        {
+            var catalog = CityWeaponCatalog.Current;
+            var rifle = catalog ? catalog.MissionCarbine : null;
+            if (rifle && rifle.ShotVariations != null && rifle.ShotVariations.Length >= 2)
+            {
+                var report = rifle.ShotVariations[earth ? 1 : 0];
+                if (report) return report;
+            }
+            return Clip(earth ? Frame.Carbine : Frame.Support, false);
+        }
         internal static AudioClip CompressionBurst => Clip(Frame.Compression, true);
 
         static AudioClip Clip(Frame frame, bool handling)
@@ -127,14 +145,21 @@ namespace FarAwayHome.Gameplay
 
         internal static void PrepareCleanWeapon(WeaponController weapon)
         {
+            foreach (var renderer in weapon.WeaponRoot.GetComponentsInChildren<MeshRenderer>(true))
+                renderer.enabled = false;
             Vector3 aperture = Build(weapon.WeaponRoot.transform, weapon.WeaponName);
             weapon.WeaponMuzzle.SetParent(weapon.WeaponRoot.transform, false);
             weapon.WeaponMuzzle.localPosition = aperture;
             weapon.WeaponMuzzle.localRotation = Quaternion.identity;
-            weapon.OnShootProcessed += () => FAHProceduralCombatFX.EmitSparks(
-                weapon.WeaponMuzzle.position, weapon.WeaponMuzzle.forward,
-                weapon.WeaponName == PinprickCompression.WeaponName ? PinprickCompression.PulseColor : ShotSparkColor,
-                3, 3.2f, shortFlash: true);
+            if (weapon.WeaponName != "Lattice Carbine" && weapon.WeaponName != "Kiln Shotgun" &&
+                !weapon.WeaponName.Contains("Skybreaker"))
+                weapon.OnShootProcessed += () =>
+                {
+                    var muzzle = InvasionTacticalCamera.VisualMuzzle(weapon) ?? weapon.WeaponMuzzle;
+                    FAHProceduralCombatFX.EmitSparks(muzzle.position, muzzle.forward,
+                        weapon.WeaponName == PinprickCompression.WeaponName ? PinprickCompression.PulseColor : ShotSparkColor,
+                        3, 3.2f, shortFlash: true);
+                };
         }
 
         internal static bool TryBuild(Transform anchor, string weaponName, out Vector3 aperture)
@@ -179,6 +204,11 @@ namespace FarAwayHome.Gameplay
             Part("Power latch", new(0,-.094f,.054f), new(width*.65f,.056f,.14f), metal);
             Part("Foregrip", new(0,-.057f,.168f), new(width*.76f,.061f,.19f), graphite);
             Part("Core jacket", new(0,-.013f,.223f), new(width*.72f,.07f,.267f), graphite);
+            Part("Trigger guard", new(0,-.129f,-.076f), new(.024f,.009f,.099f), metal);
+            Part("Trigger", new(0,-.095f,-.083f), new(.012f,.056f,.015f), graphite, Quaternion.Euler(14f,0f,0f));
+            for (int i = 0; i < 5; i++)
+                Part("Grip rib", HandGrip + new Vector3(0f, -.041f + i * .018f, -.013f + i * .006f),
+                    new(.057f,.006f,.079f), graphite);
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side * width * .49f;
@@ -194,6 +224,8 @@ namespace FarAwayHome.Gameplay
                 frame is Frame.Breacher or Frame.Support or Frame.Scattergun or Frame.Launcher ? ember : hellraizerCore;
             Part("Breech saddle",new(0,.026f,-.161f),new(width*1.12f,.064f,.103f),metal);
             Part("Induction slide",new(0,.058f,-.154f),new(width*.81f,.015f,.088f),graphite);
+            for (int i = 0; i < 7; i++)
+                Part("Slide serration", new(0f,.066f,-.19f + i * .012f), new(width*.74f,.003f,.006f), metal);
             for (int side=-1;side<=1;side+=2)
             {
                 float x=side*width;
@@ -202,6 +234,9 @@ namespace FarAwayHome.Gameplay
                 Part("Field seam",new(x*.568f,.029f,-.086f),new(.008f,.005f,.156f),energy);
                 Part("Receiver pin",new(x*.65f,.005f,-.156f),new(.017f,.017f,.006f),metal,
                     Quaternion.Euler(0,90,0),bore);
+                for (int i = 0; i < 4; i++)
+                    Part("Recessed fastener", new(x*.57f,-.038f,.032f + i * .051f),
+                        new(.012f,.012f,.005f), metal, Quaternion.Euler(0,90,0),bore);
             }
             Part("Cell gauge",new(0,.058f,-.098f),new(width*.82f,.008f,.026f),graphite);
             for (int i=0;i<6;i++)
@@ -319,7 +354,7 @@ namespace FarAwayHome.Gameplay
             Vector2[] perimeter = { new(-.40f,-.5f),new(.40f,-.5f),new(.5f,-.34f),new(.5f,.34f),
                 new(.40f,.5f),new(-.40f,.5f),new(-.5f,.34f),new(-.5f,-.34f) };
             bevel = Surface("Armory bevel", perimeter, new[] { -.5f,-.38f,.38f,.5f }, new[] { .83f,1f,1f,.83f }, false);
-            var circle = new Vector2[12];
+            var circle = new Vector2[32];
             for (int i = 0; i < circle.Length; i++)
             {
                 float angle = Mathf.PI * 2f * i / circle.Length;
@@ -362,6 +397,17 @@ namespace FarAwayHome.Gameplay
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
+            if (closed)
+            {
+                var normals = mesh.normals;
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    if (Mathf.Abs(normals[i].z) > .5f) continue;
+                    Vector3 radial = new Vector3(vertices[i].x, vertices[i].y, 0f).normalized;
+                    normals[i] = Vector3.Dot(normals[i], radial) > 0f ? radial : -radial;
+                }
+                mesh.normals = normals;
+            }
             return mesh;
 
             Vector3 Point(int layer, int index) =>

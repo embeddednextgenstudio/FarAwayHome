@@ -549,8 +549,12 @@ public sealed class FarAwayHomeCinematicIntro : MonoBehaviour
         }
 
         // Release the menu video decoder before the Mars scene starts allocating graphics resources.
+        bool opening = m_Homecoming && m_Chapter == FreeRoamSession.MissionChapter.FullMission;
+        if (opening) MissionOneLoading.Begin();
         yield return null;
-        yield return SceneManager.LoadSceneAsync(StartScene, LoadSceneMode.Single);
+        var operation = SceneManager.LoadSceneAsync(StartScene, LoadSceneMode.Single);
+        if (opening) MissionOneLoading.Track(operation);
+        yield return operation;
     }
 
     void EnsureStyles()

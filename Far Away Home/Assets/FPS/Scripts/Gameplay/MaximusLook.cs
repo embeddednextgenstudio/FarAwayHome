@@ -39,8 +39,10 @@ namespace FarAwayHome.Gameplay
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + .25f;
             block ??= new MaterialPropertyBlock();
-            foreach (var skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            bool chase = gameObject.name == "Maximus Third Person Visual";
+            foreach (var skin in GetComponentsInChildren<Renderer>(true))
             {
+                if (!(skin is SkinnedMeshRenderer) && !(skin is MeshRenderer)) continue;
                 var materials = skin.sharedMaterials;
                 for (int i = 0; i < materials.Length; i++)
                 {
@@ -48,24 +50,24 @@ namespace FarAwayHome.Gameplay
                     if (!material) continue;
                     // Keep what other scripts set; only override the colours.
                     skin.GetPropertyBlock(block, i);
-                    bool hair = material.shader.name == HairShader ||
-                        (material.name + " " + material.shader.name).ToLowerInvariant().Contains("hair") ||
-                        material.name.ToLowerInvariant().Contains("beard") ||
-                        material.name.ToLowerInvariant().Contains("brow");
+                    string shaderName = material.shader ? material.shader.name : "";
+                    string label = (material.name + " " + shaderName + " " + skin.name).ToLowerInvariant();
+                    bool hair = shaderName == HairShader || label.Contains("hair") ||
+                        label.Contains("beard") || label.Contains("brow") || label.Contains("mustache") ||
+                        label.Contains("moustache");
                     if (hair)
                     {
                         // The chase camera renders the generated UMA hair passes with a different
                         // lighting setup. Use the same cutout finish for scalp, brows and beard.
-                        bool chaseHair = gameObject.name == "Maximus Third Person Visual" && material.shader.name == HairShader;
-                        if (chaseHair || !material.shader.isSupported || material.shader.name == "Hidden/InternalErrorShader")
+                        if ((chase || !material.shader || !material.shader.isSupported ||
+                            shaderName == "Hidden/InternalErrorShader") && !repairedHair.ContainsValue(material))
                         {
                             if (!repairedHair.TryGetValue(material, out var replacement))
                             {
                                 var lit = Shader.Find("Universal Render Pipeline/Lit");
                                 if (!lit) continue;
                                 replacement = new Material(lit) { name = material.name + " · hair" };
-                                if (material.HasProperty("_BaseMap")) replacement.mainTexture = material.GetTexture("_BaseMap");
-                                else if (material.HasProperty("_MainTex")) replacement.mainTexture = material.GetTexture("_MainTex");
+                                CopyHairTexture(material, replacement);
                                 replacement.SetFloat("_SpecularHighlights", 0f);
                                 replacement.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
                                 replacement.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
@@ -73,6 +75,8 @@ namespace FarAwayHome.Gameplay
                                 replacement.EnableKeyword("_ALPHATEST_ON");
                                 replacement.SetFloat("_Cutoff", .3f);
                                 replacement.SetFloat("_Cull", 0f);
+                                replacement.SetOverrideTag("RenderType", "TransparentCutout");
+                                replacement.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
                                 repairedHair.Add(material, replacement);
                             }
                             materials[i] = replacement;
@@ -96,11 +100,28 @@ namespace FarAwayHome.Gameplay
                         block.SetColor("_BaseColor", jacket);
                         block.SetFloat("_Smoothness",.27f);
                         block.SetFloat("_BumpScale",.28f);
-                        Inflate(skin, i);
+                        if (skin is SkinnedMeshRenderer jacketSkin) Inflate(jacketSkin, i);
                     }
                     else continue;
                     skin.SetPropertyBlock(block, i);
                 }
+            }
+        }
+
+        void CopyHairTexture(Material source, Material destination)
+        {
+            foreach (string property in new[] { "_BaseMap", "_MainTex", "_BaseColorMap", "_Albedo" })
+            {
+                var texture = block.GetTexture(property);
+                if (!texture && source.HasProperty(property)) texture = source.GetTexture(property);
+                if (!texture) continue;
+                destination.mainTexture = texture;
+                if (source.HasProperty(property))
+                {
+                    destination.mainTextureScale = source.GetTextureScale(property);
+                    destination.mainTextureOffset = source.GetTextureOffset(property);
+                }
+                return;
             }
         }
 

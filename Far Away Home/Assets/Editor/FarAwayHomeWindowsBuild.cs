@@ -49,6 +49,11 @@ namespace FarAwayHome.Editor
             var scenes = profile.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
             if (scenes.Length == 0 || scenes[0] != BootstrapScene)
                 throw new BuildFailedException("IntroMenu must be the first enabled scene in the build scene list.");
+            foreach (var required in new[] { "Assets/Main_Scene.unity", "Assets/Earth.unity",
+                "Assets/ShipInterior.unity", "Assets/OrbitalPrison/OrbitalPrison.unity",
+                "Assets/Arcade_Level.unity", "Assets/Arcade_Mini_Game.unity", "Assets/Space_Shooter_Arcade_Game.unity" })
+                if (!scenes.Contains(required))
+                    throw new BuildFailedException("Missing reachable Windows scene: " + required);
             foreach (var scene in scenes)
                 if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(scene))
                     throw new BuildFailedException("The build scene is missing: " + scene);

@@ -11,7 +11,8 @@ namespace FarAwayHome.Gameplay
     internal sealed partial class MarsInvasion
     {
         const float NewYorkSeconds = 5.4f;
-        const float OpeningStreetAt = NewYorkSeconds + 5f;
+        const float HighwayAt = 5f;
+        const float OpeningStreetAt = HighwayAt + 18f;
         Transform newYork, strikeCloud, strikeStem, strikeCap;
         readonly List<Material> newYorkMaterials = new();
         bool strikeSound;

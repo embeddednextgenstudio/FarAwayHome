@@ -15,6 +15,9 @@ namespace FarAwayHome.Gameplay
         AudioClip footstep;
         internal float FootstepVolume { get; set; } = .52f;
         Transform hips, leftSole, rightSole;
+        Transform spine;
+        float shelterBlend, duckUntil, nextDuck;
+        bool sheltering;
         internal bool IndependentFeet;
         Transform leftThigh,leftShin,leftFoot,rightThigh,rightShin,rightFoot;
         float leftGround,rightGround;
@@ -37,6 +40,7 @@ namespace FarAwayHome.Gameplay
         void BindFooting(Animator animator)
         {
             hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            spine = animator.GetBoneTransform(HumanBodyBones.Spine);
             leftThigh=animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
             leftShin=animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
             leftFoot=animator.GetBoneTransform(HumanBodyBones.LeftFoot);
@@ -82,16 +86,24 @@ namespace FarAwayHome.Gameplay
             float difference=groundHeight+soleClearance-Mathf.Min(leftSole.position.y,rightSole.position.y);
             groundCorrection=Mathf.Lerp(groundCorrection,Mathf.Clamp(difference,-.35f,.35f),1f-Mathf.Exp(-Time.deltaTime*18f));
             hips.position+=Vector3.up*groundCorrection;
+            bool duck = sheltering || Time.time < duckUntil;
+            if (!duck && shelterBlend <= 0f) return;
+            shelterBlend = Mathf.MoveTowards(shelterBlend, duck ? 1f : 0f, Time.deltaTime * 6f);
+            hips.position -= Vector3.up * (.24f * shelterBlend);
+            if (spine)
+                spine.rotation = Quaternion.AngleAxis(38f * shelterBlend, transform.right) * spine.rotation;
+            SolveLeg(leftThigh, leftShin, leftFoot, leftSole, groundHeight + soleClearance);
+            SolveLeg(rightThigh, rightShin, rightFoot, rightSole, groundHeight + soleClearance);
         }
 
-        internal static void SolveLeg(Transform thigh,Transform shin,Transform foot,Transform sole,float floor)
+        internal static void SolveLeg(Transform thigh,Transform shin,Transform foot,Transform sole,float floor, float maxLift = .25f)
         {
             if(!thigh || !shin || !foot || !sole)return;
             float lift=floor-sole.position.y;
             if(lift<=.005f)return; // preserve the animated swing phase
             Vector3 a=thigh.position,b=shin.position,c=foot.position;
             float upper=Vector3.Distance(a,b),lower=Vector3.Distance(b,c);
-            Vector3 target=c+Vector3.up*Mathf.Min(lift,.25f);
+            Vector3 target=c+Vector3.up*Mathf.Min(lift,maxLift);
             Vector3 axis=target-a;float distance=axis.magnitude;
             if(distance<.001f || upper<.001f || lower<.001f)return;
             axis/=distance;distance=Mathf.Clamp(distance,Mathf.Abs(upper-lower)+.001f,upper+lower-.001f);
@@ -161,6 +173,14 @@ namespace FarAwayHome.Gameplay
         }
 
         internal void SetLocomotion(float speed) => motion = speed;
+        internal void SetShelterPose(bool value) => sheltering = value;
+
+        internal void ReactToNearMiss()
+        {
+            if (Time.time < nextDuck) return;
+            duckUntil = Time.time + .4f;
+            nextDuck = Time.time + 2f;
+        }
 
         internal void Hold() => SetLocomotion(0f);
 

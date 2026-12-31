@@ -30,6 +30,7 @@ namespace FarAwayHome.Gameplay
         {
             public int version = 2;
             public CampaignState campaign;
+            public ExpeditionSnapshot expedition;
             public bool campaignOnly;
             public float secondsPlayed;
             public string location, previewJpeg;
@@ -130,6 +131,7 @@ namespace FarAwayHome.Gameplay
         void Awake() => EventManager.AddListener<PlayerDeathEvent>(OnPlayerDefeated);
         void OnDestroy()
         {
+            if (ActiveSession == this) ActiveSession = null;
             FlushPending();
             foreach(var image in slotImages) if(image) Destroy(image);
             EventManager.RemoveListener<PlayerDeathEvent>(OnPlayerDefeated);
@@ -175,6 +177,9 @@ namespace FarAwayHome.Gameplay
             if (homecomingRun)
             {
                 saveReadOnly = true;
+                try { BuildExpedition(ReadSource(SaveKey, out _)?.expedition); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
+                { Debug.LogWarning("Cannot read expedition: " + ex.Message); }
                 StartHomecoming(chapter);
             }
             else
@@ -196,11 +201,13 @@ namespace FarAwayHome.Gameplay
                 {
                     CitySecurityPatrol.Install(this);
                     CityDistrictAmenities.Install(this);
+                    FAHMegaHighway.Install(this);
                     playerBedroom = NeonMoonBedroom.Install(this);
                 }
                 SquadEquipment.Install(this,Player);
                 MarsScore.Install(this);
             }
+            if (gameObject.scene.name == "Main_Scene" && !Campaign) ActiveSession = this;
             ready = true;
             nextSave = Time.unscaledTime + SaveInterval;
             if (requestedPrisonCheckpoint > 0 && gameObject.scene.name == "Main_Scene" && !homecomingRun && !Campaign)
@@ -221,7 +228,11 @@ namespace FarAwayHome.Gameplay
             {
                 if (mission.gameObject.scene != gameObject.scene) continue;
                 if (chapter != MissionChapter.FullMission) mission.GrantRewardsOnCompletion = false;
-                if (!MarsInvasion.Install(this, mission, ActivateMission, chapter)) ActivateMission();
+                if (!MarsInvasion.Install(this, mission, ActivateMission, chapter))
+                {
+                    MissionOneLoading.Close();
+                    ActivateMission();
+                }
                 return;
 
                 void ActivateMission()
@@ -234,6 +245,7 @@ namespace FarAwayHome.Gameplay
                         waypoint.enabled = true;
                 }
             }
+            MissionOneLoading.Close();
             Debug.LogError("Homecoming was selected, but the scene has no Homecoming mission.", this);
         }
 
@@ -265,6 +277,7 @@ namespace FarAwayHome.Gameplay
             if (!ready || resetting) return;
             if (FieldTerminal.Instance) FieldTerminal.Instance.UpdateMountedMap();
             playTime+=Time.deltaTime;
+            PresentExpedition();
             if (pendingWrite?.IsCompleted==true) FlushPending();
             if (Time.unscaledTime>=nextPreview && !FieldTerminal.CapturesInput && !MoonMission.CapturesInput && CanManageSaves)
             {
@@ -552,7 +565,11 @@ namespace FarAwayHome.Gameplay
 
         static Snapshot ReadSource(string key, out bool recovered)
         {
-            string path = SavePathFor(key);
+            return ReadSourceAt(SavePathFor(key), () => PlayerPrefs.GetString(key, ""), out recovered);
+        }
+
+        static Snapshot ReadSourceAt(string path, Func<string> legacy, out bool recovered)
+        {
             recovered = false;
             Snapshot saved;
             if (File.Exists(path) && TryDecode(File.ReadAllText(path), out saved)) { }
@@ -562,7 +579,7 @@ namespace FarAwayHome.Gameplay
                 throw new InvalidDataException("No readable campaign save.");
             else
             {
-                string raw = PlayerPrefs.GetString(key, "");
+                string raw = legacy();
                 if (string.IsNullOrEmpty(raw)) return null;
                 else if (!TryDecode(raw, out saved)) throw new InvalidDataException("Unreadable legacy save.");
             }
@@ -590,6 +607,8 @@ namespace FarAwayHome.Gameplay
                 if (session && session.SaveKey == DefaultSaveKey) session.FlushPending();
                 var saved = ReadCampaignSource(out bool recovered);
                 saved.campaign = Progress;
+                if (session && session.SaveKey == DefaultSaveKey && session.expeditionLoaded)
+                    saved.expedition = session.Build.Data;
                 WriteSnapshot(SavePathFor(DefaultSaveKey), JsonUtility.ToJson(saved), recovered);
                 ForgetLegacyProgress();
             }
@@ -644,6 +663,14 @@ namespace FarAwayHome.Gameplay
             var snapshot=new Snapshot { version=1, rotation=Quaternion.identity, health=400,maxStamina=100 };
             var legacy=JsonUtility.ToJson(snapshot);
             if(!TryDecode(legacy,out var decoded) || decoded.moon!=null) throw new InvalidDataException("Free roam decode");
+            var initial = new Expedition(decoded.expedition);
+            if (initial.Rank != 1 || !initial.Award(Milestone.Invasion,0) || !initial.Buy(1,1,()=>true))
+                throw new InvalidDataException("Expedition migration");
+            decoded.expedition = initial.Data;
+            if (!TryDecode(JsonUtility.ToJson(decoded),out var slot)) throw new InvalidDataException("Expedition slot");
+            var resumed = new Expedition(slot.expedition);
+            if (resumed.Award(Milestone.Invasion,1) || resumed.Data.xp != 500 || !resumed.Has(1,1) || resumed.Has(0,1))
+                throw new InvalidDataException("Expedition round trip");
             var completed = new CampaignState { invasion=true, prison=true, moon=true, hellraizer=true,
                 naomiCrew=true, vossBriefed=true, suiteSeen=true, hasShadows=true, shadowsStage=4, evidence=true, moonLead=true };
             UpgradeCampaign(decoded, completed);
@@ -670,6 +697,7 @@ namespace FarAwayHome.Gameplay
             snapshot.moon=new MoonMission.Checkpoint {phase=MoonMission.Phase.MarketReturn,
                 marsRotation=Quaternion.identity,ledgerReceived=true,giftReceived=true};
             snapshot.location="Moon"; snapshot.secondsPlayed=771;
+            snapshot.expedition = resumed.Data;
             string market=JsonUtility.ToJson(snapshot);
             System.Threading.Tasks.Task.Run(()=>WriteSnapshot(path,market)).GetAwaiter().GetResult();
             if(File.ReadAllText(path+".bak")!=legacy || !TryDecode(File.ReadAllText(path),out decoded) ||
@@ -679,6 +707,37 @@ namespace FarAwayHome.Gameplay
             WriteSnapshot(path,market);
             if(File.ReadAllText(path+".bak")!=legacy || File.ReadAllText(path)!=market)
                 throw new InvalidDataException("Backup preservation");
+
+            string isolated = Path.Combine("Temp","FAH-AAAPass",Guid.NewGuid().ToString("N"));
+            try
+            {
+                if (ReadSourceAt(isolated,()=>null,out _) != null ||
+                    ReadSourceAt(isolated,()=>market,out _)?.moon?.IsAccepted != true)
+                    throw new InvalidDataException("Empty or legacy checkpoint");
+                File.WriteAllText(isolated+".bak",market);
+                foreach (string primary in new string[] { null, "", "{", legacy })
+                {
+                    if (primary != null) File.WriteAllText(isolated,primary);
+                    var read = ReadSourceAt(isolated,()=>null,out bool recovered);
+                    if (recovered != (primary != legacy) || (read.moon?.IsAccepted == true) != recovered ||
+                        (recovered && new Expedition(read.expedition).Points(1) != 1) ||
+                        File.ReadAllText(isolated+".bak") != market ||
+                        (primary == null ? File.Exists(isolated) : File.ReadAllText(isolated) != primary))
+                        throw new InvalidDataException("Checkpoint recovery or read-only policy");
+                }
+                File.WriteAllText(isolated,"");
+                File.WriteAllText(isolated+".bak","");
+                bool rejected = false;
+                try { ReadSourceAt(isolated,()=>market,out _); }
+                catch (InvalidDataException) { rejected=true; }
+                if (!rejected) throw new InvalidDataException("Invalid pair accepted");
+            }
+            finally
+            {
+                File.Delete(isolated);
+                File.Delete(isolated+".bak");
+            }
+            Debug.Log("FAH isolated save compatibility and expedition checks passed.");
         }
 #endif
         internal bool CanManageSaves => !GenesisLabMission.Active && ready && !resetting && !saveReadOnly && !homecomingRun && Player && !Player.IsDead;
@@ -828,7 +887,7 @@ namespace FarAwayHome.Gameplay
         {
             var snapshot = new Snapshot
             {
-                campaign = Progress,
+                campaign = Progress, expedition = Build.Data,
                 secondsPlayed=playTime, location=FAHFrameMeter.Zone, previewJpeg=lastPreview,
                 position = Player.transform.position, rotation = Player.transform.rotation,
                 campaignCheckpoint = CampaignCheckpoint, ship = CaptureShip?.Invoke(),
@@ -938,6 +997,7 @@ namespace FarAwayHome.Gameplay
             try
             {
                 saved = ReadSource(SaveKey, out recoveredBackup);
+                BuildExpedition(saved?.expedition);
                 if (recoveredBackup) Notify("Recovered previous save backup.");
                 if (saved == null)
                 {

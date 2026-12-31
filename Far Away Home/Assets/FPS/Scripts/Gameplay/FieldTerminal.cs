@@ -17,7 +17,7 @@ namespace FarAwayHome.Gameplay
         public static bool ClosedThisFrame => closedFrame == Time.frameCount;
         public static FieldTerminal Instance { get; private set; }
         public event Action<string,bool> CallResolved;
-        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails, Hub, Companion, ContextChoices, ControlSettings, SaveLoad, WeaponShop, TimeOfDay, Wardrobe, Progress, Browser, Posters }
+        enum Page { Closed, Map, Phone, Inventory, StarMap, Trails, Hub, Companion, ContextChoices, ControlSettings, SaveLoad, WeaponShop, TimeOfDay, Wardrobe, Progress, Browser, Posters, Expedition }
         Page page;
         bool PhoneOpen => page is Page.Phone or Page.Trails;
 
@@ -173,7 +173,7 @@ namespace FarAwayHome.Gameplay
             if (opening) MenuPortal.Open();
             else if (next == Page.Closed) MenuPortal.Close();
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
-            if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Browser or Page.Posters)
+            if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Expedition or Page.Browser or Page.Posters)
             {
                 if (!ownsPause)
                 {
@@ -257,7 +257,7 @@ namespace FarAwayHome.Gameplay
                 Page.Map => FreeRoamSession.InNewEden ? "EARTH · NEW EDEN" : globeOpen ? "MARS · GLOBE" : "MARS · 3D MAP",
                 Page.StarMap => starFromHub ? "PLANETS" : "ORBITAL NAVIGATION", Page.Inventory => "INVENTORY", Page.Trails => "TRAILS",
                 Page.WeaponShop => "WEAPON SHOP", Page.SaveLoad => "SAVE & LOAD", Page.Hub => "FIELD COMMAND", Page.Companion => "COMPANION", Page.ContextChoices => "INTERACT", Page.ControlSettings => "CONTROLS",
-                Page.TimeOfDay => "MARS · TIME OF DAY", Page.Wardrobe => "WARDROBE", Page.Progress => "PROGRESS",
+                Page.TimeOfDay => "MARS · TIME OF DAY", Page.Wardrobe => "WARDROBE", Page.Progress => "PROGRESS", Page.Expedition => "EXPEDITION",
                 Page.Browser => counterShopping ? "CUT & WEAVE" : "MERIDIAN BROWSER",
                 Page.Posters => "POSTER COLLECTION",
                 _ => "COMMLINK · MESSAGES"
@@ -271,7 +271,7 @@ namespace FarAwayHome.Gameplay
             else if (page == Page.Trails && GUI.Button(new Rect(693,26,147,38),"Messages · RB",button)) SetPage(Page.Phone);
             if (page == Page.Phone && !HasAnyCall && GUI.Button(new Rect(526,26,155,38),"Browser",button))
                 OpenCommerceBrowser();
-            bool backToHub = page is Page.WeaponShop or Page.Inventory or Page.Map or Page.Phone or Page.Trails or Page.ControlSettings or Page.Companion or Page.SaveLoad or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Posters ||
+            bool backToHub = page is Page.WeaponShop or Page.Inventory or Page.Map or Page.Phone or Page.Trails or Page.ControlSettings or Page.Companion or Page.SaveLoad or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Expedition or Page.Posters ||
                 (page == Page.StarMap && starFromHub);
             if (GUI.Button(new Rect(850f, 26f, 120f, 38f), backToHub ? "Menu" : "Resume", button))
                 SetPage(backToHub ? Page.Hub : Page.Closed);
@@ -284,6 +284,7 @@ namespace FarAwayHome.Gameplay
             else if (page == Page.Companion) DrawCompanionMenu();
             else if (page == Page.Wardrobe) DrawWardrobe();
             else if (page == Page.Browser) DrawCommerceBrowser();
+            else if (page == Page.Expedition) DrawExpedition();
             else if (page == Page.Posters) DrawPosters();
             else if (page == Page.SaveLoad) DrawSaveLoad();
             else if (page is Page.Hub or Page.ContextChoices or Page.ControlSettings or Page.TimeOfDay or Page.Progress) DrawPlayerHub();

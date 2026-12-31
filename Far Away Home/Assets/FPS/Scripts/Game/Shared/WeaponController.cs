@@ -196,6 +196,9 @@ namespace Unity.FPS.Game
 
         private Queue<Rigidbody> m_PhysicalAmmoPool;
 
+        public static event Action<WeaponController> Activated;
+        void OnEnable() => Activated?.Invoke(this);
+
         void Awake()
         {
             m_CurrentAmmo = MaxAmmo;
@@ -633,8 +636,12 @@ namespace Unity.FPS.Game
                     report = ShotVariations[m_ShotVariationIndex++ % ShotVariations.Length] ?? report;
                 if (report)
                 {
-                    if (ShotLayer && ShotLayer != report) m_ShootAudioSource.PlayOneShot(ShotLayer,.44f);
-                    m_ShootAudioSource.PlayOneShot(report, ShotVariations?.Length > 0 ? .76f : .92f);
+                    if (ShotLayer && ShotLayer != report)
+                        m_ShootAudioSource.PlayOneShot(ShotLayer, UsesCleanPresentation ? .23f : .44f);
+                    float volume = ShotVariations?.Length > 0 ? .76f : .92f;
+                    if (UsesCleanPresentation && report.length > .75f && DelayBetweenShots < .16f)
+                        volume *= .78f;
+                    m_ShootAudioSource.PlayOneShot(report, volume);
                 }
             }
 

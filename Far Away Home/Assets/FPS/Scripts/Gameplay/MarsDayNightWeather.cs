@@ -35,71 +35,9 @@ namespace FarAwayHome.Gameplay
         public bool UseVertexDustCards = true;
         FAHWeatherCards dustCards;
         bool prisonSunSuppressed, sunBeforePrison;
-        [Header("Terraforming shields")]
-        public bool ShowTerraformingDomes = true;
-        public Vector3[] DomeCenters = { new Vector3(21,-14,-96), new Vector3(1240,-12,-25), AtlantisCityRuntime.Center + Vector3.down*8f };
-        public Vector2[] DomeSizes = { new Vector2(365,270), new Vector2(570,340), new Vector2(245,260) };
-        GameObject domeRoot;
+        static readonly Vector3[] UrbanLightingCenters = { new(21,-14,-96), new(1240,-12,-25) };
         GameObject skyTrafficRoot;
         GameObject generatedPrecipitation;
-        Mesh domeMesh;
-        Material domeMaterial;
-        void BuildTerraformingDomes()
-        {
-            if(!ShowTerraformingDomes || domeRoot)return;
-            var shader=Resources.Load<Shader>("FAHTerraformingDome");
-            if(!shader || !shader.isSupported)return;
-            domeRoot=new GameObject("Mars terraforming atmosphere shields");
-            domeMaterial=new Material(shader);
-            const int rings=32, segments=96;
-            var vertices=new Vector3[(rings+1)*(segments+1)];
-            var triangles=new int[rings*segments*6];
-            int k=0;
-            for(int y=0;y<=rings;y++)
-            {
-                float a=y*Mathf.PI*.5f/rings;
-                for(int x=0;x<=segments;x++)
-                {
-                    float b=x*Mathf.PI*2/segments;
-                    vertices[y*(segments+1)+x]=new Vector3(Mathf.Cos(a)*Mathf.Cos(b),Mathf.Sin(a),Mathf.Cos(a)*Mathf.Sin(b));
-                    if(y==rings || x==segments)continue;
-                    int i=y*(segments+1)+x,j=i+segments+1;
-                    triangles[k++]=i;triangles[k++]=j;triangles[k++]=i+1;
-                    triangles[k++]=i+1;triangles[k++]=j;triangles[k++]=j+1;
-                }
-            }
-            domeMesh=new Mesh{name="Terraforming hemisphere"};
-            domeMesh.vertices=vertices;domeMesh.normals=vertices;domeMesh.triangles=triangles;domeMesh.RecalculateBounds();
-            // Migrate the original two-dome inspector defaults without discarding custom layouts.
-            if(DomeCenters.Length==2 && DomeSizes.Length==2 && DomeCenters[1]==new Vector3(1160,-8,-55) && DomeSizes[1]==new Vector2(410,290))
-            {
-                DomeCenters=new[]{DomeCenters[0],new Vector3(1240,-12,-25),AtlantisCityRuntime.Center+Vector3.down*8f};
-                DomeSizes=new[]{DomeSizes[0],new Vector2(570,340),new Vector2(245,260)};
-            }
-            if(DomeCenters.Length>=3 && DomeSizes.Length>=3)
-            {
-                DomeCenters[2]=AtlantisCityRuntime.Center+Vector3.down*8f;
-                DomeSizes[2]=new Vector2(570,340);
-            }
-            for(int i=0;i<Mathf.Min(DomeCenters.Length,DomeSizes.Length);i++)
-            {
-                var go=new GameObject((i==0?"Helix City":i==1?"Glass Meridian and Lake Helix":i==2?"Atlantis City":"City "+(i+1))+" atmospheric shield");
-                go.transform.SetParent(domeRoot.transform,false);
-                go.transform.position=DomeCenters[i];
-                go.transform.localScale=new Vector3(DomeSizes[i].x,DomeSizes[i].y,DomeSizes[i].x);
-                go.AddComponent<MeshFilter>().sharedMesh=domeMesh;
-                var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=domeMaterial;
-                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadows=false;
-            }
-        }
-        void ReleaseTerraformingDomes()
-        {
-            if(domeRoot){domeRoot.SetActive(false);Destroy(domeRoot);}
-            if(domeMesh)Destroy(domeMesh);
-            if(domeMaterial)Destroy(domeMaterial);
-            domeRoot=null;domeMesh=null;domeMaterial=null;
-        }
         [Min(10f)] public float AverageClearSeconds = 240f;
         [Min(5f)] public float StormDurationSeconds = 65f;
         [Min(1f)] public float TransitionSeconds = 12f;
@@ -146,7 +84,6 @@ namespace FarAwayHome.Gameplay
             if (!Application.isPlaying) return;
             Capture();
             ConfigureLivingWeather();
-            BuildTerraformingDomes();
             dustCards = new FAHWeatherCards(transform);
             clearInterval = NextClearInterval();
             timer = 0f;
@@ -214,11 +151,12 @@ namespace FarAwayHome.Gameplay
                 skyboxInstance = new Material(painter) { name = "Mars dynamic industrial sky" };
                 RenderSettings.skybox = skyboxInstance;
             }
-            else if (previousSkybox != null && previousSkybox.HasProperty("_Exposure"))
+            else if (Shader.Find("Skybox/Procedural") is Shader fallback && fallback.isSupported)
             {
-                skyboxInstance = new Material(previousSkybox);
-                skyboxInstance.name = "Mars weather skybox runtime copy";
-                originalSkyExposure = previousSkybox.GetFloat("_Exposure");
+                skyboxInstance = new Material(fallback) { name = "Mars atmosphere fallback" };
+                skyboxInstance.SetColor("_SkyTint",new Color(.44f,.56f,.59f));
+                skyboxInstance.SetColor("_GroundColor",new Color(.45f,.29f,.19f));
+                originalSkyExposure = 1.05f;
                 hasSkyExposure = true;
                 RenderSettings.skybox = skyboxInstance;
             }
@@ -236,7 +174,6 @@ namespace FarAwayHome.Gameplay
             if (generatedPrecipitation) Destroy(generatedPrecipitation);
             skyTrafficRoot = null;
             generatedPrecipitation = null;
-            ReleaseTerraformingDomes();
             dustCards?.Dispose(); dustCards=null;
             if (prisonSunSuppressed && Sun) Sun.enabled = sunBeforePrison;
             prisonSunSuppressed = false;
@@ -295,8 +232,6 @@ namespace FarAwayHome.Gameplay
             }
             if (prisonSunSuppressed && Sun) { Sun.enabled = sunBeforePrison; prisonSunSuppressed = false; }
             if (MarsInvasion.OnShadowsEarth) { HideLocalDust(); return; }
-            if(ShowTerraformingDomes && !domeRoot)BuildTerraformingDomes();
-            if(domeRoot && domeRoot.activeSelf!=ShowTerraformingDomes)domeRoot.SetActive(ShowTerraformingDomes);
             float dt = Time.deltaTime;
             if (AdvanceTime) TimeOfDay = Mathf.Repeat(TimeOfDay + dt * 24f / Mathf.Max(60f,FullDaySeconds),24f);
             UpdateWeather(dt);
@@ -429,14 +364,30 @@ namespace FarAwayHome.Gameplay
                 skyboxInstance.SetFloat("_Snow", precipitation ? precipitation.SnowCover : 0f);
                 skyboxInstance.SetFloat("_Lightning", precipitation ? precipitation.LightningFlash : 0f);
             }
+            if (skyboxInstance && (!RenderSettings.skybox || !RenderSettings.skybox.shader.isSupported ||
+                RenderSettings.skybox.shader.name == "Hidden/InternalErrorShader"))
+                RenderSettings.skybox = skyboxInstance;
             // Keep the original exposure controls available if the anime shader cannot load.
             if (hasSkyExposure && skyboxInstance != null)
                 skyboxInstance.SetFloat("_Exposure",Mathf.Lerp(originalSkyExposure*.08f,originalSkyExposure,daylight)*skyDim);
             UpdateNightShadows(NightKeyIntensity > 0f && !NightKeyUsesShadows && daylight < .12f);
+            float urban = 0f;
+            if (PlayerCamera && gameObject.scene.name == "Main_Scene")
+            {
+                var location = PlayerCamera.position;
+                foreach (var center in UrbanLightingCenters)
+                {
+                    var offset = location - center;
+                    float distance = new Vector2(offset.x, offset.z).magnitude;
+                    urban = Mathf.Max(urban, 1f - Mathf.InverseLerp(240f, 520f, distance));
+                }
+                urban *= Mathf.InverseLerp(450f, 180f, location.y) * (1f - storm);
+            }
             if (Sun != null)
             {
                 Quaternion dayRotation = Quaternion.Euler(angle,SunAzimuth,0f);
                 Color dayColor = Color.Lerp(Color.Lerp(NoonSunColor,SunsetSunColor,twilight),new Color(.72f,.79f,.88f),cloud*.65f);
+                dayColor = Color.Lerp(dayColor, new Color(1f,.79f,.51f), urban * (1f-cloud*.8f));
                 if (NightKeyIntensity > 0f)
                 {
                     Quaternion nightRotation = Quaternion.Euler(34f,SunAzimuth + 125f,0f);
@@ -458,6 +409,10 @@ namespace FarAwayHome.Gameplay
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(Color.Lerp(NightFog,Color.Lerp(DayFog,new Color(.49f,.64f,.8f),.48f),daylight),StormFog,storm),NightFog,blackout);
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor,new Color(.34f,.39f,.46f)*Mathf.Lerp(.3f,1f,daylight),cloud*.65f*(1f-storm));
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight,
+                Color.Lerp(new Color(.047f,.083f,.085f),new Color(.20f,.27f,.235f),daylight),urban*(1f-blackout*.7f));
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor,
+                Color.Lerp(new Color(.065f,.105f,.12f), new Color(.57f,.55f,.39f), daylight), urban*.78f*(1f-blackout));
             RenderSettings.fogDensity = Mathf.Max(Mathf.Lerp(ClearFogDensity,StormFogDensity,storm),ClearFogDensity+cloud*.004f);
         }
     }

@@ -69,6 +69,9 @@ namespace FarAwayHome.Gameplay
         Quaternion restingRotation;
         Transform leftThigh, leftShin, leftFoot, leftToe, rightThigh, rightShin, rightFoot, rightToe;
         float contactOffset, groundY, nextGroundProbe;
+        bool takingLowCover;
+        float coverBlend;
+        internal void SetCoverPose(bool crouch) => takingLowCover = crouch;
         Pose pose, movementPose;
         float actionUntil, recoil, impact, charge, movingUntil;
         bool fallen, previousFireEvents, ownsAnimationEvents;
@@ -95,7 +98,9 @@ namespace FarAwayHome.Gameplay
             animator = (model ? model : transform).GetComponentInChildren<Animator>(true);
             if (!animator && model && model.GetComponentInChildren<SkinnedMeshRenderer>())
                 BindSoldierRig(model);
-            if (!animator || !animator.isHuman) return;
+            if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman) return;
+            if (!animator.hasTransformHierarchy)
+                AnimatorUtility.DeoptimizeTransformHierarchy(animator.gameObject);
             leftThigh = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
             leftShin = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
             leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
@@ -199,12 +204,24 @@ namespace FarAwayHome.Gameplay
 
         System.Collections.IEnumerator RagdollAfterFall()
         {
-            yield return new WaitForSeconds(.4f);
-            if (!animator || !animator.isHuman || !HasRig) yield break;
-            graph.Destroy();
+            if (HasRig) yield return new WaitForSeconds(.4f);
+            if (!animator || !animator.avatar || !animator.avatar.isValid || !animator.isHuman ||
+                !animator.GetBoneTransform(HumanBodyBones.Hips))
+            {
+                StopGraph();
+                if (animator) animator.enabled = false;
+                yield break;
+            }
+            StopGraph();
             var bodies = ReleaseRagdoll(animator, transform.TransformDirection(hitDirection)*Mathf.Clamp(impact+1f,1f,3f));
+            enabled = false;
             yield return new WaitForSeconds(7f);
-            foreach(var body in bodies.Values) if(body) body.isKinematic=true;
+            foreach (var body in bodies.Values)
+            {
+                if (!body) continue;
+                body.isKinematic = true;
+                if (body.TryGetComponent<SphereCollider>(out var shape)) shape.isTrigger = true;
+            }
         }
 
         internal static System.Collections.Generic.Dictionary<Transform,Rigidbody> ReleaseRagdoll(Animator animator, Vector3 velocity)
@@ -217,9 +234,10 @@ namespace FarAwayHome.Gameplay
             foreach(var id in bones)
             {
                 var joint=animator.GetBoneTransform(id);
-                if (!joint || joint.lossyScale.x <= .0001f) continue;
-                var body=joint.GetComponent<Rigidbody>();
-                if (!body) body=joint.gameObject.AddComponent<Rigidbody>();
+                if (!joint || Mathf.Abs(joint.lossyScale.x) <= .0001f) continue;
+                var body = joint.GetComponent<Rigidbody>();
+                if (body && !body.detectCollisions) continue;
+                if (!body) body = joint.gameObject.AddComponent<Rigidbody>();
                 if (!body) continue;
                 body.mass=id==HumanBodyBones.Hips ? 7f : 2f;
                 body.isKinematic=false;
@@ -232,6 +250,7 @@ namespace FarAwayHome.Gameplay
                     var link=joint.gameObject.AddComponent<CharacterJoint>();
                     link.connectedBody=bodies[ancestor];
                     link.enableProjection=true;
+                    link.enableCollision=false;
                 }
                 bodies[joint]=body;
                 body.AddForce(velocity,ForceMode.VelocityChange);
@@ -293,7 +312,11 @@ namespace FarAwayHome.Gameplay
                     float length = clip.GetAnimationClip().length;
                     if (length > 0f && clip.GetTime() >= length) clip.SetTime(clip.GetTime() % length);
                 }
-                if (visual && !fallen && !PinprickCompression.IsCompressing(gameObject)) GroundBody(dt);
+                if (visual && !fallen && !PinprickCompression.IsCompressing(gameObject))
+                {
+                    GroundBody(dt);
+                    PoseLowCover(dt);
+                }
             }
 
             float stagger = reactions && reactions.Interrupted ? .7f + reactions.ExecutionPose : 0f;
@@ -302,19 +325,35 @@ namespace FarAwayHome.Gameplay
                 var chest = animator.GetBoneTransform(HumanBodyBones.Chest);
                 if (chest) chest.rotation = (Quaternion.AngleAxis((hitDirection.z*13f*impact-16f*stagger), transform.right) * Quaternion.AngleAxis(-hitDirection.x*14f*impact, transform.forward)) * chest.rotation;
             }
-            else if (!HasRig && visual && !(fallen && animator && !animator.enabled))
+            else if (!HasRig && visual)
             {
                 float stride = Time.time < movingUntil ? Mathf.Sin(Time.time * 12f) : 0f;
-                float roll = fallen ? 78f : stride * 4f + hitDirection.x * impact * 13f + stagger * 10f;
+                float roll = fallen ? 90f : stride * 4f + hitDirection.x * impact * 13f + stagger * 10f;
                 float pitch = charge * 6f - recoil * 12f + hitDirection.z * impact * 10f - stagger * 14f;
                 var target = restingRotation * Quaternion.Euler(pitch, 0f, roll);
                 visual.localRotation = Quaternion.Slerp(visual.localRotation, target, 1f - Mathf.Exp(-12f * dt));
-                var offset = fallen ? Vector3.up * .32f : Vector3.up * (Mathf.Abs(stride) * .08f) - Vector3.forward * (recoil * .15f);
+                var offset = fallen ? Vector3.up * .3f : Vector3.up * (Mathf.Abs(stride) * .08f) - Vector3.forward * (recoil * .15f);
                 visual.localPosition = Vector3.Lerp(visual.localPosition, restingPosition + offset, 1f - Mathf.Exp(-14f * dt));
+                if (fallen && Quaternion.Angle(visual.localRotation, target) < .1f) enabled = false;
             }
             recoil = Mathf.MoveTowards(recoil, 0f, dt * 5f);
             impact = Mathf.MoveTowards(impact, 0f, dt * 4f);
             charge = Mathf.MoveTowards(charge, 0f, dt * 1.1f);
+        }
+
+        void PoseLowCover(float dt)
+        {
+            if (!takingLowCover && coverBlend <= 0f) return;
+            coverBlend = Mathf.MoveTowards(coverBlend, takingLowCover ? 1f : 0f, dt * 7f);
+            var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            var spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            if (!hips || !spine) return;
+            hips.position -= (Vector3.up * .39f + transform.forward * .08f) * coverBlend;
+            spine.rotation = Quaternion.AngleAxis(47f * coverBlend, transform.right) * spine.rotation;
+            PenalColonyActor.SolveLeg(leftThigh, leftShin, leftFoot, leftToe ? leftToe : leftFoot,
+                groundY + (leftToe ? .028f : .07f), .45f);
+            PenalColonyActor.SolveLeg(rightThigh, rightShin, rightFoot, rightToe ? rightToe : rightFoot,
+                groundY + (rightToe ? .028f : .07f), .45f);
         }
 
         static void ClampAction(AnimationClipPlayable clip)

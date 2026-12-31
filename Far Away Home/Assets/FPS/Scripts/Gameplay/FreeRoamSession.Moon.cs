@@ -21,13 +21,12 @@ namespace FarAwayHome.Gameplay
 
         public static bool HasMoonCheckpoint()
         {
-            string path = SavePathFor(DefaultSaveKey);
             try
             {
-                return System.IO.File.Exists(path) && TryDecode(System.IO.File.ReadAllText(path), out var save) &&
-                    save.moon?.IsAccepted == true;
+                return ReadSource(DefaultSaveKey, out _)?.moon?.IsAccepted == true;
             }
-            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException
+                or System.IO.InvalidDataException or NotSupportedException)
             {
                 return false;
             }
@@ -196,6 +195,7 @@ namespace FarAwayHome.Gameplay
             if (complete || mission.SavedCheckpoint.IsAccepted) moonCheckpoint = null;
             if (complete)
             {
+                if (!Progress.moon) Reward(Milestone.Moon);
                 Progress.moon = true;
                 Progress.naomiCrew = true;
                 Notify("Mission 03 complete · Naomi joined your crew. Dr. Voss joined Engineering.");

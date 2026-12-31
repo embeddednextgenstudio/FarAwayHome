@@ -388,7 +388,17 @@ namespace FarAwayHome.Gameplay
             Vector3 position = Player.transform.position;
             for (int i = 0; i < MarsStops.Length; i++)
                 if (MarsStops[i].Outpost && (position - MarsStops[i].Point).sqrMagnitude < 145f * 145f)
+                {
                     EnsureOutpost(i);
+                    var owner = FreeRoamSession.ActiveSession;
+                    if (owner && owner.CanManageSaves && outpostPads[i] && !MoonMission.AwayFromMars &&
+                        !OrbitalPrisonWalkthrough.CampaignTransportActive && !CapturesInput &&
+                        (position - outpostPads[i].position).sqrMagnitude <= 20f * 20f)
+                    {
+                        if (MarsStops[i].Name == "Aurora Relay") owner.Reward(Milestone.Aurora);
+                        if (MarsStops[i].Name == "Redstone Survey Camp") owner.Reward(Milestone.Redstone);
+                    }
+                }
         }
 
         void EnsureOutpost(int index)

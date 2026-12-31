@@ -81,6 +81,151 @@ namespace FarAwayHome.Gameplay
         float assaultStarted, nextSkylineImpact, earliestWave, waveDropStarted;
         readonly List<Transform> reinforcementPods = new(4);
 
+        Material coverConcrete, coverSteel, gasRed, hazardPaint;
+
+        void PlaceStreetCover()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) return;
+            coverConcrete = new Material(shader) { color = new Color(.32f, .36f, .41f) };
+            coverSteel = new Material(shader) { color = new Color(.095f, .12f, .15f) };
+            gasRed = new Material(shader) { color = new Color(.88f, .075f, .035f) };
+            hazardPaint = new Material(shader) { color = new Color(1f, .65f, .09f) };
+            hazardPaint.EnableKeyword("_EMISSION");
+            hazardPaint.SetColor("_EmissionColor", new Color(.67f, .31f, .035f));
+
+            // Leave a clear lane down the avenue and a gap at either end of each block.
+            PlaceCover(raidCenter + new Vector3(-12f, 0, 3f), false, false, true);
+            PlaceCover(raidCenter + new Vector3(-9f, 0, -4.5f), false, true);
+            PlaceCover(raidCenter + new Vector3(-5f, 0, 4f), false, true);
+            PlaceCover(raidCenter + new Vector3(-3f, 0, -2f), false, false, true);
+            PlaceCover(raidCenter + new Vector3(1.7f, 0, 6.7f), false, true, true);
+            PlaceCover(raidCenter + new Vector3(5.5f, 0, -3f), false, true);
+        }
+
+        void ClearCoverMaterials()
+        {
+            foreach (var material in new[] { coverConcrete, coverSteel, gasRed, hazardPaint })
+                if (material) Destroy(material);
+            coverConcrete = coverSteel = gasRed = hazardPaint = null;
+        }
+
+        void PlaceCover(Vector3 anchor, bool rooftop, bool canister, bool tall = false)
+        {
+            if (!coverConcrete) return;
+            Vector3 across = rooftop ? Vector3.right : Vector3.forward;
+            Vector3 depth = rooftop ? Vector3.forward : Vector3.right;
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                float offset = (attempt + 1) / 2 * (attempt % 2 == 0 ? 1f : -1f);
+                Vector3 sample = anchor + across * offset;
+                if (!CityStreet.LocalGround(cityAssaultRoot, sample, .45f, .48f, out var foot) ||
+                    !CityStreet.LocalGround(cityAssaultRoot, sample + across * 1.25f, .25f, .25f, out _) ||
+                    !CityStreet.LocalGround(cityAssaultRoot, sample - across * 1.25f, .25f, .25f, out _)) continue;
+                float height = tall ? 1.95f : 1.14f;
+                Vector3 half = rooftop ? new Vector3(1.38f, height * .5f, .45f) : new Vector3(.45f, height * .5f, 1.38f);
+                if (Physics.CheckBox(foot + Vector3.up * (height * .5f + .08f), half, Quaternion.identity,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+
+                var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                block.name = "Meridian street cover";
+                block.transform.SetParent(cityAssaultRoot, false);
+                block.transform.SetPositionAndRotation(foot + Vector3.up * (height * .5f - .01f), Quaternion.LookRotation(depth));
+                block.transform.localScale = new Vector3(2.6f, height, .76f);
+                block.GetComponent<Renderer>().sharedMaterial = coverConcrete;
+                CoverDetail(block.transform, PrimitiveType.Cube, Vector3.up * .43f,
+                    new Vector3(1.01f, .11f, 1.02f), coverSteel);
+                CoverDetail(block.transform, PrimitiveType.Cube, Vector3.up * .43f,
+                    new Vector3(.72f, .038f, 1.025f), hazardPaint);
+                if (canister && !PlaceGasCanister(foot + across * 1.95f + depth * .42f))
+                    PlaceGasCanister(foot - across * 1.95f + depth * .42f);
+                return;
+            }
+        }
+
+        static void CoverDetail(Transform parent, PrimitiveType shape, Vector3 offset, Vector3 size, Material material)
+        {
+            var detail = GameObject.CreatePrimitive(shape);
+            detail.transform.SetParent(parent, false);
+            detail.transform.localPosition = offset;
+            detail.transform.localScale = size;
+            detail.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = detail.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
+        }
+
+        bool PlaceGasCanister(Vector3 sample)
+        {
+            if (!CityStreet.LocalGround(cityAssaultRoot, sample, .25f, .3f, out var foot) ||
+                Physics.CheckCapsule(foot + Vector3.up * .4f, foot + Vector3.up * 1.05f, .36f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            var tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            tank.name = "Pressurized gas canister";
+            tank.transform.SetParent(cityAssaultRoot, false);
+            tank.transform.position = foot + Vector3.up * .65f;
+            tank.transform.localScale = new Vector3(.64f, .65f, .64f);
+            tank.GetComponent<Renderer>().sharedMaterial = gasRed;
+            CoverDetail(tank.transform, PrimitiveType.Cylinder, Vector3.up * .45f,
+                new Vector3(1.04f, .13f, 1.04f), hazardPaint);
+            CoverDetail(tank.transform, PrimitiveType.Cylinder, Vector3.up * 1.06f,
+                new Vector3(.48f, .12f, .48f), coverSteel);
+            CoverDetail(tank.transform, PrimitiveType.Cube, Vector3.up * 1.23f,
+                new Vector3(.65f, .08f, .15f), hazardPaint);
+            var health = tank.AddComponent<Health>();
+            health.MaxHealth = 1f;
+            health.Restore(health.MaxHealth);
+            tank.AddComponent<Damageable>();
+            health.OnDie += () =>
+            {
+                Vector3 point = tank.transform.position;
+                tank.SetActive(false);
+                Destroy(tank);
+                EmitFlightBlast(cityAssaultRoot, point + Vector3.up * .55f, gameObject.layer, 1.65f);
+                var flash = new GameObject("Canister flash").AddComponent<Light>();
+                flash.transform.SetParent(cityAssaultRoot, false);
+                flash.transform.position = point + Vector3.up * .75f;
+                flash.type = LightType.Point;
+                flash.color = new Color(1f, .52f, .18f);
+                flash.range = 14f;
+                flash.intensity = 9f;
+                Destroy(flash.gameObject, .22f);
+                PlayEnemySound(FAHRealisticSound.Clip("explosion"), point, .9f, 1f, surfaceRange: 80f);
+                if (phase != Phase.Battle) return;
+                battleEvents.Enqueue(new CanisterExplosionEvent(this, point, health.LastDamageSource));
+                foreach (var enemy in attackers)
+                {
+                    if (!enemy.Alive || enemy.Friendly || !enemy.Body.activeInHierarchy ||
+                        (enemy.Aim - point).sqrMagnitude > 100f) continue;
+                    Vector3 feet = enemy.Body.transform.position;
+                    if (!BlastReaches(point, enemy.Aim) && !BlastReaches(point, feet + Vector3.up * .5f) &&
+                        !BlastReaches(point, feet + Vector3.up * 1.65f)) continue;
+                    enemy.CanisterBlast = true;
+                    enemy.Health.TakeDamage(enemy.Health.CurrentHealth, health.LastDamageSource);
+                    enemy.CanisterBlast = false;
+                }
+                if (player && !player.IsDead && playerHealth &&
+                    (player.transform.position - point).sqrMagnitude < 25f &&
+                    BlastReaches(point, StreetTargetPoint(player.transform, HumanHitRegion.Body)))
+                    playerHealth.TakeDamage(55f, tank);
+            };
+            return true;
+        }
+
+        static bool BlastReaches(Vector3 point, Vector3 target)
+        {
+            // Bodies and flying fragments must not shield the next soldier in the same blast.
+            Vector3 delta = target - point;
+            foreach (var hit in Physics.RaycastAll(point, delta.normalized, delta.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.rigidbody || hit.collider.GetComponentInParent<Health>() ||
+                    hit.collider.GetComponentInParent<Actor>()) continue;
+                return false;
+            }
+            return true;
+        }
+
         bool FindAssaultOverlook()
         {
             Vector3 skyline = new(1150f, 19f, -82f);
@@ -127,6 +272,7 @@ namespace FarAwayHome.Gameplay
             if (chapter != FreeRoamSession.MissionChapter.FullMission &&
                 chapter != FreeRoamSession.MissionChapter.StreetBattle) return;
             cityAssaultRoot = Marker("Glass Meridian combined assault", raidCenter);
+            PlaceStreetCover();
             approachingMeridian = FindAssaultOverlook();
             if (approachingMeridian)
             {
@@ -334,6 +480,7 @@ namespace FarAwayHome.Gameplay
                 source ? 1.45f : 2.7f);
             if (ignite) Burn(point + Vector3.up * .2f, 4.2f, 14f, cityAssaultRoot);
             PlayEnemySound(shipExplosion ? shipExplosion : commanderDeath, point, .85f, .66f, surfaceRange: 425f);
+            if (phase == Phase.Battle) AlertOpeningResidents(point, point, 24f, 4f);
             if (!source || phase != Phase.Battle || approachingMeridian || squadArrivalRoot) return;
             foreach (var pair in streetResidents)
             {
@@ -392,9 +539,11 @@ namespace FarAwayHome.Gameplay
             var officer = CitySecurityPatrol.ClosestAssaultOfficer(muzzle, 34f);
             var target = officer ? officer.transform : NearestExposedResident(muzzle, 32f);
             if (!target && (player.transform.position - muzzle).sqrMagnitude < 34f * 34f) target = player.transform;
-            if (!target || !LineOfFire(muzzle, target.position + Vector3.up, craft.Body, target)) return;
+            if (!target) return;
+            Vector3 aim = StreetTargetPoint(target, HumanHitRegion.Body);
+            if (!LineOfFire(muzzle, aim, craft.Body, target)) return;
             craft.FireAt = Time.time + 2.1f + craft.Offset;
-            Beam(muzzle, target.position + Vector3.up, false, true);
+            Beam(muzzle, aim, false, true);
             if (target == player.transform) playerHealth?.TakeDamage(18f, craft.Body.gameObject);
             else if (officer) officer.TakeDamage(24f, craft.Body.gameObject);
             else if (streetResidents.TryGetValue(target, out var resident))
@@ -491,6 +640,7 @@ namespace FarAwayHome.Gameplay
 
         void StopCityAssault()
         {
+            ClearCoverMaterials();
             if (cityAssaultRoot)
             {
                 cityAssaultRoot.gameObject.SetActive(false);

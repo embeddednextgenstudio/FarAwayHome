@@ -6,6 +6,7 @@ namespace FarAwayHome.Gameplay
 {
     internal sealed class AtlantisValley : MonoBehaviour
     {
+        internal List<Vector3> RidgePath { get; private set; }
         readonly List<Object> owned = new List<Object>();
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<Color> colors = new List<Color>();
@@ -153,6 +154,7 @@ namespace FarAwayHome.Gameplay
                 point.y=Mathf.Clamp(point.y,path[i-1].y-rise,path[i-1].y+rise);
                 path[i]=point;
             }
+            RidgePath = path;
             CutPass(plateau,path);
             OpenGate(wall);
             float[] widths={-260,-175,-110,-65,-35,-16,-8,-5,-3,0,3,5,8,16,35,65,110,175,260};

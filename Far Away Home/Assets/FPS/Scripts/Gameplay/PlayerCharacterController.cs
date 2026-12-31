@@ -85,14 +85,14 @@ namespace Unity.FPS.Gameplay
 
             if (IsGrounded && moving && sprintRequested && !m_SprintExhausted)
             {
-                Stamina = Mathf.Max(0f, Stamina - SprintStaminaCost * Time.deltaTime);
+                Stamina = Mathf.Max(0f, Stamina - SprintStaminaCost * FarAwayHome.Gameplay.FreeRoamSession.Modifier(1,this) * Time.deltaTime);
                 m_LastStaminaUse = Time.time;
                 m_SprintExhausted = Stamina <= 0f;
                 return !m_SprintExhausted;
             }
 
             if (Time.time - m_LastStaminaUse >= 0.65f)
-                Stamina = Mathf.Min(MaxStamina, Stamina + StaminaRecovery * Time.deltaTime * FarAwayHome.Gameplay.FreeRoamEconomy.RestMultiplier);
+                Stamina = Mathf.Min(MaxStamina, Stamina + StaminaRecovery * FarAwayHome.Gameplay.FreeRoamSession.Modifier(5,this) * Time.deltaTime * FarAwayHome.Gameplay.FreeRoamEconomy.RestMultiplier);
 
             if (m_SprintExhausted && !sprintRequested && Stamina >= 15f)
                 m_SprintExhausted = false;
@@ -695,6 +695,7 @@ namespace Unity.FPS.Gameplay
 
         // Returns true if the slope angle represented by the given normal is under the slope angle limit of the character controller
         FarAwayHome.Gameplay.InvasionTacticalCamera tacticalView;
+        internal void StopCoverMomentum() => CharacterVelocity = Vector3.zero;
 
         internal bool SetCoverCrouch(bool crouch)
         {
