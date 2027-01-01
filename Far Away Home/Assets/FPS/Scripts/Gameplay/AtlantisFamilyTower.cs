@@ -57,6 +57,18 @@ namespace FarAwayHome.Gameplay
         internal Vector3 FloorOrigin(int level) => livingOrigin +
             Vector3.up*((level-1)*StoreyHeight);
 
+        internal static bool TryHelixPassage(out Vector3 center)
+        {
+            foreach (var tower in towers)
+            {
+                if (!tower || tower.cityName != "Helix") continue;
+                center = tower.livingOrigin + new Vector3(0,-32f,-12f);
+                return true;
+            }
+            center = default;
+            return false;
+        }
+
         internal int LevelAt(Vector3 position) => FloorAt(position,livingOrigin);
 
         static int FloorAt(Vector3 position,Vector3 origin)
@@ -234,7 +246,11 @@ namespace FarAwayHome.Gameplay
         {
             var exterior=Point(transform,"Family tower exterior",Vector3.zero);
             exterior.position=FloorOrigin(1);
-            if(apartment.UsesExistingHome)
+            if(cityName=="Helix")
+            {
+                BuildHelixPassage(exterior);
+            }
+            else if(apartment.UsesExistingHome)
             {
                 Box(exterior,"Raised podium",new Vector3(0,-44f,-12),new Vector3(24,87.4f,19),graphite,false);
                 foreach(float side in new[]{-1f,1f})
@@ -246,7 +262,8 @@ namespace FarAwayHome.Gameplay
                 BuildAtlantisExterior(exterior);
                 return;
             }
-            var towerAsset=Resources.Load<GameObject>("FamilyTowerExterior/ParametricFacade");
+            // The imported facade spans the entire podium in one mesh, including the tunnel.
+            var towerAsset=cityName=="Helix" ? null : Resources.Load<GameObject>("FamilyTowerExterior/ParametricFacade");
             if(towerAsset)
             {
                 var facade=Instantiate(towerAsset,exterior,false);
@@ -265,7 +282,8 @@ namespace FarAwayHome.Gameplay
             {
                 Box(exterior,"Vertical structural core",new Vector3(side*15.05f,30.7f,-23.7f),new Vector3(.36f,62f,.45f),stone,false);
                 Box(exterior,"Façade light line",new Vector3(side*15.2f,30.7f,-.12f),new Vector3(.12f,62f,.24f),teal,false);
-                Box(exterior,"Podium light line",new Vector3(side*10.6f,-42f,-2.35f),new Vector3(.16f,84f,.16f),teal,false);
+                if(cityName!="Helix")
+                    Box(exterior,"Podium light line",new Vector3(side*10.6f,-42f,-2.35f),new Vector3(.16f,84f,.16f),teal,false);
                 if(!towerAsset)
                     Box(exterior,"Side curtainwall",new Vector3(side*15.19f,30.25f,-12),new Vector3(.24f,59.5f,24.2f),graphite,false);
             }
@@ -283,6 +301,92 @@ namespace FarAwayHome.Gameplay
                     for(int col=-2;col<=2;col++)
                         Box(exterior,"Curtain wall frame",new Vector3(col*6f,y+1.77f,-.02f),new Vector3(.11f,3.55f,.16f),graphite,false);
                 }
+            }
+        }
+
+        void BuildHelixPassage(Transform exterior)
+        {
+            // The six-lane deck runs east-west through the podium, below the residential floors.
+            var passage=Point(exterior,"Helix · expressway tunnel",new Vector3(0,-32f,-12f));
+            const float length=34f, halfOpening=13.5f, wingWidth=8f;
+            const float underside=-1.5f, ceiling=8.5f;
+            foreach(int side in new[]{-1,1})
+            {
+                float wing=side*(halfOpening+wingWidth*.5f);
+                Box(passage,"Residential wing",new Vector3(0,12f,wing),
+                    new Vector3(length,152f,wingWidth),graphite);
+                Box(passage,"Tunnel wall",new Vector3(0,3.5f,side*(halfOpening+.15f)),
+                    new Vector3(length,10f,.30f),stone,false);
+                for(int bay=-15;bay<=15;bay+=5)
+                {
+                    Box(passage,"Wall joint",new Vector3(bay,3.75f,side*(halfOpening-.06f)),
+                        new Vector3(.14f,7.5f,.12f),graphite,false);
+                    Box(passage,"Light panel",new Vector3(bay,5.25f,side*(halfOpening-.15f)),
+                        new Vector3(2.4f,.12f,.1f),warm,false);
+                }
+                Box(passage,"Tunnel guide light",new Vector3(0,1.35f,side*(halfOpening-.04f)),
+                    new Vector3(length,.14f,.08f),teal,false);
+                Box(passage,"Service channel",new Vector3(0,6.65f,side*(halfOpening-.16f)),
+                    new Vector3(length,.55f,.32f),graphite,false);
+                for(int level=0;level<12;level++)
+                {
+                    float y=35f+level*StoreyHeight;
+                    Box(passage,"Wing glazing",new Vector3(0,y,side*(halfOpening+wingWidth+.06f)),
+                        new Vector3(length-.6f,3.2f,.12f),glass,false);
+                    Box(passage,"Wing ribbon",new Vector3(0,y+1.6f,side*(halfOpening+wingWidth+.15f)),
+                        new Vector3(length-.6f,.11f,.1f),teal,false);
+                    Box(passage,"Wing terrace",new Vector3(0,y-1.7f,wing),
+                        new Vector3(length+.5f,.35f,wingWidth+.65f),stone,false);
+                }
+                foreach(int end in new[]{-1,1})
+                {
+                    Box(passage,"Portal pier",new Vector3(end*length*.5f,3.5f,side*(halfOpening+.45f)),
+                        new Vector3(.8f,10f,.9f),stone,false);
+                    Box(passage,"Portal marker",new Vector3(end*(length*.5f+.42f),3.5f,side*(halfOpening+.45f)),
+                        new Vector3(.06f,9f,.14f),warm,false);
+                }
+            }
+            Box(passage,"Lower podium",new Vector3(0,(underside-56f)*.5f,0),
+                new Vector3(length,56f+underside,halfOpening*2f),graphite);
+            Box(passage,"Upper podium",new Vector3(0,(ceiling+32f)*.5f,0),
+                new Vector3(length,32f-ceiling,halfOpening*2f),graphite);
+            foreach(int end in new[]{-1,1})
+            {
+                float x=end*(length*.5f+.09f);
+                for(int level=0;level<4;level++)
+                {
+                    float y=12f+level*5.1f;
+                    Box(passage,"Portal glazing",new Vector3(x,y,0),
+                        new Vector3(.16f,3.2f,26.8f),glass,false);
+                    Box(passage,"Portal lintel",new Vector3(x,y-1.7f,0),
+                        new Vector3(.45f,.34f,27.2f),stone,false);
+                    Box(passage,"Portal light band",new Vector3(x+end*.25f,y-1.7f,0),
+                        new Vector3(.07f,.11f,27.2f),teal,false);
+                }
+                for(int bay=-2;bay<=2;bay++)
+                    Box(passage,"Portal mullion",new Vector3(x,20.25f,bay*5.35f),
+                        new Vector3(.34f,23.5f,.22f),stone,false);
+                Box(passage,"Tunnel entrance trim",new Vector3(x,8.85f,0),
+                    new Vector3(.55f,.65f,27.7f),stone,false);
+                Box(passage,"Tunnel entrance light",new Vector3(x+end*.29f,8.85f,0),
+                    new Vector3(.06f,.19f,27.5f),warm,false);
+            }
+            for(int x=-16;x<=16;x+=4)
+            {
+                Box(passage,"Ceiling rib",new Vector3(x,ceiling-.16f,0),
+                    new Vector3(.42f,.32f,halfOpening*2f),stone,false);
+                foreach(int side in new[]{-1,1})
+                    Box(passage,"Overhead light",new Vector3(x,ceiling-.35f,side*6f),
+                        new Vector3(.26f,.06f,7f),teal,false);
+            }
+            foreach(int side in new[]{-1,1})
+            {
+                var lamp=Point(passage,"Tunnel illumination",new Vector3(side*8f,7.5f,0)).gameObject.AddComponent<Light>();
+                lamp.type=LightType.Point;
+                lamp.color=new Color(.83f,.91f,1f);
+                lamp.range=17f;
+                lamp.intensity=2.2f;
+                lamp.shadows=LightShadows.None;
             }
         }
 

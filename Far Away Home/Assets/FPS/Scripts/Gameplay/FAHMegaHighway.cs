@@ -19,12 +19,16 @@ namespace FarAwayHome.Gameplay
         readonly Matrix4x4[] traffic = new Matrix4x4[512];
         readonly System.Random random = new(5717);
         Transform viewer;
+        Vector3 helixPassage;
+        bool hasHelixPassage;
         internal Transform OpeningRider;
         Material surface;
         MeshFilter highRise;
         Material[] highRiseMaterials;
         readonly List<CarPart> parts = new();
         readonly List<Material> trafficPaint = new();
+        readonly List<Material> bodyFinishes = new();
+        readonly int[] carColors = new int[512];
         readonly Matrix4x4[] partMatrices = new Matrix4x4[512];
         readonly Matrix4x4[] thrusters = new Matrix4x4[512];
         Mesh thrustMesh;
@@ -122,6 +126,7 @@ namespace FarAwayHome.Gameplay
             yield return null;
             var ring=BuildRing();
             yield return ClearRing(ring);
+            OpenReturnCrossing(ring);
             BuildConnections(ring);
             BuildTowerPassage(ring);
             foreach (var route in routes)
@@ -149,13 +154,17 @@ namespace FarAwayHome.Gameplay
         // spline identical so the physical deck and traffic do not break at the seam.
         Route BuildRing()
         {
+            hasHelixPassage=AtlantisFamilyTower.TryHelixPassage(out helixPassage);
+            if (!hasHelixPassage) helixPassage=new Vector3(0,55,-72);
             var knots = new Vector3[]
             {
-                new(0,55,-72), new(210,55,-72), new(520,65,-72), new(795,61,-72),
+                helixPassage, helixPassage+Vector3.right*55f, helixPassage+Vector3.right*110f,
+                new(210,55,-72), new(520,65,-72), new(795,61,-72),
                 new(1050,57,-72), new(1320,62,-72), new(1580,72,30), new(1740,78,420),
                 new(1990,95,890), new(2370,115,1370), new(2500,120,1650),
                 new(2350,125,1900), new(1760,113,1970), new(1110,92,1770),
-                new(560,89,1380), new(55,74,910), new(-215,62,460), new(-235,55,80)
+                new(560,89,1380), new(55,74,910), new(-215,62,460), new(-235,55,80),
+                helixPassage-Vector3.right*110f, helixPassage-Vector3.right*55f
             };
             var route = new Route { lanes=3, closed=true };
             for (int i=0;i<knots.Length;i++)
@@ -182,7 +191,8 @@ namespace FarAwayHome.Gameplay
             {
                 var p=route.points[i];
                 heights[i]=p.y;
-                if (GroundHeight(p,route.Side(i),13.5f,out float floor))
+                // The tower roof is above the road. Survey the approaches outside its footprint.
+                if (!InHelixPassage(p,24f) && GroundHeight(p,route.Side(i),13.5f,out float floor))
                     heights[i]=Mathf.Max(p.y,floor+9f);
                 if (i%64==63) yield return null;
             }
@@ -202,6 +212,13 @@ namespace FarAwayHome.Gameplay
                     heights[i]=Mathf.Max(heights[i],heights[next]-rise);
                 }
             }
+            // The passage is a fixed elevation. Work outward from both portals before
+            // building the mesh so a distant mountain cannot lift the adjacent span.
+            if (hasHelixPassage)
+            {
+                LimitHelixApproach(route,heights,1);
+                LimitHelixApproach(route,heights,-1);
+            }
             heights[count]=heights[0];
             for (int i=0;i<route.points.Count;i++)
             {
@@ -210,6 +227,34 @@ namespace FarAwayHome.Gameplay
                 route.points[i]=p;
                 if (i>0) route.stations[i]=route.stations[i-1]+Vector3.Distance(p,route.points[i-1]);
             }
+        }
+
+        void LimitHelixApproach(Route route,float[] heights,int direction)
+        {
+            int last=route.points.Count-1;
+            int previous=direction>0 ? 0 : last;
+            float elevation=helixPassage.y;
+            heights[previous]=elevation;
+            for(int i=previous+direction;i>0 && i<last;i+=direction)
+            {
+                Vector3 p=route.points[i];
+                if(InHelixPassage(p,24f)) heights[i]=helixPassage.y;
+                else
+                {
+                    float run=Vector3.ProjectOnPlane(p-route.points[previous],Vector3.up).magnitude;
+                    float limit=elevation+run*(direction>0 ? .17f : .21f);
+                    if(heights[i]<=limit) break;
+                    heights[i]=limit;
+                }
+                elevation=heights[i];
+                previous=i;
+            }
+        }
+
+        bool InHelixPassage(Vector3 point,float extent)
+        {
+            return hasHelixPassage && Mathf.Abs(point.x-helixPassage.x)<=extent &&
+                Mathf.Abs(point.z-helixPassage.z)<14f;
         }
 
         bool GroundHeight(Vector3 p,Vector3 side,float width,out float height)
@@ -222,6 +267,43 @@ namespace FarAwayHome.Gameplay
                 hit.collider.attachedRigidbody || hit.collider.bounds.size.y>=290f) return false;
             height=hit.point.y;
             return true;
+        }
+
+        void OpenReturnCrossing(Route ring)
+        {
+            var valley=GameObject.Find("Atlantis ridge road");
+            if (!valley) return;
+            foreach(var wall in valley.GetComponentsInChildren<BoxCollider>())
+            {
+                if (wall.name!="North boundary" || !wall.enabled) continue;
+                var bounds=wall.bounds;
+                for(int i=1;i<ring.points.Count;i++)
+                {
+                    var a=ring.points[i-1];
+                    var b=ring.points[i];
+                    if ((a.z-bounds.center.z)*(b.z-bounds.center.z)>0f || a.z==b.z) continue;
+                    var middle=Vector3.Lerp(a,b,Mathf.InverseLerp(a.z,b.z,bounds.center.z));
+                    if (!bounds.Contains(middle)) continue;
+                    float halfWidth=17f/Mathf.Max(.3f,Mathf.Abs((b-a).normalized.z));
+                    float left=middle.x-halfWidth, right=middle.x+halfWidth;
+                    float bottom=middle.y-4f, top=middle.y+12f;
+                    void Section(float x0,float x1,float y0,float y1)
+                    {
+                        if(x1<=x0 || y1<=y0) return;
+                        var section=new GameObject("Expressway boundary").transform;
+                        section.SetParent(transform,false);
+                        section.gameObject.layer=wall.gameObject.layer;
+                        section.position=new Vector3((x0+x1)*.5f,(y0+y1)*.5f,bounds.center.z);
+                        section.gameObject.AddComponent<BoxCollider>().size=new Vector3(x1-x0,y1-y0,bounds.size.z);
+                    }
+                    Section(bounds.min.x,left,bounds.min.y,bounds.max.y);
+                    Section(right,bounds.max.x,bounds.min.y,bounds.max.y);
+                    Section(left,right,bounds.min.y,bottom);
+                    Section(left,right,top,bounds.max.y);
+                    wall.enabled=false;
+                    break;
+                }
+            }
         }
 
         Vector3 Junction(Route ring, float x, float z, float side)
@@ -247,7 +329,7 @@ namespace FarAwayHome.Gameplay
             Road(1,true,new(168,-11.9f,-72),new(210,-10,-72),new(260,-5,-84),
                 new(308,4,-125),new(380,15,-155),new(471,29,-160),
                 new(564,44,-143),new(646,56,-115),Junction(ring,704,-72,8));
-            Road(1,true,new(-57,-12.2f,-218),new(-24,-10,-232),new(55,0,-225),
+            Road(1,true,new(-57,-11.3f,-218),new(-24,-10,-218),new(55,0,-225),
                 new(145,10,-200),new(212,21,-155),new(270,33,-115),new(340,45,-89),
                 Junction(ring,428,-72,8));
             Road(1,true,new(948,-5.8f,-72),new(906,-4,-72),new(860,2,-86),
@@ -298,7 +380,7 @@ namespace FarAwayHome.Gameplay
                     route.points[i]=p;
                 }
                 FindFlightLink(route);
-                for (int i=1;i<=last;i++)
+                for (int i=1;i<route.points.Count;i++)
                     route.stations[i]=route.stations[i-1]+Vector3.Distance(route.points[i],route.points[i-1]);
             }
         }
@@ -323,7 +405,17 @@ namespace FarAwayHome.Gameplay
                 // Add a level run on the street side of a blocked ramp.
                 for (int i=1;i<=5;i++)
                 {
-                    route.points.Insert(0,landing-heading*(i*4f));
+                    var pad=landing-heading*(i*4f);
+                    var side=Vector3.Cross(Vector3.up,heading);
+                    for(int edge=-1;edge<=1;edge++)
+                    {
+                        var origin=pad+side*(edge*4.75f)+Vector3.up*2.5f;
+                        if(Physics.Raycast(origin,Vector3.down,out var ground,4f,
+                            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+                            ground.normal.y>.65f && !ground.collider.attachedRigidbody)
+                            pad.y=Mathf.Max(pad.y,ground.point.y+.06f);
+                    }
+                    route.points.Insert(0,pad);
                     route.stations.Insert(0,route.stations[0]-4f);
                 }
                 first+=5;
@@ -506,7 +598,7 @@ namespace FarAwayHome.Gameplay
                     float line=side*(half-.85f);
                     Strip(line-.07f,line+.07f,.025f,White);
                 if (i%9==0 && !route.feeder && route.stations[i]>25f && route.Length-route.stations[i]>25f &&
-                    (!route.closed || a.x<550f || a.x>630f || a.z>0f))
+                    !InHelixPassage(a,25f) && (!route.closed || a.x<550f || a.x>630f || a.z>0f))
                     {
                         trim.Box(A(edge,2.7f),new(.16f,5.4f,.16f),Steel);
                         trim.Box(A(edge-side*.8f,5.4f),new(1.75f,.18f,.33f),Steel);
@@ -529,7 +621,7 @@ namespace FarAwayHome.Gameplay
                     Strip(Mathf.Min(inside,edge),Mathf.Max(inside,edge),1f,Concrete);
                     if (i%4==0) Strip(inside-.08f,inside+.08f,1.02f,Amber);
                 }
-                if (i%8!=0 || route.stations[i]<35f || route.Length-route.stations[i]<35f) continue;
+                if (i%8!=0 || route.stations[i]<35f || route.Length-route.stations[i]<35f || InHelixPassage(a,25f)) continue;
                 if (route.junctions.Exists(join=>(join-a).sqrMagnitude<35f*35f)) continue;
                 foreach (int side in new[]{-1,1})
                 {
@@ -678,6 +770,17 @@ namespace FarAwayHome.Gameplay
                         finish=new Material(slots[i]) { enableInstancing=true };
                         materials.Add(slots[i],finish);
                         trafficPaint.Add(finish);
+                        if(slots[i].name=="Phoenix GT")
+                        {
+                            foreach(var color in new[]{new Color(.19f,.32f,.48f),new Color(.63f,.68f,.71f),
+                                new Color(.22f,.24f,.27f),new Color(.67f,.33f,.21f)})
+                            {
+                                var paint=new Material(finish) { enableInstancing=true };
+                                paint.SetColor("_BaseColor",color);
+                                bodyFinishes.Add(paint);
+                                trafficPaint.Add(paint);
+                            }
+                        }
                     }
                     slots[i]=finish;
                 }
@@ -731,6 +834,7 @@ namespace FarAwayHome.Gameplay
                         (eye && !GeometryUtility.TestPlanesAABB(frustum,new Bounds(point,Vector3.one*6f))) ||
                         gap.sqrMagnitude<(OpeningRider ? 100f : 20f)) continue;
                     float scale = .94f+(i%4)*.035f;
+                    carColors[visible]=(i/3+i%5)%4;
                     traffic[visible++]=Matrix4x4.TRS(point,Quaternion.LookRotation(forward*direction),
                         new Vector3(1f,scale,scale));
                     if (flying)
@@ -757,6 +861,19 @@ namespace FarAwayHome.Gameplay
                 {
                     var finish=part.materials[slot];
                     if (!finish || !finish.shader.isSupported) continue;
+                    if(bodyFinishes.Count>0 && finish.name.StartsWith("Phoenix GT"))
+                    {
+                        for(int color=0;color<bodyFinishes.Count;color++)
+                        {
+                            int cars=0;
+                            for(int i=0;i<visible;i++)
+                                if(carColors[i]==color) partMatrices[cars++]=traffic[i]*part.offset;
+                            if(cars>0) Graphics.DrawMeshInstanced(part.mesh,slot,bodyFinishes[color],partMatrices,cars,
+                                null,ShadowCastingMode.Off,false);
+                        }
+                        for(int i=0;i<visible;i++) partMatrices[i]=traffic[i]*part.offset;
+                        continue;
+                    }
                     Graphics.DrawMeshInstanced(part.mesh,slot,finish,partMatrices,visible,null,
                         ShadowCastingMode.Off,false);
                 }
