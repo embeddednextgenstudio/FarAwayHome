@@ -11,6 +11,7 @@ namespace FarAwayHome.Gameplay
     public sealed partial class MeridianTrafficCar
     {
         static MeridianTrafficCar activeInteraction;
+        public static bool InCar => activeInteraction != null;
         internal static Transform ActiveStolenVehicle => activeInteraction && activeInteraction.controllingPlayer
             ? activeInteraction.transform : null;
         static FAHPhoenixGTController donor;
@@ -230,21 +231,22 @@ namespace FarAwayHome.Gameplay
         {
             if(occupant || !seat) return;
             var roster=FindAnyObjectByType<MarsUmaStreaming>();
-            if (roster && !PoliceCar)
+            if (roster)
             {
-                AssignHighwayDriver(roster.BoardDriver(seat,CityStreet.District(transform.position)));
+                AssignHighwayDriver(roster.BoardDriver(seat,CityStreet.District(transform.position),
+                    officer:PoliceCar,maleOfficer:CityStreet.District(transform.position)==1));
                 return;
             }
+            if(PoliceCar) return;
             ResolveDonor();
             if (!donor || !donor.MountedPlayerAvatar) return;
             driverPose = donor.DriverSeat;
             driverPose.Seat = seat;
             var population = FindAnyObjectByType<MarsUmaPopulation>();
-            var model = PoliceCar ? donor.MountedPlayerAvatar :
-                ResortHumanMotion.PopulationModel(population, false, Mathf.RoundToInt(transform.position.x + transform.position.z));
+            var model = ResortHumanMotion.PopulationModel(population, false, Mathf.RoundToInt(transform.position.x + transform.position.z));
             if (!model) model = donor.MountedPlayerAvatar;
             occupant = Instantiate(model, seat, false);
-            occupant.name = PoliceCar ? "Patrol officer" : "Civilian driver";
+            occupant.name = "Civilian driver";
             ResortHumanMotion.PrepareVisual(occupant);
             driver = occupant.AddComponent<TrafficDriver>();
             if (!PoliceCar && passengerSeat && passengerSeat.gameObject.activeInHierarchy && passengerSeat != seat && Mathf.Abs(name.GetHashCode() % 4) == 0)
@@ -503,28 +505,8 @@ namespace FarAwayHome.Gameplay
             economy.Commit();
         }
 
-#if UNITY_EDITOR
-        bool probe;
-        internal IEnumerator ProbeDrive(PlayerCharacterController player)
-        {
-            const string log="Library/CameraRun.log";
-            yield return BoardCar(player);
-            probe=true;
-            System.IO.File.AppendAllText(log,"Driving "+(bool)controllingPlayer+" audio "+(motor?motor.clip.name:"none")+"\n");
-            for(int i=0;i<100;i++)
-            {
-                yield return new WaitForEndOfFrame();
-                System.IO.File.AppendAllText(log,$"{Time.time:F2} {body.position} boom {Vector3.Distance(chase.transform.position,transform.position+Vector3.up*2.15f):F5} spatial {motor.spatialBlend:F2} speed {currentSpeed:F2} pitch {(motor?motor.pitch:0):F2} samples {(motor?motor.timeSamples:0)} steer {driveTurn:F2}\n");
-            }
-            probe=false;
-            System.IO.File.AppendAllText(log,"Done\n");
-        }
-#endif
         void DriveStolenCar()
         {
-#if UNITY_EDITOR
-            if(probe){driveThrottle=1;driveTurn=0;braking=false;}
-#endif
             float dt = Time.fixedDeltaTime;
             float speed=Mathf.Abs(currentSpeed);
             float throttle=Mathf.Abs(driveThrottle)<.06f ? 0f : driveThrottle;
@@ -727,6 +709,22 @@ namespace FarAwayHome.Gameplay
             playerCrew.UpdateCarPassengerExit(transform, force: true);
         }
 
+        internal void EvacuateOfficer(bool attacked=false)
+        {
+            if (!PoliceCar || !driver || !occupant || parkedDriverOutside || !seat) return;
+            if (CarDoorTransfer.TryExitFoot(transform, seat, -1f, driver.transform, null, out var foot, out _))
+            {
+                occupant.SetActive(true);
+                driver.Disembark(foot, true, transform.position, attacked);
+                driver.transform.rotation = Quaternion.LookRotation(transform.forward * -1f, Vector3.up);
+                driver = null;
+                occupant = null;
+                abandoned = true;
+                currentSpeed = 0f;
+                return;
+            }
+        }
+
         internal void DisableWreck()
         {
             if (driver && occupant)
@@ -836,6 +834,15 @@ namespace FarAwayHome.Gameplay
             {
                 transform.rotation = pose.Seat.rotation;
                 transform.position += pose.Seat.position - seatedHips.position;
+                if (pose.Seat.name=="Driver position" || pose.Seat.name=="CyberSoldier driver seat")
+                {
+                    var head=animator.GetBoneTransform(HumanBodyBones.Head);
+                    if (head)
+                    {
+                        float excess=Vector3.Dot(head.position-pose.Seat.position,pose.Seat.up)-.69f;
+                        transform.position-=pose.Seat.up*Mathf.Clamp(excess,0f,.16f);
+                    }
+                }
             }
             SetVisible(ready && seatedHips && !animator.enabled);
         }
@@ -865,7 +872,7 @@ namespace FarAwayHome.Gameplay
             if (animator) animator.enabled = true;
         }
 
-        internal void Disembark(Vector3 pavement, bool danger, Vector3 car)
+        internal void Disembark(Vector3 pavement, bool danger, Vector3 car, bool attacked=false)
         {
             seatedHips = null;
             transform.SetParent(null, true);
@@ -906,8 +913,9 @@ namespace FarAwayHome.Gameplay
                 civilian.Role = MarsUmaCivilian.CivilianRole.Technician;
             }
             civilian.enabled = !danger;
-            if (danger) Depart(car);
-            SetVisible(motion && animator && animator.isHuman);
+            if (attacked && Officer && CitySecurityPatrol.RespondFromCruiser(this)) StandWatch();
+            else if (danger) Depart(car);
+            SetVisible(standingWatch || motion && animator && animator.isHuman);
         }
 
         internal void Depart(Vector3 car)
@@ -920,12 +928,14 @@ namespace FarAwayHome.Gameplay
             }
             fleeing = true;
             if (TryGetComponent<MarsUmaCivilian>(out var civilian)) civilian.enabled = false;
-            if (!route) route = GetComponent<NavMeshAgent>() ?? gameObject.AddComponent<NavMeshAgent>();
-            route.enabled = false;
+            standingWatch = false;
+            if (!route) route = GetComponent<NavMeshAgent>();
+            if (route) route.enabled = false;
             if (NavMesh.SamplePosition(transform.position, out var floor, .55f, NavMesh.AllAreas) &&
                 Mathf.Abs(floor.position.y - transform.position.y) <= .26f)
             {
                 transform.position = floor.position;
+                if (!route) route = gameObject.AddComponent<NavMeshAgent>();
                 route.enabled = true;
                 route.speed = 4.1f;
                 if (route.isOnNavMesh)
@@ -966,18 +976,9 @@ namespace FarAwayHome.Gameplay
                 if (rig && rig.isHuman && rig.avatar && rig.avatar.isValid)
                 {
                     var chest=rig.GetBoneTransform(HumanBodyBones.Chest);
-                    if (chest)
-                    {
-                        uniformReady=true;
-                        var vest=GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        Destroy(vest.GetComponent<Collider>());
-                        vest.name="Police · ballistic vest";
-                        vest.transform.SetParent(chest,false);
-                        vest.transform.localScale=new Vector3(.38f,.34f,.23f);
-                        vest.transform.localPosition=Vector3.up*.08f;
-                        vest.GetComponent<Renderer>().material.color=new Color(.065f,.12f,.2f);
-                        CityDistrictAmenities.Label(vest.transform,"POLICE",new(0,.15f,-.52f),.68f);
-                    }
+                    var highway=FindAnyObjectByType<FAHMegaHighway>();
+                    if(highway && chest)
+                        uniformReady=highway.FitOfficer(chest,rig.GetBoneTransform(HumanBodyBones.Hips));
                 }
             }
             if (deferredDeparture.HasValue && !CivilianMedicalResponse.IsDowned(transform))
@@ -1005,6 +1006,7 @@ namespace FarAwayHome.Gameplay
                 }
                 else motion?.SetLocomotion(0f);
             }
+            else if (fleeing) motion?.SetLocomotion(0f);
         }
     }
 }

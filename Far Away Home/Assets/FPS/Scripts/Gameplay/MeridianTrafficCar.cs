@@ -193,7 +193,7 @@ namespace FarAwayHome.Gameplay
             }
             int variant = Mathf.Abs(Mathf.RoundToInt(transform.position.x*1.73f + transform.position.z*3.17f))%6;
             if (!ExpresswayVehicle && (variant == 1 || variant == 4)) TryHoverBody();
-            else
+            else if (!ExpresswayVehicle)
             {
                 var color = variant==0 ? new Color(.20f,.37f,.62f) : variant==2 ?
                     new Color(.61f,.22f,.16f) : variant==3 ? new Color(.72f,.66f,.53f) : new Color(.19f,.43f,.35f);

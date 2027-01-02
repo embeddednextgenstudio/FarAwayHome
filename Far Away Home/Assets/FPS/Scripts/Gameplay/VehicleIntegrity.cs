@@ -142,6 +142,8 @@ namespace FarAwayHome.Gameplay
         void OnDamage(float amount, GameObject source)
         {
             if (Wrecked) return;
+            if (source && TryGetComponent<MeridianTrafficCar>(out var patrol) && patrol.PoliceCar)
+                patrol.EvacuateOfficer(source.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>());
             if (source && source.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>())
                 CitySecurityPatrol.ReportRoadCrime(transform.position);
             if (source)

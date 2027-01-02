@@ -24,6 +24,17 @@ namespace FarAwayHome.Gameplay
         PlayerInputHandler playerInput;
         EmergencyRobotDialogue dialogue;
         Cue speakingCue;
+        static float radioFree;
+        static readonly float[] nextCue = new float[5];
+        static readonly int[] variants = new int[5];
+        string spokenText;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetRadio()
+        {
+            radioFree = 0;
+            Array.Clear(nextCue, 0, nextCue.Length);
+        }
         Bounds hullBounds;
         Matrix4x4 warningSite;
         Vector3 launch, station, approach, departure;
@@ -271,7 +282,7 @@ namespace FarAwayHome.Gameplay
                 Cue.BeginRepair => "Oh no, not again. Who did this? I hate my job! Just joking, I love this job! Okay, let's fix this mess.",
                 _ => null
             };
-            ReadableGameText.DrawCompactSubtitle(line, repair ? "911 Repair" : "911 Medical", .88f);
+            ReadableGameText.DrawCompactSubtitle(spokenText ?? line, repair ? "911 Repair" : "911 Medical", .88f);
         }
 
         void UpdateDialogue(float now)
@@ -291,6 +302,12 @@ namespace FarAwayHome.Gameplay
             var cue = dialogue.Evaluate(now, robotDistance, vehicleDistance, hazardous, now >= arriveAt,
                 playerCausedIncident, speaking, done || now >= finishAt);
             if (cue == Cue.None) return;
+            int channel = (int)cue;
+            if (now < radioFree || now < nextCue[channel])
+            {
+                dialogue.MarkSpoken(cue, now);
+                return;
+            }
             if (cue == Cue.KeepBack && patient)
             {
                 warningSite = patient.localToWorldMatrix;
@@ -299,10 +316,29 @@ namespace FarAwayHome.Gameplay
             if (speaking) dialogue.Interrupt(speakingCue);
             dialogue.MarkSpoken(cue, now);
             speakingCue = cue;
-            var clip = Resources.Load<AudioClip>("EmergencyResponse/" + cue);
+            int variant = ++variants[channel] % 4;
+            spokenText = (cue, variant) switch
+            {
+                (Cue.KeepBack, 1) => "Step away from the battery. It could flare up again.",
+                (Cue.KeepBack, 2) => "Hot debris. Give me room to work.",
+                (Cue.KeepBack, 3) => "Back up, please. That smoke is toxic.",
+                (Cue.KeptDistance, 1) => "Thanks. You can wait behind the barrier.",
+                (Cue.KeptDistance, 2) => "That's far enough. I'll handle the rest.",
+                (Cue.KeptDistance, 3) => "Clear perimeter confirmed. Thank you.",
+                (Cue.Accusation, 1) => "More bullet holes. Dispatch, log the damage.",
+                (Cue.Accusation, 2) => "I'm sending an incident report to patrol.",
+                (Cue.Accusation, 3) => "Were you involved in this crash?",
+                (Cue.BeginRepair, 1) => "Power isolated. Checking the drive unit.",
+                (Cue.BeginRepair, 2) => "Dispatch, I'm on site. Starting repairs.",
+                (Cue.BeginRepair, 3) => "Let's see if I can get this one moving.",
+                _ => null
+            };
+            var clip = Resources.Load<AudioClip>("EmergencyResponse/" + cue + (variant == 0 ? "" : variant.ToString()));
             voice.Stop();
             if (clip) voice.PlayOneShot(clip);
             speakingUntil = now + (clip ? clip.length + .18f : 3f);
+            radioFree = speakingUntil + 9f;
+            nextCue[channel] = speakingUntil + 55f;
         }
 
         bool TryPlayerPosition(out Vector3 position)

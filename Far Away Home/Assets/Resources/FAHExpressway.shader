@@ -96,13 +96,14 @@ Shader "FarAwayHome/Expressway"
                     half3 n = normalize(i.normal);
                     half3 eye = GetWorldSpaceNormalizeViewDir(i.world);
                     half3 reflected = reflect(-eye,n);
-                    half3 sky = lerp(half3(.33,.22,.17),half3(.38,.57,.76),saturate(reflected.y*.7+.45));
+                    half glass = step(i.color.r,.09)*step(.12,i.color.b)*step(i.color.b,.21);
+                    half3 sky = GlossyEnvironmentReflection(reflected,i.world,lerp(.44h,.13h,glass),1.0h,
+                        GetNormalizedScreenSpaceUV(i.position));
                     half fresnel = pow(1-saturate(dot(n,eye)),4);
                     half3 lit = i.color.rgb * (max(SampleSH(n),half3(.22,.24,.26)) +
                         sun.color*saturate(dot(n,sun.direction)));
                     half shine = pow(saturate(dot(n,normalize(sun.direction+eye))),48);
-                    half glass = step(i.color.r,.09)*step(.12,i.color.b)*step(i.color.b,.21);
-                    lit += sky * (.045+.24*fresnel+glass*.41) + sun.color*shine*.42;
+                    lit += sky * (.055+.32*fresnel+glass*.54) + sun.color*shine*.42;
                     lit += i.color.rgb * saturate((i.color.r-.85)*5) * .67;
                     return half4(MixFog(lit,i.fog),1);
                 }

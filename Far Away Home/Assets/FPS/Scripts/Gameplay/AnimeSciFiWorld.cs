@@ -18,7 +18,7 @@ namespace FarAwayHome.Gameplay
             "screen", "billboard", "projection", "display", "video", "hologram", "glass", "lens", "gauge",
             "decal", "warning flash", "thruster", "engine flame", "water",
             // These materials use PBR reflection probes or detail normals supplied by gameplay.
-            "asphalt", "compositeroad", "wet road", "cut & weave", "store fabric"
+            "asphalt", "compositeroad", "wet road", "cut & weave", "store fabric", "phoenix gt"
         };
         readonly Stack<Transform> remaining = new();
         readonly List<GameObject> roots = new();

@@ -36,10 +36,10 @@ namespace FarAwayHome.Gameplay
 
         static int FleetType(Route route, int slot)
         {
-            if (route.closed && slot/6%8==2 && (slot%6==1 || slot%6==4)) return -2;
+            if (route.closed && slot/6%6==2 && (slot%6==1 || slot%6==4)) return -2;
             if (!route.closed || slot % 3 != 2) return -1;
             int group = slot / 6 % 18;
-            return group == 1 ? 3 : group == 4 ? 4 : group == 6 ? 2 : group % 4 == 0 ? 0 : group % 3 == 0 ? 1 : -1;
+            return group == 1 ? 3 : group == 4 ? -2 : group == 6 ? 2 : group % 4 == 0 ? 0 : group % 3 == 0 ? 1 : -1;
         }
 
         float HalfLength(int type) => type < 0 ? 2.3f : fleet[type].bounds.extents.z;
@@ -199,6 +199,7 @@ namespace FarAwayHome.Gameplay
             LoadTraffic();
             thrustMaterial = new Material(surface) { enableInstancing=true };
             thrustMaterial.SetFloat("_Fleet",1f);
+            EquipStreetPatrol();
             yield return null;
             var ring=BuildRing();
             foreach (var home in FindObjectsByType<AtlantisFamilyTower>())
@@ -233,20 +234,13 @@ namespace FarAwayHome.Gameplay
             }
             yield return ClearRing(ring);
             CutMountainPassages(ring);
-            OpenReturnCrossing(ring);
             BuildConnections(ring);
             var cross=BuildCrossway(ring);
             yield return ClearRing(cross);
             BuildInterchange(ring,cross);
+            OpenRoadCrossings();
             BuildTowerPassage(ring);
             BuildFleet();
-#if UNITY_EDITOR
-            if(System.IO.File.Exists("Library/DriveCheck.flag"))
-            {
-                session.SuspendAutosaveForVerification();
-                StartCoroutine(DriveCheck());
-            }
-#endif
             foreach (var route in routes)
             {
                 int lanes=route.lanes*2;
@@ -285,7 +279,16 @@ namespace FarAwayHome.Gameplay
                 var gate = new Geometry();
                 gate.Box(new(6.1f,.65f,0),new(11.9f,1.3f,.35f),Steel);
                 gate.Box(new(6.1f,1.1f,-.2f),new(11.9f,.14f,.08f),Color.red);
-                var barrier = Surface("Emergency barrier",gate);
+                for(int stripe=0;stripe<18;stripe++)
+                    gate.Box(new(.52f+.65f*stripe,.58f,0),new(.31f,.68f,.39f),stripe%2==0?White:Amber);
+                foreach(float beaconX in new[]{.7f,11.4f})
+                {
+                    gate.Box(new(beaconX,1.56f,0),new(.18f,.6f,.2f),Steel);
+                    gate.Box(new(beaconX,1.91f,0),new(.52f,.22f,.28f),beaconX<6?Color.red:Color.blue);
+                }
+                gate.Box(new(6.1f,1.78f,0),new(7f,1.1f,.3f),Steel);
+                var barrier = Surface("Police roadblock",gate);
+                CityDistrictAmenities.Label(barrier.transform,"POLICE   STOP",new(6.1f,1.8f,-.2f),4.6f);
                 barrier.transform.SetParent(site,false);
                 barrier.AddComponent<BoxCollider>().size = new Vector3(11.9f,1.3f,.35f);
                 barrier.GetComponent<BoxCollider>().center = new Vector3(6.1f,.65f,0);
@@ -570,28 +573,37 @@ namespace FarAwayHome.Gameplay
         }
 
         readonly List<Collider> openedWalls=new();
-        void OpenReturnCrossing(Route ring)
+        void OpenRoadCrossings()
         {
             foreach(var wall in FindObjectsByType<BoxCollider>())
             {
-                if (!wall.enabled || (wall.name!="North boundary" && wall.name!="Lake outer east boundary")) continue;
+                if (!wall.enabled || (wall.name!="North boundary" && wall.name!="Lake outer east boundary" &&
+                    wall.name!="Lake north boundary" && wall.name!="Lake south boundary")) continue;
                 var bounds=wall.bounds;
                 bool east=wall.name=="Lake outer east boundary";
                 var axis=east ? Vector3.forward : Vector3.right;
                 var normal=east ? Vector3.right : Vector3.forward;
-                var opening=new Bounds();
-                bool crosses=false;
-                foreach(var point in ring.points)
+                var openings=new List<Bounds>();
+                foreach(var road in routes)
                 {
-                    if (Mathf.Abs(Vector3.Dot(point-bounds.center,normal))>Vector3.Dot(bounds.extents,normal)+14f ||
-                        Mathf.Abs(Vector3.Dot(point-bounds.center,axis))>Vector3.Dot(bounds.extents,axis)+14f) continue;
-                    if (!crosses) opening=new Bounds(point,Vector3.zero);
-                    else opening.Encapsulate(point);
-                    crosses=true;
+                    bool crosses=false;
+                    foreach(var point in road.points)
+                    {
+                        if (Mathf.Abs(Vector3.Dot(point-bounds.center,normal))>Vector3.Dot(bounds.extents,normal)+14f ||
+                            Mathf.Abs(Vector3.Dot(point-bounds.center,axis))>Vector3.Dot(bounds.extents,axis)+14f)
+                        { crosses=false; continue; }
+                        if (!crosses) openings.Add(new Bounds(point,Vector3.zero));
+                        else
+                        {
+                            var span=openings[openings.Count-1];
+                            span.Encapsulate(point);
+                            openings[openings.Count-1]=span;
+                        }
+                        crosses=true;
+                    }
                 }
-                if (!crosses) continue;
+                if (openings.Count==0) continue;
                 float left=Vector3.Dot(bounds.min,axis), right=Vector3.Dot(bounds.max,axis);
-                float from=Vector3.Dot(opening.min,axis)-16f, to=Vector3.Dot(opening.max,axis)+16f;
                 void Section(float x0,float x1,float y0,float y1)
                 {
                     if(x1<=x0 || y1<=y0) return;
@@ -601,10 +613,20 @@ namespace FarAwayHome.Gameplay
                     section.position=normal*Vector3.Dot(bounds.center,normal)+axis*((x0+x1)*.5f)+Vector3.up*((y0+y1)*.5f);
                     section.gameObject.AddComponent<BoxCollider>().size=axis*(x1-x0)+normal*Vector3.Dot(bounds.size,normal)+Vector3.up*(y1-y0);
                 }
-                Section(left,from,bounds.min.y,bounds.max.y);
-                Section(to,right,bounds.min.y,bounds.max.y);
-                Section(from,to,bounds.min.y,opening.min.y-4f);
-                Section(from,to,opening.max.y+16f,bounds.max.y);
+                openings.Sort((a,b)=>Vector3.Dot(a.min-b.min,axis).CompareTo(0f));
+                for(int i=0;i<openings.Count;i++)
+                {
+                    var opening=openings[i];
+                    while(i+1<openings.Count && Vector3.Dot(openings[i+1].min-opening.max,axis)<32f)
+                        opening.Encapsulate(openings[++i]);
+                    float from=Mathf.Clamp(Vector3.Dot(opening.min,axis)-16f,left,right);
+                    float to=Mathf.Clamp(Vector3.Dot(opening.max,axis)+16f,left,right);
+                    Section(left,from,bounds.min.y,bounds.max.y);
+                    Section(from,to,bounds.min.y,opening.min.y-4f);
+                    Section(from,to,opening.max.y+16f,bounds.max.y);
+                    left=to;
+                }
+                Section(left,right,bounds.min.y,bounds.max.y);
                 wall.enabled=false;
                 openedWalls.Add(wall);
             }
@@ -621,7 +643,7 @@ namespace FarAwayHome.Gameplay
                     bounds.Encapsulate(wall.transform.TransformPoint(vertices[triangles[i+1]]));
                     bounds.Encapsulate(wall.transform.TransformPoint(vertices[triangles[i+2]]));
                     bounds.Expand(new Vector3(34f,0f,34f));
-                    if (ring.points.Exists(p=>bounds.Contains(p))) continue;
+                    if (routes.Exists(road=>road.points.Exists(p=>bounds.Contains(p)))) continue;
                     kept.Add(triangles[i]);
                     kept.Add(triangles[i+1]);
                     kept.Add(triangles[i+2]);
@@ -970,7 +992,7 @@ namespace FarAwayHome.Gameplay
                 Band(.85f,1.13f,-3.48f,1f,roof-.32f,1.13f,-3.48f,1f,paint);
                 Band(roof-.32f,1.13f,-3.48f,1f,roof,.88f,-3.38f,.9f,cargo ? alloy : paint);
                 Box(new(0,.93f,3.5f),new(1.13f,.46f,.08f),rubber);
-                int segments=distant ? 8 : 20;
+                int segments=distant ? 16 : 40;
                 foreach(int side in new[]{-1,1})
                 {
                     Box(new(side*.77f,.96f,3.49f),new(.34f,.13f,.09f),White);
@@ -991,6 +1013,35 @@ namespace FarAwayHome.Gameplay
                         }
                     }
                     if (distant) continue;
+                    for(int panel=0;panel<3;panel++)
+                    {
+                        float station=-2.72f+panel*1.39f;
+                        Box(new(side*1.15f,1.08f,station),new(.05f,.12f,1.27f),alloy);
+                        Box(new(side*1.18f,1.09f,station),new(.025f,.055f,.34f),Amber);
+                        Box(new(side*1.16f,roof-.46f,station),new(.05f,.055f,1.33f),Steel);
+                    }
+                    for(int rib=0;rib<6;rib++)
+                        Box(new(side*1.16f,1.24f+.065f*rib,-.05f),new(.035f,.038f,.85f),rubber);
+                    Box(new(side*.89f,2.4f,2.85f),new(.13f,.065f,.13f),Amber);
+                    Box(new(side*.55f,1.58f,3.32f),new(.69f,.04f,.04f),rubber);
+                    Box(new(side*.52f,1.42f,-3.54f),new(.29f,.07f,.06f),Steel);
+                    Box(new(side*1.04f,1.88f,2.1f),new(.12f,.86f,.085f),Steel);
+                    Box(new(side*1.1f,1.31f,1.73f),new(.075f,.065f,.29f),rubber);
+                    Box(new(side*1.08f,.51f,1.28f),new(.32f,.11f,.63f),alloy);
+                    Box(new(side*.78f,.98f,3.47f),new(.39f,.17f,.09f),White);
+                    Box(new(side*.83f,1.15f,-3.49f),new(.26f,.13f,.06f),Color.red);
+                    for(int j=0;j<5;j++)
+                        Box(new(side*.29f,.77f+.08f*j,3.55f),new(.52f,.025f,.03f),alloy);
+                    foreach(float axle in new[]{-2.54f,-1.38f,2.25f})
+                    {
+                        Box(new(side*1.22f,.5f,axle),new(.07f,.22f,.22f),Steel);
+                        for(int bolt=0;bolt<8;bolt++)
+                        {
+                            float angle=bolt*Mathf.PI/4f;
+                            Box(new(side*1.21f,.5f+.2f*Mathf.Cos(angle),axle+.2f*Mathf.Sin(angle)),
+                                new(.04f,.045f,.045f),rubber);
+                        }
+                    }
                     for(int j=0;j<7;j++)
                         Box(new(side*1.14f,roof*.5f+.31f,-3.08f+j*.61f),
                             new(.045f,roof-1.25f,.065f),cargo ? alloy : Steel);
@@ -1023,6 +1074,7 @@ namespace FarAwayHome.Gameplay
                     (height-.29f,1.09f,.08f,.25f,paint),(height-.12f,1.04f,.14f,.31f,paint),
                     (height,.86f,.28f,.38f,Steel)
                 };
+                int skinStart=vertices.Count;
                 for(int band=1;band<bands.Length;band++)
                 {
                     var lower=bands[band-1];
@@ -1040,9 +1092,40 @@ namespace FarAwayHome.Gameplay
                             Face(At(b,true),At(a,true),new(0,height,0),new(0,height,0),paint);
                     }
                 }
+                skinEnd=vertices.Count;
+                skinBegin=skinStart;
                 foreach(int side in new[]{-1,1})
                 {
                     float x=side*1.14f;
+                    // Continuous belt rail, roof gutter and recessed service vents.
+                    Box(new(x,1.32f,0),new(.045f,.052f,length-1f),chrome);
+                    Box(new(side*1.09f,height-.31f,-.1f),new(.055f,.05f,length-1.24f),rubber);
+                    for(int slat=0;slat<6;slat++)
+                        Box(new(side*1.16f,.61f+slat*.048f,rear+.85f),new(.025f,.026f,.62f),rubber);
+                    if (!bus)
+                    {
+                        // Opaque patient compartment with inset privacy glazing.
+                        Box(new(side*1.112f,1.85f,-.8f),new(.07f,.94f,3.98f),paint);
+                        Box(new(side*1.157f,2.02f,-1.7f),new(.035f,.43f,1.45f),rubber);
+                        Box(new(side*1.18f,2.02f,-1.7f),new(.02f,.35f,1.36f),glass);
+                        Box(new(side*1.17f,1.62f,-.7f),new(.04f,.10f,3.9f),red);
+                        Box(new(side*.5f,1.92f,rear-.07f),new(.74f,.58f,.065f),rubber);
+                        Box(new(side*.5f,1.92f,rear-.11f),new(.65f,.49f,.035f),glass);
+                        Box(new(side*.15f,1.38f,rear-.09f),new(.19f,.065f,.08f),chrome);
+                    }
+                    else
+                    {
+                        for(int bay=0;bay<6;bay++)
+                        {
+                            float center=rear+1.24f+bay*1.48f;
+                            if(side>0 && Mathf.Abs(center+.45f)<1.35f) continue;
+                            Box(new(side*1.12f,2.48f,center),new(.045f,.035f,1.39f),Steel);
+                            Box(new(side*1.17f,.82f,center),new(.035f,.055f,.21f),chrome);
+                        }
+                        Box(new(side*.86f,1.85f,rear-.06f),new(.105f,1.21f,.07f),rubber);
+                        for(int lamp=0;lamp<5;lamp++)
+                            Box(new(side*.86f,1.42f+.21f*lamp,rear-.105f),new(.08f,.15f,.04f),red);
+                    }
                     for(int panel=0;panel<(bus ? 7 : 3);panel++)
                     {
                         float z=rear+.55f+panel*(length-1.1f)/(bus?7:3);
@@ -1141,6 +1224,7 @@ namespace FarAwayHome.Gameplay
                 }
             }
 
+            int skinBegin,skinEnd;
             internal Mesh Finish(string label)
             {
                 var mesh = new Mesh { name=label };
@@ -1149,6 +1233,24 @@ namespace FarAwayHome.Gameplay
                 mesh.SetUVs(0,uv);
                 mesh.SetTriangles(indices,0);
                 mesh.RecalculateNormals();
+                if(skinEnd>skinBegin)
+                {
+                    // Average coincident normals on the swept shell only. Trim keeps crisp edges.
+                    var normals=mesh.normals;
+                    var sums=new Dictionary<Vector3Int,Vector3>();
+                    for(int i=skinBegin;i<skinEnd;i++)
+                    {
+                        var key=Vector3Int.RoundToInt(vertices[i]*1000f);
+                        sums.TryGetValue(key,out var sum);
+                        sums[key]=sum+normals[i];
+                    }
+                    for(int i=skinBegin;i<skinEnd;i++)
+                    {
+                        var smooth=sums[Vector3Int.RoundToInt(vertices[i]*1000f)].normalized;
+                        if(Vector3.Dot(normals[i],smooth)>.66f) normals[i]=smooth;
+                    }
+                    mesh.normals=normals;
+                }
                 return mesh;
             }
         }
@@ -1472,6 +1574,7 @@ namespace FarAwayHome.Gameplay
             internal TrafficDriver driver;
             internal Transform seat;
             internal bool stolen;
+            internal GameObject shell;
             internal VehicleSeatPose policePose;
         }
 
@@ -1502,22 +1605,33 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        MeridianTrafficCar MakeCar(Vector3 point, Quaternion rotation,bool owned)
+        static int PaintIndex(int type,int slot) => type==-2 ? 0 : (slot%6+slot/6*5)%6;
+
+        GameObject CarShell(Transform parent,int paintIndex)
+        {
+            var visual=Instantiate(carModel,parent,false);
+            visual.transform.localScale=carOffset.lossyScale;
+            visual.transform.localPosition=carOffset.GetColumn(3);
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                var slots=renderer.sharedMaterials;
+                if (paintIndex>=0 && paintIndex<bodyFinishes.Count)
+                    for(int i=0;i<slots.Length;i++)
+                        if(slots[i] && slots[i].name.StartsWith("Phoenix GT")) slots[i]=bodyFinishes[paintIndex];
+                if (lampFinishes.ContainsKey(renderer.name)) TuneLamps(renderer.name,slots);
+                renderer.sharedMaterials=slots;
+            }
+            return visual;
+        }
+
+        MeridianTrafficCar MakeCar(Vector3 point, Quaternion rotation,bool owned,int paintIndex=-1,GameObject shell=null)
         {
             if (!carModel) return null;
             var root=new GameObject(owned ? "Personal expressway car" : "Expressway traffic car");
             root.transform.SetParent(transform,false);
             root.transform.SetPositionAndRotation(point,rotation);
-            var visual=Instantiate(carModel,root.transform,false);
-            visual.transform.localScale=carOffset.lossyScale;
-            visual.transform.localPosition=carOffset.GetColumn(3);
-            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
-            {
-                if (!lampFinishes.ContainsKey(renderer.name)) continue;
-                var slots=renderer.sharedMaterials;
-                TuneLamps(renderer.name,slots);
-                renderer.sharedMaterials=slots;
-            }
+            if (shell) shell.transform.SetParent(root.transform,false);
+            else CarShell(root.transform,paintIndex);
             var box=root.AddComponent<BoxCollider>();
             box.center=new Vector3(0,.65f,0);
             box.size=new Vector3(1.95f,1.3f,4.5f);
@@ -1543,32 +1657,170 @@ namespace FarAwayHome.Gameplay
         readonly List<Transform> posts=new();
         float nextPostCheck;
         Mesh policeTrim;
+        Mesh armour,utilityBelt;
+        internal bool FitOfficer(Transform chest, Transform hips)
+        {
+            if(!thrustMaterial || !chest) return false;
+            if(!armour)
+            {
+                var kit=new Geometry();
+                var navy=new Color(.018f,.045f,.095f);
+                var graphite=new Color(.028f,.037f,.048f);
+                var blue=new Color(.025f,.52f,1f);
+                // Tapered plates wrap the torso without enclosing the head or upper arms.
+                Vector3 Ring(int k,float y,float width,float depth)
+                {
+                    float a=k*Mathf.PI/8f;
+                    return new Vector3(Mathf.Sin(a)*width,y,Mathf.Cos(a)*depth);
+                }
+                for(int k=0;k<16;k++)
+                {
+                    var a=Ring(k,-.15f,.166f,.145f);
+                    var b=Ring(k+1,-.15f,.166f,.145f);
+                    var c=Ring(k+1,.085f,.218f,.184f);
+                    var d=Ring(k,.085f,.218f,.184f);
+                    kit.Face(a,b,c,d,navy);
+                    kit.Face(d,c,Ring(k+1,.17f,.142f,.107f),Ring(k,.17f,.142f,.107f),graphite);
+                }
+                foreach(int side in new[]{-1,1})
+                {
+                    kit.Box(new(side*.144f,.137f,0),new(.072f,.055f,.19f),navy);
+                    kit.Box(new(side*.144f,.167f,0),new(.058f,.009f,.102f),blue);
+                    kit.Box(new(0,.044f,side*.164f),new(.246f,.101f,.049f),graphite);
+                    kit.Box(new(0,.104f,side*.175f),new(.21f,.01f,.014f),blue);
+                }
+                kit.Box(new(-.105f,.126f,.136f),new(.04f,.05f,.012f),Amber);
+                armour=kit.Finish("Patrol · segmented armour");
+                var belt=new Geometry();
+                belt.Box(new(0,.03f,0),new(.355f,.074f,.26f),graphite);
+                belt.Box(new(0,.03f,.137f),new(.09f,.055f,.012f),Steel);
+                foreach(int side in new[]{-1,1})
+                    belt.Box(new(side*.179f,.005f,0),new(.071f,.119f,.111f),navy);
+                utilityBelt=belt.Finish("Patrol · duty belt");
+                meshes.Add(armour);
+                meshes.Add(utilityBelt);
+            }
+            Transform Attach(Transform bone,Mesh mesh)
+            {
+                var part=new GameObject(mesh.name);
+                part.transform.SetParent(bone,false);
+                part.AddComponent<MeshFilter>().sharedMesh=mesh;
+                part.AddComponent<MeshRenderer>().sharedMaterial=thrustMaterial;
+                return part.transform;
+            }
+            var vest=Attach(chest,armour);
+            if(hips) Attach(hips,utilityBelt);
+            CityDistrictAmenities.Label(vest,"POLICE",new(0,.043f,-.19f),.49f);
+            CityDistrictAmenities.Label(vest,"POLICE",new(0,.043f,.19f),.49f);
+            vest.GetChild(1).localRotation=Quaternion.Euler(0,180f,0);
+            return true;
+        }
+        readonly List<GameObject> streetKits=new();
+        readonly Matrix4x4[] distantPatrol=new Matrix4x4[512];
+        int patrolCount;
+
+        void EquipStreetPatrol()
+        {
+            var cars=FindObjectsByType<MeridianTrafficCar>();
+            for(int district=0;district<CityStreet.Centers.Length;district++)
+            {
+                var center=CityStreet.Centers[district];
+                MeridianTrafficCar candidate=null;
+                bool hasCruiser=false;
+                foreach(var car in cars)
+                {
+                    if(car.ExpresswayVehicle || car.Route==null || car.Route.Length<3 ||
+                        CityStreet.District(car.transform.position)!=district) continue;
+                    if(car.PoliceCar)
+                    {
+                        hasCruiser=true;
+                        Decorate(car);
+                    }
+                    else if(!candidate || (car.transform.position-center).sqrMagnitude <
+                        (candidate.transform.position-center).sqrMagnitude) candidate=car;
+                }
+                if(!hasCruiser && candidate) Decorate(candidate);
+            }
+
+            void Decorate(MeridianTrafficCar car)
+            {
+                car.PoliceCar=true;
+                var kit=new GameObject("District response package");
+                streetKits.Add(kit);
+                kit.transform.SetParent(car.transform,false);
+                var paint=new MaterialPropertyBlock();
+                float floor=float.PositiveInfinity;
+                foreach(var part in car.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if(part.name.EndsWith("Tyre")) floor=Mathf.Min(floor,part.bounds.min.y);
+                    if(part.name!="Sport Car" && part.name!="Hood" && part.name!="Roof" &&
+                        part.name!="Left Door" && part.name!="Right Door") continue;
+                    part.GetPropertyBlock(paint);
+                    paint.SetColor("_BaseColor",part.name.Contains("Door") ? Color.white : new Color(.05f,.09f,.16f));
+                    part.SetPropertyBlock(paint);
+                }
+                if(!float.IsPositiveInfinity(floor))
+                    kit.transform.position+=Vector3.up*(floor-car.transform.position.y);
+                MarkCruiser(kit.transform);
+            }
+        }
+
+        void BuildPoliceTrim()
+        {
+            var kit=new Geometry();
+            var navy=new Color(.014f,.028f,.055f);
+            var alloy=new Color(.34f,.44f,.56f);
+            var ice=new Color(.04f,.78f,1f);
+            var red=new Color(1f,.025f,.012f);
+            var blue=new Color(.02f,.25f,1f);
+            // Low lidar bridge, swept armour over the sills and twin rear stabilizers.
+            kit.Box(new(0,1.10f,-.21f),new(1.16f,.072f,.25f),navy);
+            kit.Box(new(0,1.17f,-.21f),new(.23f,.10f,.21f),alloy);
+            kit.Box(new(0,.43f,2.27f),new(1.44f,.135f,.105f),navy);
+            kit.Box(new(0,.29f,-2.27f),new(1.68f,.19f,.11f),navy);
+            for(int i=-3;i<=3;i++)
+                kit.Box(new(i*.2f,.21f,-2.24f),new(.036f,.23f,.21f),alloy);
+            foreach(int side in new[]{-1,1})
+            {
+                var lamp=side<0 ? red : blue;
+                kit.Box(new(side*.337f,1.176f,-.21f),new(.43f,.092f,.205f),lamp);
+                kit.Box(new(side*.48f,.44f,2.33f),new(.38f,.06f,.018f),lamp);
+                kit.Box(new(side*.52f,.34f,-2.33f),new(.45f,.045f,.025f),lamp);
+                kit.Box(new(side*.968f,.48f,0),new(.045f,.295f,1.29f),navy);
+                kit.Box(new(side*.995f,.335f,0),new(.014f,.023f,1.32f),ice);
+                kit.Box(new(side*.96f,.185f,-.11f),new(.14f,.155f,1.96f),navy);
+                kit.Box(new(side*1.034f,.19f,-.11f),new(.014f,.03f,1.64f),ice);
+                Vector3 Fin(float x,float y,float z)=>new(side*x,y,z);
+                var a=Fin(.71f,.81f,-1.34f);
+                var b=Fin(.88f,1.16f,-2.13f);
+                var c=Fin(.88f,.84f,-2.16f);
+                var d=Fin(.77f,.67f,-1.54f);
+                var thickness=Vector3.right*(side*.065f);
+                kit.Face(a,b,c,d,navy);
+                kit.Face(d+thickness,c+thickness,b+thickness,a+thickness,navy);
+                kit.Face(a,a+thickness,b+thickness,b,ice);
+                kit.Face(b,b+thickness,c+thickness,c,lamp);
+                kit.Face(c,c+thickness,d+thickness,d,alloy);
+                kit.Face(d,d+thickness,a+thickness,a,navy);
+            }
+            policeTrim=kit.Finish("Meridian interceptor · pursuit kit");
+            meshes.Add(policeTrim);
+        }
 
         void MarkCruiser(Transform root)
         {
-            if(!policeTrim)
-            {
-                var kit=new Geometry();
-                kit.Box(new(0,1.10f,-.21f),new(1.02f,.06f,.19f),Steel);
-                foreach(int side in new[]{-1,1})
-                {
-                    kit.Box(new(side*.27f,1.18f,-.21f),new(.47f,.11f,.17f),
-                        side<0 ? new Color(1,.018f,.012f) : new Color(.03f,.28f,1f));
-                    kit.Box(new(side*.966f,.48f,0),new(.035f,.28f,1.24f),new Color(.015f,.034f,.07f));
-                }
-                policeTrim=kit.Finish("Patrol light bar and door shields");
-                meshes.Add(policeTrim);
-            }
+            if(!policeTrim) BuildPoliceTrim();
             var trim=new GameObject("Highway patrol");
             trim.transform.SetParent(root,false);
             trim.AddComponent<MeshFilter>().sharedMesh=policeTrim;
             trim.AddComponent<MeshRenderer>().sharedMaterial=thrustMaterial;
             foreach(int side in new[]{-1,1})
             {
-                CityDistrictAmenities.Label(trim.transform,"POLICE",new(side*.99f,.49f,0),1.75f);
+                CityDistrictAmenities.Label(trim.transform,"POLICE",new(side*1.002f,.49f,0),2.05f);
                 var label=trim.transform.GetChild(trim.transform.childCount-1);
                 label.localRotation=Quaternion.Euler(0,-90*side,0);
             }
+            CityDistrictAmenities.Label(trim.transform,"POLICE",new(0,.53f,-2.34f),1.52f);
         }
 
         void BuildPatrolPost(Transform site)
@@ -1630,6 +1882,7 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        float nextCheckpoint;
         void Update()
         {
             if (!session || !session.Player || !viewer || Time.timeScale<=0f) return;
@@ -1648,6 +1901,25 @@ namespace FarAwayHome.Gameplay
             {
                 barriers[serviceBays.IndexOf(controlledBay)].SetActive(false);
                 controlledBay=null;
+            }
+            var pursued=MeridianTrafficCar.ActiveStolenVehicle;
+            if (!controlledBay && pursued && Time.time>=nextCheckpoint && CitySecurityPatrol.PursuingDriver(pursued.position))
+            {
+                nextCheckpoint=Time.time+.5f;
+                foreach(var bay in serviceBays)
+                {
+                    var approach=bay.InverseTransformPoint(pursued.position);
+                    if (approach.z > -90f || approach.z < -220f || approach.x<0 || approach.x>16f ||
+                        Mathf.Abs(approach.y)>15f || Vector3.Dot(pursued.forward,bay.forward)<.75f) continue;
+                    if (Physics.CheckBox(bay.TransformPoint(6.1f,1f,0),new Vector3(5.8f,.8f,5f),
+                        bay.rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
+                    controlledBay=bay;
+                    barriers[serviceBays.IndexOf(bay)].SetActive(true);
+                    overrideUntil=Time.time+14f;
+                    nextCheckpoint=Time.time+35f;
+                    session.Notify("Police roadblock ahead · Slow down");
+                    break;
+                }
             }
             for(int i=0;i<signals.Count;i++)
             {
@@ -1785,7 +2057,7 @@ namespace FarAwayHome.Gameplay
             return Mathf.Min(speed,Mathf.Max(0f,(ahead-4.5f)*1.3f));
         }
 
-        void Detach(HighwayVehicle vehicle, bool collision)
+        void Detach(HighwayVehicle vehicle, bool collision, bool attacked=false)
         {
             if (vehicle.detached || !vehicle.body) return;
             vehicle.detached=true;
@@ -1800,9 +2072,15 @@ namespace FarAwayHome.Gameplay
                 VehicleIntegrity.Attach(wreck,350f);
                 return;
             }
-            var car=MakeCar(vehicle.body.position,vehicle.heading,false);
+            var car=MakeCar(vehicle.body.position,vehicle.heading,false,PaintIndex(vehicle.type,vehicle.slot),vehicle.shell);
             if (!car) return;
+            if (vehicle.type==-2)
+            {
+                car.PoliceCar=true;
+                MarkCruiser(car.transform);
+            }
             if (vehicle.driver) car.AssignHighwayDriver(vehicle.driver);
+            if (collision && car.PoliceCar) car.EvacuateOfficer(attacked);
             leftCars.Add((car, vehicle.route, vehicle.slot, Time.time));
             vehicle.route.removed.Add(vehicle.slot);
             vehicle.body.gameObject.SetActive(false);
@@ -1846,7 +2124,7 @@ namespace FarAwayHome.Gameplay
                 health.OnDamaged+=(amount,source)=>{
                     if (source && source.GetComponentInParent<PlayerCharacterController>())
                         CitySecurityPatrol.ReportRoadCrime(proxy.transform.position);
-                    Detach(vehicle,true);
+                    Detach(vehicle,true,source && source.GetComponentInParent<PlayerCharacterController>());
                 };
                 if(type==-2) MarkCruiser(proxy.transform);
                 nearby.Add(vehicle);
@@ -1908,6 +2186,8 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (type>=0) return;
+            if (!vehicle.shell && carModel && (point-viewer.position).sqrMagnitude<25f*25f)
+                vehicle.shell=CarShell(vehicle.body,PaintIndex(type,slot));
             if (!vehicle.driver && (type==-2 || slot%3!=0 && (point-viewer.position).sqrMagnitude<28f*28f))
             {
                 if (!roster) roster=FindAnyObjectByType<MarsUmaStreaming>();
@@ -2242,10 +2522,14 @@ namespace FarAwayHome.Gameplay
                         if (fleetCount==fleetMatrices.Length) DrawTraffic();
                         continue;
                     }
-                    float scale = type==-2 ? 1f : .94f+(i%4)*.035f;
-                    carColors[visible]=type==-2 ? 0 : (i%6+i/6*5)%6;
+                    if (tracked!=null && tracked.shell || tracked==null && nearby.Exists(v=>v.route==route && v.slot==i && v.shell)) continue;
+                    float scale = 1f;
+                    carColors[visible]=PaintIndex(type,i);
                     traffic[visible++]=Matrix4x4.TRS(point,heading,
                         new Vector3(1f,scale,scale));
+                    if(type==-2 && (tracked==null || tracked.seen!=Time.frameCount) &&
+                        (position-point).sqrMagnitude>=68f*68f)
+                        distantPatrol[patrolCount++]=traffic[visible-1];
                     if (visible==traffic.Length) DrawTraffic();
                 }
             }
@@ -2270,6 +2554,13 @@ namespace FarAwayHome.Gameplay
         void DrawTraffic()
         {
             DrawContacts();
+            if(patrolCount>0)
+            {
+                if(!policeTrim) BuildPoliceTrim();
+                Graphics.DrawMeshInstanced(policeTrim,0,thrustMaterial,distantPatrol,patrolCount,null,
+                    ShadowCastingMode.On,true);
+                patrolCount=0;
+            }
             if (fleetCount>0)
             {
                 for (int type=0; type<fleet.Length; type++)
@@ -2311,21 +2602,9 @@ namespace FarAwayHome.Gameplay
             visible=0;
         }
 
-#if UNITY_EDITOR
-        IEnumerator DriveCheck()
-        {
-            const string log="Library/CameraRun.log";
-            System.IO.File.WriteAllText(log,"Waiting for deck\n");
-            while(routes[0].distances==null || !transform.Find("Expressway · deck")) yield return null;
-            while(!System.IO.File.Exists("Library/CameraDrive.go")) yield return null;
-            if(!SampleOpening(310,out var p,out var f)) yield break;
-            var car=MakeCar(p,Quaternion.LookRotation(f),true);
-            System.IO.File.AppendAllText(log,"Car "+p+" time "+Time.timeScale+"\n");
-            yield return car.ProbeDrive(session.Player);
-        }
-#endif
         void OnDestroy()
         {
+            foreach(var kit in streetKits) if(kit) Destroy(kit);
             foreach(var pair in originalTerrain)
                 if(pair.Key && pair.Key.sharedMaterial==regolith) pair.Key.sharedMaterial=pair.Value;
             if(regolith) Destroy(regolith);

@@ -29,10 +29,10 @@ namespace Unity.FPS.UI
         }
 
         bool hiddenForCinematic;
-        void Update()
+        void LateUpdate()
         {
             if (!CrosshairImage || !m_WeaponsManager) return;
-            if (FarAwayHome.Gameplay.MoonMission.CinematicActive)
+            if (FarAwayHome.Gameplay.MoonMission.CinematicActive || FarAwayHome.Gameplay.MeridianTrafficCar.InCar)
             {
                 if (CrosshairImage.enabled) hiddenForCinematic = true;
                 CrosshairImage.enabled = false;

@@ -15,7 +15,10 @@ namespace FarAwayHome.Gameplay
         PlayerCharacterController player;
         Health playerHealth, allyHealth;
         PenalColonyCast cast;
-        readonly Dictionary<Material, Material> policeArmor = new(), suspectArmor = new();
+        MarsUmaStreaming roster;
+        int streetOfficers;
+        float nextRecruit;
+        readonly Dictionary<Material, Material> suspectArmor = new();
         GameObject botPrefab;
         AudioClip shot;
         float nextTick, nextAllyCheck, alertUntil;
@@ -123,6 +126,11 @@ namespace FarAwayHome.Gameplay
             if (city != district && (viewer-CityStreet.Centers[city]).sqrMagnitude < 330f*330f)
                 LoadDistrict(city);
             if (city != district) return;
+            if(streetOfficers<OfficersPerCity && now>=nextRecruit)
+            {
+                nextRecruit=now+1f;
+                RecruitPair();
+            }
 
             bool searching = now < alertUntil && alertDistrict == district;
             if (searching && vehicle && vehicle.TryGetComponent<MeridianTrafficCar>(out var suspectCar) &&
@@ -168,15 +176,35 @@ namespace FarAwayHome.Gameplay
                 if (unit.Body) { unit.Body.gameObject.SetActive(false); Destroy(unit.Body.gameObject); }
             units.Clear();
             district = city;
-            int count=OfficersPerCity+BotsPerCity;
-            for (int i = 0; i < count; i++)
+            streetOfficers=0;
+            for (int i = OfficersPerCity; i < OfficersPerCity+BotsPerCity; i++)
             {
                 var anchor=CityStreet.Centers[city];
                 float angle = i*2.399963f, distance = i<4?18f:i<8?49f:83f;
                 var proposed=anchor+new Vector3(Mathf.Sin(angle)*distance,0,Mathf.Cos(angle)*distance);
                 if (!FindStreet(proposed,i,out var foot) &&
                     !FindStreet(anchor,i,out foot)) continue;
-                Spawn(foot,i>=OfficersPerCity);
+                Spawn(foot,true);
+            }
+        }
+
+        // Wait for the district roster and generate at most two UMA meshes per tick.
+        void RecruitPair()
+        {
+            if(!roster) roster=FindAnyObjectByType<MarsUmaStreaming>();
+            if(!roster) return;
+            for(int j=0;j<2 && streetOfficers<OfficersPerCity;j++)
+            {
+                int pair=streetOfficers/2;
+                bool male=streetOfficers%2!=0;
+                float angle=pair*2.399963f;
+                var radial=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle));
+                var anchor=CityStreet.Centers[district]+radial*(16f+pair*19f);
+                var proposed=anchor+Vector3.Cross(Vector3.up,radial)*(male ? 2f : -2f);
+                if(!FindStreet(proposed,streetOfficers,out var foot) &&
+                    !FindStreet(CityStreet.Centers[district],streetOfficers,out foot)) return;
+                if(Spawn(foot,false,false,male)==null) return;
+                streetOfficers++;
             }
         }
 
@@ -191,21 +219,30 @@ namespace FarAwayHome.Gameplay
             return false;
         }
 
-        Unit Spawn(Vector3 foot, bool bot, bool criminal = false)
+        Unit Spawn(Vector3 foot, bool bot, bool criminal = false, bool male = false)
         {
-            GameObject prefab = bot ? botPrefab : cast ? cast.Guard : null;
-            if (!prefab) return null;
-            var parent = new GameObject(criminal ? "Street suspect" : bot ? "City police patrol bot" : "City police street officer");
+            GameObject prefab = bot ? botPrefab : criminal && cast ? cast.Guard : null;
+            if ((bot || criminal) && !prefab) return null;
+            var parent = new GameObject(criminal ? "Street suspect" : bot ? "City police patrol bot" :
+                male ? "City police · male officer" : "City police · female officer");
             parent.SetActive(false);
             parent.transform.SetParent(transform,false);
             parent.transform.position=foot;
-            var model = Instantiate(prefab,parent.transform,false);
-            foreach(var behaviour in model.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled=false;
-            foreach(var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled=false;
-
-            if (!bot)
-                PenalColonyCampaign.UseUrpArmor(model, criminal ? suspectArmor : policeArmor,
-                    criminal ? new Color(.72f, .52f, .42f) : new Color(.38f, .58f, .85f));
+            GameObject model;
+            if(!bot && !criminal)
+            {
+                var officer=roster.BoardDriver(parent.transform,district,officer:true,maleOfficer:male);
+                if(!officer) { Destroy(parent); return null; }
+                officer.StandWatch();
+                model=officer.gameObject;
+            }
+            else
+            {
+                model=Instantiate(prefab,parent.transform,false);
+                foreach(var behaviour in model.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled=false;
+                foreach(var collider in model.GetComponentsInChildren<Collider>(true)) collider.enabled=false;
+                if(criminal) PenalColonyCampaign.UseUrpArmor(model,suspectArmor,new Color(.72f,.52f,.42f));
+            }
             if (bot)
             {
                 model.transform.localPosition = Vector3.up*1.24f;
@@ -223,7 +260,7 @@ namespace FarAwayHome.Gameplay
                     renderer.SetPropertyBlock(block);
                 }
             }
-            var animator=model.GetComponentInChildren<Animator>();
+            var animator=criminal || bot ? model.GetComponentInChildren<Animator>() : null;
             PenalColonyActor motion=null;
             if (!bot && animator)
             {
@@ -491,6 +528,33 @@ namespace FarAwayHome.Gameplay
             if (flash) flash.enabled = false;
         }
 
+        internal static bool RespondFromCruiser(TrafficDriver officer)
+        {
+            if (!active || !active.playerHealth || !officer) return false;
+            active.StartCoroutine(active.CruiserResponse(officer));
+            return true;
+        }
+
+        System.Collections.IEnumerator CruiserResponse(TrafficDriver officer)
+        {
+            var body=officer.transform;
+            var unit=new Unit { Body=body, Visual=body, Health=officer.GetComponent<Health>(),
+                Speaker=PenalColonyCampaign.SpatialSound(officer.gameObject), AttackAt=Time.time+.75f };
+            float until=Time.time+36f;
+            yield return null; // Newly added Health initializes in Start.
+            while (body && unit.Health && unit.Health.CurrentHealth>0 && Time.time<until &&
+                   playerHealth && playerHealth.CurrentHealth>0)
+            {
+                if (!unit.Animator) unit.Animator=officer.GetComponentInChildren<Animator>();
+                if (!unit.Motion) unit.Motion=officer.GetComponent<PenalColonyActor>();
+                var heading=Vector3.ProjectOnPlane(playerHealth.transform.position-body.position,Vector3.up);
+                if (heading.sqrMagnitude>.01f) body.rotation=Quaternion.LookRotation(heading);
+                if (unit.Motion && CanSee(unit,playerHealth)) FireAt(unit,playerHealth,Time.time,5f);
+                yield return new WaitForSeconds(.12f);
+            }
+            if (officer && unit.Health && unit.Health.CurrentHealth>0) officer.Depart(body.position-body.forward);
+        }
+
         void FireAt(Unit unit, Health target, float now, float damage)
         {
             Vector3 heading = Vector3.ProjectOnPlane(target.transform.position - unit.Body.position, Vector3.up);
@@ -534,6 +598,13 @@ namespace FarAwayHome.Gameplay
         void TickUnit(Unit unit,float now,bool searching)
         {
             if (!unit.Body) return;
+            if(!unit.IsBot && !unit.Motion)
+            {
+                unit.Motion=unit.Visual.GetComponent<PenalColonyActor>();
+                if(!unit.Motion) return;
+                unit.Animator=unit.Visual.GetComponentInChildren<Animator>();
+                AddHumanoidHitZones(unit.Animator,unit.Body.gameObject.layer);
+            }
             if (unit.RestoreAt>0)
             {
                 if(now<unit.RestoreAt || (unit.Home-player.transform.position).sqrMagnitude<18f*18f)return;
@@ -624,7 +695,6 @@ namespace FarAwayHome.Gameplay
         void OnDestroy()
         {
             EndStreetIncident();
-            foreach (var material in policeArmor.Values) if (material) Destroy(material);
             foreach (var material in suspectArmor.Values) if (material) Destroy(material);
             if (active == this) active = null;
         }
