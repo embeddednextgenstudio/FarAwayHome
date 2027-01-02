@@ -53,6 +53,7 @@ namespace FarAwayHome.Gameplay
             for (int i=0; i<count; i++)
             {
                 var hit = laneObstacles[i];
+                if(hit && hit.GetComponentInParent<PoliceResponder>())return 0;
                 if (!hit || !hit.attachedRigidbody || tracked != null && hit.attachedRigidbody.transform == tracked.body) continue;
                 if (hit.attachedRigidbody.name=="Highway vehicle · collision body" ||
                     hit.GetComponentInParent<VehicleIntegrity>() || hit.GetComponentInParent<MeridianTrafficCar>())
@@ -197,6 +198,19 @@ namespace FarAwayHome.Gameplay
                 }
             }
             LoadTraffic();
+            if(bodyFinishes.Count>=6)
+            {
+                var coating=new Material(Shader.Find("Universal Render Pipeline/Lit"))
+                    { name="Phoenix GT · patrol navy", enableInstancing=true };
+                coating.SetColor("_BaseColor",new Color(.035f,.09f,.18f));
+                coating.SetFloat("_Metallic",.08f);
+                coating.SetFloat("_Smoothness",.37f);
+                coating.SetFloat("_EnvironmentReflections",0f);
+                coating.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+                patrolPaint=bodyFinishes.Count;
+                bodyFinishes.Add(coating);
+                trafficPaint.Add(coating);
+            }
             thrustMaterial = new Material(surface) { enableInstancing=true };
             thrustMaterial.SetFloat("_Fleet",1f);
             EquipStreetPatrol();
@@ -295,7 +309,9 @@ namespace FarAwayHome.Gameplay
                 barrier.SetActive(false);
                 barriers.Add(barrier);
                 CityDistrictAmenities.Label(site,"SERVICE",new(13.6f,2.4f,-.7f),2f);
+                site.Find("SERVICE").localRotation=Quaternion.Euler(0,90,0);
                 CityDistrictAmenities.Label(site,"OPEN",new(13.6f,1.9f,-.7f),1.6f);
+                site.Find("OPEN").localRotation=Quaternion.Euler(0,90,0);
                 signals.Add(site.Find("OPEN").GetComponent<TMPro.TextMeshPro>());
             }
             Sign(0, .04f, 1, "GLASS MERIDIAN", "STRAIGHT AHEAD");
@@ -1605,7 +1621,8 @@ namespace FarAwayHome.Gameplay
             }
         }
 
-        static int PaintIndex(int type,int slot) => type==-2 ? 0 : (slot%6+slot/6*5)%6;
+        int patrolPaint;
+        int PaintIndex(int type,int slot) => type==-2 ? patrolPaint : (slot%6+slot/6*5)%6;
 
         GameObject CarShell(Transform parent,int paintIndex)
         {
@@ -1617,7 +1634,8 @@ namespace FarAwayHome.Gameplay
                 var slots=renderer.sharedMaterials;
                 if (paintIndex>=0 && paintIndex<bodyFinishes.Count)
                     for(int i=0;i<slots.Length;i++)
-                        if(slots[i] && slots[i].name.StartsWith("Phoenix GT")) slots[i]=bodyFinishes[paintIndex];
+                        if(slots[i] && slots[i].name.StartsWith("Phoenix GT"))
+                            slots[i]=bodyFinishes[paintIndex==patrolPaint && renderer.name.EndsWith("Door") ? 0 : paintIndex];
                 if (lampFinishes.ContainsKey(renderer.name)) TuneLamps(renderer.name,slots);
                 renderer.sharedMaterials=slots;
             }
@@ -1690,10 +1708,15 @@ namespace FarAwayHome.Gameplay
                     kit.Box(new(0,.104f,side*.175f),new(.21f,.01f,.014f),blue);
                 }
                 kit.Box(new(-.105f,.126f,.136f),new(.04f,.05f,.012f),Amber);
+                kit.Box(new(.111f,.12f,.164f),new(.052f,.085f,.046f),graphite);
+                kit.Box(new(.127f,.18f,.161f),new(.009f,.073f,.009f),navy);
+                kit.Box(new(.111f,.135f,.19f),new(.032f,.012f,.008f),blue);
                 armour=kit.Finish("Patrol · segmented armour");
                 var belt=new Geometry();
                 belt.Box(new(0,.03f,0),new(.355f,.074f,.26f),graphite);
                 belt.Box(new(0,.03f,.137f),new(.09f,.055f,.012f),Steel);
+                belt.Box(new(.191f,-.062f,-.054f),new(.065f,.168f,.088f),graphite);
+                belt.Box(new(.192f,.038f,-.086f),new(.049f,.073f,.112f),navy);
                 foreach(int side in new[]{-1,1})
                     belt.Box(new(side*.179f,.005f,0),new(.071f,.119f,.111f),navy);
                 utilityBelt=belt.Finish("Patrol · duty belt");
@@ -1775,6 +1798,12 @@ namespace FarAwayHome.Gameplay
             var blue=new Color(.02f,.25f,1f);
             // Low lidar bridge, swept armour over the sills and twin rear stabilizers.
             kit.Box(new(0,1.10f,-.21f),new(1.16f,.072f,.25f),navy);
+            foreach(int side in new[]{-1,1})
+            {
+                kit.Box(new(side*.41f,1.025f,-.21f),new(.12f,.15f,.23f),navy);
+                kit.Box(new(side*.94f,.57f,0),new(.05f,.25f,1.78f),navy);
+                kit.Box(new(side*.975f,.415f,0),new(.025f,.055f,1.83f),ice);
+            }
             kit.Box(new(0,1.17f,-.21f),new(.23f,.10f,.21f),alloy);
             kit.Box(new(0,.43f,2.27f),new(1.44f,.135f,.105f),navy);
             kit.Box(new(0,.29f,-2.27f),new(1.68f,.19f,.11f),navy);
@@ -1841,7 +1870,8 @@ namespace FarAwayHome.Gameplay
             {
                 var slots=renderer.sharedMaterials;
                 for(int i=0;i<slots.Length;i++)
-                    if(slots[i] && slots[i].name.StartsWith("Phoenix GT")) slots[i]=bodyFinishes[0];
+                    if(slots[i] && slots[i].name.StartsWith("Phoenix GT"))
+                        slots[i]=bodyFinishes[renderer.name.EndsWith("Door") ? 0 : patrolPaint];
                 TuneLamps(renderer.name,slots);
                 renderer.sharedMaterials=slots;
             }
@@ -1849,6 +1879,12 @@ namespace FarAwayHome.Gameplay
             var hull=car.gameObject.AddComponent<BoxCollider>();
             hull.center=new(0,.59f,0);
             hull.size=new(1.96f,1.18f,4.6f);
+            VehicleIntegrity.Attach(car.gameObject,350f);
+            car.GetComponent<Health>().OnDamaged+=(amount,source)=>
+            {
+                if(source && source.GetComponentInParent<PlayerCharacterController>())
+                    PoliceResponder.Report(car.position,true);
+            };
             foreach(int side in new[]{-1,1})
             {
                 var post=new GameObject(side<0 ? "Female officer post" : "Male officer post").transform;
@@ -1878,7 +1914,11 @@ namespace FarAwayHome.Gameplay
                 }
                 if(distance>130f*130f) continue;
                 var officer=roster.BoardDriver(post,CityStreet.District(post.position),officer:true,maleOfficer:i%2==1);
-                if(officer) officer.StandWatch();
+                if(officer)
+                {
+                    officer.StandWatch();
+                    PoliceResponder.Enlist(officer,officer.transform,false,false);
+                }
             }
         }
 
@@ -2080,7 +2120,7 @@ namespace FarAwayHome.Gameplay
                 MarkCruiser(car.transform);
             }
             if (vehicle.driver) car.AssignHighwayDriver(vehicle.driver);
-            if (collision && car.PoliceCar) car.EvacuateOfficer(attacked);
+            if (car.PoliceCar) car.EvacuateOfficer(attacked);
             leftCars.Add((car, vehicle.route, vehicle.slot, Time.time));
             vehicle.route.removed.Add(vehicle.slot);
             vehicle.body.gameObject.SetActive(false);
@@ -2095,7 +2135,7 @@ namespace FarAwayHome.Gameplay
                 else hull.HitObstacle(Mathf.Max(10f,vehicle.speed),car.transform.position);
                 CivilianEvacuation.RaiseAlarm(new[]{car.transform.position},22f,12f);
             }
-            else car.TryExpresswayEntry(session.Player);
+            else if(!car.PoliceCar) car.TryExpresswayEntry(session.Player);
         }
 
         void TrackVehicle(Route route,int slot,Vector3 point,Quaternion heading,float speed,int type)
@@ -2137,6 +2177,12 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             vehicle.speed=speed;
+            if(type<0)
+            {
+                if(!vehicle.body.TryGetComponent<PatrolTrafficSpeed>(out var state))
+                    state=vehicle.body.gameObject.AddComponent<PatrolTrafficSpeed>();
+                state.Stopped=speed<.25f;
+            }
             vehicle.heading=heading;
             vehicle.body.SetPositionAndRotation(point,heading);
             if (type==4)
@@ -2420,6 +2466,56 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        HighwayVehicle interceptor;
+        Transform pursuedDriver;
+        float lostAt, nextDispatch, stalledSince;
+        void DispatchPatrol()
+        {
+            var suspect=MeridianTrafficCar.ActiveStolenVehicle;
+            if(!suspect || !CitySecurityPatrol.PursuingDriver(suspect.position) || suspect!=pursuedDriver)
+            {
+                interceptor=null;
+                pursuedDriver=suspect;
+                return;
+            }
+            if(interceptor!=null)
+            {
+                if(interceptor.detached || !interceptor.body || Time.time>lostAt)
+                {interceptor=null;nextDispatch=Time.time+4;return;}
+                var delta=suspect.position-interceptor.body.position;
+                if(delta.sqrMagnitude<65f*65f && !Physics.Linecast(interceptor.body.position+Vector3.up*1.6f,
+                    suspect.position+Vector3.up*1.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                    lostAt=Time.time+8;
+                if(interceptor.speed>1f)stalledSince=Time.time;
+                if((delta.sqrMagnitude<14*14 || Time.time-stalledSince>2f) &&
+                   suspect.GetComponent<MeridianTrafficCar>().StoppedForPolice &&
+                   interceptor.speed<2 && interceptor.driver)
+                {
+                    Detach(interceptor,false);
+                    session.Notify("Police · Officers approaching on foot");
+                    interceptor=null;nextDispatch=Time.time+25;
+                }
+                return;
+            }
+            if(Time.time<nextDispatch)return;
+            nextDispatch=Time.time+.5f;
+            float nearest=65f;
+            foreach(var unit in nearby)
+            {
+                if(unit.type!=-2 || !unit.body || !unit.driver || unit.detached)continue;
+                var delta=suspect.position-unit.body.position;
+                if(Mathf.Abs(delta.y)>12 || delta.magnitude>=nearest || Vector3.Dot(delta,unit.body.forward)<0 ||
+                    Vector3.Dot(suspect.forward,unit.body.forward)<.55f)continue;
+                interceptor=unit;nearest=delta.magnitude;
+            }
+            if(interceptor!=null)
+            {
+                lostAt=Time.time+8;
+                stalledSince=Time.time;
+                session.Notify("Police interceptor · Pull over");
+            }
+        }
+
         void LateUpdate()
         {
             if (!viewer || parts.Count==0 || !SystemInfo.supportsInstancing) return;
@@ -2437,6 +2533,7 @@ namespace FarAwayHome.Gameplay
             var eye=Camera.main;
             var position=eye ? eye.transform.position : viewer.position;
             if (eye) GeometryUtility.CalculateFrustumPlanes(eye,frustum);
+            DispatchPatrol();
             MeasureGaps();
             foreach (var route in routes)
             {
@@ -2462,6 +2559,11 @@ namespace FarAwayHome.Gameplay
                     float halfLength=HalfLength(type);
                     float clearance=route.clearance[i];
                     float speed=path.Ramp ? 15f : type>=0 ? 17f : 23f-lane*2f;
+                    if(interceptor!=null && interceptor.route==route && interceptor.slot==i && pursuedDriver)
+                    {
+                        float pursuitGap=Vector3.Dot(pursuedDriver.position-point,forward*direction);
+                        speed=Mathf.Clamp((pursuitGap-7f)*1.6f,0,path.Ramp?17f:34f);
+                    }
                     if(path.Ramp && !route.admitted[i] && path.Length-distance<58f)
                     {
                         float station=path.arrival-Mathf.Sign(path.toLane)*(path.Length-distance);

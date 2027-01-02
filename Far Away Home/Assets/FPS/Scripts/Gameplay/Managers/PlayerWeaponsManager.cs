@@ -252,6 +252,7 @@ namespace Unity.FPS.Gameplay
                 if (hasFired)
                 {
                     LastFiredAt = Time.time;
+                    FarAwayHome.Gameplay.PoliceResponder.Report(transform.position,true,true);
                     m_Impulse=FarAwayHome.Gameplay.FAHArmoryPresentation.Impulse(activeWeapon.WeaponName);
                     float kick=m_Impulse*(IsAiming ? .54f : 1f)*FarAwayHome.Gameplay.FreeRoamSession.Modifier(0,this);
                     m_PlayerCharacterController.Impulse(-.22f*kick,Mathf.Sin(shotSequence*2.4f));

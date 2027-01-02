@@ -348,6 +348,7 @@ namespace Unity.FPS.Gameplay
 
         float ApplyImpact(Vector3 point, Vector3 normal, Collider collider, GameObject owner, float damageAmount, bool debug)
         {
+            if(owner && owner.GetComponentInParent<PlayerCharacterController>()) PoliceResponder.Report(point,true);
             Damageable hitDamageable = collider.GetComponentInParent<Damageable>();
             if (collider.GetComponentInParent<SpaceportPillar>() is { } pillar)
                 pillar.Impact(point, normal, damageAmount);

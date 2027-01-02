@@ -10,11 +10,22 @@ namespace FarAwayHome.Gameplay
         bool oldEnabled, oldRoot;
         AnimatorCullingMode oldCulling;
         internal float Duration {get; private set;}
+        internal void SetDuration(float seconds)
+        {
+            if(graph.IsValid())graph.GetRootPlayable(0).SetSpeed(Duration/seconds);
+            Duration=seconds;
+        }
         internal static bool IsPlaying(GameObject actor) => actor && actor.GetComponent<CarInteractionMotion>();
         internal static CarInteractionMotion Play(GameObject actor,string name)
         {
             if(!actor || IsPlaying(actor)) return null;
             var clip=Resources.Load<AnimationClip>("CarInteraction/"+name);
+            return PlayClip(actor,clip);
+        }
+        internal static CarInteractionMotion PlayClip(GameObject actor,AnimationClip clip)
+        {
+            string name=clip?clip.name:"";
+            if(!actor)return null;
             var anim=actor.GetComponentInChildren<Animator>();
             if(!clip || !anim || !anim.avatar || !anim.avatar.isValid || !anim.isHuman)return null;
             var motion=actor.AddComponent<CarInteractionMotion>();

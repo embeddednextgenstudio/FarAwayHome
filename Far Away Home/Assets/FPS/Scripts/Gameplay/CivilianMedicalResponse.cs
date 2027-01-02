@@ -114,6 +114,10 @@ namespace FarAwayHome.Gameplay
                 !string.IsNullOrWhiteSpace(identity.Id) && identity.Id != "player";
         }
 
+        CarInteractionMotion dutyMotion;
+        Animator dutyRig;
+        Collider dutyCapsule;
+        Vector3 dutyAnchor;
         void Fall()
         {
             if (Downed) return;
@@ -133,6 +137,27 @@ namespace FarAwayHome.Gameplay
                     Pause(behaviour);
             Pause(GetComponent<NavMeshAgent>());
             var animator = GetComponentInChildren<Animator>();
+            if(GetComponent<PoliceResponder>() && animator)
+            {
+                var profile=Resources.Load<CityLocomotionProfile>("CityLocomotion");
+                var gun=GetComponent<ImportedFPSWorldGun>();
+                if(gun)gun.SetDuty(false);
+                dutyAnchor=transform.position;
+                dutyRig=animator;
+                if(profile && profile.OfficerRise && profile.OfficerFall)
+                    dutyMotion=CarInteractionMotion.PlayClip(gameObject,profile.OfficerFall);
+                if(dutyMotion)
+                {
+                    dutyCapsule=GetComponent<CapsuleCollider>();
+                    if(dutyCapsule)dutyCapsule.enabled=false;
+                    hitVolume.enabled=false;
+                    poseAt=Time.time;
+                    repairPoint=dutyAnchor+Vector3.up*.35f;
+                    EmergencyResponseRobot.Dispatch(transform,false,()=>this && Downed && !recovering,BeginRevival,
+                        health.LastDamageSource && health.LastDamageSource.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>());
+                    return;
+                }
+            }
             Pause(animator);
             posed = VisualRoot(animator);
             standingPosition = posed.localPosition;
@@ -252,6 +277,11 @@ namespace FarAwayHome.Gameplay
 
         void BeginRevival()
         {
+            if(dutyMotion)
+            {
+                dutyMotion.Dispose();
+                dutyMotion=CarInteractionMotion.PlayClip(gameObject,Resources.Load<CityLocomotionProfile>("CityLocomotion").OfficerRise);
+            }
             recovering = true;
             poseAt = Time.time;
         }
@@ -268,10 +298,33 @@ namespace FarAwayHome.Gameplay
                 else PoseSidearm();
                 return;
             }
+            if(dutyMotion)
+            {
+                // Re-evaluate the animated contact bones on sloped decks rather than rotating a frozen mesh.
+                transform.position=dutyAnchor;
+                if(!dutyRig || !dutyRig.avatar || !dutyRig.isHuman)return;
+                Vector3 lowest=dutyRig.GetBoneTransform(HumanBodyBones.Hips).position;
+                foreach(var bone in supportBones)
+                {
+                    var joint=dutyRig.GetBoneTransform(bone);
+                    if(joint && joint.position.y<lowest.y)lowest=joint.position;
+                }
+                if(Physics.Raycast(new Vector3(lowest.x,dutyAnchor.y+.65f,lowest.z),Vector3.down,out var h,1.8f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&h.normal.y>.65f&&!h.rigidbody)
+                    transform.position=dutyAnchor+Vector3.up*Mathf.Clamp(h.point.y+.085f-lowest.y,-.22f,.22f);
+                if(!recovering || Time.time-poseAt<dutyMotion.Duration)return;
+                dutyMotion.Dispose();
+                dutyMotion=null;
+                transform.position=dutyAnchor;
+                if(dutyCapsule)dutyCapsule.enabled=true;
+            }
+            else
+            {
             float progress = Mathf.Clamp01((Time.time - poseAt) / (recovering ? .65f : .44f));
             float fallen = Mathf.SmoothStep(0f, 1f, recovering ? 1f - progress : progress);
             GroundFallPose(fallen);
             if (!recovering || progress < 1f) return;
+            }
 
             health.Restore(health.MaxHealth);
             health.Invincible = previousInvincible;
@@ -283,6 +336,9 @@ namespace FarAwayHome.Gameplay
             paused.Clear();
         }
 
+        static readonly HumanBodyBones[] supportBones={ HumanBodyBones.LeftFoot,HumanBodyBones.RightFoot,
+            HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.Head,HumanBodyBones.Chest,
+            HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm,HumanBodyBones.LeftHand, HumanBodyBones.RightHand };
         void FitHitVolume()
         {
             nextHitVolumeFit = Time.time + .22f;

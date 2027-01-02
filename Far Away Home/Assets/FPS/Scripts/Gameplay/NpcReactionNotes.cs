@@ -44,6 +44,8 @@ namespace FarAwayHome.Gameplay
 
         internal static void Report(Event kind, Vector3 position, bool hostile = false)
         {
+            if(kind==Event.VehicleWreck || kind==Event.VehicleImpact || kind==Event.VehicleShot)
+                PoliceResponder.Report(position,false);
             if (!Application.isPlaying) return;
             var camera = Camera.main;
             if (!camera || (camera.transform.position - position).sqrMagnitude > 85f * 85f) return;

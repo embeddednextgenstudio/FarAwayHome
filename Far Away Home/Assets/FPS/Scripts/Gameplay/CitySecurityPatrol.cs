@@ -10,6 +10,9 @@ namespace FarAwayHome.Gameplay
     {
         const int OfficersPerCity = 6, BotsPerCity = 6;
         static CitySecurityPatrol active;
+        internal static PlayerCharacterController Player => active ? active.player : null;
+        internal static AudioClip Shot => active ? active.shot : null;
+        internal static void Warning(string text) { if(active && active.session)active.session.Notify(text); }
         readonly List<Unit> units = new();
         FreeRoamSession session;
         PlayerCharacterController player;
@@ -307,7 +310,12 @@ namespace FarAwayHome.Gameplay
             };
             unit.Speaker.maxDistance=30f;
             if (!criminal) health.OnDamaged+=(amount,source)=>ReportPoliceHit(unit.Body.position,source);
-            health.OnDie+=()=>
+            if(!bot && !criminal)
+            {
+                CivilianMedicalResponse.Attach(parent);
+                PoliceResponder.Enlist(model.GetComponent<TrafficDriver>(),parent.transform,false,false);
+            }
+            else health.OnDie+=()=>
             {
                 unit.RestoreAt=Time.time+50f;
                 parent.SetActive(false);
@@ -528,33 +536,6 @@ namespace FarAwayHome.Gameplay
             if (flash) flash.enabled = false;
         }
 
-        internal static bool RespondFromCruiser(TrafficDriver officer)
-        {
-            if (!active || !active.playerHealth || !officer) return false;
-            active.StartCoroutine(active.CruiserResponse(officer));
-            return true;
-        }
-
-        System.Collections.IEnumerator CruiserResponse(TrafficDriver officer)
-        {
-            var body=officer.transform;
-            var unit=new Unit { Body=body, Visual=body, Health=officer.GetComponent<Health>(),
-                Speaker=PenalColonyCampaign.SpatialSound(officer.gameObject), AttackAt=Time.time+.75f };
-            float until=Time.time+36f;
-            yield return null; // Newly added Health initializes in Start.
-            while (body && unit.Health && unit.Health.CurrentHealth>0 && Time.time<until &&
-                   playerHealth && playerHealth.CurrentHealth>0)
-            {
-                if (!unit.Animator) unit.Animator=officer.GetComponentInChildren<Animator>();
-                if (!unit.Motion) unit.Motion=officer.GetComponent<PenalColonyActor>();
-                var heading=Vector3.ProjectOnPlane(playerHealth.transform.position-body.position,Vector3.up);
-                if (heading.sqrMagnitude>.01f) body.rotation=Quaternion.LookRotation(heading);
-                if (unit.Motion && CanSee(unit,playerHealth)) FireAt(unit,playerHealth,Time.time,5f);
-                yield return new WaitForSeconds(.12f);
-            }
-            if (officer && unit.Health && unit.Health.CurrentHealth>0) officer.Depart(body.position-body.forward);
-        }
-
         void FireAt(Unit unit, Health target, float now, float damage)
         {
             Vector3 heading = Vector3.ProjectOnPlane(target.transform.position - unit.Body.position, Vector3.up);
@@ -598,6 +579,11 @@ namespace FarAwayHome.Gameplay
         void TickUnit(Unit unit,float now,bool searching)
         {
             if (!unit.Body) return;
+            if(unit.Body.TryGetComponent<PoliceResponder>(out var response))
+            {
+                if(response.Busy || CivilianMedicalResponse.IsDowned(unit.Body)) return;
+                searching=false;
+            }
             if(!unit.IsBot && !unit.Motion)
             {
                 unit.Motion=unit.Visual.GetComponent<PenalColonyActor>();

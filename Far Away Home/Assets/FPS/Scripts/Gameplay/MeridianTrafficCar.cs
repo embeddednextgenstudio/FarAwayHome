@@ -17,6 +17,7 @@ namespace FarAwayHome.Gameplay
         internal Vector3 DriverDoorPoint => transform.TransformPoint(doorSide);
 
         internal void Pursue(MeridianTrafficCar suspect) => pursuedCar = suspect;
+        internal bool StoppedForPolice => Mathf.Abs(currentSpeed)<1.5f;
 
         internal void WaitForAmbientThief() => waitingForThief = true;
 
@@ -296,6 +297,18 @@ namespace FarAwayHome.Gameplay
                 pursuedCar.controllingPlayer && CitySecurityPatrol.PursuingDriver(pursuedCar.transform.position));
             Vector3 pursuitDelta = chasing ? pursuedCar.transform.position - body.position : Vector3.zero;
             pursuitDelta.y = 0f;
+            if(chasing && pursuedCar.controllingPlayer && pursuedCar.StoppedForPolice &&
+                pursuitDelta.sqrMagnitude<11f*11f && driver)
+            {
+                currentSpeed=Mathf.MoveTowards(currentSpeed,0f,Time.fixedDeltaTime*13);
+                if(StoppedForPolice)
+                {
+                    EvacuateOfficer();
+                    CitySecurityPatrol.Warning("Police · Switch off the engine and step out");
+                    pursuedCar=null;
+                }
+                return;
+            }
             if (chasing && pursuitDelta.sqrMagnitude > 8f * 8f && pursuitDelta.sqrMagnitude < 40f * 40f &&
                 !Physics.Linecast(body.position + Vector3.up,
                     pursuedCar.transform.position - pursuitDelta.normalized * 5f + Vector3.up,

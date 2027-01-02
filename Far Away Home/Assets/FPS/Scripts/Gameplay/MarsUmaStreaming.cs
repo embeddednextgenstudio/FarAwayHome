@@ -285,6 +285,7 @@ namespace FarAwayHome.Gameplay
                 var driver=actor.AddComponent<TrafficDriver>();
                 driver.ReleaseIdentity=()=>{resident.Driving=false;resident.Instance=null;};
                 driver.Officer=officer;
+                if(officer) driver.IssueUniform(maleOfficer);
                 driver.Board(seat);
                 return driver;
             }

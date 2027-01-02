@@ -11,6 +11,18 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 290929bc94662244daea9a632723f6fb, type: 3}
   m_Name: CityLocomotion
+  FemaleHair: {fileID: 11400000, guid: 7841bcb29c7dc4d40bc367e79964a666, type: 2}
+  MaleHair: {fileID: 11400000, guid: 0e9919e9aa10fa04e9ad86d565261678, type: 2}
+  OfficerFall: {fileID: 7400000, guid: 977e7c76531df724384840564f2adcef, type: 3}
+  OfficerRise: {fileID: 7400000, guid: b5824e8583c98124e9e633d78f6c4a69, type: 3}
+  FemalePatrol:
+  - {fileID: 11400000, guid: 2f3acfc4dd93b3c4faa2410e4255b666, type: 2}
+  - {fileID: 11400000, guid: 56e68bc42b0b4ca47a8cb5b19e2cfe1a, type: 2}
+  - {fileID: 11400000, guid: 4b579de8cf2e7384e9d53efdfb680c3f, type: 2}
+  MalePatrol:
+  - {fileID: 11400000, guid: 3a1b3f708e1d5654c96e86b08bdfd8bf, type: 2}
+  - {fileID: 11400000, guid: 0ed25761b684b7048a76eafe523486da, type: 2}
+  - {fileID: 11400000, guid: 9962c28dfacdf1d41b3b420c64a157c7, type: 2}
   m_EditorClassIdentifier: fps.Gameplay::FarAwayHome.Gameplay.CityLocomotionProfile
   Idle: {fileID: -3100369314251171874, guid: 12e52e465ed793a4d801955e9f964a82, type: 3}
   Walk: {fileID: 1657602633327794031, guid: 8269a9f8cf495034c817722ac21f309f, type: 3}

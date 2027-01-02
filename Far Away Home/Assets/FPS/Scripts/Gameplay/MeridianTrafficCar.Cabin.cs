@@ -40,6 +40,7 @@ namespace FarAwayHome.Gameplay
         PlayerInputHandler mountedInput;
         bool takeover, abandoned, parkedDriverOutside, oldViewEnabled, oldListenerEnabled;
         bool airborne;
+        internal bool SafeCover => !airborne && !controllingPlayer && Mathf.Abs(currentSpeed)<.25f;
         float lift;
         float nextCabinCheck, parkUntil, doorAngle, rightDoorAngle, driveThrottle, driveTurn, nextPark;
         bool braking;
@@ -214,7 +215,8 @@ namespace FarAwayHome.Gameplay
             if (!operatorActor || !seat) return;
             driver=operatorActor;
             occupant=driver.gameObject;
-            driver.Board(seat);
+            if(PoliceCar)driver.transform.SetParent(seat,true);
+            else driver.Board(seat);
             ResolveDonor();
             driverPose=HighwayPose(seat);
             driverPose.Seat=seat;
@@ -494,6 +496,7 @@ namespace FarAwayHome.Gameplay
         {
             bool witnessed = MainHubGuard.ReportTheft(transform.position);
             witnessed |= CitySecurityPatrol.ReportRoadCrime(transform.position);
+            PoliceResponder.DispatchFoot(this);
             if (driver) witnessed |= MainHubGuard.ReportFromDriver(transform.position);
             FarAwayHome.LivingWorld.FAHLivingWorldAgent.PublishEvent(FarAwayHome.LivingWorld.FAHLivingWorldAgent.WorldEvent.Danger,
                 transform.position, 24f);
@@ -712,17 +715,22 @@ namespace FarAwayHome.Gameplay
         internal void EvacuateOfficer(bool attacked=false)
         {
             if (!PoliceCar || !driver || !occupant || parkedDriverOutside || !seat) return;
-            if (CarDoorTransfer.TryExitFoot(transform, seat, -1f, driver.transform, null, out var foot, out _))
+            if (CarDoorTransfer.TryExitFoot(transform, seat, -1f, driver.transform, null, out var foot, out var side))
             {
                 occupant.SetActive(true);
-                driver.Disembark(foot, true, transform.position, attacked);
-                driver.transform.rotation = Quaternion.LookRotation(transform.forward * -1f, Vector3.up);
+                var crew=driver;
                 driver = null;
                 occupant = null;
                 abandoned = true;
                 currentSpeed = 0f;
-                return;
+                crew.StartCoroutine(crew.ExitCruiser(this,foot,side,attacked));
             }
+        }
+
+        internal void OfficerDoor(float side,float angle)
+        {
+            if(side<0)doorAngle=angle;
+            else rightDoorAngle=angle;
         }
 
         internal void DisableWreck()
@@ -794,6 +802,60 @@ namespace FarAwayHome.Gameplay
     internal sealed class TrafficDriver : MonoBehaviour
     {
         internal bool Officer;
+        static readonly System.Collections.Generic.Dictionary<UMA.CharacterSystem.UMAWardrobeRecipe,UMA.CharacterSystem.UMAWardrobeRecipe> dutyKit=new();
+        internal void IssueUniform(bool male)
+        {
+            var profile=Resources.Load<CityLocomotionProfile>("CityLocomotion");
+            var avatar=GetComponentInChildren<UMA.CharacterSystem.DynamicCharacterAvatar>(true);
+            if(!profile || !avatar)return;
+            var kit=male?profile.MalePatrol:profile.FemalePatrol;
+            if(kit==null || kit.Length!=3 || kit.Any(piece=>!piece))return;
+            avatar.preloadWardrobeRecipes.loadDefaultRecipes=false;
+            var hair=male?profile.MaleHair:profile.FemaleHair;
+            if(hair && !avatar.WardrobeRecipes.ContainsKey("Hair"))avatar.SetSlot(hair);
+            avatar.preloadWardrobeRecipes.recipes.RemoveAll(r=>r._recipe && kit.Any(item=>item.wardrobeSlot==r._recipe.wardrobeSlot));
+            foreach(var piece in kit)
+            {
+                if(!dutyKit.TryGetValue(piece,out var issued)||!issued)
+                {
+                    issued=Instantiate(piece);
+                    issued.name="Patrol "+piece.name;
+                    string tint=piece.wardrobeSlot=="Chest"?"30,48,81":piece.wardrobeSlot=="Feet"?"28,32,39":"52,65,84";
+                    issued.recipeString=piece.recipeString.Replace("[255,255,255,255,0,0,0,0]","["+tint+",255,0,0,0,0]");
+                    dutyKit[piece]=issued;
+                }
+                avatar.ClearSlot(piece.wardrobeSlot);
+                avatar.SetSlot(issued);
+            }
+        }
+
+        internal System.Collections.IEnumerator ExitCruiser(MeridianTrafficCar car,Vector3 foot,float side,bool attacked)
+        {
+            var facing=car.transform.rotation;
+            var origin=car.transform.position;
+            car.OfficerDoor(side,68);
+            var start=transform.position;
+            transform.SetParent(null,true);
+            SetVisible(true);
+            var clip=CarInteractionMotion.Play(gameObject,"Exiting Car");
+            if(clip)clip.SetDuration(1.25f);
+            float begin=Time.time;
+            while(Time.time-begin<1.25f)
+            {
+                float t=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.15f,1.18f,Time.time-begin));
+                transform.position=Vector3.Lerp(start,foot,t);
+                transform.rotation=facing*Quaternion.Euler(0,side*t*80,0);
+                yield return null;
+            }
+            if(clip)clip.Dispose();
+            if(car)car.OfficerDoor(side,0);
+            Disembark(foot,true,origin,attacked);
+            // Health initializes in Start. Dispatch only once this crew member is eligible.
+            yield return null;
+            var stolen=MeridianTrafficCar.ActiveStolenVehicle;
+            if(!attacked && stolen && CitySecurityPatrol.PursuingDriver(stolen.position))
+                PoliceResponder.DispatchFoot(stolen.GetComponent<MeridianTrafficCar>(),GetComponent<PoliceResponder>());
+        }
         internal System.Action ReleaseIdentity;
         void OnDestroy() => ReleaseIdentity?.Invoke();
         bool uniformReady;
@@ -913,7 +975,11 @@ namespace FarAwayHome.Gameplay
                 civilian.Role = MarsUmaCivilian.CivilianRole.Technician;
             }
             civilian.enabled = !danger;
-            if (attacked && Officer && CitySecurityPatrol.RespondFromCruiser(this)) StandWatch();
+            if (Officer && danger)
+            {
+                StandWatch();
+                PoliceResponder.Enlist(this,transform,true,attacked);
+            }
             else if (danger) Depart(car);
             SetVisible(standingWatch || motion && animator && animator.isHuman);
         }
