@@ -457,6 +457,7 @@ namespace FarAwayHome.Gameplay
                 driverController: player);
             doorAngle = rightDoorAngle = 0f;
             controllingPlayer = capsule;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             var orbit = chase.gameObject.AddComponent<MarsRoverOrbitCamera>();
             orbit.Target = transform;
             orbit.Distance = 7.4f;
@@ -465,6 +466,7 @@ namespace FarAwayHome.Gameplay
             PhotoMode.BeginMounted(chase, player);
             takeover = false;
             UpdateEngine(true);
+            if (motor) motor.spatialBlend = 0f;
             if (owned) RegisterVehicleTheft();
         }
 
@@ -501,8 +503,28 @@ namespace FarAwayHome.Gameplay
             economy.Commit();
         }
 
+#if UNITY_EDITOR
+        bool probe;
+        internal IEnumerator ProbeDrive(PlayerCharacterController player)
+        {
+            const string log="Library/CameraRun.log";
+            yield return BoardCar(player);
+            probe=true;
+            System.IO.File.AppendAllText(log,"Driving "+(bool)controllingPlayer+" audio "+(motor?motor.clip.name:"none")+"\n");
+            for(int i=0;i<100;i++)
+            {
+                yield return new WaitForEndOfFrame();
+                System.IO.File.AppendAllText(log,$"{Time.time:F2} {body.position} boom {Vector3.Distance(chase.transform.position,transform.position+Vector3.up*2.15f):F5} spatial {motor.spatialBlend:F2} speed {currentSpeed:F2} pitch {(motor?motor.pitch:0):F2} samples {(motor?motor.timeSamples:0)} steer {driveTurn:F2}\n");
+            }
+            probe=false;
+            System.IO.File.AppendAllText(log,"Done\n");
+        }
+#endif
         void DriveStolenCar()
         {
+#if UNITY_EDITOR
+            if(probe){driveThrottle=1;driveTurn=0;braking=false;}
+#endif
             float dt = Time.fixedDeltaTime;
             float speed=Mathf.Abs(currentSpeed);
             float throttle=Mathf.Abs(driveThrottle)<.06f ? 0f : driveThrottle;
@@ -646,6 +668,8 @@ namespace FarAwayHome.Gameplay
 
         internal void ExitStolenCar()
         {
+            if (motor) motor.spatialBlend = 1f;
+            if (body) body.interpolation = RigidbodyInterpolation.None;
             StopAllCoroutines();
             if (!stagingPlayer) { RestoreAfterInteraction(); return; }
             try { RestoreOccupants(); }

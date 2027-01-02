@@ -239,9 +239,6 @@ namespace FarAwayHome.Gameplay
             chaseData.volumeLayerMask = sourceData.volumeLayerMask;
             chaseData.volumeTrigger = sourceData.volumeTrigger;
             chaseData.antialiasing = sourceData.antialiasing;
-            var sourceSky = eyes.GetComponent<Skybox>();
-            chaseSky.material = sourceSky ? sourceSky.material : null;
-            chaseSky.enabled = sourceSky && sourceSky.enabled;
             weapon = weapons ? weapons.WeaponCamera : null;
             weaponEnabled = weapon && weapon.enabled;
             if (weapon && weapon != eyes) weapon.enabled = false;
@@ -417,8 +414,10 @@ namespace FarAwayHome.Gameplay
             chase.clearFlags = eyes.clearFlags;
             chase.backgroundColor = eyes.backgroundColor;
             var sourceSky = eyes.GetComponent<Skybox>();
-            chaseSky.material = sourceSky ? sourceSky.material : null;
-            chaseSky.enabled = sourceSky && sourceSky.enabled;
+            // URP checks component presence even when the Skybox is disabled.
+            chaseSky.material = sourceSky && sourceSky.enabled && sourceSky.material
+                ? sourceSky.material : RenderSettings.skybox;
+            chaseSky.enabled = chase.clearFlags == CameraClearFlags.Skybox && chaseSky.material;
 
             // Keep the reticle on the same target as the gameplay eye ray.
             float range = Mathf.Min(eyes.farClipPlane, 250f);

@@ -240,6 +240,13 @@ namespace FarAwayHome.Gameplay
             BuildInterchange(ring,cross);
             BuildTowerPassage(ring);
             BuildFleet();
+#if UNITY_EDITOR
+            if(System.IO.File.Exists("Library/DriveCheck.flag"))
+            {
+                session.SuspendAutosaveForVerification();
+                StartCoroutine(DriveCheck());
+            }
+#endif
             foreach (var route in routes)
             {
                 int lanes=route.lanes*2;
@@ -2304,6 +2311,19 @@ namespace FarAwayHome.Gameplay
             visible=0;
         }
 
+#if UNITY_EDITOR
+        IEnumerator DriveCheck()
+        {
+            const string log="Library/CameraRun.log";
+            System.IO.File.WriteAllText(log,"Waiting for deck\n");
+            while(routes[0].distances==null || !transform.Find("Expressway · deck")) yield return null;
+            while(!System.IO.File.Exists("Library/CameraDrive.go")) yield return null;
+            if(!SampleOpening(310,out var p,out var f)) yield break;
+            var car=MakeCar(p,Quaternion.LookRotation(f),true);
+            System.IO.File.AppendAllText(log,"Car "+p+" time "+Time.timeScale+"\n");
+            yield return car.ProbeDrive(session.Player);
+        }
+#endif
         void OnDestroy()
         {
             foreach(var pair in originalTerrain)

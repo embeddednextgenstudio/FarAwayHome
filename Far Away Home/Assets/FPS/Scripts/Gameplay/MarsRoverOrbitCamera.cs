@@ -23,6 +23,7 @@ namespace FarAwayHome.Gameplay
         public float StartingYawOffset;
         readonly RaycastHit[] hits = new RaycastHit[24];
         float yaw, pitch;
+        float heading, boom, lastObstruction;
         bool initialized;
 
         void OnEnable()
@@ -36,6 +37,9 @@ namespace FarAwayHome.Gameplay
             if (!initialized)
             {
                 yaw = StartingYawOffset + (FollowVehicleHeading ? 0f : Target.eulerAngles.y);
+                heading = FollowVehicleHeading ? Target.eulerAngles.y : 0f;
+                boom = Distance;
+                lastObstruction = float.NegativeInfinity;
                 initialized = true;
                 transform.position = Target.position + Vector3.up * Height - Target.forward * Distance;
             }
@@ -64,7 +68,9 @@ namespace FarAwayHome.Gameplay
 #endif
             yaw += horizontal;
             pitch = Mathf.Clamp(pitch - vertical, MinPitch, MaxPitch);
-            Quaternion orbit = Quaternion.Euler(pitch, yaw + (FollowVehicleHeading ? Target.eulerAngles.y : 0f), 0f);
+            float blend = 1f - Mathf.Exp(-FollowSpeed * Time.unscaledDeltaTime);
+            heading = Mathf.LerpAngle(heading, FollowVehicleHeading ? Target.eulerAngles.y : 0f, blend);
+            Quaternion orbit = Quaternion.Euler(pitch, yaw + heading, 0f);
             Vector3 focus = Target.position + Vector3.up * Height;
             Vector3 desired = focus - orbit * Vector3.forward * Distance;
             Vector3 ray = desired-focus;
@@ -75,12 +81,15 @@ namespace FarAwayHome.Gameplay
             for (int i = 0; i < count; i++)
                 if (hits[i].distance > 0f && !hits[i].transform.IsChildOf(Target))
                     distance = Mathf.Min(distance, Mathf.Max(.45f, hits[i].distance - .25f));
-            desired = focus + ray.normalized * distance;
-            // Pull in before rendering an obstruction, and ease back out once it clears.
-            bool obstructed = distance < ray.magnitude;
-            transform.position = obstructed ? desired :
-                Vector3.Lerp(transform.position, desired, 1f - Mathf.Exp(-FollowSpeed * Time.unscaledDeltaTime));
-            transform.rotation = Quaternion.LookRotation(focus-transform.position,Vector3.up);
+            // Follow translation exactly. Only a physical obstruction shortens the boom.
+            if (distance < boom - .0001f)
+            {
+                boom = distance;
+                lastObstruction = Time.unscaledTime;
+            }
+            else if (Time.unscaledTime - lastObstruction > .12f)
+                boom = Mathf.Lerp(boom,distance,blend);
+            transform.SetPositionAndRotation(focus - orbit * Vector3.forward * boom,orbit);
         }
     }
 }
