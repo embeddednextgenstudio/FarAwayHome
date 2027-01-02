@@ -42,6 +42,7 @@ namespace FarAwayHome.Gameplay
         float lift;
         float nextCabinCheck, parkUntil, doorAngle, rightDoorAngle, driveThrottle, driveTurn, nextPark;
         bool braking;
+        float steeringInput;
         bool simulateTraffic = true;
         Vector3 stagingOrigin;
         Vector3? exitFoot, passengerExitFoot;
@@ -220,7 +221,7 @@ namespace FarAwayHome.Gameplay
 
         internal static VehicleSeatPose HighwayPose(Transform anchor) => new VehicleSeatPose
         {
-            Seat = anchor, SteeringWheel = true, Lean = -10f,
+            Seat = anchor, SteeringWheel = true, Lean = -16f,
             LeftHand = new(-.17f,.09f+VehicleSeatPose.CarSeatDrop,.35f), RightHand = new(.17f,.09f+VehicleSeatPose.CarSeatDrop,.35f),
             LeftFoot = new(-.12f,-.19f+VehicleSeatPose.CarSeatDrop,.54f), RightFoot = new(.12f,-.19f+VehicleSeatPose.CarSeatDrop,.54f)
         };
@@ -283,8 +284,12 @@ namespace FarAwayHome.Gameplay
             }
             if (motor)
             {
-                motor.pitch = .72f + Mathf.Abs(currentSpeed) * .043f;
-                motor.volume = Mathf.Lerp(motor.volume, .16f + Mathf.Abs(currentSpeed) * .012f, Time.deltaTime * 6f);
+                float speed=Mathf.InverseLerp(0,24,Mathf.Abs(currentSpeed));
+                float load=controllingPlayer && !braking ? Mathf.Abs(driveThrottle) : speed;
+                float pitch=.78f+.72f*speed+.11f*load;
+                motor.pitch=Mathf.MoveTowards(motor.pitch,pitch,Time.deltaTime*(pitch>motor.pitch ? .85f : .65f));
+                float level=controllingPlayer ? .19f+.13f*speed+.08f*load : .075f+.10f*speed;
+                motor.volume=Mathf.Lerp(motor.volume,level,1f-Mathf.Exp(-4f*Time.deltaTime));
             }
             if (controllingPlayer) { if(!takeover)playerCrew.UpdateSeating(); return; }
             if (ExpresswayVehicle && driver && occupant && !parkedDriverOutside && !abandoned)
@@ -320,8 +325,19 @@ namespace FarAwayHome.Gameplay
             actor.position += pose.Seat.position - hips.position;
         }
 
+        static AudioClip steadyMotor;
+        internal static void UseSteadyMotor(AudioSource source)
+        {
+            if(!source || !source.clip || !source.clip.name.StartsWith("PHOENIX_GT_Engine_Loop")) return;
+            if(!steadyMotor) steadyMotor=Resources.Load<AudioClip>("HighwayMotor");
+            if(steadyMotor) source.clip=steadyMotor;
+        }
+
         static void ConfigureTrafficMotor(AudioSource source)
         {
+            UseSteadyMotor(source);
+            source.volume=0f;
+            source.pitch=.78f;
             source.loop = true;
             source.playOnAwake = false;
             source.spatialBlend = 1f;
@@ -454,11 +470,19 @@ namespace FarAwayHome.Gameplay
 
         VehicleSeatPose PassengerPose()
         {
-            var pose = donor && donor.PassengerSeat.Seat ? donor.PassengerSeat : driverPose;
+            var pose = ExpresswayVehicle ? HighwayPose(passengerSeat) :
+                donor && donor.PassengerSeat.Seat ? donor.PassengerSeat : driverPose;
             pose.Seat = passengerSeat;
             pose.SteeringWheel = false;
             pose.LeftHand = new Vector3(-.2f, -.09f+VehicleSeatPose.CarSeatDrop, .24f);
             pose.RightHand = new Vector3(.19f, -.09f+VehicleSeatPose.CarSeatDrop, .24f);
+            if (ExpresswayVehicle)
+            {
+                pose.LeftFoot=new(-.12f,-.085f,.72f);
+                pose.RightFoot=new(.12f,-.085f,.72f);
+                pose.LeftHand=new(-.09f,.16f,.26f);
+                pose.RightHand=new(.10f,.16f,.28f);
+            }
             return pose;
         }
 
@@ -480,11 +504,20 @@ namespace FarAwayHome.Gameplay
         void DriveStolenCar()
         {
             float dt = Time.fixedDeltaTime;
-            float aim = braking ? 0f : driveThrottle * (driveThrottle < 0f ? 6f : 24f);
-            currentSpeed = Mathf.MoveTowards(currentSpeed, aim, (braking ? 23f : 8.5f) * dt);
+            float speed=Mathf.Abs(currentSpeed);
+            float throttle=Mathf.Abs(driveThrottle)<.06f ? 0f : driveThrottle;
+            bool changingDirection=currentSpeed*throttle<0f;
+            float aim = braking || changingDirection ? 0f : throttle * (throttle < 0f ? 6f : 24f);
+            float acceleration=braking ? 16f : changingDirection ? 11f :
+                throttle==0f ? 1.15f+.065f*speed : Mathf.Lerp(7.6f,3.8f,speed/24f);
+            currentSpeed = Mathf.MoveTowards(currentSpeed,aim,acceleration*dt);
+            steeringInput=Mathf.MoveTowards(steeringInput,driveTurn,dt*(Mathf.Abs(driveTurn)<.04f ? 5f : 3.6f));
             if (Mathf.Abs(currentSpeed) < .05f && !airborne && lift<=0f) return;
-            var rotation = body.rotation * Quaternion.Euler(0f, driveTurn * Mathf.Sign(currentSpeed) *
-                Mathf.Lerp(82f,46f,Mathf.Abs(currentSpeed)/24f) * dt, 0f);
+            // Bicycle steering model. Curvature decreases at speed and reverses with travel.
+            float lockAngle=30f/(1f+.012f*speed*speed);
+            float yaw=currentSpeed/2.69f*Mathf.Tan(steeringInput*lockAngle*Mathf.Deg2Rad)*Mathf.Rad2Deg;
+            if(airborne) yaw=steeringInput*50f;
+            var rotation = Quaternion.AngleAxis(yaw*dt,Vector3.up)*body.rotation;
             var step = rotation * Vector3.forward * (currentSpeed * dt);
             if (ExpresswayOwned && (airborne || lift>0f))
             {
@@ -496,6 +529,7 @@ namespace FarAwayHome.Gameplay
                 {
                     destination.y=floor;
                     airborne=false;
+                    FitRoad(ref destination,ref rotation);
                 }
                 if (step.sqrMagnitude>.00001f && body.SweepTest(step.normalized,out var collision,
                     step.magnitude+.04f,QueryTriggerInteraction.Ignore) && collision.normal.y<.65f)
@@ -507,18 +541,35 @@ namespace FarAwayHome.Gameplay
                 body.MovePosition(destination);
                 return;
             }
-            if (body.SweepTest(step.normalized,out var obstacle, step.magnitude + .12f,QueryTriggerInteraction.Ignore) &&
+            if(ExpresswayVehicle) GuideAlongRail(ref step,ref rotation);
+            if (body.SweepTest(step.normalized,out var obstacle, step.magnitude + .035f,QueryTriggerInteraction.Ignore) &&
+                obstacle.collider.name!="Expressway · deck" &&
                 obstacle.normal.y < .65f)
             {
-                CarInteractionMotion.HitPedestrian(obstacle.collider, Mathf.Abs(currentSpeed));
-                if (Mathf.Abs(currentSpeed)>8f)
+                var wall=Vector3.ProjectOnPlane(obstacle.normal,Vector3.up).normalized;
+                float into=-Vector3.Dot(step.normalized,wall);
+                if(ExpresswayVehicle && !obstacle.rigidbody && obstacle.collider.name=="Expressway · rail" &&
+                    wall.sqrMagnitude>.5f && into<.68f)
                 {
-                    GetComponent<VehicleIntegrity>()?.HitObstacle(Mathf.Abs(currentSpeed),obstacle.point);
-                    obstacle.collider.GetComponentInParent<VehicleIntegrity>()?.HitObstacle(Mathf.Abs(currentSpeed),obstacle.point);
-                    CitySecurityPatrol.ReportRoadCrime(obstacle.point);
+                    if(into>0f)
+                    {
+                        step=Vector3.ProjectOnPlane(step,wall);
+                        rotation=Quaternion.LookRotation(step*Mathf.Sign(currentSpeed),Vector3.up);
+                        currentSpeed*=Mathf.Sqrt(1f-into*into);
+                    }
                 }
-                currentSpeed = 0f;
-                return;
+                else
+                {
+                    CarInteractionMotion.HitPedestrian(obstacle.collider, Mathf.Abs(currentSpeed));
+                    if (Mathf.Abs(currentSpeed)>8f)
+                    {
+                        GetComponent<VehicleIntegrity>()?.HitObstacle(Mathf.Abs(currentSpeed),obstacle.point);
+                        obstacle.collider.GetComponentInParent<VehicleIntegrity>()?.HitObstacle(Mathf.Abs(currentSpeed),obstacle.point);
+                        CitySecurityPatrol.ReportRoadCrime(obstacle.point);
+                    }
+                    currentSpeed = 0f;
+                    return;
+                }
             }
             var next = body.position + step;
             if (ExpresswayVehicle)
@@ -530,14 +581,42 @@ namespace FarAwayHome.Gameplay
                 {
                     var hit = cabinObstacles[i];
                     if (!hit || !hit.attachedRigidbody || hit.attachedRigidbody == body) continue;
+                    // Allow a car already touching another hull to back away from it.
+                    if (Vector3.Dot(hit.bounds.center-body.position,step)<0f) continue;
                     currentSpeed = 0f;
                     return;
                 }
             }
-            if (!TryRoadHeight(next, out next.y) || Mathf.Abs(next.y - body.position.y) > .64f)
+            if (!FitRoad(ref next,ref rotation) || Mathf.Abs(next.y - body.position.y) > .64f)
             { currentSpeed = 0f; return; }
             body.MoveRotation(rotation);
             body.MovePosition(next);
+        }
+
+        // A straight sweep misses the outside corner swept by steering. Check both
+        // ends at bumper height, independent of which road triangle the tyres touch.
+        void GuideAlongRail(ref Vector3 step,ref Quaternion rotation)
+        {
+            var forward=rotation*Vector3.forward;
+            var right=rotation*Vector3.right;
+            for(int end=-1;end<=1;end+=2)
+            {
+                var origin=body.position+step+forward*(end*2.22f)+Vector3.up*.31f;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    if(!Physics.Raycast(origin,right*side,out var hit,1.04f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
+                        hit.collider.name!="Expressway · rail") continue;
+                    var wall=Vector3.ProjectOnPlane(hit.normal,Vector3.up).normalized;
+                    float approach=-Vector3.Dot(step.normalized,wall);
+                    if(approach<=0f || approach>.68f) continue;
+                    step=Vector3.ProjectOnPlane(step,wall);
+                    rotation=Quaternion.LookRotation(step*Mathf.Sign(currentSpeed),Vector3.up);
+                    currentSpeed*=Mathf.Sqrt(1f-approach*approach);
+                    steeringInput=0f;
+                    return;
+                }
+            }
         }
 
         readonly Collider[] cabinObstacles = new Collider[24];
@@ -707,6 +786,12 @@ namespace FarAwayHome.Gameplay
         Avatar seatedAvatar;
         Renderer[] skins;
         bool seated;
+        bool standingWatch;
+        internal void StandWatch()
+        {
+            standingWatch=true;
+            SetVisible(true);
+        }
 
         internal void SeatDriver(VehicleSeatPose pose, MountedVehicleCrew solver)
         {
@@ -837,6 +922,20 @@ namespace FarAwayHome.Gameplay
 
         void LateUpdate()
         {
+            if (standingWatch && !motion)
+            {
+                if (!animator) animator=GetComponentInChildren<Animator>();
+                if (animator && animator.avatar && animator.avatar.isValid && animator.isHuman)
+                {
+                    var profile=Resources.Load<CityLocomotionProfile>("CityLocomotion");
+                    if (profile && profile.Idle && profile.Walk)
+                    {
+                        motion=gameObject.AddComponent<PenalColonyActor>();
+                        motion.Bind(animator,profile.Idle,profile.Walk,null,groundFeet:true);
+                    }
+                    SetVisible(true);
+                }
+            }
             if (Officer && !uniformReady)
             {
                 var rig=GetComponentInChildren<Animator>();

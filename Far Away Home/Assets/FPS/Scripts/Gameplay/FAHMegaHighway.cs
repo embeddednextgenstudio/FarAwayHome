@@ -36,9 +36,10 @@ namespace FarAwayHome.Gameplay
 
         static int FleetType(Route route, int slot)
         {
+            if (route.closed && slot/6%8==2 && (slot%6==1 || slot%6==4)) return -2;
             if (!route.closed || slot % 3 != 2) return -1;
             int group = slot / 6 % 18;
-            return group < 3 ? 3 : group == 4 ? 4 : group == 6 ? 2 : group % 4 == 0 ? 0 : group % 3 == 0 ? 1 : -1;
+            return group == 1 ? 3 : group == 4 ? 4 : group == 6 ? 2 : group % 4 == 0 ? 0 : group % 3 == 0 ? 1 : -1;
         }
 
         float HalfLength(int type) => type < 0 ? 2.3f : fleet[type].bounds.extents.z;
@@ -53,7 +54,8 @@ namespace FarAwayHome.Gameplay
             {
                 var hit = laneObstacles[i];
                 if (!hit || !hit.attachedRigidbody || tracked != null && hit.attachedRigidbody.transform == tracked.body) continue;
-                if (hit.GetComponentInParent<VehicleIntegrity>() || hit.GetComponentInParent<MeridianTrafficCar>())
+                if (hit.attachedRigidbody.name=="Highway vehicle · collision body" ||
+                    hit.GetComponentInParent<VehicleIntegrity>() || hit.GetComponentInParent<MeridianTrafficCar>())
                     return 0f;
             }
             return travel;
@@ -65,7 +67,8 @@ namespace FarAwayHome.Gameplay
         bool hasHelixPassage;
         internal Transform OpeningRider;
         Material surface;
-        Material glassDeck;
+        Material regolith;
+        readonly Dictionary<MeshRenderer,Material> originalTerrain=new();
         Material contactMaterial;
         Mesh contactMesh;
         readonly Matrix4x4[] contacts = new Matrix4x4[512];
@@ -76,7 +79,8 @@ namespace FarAwayHome.Gameplay
         readonly List<Material> trafficPaint = new();
         readonly List<Material> bodyFinishes = new();
         readonly int[] carColors = new int[512];
-        readonly Mesh[] fleet = new Mesh[5];
+        const int FleetKinds = 5;
+        readonly Mesh[] fleet = new Mesh[FleetKinds*2];
         readonly Matrix4x4[] fleetMatrices = new Matrix4x4[512];
         readonly int[] fleetTypes = new int[512];
         int fleetCount;
@@ -88,10 +92,7 @@ namespace FarAwayHome.Gameplay
         float resupplyAt, overrideUntil;
         const int ShieldCost=250;
         readonly Matrix4x4[] partMatrices = new Matrix4x4[512];
-        readonly Matrix4x4[] thrusters = new Matrix4x4[512];
-        Mesh thrustMesh;
         Material thrustMaterial;
-        int airborne;
         readonly Plane[] frustum = new Plane[6];
         int visible;
 
@@ -115,14 +116,20 @@ namespace FarAwayHome.Gameplay
             internal readonly List<Vector3> junctions = new();
             internal float[] distances;
             internal float[] speeds;
-            internal int[] mergedLanes;
-            internal float[] turnaround;
-            internal float[] mergeTime;
-            internal Quaternion[] mergeHeading;
-            internal int startJoin=-1, endJoin=-1;
+            internal Route[] path;
+            internal int[] lane;
+            internal float[] nextExit,clearance;
+            internal bool[] admitted;
+            internal Route source;
+            internal readonly List<Route> exits=new();
+            internal readonly List<Occupant> traffic=new();
+            internal Route destination;
+            internal int fromLane,toLane;
+            internal float departure,arrival;
+            internal bool Ramp => destination!=null;
             internal readonly HashSet<int> tunnel = new();
             internal readonly HashSet<int> removed = new();
-            internal int flightStart = -1, flightEnd = -1;
+            internal int accessDirection;
             internal float Length => stations[stations.Count-1];
 
             internal void Add(Vector3 point)
@@ -169,10 +176,9 @@ namespace FarAwayHome.Gameplay
         {
             surface = Resources.Load<Material>("FAHExpresswaySurface");
             if (!surface || !surface.shader.isSupported) yield break;
-            glassDeck=new Material(surface) { renderQueue=2990 };
-            glassDeck.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
-            glassDeck.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
-            contactMaterial = new Material(glassDeck) { enableInstancing=true, renderQueue=2995 };
+            contactMaterial = new Material(surface) { enableInstancing=true, renderQueue=2995 };
+            contactMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+            contactMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
             contactMaterial.SetFloat("_Fleet",2f);
             contactMaterial.SetFloat("_DepthWrite",0f);
             var footprint = new Geometry();
@@ -191,15 +197,6 @@ namespace FarAwayHome.Gameplay
                 }
             }
             LoadTraffic();
-            var jets = new Geometry();
-            foreach (int side in new[]{-1,1})
-            {
-                jets.Box(new(side*.65f,.14f,-1.45f),new(.38f,.16f,.52f),Steel);
-                jets.Box(new(side*.65f,.04f,-1.45f),new(.31f,.06f,.43f),White);
-                jets.Box(new(side*.65f,-.21f,-1.45f),new(.11f,.45f,.13f),new Color(.25f,.85f,1f));
-            }
-            thrustMesh = jets.Finish("Flight thrusters");
-            meshes.Add(thrustMesh);
             thrustMaterial = new Material(surface) { enableInstancing=true };
             thrustMaterial.SetFloat("_Fleet",1f);
             yield return null;
@@ -209,6 +206,19 @@ namespace FarAwayHome.Gameplay
                     if (facade.bounds.size.y>25f && !facade.GetComponent<Collider>()) towerBounds.Add(facade.bounds);
             foreach(var rock in FindObjectsByType<MeshFilter>())
             {
+                if (rock.TryGetComponent<MeshRenderer>(out var ground) && ground.sharedMaterial &&
+                    ground.sharedMaterial.name=="Main Scene Regolith" && ground.sharedMaterial.GetTexture("_BaseMap"))
+                {
+                    if(!regolith)
+                    {
+                        regolith=new Material(surface);
+                        regolith.SetFloat("_Regolith",1f);
+                        regolith.SetTexture("_RoadTex",ground.sharedMaterial.GetTexture("_BaseMap"));
+                        regolith.SetTexture("_RoadNormal",ground.sharedMaterial.GetTexture("_BumpMap"));
+                    }
+                    originalTerrain.Add(ground,ground.sharedMaterial);
+                    ground.sharedMaterial=regolith;
+                }
                 if (!rock.name.StartsWith("Mesa") && rock.name!="Sandstone outcrop" &&
                     rock.name!="Mars Hills and Mountain Ring") continue;
                 if (!rock.sharedMesh || !rock.sharedMesh.isReadable || rock.sharedMesh.subMeshCount!=1) continue;
@@ -225,23 +235,27 @@ namespace FarAwayHome.Gameplay
             CutMountainPassages(ring);
             OpenReturnCrossing(ring);
             BuildConnections(ring);
+            var cross=BuildCrossway(ring);
+            yield return ClearRing(cross);
+            BuildInterchange(ring,cross);
             BuildTowerPassage(ring);
             BuildFleet();
             foreach (var route in routes)
             {
-                int lanes = route.lanes * 2;
-                route.distances = new float[Mathf.Max(1, Mathf.FloorToInt(route.Length / 48f)) * lanes];
-                route.speeds = new float[route.distances.Length];
-                route.mergedLanes = new int[route.distances.Length];
-                route.turnaround = new float[route.distances.Length];
-                route.mergeTime = new float[route.distances.Length];
-                route.mergeHeading = new Quaternion[route.distances.Length];
-                for (int i=0;i<route.distances.Length;i++)
-                    route.distances[i] = route.Length * (i + .5f) / route.distances.Length;
-                if (!route.closed)
+                int lanes=route.lanes*2;
+                int count=route.closed ? Mathf.Max(1,Mathf.FloorToInt(route.Length/58f))*lanes : 0;
+                route.distances=new float[count];
+                route.speeds=new float[count];
+                route.path=new Route[count];
+                route.lane=new int[count];
+                route.nextExit=new float[count];
+                route.clearance=new float[count];
+                route.admitted=new bool[count];
+                for(int i=0;i<count;i++)
                 {
-                    route.startJoin = FindJoin(ring,route.points[0]);
-                    route.endJoin = FindJoin(ring,route.points[route.points.Count-1]);
+                    route.distances[i]=route.Length*(i+.5f)/count;
+                    route.path[i]=route;
+                    route.lane[i]=(i%lanes<route.lanes ? 1 : -1)*(1+i%route.lanes);
                 }
                 for (int start=0; start<route.points.Count-1; start+=32)
                 {
@@ -260,6 +274,7 @@ namespace FarAwayHome.Gameplay
                 var site = Surface("Expressway · service bay",bay).transform;
                 site.SetPositionAndRotation(ring.points[index],Quaternion.LookRotation(Vector3.Cross(ring.Side(index),Vector3.up)));
                 serviceBays.Add(site);
+                if (carModel && bodyFinishes.Count>0) BuildPatrolPost(site);
                 var gate = new Geometry();
                 gate.Box(new(6.1f,.65f,0),new(11.9f,1.3f,.35f),Steel);
                 gate.Box(new(6.1f,1.1f,-.2f),new(11.9f,.14f,.08f),Color.red);
@@ -326,7 +341,7 @@ namespace FarAwayHome.Gameplay
                 var p=route.points[i];
                 heights[i]=p.y;
                 // The tower roof is above the road. Survey the approaches outside its footprint.
-                if (!InHelixPassage(p,24f) && GroundHeight(p,route.Side(i),13.5f,out float floor))
+                if (!InHelixPassage(p,24f) && GroundHeight(p,route.Side(i),route==routes[0] ? 13.5f : 12.9f,out float floor))
                     heights[i]=Mathf.Max(p.y,floor+9f);
                 if (i%64==63) yield return null;
             }
@@ -348,7 +363,7 @@ namespace FarAwayHome.Gameplay
             }
             // The passage is a fixed elevation. Work outward from both portals before
             // building the mesh so a distant mountain cannot lift the adjacent span.
-            if (hasHelixPassage)
+            if (hasHelixPassage && route==routes[0])
             {
                 LimitHelixApproach(route,heights,1);
                 LimitHelixApproach(route,heights,-1);
@@ -391,16 +406,25 @@ namespace FarAwayHome.Gameplay
                 for(int j=Mathf.Max(0,i-3);j<=Mathf.Min(i+3,ring.points.Count-2);j++) openings.Add(j);
             foreach(int i in openings)
             {
+                ring.tunnel.Add(i);
                 var a=ring.points[i];
                 var b=ring.points[i+1];
                 var sideA=ring.Side(i);
                 var sideB=ring.Side(i+1);
                 Vector3 A(float x,float y)=>a+sideA*x+Vector3.up*y;
                 Vector3 B(float x,float y)=>b+sideB*x+Vector3.up*y;
-                passage.Face(A(-14f,10f),B(-14f,10f),B(14f,10f),A(14f,10f),Concrete);
+                passage.Face(A(-14f,10f),B(-14f,10f),B(14f,10f),A(14f,10f),Steel);
                 foreach(int side in new[]{-1,1})
                 {
                     float edge=side*14f;
+                    float inner=edge-side*.24f;
+                    lining.Face(A(inner,0),A(inner,10),A(edge,10),A(edge,0),Concrete);
+                    lining.Face(A(inner,1),B(inner,1),B(inner,2.1f),A(inner,2.1f),Concrete);
+                    if(i%2==0)
+                    {
+                        float light=side*6.2f;
+                        lining.Face(A(light-.3f,9.86f),B(light-.3f,9.86f),B(light+.3f,9.86f),A(light+.3f,9.86f),White);
+                    }
                     passage.Face(A(edge,-2f),B(edge,-2f),B(edge,10f),A(edge,10f),Steel);
                     lining.Face(A(edge-side*.04f,4f),B(edge-side*.04f,4f),B(edge-side*.04f,4.24f),A(edge-side*.04f,4.24f),Amber);
                     lining.Face(A(edge-side*.08f,8.5f),B(edge-side*.08f,8.5f),B(edge-side*.08f,8.8f),A(edge-side*.08f,8.8f),White);
@@ -410,8 +434,28 @@ namespace FarAwayHome.Gameplay
                     bool exit=openings.Contains(i-1);
                     var end=exit ? b : a;
                     var right=exit ? sideB : sideA;
-                    var portal = end+Vector3.up*10.4f;
-                    lining.Face(portal-right*14f,portal+right*14f,portal+right*14f+Vector3.up,portal-right*14f+Vector3.up,Concrete);
+                    var inward=Vector3.Cross(right,Vector3.up)*(exit ? -1 : 1);
+                    // Retaining walls extend into the cut, with a solid lintel and stepped shoulders.
+                    void Beam(float x,float y,float width,float height,float depth,Color tint)
+                    {
+                        Vector3 Corner(float u,float v)=>end+right*(x+u*width)+Vector3.up*(y+v*height);
+                        var l=Corner(-.5f,-.5f); var r=Corner(.5f,-.5f);
+                        var h=Vector3.up*height; var d=inward*depth;
+                        passage.Face(l,r,r+h,l+h,tint);
+                        passage.Face(l+d,l+h+d,r+h+d,r+d,tint);
+                        passage.Face(l,l+h,l+h+d,l+d,tint);
+                        passage.Face(r,r+d,r+h+d,r+h,tint);
+                        passage.Face(l+h,r+h,r+h+d,l+h+d,tint);
+                        passage.Face(l,l+d,r+d,r,tint);
+                    }
+                    Beam(0,12,30,4,8,Concrete);
+                    Beam(0,15,34,2,12,Steel);
+                    foreach(int s in new[]{-1,1})
+                    {
+                        Beam(s*16,4,4,20,12,Concrete);
+                        Beam(s*21,2,6,16,10,Steel);
+                        Beam(s*27,-.5f,6,11,8,Concrete);
+                    }
                 }
             }
             foreach(var pair in mountainMeshes)
@@ -607,24 +651,103 @@ namespace FarAwayHome.Gameplay
             return join;
         }
 
-        static int FindJoin(Route ring, Vector3 point)
+        // The second divided mainline crosses the original ring at two elevations.
+        Route BuildCrossway(Route ring)
         {
-            if (!ring.junctions.Contains(point)) return -1;
-            int best = 0;
-            float nearest = float.MaxValue;
-            for (int i=0;i<ring.points.Count-1;i++)
+            float y=85f;
+            foreach(var p in ring.points)
+                if (Mathf.Abs(p.z+72f)<45f && p.x>250f && p.x<1380f) y=Mathf.Max(y,p.y+18f);
+            var cross=new Route { closed=true,lanes=3 };
+            Vector3[] knots={new(1060,y,-360),new(1060,y,-72),new(1060,y,220),
+                new(1060,y,570),new(976,y,775),new(730,y,870),new(484,y,775),
+                new(400,y,570),new(400,y,220),new(400,y,-72),new(400,y,-360),
+                new(485,y,-567),new(730,y,-660),new(975,y,-567)};
+            for(int i=0;i<knots.Length;i++)
             {
-                float range = (ring.points[i]-point).sqrMagnitude;
-                if (range >= nearest) continue;
-                best = i;
-                nearest = range;
+                int n=knots.Length;
+                int count=Mathf.CeilToInt(Vector3.Distance(knots[i],knots[(i+1)%n])/6f);
+                for(int j=0;j<count;j++)
+                    cross.Add(FAHFuturisticRoad.CatmullRom(knots[(i+n-1)%n],knots[i],
+                        knots[(i+1)%n],knots[(i+2)%n],(float)j/count));
+            }
+            cross.Add(cross.points[0]);
+            routes.Add(cross);
+            return cross;
+        }
+
+        static int NearestStation(Route road,Vector3 target)
+        {
+            int best=0;
+            float range=float.MaxValue;
+            for(int i=0;i<road.points.Count-1;i++)
+            {
+                var delta=road.points[i]-target;
+                delta.y=0;
+                if(delta.sqrMagnitude>=range) continue;
+                range=delta.sqrMagnitude;
+                best=i;
             }
             return best;
         }
 
+        void BuildInterchange(Route ring,Route cross)
+        {
+            // Each connector leaves a right shoulder and ends tangent to the receiving lane.
+            void Turn(Route source,int from,Route target,int to,float x,float radius)
+            {
+                var center=new Vector3(x,0,-72);
+                Vector3 Travel(Route road,int index,int dir) =>
+                    Vector3.Cross(road.Side(index),Vector3.up)*dir;
+                int a=NearestStation(source,center-Travel(source,NearestStation(source,center),from)*radius);
+                int b=NearestStation(target,center+Travel(target,NearestStation(target,center),to)*radius);
+                var p=source.points[a]+source.Side(a)*(from*9.125f);
+                var q=target.points[b]+target.Side(b)*(to*9.125f);
+                var c=p+Travel(source,a,from)*(radius*.59f);
+                var d=q-Travel(target,b,to)*(radius*.59f);
+                var ramp=new Route { lanes=1,feeder=true,source=source,destination=target,fromLane=from*3,toLane=to*3,
+                    departure=source.stations[a],arrival=target.stations[b] };
+                int steps=Mathf.CeilToInt(radius*.45f);
+                float DeckHeight(Route main,int join,Vector3 position)
+                {
+                    int i=join;
+                    while(i>0 && Vector3.Dot(position-main.points[i],main.points[i]-main.points[i-1])<0) i--;
+                    while(i<main.points.Count-2 && Vector3.Dot(position-main.points[i+1],main.points[i+1]-main.points[i])>0) i++;
+                    var segment=main.points[i+1]-main.points[i];
+                    float rise=segment.y;
+                    segment.y=0;
+                    return main.points[i].y+rise*Vector3.Dot(position-main.points[i],segment)/segment.sqrMagnitude;
+                }
+                for(int j=0;j<=steps;j++)
+                {
+                    float t=(float)j/steps,u=1-t;
+                    var point=u*u*u*p+3*u*u*t*c+3*u*t*t*d+t*t*t*q;
+                    // Keep the apron flush with the live, terrain-adjusted mainline.
+                    // Begin changing elevation only after the ramp has cleared its shoulder.
+                    float startHeight=DeckHeight(source,a,point);
+                    float endHeight=DeckHeight(target,b,point);
+                    float blend=Mathf.InverseLerp(.19f,.81f,t);
+                    point.y=Mathf.Lerp(startHeight,endHeight,blend)+.012f;
+                    ramp.Add(point);
+                }
+                source.junctions.Add(p);
+                target.junctions.Add(q);
+                source.exits.Add(ramp);
+                routes.Add(ramp);
+            }
+            foreach(int dir in new[]{-1,1})
+            {
+                Turn(ring,dir,cross,-dir,1060,195);
+                Turn(cross,dir,ring,dir,1060,195);
+                // The western leg runs south. Its northern pair of ramps avoids
+                // the street approaches and the service turnout on the south side.
+                if(dir<0) Turn(ring,dir,cross,dir,400,157);
+                if(dir>0) Turn(cross,dir,ring,-dir,400,157);
+            }
+        }
+
         void BuildConnections(Route ring)
         {
-            // Street links are two-way. The ridge tunnel stays open beneath the expressway.
+            // Street access is directional. Keep the third route's street anchor for the mission.
             Road(1,true,new(168,-11.9f,-72),new(185,-9,-72),new(200,-6,-105),
                 new(214,2,-185),new(265,10,-237),new(381,23,-285),
                 new(512,39,-306),new(598,53,-275),new(650,65,-180),new(682,80,-112),
@@ -635,25 +758,35 @@ namespace FarAwayHome.Gameplay
             Road(1,true,new(948,-5.8f,-72),new(906,-4,-72),new(860,2,-86),
                 new(818,11,-128),new(790,20,-202),new(741,32,-244),
                 new(649,46,-236),new(560,58,-222),new(487,67,-156),
-                new(420,85,-91),Junction(ring,365,-72,-10));
+                new(420,85,-91),Junction(ring,365,-72,9.125f));
             Road(1,true,new(1130,-5.95f,252),new(1160,-3,264),new(1220,6,283),
                 new(1300,19,259),new(1390,31,176),new(1420,44,77),new(1400,55,-9),
                 Junction(ring,1340,-72,-10));
-            Road(2,false,Junction(ring,815,-72,-10),new(866,65,-49),new(922,75,5),
-                new(1000,83,64),new(1082,85,94),new(1170,80,74),new(1240,72,12),
-                Junction(ring,1310,-72,-10));
-            Road(1,true,Junction(ring,835,-72,10),new(881,68,-110),new(955,76,-169),
-                new(1060,78,-160),new(1160,68,-106),Junction(ring,1230,-72,10));
             Road(1,true,new(2326,45.96f,1700),new(2270,50,1700),new(2200,57,1730),
                 new(2140,68,1810),new(2085,82,1870),new(2030,96,1890),
-                Junction(ring,1970,1940,8));
+                Junction(ring,1970,1940,-9.125f));
             Road(1,true,new(2326,45.96f,1700),new(2280,50,1690),new(2210,61,1630),
                 new(2175,72,1540),new(2195,84,1440),new(2270,99,1370),
-                Junction(ring,2370,1370,8));
+                Junction(ring,2370,1370,-9.125f));
             foreach (var route in routes)
             {
                 if (route==ring) continue;
-                // Let each connection meet the final height of the surveyed ring.
+                // Match the last stretch to the shoulder tangent without crossing the median.
+                int join=NearestStation(ring,route.points[route.points.Count-1]);
+                var right=ring.Side(join);
+                int side=Vector3.Dot(route.points[route.points.Count-1]-ring.points[join],right)>0 ? 1 : -1;
+                var travel=Vector3.Cross(right,Vector3.up)*side;
+                int approach=Mathf.Max(0,route.points.Count-14);
+                route.accessDirection=Vector3.Dot(route.points[route.points.Count-1]-route.points[approach],travel)>0 ? 1 : -1;
+                var tip=ring.points[join]+right*(side*9.125f);
+                for(int i=approach;i<route.points.Count;i++)
+                {
+                    float d=route.Length-route.stations[i];
+                    route.points[i]=Vector3.Lerp(route.points[i],tip-travel*(d*route.accessDirection),
+                        Mathf.SmoothStep(1,0,d/50f));
+                }
+                for(int i=1;i<route.points.Count;i++)
+                    route.stations[i]=route.stations[i-1]+Vector3.Distance(route.points[i],route.points[i-1]);
                 int last=route.points.Count-1;
                 float start = route.points[0].y;
                 float end = route.points[last].y;
@@ -681,63 +814,19 @@ namespace FarAwayHome.Gameplay
                     p.y=Mathf.Max(p.y,route.points[i-1].y-grade);
                     route.points[i]=p;
                 }
-                FindFlightLink(route);
+                // Do not remove the deck to bridge an obstruction. Limit the
+                // elevation envelope from both landings to keep it driveable.
+                float gradeLimit=Mathf.Max(.16f,Mathf.Abs(end-start)/route.Length+.01f);
+                for(int i=1;i<last;i++)
+                {
+                    var p=route.points[i];
+                    p.y=Mathf.Min(p.y,Mathf.Min(start+route.stations[i]*gradeLimit,
+                        end+(route.Length-route.stations[i])*gradeLimit));
+                    route.points[i]=p;
+                }
                 for (int i=1;i<route.points.Count;i++)
                     route.stations[i]=route.stations[i-1]+Vector3.Distance(route.points[i],route.points[i-1]);
             }
-        }
-
-        // A roof near a street entrance can force the first or last span almost vertical.
-        // Keep the street and elevated landing surfaces, and fly across the gap.
-        static void FindFlightLink(Route route)
-        {
-            int first = -1, last = -1;
-            for (int i=0;i<route.points.Count-1;i++)
-            {
-                var span = route.points[i+1]-route.points[i];
-                if (Mathf.Abs(span.y) <= Vector2.Distance(Vector2.zero,new Vector2(span.x,span.z))*.24f) continue;
-                if (first < 0) first = i;
-                last = i+1;
-            }
-            if (first < 0) return;
-            var landing = route.points[0];
-            var heading = Vector3.ProjectOnPlane(route.points[1]-landing,Vector3.up).normalized;
-            if (first==0 && heading.sqrMagnitude>.5f)
-            {
-                // Add a level run on the street side of a blocked ramp.
-                for (int i=1;i<=5;i++)
-                {
-                    var pad=landing-heading*(i*4f);
-                    var side=Vector3.Cross(Vector3.up,heading);
-                    for(int edge=-1;edge<=1;edge++)
-                    {
-                        var origin=pad+side*(edge*4.75f)+Vector3.up*2.5f;
-                        if(Physics.Raycast(origin,Vector3.down,out var ground,4f,
-                            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
-                            ground.normal.y>.65f && !ground.collider.attachedRigidbody)
-                            pad.y=Mathf.Max(pad.y,ground.point.y+.06f);
-                    }
-                    route.points.Insert(0,pad);
-                    route.stations.Insert(0,route.stations[0]-4f);
-                }
-                first+=5;
-                last+=5;
-                for (int i=0;i<route.stations.Count;i++) route.stations[i]+=20f;
-            }
-            float start = route.stations[first], end = route.stations[last];
-            while (first>5 && start-route.stations[first]<22f) first--;
-            while (last<route.points.Count-1 && route.stations[last]-end<42f) last++;
-            route.flightStart=first;
-            route.flightEnd=last;
-        }
-
-        static void FlightPose(Route route, float distance, ref Vector3 point, ref Vector3 forward)
-        {
-            int first=route.flightStart, last=route.flightEnd;
-            float t=Mathf.InverseLerp(route.stations[first],route.stations[last],distance);
-            forward=Vector3.ProjectOnPlane(forward,Vector3.up).normalized;
-            if (forward.sqrMagnitude<.5f) forward=Vector3.Cross(route.Side(first),Vector3.up);
-            point.y+=Mathf.Sin(t*Mathf.PI)*Mathf.Sin(t*Mathf.PI)*8f;
         }
 
         // A purpose-built tower straddles the deck. Its two wings have separate colliders;
@@ -765,6 +854,15 @@ namespace FarAwayHome.Gameplay
             ceiling.center=roof;
             ceiling.size=new(length,3f,26f);
             tunnel.Box(center+Vector3.up*59.5f,new(length,86f,26f),Steel,true);
+            var upper=gameObject.AddComponent<BoxCollider>();
+            upper.center=center+Vector3.up*59.5f;
+            upper.size=new(length,86f,26f);
+            for(int side=-1;side<=1;side+=2)
+            {
+                tunnel.Box(center+new Vector3(0,103,side*12.6f),new(length,1,.8f),Concrete);
+                for(int vent=-18;vent<=18;vent+=12)
+                    tunnel.Box(center+new Vector3(vent,103.3f,side*7f),new(6,1.6f,3.8f),Steel);
+            }
             for (int x=-24;x<=24;x+=6)
             {
                 tunnel.Box(center+new Vector3(x,13.3f,0),new(.43f,.4f,25f),Steel);
@@ -800,7 +898,7 @@ namespace FarAwayHome.Gameplay
             readonly List<int> indices = new();
             internal bool HasFaces => indices.Count > 0;
 
-            internal void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color tint, bool windows=false)
+            internal void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color tint, bool windows=false,bool covered=false)
             {
                 int start = vertices.Count;
                 vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
@@ -808,7 +906,7 @@ namespace FarAwayHome.Gameplay
                 float width = windows ? Vector3.Distance(a,b)/3.2f : 0f;
                 float height = windows ? Vector3.Distance(b,c)/3.5f : 0f;
                 if (tint.r==Asphalt.r && tint.g==Asphalt.g && tint.b==Asphalt.b)
-                    for (int i=0;i<4;i++) uv.Add(Vector2.left);
+                    for (int i=0;i<4;i++) uv.Add(new Vector2(-1,covered ? 1 : 0));
                 else
                 {
                     uv.Add(Vector2.zero); uv.Add(new(width,0)); uv.Add(new(width,height)); uv.Add(new(0,height));
@@ -832,6 +930,67 @@ namespace FarAwayHome.Gameplay
                 Face(a,d,d+2*y,a+2*y,tint,windows);
                 Face(a,b,c,d,tint);
                 Face(d+2*y,c+2*y,b+2*y,a+2*y,tint);
+            }
+
+            internal void Hauler(Color paint,bool cargo,bool distant)
+            {
+                var rubber=new Color(.025f,.03f,.034f);
+                var glass=new Color(.06f,.14f,.19f);
+                var alloy=new Color(.43f,.48f,.51f);
+                // Longitudinal sections, with chamfered shoulders and a raked windscreen.
+                void Band(float y,float w,float back,float front,float top,float tw,float tb,float tf,Color tint)
+                {
+                    Vector3[] Ring(float h,float r,float a,float b) => new Vector3[] {
+                        new(-r+.2f,h,a),new(r-.2f,h,a),new(r,h,a+.22f),new(r,h,b-.22f),
+                        new(r-.2f,h,b),new(-r+.2f,h,b),new(-r,h,b-.22f),new(-r,h,a+.22f) };
+                    var lo=Ring(y,w,back,front);
+                    var hi=Ring(top,tw,tb,tf);
+                    for(int i=0;i<8;i++)
+                    {
+                        int j=(i+1)%8;
+                        Face(lo[i],hi[i],hi[j],lo[j],tint);
+                    }
+                    Face(hi[7],hi[6],hi[3],hi[2],tint);
+                    Face(hi[0],hi[7],hi[2],hi[1],tint);
+                    Face(hi[6],hi[5],hi[4],hi[3],tint);
+                }
+                Box(new(0,.62f,0),new(1.63f,.44f,6.84f),Steel);
+                Band(.44f,.98f,1.14f,3.38f,1.25f,1.1f,1.12f,3.49f,paint);
+                Band(1.25f,1.1f,1.12f,3.49f,1.48f,1.09f,1.12f,3.36f,Steel);
+                Band(1.48f,1.09f,1.12f,3.36f,2.29f,.95f,1.19f,2.98f,glass);
+                Band(2.29f,.95f,1.19f,2.98f,2.43f,.86f,1.26f,2.87f,paint);
+                float roof=cargo ? 2.98f : 2.14f;
+                Band(.85f,1.13f,-3.48f,1f,roof-.32f,1.13f,-3.48f,1f,paint);
+                Band(roof-.32f,1.13f,-3.48f,1f,roof,.88f,-3.38f,.9f,cargo ? alloy : paint);
+                Box(new(0,.93f,3.5f),new(1.13f,.46f,.08f),rubber);
+                int segments=distant ? 8 : 20;
+                foreach(int side in new[]{-1,1})
+                {
+                    Box(new(side*.77f,.96f,3.49f),new(.34f,.13f,.09f),White);
+                    Box(new(side*.83f,1.17f,-3.49f),new(.19f,.42f,.05f),new Color(1,.035f,.015f));
+                    foreach(float z in new[]{-2.54f,-1.38f,2.25f})
+                    {
+                        Vector3 Rim(int i,float r,float x)
+                        {
+                            float a=i*2*Mathf.PI/segments;
+                            return new(side*x,.5f+Mathf.Sin(a)*r,z+Mathf.Cos(a)*r);
+                        }
+                        for(int i=0;i<segments;i++)
+                        {
+                            int a=side>0 ? i+1 : i,b=side>0 ? i : i+1;
+                            Face(Rim(a,.5f,.82f),Rim(b,.5f,.82f),Rim(b,.5f,1.18f),Rim(a,.5f,1.18f),rubber);
+                            Face(Rim(a,.5f,1.18f),Rim(b,.5f,1.18f),Rim(b,.29f,1.18f),Rim(a,.29f,1.18f),rubber);
+                            Face(Rim(a,.29f,1.18f),Rim(b,.29f,1.18f),Rim(b,0,1.21f),Rim(a,0,1.21f),alloy);
+                        }
+                    }
+                    if (distant) continue;
+                    for(int j=0;j<7;j++)
+                        Box(new(side*1.14f,roof*.5f+.31f,-3.08f+j*.61f),
+                            new(.045f,roof-1.25f,.065f),cargo ? alloy : Steel);
+                    Box(new(side*1.18f,1.87f,2.85f),new(.32f,.11f,.12f),Steel);
+                    Box(new(side*1.31f,1.85f,2.85f),new(.12f,.36f,.18f),rubber);
+                    Box(new(side*.44f,roof*.5f+.28f,-3.5f),new(.045f,roof-1.24f,.06f),alloy);
+                }
             }
 
             internal void CoachBody(float length, float height,Color paint,bool bus)
@@ -869,9 +1028,9 @@ namespace FarAwayHome.Gameplay
                     for(int i=0;i<64;i++)
                     {
                         float a=i*Mathf.PI/32f,b=(i+1)*Mathf.PI/32f;
-                        Face(At(a,false),At(b,false),At(b,true),At(a,true),lower.color);
+                        Face(At(a,false),At(a,true),At(b,true),At(b,false),lower.color);
                         if (band==bands.Length-1)
-                            Face(At(a,true),At(b,true),new(0,height,0),new(0,height,0),paint);
+                            Face(At(b,true),At(a,true),new(0,height,0),new(0,height,0),paint);
                     }
                 }
                 foreach(int side in new[]{-1,1})
@@ -1003,12 +1162,11 @@ namespace FarAwayHome.Gameplay
         void BuildSpan(Route route, int start, int end)
         {
             var deck = new Geometry();
-            bool hasGlass = false;
+            var rails = new Geometry();
             var trim = new Geometry();
-            float half = route.lanes*3.65f + 1.1f;
+            float half = !route.closed ? 2.85f : route.lanes*3.65f + 1.1f;
             for (int i=start; i<end; i++)
             {
-                if (i>=route.flightStart && i<route.flightEnd) continue;
                 Vector3 a=route.points[i], b=route.points[i+1];
                 Vector3 x=route.Side(i), y=route.Side(i+1);
                 Vector3 A(float offset,float rise) => a+x*offset+Vector3.up*rise;
@@ -1017,33 +1175,36 @@ namespace FarAwayHome.Gameplay
                 {
                     trim.Face(A(left,height),B(left,height),B(right,height),A(right,height),tint);
                 }
-                bool cityGlass=route.closed && a.x>810f && a.x<1380f && Mathf.Abs(a.z+72f)<100f;
-                var pavement=Asphalt;
-                pavement.a=cityGlass ? .78f : 1f;
-                hasGlass |= cityGlass;
-                deck.Face(A(-half,0),B(-half,0),B(half,0),A(half,0),pavement);
-                if (!cityGlass)
-                    trim.Face(A(half,-1.2f),B(half,-1.2f),B(-half,-1.2f),A(-half,-1.2f),Steel);
-                else
+                deck.Face(A(-half,0),B(-half,0),B(half,0),A(half,0),Asphalt,covered:route.tunnel.Contains(i));
+                trim.Face(A(half,-1.2f),B(half,-1.2f),B(-half,-1.2f),A(-half,-1.2f),Steel);
+                if (route.closed)
                 {
-                    Strip(-half,-half+.55f,.015f,Steel);
-                    Strip(half-.55f,half,.015f,Steel);
+                    Strip(-.31f,-.21f,.025f,Amber);
+                    Strip(.21f,.31f,.025f,Amber);
+                    rails.Face(A(-.15f,0),B(-.15f,0),B(-.15f,.64f),A(-.15f,.64f),Concrete);
+                    rails.Face(B(.15f,0),A(.15f,0),A(.15f,.64f),B(.15f,.64f),Concrete);
+                    Strip(-.15f,.15f,.64f,Steel);
                 }
-                Strip(-.09f,.09f,.025f,Amber);
                 if (i%6==0)
                     trim.Face(A(-half,.011f),Vector3.Lerp(A(-half,.011f),B(-half,.011f),.025f),
                         Vector3.Lerp(A(half,.011f),B(half,.011f),.025f),A(half,.011f),Steel);
-                if (route.flightStart>=0 && (Mathf.Abs(i-route.flightStart)<=3 || Mathf.Abs(i-route.flightEnd)<=3))
+                if(!route.closed && i%10==4)
                 {
-                    Strip(-half+.5f,-half+.72f,.04f,Amber);
-                    Strip(half-.72f,half-.5f,.04f,Amber);
-                    if (i==route.flightEnd || i==route.flightStart-1)
-                        trim.Face(A(-half,.04f),Vector3.Lerp(A(-half,.04f),B(-half,.04f),.15f),
-                            Vector3.Lerp(A(half,.04f),B(half,.04f),.15f),A(half,.04f),Amber);
+                    int dir=route.Ramp ? 1 : route.accessDirection;
+                    var middle=(a+b)*.5f+Vector3.up*.034f;
+                    var f=(b-a).normalized*dir;
+                    foreach(int edgeSign in new[]{-1,1})
+                    {
+                        var wing=middle+x*(edgeSign*.74f)-f*.55f;
+                        trim.Face(wing,wing-f*.32f,middle+f*.42f,middle+f*.74f,White);
+                    }
                 }
                 for (int side=-1;side<=1;side+=2)
                 {
                     float edge=side*half;
+                    bool mouth=route.Ramp && Mathf.Min(route.stations[i],route.Length-route.stations[i])<58f ||
+                        route.junctions.Exists(join=>(join-a).sqrMagnitude<62f*62f && Vector3.Dot(join-a,x)*side>0f);
+                    if (mouth) continue;
                     float line=side*(half-.85f);
                     if (i%2==0)
                         trim.Box(A(line+side*.24f,.025f),new(.12f,.045f,.46f),new Color(.23f,.86f,1f));
@@ -1068,15 +1229,14 @@ namespace FarAwayHome.Gameplay
                     Vector3 p=A(edge,-1.2f), q=B(edge,-1.2f);
                     if (side<0) trim.Face(q,p,A(edge,0),B(edge,0),Concrete);
                     else trim.Face(p,q,B(edge,0),A(edge,0),Concrete);
-                    if (!route.closed && (route.stations[i]<24f || route.Length-route.stations[i]<24f)) continue;
-                    if (route.junctions.Exists(join=>(join-a).sqrMagnitude<35f*35f)) continue;
+                    if (!route.closed && (route.stations[i]<40f || route.Length-route.stations[i]<40f)) continue;
                     float inside=edge-side*.34f;
-                    if (side<0) deck.Face(B(inside,0),A(inside,0),A(inside,1),B(inside,1),Concrete);
-                    else deck.Face(A(inside,0),B(inside,0),B(inside,1),A(inside,1),Concrete);
+                    if (side<0) rails.Face(B(inside,0),A(inside,0),A(inside,1),B(inside,1),Concrete);
+                    else rails.Face(A(inside,0),B(inside,0),B(inside,1),A(inside,1),Concrete);
                     Strip(Mathf.Min(inside,edge),Mathf.Max(inside,edge),1f,Concrete);
                     if (i%4==0) Strip(inside-.08f,inside+.08f,1.02f,Amber);
                 }
-                if (i%8!=0 || route.stations[i]<35f || route.Length-route.stations[i]<35f || InHelixPassage(a,25f)) continue;
+                if (route.Ramp || i%8!=0 || route.stations[i]<35f || route.Length-route.stations[i]<35f || InHelixPassage(a,25f)) continue;
                 if (route.junctions.Exists(join=>(join-a).sqrMagnitude<35f*35f)) continue;
                 foreach (int side in new[]{-1,1})
                 {
@@ -1093,7 +1253,11 @@ namespace FarAwayHome.Gameplay
             }
             if (!deck.HasFaces) return;
             var part=Surface("Expressway · deck",deck);
-            if (hasGlass) part.GetComponent<MeshRenderer>().sharedMaterial=glassDeck;
+            if(rails.HasFaces)
+            {
+                var barrier=Surface("Expressway · rail",rails);
+                barrier.AddComponent<MeshCollider>().sharedMesh=barrier.GetComponent<MeshFilter>().sharedMesh;
+            }
             part.AddComponent<MeshCollider>().sharedMesh=part.GetComponent<MeshFilter>().sharedMesh;
             Surface("Expressway · structure",trim);
         }
@@ -1199,6 +1363,33 @@ namespace FarAwayHome.Gameplay
             internal Material[] materials;
         }
 
+        readonly Dictionary<string,Material> lampFinishes = new();
+
+        void TuneLamps(string part, Material[] slots)
+        {
+            if (part!="Head Lights" && part!="Sport Tail light" && part!="Reverse Light" &&
+                part!="Extra Lights 1" && part!="Extra Lights 2") return;
+            for (int i=0;i<slots.Length;i++)
+            {
+                var src=slots[i];
+                if (!src || !src.name.Contains("Emi") || !src.HasProperty("_EmissionColor")) continue;
+                if (!lampFinishes.TryGetValue(part,out var lamp))
+                {
+                    lamp=new Material(src) { enableInstancing=true };
+                    bool tail=part=="Sport Tail light";
+                    var tint=tail ? new Color(1f,.025f,.008f) : new Color(.93f,.96f,1f);
+                    lamp.SetColor("_BaseColor",tint);
+                    lamp.EnableKeyword("_EMISSION");
+                    bool auxiliary=part.StartsWith("Extra Lights");
+                    if(auxiliary) lamp.SetColor("_BaseColor",new Color(.12f,.15f,.17f));
+                    lamp.SetColor("_EmissionColor",tint*(part=="Reverse Light" || auxiliary ? 0f : tail ? 3f : 2.2f));
+                    lampFinishes.Add(part,lamp);
+                    trafficPaint.Add(lamp);
+                }
+                slots[i]=lamp;
+            }
+        }
+
         void LoadTraffic()
         {
             var model=Resources.Load<GameObject>("WorldAdditions/invasion-civilian-car");
@@ -1232,15 +1423,21 @@ namespace FarAwayHome.Gameplay
                         finish=new Material(slots[i]) { enableInstancing=true };
                         materials.Add(slots[i],finish);
                         trafficPaint.Add(finish);
+                        if(slots[i].name=="GLass")
+                            finish.SetColor("_BaseColor",new Color(.68f,.78f,.84f,.95f));
                         if(slots[i].name.StartsWith("Phoenix GT"))
                         {
-                            foreach(var color in new[]{new Color(.19f,.32f,.48f),new Color(.63f,.68f,.71f),
-                                new Color(.22f,.24f,.27f),new Color(.67f,.33f,.21f)})
+                            foreach(var color in new[]{new Color(.91f,.93f,.96f),new Color(.53f,.59f,.64f),
+                                new Color(.06f,.25f,.53f),new Color(.08f,.095f,.115f),
+                                new Color(.99f,.68f,.08f),new Color(.54f,.09f,.055f)})
                             {
                                 var paint=new Material(finish) { enableInstancing=true };
+                                paint.SetTexture("_BaseMap",null);
                                 paint.SetColor("_BaseColor",color);
                                 paint.SetColor("_Color",color);
                                 paint.SetColor("_EmissionColor",Color.black);
+                                paint.SetFloat("_Metallic",.36f);
+                                paint.SetFloat("_Smoothness",.81f);
                                 bodyFinishes.Add(paint);
                                 trafficPaint.Add(paint);
                             }
@@ -1248,6 +1445,7 @@ namespace FarAwayHome.Gameplay
                     }
                     slots[i]=finish;
                 }
+                TuneLamps(filter.name,slots);
                 parts.Add(new CarPart { mesh=filter.sharedMesh, materials=slots,
                     offset=normalize*filter.transform.localToWorldMatrix });
             }
@@ -1283,13 +1481,14 @@ namespace FarAwayHome.Gameplay
                     leftCars[i] = left;
                     continue;
                 }
-                var path = left.route.mergedLanes[left.slot] != 0 ? routes[0] : left.route;
+                var path = left.route.path[left.slot];
                 int index = path.stations.BinarySearch(left.route.distances[left.slot]);
                 if (index < 0) index = ~index - 1;
                 var respawn = path.points[Mathf.Clamp(index, 0, path.points.Count - 1)];
                 if (Time.time - left.since < 45f || (viewer.position - respawn).sqrMagnitude < 120f * 120f ||
                     left.car && (viewer.position - left.car.transform.position).sqrMagnitude < 120f * 120f) continue;
                 if (left.car) Destroy(left.car.gameObject);
+                if(!GapAvailable(path,left.route.lane[left.slot],left.route.distances[left.slot],2.3f)) continue;
                 left.route.speeds[left.slot] = 0f;
                 left.route.removed.Remove(left.slot);
                 leftCars.RemoveAt(i);
@@ -1305,6 +1504,13 @@ namespace FarAwayHome.Gameplay
             var visual=Instantiate(carModel,root.transform,false);
             visual.transform.localScale=carOffset.lossyScale;
             visual.transform.localPosition=carOffset.GetColumn(3);
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!lampFinishes.ContainsKey(renderer.name)) continue;
+                var slots=renderer.sharedMaterials;
+                TuneLamps(renderer.name,slots);
+                renderer.sharedMaterials=slots;
+            }
             var box=root.AddComponent<BoxCollider>();
             box.center=new Vector3(0,.65f,0);
             box.size=new Vector3(1.95f,1.3f,4.5f);
@@ -1313,7 +1519,7 @@ namespace FarAwayHome.Gameplay
             {
                 var anchor=new GameObject(label).transform;
                 anchor.SetParent(root.transform,false);
-                anchor.localPosition=new Vector3(x,.34f-VehicleSeatPose.CarSeatDrop,-.25f);
+                anchor.localPosition=CabinAnchor(x);
                 anchor.localScale=Vector3.one*.91f;
             }
             Seat("CyberSoldier driver seat",-.43f);
@@ -1321,13 +1527,107 @@ namespace FarAwayHome.Gameplay
             var car=root.AddComponent<MeridianTrafficCar>();
             car.ExpresswayVehicle=true;
             car.ExpresswayOwned=owned;
+            car.PlaceOnExpressway(point,rotation);
             return car;
+        }
+
+        static Vector3 CabinAnchor(float side) => new(Mathf.Sign(side)*.34f,.13f,-.19f);
+
+        readonly List<Transform> posts=new();
+        float nextPostCheck;
+        Mesh policeTrim;
+
+        void MarkCruiser(Transform root)
+        {
+            if(!policeTrim)
+            {
+                var kit=new Geometry();
+                kit.Box(new(0,1.10f,-.21f),new(1.02f,.06f,.19f),Steel);
+                foreach(int side in new[]{-1,1})
+                {
+                    kit.Box(new(side*.27f,1.18f,-.21f),new(.47f,.11f,.17f),
+                        side<0 ? new Color(1,.018f,.012f) : new Color(.03f,.28f,1f));
+                    kit.Box(new(side*.966f,.48f,0),new(.035f,.28f,1.24f),new Color(.015f,.034f,.07f));
+                }
+                policeTrim=kit.Finish("Patrol light bar and door shields");
+                meshes.Add(policeTrim);
+            }
+            var trim=new GameObject("Highway patrol");
+            trim.transform.SetParent(root,false);
+            trim.AddComponent<MeshFilter>().sharedMesh=policeTrim;
+            trim.AddComponent<MeshRenderer>().sharedMaterial=thrustMaterial;
+            foreach(int side in new[]{-1,1})
+            {
+                CityDistrictAmenities.Label(trim.transform,"POLICE",new(side*.99f,.49f,0),1.75f);
+                var label=trim.transform.GetChild(trim.transform.childCount-1);
+                label.localRotation=Quaternion.Euler(0,-90*side,0);
+            }
+        }
+
+        void BuildPatrolPost(Transform site)
+        {
+            var pad=new Geometry();
+            pad.Box(new(17f,-.22f,0),new(6f,.44f,14f),Concrete);
+            pad.Box(new(19.85f,.48f,0),new(.3f,.96f,14f),Steel);
+            var deck=Surface("Highway patrol turnout",pad);
+            deck.transform.SetParent(site,false);
+            deck.AddComponent<MeshCollider>().sharedMesh=deck.GetComponent<MeshFilter>().sharedMesh;
+            var car=new GameObject("Police cruiser").transform;
+            car.SetParent(site,false);
+            car.localPosition=new(17f,.01f,0);
+            var visual=Instantiate(carModel,car,false);
+            visual.transform.localScale=carOffset.lossyScale;
+            visual.transform.localPosition=carOffset.GetColumn(3);
+            foreach(var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                var slots=renderer.sharedMaterials;
+                for(int i=0;i<slots.Length;i++)
+                    if(slots[i] && slots[i].name.StartsWith("Phoenix GT")) slots[i]=bodyFinishes[0];
+                TuneLamps(renderer.name,slots);
+                renderer.sharedMaterials=slots;
+            }
+            MarkCruiser(car);
+            var hull=car.gameObject.AddComponent<BoxCollider>();
+            hull.center=new(0,.59f,0);
+            hull.size=new(1.96f,1.18f,4.6f);
+            foreach(int side in new[]{-1,1})
+            {
+                var post=new GameObject(side<0 ? "Female officer post" : "Male officer post").transform;
+                post.SetParent(site,false);
+                post.localPosition=new(15.15f,.015f,side*1.65f);
+                post.localRotation=Quaternion.Euler(0,-90f+side*25f,0);
+                posts.Add(post);
+            }
+        }
+
+        void StaffPatrolPosts()
+        {
+            if(Time.time<nextPostCheck || posts.Count==0) return;
+            nextPostCheck=Time.time+1f;
+            if(!roster) roster=FindAnyObjectByType<MarsUmaStreaming>();
+            if(!roster) return;
+            var eye=Camera.main;
+            var at=eye ? eye.transform.position : viewer.position;
+            for(int i=0;i<posts.Count;i++)
+            {
+                var post=posts[i];
+                float distance=(post.position-at).sqrMagnitude;
+                if(post.childCount>0)
+                {
+                    if(distance>170f*170f) Destroy(post.GetChild(0).gameObject);
+                    continue;
+                }
+                if(distance>130f*130f) continue;
+                var officer=roster.BoardDriver(post,CityStreet.District(post.position),officer:true,maleOfficer:i%2==1);
+                if(officer) officer.StandWatch();
+            }
         }
 
         void Update()
         {
             if (!session || !session.Player || !viewer || Time.timeScale<=0f) return;
             ClearLeftCars();
+            StaffPatrolPosts();
             var keys=Keyboard.current;
             if (Time.time>=nextAlly)
             {
@@ -1415,7 +1715,7 @@ namespace FarAwayHome.Gameplay
             }
             else if (!personalCar) personalCar=MakeCar(location,rotation,true);
             else if (!MeridianTrafficCar.ActiveStolenVehicle)
-                personalCar.transform.SetPositionAndRotation(location,rotation);
+                personalCar.PlaceOnExpressway(location,rotation);
         }
 
         bool FindDelivery(Vector3 heading,Transform vehicle,out Vector3 point)
@@ -1518,7 +1818,6 @@ namespace FarAwayHome.Gameplay
             var vehicle=nearby.Find(v=>v.route==route && v.slot==slot);
             if (vehicle==null)
             {
-                if (nearby.Count>=18 && (point-viewer.position).sqrMagnitude>144f) return;
                 var proxy=new GameObject("Highway vehicle · collision body");
                 proxy.transform.SetParent(transform,false);
                 var box=proxy.AddComponent<BoxCollider>();
@@ -1542,6 +1841,7 @@ namespace FarAwayHome.Gameplay
                         CitySecurityPatrol.ReportRoadCrime(proxy.transform.position);
                     Detach(vehicle,true);
                 };
+                if(type==-2) MarkCruiser(proxy.transform);
                 nearby.Add(vehicle);
             }
             if (vehicle.detached) return;
@@ -1601,23 +1901,24 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (type>=0) return;
-            if (!vehicle.driver && slot%3!=0 && (point-viewer.position).sqrMagnitude<28f*28f)
+            if (!vehicle.driver && (type==-2 || slot%3!=0 && (point-viewer.position).sqrMagnitude<28f*28f))
             {
                 if (!roster) roster=FindAnyObjectByType<MarsUmaStreaming>();
                 if (roster && !vehicle.seat)
                 {
                     vehicle.seat=new GameObject("Driver position").transform;
                     vehicle.seat.SetParent(vehicle.body,false);
-                    vehicle.seat.localPosition=new Vector3(-.43f,.34f-VehicleSeatPose.CarSeatDrop,-.25f);
+                    vehicle.seat.localPosition=CabinAnchor(-1f);
                     vehicle.seat.localScale=Vector3.one*.91f;
-                    vehicle.driver=roster.BoardDriver(vehicle.seat,CityStreet.District(point));
+                    vehicle.driver=roster.BoardDriver(vehicle.seat,CityStreet.District(point),
+                        officer:type==-2,maleOfficer:slot%6==4);
                 }
             }
             if (vehicle.driver)
             {
                 vehicle.driver.SeatDriver(MeridianTrafficCar.HighwayPose(vehicle.seat),seatSolver);
             }
-            if (!viewer.gameObject.activeInHierarchy || (viewer.position-point).sqrMagnitude>25f) return;
+            if (type==-2 || !viewer.gameObject.activeInHierarchy || (viewer.position-point).sqrMagnitude>25f) return;
             if (Keyboard.current?.eKey.wasPressedThisFrame==true || Gamepad.current?.buttonWest.wasPressedThisFrame==true)
             {
                 if (speed<3f) Detach(vehicle,false);
@@ -1672,12 +1973,21 @@ namespace FarAwayHome.Gameplay
         {
             var colors = new[]{new Color(.23f,.51f,.63f), new Color(.73f,.48f,.19f),
                 new Color(.84f,.87f,.88f),new Color(.24f,.32f,.22f),new Color(.13f,.22f,.33f)};
-            for (int type=0; type<fleet.Length; type++)
+            for (int type=0; type<FleetKinds; type++)
             {
                 var shell = new Geometry();
-                float length = type==0 ? 9f : type==1 || type==3 ? 7f : 5f;
-                float height = type==0 || type==1 ? 2.8f : 2.1f;
                 var paint = colors[type];
+                if (type==1 || type==3)
+                {
+                    var distant=new Geometry();
+                    shell.Hauler(paint,type==1,false);
+                    distant.Hauler(paint,type==1,true);
+                    fleet[type]=shell.Finish(type==1 ? "Cargo hauler" : "Military transport");
+                    fleet[type+FleetKinds]=distant.Finish(fleet[type].name+" distant");
+                    meshes.Add(fleet[type]);
+                    meshes.Add(fleet[type+FleetKinds]);
+                    continue;
+                }
                 if (type==0 || type==2)
                 {
                     shell.CoachBody(type==0 ? 11.6f : 6.7f,type==0 ? 3.15f : 2.67f,paint,type==0);
@@ -1685,6 +1995,8 @@ namespace FarAwayHome.Gameplay
                     meshes.Add(fleet[type]);
                     continue;
                 }
+                // Distant patrol craft. Nearby patrols use the rideable prefab.
+                const float length=5f, height=2.1f;
                 shell.Box(new(0,.52f,0),new(2.22f,.48f,length),Steel);
                 shell.Box(new(0,1.17f,0),new(2.16f,.98f,length-.15f),paint);
                 shell.Box(new(0,1.67f,length*.5f-.85f),new(2.12f,1.55f,1.45f),paint);
@@ -1698,31 +2010,127 @@ namespace FarAwayHome.Gameplay
                     shell.Box(new(side*.74f,.23f,0),new(.53f,.18f,length-.7f),new Color(.16f,.79f,1f));
                     for(int panel=0; panel<(int)length-2; panel++)
                         shell.Box(new(side*1.1f,1.97f,-length*.5f+.55f+panel),new(.05f,.69f,.88f),
-                            type==0 ? Asphalt : Steel);
-                    if (type==2 || type==4)
-                        shell.Box(new(side*.51f,2.55f,length*.5f-.84f),new(.89f,.16f,.34f),
-                            side==1 ? Color.red : new Color(.13f,.57f,1f));
-                    if (type==2)
-                    {
-                        shell.Box(new(side*1.15f,1.24f,0),new(.04f,.6f,.19f),Color.red);
-                        shell.Box(new(side*1.15f,1.24f,0),new(.04f,.19f,.6f),Color.red);
-                    }
+                            Steel);
+                    shell.Box(new(side*.51f,2.55f,length*.5f-.84f),new(.89f,.16f,.34f),
+                        side==1 ? Color.red : new Color(.13f,.57f,1f));
                 }
                 shell.Box(new(0,height-.15f,-.75f),new(2.2f,.25f,length-1.7f),paint);
-                fleet[type] = shell.Finish(new[]{"Transit bus","Cargo hauler","Ambulance","Military transport","Patrol craft"}[type]);
+                fleet[type] = shell.Finish("Patrol craft");
                 meshes.Add(fleet[type]);
             }
         }
 
-        bool ClearTurn(Route route,int slot,float station)
+        struct Occupant
         {
-            if (route.closed || route.lanes!=1 || route.mergedLanes[slot]!=0) return false;
-            for(int j=0;j<route.distances.Length;j++)
+            internal Route owner;
+            internal int slot,lane;
+            internal float station,length;
+            internal static int Compare(Occupant a,Occupant b) =>
+                a.lane==b.lane ? a.station.CompareTo(b.station) : a.lane.CompareTo(b.lane);
+        }
+
+        // Snapshot all lanes before moving anything. A vehicle belongs to its original
+        // roster slot even after it takes an exit onto a different mainline.
+        void MeasureGaps()
+        {
+            foreach(var road in routes) road.traffic.Clear();
+            foreach(var owner in routes)
             {
-                if (j==slot || route.removed.Contains(j) || route.mergedLanes[j]!=0) continue;
-                if (Mathf.Abs(route.distances[j]-station)<36f) return false;
+                if(owner.distances==null) continue;
+                for(int i=0;i<owner.distances.Length;i++)
+                {
+                    if(owner.removed.Contains(i)) continue;
+                    owner.clearance[i]=float.PositiveInfinity;
+                    var path=owner.path[i];
+                    var car=new Occupant { owner=owner,slot=i,lane=owner.lane[i],
+                        station=owner.distances[i],length=HalfLength(FleetType(owner,i)) };
+                    path.traffic.Add(car);
+                    if(!path.Ramp) continue;
+                    // While the lanes overlap, the vehicle occupies both corridors.
+                    if(car.station<42f)
+                    {
+                        car.lane=path.fromLane;
+                        car.station=path.departure+Mathf.Sign(car.lane)*car.station;
+                        path.source.traffic.Add(car);
+                    }
+                    else if(owner.admitted[i])
+                    {
+                        car.lane=path.toLane;
+                        car.station=path.arrival-Mathf.Sign(car.lane)*(path.Length-car.station);
+                        path.destination.traffic.Add(car);
+                    }
+                }
+            }
+            foreach(var path in routes)
+            {
+                var list=path.traffic;
+                list.Sort(Occupant.Compare);
+                for(int start=0,end;start<list.Count;start=end)
+                {
+                    end=start+1;
+                    while(end<list.Count && list[end].lane==list[start].lane) end++;
+                    for(int j=start;j<end;j++)
+                    {
+                        var car=list[j];
+                        int sign=car.lane>0 ? 1 : -1;
+                        int k=j+sign;
+                        if(k<start || k>=end)
+                        {
+                            if(!path.closed || end-start==1) continue;
+                            k=sign>0 ? start : end-1;
+                        }
+                        var leader=list[k];
+                        float gap=(leader.station-car.station)*sign;
+                        if(gap<0) gap+=path.Length;
+                        car.owner.clearance[car.slot]=Mathf.Min(car.owner.clearance[car.slot],
+                            gap-car.length-leader.length);
+                    }
+                }
+            }
+        }
+
+        static bool GapAvailable(Route road,int lane,float station,float length)
+        {
+            foreach(var car in road.traffic)
+            {
+                if(car.lane!=lane) continue;
+                float gap=Mathf.Abs(car.station-station);
+                if(road.closed) gap=Mathf.Min(gap,road.Length-gap);
+                if(gap<length+car.length+8f) return false;
             }
             return true;
+        }
+
+        void Advance(Route owner,int slot,Route path,int direction,float distance,float travel)
+        {
+            float next=distance+direction*travel;
+            if(path.Ramp)
+            {
+                if(next<path.Length || !owner.admitted[slot])
+                {
+                    owner.distances[slot]=Mathf.Min(next,path.Length);
+                    return;
+                }
+                owner.path[slot]=path.destination;
+                owner.lane[slot]=path.toLane;
+                owner.distances[slot]=path.arrival+Mathf.Sign(path.toLane)*(next-path.Length);
+                owner.admitted[slot]=false;
+                owner.nextExit[slot]=Time.time+25f;
+                return;
+            }
+            owner.distances[slot]=Mathf.Repeat(next,path.Length);
+            if(Time.time<owner.nextExit[slot] || travel<=0f) return;
+            foreach(var ramp in path.exits)
+            {
+                if(owner.lane[slot]!=ramp.fromLane) continue;
+                float ahead=(ramp.departure-distance)*direction;
+                if(ahead<0 || ahead>travel || (slot/6+(int)(Time.time/45f))%3!=0 ||
+                    !GapAvailable(ramp,1,0,HalfLength(FleetType(owner,slot)))) continue;
+                owner.path[slot]=ramp;
+                owner.lane[slot]=1;
+                owner.distances[slot]=travel-ahead;
+                break;
+            }
         }
 
         void LateUpdate()
@@ -1742,22 +2150,16 @@ namespace FarAwayHome.Gameplay
             var eye=Camera.main;
             var position=eye ? eye.transform.position : viewer.position;
             if (eye) GeometryUtility.CalculateFrustumPlanes(eye,frustum);
+            MeasureGaps();
             foreach (var route in routes)
             {
                 if (route.distances==null) continue;
                 for (int i=0;i<route.distances.Length;i++)
                 {
                     if (route.removed.Contains(i)) continue;
-                    int lane=i%(route.lanes*2);
-                    int direction=lane<route.lanes ? 1 : -1;
-                    if (route.turnaround[i]<0f) direction=-direction;
-                    var path = route;
-                    if (route.mergedLanes[i]!=0)
-                    {
-                        path=routes[0];
-                        direction=route.mergedLanes[i];
-                        lane=direction>0 ? 2 : 5;
-                    }
+                    var path=route.path[i];
+                    int direction=route.lane[i]>0 ? 1 : -1;
+                    int lane=Mathf.Abs(route.lane[i])-1;
                     float distance=route.distances[i];
                     int index=path.stations.BinarySearch(distance);
                     if (index<0) index=~index-1;
@@ -1765,79 +2167,29 @@ namespace FarAwayHome.Gameplay
                     Vector3 a=path.points[index], b=path.points[index+1];
                     float t=Mathf.InverseLerp(path.stations[index],path.stations[index+1],distance);
                     Vector3 forward=(b-a).normalized;
-                    float lateral=direction*(lane%path.lanes+.5f)*3.65f;
+                    float lateral=path.Ramp ? 0f : direction*(lane+.5f)*3.65f;
                     Vector3 point=Vector3.Lerp(a,b,t);
-                    bool flying=index>=path.flightStart && index<path.flightEnd;
-                    if (flying) FlightPose(route,distance,ref point,ref forward);
-                    Vector3 side = flying ? Vector3.Cross(Vector3.up,forward).normalized :
-                        Vector3.Lerp(path.Side(index),path.Side(index+1),t).normalized;
+                    Vector3 side=Vector3.Lerp(path.Side(index),path.Side(index+1),t).normalized;
                     point+=side*lateral;
-                    if (airCombat && (point-position).sqrMagnitude>displayRange*displayRange) continue;
                     int type=FleetType(route,i);
                     float halfLength=HalfLength(type);
-                    float clearance=float.PositiveInfinity;
-                    float speed=path.feeder ? 13f : type>=0 ? 17f : 23f-lane%path.lanes*2f;
-                    if (flying)
+                    float clearance=route.clearance[i];
+                    float speed=path.Ramp ? 15f : type>=0 ? 17f : 23f-lane*2f;
+                    if(path.Ramp && !route.admitted[i] && path.Length-distance<58f)
                     {
-                        float remaining=direction>0 ? route.stations[route.flightEnd]-distance :
-                            distance-route.stations[route.flightStart];
-                        speed=Mathf.Lerp(6f,13f,Mathf.InverseLerp(0f,24f,remaining));
+                        float station=path.arrival-Mathf.Sign(path.toLane)*(path.Length-distance);
+                        if(GapAvailable(path.destination,path.toLane,station,halfLength))
+                            route.admitted[i]=true;
+                        else clearance=Mathf.Min(clearance,path.Length-distance-39f);
                     }
                     bool raid=MarsInvasion.RaidTrafficAt(point);
-                    if (raid && !flying && i%4==1 && route.turnaround[i]==0f &&
-                        distance>18f && distance<path.Length-18f &&
-                        Vector3.Dot(forward*direction,point-new Vector3(1050f,point.y,-72f))<0f &&
-                        ClearTurn(route,i,distance))
-                        route.turnaround[i]=.001f;
-                    if (route.turnaround[i]>0f)
-                    {
-                        float angle=route.turnaround[i]*Mathf.PI;
-                        point+=side*(lateral*(Mathf.Cos(angle)-1f))+forward*(direction*1.825f*Mathf.Sin(angle));
-                        forward=Quaternion.AngleAxis(-angle*Mathf.Rad2Deg,Vector3.up)*forward;
-                        route.turnaround[i]+=Time.deltaTime*.45f;
-                        if (route.turnaround[i]>=1f) route.turnaround[i]=-1f;
-                        route.speeds[i]=0f;
-                        speed=0f;
-                    }
-                    if (raid && type!=3 && type!=4)
-                    {
-                        speed=i%5==0 || route.turnaround[i]>0f ? 0f : 8f;
-                        if (type<0 && i%5!=0) point+=side*(.48f*Mathf.Sin(distance*.08f));
-                    }
-                    if (controlledBay && direction==1 && path.closed)
+                    if(raid && type!=3 && type!=4) speed=Mathf.Min(speed,8f);
+                    if(controlledBay && direction==1 && path==routes[0])
                         speed=FollowDistance(point,forward*direction,controlledBay,speed,13f);
-                    int laneStride=route.lanes*2;
-                    for (int j=route.lanes==1 ? 0 : i%laneStride;j<route.distances.Length;j+=route.lanes==1 ? 1 : laneStride)
-                    {
-                        if (i==j || route.removed.Contains(j) || route.mergedLanes[j]!=route.mergedLanes[i]) continue;
-                        if (route.lanes==1 && route.mergedLanes[i]==0 && route.turnaround[j]<=0f &&
-                            ((j%2==0) != (route.turnaround[j]<0f)) != (direction>0)) continue;
-                        float delta=direction*(route.distances[j]-distance);
-                        if (path.closed && delta<0f) delta+=path.Length;
-                        if (delta>0f) clearance=Mathf.Min(clearance,delta-halfLength-HalfLength(FleetType(route,j)));
-                    }
-                    if (path.closed && lane%3==2)
-                    {
-                        foreach (var branch in routes)
-                        {
-                            if (branch.closed || branch.distances==null) continue;
-                            for(int j=0;j<branch.distances.Length;j++)
-                            {
-                                if (branch.mergedLanes[j]!=direction || branch.removed.Contains(j) ||
-                                    branch==route && j==i) continue;
-                                float delta=direction*(branch.distances[j]-distance);
-                                if (delta<0f) delta+=path.Length;
-                                clearance=Mathf.Min(clearance,delta-halfLength-2.3f);
-                            }
-                        }
-                    }
-                    speed=Mathf.Min(speed,Mathf.Max(0f,(clearance-5f)*.85f));
+                    speed=Mathf.Min(speed,Mathf.Max(0f,(clearance-2.5f)*1.25f));
                     var driver=OpeningRider ? OpeningRider : viewer;
                     var tracked=nearby.Find(v=>v.route==route && v.slot==i);
                     if (tracked!=null && tracked.stolen && Time.time<=nextTheft-83f)
-                        speed=0f;
-                    if (tracked!=null && tracked.type<0 && viewer.gameObject.activeInHierarchy &&
-                        (viewer.position-point).sqrMagnitude<36f && !tracked.stolen)
                         speed=0f;
                     speed=FollowDistance(point,forward*direction,driver,speed);
                     speed=FollowDistance(point,forward*direction,ally,speed);
@@ -1845,7 +2197,7 @@ namespace FarAwayHome.Gameplay
                     if (driven)
                         speed=FollowDistance(point+forward*direction*halfLength,forward*direction,driven,speed,2.7f);
                     speed=FollowDistance(point,forward*direction,FAHHoverbike.PlayerRide?.transform,speed);
-                    if (!flying && !OpeningRider && (position-point).sqrMagnitude<95f*95f &&
+                    if (!OpeningRider && (position-point).sqrMagnitude<95f*95f &&
                         Physics.Raycast(point+Vector3.up*.68f+forward*direction*(halfLength+.25f),forward*direction,
                             out var obstacle,24f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
                         obstacle.collider.GetComponentInParent<VehicleIntegrity>())
@@ -1854,38 +2206,21 @@ namespace FarAwayHome.Gameplay
                     var gap=driver.position-point;
                     var heading=Quaternion.LookRotation(forward*direction,Vector3.Cross(forward,side));
                     float travel=Mathf.Min(speed*Time.deltaTime,Mathf.Max(0f,clearance-1.5f));
-                    if (!flying && !OpeningRider && travel>0f && (position-point).sqrMagnitude<65f*65f)
+                    if (travel>0f && (position-point).sqrMagnitude<75f*75f)
                         travel=LimitTravel(point,heading,halfLength,travel,tracked);
                     speed=Time.deltaTime>0f ? travel/Time.deltaTime : 0f;
                     route.speeds[i]=speed;
-                    if (route.mergedLanes[i]!=0)
-                        heading=Quaternion.Slerp(route.mergeHeading[i],heading,
-                            Mathf.SmoothStep(0f,1f,(Time.time-route.mergeTime[i])/.85f));
-                    if (!flying && !OpeningRider && !airCombat && (position-point).sqrMagnitude<42f*42f)
+                    if ((position-point).sqrMagnitude<68f*68f && (!OpeningRider || gap.sqrMagnitude>25f))
                     {
                         TrackVehicle(route,i,point,heading,speed,type);
-                        if (raid && type<0 && i%5==0 && !route.removed.Contains(i))
-                        {
-                            var victim=nearby.Find(v=>v.route==route && v.slot==i);
-                            if (victim!=null) Detach(victim,true);
-                        }
                         if (route.removed.Contains(i)) continue;
                     }
-                    float next=distance+direction*travel;
-                    if (path.closed)
-                    {
-                        route.distances[i]=Mathf.Repeat(next,path.Length);
-                        if (route.mergedLanes[i]!=0 && Time.time-route.mergeTime[i]>32f &&
-                            (position-point).sqrMagnitude>350f*350f)
-                            RestartFeeder(route,i,position);
-                    }
-                    else if (next>=0f && next<=path.Length) route.distances[i]=next;
-                    else Merge(route,i,direction,(position-point).sqrMagnitude>310f*310f,heading);
+                    Advance(route,i,path,direction,distance,travel);
                     if ((position-point).sqrMagnitude>displayRange*displayRange ||
                         (eye && !GeometryUtility.TestPlanesAABB(frustum,new Bounds(point,Vector3.one*10f))) ||
                         (OpeningRider && gap.sqrMagnitude<25f)) continue;
                     if (type==4 && nearby.Exists(v=>v.route==route && v.slot==i && v.seat)) continue;
-                    if (!flying && (position-point).sqrMagnitude < 85f*85f)
+                    if ((position-point).sqrMagnitude < 85f*85f)
                     {
                         // Follow the deck pitch and clear the raised lane markings.
                         contacts[contactCount++] = Matrix4x4.TRS(point+heading*Vector3.up*.055f,heading,
@@ -1894,22 +2229,16 @@ namespace FarAwayHome.Gameplay
                     }
                     if (type>=0)
                     {
-                        fleetTypes[fleetCount]=type;
+                        fleetTypes[fleetCount]=fleet[type+FleetKinds] && (point-position).sqrMagnitude>95f*95f
+                            ? type+FleetKinds : type;
                         fleetMatrices[fleetCount++]=Matrix4x4.TRS(point,heading,Vector3.one);
                         if (fleetCount==fleetMatrices.Length) DrawTraffic();
                         continue;
                     }
-                    float scale = .94f+(i%4)*.035f;
-                    carColors[visible]=(i/3+i%5)%4;
+                    float scale = type==-2 ? 1f : .94f+(i%4)*.035f;
+                    carColors[visible]=type==-2 ? 0 : (i%6+i/6*5)%6;
                     traffic[visible++]=Matrix4x4.TRS(point,heading,
                         new Vector3(1f,scale,scale));
-                    if (flying)
-                    {
-                        float extent=Mathf.Min(distance-route.stations[route.flightStart],
-                            route.stations[route.flightEnd]-distance);
-                        float lift=Mathf.SmoothStep(0f,1f,extent/8f);
-                        thrusters[airborne++]=traffic[visible-1]*Matrix4x4.Scale(new Vector3(1f,lift,1f));
-                    }
                     if (visible==traffic.Length) DrawTraffic();
                 }
             }
@@ -1921,55 +2250,6 @@ namespace FarAwayHome.Gameplay
                 if (vehicle.body) Destroy(vehicle.body.gameObject);
                 nearby.RemoveAt(i);
             }
-        }
-
-        // A feeder can send another vehicle only when both the departure and the
-        // previous arrival are outside the visible area and the entry lane is clear.
-        static void RestartFeeder(Route route,int slot,Vector3 viewerPosition)
-        {
-            bool forward=slot%(route.lanes*2)<route.lanes;
-            float start=forward ? 0f : route.Length;
-            var entrance=route.points[forward ? 0 : route.points.Count-1];
-            if ((entrance-viewerPosition).sqrMagnitude<350f*350f) return;
-            for(int j=0;j<route.distances.Length;j++)
-            {
-                if (route.removed.Contains(j) || route.mergedLanes[j]!=0) continue;
-                if (Mathf.Abs(route.distances[j]-start)<27f) return;
-            }
-            route.turnaround[slot]=0f;
-            route.mergedLanes[slot]=0;
-            route.distances[slot]=start;
-            route.speeds[slot]=0f;
-        }
-
-        void Merge(Route route,int slot,int direction,bool offscreen,Quaternion heading)
-        {
-            int join=direction>0 ? route.endJoin : route.startJoin;
-            route.speeds[slot]=0f;
-            if (join<0)
-            {
-                if (offscreen) RestartFeeder(route,slot,Camera.main ? Camera.main.transform.position : viewer.position);
-                return;
-            }
-            var ring=routes[0];
-            var end=direction>0 ? route.points[route.points.Count-1] : route.points[0];
-            int turn=Vector3.Dot(end-ring.points[join],ring.Side(join))>0f ? 1 : -1;
-            float station=ring.stations[join];
-            foreach (var other in routes)
-            {
-                if (other.distances==null) continue;
-                for (int j=0;j<other.distances.Length;j++)
-                {
-                    if (other.removed.Contains(j)) continue;
-                    bool onLane=other.closed ? j%6==(turn>0 ? 2 : 5) : other.mergedLanes[j]==turn;
-                    float separation=Mathf.Abs(other.distances[j]-station);
-                    if (onLane && Mathf.Min(separation,ring.Length-separation)<16f) return;
-                }
-            }
-            route.mergedLanes[slot]=turn;
-            route.distances[slot]=station;
-            route.mergeTime[slot]=Time.time;
-            route.mergeHeading[slot]=heading;
         }
 
         void DrawContacts()
@@ -2021,15 +2301,14 @@ namespace FarAwayHome.Gameplay
                         ShadowCastingMode.On,true);
                 }
             }
-            if (airborne>0)
-                Graphics.DrawMeshInstanced(thrustMesh,0,thrustMaterial,thrusters,airborne,null,
-                    ShadowCastingMode.Off,false);
-            airborne=0;
             visible=0;
         }
 
         void OnDestroy()
         {
+            foreach(var pair in originalTerrain)
+                if(pair.Key && pair.Key.sharedMaterial==regolith) pair.Key.sharedMaterial=pair.Value;
+            if(regolith) Destroy(regolith);
             foreach (var wall in openedWalls) if (wall) wall.enabled=true;
             foreach(var pair in mountainMeshes)
                 if (pair.Key && meshes.Contains(pair.Key.sharedMesh))
@@ -2038,7 +2317,6 @@ namespace FarAwayHome.Gameplay
             foreach (var mesh in meshes) Destroy(mesh);
             foreach (var material in trafficPaint) Destroy(material);
             if (thrustMaterial) Destroy(thrustMaterial);
-            if (glassDeck) Destroy(glassDeck);
             if (contactMaterial) Destroy(contactMaterial);
         }
     }

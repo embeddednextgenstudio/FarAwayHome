@@ -268,9 +268,10 @@ namespace FarAwayHome.Gameplay
                 var template=cityTemplates[resident.PrefabIndex];
                 if (officer)
                 {
-                    template=cityTemplates.Find(candidate=>candidate && (maleOfficer ?
-                        candidate.name.EndsWith("_03") || candidate.name.EndsWith("_04") :
-                        candidate.name.EndsWith("_01") || candidate.name.EndsWith("_02")));
+                    // Use the resident's own UMA face, wardrobe and appearance seed.
+                    if (!template || !(maleOfficer ?
+                        template.name.EndsWith("_03") || template.name.EndsWith("_04") :
+                        template.name.EndsWith("_01") || template.name.EndsWith("_02"))) continue;
                 }
                 if (!template || HomeCompanionImports.ReservedForStory(template.name)) continue;
                 var actor=Instantiate(template,seat,false);

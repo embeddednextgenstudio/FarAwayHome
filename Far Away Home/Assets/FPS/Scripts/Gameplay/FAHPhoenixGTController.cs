@@ -84,7 +84,13 @@ namespace FarAwayHome.Gameplay
                 chaseListener = ChaseCamera.GetComponent<AudioListener>();
                 if (chaseListener) chaseListener.enabled = false;
             }
-            if (EngineAudio) { EngineAudio.loop = true; EngineAudio.playOnAwake = false; }
+            if (EngineAudio)
+            {
+                MeridianTrafficCar.UseSteadyMotor(EngineAudio);
+                EngineAudio.loop = true;
+                EngineAudio.playOnAwake = false;
+                EngineAudio.dopplerLevel=0f;
+            }
         }
 
         void DisableWreck()
@@ -489,7 +495,7 @@ namespace FarAwayHome.Gameplay
             EngineAudio.pitch = Mathf.Lerp(EngineAudio.pitch,Mathf.Lerp(IdlePitch,HighRpmPitch,load),Time.deltaTime * 4f);
             EngineAudio.volume = Mathf.Lerp(EngineAudio.volume,Mathf.Lerp(IdleVolume,DrivingVolume,load),Time.deltaTime * 3f);
         }
-        float bodySpeedForReverse() => body ? body.linearVelocity.magnitude : 0f;
+        float bodySpeedForReverse() => body ? Vector3.Dot(body.linearVelocity,transform.forward) : 0f;
         bool GamepadBraking()
         {
 #if ENABLE_INPUT_SYSTEM

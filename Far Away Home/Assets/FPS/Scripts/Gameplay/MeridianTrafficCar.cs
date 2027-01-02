@@ -92,7 +92,13 @@ namespace FarAwayHome.Gameplay
 
         bool TryRoadHeight(Vector3 point, out float height)
         {
+            return TryRoadSurface(point,out height,out _);
+        }
+
+        bool TryRoadSurface(Vector3 point,out float height,out Vector3 normal)
+        {
             height = point.y;
+            normal = Vector3.up;
             int count = Physics.RaycastNonAlloc(point + Vector3.up * .9f, Vector3.down, hits,
                 2.55f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float closest = float.PositiveInfinity;
@@ -101,15 +107,55 @@ namespace FarAwayHome.Gameplay
                 var floor = hits[i];
                 if (floor.rigidbody || floor.normal.y < .65f || floor.distance >= closest) continue;
                 closest = floor.distance;
+                normal = floor.normal;
                 height = floor.point.y + roadClearance;
             }
             return !float.IsPositiveInfinity(closest);
         }
 
+        // The expressway prefab is already normalized to the tyre baseline.
+        // Measure the grade across both axles so a crest doesn't leave stale pitch.
+        bool FitRoad(ref Vector3 at,ref Quaternion rotation)
+        {
+            if (!TryRoadSurface(at,out float y,out var normal)) return false;
+            if (ExpresswayVehicle)
+            {
+                var heading = Vector3.ProjectOnPlane(rotation*Vector3.forward,Vector3.up).normalized;
+                if (heading.sqrMagnitude < .5f) return false;
+                if (TryRoadHeight(at+heading*1.20f,out float front) &&
+                    TryRoadHeight(at-heading*1.49f,out float rear) &&
+                    Mathf.Abs(front-y)<.85f && Mathf.Abs(rear-y)<1f)
+                {
+                    var right = Vector3.Cross(normal,heading).normalized;
+                    normal = Vector3.Cross(heading*2.69f+Vector3.up*(front-rear),right).normalized;
+                    y = Mathf.Max(y-.04f,Mathf.Lerp(rear,front,1.49f/2.69f));
+                }
+                // Add pitch without changing yaw. Reprojecting horizontal forward onto
+                // a banked plane every tick gradually steers even with neutral input.
+                var pitched=heading-Vector3.up*(Vector3.Dot(heading,normal)/normal.y);
+                rotation = Quaternion.LookRotation(pitched,normal);
+            }
+            at.y = y;
+            return true;
+        }
+
+        internal void PlaceOnExpressway(Vector3 point,Quaternion heading)
+        {
+            airborne=false;
+            currentSpeed=0f;
+            roadClearance=.012f;
+            transform.SetPositionAndRotation(point,heading);
+            body.position=point;
+            body.rotation=heading;
+            SnapToRoad();
+        }
+
         void SnapToRoad()
         {
             var at = body.position;
-            if (!TryRoadHeight(at, out at.y) || Mathf.Abs(at.y - body.position.y) > .75f) return;
+            var rotation=body.rotation;
+            if (!FitRoad(ref at,ref rotation) || Mathf.Abs(at.y - body.position.y) > .75f) return;
+            body.rotation=rotation;
             body.position = at;
             lastWheelPosition = at;
         }

@@ -5,6 +5,7 @@ Shader "FarAwayHome/Expressway"
         _RoadTex ("Asphalt", 2D) = "white" {}
         [Normal] _RoadNormal ("Asphalt normal", 2D) = "bump" {}
         [HideInInspector] _Fleet ("Fleet", Float) = 0
+        [HideInInspector] _Regolith ("Regolith", Float) = 0
         [HideInInspector] _SrcBlend ("Source", Float) = 1
         [HideInInspector] _DstBlend ("Destination", Float) = 0
         [HideInInspector] _DepthWrite ("Depth write", Float) = 1
@@ -29,6 +30,7 @@ Shader "FarAwayHome/Expressway"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_RoadTex);
             float _Fleet;
+            float _Regolith;
             SAMPLER(sampler_RoadTex);
             TEXTURE2D(_RoadNormal);
             SAMPLER(sampler_RoadNormal);
@@ -72,6 +74,23 @@ Shader "FarAwayHome/Expressway"
                 }
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 sun.color *= lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(i.world));
+                if (_Regolith > .5)
+                {
+                    half3 n = normalize(i.normal);
+                    half slope = smoothstep(.12,.62,1-abs(n.y));
+                    float2 sandUV = i.world.xz / 11;
+                    half3 sand = SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,sandUV).rgb;
+                    half3 cliffX = SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,i.world.zy/float2(18,6)).rgb;
+                    half3 cliffZ = SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,i.world.xy/float2(18,6)).rgb;
+                    half3 rock = lerp(cliffZ,cliffX,abs(n.x)/max(.001,abs(n.x)+abs(n.z)));
+                    half dune = Luminance(SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,i.world.xz/137).rgb);
+                    half3 ripple = UnpackNormal(SAMPLE_TEXTURE2D(_RoadNormal,sampler_RoadNormal,sandUV));
+                    n = normalize(n+half3(ripple.x,0,ripple.y)*(.38*(1-slope)));
+                    half3 albedo = lerp(sand,rock*half3(.69,.75,.83),slope);
+                    albedo *= clamp(.72+1.5*dune,.76,1.3);
+                    half3 terrain = albedo*(max(SampleSH(n),half3(.16,.15,.14))+sun.color*saturate(dot(n,sun.direction)));
+                    return half4(MixFog(terrain,i.fog),1);
+                }
                 if (_Fleet > .5)
                 {
                     half3 n = normalize(i.normal);
@@ -109,6 +128,7 @@ Shader "FarAwayHome/Expressway"
                     half3 asphalt = base * light * lerp(.92,1.06,polish);
                     asphalt += sun.color * spec * (.025+.085*polish) * saturate(dot(normal,sun.direction));
                     asphalt += max(SampleSH(half3(0,1,0)),0)*grazing*(.06+.16*polish);
+                    asphalt = lerp(asphalt,base*half3(.42,.48,.56)+asphalt*.14,i.uv.y);
                     return half4(MixFog(asphalt,i.fog),i.color.a);
                 }
                 half3 color = i.color.rgb * light;
