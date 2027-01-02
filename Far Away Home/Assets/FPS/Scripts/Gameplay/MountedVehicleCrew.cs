@@ -13,6 +13,8 @@ namespace FarAwayHome.Gameplay
         public Vector3 LeftFoot, RightFoot;
         public float Lean;
         public bool SteeringWheel;
+        // Metres to lower car occupants. Raise this if heads still stick out.
+        public const float CarSeatDrop = .14f;
     }
 
     // Owns the temporary player visual and the companion's suspended on-foot systems.

@@ -273,8 +273,10 @@ namespace FarAwayHome.Gameplay
                     currentSpeed = 0f;
                 }
                 laneBlocked = true;
+                float gapSpeed = Mathf.Sqrt(16f * Mathf.Max(0f, h.distance - 2.8f));
                 pedestrian |= h.collider.GetComponentInParent<CharacterController>() || h.collider.GetComponentInParent<UnityEngine.AI.NavMeshAgent>();
-                allowed=0;
+                bool person = h.collider.GetComponentInParent<CharacterController>() || h.collider.GetComponentInParent<UnityEngine.AI.NavMeshAgent>();
+                allowed = person ? 0f : Mathf.Min(allowed, gapSpeed);
             }
             if (!laneBlocked || pedestrian) blockedSince = 0f;
             else if (blockedSince == 0f) blockedSince = Time.time;
@@ -288,7 +290,7 @@ namespace FarAwayHome.Gameplay
                 float phase=(Time.time+(Mathf.Abs(direction.z)>.7f?12:0))%24;
                 if(phase>=8)allowed=0;
             }
-            currentSpeed=Mathf.MoveTowards(currentSpeed,allowed,4*Time.fixedDeltaTime);
+            currentSpeed=Mathf.MoveTowards(currentSpeed,allowed,(allowed<currentSpeed?12f:4f)*Time.fixedDeltaTime);
             var point=body.position+direction*currentSpeed*Time.fixedDeltaTime;
             if (!TryRoadHeight(point, out point.y) || Mathf.Abs(point.y - body.position.y) > .74f)
             {

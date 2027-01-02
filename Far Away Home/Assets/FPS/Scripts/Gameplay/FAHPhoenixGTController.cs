@@ -117,10 +117,10 @@ namespace FarAwayHome.Gameplay
         {
             var seat=new GameObject(side>0 ? "Companion front passenger seat" : "Cyberpunk driver seat").transform;
             seat.SetParent(transform,false);
-            seat.localPosition=new Vector3(b.center.x+side*b.size.x*.23f,b.min.y+b.size.y*.32f-.32f-(side<0f?.15f:0f),b.center.z-b.size.z*.08f);
+            seat.localPosition=new Vector3(b.center.x+side*b.size.x*.23f,b.min.y+b.size.y*.32f-.32f-(side<0f?.15f:0f)-VehicleSeatPose.CarSeatDrop,b.center.z-b.size.z*.08f);
             return new VehicleSeatPose {
-                Seat=seat, LeftHand=new Vector3(-.19f,-.08f,.28f), RightHand=new Vector3(.19f,-.08f,.28f),
-                LeftFoot=new Vector3(-.17f,-.23f,.48f), RightFoot=new Vector3(.17f,-.23f,.48f)
+                Seat=seat, Lean=-10f, LeftHand=new Vector3(-.19f,-.08f+VehicleSeatPose.CarSeatDrop,.28f), RightHand=new Vector3(.19f,-.08f+VehicleSeatPose.CarSeatDrop,.28f),
+                LeftFoot=new Vector3(-.17f,-.23f+VehicleSeatPose.CarSeatDrop,.48f), RightFoot=new Vector3(.17f,-.23f+VehicleSeatPose.CarSeatDrop,.48f)
             };
         }
 

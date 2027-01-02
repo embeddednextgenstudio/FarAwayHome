@@ -73,7 +73,7 @@ namespace FarAwayHome.Gameplay
                 ObstacleLayers, QueryTriggerInteraction.Ignore);
             float distance = ray.magnitude;
             for (int i = 0; i < count; i++)
-                if (!hits[i].transform.IsChildOf(Target))
+                if (hits[i].distance > 0f && !hits[i].transform.IsChildOf(Target))
                     distance = Mathf.Min(distance, Mathf.Max(.45f, hits[i].distance - .25f));
             desired = focus + ray.normalized * distance;
             // Pull in before rendering an obstruction, and ease back out once it clears.

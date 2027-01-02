@@ -16,6 +16,7 @@ namespace FarAwayHome.Gameplay
         static FAHPhoenixGTController donor;
         static float nextCabinBuild;
         const float ExitSpeed = 2.25f;
+        float reclaimAt;
         Transform steeringWheel;
         Quaternion steeringRest;
         float routeSteer;
@@ -62,6 +63,11 @@ namespace FarAwayHome.Gameplay
             var parts = GetComponentsInChildren<Transform>(true);
             seat = parts.FirstOrDefault(t => t.name == "CyberSoldier driver seat");
             passengerSeat = parts.FirstOrDefault(t => t.name == "Companion front passenger seat");
+            if (!name.Contains("xpressway"))
+            {
+                if (seat) seat.position -= transform.up * VehicleSeatPose.CarSeatDrop;
+                if (passengerSeat && passengerSeat != seat) passengerSeat.position -= transform.up * VehicleSeatPose.CarSeatDrop;
+            }
             door = CarDoorTransfer.Hinge(transform, parts.FirstOrDefault(t => t.name == "Left Door"),
                 parts.FirstOrDefault(t => t.name == "Left door glass"));
             rightDoor = CarDoorTransfer.Hinge(transform, parts.FirstOrDefault(t => t.name == "Right Door"),
@@ -113,6 +119,8 @@ namespace FarAwayHome.Gameplay
                 bool close = square < 100f * 100f;
                 simulateTraffic = square < 185f * 185f;
                 if (!simulateTraffic) currentSpeed = 0;
+                if (abandoned && !PoliceCar && view && square > 100f * 100f && Time.time >= reclaimAt &&
+                    Route != null && Route.Length >= 3 && transform.parent) RejoinTraffic();
                 if (close && !occupant && !abandoned && Route != null && Route.Length >= 3 && Time.time >= nextCabinBuild)
                 {
                     nextCabinBuild = Time.time + .19f;
@@ -140,8 +148,22 @@ namespace FarAwayHome.Gameplay
                 StartCoroutine(TakeCar(player));
         }
 
+        void RejoinTraffic()
+        {
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < Route.Length; i++)
+            {
+                float d = (transform.parent.TransformPoint(Route[i]) - transform.position).sqrMagnitude;
+                if (d < best) { best = d; target = (i + 1) % Route.Length; }
+            }
+            abandoned = false;
+            driver = null;
+            occupant = null;
+            driverAnimator = null;
+        }
+
         static bool Interact() => Keyboard.current?.eKey.wasPressedThisFrame == true ||
-            (Gamepad.current?.buttonWest.wasPressedThisFrame == true || Gamepad.current?.buttonSouth.wasPressedThisFrame == true);
+            Gamepad.current?.buttonWest.wasPressedThisFrame == true;
 
         internal void TryExpresswayEntry(PlayerCharacterController player)
         {
@@ -158,7 +180,7 @@ namespace FarAwayHome.Gameplay
             if (!player) player = FindAnyObjectByType<PlayerCharacterController>();
             if (player && player.PlayerCamera && player.PlayerCamera.enabled) view = player.PlayerCamera;
             if (!view) return false;
-            if (!player || player.IsDead || Mathf.Abs(currentSpeed) > Mathf.Max(2.25f, Speed + 2f) || Time.timeScale <= 0f ||
+            if (!player || player.IsDead || Mathf.Abs(currentSpeed) > ExitSpeed || Time.timeScale <= 0f ||
                 !ExpresswayVehicle && HomecomingMission.HasNearbyInteraction) return false;
             var input = player.GetComponent<PlayerInputHandler>();
             if (!input || input.ActivityCapturesInput || FieldTerminal.CapturesInput ||
@@ -198,9 +220,9 @@ namespace FarAwayHome.Gameplay
 
         internal static VehicleSeatPose HighwayPose(Transform anchor) => new VehicleSeatPose
         {
-            Seat = anchor, SteeringWheel = true, Lean = 12f,
-            LeftHand = new(-.17f,.09f,.35f), RightHand = new(.17f,.09f,.35f),
-            LeftFoot = new(-.12f,-.19f,.54f), RightFoot = new(.12f,-.19f,.54f)
+            Seat = anchor, SteeringWheel = true, Lean = -10f,
+            LeftHand = new(-.17f,.09f+VehicleSeatPose.CarSeatDrop,.35f), RightHand = new(.17f,.09f+VehicleSeatPose.CarSeatDrop,.35f),
+            LeftFoot = new(-.12f,-.19f+VehicleSeatPose.CarSeatDrop,.54f), RightFoot = new(.12f,-.19f+VehicleSeatPose.CarSeatDrop,.54f)
         };
 
         void CreateOccupants()
@@ -274,8 +296,8 @@ namespace FarAwayHome.Gameplay
                 var pose = driverPose;
                 pose.Seat = passengerSeat;
                 pose.SteeringWheel = false;
-                pose.LeftHand = new Vector3(-.2f,-.09f,.24f);
-                pose.RightHand = new Vector3(.19f,-.09f,.24f);
+                pose.LeftHand = new Vector3(-.2f,-.09f+VehicleSeatPose.CarSeatDrop,.24f);
+                pose.RightHand = new Vector3(.19f,-.09f+VehicleSeatPose.CarSeatDrop,.24f);
                 SeatActor(passenger.transform, pose, ref passengerAnimator);
             }
         }
@@ -435,8 +457,8 @@ namespace FarAwayHome.Gameplay
             var pose = donor && donor.PassengerSeat.Seat ? donor.PassengerSeat : driverPose;
             pose.Seat = passengerSeat;
             pose.SteeringWheel = false;
-            pose.LeftHand = new Vector3(-.2f, -.09f, .24f);
-            pose.RightHand = new Vector3(.19f, -.09f, .24f);
+            pose.LeftHand = new Vector3(-.2f, -.09f+VehicleSeatPose.CarSeatDrop, .24f);
+            pose.RightHand = new Vector3(.19f, -.09f+VehicleSeatPose.CarSeatDrop, .24f);
             return pose;
         }
 
@@ -581,6 +603,7 @@ namespace FarAwayHome.Gameplay
             if (oldView) oldView.enabled = oldViewEnabled;
             if (oldListener) oldListener.enabled = oldListenerEnabled;
             if (activeInteraction == this) activeInteraction = null;
+            if (abandoned) reclaimAt = Time.time + 45f;
             stagingPlayer = null;
             mountedInput = null;
             exitFoot = null;

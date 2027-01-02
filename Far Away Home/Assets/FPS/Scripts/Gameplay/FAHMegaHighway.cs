@@ -1257,6 +1257,32 @@ namespace FarAwayHome.Gameplay
             internal VehicleSeatPose policePose;
         }
 
+        readonly System.Collections.Generic.List<(MeridianTrafficCar car, Route route, int slot, float since)> leftCars = new();
+
+        void ClearLeftCars()
+        {
+            for (int i = leftCars.Count - 1; i >= 0; i--)
+            {
+                var left = leftCars[i];
+                if (left.car && MeridianTrafficCar.ActiveStolenVehicle == left.car.transform)
+                {
+                    left.since = Time.time;
+                    leftCars[i] = left;
+                    continue;
+                }
+                var path = left.route.mergedLanes[left.slot] != 0 ? routes[0] : left.route;
+                int index = path.stations.BinarySearch(left.route.distances[left.slot]);
+                if (index < 0) index = ~index - 1;
+                var respawn = path.points[Mathf.Clamp(index, 0, path.points.Count - 1)];
+                if (Time.time - left.since < 45f || (viewer.position - respawn).sqrMagnitude < 120f * 120f ||
+                    left.car && (viewer.position - left.car.transform.position).sqrMagnitude < 120f * 120f) continue;
+                if (left.car) Destroy(left.car.gameObject);
+                left.route.speeds[left.slot] = 0f;
+                left.route.removed.Remove(left.slot);
+                leftCars.RemoveAt(i);
+            }
+        }
+
         MeridianTrafficCar MakeCar(Vector3 point, Quaternion rotation,bool owned)
         {
             if (!carModel) return null;
@@ -1274,7 +1300,7 @@ namespace FarAwayHome.Gameplay
             {
                 var anchor=new GameObject(label).transform;
                 anchor.SetParent(root.transform,false);
-                anchor.localPosition=new Vector3(x,.34f,-.25f);
+                anchor.localPosition=new Vector3(x,.34f-VehicleSeatPose.CarSeatDrop,-.25f);
                 anchor.localScale=Vector3.one*.91f;
             }
             Seat("CyberSoldier driver seat",-.43f);
@@ -1288,6 +1314,7 @@ namespace FarAwayHome.Gameplay
         void Update()
         {
             if (!session || !session.Player || !viewer || Time.timeScale<=0f) return;
+            ClearLeftCars();
             var keys=Keyboard.current;
             if (Time.time>=nextAlly)
             {
@@ -1456,6 +1483,7 @@ namespace FarAwayHome.Gameplay
             var car=MakeCar(vehicle.body.position,vehicle.heading,false);
             if (!car) return;
             if (vehicle.driver) car.AssignHighwayDriver(vehicle.driver);
+            leftCars.Add((car, vehicle.route, vehicle.slot, Time.time));
             vehicle.route.removed.Add(vehicle.slot);
             vehicle.body.gameObject.SetActive(false);
             Destroy(vehicle.body.gameObject);
@@ -1567,7 +1595,7 @@ namespace FarAwayHome.Gameplay
                 {
                     vehicle.seat=new GameObject("Driver position").transform;
                     vehicle.seat.SetParent(vehicle.body,false);
-                    vehicle.seat.localPosition=new Vector3(-.43f,.34f,-.25f);
+                    vehicle.seat.localPosition=new Vector3(-.43f,.34f-VehicleSeatPose.CarSeatDrop,-.25f);
                     vehicle.seat.localScale=Vector3.one*.91f;
                     vehicle.driver=roster.BoardDriver(vehicle.seat,CityStreet.District(point));
                 }
