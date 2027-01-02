@@ -30,20 +30,20 @@ MonoBehaviour:
     cascades: 1
     weatherParticles: 160
   medium:
-    shadows: 45
+    shadows: 65
     bloom: 0.65
     detailRange: 55
-    cascades: 1
+    cascades: 2
     weatherParticles: 450
   high:
-    shadows: 65
+    shadows: 100
     bloom: 1
     detailRange: 85
-    cascades: 2
+    cascades: 3
     weatherParticles: 900
   ultra:
-    shadows: 90
+    shadows: 120
     bloom: 1.15
     detailRange: 120
-    cascades: 3
+    cascades: 4
     weatherParticles: 1500

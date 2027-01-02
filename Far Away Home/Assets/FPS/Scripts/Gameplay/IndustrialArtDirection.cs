@@ -232,7 +232,10 @@ namespace FarAwayHome.Gameplay
                     if (!cameras.ContainsKey(data)) cameras.Add(data, new CameraSettings { Post = data.renderPostProcessing, Mask = data.volumeLayerMask, AA = data.antialiasing });
                     data.renderPostProcessing = true;
                     data.volumeLayerMask |= 1;
-                    if (data.antialiasing == AntialiasingMode.None) data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                    if (cameras[data].AA == AntialiasingMode.None)
+                        data.antialiasing = FAHQuality.Enabled && FAHQuality.Level >= FAHQuality.Tier.Medium
+                            ? AntialiasingMode.SubpixelMorphologicalAntiAliasing
+                            : AntialiasingMode.FastApproximateAntialiasing;
                 }
             }
             if (Time.unscaledTime >= nextWeatherScan)
@@ -273,8 +276,8 @@ namespace FarAwayHome.Gameplay
                 focus.gaussianEnd.Override(depth+4.8f);
             }
             color.postExposure.Override(surface ? Mathf.Lerp(.16f,-.08f,day) : .08f);
-            color.contrast.Override(surface ? 18f : 13f);
-            color.saturation.Override(surface ? -18f : -13f);
+            color.contrast.Override(surface ? 8f : 13f);
+            color.saturation.Override(surface ? 0f : -13f);
             color.colorFilter.Override(surface ? Color.Lerp(new Color(.91f,.96f,1f),new Color(1f,.98f,.93f),day) : new Color(.97f,.99f,1f));
             white.temperature.Override(surface ? Mathf.Lerp(-7f,5f,day) : -2f);
             white.tint.Override(scene == "OrbitalPrison" ? 0f : -2f);

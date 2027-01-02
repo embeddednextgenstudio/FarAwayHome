@@ -7,6 +7,7 @@ Shader "FarAwayHome/Expressway"
         [HideInInspector] _Fleet ("Fleet", Float) = 0
         [HideInInspector] _SrcBlend ("Source", Float) = 1
         [HideInInspector] _DstBlend ("Destination", Float) = 0
+        [HideInInspector] _DepthWrite ("Depth write", Float) = 1
     }
     SubShader
     {
@@ -15,13 +16,16 @@ Shader "FarAwayHome/Expressway"
         {
             Cull Off
             Blend [_SrcBlend] [_DstBlend]
-            ZWrite On
+            ZWrite [_DepthWrite]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_RoadTex);
             float _Fleet;
@@ -54,13 +58,20 @@ Shader "FarAwayHome/Expressway"
                 o.world = TransformObjectToWorld(v.position);
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 o.fog = ComputeFogFactor(o.position.z);
-                o.uv = v.uv;
+                o.uv = _Fleet > 1.5 ? v.position.xz : v.uv;
                 o.color = v.color;
                 return o;
             }
             half4 Frag(Output i) : SV_Target
             {
-                Light sun = GetMainLight();
+                if (_Fleet > 1.5)
+                {
+                    half2 edge = abs(i.uv);
+                    half footprint = 1-smoothstep(.35,1,length(edge*edge));
+                    return half4(.007,.009,.014,footprint*.57);
+                }
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
+                sun.color *= lerp(sun.shadowAttenuation,1,GetMainLightShadowFade(i.world));
                 if (_Fleet > .5)
                 {
                     half3 n = normalize(i.normal);
@@ -81,17 +92,29 @@ Shader "FarAwayHome/Expressway"
                 float2 detailUV = float2(roadUV.x + roadUV.y*.37,roadUV.y - roadUV.x*.37);
                 half3 pavement = SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,roadUV).rgb;
                 half3 wear = SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,detailUV*.22).rgb;
-                pavement = lerp(pavement,wear,.33);
                 half3 bump = UnpackNormal(SAMPLE_TEXTURE2D(_RoadNormal,sampler_RoadNormal,roadUV));
                 half road = step(i.uv.x,-.5);
                 half3 normal = normalize(i.normal + road * half3(bump.x,0,bump.y)*.65);
                 half3 light = max(half3(.16,.19,.22), SampleSH(normal));
                 light += sun.color * saturate(dot(normal,sun.direction));
-                half3 color = i.color.rgb * light * lerp(1, .48 + pavement*2.7, road);
-                color *= lerp(1,lerp(half3(1.13,1.04,.92),half3(.91,1.03,1.18),district),road);
+                if (road > .5)
+                {
+                    half grain = Luminance(pavement);
+                    half polish = smoothstep(.055,.21,Luminance(wear));
+                    half3 base = i.color.rgb * clamp(.29 + grain*2.55,.32,1.08);
+                    base *= lerp(half3(1.04,.98,.93),half3(.88,.96,1.04),district);
+                    half3 view = GetWorldSpaceNormalizeViewDir(i.world);
+                    half grazing = pow(1-saturate(dot(normal,view)),5);
+                    half spec = pow(saturate(dot(normal,SafeNormalize(view+sun.direction))),lerp(16,54,polish));
+                    half3 asphalt = base * light * lerp(.92,1.06,polish);
+                    asphalt += sun.color * spec * (.025+.085*polish) * saturate(dot(normal,sun.direction));
+                    asphalt += max(SampleSH(half3(0,1,0)),0)*grazing*(.06+.16*polish);
+                    return half4(MixFog(asphalt,i.fog),i.color.a);
+                }
+                half3 color = i.color.rgb * light;
                 float2 wallUV = (i.world.xz + i.world.y*float2(.37,.83))*.28;
                 half3 wallWear = SAMPLE_TEXTURE2D(_RoadTex,sampler_RoadTex,wallUV).rgb;
-                color *= lerp(.84+wallWear*.72,1,road);
+                color *= .84+wallWear*.72;
                 float seed = frac(sin(dot(floor(i.world.xz/48),float2(12.73,49.18)))*4273.5);
                 float2 facadeUV = i.uv * float2(.8+seed*.5,1.1-seed*.24);
                 float2 cell = abs(frac(facadeUV)-.5);
@@ -101,11 +124,55 @@ Shader "FarAwayHome/Expressway"
                 window *= 1-smoothstep(.21,.62,max(pixel.x,pixel.y));
                 float activity = frac(sin(dot(floor(facadeUV)+seed*52,float2(12.73,49.18)))*4273.5);
                 half3 glass = half3(.06,.13,.14)*light + lerp(half3(.78,.49,.21),half3(.19,.57,.72),seed)*step(.81,activity);
-                color = lerp(color,glass,window*(1-road));
+                // Shade the inside edge of each opening and catch sky on the sill.
+                float2 pane = frac(facadeUV);
+                half resolved = step(.00001,max(pixel.x,pixel.y))*(1-smoothstep(.055,.25,max(pixel.x,pixel.y)));
+                glass *= 1-resolved*.42*smoothstep(.59,.78,pane.y);
+                half sill = (1-smoothstep(.014,.045,abs(pane.y-.19))) * resolved;
+                color *= 1 + sill*.35 - resolved*.2*(1-smoothstep(.02,.09,pane.y));
+                color = lerp(color,glass,window);
                 color += i.color.rgb * saturate((i.color.r-.68)*2.8) * .46;
                 color += i.color.rgb * saturate((i.color.b-.72)*4) * .7;
+                // Bright, upward-facing road paint picks up aggregate through the pigment.
+                half paint = step(.75,i.color.r)*step(.93,i.normal.y);
+                color *= lerp(1,.68+.32*smoothstep(.03,.18,Luminance(pavement)),paint);
                 return half4(MixFog(color,i.fog),i.color.a);
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            Cull Off
+            ZWrite On
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex Cast
+            #pragma fragment Depth
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection, _LightPosition;
+            struct Vertex
+            {
+                float3 position : POSITION;
+                float3 normal : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            float4 Cast(Vertex v) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 p = TransformObjectToWorld(v.position);
+                float3 n = TransformObjectToWorldNormal(v.normal);
+                float3 dir = _LightDirection;
+                #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                    dir = normalize(_LightPosition-p);
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p,n,dir)));
+            }
+            half4 Depth() : SV_Target { return 0; }
             ENDHLSL
         }
     }

@@ -66,6 +66,10 @@ namespace FarAwayHome.Gameplay
         internal Transform OpeningRider;
         Material surface;
         Material glassDeck;
+        Material contactMaterial;
+        Mesh contactMesh;
+        readonly Matrix4x4[] contacts = new Matrix4x4[512];
+        int contactCount;
         MeshFilter highRise;
         Material[] highRiseMaterials;
         readonly List<CarPart> parts = new();
@@ -168,6 +172,13 @@ namespace FarAwayHome.Gameplay
             glassDeck=new Material(surface) { renderQueue=2990 };
             glassDeck.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
             glassDeck.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            contactMaterial = new Material(glassDeck) { enableInstancing=true, renderQueue=2995 };
+            contactMaterial.SetFloat("_Fleet",2f);
+            contactMaterial.SetFloat("_DepthWrite",0f);
+            var footprint = new Geometry();
+            footprint.Face(new(-1,0,-1),new(-1,0,1),new(1,0,1),new(1,0,-1),Color.black);
+            contactMesh = footprint.Finish("Traffic contact shadow");
+            meshes.Add(contactMesh);
 
             var architecture = Resources.Load<GameObject>("WorldAdditions/modern-night-building-game-ready");
             if (architecture)
@@ -992,6 +1003,7 @@ namespace FarAwayHome.Gameplay
         void BuildSpan(Route route, int start, int end)
         {
             var deck = new Geometry();
+            bool hasGlass = false;
             var trim = new Geometry();
             float half = route.lanes*3.65f + 1.1f;
             for (int i=start; i<end; i++)
@@ -1008,6 +1020,7 @@ namespace FarAwayHome.Gameplay
                 bool cityGlass=route.closed && a.x>810f && a.x<1380f && Mathf.Abs(a.z+72f)<100f;
                 var pavement=Asphalt;
                 pavement.a=cityGlass ? .78f : 1f;
+                hasGlass |= cityGlass;
                 deck.Face(A(-half,0),B(-half,0),B(half,0),A(half,0),pavement);
                 if (!cityGlass)
                     trim.Face(A(half,-1.2f),B(half,-1.2f),B(-half,-1.2f),A(-half,-1.2f),Steel);
@@ -1080,7 +1093,7 @@ namespace FarAwayHome.Gameplay
             }
             if (!deck.HasFaces) return;
             var part=Surface("Expressway · deck",deck);
-            part.GetComponent<MeshRenderer>().sharedMaterial=glassDeck;
+            if (hasGlass) part.GetComponent<MeshRenderer>().sharedMaterial=glassDeck;
             part.AddComponent<MeshCollider>().sharedMesh=part.GetComponent<MeshFilter>().sharedMesh;
             Surface("Expressway · structure",trim);
         }
@@ -1872,6 +1885,13 @@ namespace FarAwayHome.Gameplay
                         (eye && !GeometryUtility.TestPlanesAABB(frustum,new Bounds(point,Vector3.one*10f))) ||
                         (OpeningRider && gap.sqrMagnitude<25f)) continue;
                     if (type==4 && nearby.Exists(v=>v.route==route && v.slot==i && v.seat)) continue;
+                    if (!flying && (position-point).sqrMagnitude < 85f*85f)
+                    {
+                        // Follow the deck pitch and clear the raised lane markings.
+                        contacts[contactCount++] = Matrix4x4.TRS(point+heading*Vector3.up*.055f,heading,
+                            new Vector3(type<0 ? 1.24f : 1.52f,1f,halfLength*1.14f));
+                        if (contactCount==contacts.Length) DrawContacts();
+                    }
                     if (type>=0)
                     {
                         fleetTypes[fleetCount]=type;
@@ -1952,8 +1972,17 @@ namespace FarAwayHome.Gameplay
             route.mergeHeading[slot]=heading;
         }
 
+        void DrawContacts()
+        {
+            if (contactCount==0) return;
+            Graphics.DrawMeshInstanced(contactMesh,0,contactMaterial,contacts,contactCount,null,
+                ShadowCastingMode.Off,false,0,null,LightProbeUsage.Off);
+            contactCount=0;
+        }
+
         void DrawTraffic()
         {
+            DrawContacts();
             if (fleetCount>0)
             {
                 for (int type=0; type<fleet.Length; type++)
@@ -1962,7 +1991,7 @@ namespace FarAwayHome.Gameplay
                     for (int i=0;i<fleetCount;i++)
                         if (fleetTypes[i]==type) partMatrices[count++]=fleetMatrices[i];
                     if (count>0 && fleet[type]) Graphics.DrawMeshInstanced(fleet[type],0,thrustMaterial,partMatrices,count,
-                        null,ShadowCastingMode.Off,false);
+                        null,ShadowCastingMode.On,true);
                 }
                 fleetCount=0;
             }
@@ -1983,13 +2012,13 @@ namespace FarAwayHome.Gameplay
                             for(int i=0;i<visible;i++)
                                 if(carColors[i]==color) partMatrices[cars++]=traffic[i]*part.offset;
                             if(cars>0) Graphics.DrawMeshInstanced(part.mesh,slot,bodyFinishes[color],partMatrices,cars,
-                                null,ShadowCastingMode.Off,false);
+                                null,ShadowCastingMode.On,true);
                         }
                         for(int i=0;i<visible;i++) partMatrices[i]=traffic[i]*part.offset;
                         continue;
                     }
                     Graphics.DrawMeshInstanced(part.mesh,slot,finish,partMatrices,visible,null,
-                        ShadowCastingMode.Off,false);
+                        ShadowCastingMode.On,true);
                 }
             }
             if (airborne>0)
@@ -2010,6 +2039,7 @@ namespace FarAwayHome.Gameplay
             foreach (var material in trafficPaint) Destroy(material);
             if (thrustMaterial) Destroy(thrustMaterial);
             if (glassDeck) Destroy(glassDeck);
+            if (contactMaterial) Destroy(contactMaterial);
         }
     }
 }
