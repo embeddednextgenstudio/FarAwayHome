@@ -202,6 +202,8 @@ namespace FarAwayHome.Gameplay
                     CitySecurityPatrol.Install(this);
                     CityDistrictAmenities.Install(this);
                     FAHMegaHighway.Install(this);
+                    if (!homecomingRun && !Campaign && Player.TryGetComponent<Jetpack>(out var flightPack))
+                        flightPack.TryUnlock();
                     playerBedroom = NeonMoonBedroom.Install(this);
                 }
                 SquadEquipment.Install(this,Player);

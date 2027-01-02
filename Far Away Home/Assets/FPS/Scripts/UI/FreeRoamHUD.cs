@@ -104,8 +104,8 @@ namespace Unity.FPS.UI
             if (shownHealth < 0f) shownHealth = ghostHealth = hp;
             if (vitalsBig == null)
             {
-                vitalsBig = new GUIStyle(large) { fontSize = 34, clipping = TextClipping.Overflow };
-                vitalsSmall = new GUIStyle(small) { fontSize = 18, clipping = TextClipping.Overflow, wordWrap = false };
+                vitalsBig = new GUIStyle(large) { fontSize = 38, clipping = TextClipping.Overflow };
+                vitalsSmall = new GUIStyle(small) { fontSize = 21, clipping = TextClipping.Overflow, wordWrap = false };
             }
             if (hp < shownHealth - .001f) hurtAt = now;
             if (hp > shownHealth + .001f) healAt = now;
@@ -187,10 +187,10 @@ namespace Unity.FPS.UI
                     : $"{Mathf.RoundToInt(weapon.CurrentAmmoRatio * 100f)}%";
                 string status = weapon.IsReloading ? "Reloading" :
                     !weapon.SupportsReload && weapon.MaxAmmo == 1 && weapon.GetCurrentAmmo() == 0 ? "Cycling" : ammo;
-                Panel(new Rect(width - 230f, height - 87f, 196f, 50f), Teal);
-                GUI.Label(new Rect(width - 218f, height - 86f, 184f, 23f), weapon.WeaponName, small);
-                GUI.Label(new Rect(width - 218f, height - 64f, 184f, 26f), status, normal);
-                if (weapon.IsReloading) Meter(width - 218f, height - 36f, 172f, weapon.ReloadProgress, Amber);
+                Panel(new Rect(width - 290f, height - 103f, 260f, 78f), Teal);
+                GUI.Label(new Rect(width - 276f, height - 100f, 238f, 26f), weapon.WeaponName, small);
+                GUI.Label(new Rect(width - 276f, height - 74f, 238f, 40f), status, large);
+                if (weapon.IsReloading) Meter(width - 276f, height - 33f, 230f, weapon.ReloadProgress, Amber);
             }
             if (range && range.Running && range.PresentationEnabled)
             {

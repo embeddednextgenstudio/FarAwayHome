@@ -80,7 +80,7 @@ namespace FarAwayHome.Gameplay
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (!lit || !unlit) return;
-            var wood = Paint(lit, new Color(.24f,.10f,.045f));
+            var wood = Paint(lit, new Color(.19f,.24f,.27f));
             var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             trunk.name = "Fir trunk";
             trunk.transform.SetParent(transform, false);
@@ -93,7 +93,7 @@ namespace FarAwayHome.Gameplay
             {
                 float y = .8f + tier * .96f;
                 float radius = 2.52f - tier * .41f;
-                var pine = Paint(lit, Color.Lerp(new Color(.025f,.16f,.08f), new Color(.058f,.28f,.13f), tier / 4f));
+                var pine = Paint(unlit, Color.Lerp(new Color(.015f,.18f,.21f), new Color(.08f,.53f,.48f), tier / 4f));
                 const int tips = 32;
                 var vertices = new Vector3[tips * 2 + 1];
                 var faces = new List<int>();
@@ -107,7 +107,7 @@ namespace FarAwayHome.Gameplay
                     int next = (i+1)%tips;
                     faces.AddRange(new[] { i, i+tips, next, next, i+tips, next+tips, i+tips, vertices.Length-1, next+tips });
                 }
-                DrawMesh("Fir boughs", vertices, faces.ToArray(), pine);
+                DrawMesh("Colony light sculpture · tier "+tier, vertices, faces.ToArray(), pine);
             }
 
             var marble = Paint(unlit, Color.white);

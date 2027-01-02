@@ -84,7 +84,8 @@ namespace FarAwayHome.Gameplay
             if (!highwayBike || !highway || !highway.SampleOpening(390f+time*31f,out var road,out var forward))
             {
                 if (approachingMeridian)
-                    cinema.transform.SetPositionAndRotation(assaultOverlook+Vector3.up*2f,assaultHeading);
+                    cinema.transform.SetPositionAndRotation(assaultOverlook+Vector3.up*96f,
+                        assaultHeading*Quaternion.Euler(22f,0f,0f));
                 TickHighwayCall(time);
                 return;
             }
@@ -141,7 +142,7 @@ namespace FarAwayHome.Gameplay
                 target = point + forward*12f + up*1.45f;
                 lens = 65f;
             }
-            if (Physics.Linecast(point+up,eye,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            if (time>=3.6f && Physics.Linecast(point+up,eye,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 eye = hit.point + (point+up-eye).normalized*.45f;
             cinema.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(target-eye));
             cinema.fieldOfView = lens;

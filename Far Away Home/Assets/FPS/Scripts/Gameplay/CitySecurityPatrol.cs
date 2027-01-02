@@ -93,6 +93,20 @@ namespace FarAwayHome.Gameplay
             if (newAlert) active.session.Notify("Police units investigating the attack");
         }
 
+        internal static bool PursuingDriver(Vector3 point) => active && active.alertUntil>Time.time &&
+            active.alertDistrict==CityStreet.District(point);
+
+        internal static bool ReportRoadCrime(Vector3 point)
+        {
+            if (!active || !active.player || MarsInvasion.StreetBattleAt(point)) return false;
+            bool first = Time.time>=active.alertUntil || active.alertDistrict!=CityStreet.District(point);
+            active.alertDistrict=CityStreet.District(point);
+            active.alertUntil=Time.time+36f;
+            active.incident=point;
+            if (first) active.session.Notify("Road incident reported · Police responding");
+            return true;
+        }
+
         void Update()
         {
             if (!player || player.IsDead || MarsInvasion.CapturesInput || MarsInvasion.SuppressSurfaceWeather ||
@@ -111,6 +125,21 @@ namespace FarAwayHome.Gameplay
             if (city != district) return;
 
             bool searching = now < alertUntil && alertDistrict == district;
+            if (searching && vehicle && vehicle.TryGetComponent<MeridianTrafficCar>(out var suspectCar) &&
+                !carToSteal && now>=nextAllyCheck)
+            {
+                MeridianTrafficCar nearest=null;
+                float best=150f*150f;
+                foreach (var car in traffic)
+                {
+                    if (!car || !car.PoliceCar || !car.isActiveAndEnabled) continue;
+                    float range=(car.transform.position-viewer).sqrMagnitude;
+                    if (range>=best) continue;
+                    best=range;
+                    nearest=car;
+                }
+                if (nearest) nearest.Pursue(suspectCar);
+            }
             if (searching && now >= nextAllyCheck)
             {
                 nextAllyCheck = now+1f;

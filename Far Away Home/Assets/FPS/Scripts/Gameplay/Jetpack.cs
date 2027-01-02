@@ -197,7 +197,7 @@ namespace Unity.FPS.Gameplay
 
         void Start()
         {
-            IsJetpackUnlocked = IsJetpackUnlockedAtStart;
+            IsJetpackUnlocked |= IsJetpackUnlockedAtStart;
             CurrentFillRatio = 1f;
         }
 

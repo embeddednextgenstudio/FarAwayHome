@@ -19,6 +19,7 @@ namespace FarAwayHome.Gameplay
             public Color Hair;
             public GameObject Instance;
             public int District, PlacementAttempts;
+            public bool Driving;
         }
 
         readonly List<Citizen> citizens = new List<Citizen>();
@@ -36,6 +37,7 @@ namespace FarAwayHome.Gameplay
         int activeCount, activeDistrict = -1;
         readonly List<Citizen> localResidents = new();
         MarsDayNightWeather cityClock;
+        List<GameObject> cityTemplates;
         LivingWorld.FAHLivingWorldZone[] cityZones;
 
         public IEnumerator Run(MarsUmaPopulation config, List<GameObject> prefabs)
@@ -98,6 +100,7 @@ namespace FarAwayHome.Gameplay
 
         IEnumerator RunCityPopulation(MarsUmaPopulation config, List<GameObject> prefabs)
         {
+            cityTemplates=prefabs;
             citizens.Clear();
             for (int district = 0; district < CityStreet.Centers.Length; district++)
             {
@@ -144,7 +147,7 @@ namespace FarAwayHome.Gameplay
                     var controller = FindAnyObjectByType<Unity.FPS.Gameplay.PlayerCharacterController>();
                     if (controller) player = controller.transform;
                 }
-                if (player) StreamCity(config, prefabs);
+                if (player && !MarsInvasion.RemoteBattle && !MarsInvasion.CityAirCombat) StreamCity(config, prefabs);
                 yield return tick;
             }
         }
@@ -178,6 +181,7 @@ namespace FarAwayHome.Gameplay
             float replacementDistance = 0f;
             foreach (var resident in localResidents)
             {
+                if (resident.Driving) continue;
                 if (resident.Instance)
                 {
                     Vector3 position = resident.Instance.transform.position;
@@ -251,6 +255,39 @@ namespace FarAwayHome.Gameplay
             Vector3 view = camera.WorldToViewportPoint(position + Vector3.up);
             return view.z > 0f && view.x > -.15f && view.x < 1.15f &&
                 view.y > -.15f && view.y < 1.15f;
+        }
+
+        // Borrow a roster identity once. The street streamer must not spawn a second
+        // copy or evict the driver when the car leaves the residential district.
+        internal TrafficDriver BoardDriver(Transform seat, int district, bool suspect=false,bool officer=false,bool maleOfficer=false)
+        {
+            if (cityTemplates==null || !seat) return null;
+            foreach(var resident in citizens)
+            {
+                if (resident.District!=district || resident.Instance || resident.Driving) continue;
+                var template=cityTemplates[resident.PrefabIndex];
+                if (officer)
+                {
+                    template=cityTemplates.Find(candidate=>candidate && (maleOfficer ?
+                        candidate.name.EndsWith("_03") || candidate.name.EndsWith("_04") :
+                        candidate.name.EndsWith("_01") || candidate.name.EndsWith("_02")));
+                }
+                if (!template || HomeCompanionImports.ReservedForStory(template.name)) continue;
+                var actor=Instantiate(template,seat,false);
+                actor.name=(officer ? "Police officer " : suspect ? "Road suspect " : "Driver ")+resident.Id.ToString("0000");
+                resident.Driving=true;
+                resident.Instance=actor;
+                var appearance=actor.GetComponent<MarsUmaAppearance>() ?? actor.AddComponent<MarsUmaAppearance>();
+                appearance.Seed=resident.AppearanceSeed;
+                appearance.HairColor=resident.Hair;
+                appearance.Variation=.95f;
+                var driver=actor.AddComponent<TrafficDriver>();
+                driver.ReleaseIdentity=()=>{resident.Driving=false;resident.Instance=null;};
+                driver.Officer=officer;
+                driver.Board(seat);
+                return driver;
+            }
+            return null;
         }
 
         void RetireCityResident(Citizen resident)

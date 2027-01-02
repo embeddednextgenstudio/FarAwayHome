@@ -1266,7 +1266,14 @@ namespace FarAwayHome.Gameplay
             var label=Point(parent,text,at).gameObject.AddComponent<TextMeshPro>();
             label.transform.localRotation=Quaternion.Euler(0,yaw,0);
             label.text=text;label.fontSize=size;label.alignment=TextAlignmentOptions.Center;
-            label.rectTransform.sizeDelta=new Vector2(9f,.72f);label.color=new Color(.75f,.93f,.92f);
+            float width = size == 1.46f ? .89f : size == 2.45f ? 1.92f : 2.15f;
+            label.rectTransform.sizeDelta = new Vector2(width, size == 1.46f ? .16f : .22f);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Truncate;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = .45f;
+            label.fontSizeMax = size;
+            label.color=new Color(.75f,.93f,.92f);
         }
 
         static void AddLight(Transform parent,Vector3 point,Color color,float range)

@@ -249,10 +249,14 @@ namespace FarAwayHome.Gameplay
             string arrow = relative.z < -.35f * Mathf.Abs(relative.x) ? "↓" :
                 Mathf.Abs(relative.x) > .45f * relative.z ? (relative.x < 0 ? "←" : "→") : "↑";
             // Sits to the right of the health panel so the two never overlap.
-            float trackerX = 416f * Mathf.Min(Screen.width / 1920f, Screen.height / 1080f);
-            if (!DialogueUI.IsOpen) // hidden during conversations
-            GUI.Box(new Rect(trackerX, Screen.height - 62f, Mathf.Min(450f, Screen.width - trackerX - 22f), 48f),
-                $"{arrow}  {label}  ·  {delta.magnitude:0} m  ·  M", button);
+            float scale = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f);
+            float trackerX = 476f * scale;
+            if (DialogueUI.IsOpen) return;
+            var trackingStyle = new GUIStyle(button) { fontSize = Mathf.Clamp(Mathf.RoundToInt(22f*scale),16,34), wordWrap=true };
+            float width=Mathf.Min(620f*scale,Screen.width-trackerX-24f);
+            var text=new GUIContent($"{arrow}  {label}  ·  {delta.magnitude:0} m  ·  M");
+            float height=Mathf.Max(48f,trackingStyle.CalcHeight(text,width)+8f);
+            GUI.Box(new Rect(trackerX,Screen.height-height-14f,width,height),text,trackingStyle);
         }
 
         void UpdateAtlasSelection(Gamepad pad)
@@ -456,21 +460,34 @@ namespace FarAwayHome.Gameplay
             }
             GUI.EndGroup();
 
-            if (GUI.Button(new Rect(744f, 90f, 237f, 42f), "Red Dunes · Ride   [R / Y]", selected))
+            var mapButton = new GUIStyle(selected) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
+            if (GUI.Button(new Rect(744f, 90f, 237f, 42f), "Red Dunes · Ride  [R / Y]", mapButton))
                 TravelToMarsStop(MarsStops.Length - 1);
-            var list = new Rect(744f, 138f, 237f, 462f);
+            bool controller = Gamepad.current != null;
+            var list = new Rect(744f, controller ? 170f : 138f, 237f, controller ? 430f : 462f);
             FillMap(list, new Color(.045f, .082f, .112f));
             float row = 0;
             int missionCount = (missionAnchor ? 1 : 0) + (incursion ? 1 : 0);
             int locationCount = Locations?.Length ?? 0;
             float locationsY = 37f + (missionAnchor ? 96f : !incursion ? 36f : 0f) +
                 (incursion ? 39f : 0f) + 37f;
-            float contentHeight = Mathf.Max(list.height, locationsY + locationCount * 38f);
+            var locationStyle = new GUIStyle(button) { fontSize = 17, wordWrap = true };
+            float[] heights = new float[locationCount];
+            float contentHeight = locationsY;
+            for (int i = 0; i < locationCount; i++)
+            {
+                var name = new GUIContent(Locations[i].Name);
+                heights[i] = Mathf.Max(38f, locationStyle.CalcHeight(name, 201f) + 8f);
+                contentHeight += heights[i];
+            }
+            contentHeight = Mathf.Max(list.height, contentHeight);
             if (revealControllerRow)
             {
-                float top = controllerRow >= missionCount ? locationsY + (controllerRow - missionCount) * 38f :
-                    controllerRow == 0 ? 37f : 133f;
-                scroll.y = Mathf.Clamp(scroll.y, Mathf.Max(0f, top + 38f - list.height), top);
+                int index = controllerRow - missionCount;
+                float top = index >= 0 ? locationsY : controllerRow == 0 ? 37f : 133f;
+                for (int i = 0; i < index && i < locationCount; i++) top += heights[i];
+                float height = index >= 0 && index < locationCount ? heights[index] : 38f;
+                scroll.y = Mathf.Clamp(scroll.y, Mathf.Max(0f, top + height - list.height), top);
                 revealControllerRow = false;
             }
             scroll = GUI.BeginScrollView(list, scroll, new Rect(0, 0, 217f, contentHeight));
@@ -502,14 +519,14 @@ namespace FarAwayHome.Gameplay
                 for (int i = 0; i < Locations.Length; i++)
                 {
                     var place = Locations[i];
-                    var placeStyle=controllerRow==i+missionCount?selected:button;
-                    if (place.Point && GUI.Button(new Rect(9, row, 201, 34), FitMapLabel(place.Name,placeStyle,185f), placeStyle))
+                    locationStyle.normal.textColor = controllerRow == i + missionCount ? cyan : button.normal.textColor;
+                    if (place.Point && GUI.Button(new Rect(9, row, 201, heights[i]-4f), place.Name, locationStyle))
                         PointTo(place.Point.position, place.Name);
-                    row += 38;
+                    row += heights[i];
                 }
             GUI.EndScrollView();
-            if (Gamepad.current != null)
-                GUI.Label(new Rect(745, 65, 237, 22), FitMapLabel("D-pad · A route · LT/RT",body,230f), body);
+            if (controller)
+                GUI.Label(new Rect(745, 135, 237, 30), "D-pad · A route · LT/RT", mapButton);
             string mapHint=!string.IsNullOrEmpty(destinationName) && destination.HasValue
                 ? "Waypoint set · " + destinationName : "Drag/RS · Pan   Scroll/LT/RT · Zoom   RMB · Pin";
             GUI.Label(new Rect(22, 612, 510, 30), FitMapLabel(travelStatus ?? mapHint,body,505f),body);

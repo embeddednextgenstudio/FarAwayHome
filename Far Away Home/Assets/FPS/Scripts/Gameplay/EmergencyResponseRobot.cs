@@ -265,7 +265,7 @@ namespace FarAwayHome.Gameplay
                 return;
             string line = speakingCue switch
             {
-                Cue.KeepBack => "Hey, take some distance. It's dangerous to be close. The car might explode.",
+                Cue.KeepBack => "Keep clear of the fire. I'm working on the vehicle.",
                 Cue.KeptDistance => "I didn't expect you to listen. There might be some hope left for humans. At least on Mars.",
                 Cue.Accusation => "Hey, did you do this? What a shame.",
                 Cue.BeginRepair => "Oh no, not again. Who did this? I hate my job! Just joking, I love this job! Okay, let's fix this mess.",

@@ -9,10 +9,9 @@ namespace FarAwayHome.Gameplay
         MarsDayNightWeather raidWeather;
         Light playerVisorLight, allyVisorLight;
         Transform visorAlly, allyVisorHead;
-        Texture2D raidVisorGlass;
         GUIStyle raidVisorCaption;
         bool blackoutRequested, visorActive;
-        float blackoutStrength, visorStarted, impactAt = -10f, nextContactCheck;
+        float blackoutStrength, impactAt = -10f, nextContactCheck;
         Combatant visorContact;
         LineRenderer contactProjection;
         Material opticsProjectionMaterial;
@@ -120,7 +119,6 @@ namespace FarAwayHome.Gameplay
             if (active != visorActive)
             {
                 visorActive = active;
-                visorStarted = Time.unscaledTime;
                 nextContactCheck = 0f;
                 visorContact = null;
                 if (playerHealth)
@@ -133,7 +131,7 @@ namespace FarAwayHome.Gameplay
                     InterfaceAudio.Play(InterfaceAudio.Cue.Confirm);
                 }
             }
-            if (phase == Phase.Cutscene && blackoutStrength > .05f && sceneSky && !orbitalView)
+            if (phase == Phase.Cutscene && blackoutStrength > .05f && sceneSky && !orbitalView && !raidWeather)
                 sceneSky.enabled = false;
             bool allyActive = blackoutRequested && blackoutStrength >= .7f && (phase == Phase.Cutscene || groundPlay);
             Transform ally = phase == Phase.Patrol ? CompanionBedSleep.CommandOwner?.transform : may;
@@ -162,7 +160,8 @@ namespace FarAwayHome.Gameplay
             }
             if (allyOpticIndicator) allyOpticIndicator.gameObject.SetActive(allyActive && ally && allyVisorHead);
 
-            var view = cinema ? cinema : player.PlayerCamera;
+            var chase = InvasionTacticalCamera.WorldView;
+            var view = cinema ? cinema : chase && chase.enabled ? chase : player.PlayerCamera;
             if (active && view)
             {
                 if (!playerVisorLight)
@@ -221,9 +220,9 @@ namespace FarAwayHome.Gameplay
                 contactProjection.loop = true;
                 contactProjection.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 contactProjection.widthMultiplier = .016f;
-                contactProjection.positionCount = 4;
-                contactProjection.SetPositions(new[]{ Vector3.up * .17f, Vector3.right * .14f,
-                    Vector3.down * .17f, Vector3.left * .14f });
+                contactProjection.positionCount = 3;
+                contactProjection.SetPositions(new[]{ Vector3.up * .12f, Vector3.right * .1f,
+                    Vector3.left * .1f });
             }
             if (!contactProjection) return;
             contactProjection.enabled = active;
@@ -314,10 +313,6 @@ namespace FarAwayHome.Gameplay
                 PhotoMode.CapturesInput || Time.timeScale <= 0f) return;
             var prior = GUI.color;
             float w = Screen.width, h = Screen.height;
-            float boot = Mathf.Clamp01((Time.unscaledTime - visorStarted) / .28f);
-            if (!raidVisorGlass) raidVisorGlass = CreateVisorGlass();
-            GUI.color = new Color(1, 1, 1, boot);
-            GUI.DrawTexture(new Rect(0, 0, w, h), raidVisorGlass);
             float impact = Mathf.Clamp01(1f - (Time.unscaledTime - impactAt) / .36f);
             if (impact > 0f)
             {
@@ -329,10 +324,10 @@ namespace FarAwayHome.Gameplay
                 alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold
             };
             raidVisorCaption.fontSize = Mathf.Clamp(Mathf.RoundToInt(h * .019f), 10, 23);
-            raidVisorCaption.normal.textColor = new Color(.64f, .91f, .99f, boot);
+            raidVisorCaption.normal.textColor = new Color(.64f, .91f, .99f, impact);
             GUI.color = Color.white;
-            GUI.Label(new Rect(w * .33f, h * .125f, w * .34f, h * .036f),
-                impact > .15f ? "IMPACT" : "LOW LIGHT", raidVisorCaption);
+            if (impact > .15f)
+                GUI.Label(new Rect(w * .33f, h * .125f, w * .34f, h * .036f), "IMPACT", raidVisorCaption);
             var view = InvasionTacticalCamera.WorldView ?? player.PlayerCamera;
             if (!cinema && visorContact != null && visorContact.Alive && view)
                 DrawVisorContact(view, w, h);
@@ -369,27 +364,6 @@ namespace FarAwayHome.Gameplay
             GUI.DrawTexture(area, Texture2D.whiteTexture);
         }
 
-        static Texture2D CreateVisorGlass()
-        {
-            const int width = 384, height = 216;
-            var glass = new Texture2D(width, height, TextureFormat.RGBA32, false)
-                { name = "Low-light optic glass", wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[width * height];
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                {
-                    float u = Mathf.Abs(x / (width - 1f) - .5f) * 2f;
-                    float v = Mathf.Abs(y / (height - 1f) - .5f) * 2f;
-                    float edge = Mathf.Max(u * .92f + v * .19f, v * .87f + u * .22f);
-                    float rim = Mathf.Clamp01(1f - Mathf.Abs(edge - .91f) * 92f);
-                    float frame = Mathf.SmoothStep(0f, .69f, Mathf.InverseLerp(.87f, 1.04f, edge));
-                    pixels[y * width + x] = Color.Lerp(new Color(.015f, .12f, .18f,
-                        frame + (y % 3 == 0 ? .042f : .018f)), new Color(.35f, .74f, .94f, .74f), rim);
-                }
-            glass.SetPixels32(pixels);
-            glass.Apply(false, true);
-            return glass;
-        }
 
         void ReleaseRaidVisors()
         {
@@ -400,7 +374,6 @@ namespace FarAwayHome.Gameplay
             blackoutStrength = 0f;
             if (playerVisorLight) Destroy(playerVisorLight.gameObject);
             if (allyVisorLight) Destroy(allyVisorLight.gameObject);
-            if (raidVisorGlass) Destroy(raidVisorGlass);
             if (allyOpticIndicator) Destroy(allyOpticIndicator.gameObject);
             if (contactProjection) Destroy(contactProjection.gameObject);
             if (opticsProjectionMaterial) Destroy(opticsProjectionMaterial);

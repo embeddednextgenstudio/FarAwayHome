@@ -39,6 +39,8 @@ namespace FarAwayHome.Gameplay
 
         internal static FAHHoverbike PlayerRide { get; private set; }
         public bool IsDriving => m_Player != null;
+        internal bool ExpresswayFlight;
+        float liftInput;
         public float CurrentSpeed => m_Speed;
         public float CurrentThrottle => m_Throttle;
         internal bool HasGunner => m_Crew.PassengerCompanion != null;
@@ -86,7 +88,7 @@ namespace FarAwayHome.Gameplay
             approach.SetParent(transform, false);
             approach.localPosition = Vector3.up * .72f;
             vehicleInput.RegisterContextInteraction(this, approach, "Mount " + VehicleLabel, EnterDistance + .5f, 23,
-                () => !IsMissionBoarding && CanBoard(), BoardFromInteraction);
+                () => !IsMissionBoarding && CanBoard(), BoardFromInteraction,requiresFocus:false);
             if (invasionBoarding)
                 vehicleInput.RegisterContextInteraction(this, approach, "Board " + VehicleLabel, 6f, 50,
                     () => IsMissionBoarding && CanBoard(), BoardFromInteraction, requiresFocus: false);
@@ -111,8 +113,13 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             if (!IsDriving) return;
+            ExpresswayFlight |= gameObject.scene.name=="Main_Scene" && !IsMissionBoarding;
+            liftInput = ExpresswayFlight ? Axis(keyboard?.pageUpKey.isPressed==true,keyboard?.pageDownKey.isPressed==true) : 0f;
+            if (ExpresswayFlight && pad != null)
+                liftInput += Axis(pad.dpad.up.isPressed,pad.dpad.down.isPressed);
             if (Time.frameCount != m_MountedFrame && vehicleInput?.Pressed(UnifiedControl.Interact) == true &&
-                Mathf.Abs(m_Speed) < 2.5f)
+                Mathf.Abs(m_Speed) < 2.5f && (!ExpresswayFlight ||
+                    TryGround(transform.position,out var floor) && Mathf.Abs(floor+HoverHeight-transform.position.y)<1.2f))
             {
                 Exit();
                 return;
@@ -189,6 +196,13 @@ namespace FarAwayHome.Gameplay
             Quaternion heading = m_Body.rotation * Quaternion.Euler(0f, turn * dt, 0f);
             m_Body.MoveRotation(heading);
             Vector3 motion = heading * Vector3.forward * m_Speed * dt;
+            if (ExpresswayFlight && IsDriving)
+            {
+                motion.y = Mathf.Clamp(liftInput,-1f,1f)*12f*dt;
+                if (TryGround(m_Body.position+motion,out var deck) && deck+HoverHeight<=m_Body.position.y+.65f)
+                    motion.y = Mathf.Max(motion.y,deck+HoverHeight-m_Body.position.y);
+                motion.y = Mathf.Min(motion.y,280f-m_Body.position.y);
+            }
             if (motion.sqrMagnitude < .000001f) return;
 
             if (m_Body.SweepTest(motion.normalized, out var obstacle, motion.magnitude + .10f,
@@ -200,6 +214,11 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             Vector3 next = m_Body.position + motion;
+            if (ExpresswayFlight && IsDriving)
+            {
+                m_Body.MovePosition(next);
+                return;
+            }
             if (!TryGround(next, out float groundY) || Mathf.Abs(groundY + HoverHeight - next.y) > 1.25f)
             {
                 m_Speed = 0f;
@@ -355,6 +374,7 @@ namespace FarAwayHome.Gameplay
             string hint = IsDriving
                 ? $"Right mouse / right stick · Orbit    Space / B · Brake    {use} · Dismount"
                 : IsMissionBoarding ? $"{use} · Board {VehicleLabel}" : $"{use} · Ride {VehicleLabel}";
+            if (ExpresswayFlight && IsDriving) hint = $"PgUp / PgDn or D-pad · Fly    Space / B · Brake    {use} · Land and dismount";
             GUI.Box(new Rect((Screen.width - 560f) * .5f, Screen.height - 70f, 560f, 31f), hint, m_PromptStyle);
             if (IsDriving && (!mountedInvasion || !mountedInvasion.IsPursuitCraft(this)))
                 GUI.Box(new Rect((Screen.width-510)*.5f,Screen.height-105,510,27),

@@ -281,7 +281,8 @@ namespace FarAwayHome.Gameplay
                     may.SetPositionAndRotation(wing, assaultHeading);
             }
 
-            var drone = Resources.Load<GameObject>("WorldAdditions/invasion-recon-drone");
+            var drone = Resources.Load<GameObject>("CommunityCharacters/assault-drone-concept_Original");
+            if (!drone) drone = Resources.Load<GameObject>("WorldAdditions/invasion-recon-drone");
             if (drone)
             {
                 var bots = new Combatant[4];
@@ -293,8 +294,8 @@ namespace FarAwayHome.Gameplay
                 attackers = attackers.Concat(bots).ToArray();
             }
 
-            var jet = Resources.Load<GameObject>("WorldAdditions/invasion-earth-gunship");
-            if (!jet) jet = Resources.Load<GameObject>("WorldAdditions/invasion-earth-fighter");
+            var jet = Resources.Load<GameObject>("WorldAdditions/invasion-earth-fighter");
+            if (!jet) jet = Resources.Load<GameObject>("WorldAdditions/invasion-earth-gunship");
             var hovercraft = InvasionTransportAsset.LoadTandem();
             if (jet)
                 for (int i = 0; i < 4; i++) AddStreetVehicle(jet, true, i * .25f);
@@ -321,6 +322,8 @@ namespace FarAwayHome.Gameplay
             if (aircraft)
             {
                 var visual = Instantiate(prefab, root.transform, false);
+                foreach (var renderer in visual.GetComponentsInChildren<Renderer>())
+                    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
                 foreach (var collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
                 foreach (var body in visual.GetComponentsInChildren<Rigidbody>(true))
                 {
@@ -406,12 +409,40 @@ namespace FarAwayHome.Gameplay
 
         void FlyStreetJet(StreetVehicle jet, float time)
         {
+            if (approachingMeridian && jet.Offset==0f && !jet.RooftopWave)
+            {
+                var heading=assaultHeading*Vector3.forward;
+                var side=assaultHeading*Vector3.right;
+                float passTime=Mathf.Repeat(time,16f);
+                if (passTime<5f)
+                {
+                    var pointOnPass=assaultOverlook+heading*(145f-passTime*48f)+side*16f+
+                        Vector3.up*(24f+Mathf.Pow(passTime-2.8f,2f)*5f);
+                    jet.Body.SetPositionAndRotation(pointOnPass,Quaternion.LookRotation(-heading+
+                        Vector3.up*(passTime-2.8f)*.2f)*Quaternion.Euler(0,0,12f));
+                    int run=Mathf.FloorToInt(time/16f);
+                    if (passTime>1.3f && jet.Pass!=run)
+                    {
+                        jet.Pass=run;
+                        for(int shot=0;shot<3;shot++)
+                        {
+                            var strikePoint=assaultOverlook+heading*(44f-shot*7f)+side*17f;
+                            if (TryAssaultGround(strikePoint,out var ground))
+                                StartCoroutine(StreetStrike(pointOnPass+jet.Body.forward*3.5f,ground,jet.Body.gameObject,false));
+                        }
+                    }
+                    return;
+                }
+            }
             float circuit = time / 23f + jet.Offset;
             float angle = circuit * Mathf.PI * 2f;
             float x = Mathf.Cos(angle);
             float z = Mathf.Sin(angle);
             Vector3 center = raidCenter + new Vector3(18f, 0f, 1f);
-            Vector3 point = center + new Vector3(x * 145f, 23f + 42f * x * x, z * 39f);
+            Vector3 point = center + new Vector3(x * 145f, 42f + 55f * x * x, z * 39f);
+            if (Physics.Raycast(point+Vector3.up*160f,Vector3.down,out var roof,160f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && !roof.collider.GetComponentInParent<Damageable>())
+                point.y=Mathf.Max(point.y,roof.point.y+12f);
             Vector3 course = new(-z * 145f, -84f * x * z, x * 39f);
             if (jet.RooftopWave)
             {
@@ -553,9 +584,33 @@ namespace FarAwayHome.Gameplay
             }
         }
 
+        bool FollowAirbornePlayer()
+        {
+            var delta = player.transform.position-may.position;
+            if (Mathf.Abs(delta.y)<5f && delta.sqrMagnitude<32f*32f) return false;
+            var side = Quaternion.Euler(0,player.transform.eulerAngles.y,0)*Vector3.right;
+            var target = player.transform.position-side*3f-Vector3.up*1.1f;
+            if (Physics.Raycast(target+Vector3.up*2f,Vector3.down,out var deck,5f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && deck.normal.y>.65f)
+                target=deck.point+Vector3.up*.08f;
+            else if (player.IsGrounded) return false;
+            var step=Vector3.MoveTowards(may.position,target,Time.deltaTime*36f)-may.position;
+            if (step.sqrMagnitude<.01f) return true;
+            if (!Physics.SphereCast(may.position+Vector3.up*.85f,.3f,step.normalized,out _,step.magnitude+.15f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            {
+                may.position+=step;
+                mayCoverAnchor=may.position;
+                mayHidingUntil=0f;
+                Face(may,raidCenter);
+            }
+            return true;
+        }
+
         void TickAssaultApproach()
         {
             if (!approachingMeridian || !may) return;
+            if (FollowAirbornePlayer()) return;
             Vector3 toPlayer = Vector3.ProjectOnPlane(player.transform.position - may.position, Vector3.up);
             if (toPlayer.sqrMagnitude > 4f * 4f)
             {

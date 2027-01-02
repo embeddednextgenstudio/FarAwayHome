@@ -160,7 +160,9 @@ namespace FarAwayHome.Gameplay
             else if(next==Page.Closed)
             {
                 closedFrame = Time.frameCount;
-                Cursor.lockState=previousLock;Cursor.visible=previousCursor;
+                bool gameplay = Player && Player.gameObject.activeInHierarchy && !PhotoMode.CapturesInput;
+                Cursor.lockState = gameplay ? CursorLockMode.Locked : previousLock;
+                Cursor.visible = !gameplay && previousCursor;
             }
             if (page == Page.Companion && next != Page.Companion) DisposeCompanionPreview();
             if (page == Page.Map && next != Page.Map) { globeOpen = false; DisposeHologram(); }
@@ -170,8 +172,8 @@ namespace FarAwayHome.Gameplay
             if (dictation != null) CancelVoice();
             if (next != Page.Phone) { voiceDraft = false; focusDictatedDraft = false; }
             bool opening = page == Page.Closed;
-            if (opening) MenuPortal.Open();
-            else if (next == Page.Closed) MenuPortal.Close();
+            if (opening && next != Page.Map) MenuPortal.Open();
+            else if (next == Page.Closed && page != Page.Map) MenuPortal.Close();
             page=next;scroll=Vector2.zero;CapturesInput=next!=Page.Closed;
             if (page is Page.Map or Page.Inventory or Page.StarMap or Page.Hub or Page.Companion or Page.ContextChoices or Page.ControlSettings or Page.SaveLoad or Page.WeaponShop or Page.TimeOfDay or Page.Wardrobe or Page.Progress or Page.Expedition or Page.Browser or Page.Posters)
             {
@@ -248,7 +250,8 @@ namespace FarAwayHome.Gameplay
             float scale=Mathf.Min((Screen.width-24f)/1000f,(Screen.height-24f)/650f,1.65f);
             Matrix4x4 previous=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1000f*scale)*.5f,(Screen.height-650f*scale)*.5f,0f),Quaternion.identity,Vector3.one*scale);
-            GUI.matrix=MenuPortal.Unfold(new Rect((Screen.width-1000f*scale)*.5f,(Screen.height-650f*scale)*.5f,1000f*scale,650f*scale),GUI.matrix);
+            if (page != Page.Map)
+                GUI.matrix=MenuPortal.Unfold(new Rect((Screen.width-1000f*scale)*.5f,(Screen.height-650f*scale)*.5f,1000f*scale,650f*scale),GUI.matrix);
             Rect panel=new(0f,0f,1000f,650f);
             Color previousColor=GUI.color;GUI.color=new Color(.025f,.055f,.089f,.97f);
             GUI.DrawTexture(panel,Texture2D.whiteTexture);GUI.color=previousColor;

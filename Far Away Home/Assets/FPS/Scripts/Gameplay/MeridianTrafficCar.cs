@@ -6,6 +6,8 @@ namespace FarAwayHome.Gameplay
         public Vector3[] Route;
         public float Speed=6;
         public bool PoliceCar;
+        internal bool ExpresswayVehicle;
+        internal bool ExpresswayOwned;
         Rigidbody body;
         MeridianTrafficCar pursuedCar;
         bool ambientStolen, waitingForThief;
@@ -144,7 +146,7 @@ namespace FarAwayHome.Gameplay
                 return;
             }
             int variant = Mathf.Abs(Mathf.RoundToInt(transform.position.x*1.73f + transform.position.z*3.17f))%6;
-            if (variant == 1 || variant == 4) TryHoverBody();
+            if (!ExpresswayVehicle && (variant == 1 || variant == 4)) TryHoverBody();
             else
             {
                 var color = variant==0 ? new Color(.20f,.37f,.62f) : variant==2 ?
@@ -201,7 +203,37 @@ namespace FarAwayHome.Gameplay
         {
             if (takeover || waitingForThief || Time.time < parkUntil) return;
             if (controllingPlayer) { DriveStolenCar(); return; }
+            if (MarsInvasion.CityAirCombat || MarsInvasion.RemoteBattle) return;
+            if (ExpresswayVehicle) return;
             if (!simulateTraffic || abandoned || Route == null || Route.Length < 3 || !transform.parent) return;
+            if (!PoliceCar && !ambientStolen && MarsInvasion.RaidTrafficAt(body.position))
+            {
+                currentSpeed=Mathf.MoveTowards(currentSpeed,0f,Time.fixedDeltaTime*14f);
+                if (currentSpeed<.1f)
+                {
+                    if (driver && occupant)
+                    {
+                        if (parkedDriverOutside) driver.Depart(transform.position);
+                        else ReleaseCivilian(driver,seat,-1f);
+                        driver=null;
+                        occupant=null;
+                    }
+                    if (passenger)
+                    {
+                        var spare=passenger.GetComponent<TrafficDriver>();
+                        if (!spare) spare=passenger.AddComponent<TrafficDriver>();
+                        ReleaseCivilian(spare,passengerSeat,1f);
+                        passenger=null;
+                    }
+                    abandoned=true;
+                    return;
+                }
+                var motion=body.rotation*Vector3.forward*(currentSpeed*Time.fixedDeltaTime);
+                if (!body.SweepTest(motion.normalized,out _,motion.magnitude+.15f,QueryTriggerInteraction.Ignore))
+                    body.MovePosition(body.position+motion);
+                else currentSpeed=0f;
+                return;
+            }
             Vector3 destination = Time.time < detourUntil ? detourPoint : transform.parent.TransformPoint(Route[target]);
             var delta=destination-body.position;delta.y=0;
             if (delta.magnitude < 2f)
@@ -214,7 +246,8 @@ namespace FarAwayHome.Gameplay
             var facing=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(delta),66*Time.fixedDeltaTime);
             var direction=facing*Vector3.forward;
             routeSteer = Mathf.Clamp(Vector3.SignedAngle(transform.forward, delta.normalized, Vector3.up) / 60f, -1f, 1f);
-            bool chasing = pursuedCar && pursuedCar.ambientStolen;
+            bool chasing = pursuedCar && (pursuedCar.ambientStolen ||
+                pursuedCar.controllingPlayer && CitySecurityPatrol.PursuingDriver(pursuedCar.transform.position));
             Vector3 pursuitDelta = chasing ? pursuedCar.transform.position - body.position : Vector3.zero;
             pursuitDelta.y = 0f;
             if (chasing && pursuitDelta.sqrMagnitude > 8f * 8f && pursuitDelta.sqrMagnitude < 40f * 40f &&
@@ -234,6 +267,11 @@ namespace FarAwayHome.Gameplay
             {
                 var h=hits[i];
                 if(h.transform.IsChildOf(transform)||h.normal.y>.65f)continue;
+                if (h.distance < 1.4f && currentSpeed > 8f && h.collider.GetComponentInParent<VehicleIntegrity>())
+                {
+                    GetComponent<VehicleIntegrity>()?.HitObstacle(currentSpeed, h.point);
+                    currentSpeed = 0f;
+                }
                 laneBlocked = true;
                 pedestrian |= h.collider.GetComponentInParent<CharacterController>() || h.collider.GetComponentInParent<UnityEngine.AI.NavMeshAgent>();
                 allowed=0;

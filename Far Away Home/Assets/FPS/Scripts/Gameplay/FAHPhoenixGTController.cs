@@ -145,6 +145,8 @@ namespace FarAwayHome.Gameplay
         }
 
         bool carTransition;
+        bool airborne;
+        float climb;
         void Update()
         {
             if(carTransition){throttle=steer=0; brake=true;return;}
@@ -176,7 +178,11 @@ namespace FarAwayHome.Gameplay
                 brake = BrakePressed() || GamepadBraking();
                 handbrake = HandbrakePressed();
             }
-            if (vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) StartCoroutine(AnimateCarExit());
+            var keys=Keyboard.current;
+            var pad=Gamepad.current;
+            climb=(keys?.pageUpKey.isPressed==true || pad?.dpad.up.isPressed==true ? 1f : 0f) -
+                (keys?.pageDownKey.isPressed==true || pad?.dpad.down.isPressed==true ? 1f : 0f);
+            if (!airborne && vehicleInput?.Pressed(UnifiedControl.Interact)==true && body.linearVelocity.magnitude < 2.5f) StartCoroutine(AnimateCarExit());
         }
         void OnCollisionEnter(Collision collision)
         {
@@ -184,6 +190,25 @@ namespace FarAwayHome.Gameplay
         }
         void FixedUpdate()
         {
+            if (IsDriving && !carTransition && (airborne || climb>0f) && gameObject.scene.name=="Main_Scene")
+            {
+                airborne=true;
+                body.useGravity=false;
+                body.angularVelocity=Vector3.zero;
+                var heading=Quaternion.Euler(0f,body.rotation.eulerAngles.y+steer*62f*Time.fixedDeltaTime,0f);
+                body.MoveRotation(heading);
+                var velocity=heading*Vector3.forward*(brake ? 0f : throttle*23f);
+                velocity.y=body.position.y>280f ? Mathf.Min(0f,climb*12f) : climb*12f;
+                if (climb<0f && Physics.Raycast(body.position+Vector3.up*.45f,Vector3.down,out var floor,1.3f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && floor.normal.y>.65f && !floor.rigidbody)
+                {
+                    airborne=false;
+                    body.useGravity=true;
+                    velocity.y=0f;
+                }
+                body.linearVelocity=velocity;
+                return;
+            }
             if (!FrontLeft || !FrontRight || !RearLeft || !RearRight) return;
             float speed = body.linearVelocity.magnitude * 3.6f;
             float turn = steer * Mathf.Lerp(SteeringAngle,SteeringAngle*.35f,
@@ -401,6 +426,8 @@ namespace FarAwayHome.Gameplay
         }
         void OnDisable()
         {
+            if (airborne && body) body.useGravity=true;
+            airborne=false;
             if (team.IsEscorting) StopEscort();
             if (IsDriving) Exit();
             crew.UpdateCarPassengerExit(transform, force: true);

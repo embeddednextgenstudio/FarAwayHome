@@ -15,6 +15,7 @@ namespace FarAwayHome.Gameplay
         readonly List<GameObject> suppressedMaxime = new();
         float nextStreetRefresh;
         int residentsLost, residentsSeen;
+        float nextHelpCall;
         bool streetBattle;
         InvasionTacticalCamera tacticalCamera;
 
@@ -48,6 +49,9 @@ namespace FarAwayHome.Gameplay
 
         internal static bool StreetBattleAt(Vector3 position) => streetDirector && streetDirector.streetBattle &&
             (position - streetDirector.raidCenter).sqrMagnitude <= (streetDirector.StreetAssaultRadius + 30f) * (streetDirector.StreetAssaultRadius + 30f);
+
+        internal static bool RaidTrafficAt(Vector3 position) => streetDirector && streetDirector.streetBattle &&
+            (position-streetDirector.raidCenter).sqrMagnitude < 380f*380f;
 
         static bool IgnoreFriendlyStreetDamage(Health target, GameObject source)
         {
@@ -202,6 +206,8 @@ namespace FarAwayHome.Gameplay
                     NextDefense = Time.time + Random.Range(.6f, 2f)
                 };
                 streetResidents.Add(at, state);
+                if (street && !state.Armed && response.Trust<12f && response.Trust>-20f)
+                    CivilianEvacuation.Alert(at, center, 45f, 12f);
                 if (street) residentsSeen++;
             }
         }
@@ -210,6 +216,15 @@ namespace FarAwayHome.Gameplay
         {
             if (state.Lost || state.Response.Downed || !resident.gameObject.activeInHierarchy) return;
             bool neutral = state.Side == ResidentSide.Neutral;
+            if (neutral && !state.Armed && !state.Pleaded && CivilianEvacuation.IsAlarmed(resident) &&
+                !CivilianEvacuation.IsSheltered(resident) && player &&
+                (resident.position-player.transform.position).sqrMagnitude<100f &&
+                Time.unscaledTime>=subtitleUntil && Time.time>=nextHelpCall)
+            {
+                state.Pleaded=true;
+                nextHelpCall=Time.time+12f;
+                Speak(null,"Resident","Help me get inside!",true,resident);
+            }
             if (Time.time < state.NextDefense || (neutral && (!state.Armed || CivilianEvacuation.IsSheltered(resident)))) return;
 
             bool pirate = state.Side == ResidentSide.Pirates;

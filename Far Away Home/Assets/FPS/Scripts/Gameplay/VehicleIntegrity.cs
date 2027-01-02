@@ -142,6 +142,8 @@ namespace FarAwayHome.Gameplay
         void OnDamage(float amount, GameObject source)
         {
             if (Wrecked) return;
+            if (source && source.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>())
+                CitySecurityPatrol.ReportRoadCrime(transform.position);
             if (source)
                 NpcReactionNotes.Report(NpcReactionNotes.Event.VehicleShot, hasImpact ? impact : transform.position,
                     hostile: !source.GetComponentInParent<Unity.FPS.Gameplay.PlayerCharacterController>() &&
@@ -315,11 +317,8 @@ namespace FarAwayHome.Gameplay
             shape.radius = effectScale * .42f;
             burst.Emit(24);
             PlayEffectAudio(Resources.Load<AudioClip>("FAHSoundFX/explosion"), burst.transform.position, .8f, 54f);
-            var blast = Resources.Load<GameObject>("WorldAdditions/invasion-explosion");
-            if (!blast) return;
-            var visual = Instantiate(blast, burst.transform.position, Quaternion.identity, burst.transform);
-            visual.transform.localScale = Vector3.one * effectScale;
-            foreach (var child in visual.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = gameObject.layer;
+            // The ship explosion prefab includes full-size streaks that obscure the road.
+            // Keep the fireball and smoke localized to the vehicle.
         }
 
         void PlayEffectAudio(AudioClip clip, Vector3 point, float volume, float range)

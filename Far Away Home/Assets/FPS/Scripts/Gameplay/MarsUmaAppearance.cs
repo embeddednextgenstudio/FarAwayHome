@@ -39,7 +39,7 @@ namespace FarAwayHome.Gameplay
             // Wait for UMA's regenerated mesh bounds to settle before grounding.
             yield return null;
             yield return new WaitForEndOfFrame();
-            CorrectFeet();
+            if (!GetComponent<TrafficDriver>()) CorrectFeet();
         }
 
         void ApplyDNA()

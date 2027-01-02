@@ -256,15 +256,16 @@ namespace FarAwayHome.Gameplay
             if (eye) lastEye=eye.transform.position;
             float pace=travel/Mathf.Max(.001f,Time.unscaledDeltaTime);
             speed = pace>150 ? 0 : Mathf.Lerp(speed,pace,1-Mathf.Exp(-8*Time.unscaledDeltaTime));
-            blur.active=cinematic && !DialogueCloseUp.IsActive && speed>.75f;
+            bool airCombat = MarsInvasion.CityAirCombat || MarsInvasion.RemoteBattle;
+            blur.active=cinematic && !airCombat && !DialogueCloseUp.IsActive && speed>.75f;
             blur.intensity.Override(.16f*Mathf.InverseLerp(.75f,22f,speed));
-            grain.active=enhance && tier==FAHQuality.Tier.Ultra;
+            grain.active=enhance && !airCombat && tier==FAHQuality.Tier.Ultra;
             focus.active=enhance && tier>=FAHQuality.Tier.High && (DialogueCloseUp.IsActive || FAHStreetSlice.InDialogue);
             bool earthSurface = scene == "Earth" || MarsInvasion.OnShadowsEarth;
             bool surface = earthSurface || (scene is "Main_Scene" or "FAHStreetSlice") && region!="Moon" && region!="Space" && !MarsInvasion.SuppressSurfaceWeather;
             float hour = earthSurface && earth ? earth.Hour : mars ? mars.TimeOfDay : 12f;
             float day = surface ? Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.12f,.25f,Mathf.Sin((hour-6f)*Mathf.PI/12f))) : .65f;
-            SunMist(eye, cinematic && surface && day>.1f && !DialogueCloseUp.IsActive);
+            SunMist(eye, cinematic && !airCombat && surface && day>.1f && !DialogueCloseUp.IsActive);
             if (focus.active)
             {
                 float depth = DialogueCloseUp.EyeDepth;

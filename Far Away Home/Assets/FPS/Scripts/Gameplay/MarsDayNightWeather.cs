@@ -340,9 +340,8 @@ namespace FarAwayHome.Gameplay
             float sunHeight = Mathf.Sin(angle * Mathf.Deg2Rad);
             float daylight = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-.10f,.23f,sunHeight));
             float twilight = 1f - Mathf.Clamp01(Mathf.Abs(sunHeight) * 3.5f);
-            float blackout = Mathf.Clamp01(InvasionBlackout);
-            daylight *= 1f - blackout;
-            twilight *= 1f - blackout;
+            // The raid cuts city power. Sunlight and the star field still follow the clock.
+            float blackout = Mathf.Clamp01(InvasionBlackout) * (1f - daylight * .85f);
             float storm = CurrentStormStrength;
             if (!precipitation && Time.time >= nextPrecipitationLookup)
             {
@@ -404,7 +403,7 @@ namespace FarAwayHome.Gameplay
                 RenderSettings.sun = Sun;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.Lerp(Color.Lerp(NightAmbient,DayAmbient,daylight) * Mathf.Lerp(1f,.7f,cloud) * (1f-.55f*storm), new Color(.052f,.074f,.12f),blackout);
+            RenderSettings.ambientLight = Color.Lerp(Color.Lerp(NightAmbient,DayAmbient,daylight) * Mathf.Lerp(1f,.7f,cloud) * (1f-.55f*storm), new Color(.12f,.15f,.21f),blackout);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = Color.Lerp(Color.Lerp(Color.Lerp(NightFog,Color.Lerp(DayFog,new Color(.49f,.64f,.8f),.48f),daylight),StormFog,storm),NightFog,blackout);

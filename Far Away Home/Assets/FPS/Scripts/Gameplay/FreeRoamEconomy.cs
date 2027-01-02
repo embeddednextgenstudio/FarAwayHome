@@ -21,6 +21,7 @@ namespace FarAwayHome.Gameplay
             public System.Collections.Generic.List<AllyWallet> allyCredits = new();
             public System.Collections.Generic.List<string> keepWaterClothes = new();
             public bool ownPlayerJacket, ownAllyClothes, maximeStaysOnCarrier;
+            public bool extendedShield;
             public string carrierSpouse;
             public System.Collections.Generic.List<string> carrierRecruits = new();
             public System.Collections.Generic.List<FieldTerminal.InventoryItem> inventory = new();
@@ -75,6 +76,8 @@ namespace FarAwayHome.Gameplay
         {
             if (state == null) return;
             Data = state;
+            var shield=GetComponent<FreeRoamSession>()?.Player?.GetComponent<MainHubPlayerShield>();
+            if (shield) shield.ExtendedProtection=state.extendedShield;
             InitializeStartingBalance();
         }
 

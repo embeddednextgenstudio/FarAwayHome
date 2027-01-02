@@ -18,8 +18,12 @@ namespace FarAwayHome.Gameplay
         bool m_PreviousInvincible;
         float m_ActiveUntil;
         float m_ReadyAt;
-        float m_LastKnownHealth;
+        public bool ExtendedProtection;
         float m_ActivatedAt;
+        float hitAt = -10f;
+        Vector3 hitDirection;
+        AudioClip hitClip;
+        AudioSource hitSound;
         GUIStyle m_HudStyle;
         GameObject m_ShieldShell;
         Renderer m_ShieldRenderer;
@@ -32,8 +36,41 @@ namespace FarAwayHome.Gameplay
         void Awake()
         {
             m_Health = GetComponent<Health>();
-            m_LastKnownHealth = m_Health != null ? m_Health.CurrentHealth : 0f;
+            if (FreeRoamEconomy.Instance && GetComponent<Unity.FPS.Gameplay.PlayerCharacterController>())
+                ExtendedProtection=FreeRoamEconomy.Instance.Data.extendedShield;
             CreateShieldVisual();
+        }
+
+        void OnEnable()
+        {
+            if (m_Health) m_Health.OnDamaged += OnDamage;
+        }
+
+        void OnDamage(float amount, GameObject source)
+        {
+            if (amount>0f && !IsAlly && GetComponent<Unity.FPS.Gameplay.PlayerCharacterController>())
+            {
+                hitAt = Time.unscaledTime;
+                hitDirection = source ? source.transform.position-transform.position : Vector3.zero;
+                if (!hitClip)
+                {
+                    hitSound=gameObject.AddComponent<AudioSource>();
+                    hitSound.playOnAwake=false;
+                    hitSound.spatialBlend=0f;
+                    var samples=new float[4800];
+                    for (int i=0;i<samples.Length;i++)
+                    {
+                        float t=i/48000f;
+                        samples[i]=Mathf.Sin(6.283f*(210f*t-720f*t*t))*Mathf.Exp(-35f*t);
+                    }
+                    hitClip=AudioClip.Create("Suit impact",samples.Length,1,48000,false);
+                    hitClip.SetData(samples,0);
+                }
+                hitSound.PlayOneShot(hitClip,.55f);
+            }
+            if (amount > 0f && source && !m_IsActive && Time.time >= m_ReadyAt &&
+                source.transform.root != transform.root && m_Health.CurrentHealth > 0f)
+                ActivateShield();
         }
 
         void Update()
@@ -46,14 +83,6 @@ namespace FarAwayHome.Gameplay
             if (m_IsActive && (Time.time >= m_ActiveUntil || currentHealth <= 0f))
                 DeactivateShield();
 
-            // The triggering hit has already been applied; the shield protects against follow-up damage.
-            if (!m_IsActive && currentHealth > 0f &&
-                currentHealth < m_LastKnownHealth && Time.time >= m_ReadyAt)
-            {
-                ActivateShield();
-            }
-
-            m_LastKnownHealth = currentHealth;
             UpdateShieldVisual();
         }
 
@@ -164,7 +193,7 @@ namespace FarAwayHome.Gameplay
             m_Health.Invincible = true;
             m_IsActive = true;
             m_ActivatedAt = Time.time;
-            m_ActiveUntil = Time.time + ShieldDuration;
+            m_ActiveUntil = Time.time + (ExtendedProtection ? 10f : ShieldDuration);
             m_ReadyAt = m_ActiveUntil + RechargeDuration;
 
             if (m_ShieldShell != null)
@@ -188,7 +217,8 @@ namespace FarAwayHome.Gameplay
             if (!m_IsActive || m_ShieldMaterial == null)
                 return;
 
-            bool cinematic = FarAwayHome.Gameplay.MoonMission.InFlight || FarAwayHome.Gameplay.MoonMission.CinematicActive || FarAwayHome.Gameplay.MoonMission.PilotingMech;
+            bool cinematic = MoonMission.InFlight || MoonMission.CinematicActive || MoonMission.PilotingMech ||
+                (!IsAlly && Time.time-m_ActivatedAt>.55f);
             if (m_ShieldShell.activeSelf == cinematic) m_ShieldShell.SetActive(!cinematic);
             if (cinematic) return;
 
@@ -223,11 +253,14 @@ namespace FarAwayHome.Gameplay
 
         void OnDisable()
         {
+            if (m_Health) m_Health.OnDamaged -= OnDamage;
             DeactivateShield();
         }
 
         void OnDestroy()
         {
+            if (hitClip) Destroy(hitClip);
+            if (hitSound) Destroy(hitSound);
             if (m_ShieldMaterial != null) Destroy(m_ShieldMaterial);
             if (m_EdgeMaterial) Destroy(m_EdgeMaterial);
             if (m_PanelMesh) Destroy(m_PanelMesh);
@@ -240,9 +273,25 @@ namespace FarAwayHome.Gameplay
             if (m_Health == null || m_Health.CurrentHealth <= 0f)
                 return;
 
-            if (m_IsActive)
+            float age=Time.unscaledTime-hitAt;
+            if (age<.8f && Event.current.type==EventType.Repaint)
+            {
+                var camera=Camera.main;
+                Vector3 local=camera ? camera.transform.InverseTransformDirection(hitDirection) : hitDirection;
+                var direction=new Vector2(local.x,-local.z).normalized;
+                var center=new Vector2(Screen.width*.5f,Screen.height*.5f);
+                var position=center+direction*Screen.height*.145f;
+                var oldColor=GUI.color;
+                var matrix=GUI.matrix;
+                GUI.color=new Color(1f,.26f,.13f,1f-age/.8f);
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.x,-direction.y)*Mathf.Rad2Deg,position);
+                GUI.DrawTexture(new Rect(position.x-22f,position.y-2f,44f,4f),Texture2D.whiteTexture);
+                GUI.matrix=matrix;
+                GUI.color=oldColor;
+            }
+            if (m_IsActive && Time.time-m_ActivatedAt<.55f)
                 DrawFirstPersonShieldOverlay();
-            if(!ShowStatusHUD)return;
+            if(!ShowStatusHUD || !m_IsActive)return;
 
             if (m_HudStyle == null)
             {
@@ -267,9 +316,10 @@ namespace FarAwayHome.Gameplay
         void DrawFirstPersonShieldOverlay()
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 8f);
-            float thickness = 5f + pulse * 5f;
+            float thickness = 1f + pulse;
             Color previous = GUI.color;
-            GUI.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, 0.38f + pulse * 0.22f);
+            GUI.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b,
+                .25f * Mathf.Clamp01(1f-(Time.time-m_ActivatedAt)/.55f));
 
             // A screen-edge energy shimmer remains visible from the first-person camera.
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, thickness), Texture2D.whiteTexture);
@@ -280,7 +330,7 @@ namespace FarAwayHome.Gameplay
             float flash = Mathf.Clamp01(1f - (Time.time - m_ActivatedAt) / 0.22f);
             if (flash > 0f)
             {
-                GUI.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, flash * 0.14f);
+                GUI.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, flash * 0.035f);
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             }
 

@@ -23,6 +23,9 @@ namespace FarAwayHome.Gameplay
         }
 
         static GUIStyle objectiveMarkerStyle;
+        GUIStyle cornerObjective;
+        string previousObjective;
+        float objectiveChanged;
 
         void DrawInvasionWaypoint(bool showLabel = true)
         {
@@ -63,7 +66,33 @@ namespace FarAwayHome.Gameplay
                 normal = { textColor = new Color(1f, .7f, .31f) }
             };
             GUI.Box(new Rect(x - 31f, y - 19f, 62f, 38f), symbol, objectiveMarkerStyle);
-            if (showLabel) ReadableGameText.DrawNotice($"{label} · {meters:0} m", .218f);
+            if (!showLabel) return;
+            if (previousObjective != label)
+            {
+                previousObjective = label;
+                objectiveChanged = Time.unscaledTime;
+            }
+            float opacity = Mathf.Clamp01((objectiveChanged + 6f - Time.unscaledTime) / 1.5f);
+            if (opacity <= 0f) return;
+            cornerObjective ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            cornerObjective.fontSize = Mathf.Clamp(Screen.height / 46, 16, 36);
+            float width = Mathf.Min(Screen.width * .39f, cornerObjective.fontSize * 23f);
+            var content = new GUIContent($"{label} · {meters:0} m");
+            var previousColor = GUI.color;
+            GUI.color = new Color(previousColor.r, previousColor.g, previousColor.b, previousColor.a * opacity);
+            GUI.Box(new Rect(24f, Screen.height * .13f, width, cornerObjective.CalcHeight(content, width) + 10f), content, cornerObjective);
+            GUI.color = previousColor;
+        }
+
+        GUIStyle missionStatus;
+        void DrawMissionStatus(string line)
+        {
+            missionStatus ??= new GUIStyle(GUI.skin.box) { wordWrap=true,alignment=TextAnchor.MiddleRight };
+            missionStatus.fontSize=Mathf.Clamp(Screen.height/56,15,28);
+            float width=Mathf.Min(Screen.width*.34f,missionStatus.fontSize*25f);
+            var content=new GUIContent(line);
+            GUI.Box(new Rect(Screen.width-width-22f,Screen.height*.13f,width,
+                missionStatus.CalcHeight(content,width)+12f),content,missionStatus);
         }
 
         void AttachMissionView()

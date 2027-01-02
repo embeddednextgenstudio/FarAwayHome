@@ -39,7 +39,6 @@ namespace FarAwayHome.Gameplay
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + .25f;
             block ??= new MaterialPropertyBlock();
-            bool chase = gameObject.name == "Maximus Third Person Visual";
             foreach (var skin in GetComponentsInChildren<Renderer>(true))
             {
                 if (!(skin is SkinnedMeshRenderer) && !(skin is MeshRenderer)) continue;
@@ -59,8 +58,7 @@ namespace FarAwayHome.Gameplay
                     {
                         // The chase camera renders the generated UMA hair passes with a different
                         // lighting setup. Use the same cutout finish for scalp, brows and beard.
-                        if ((chase || !material.shader || !material.shader.isSupported ||
-                            shaderName == "Hidden/InternalErrorShader") && !repairedHair.ContainsValue(material))
+                        if (!repairedHair.ContainsValue(material))
                         {
                             if (!repairedHair.TryGetValue(material, out var replacement))
                             {
